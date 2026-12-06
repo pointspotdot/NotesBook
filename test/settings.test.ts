@@ -856,3 +856,11 @@ test('the QR code encoder (vendored) is served to the page, as a script', async 
     await control.close();
   }
 });
+
+test("the page's scripts parse: a syntax error would leave every screen blank", async () => {
+  const { execFileSync } = await import('node:child_process');
+  const dir = path.join(import.meta.dirname, '..', 'src', 'settings', 'static');
+  const scripts = (await fs.readdir(dir, { recursive: true })).filter((f) => f.endsWith('.js'));
+  assert.ok(scripts.includes('page.js'));
+  for (const f of scripts) execFileSync(process.execPath, ['--check', path.join(dir, f)], { stdio: 'pipe' });
+});

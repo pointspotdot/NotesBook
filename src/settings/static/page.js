@@ -835,7 +835,7 @@ function renderGeneral() {
     field('Language of what NotesBook writes', 'language',
       el('select', { on: { change: (e) => { g.language = e.target.value; markDirty('general'); } } },
         ...Object.entries(LANGUAGE_NAMES).map(([v, label]) => el('option', { value: v, text: label, selected: (s.language ?? 'en') === v }))),
-      'The agenda, event notes, the review and the warnings, from the next refresh. Notes already written keep their text, and the event notes' property names don't change.'),
+      "The agenda, event notes, the review and the warnings, from the next refresh. Notes already written keep their text, and the event notes' property names don't change."),
     field('APK folder', 'apkFolder', text('apkFolder', s.apkFolder ?? ''), 'Where "Copy the app" puts the phone app. Outside the vault; empty: OneDrive\\NotesBook-os.'),
     field('Google OAuth client ID', 'oauth.clientId', text('clientId', s.oauth?.clientId)),
     field('Google OAuth client secret', 'oauth.clientSecret', secret, 'Never shown here. Only to replace it.'),
@@ -869,7 +869,7 @@ function renderNotifications() {
       el('div', { class: 'hint', text: info.detail }));
   });
   const hours = (key, def) =>
-    el('input', { type: 'number', min: '1', id: `f-${key}`, 'data-field': key, value: s[key] ?? def, style: 'width: 7em', on: { input: (e) => { n[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
+    el('input', { type: 'number', min: '1', id: `f-${key}`, 'data-field': key, value: s[key] ?? def, class: 'narrow', on: { input: (e) => { n[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
   const balloons = el('input', { type: 'checkbox', id: 'f-notify-balloons', checked: n.balloons, on: { change: (e) => { n.balloons = e.target.checked; changed(); } } });
   const updates = el('input', { type: 'checkbox', id: 'f-notify-updateChecks', checked: n.updateChecks, on: { change: (e) => { n.updateChecks = e.target.checked; changed(); } } });
   $('#notifications-form').replaceChildren(
@@ -1045,7 +1045,7 @@ function renderHabits() {
   const text = (obj, key, path, placeholder = '', size = 30) =>
     el('input', { type: 'text', value: obj[key] ?? '', size, placeholder, 'data-field': path, on: { input: (e) => { obj[key] = e.target.value; changed(); } } });
   const number = (obj, key, path) =>
-    el('input', { type: 'number', step: 'any', min: '0', value: obj[key] ?? '', 'data-field': path, style: 'width: 7em', on: { input: (e) => { obj[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
+    el('input', { type: 'number', step: 'any', min: '0', value: obj[key] ?? '', 'data-field': path, class: 'narrow', on: { input: (e) => { obj[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
   /** A threshold: the habits note's property, and the number used while it's missing there. */
   const threshold = (t, path) => el('span', { class: 'inline' },
     text(t, 'property', `${path}.property`, 'property in the habits note', 22), ' default ', number(t, 'default', `${path}.default`));
