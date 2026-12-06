@@ -83,6 +83,15 @@ The same guides are under **Help** on the settings page.
 - **Update check:** once a day, NotesBook asks GitHub's public API for the latest release, anonymously. You can turn
   it off on the Notifications screen.
 
+## About this project
+
+NotesBook is a personal project: it started as a tool for one person's own Obsidian vault and daily routine, and is
+shared in case it's useful to others. It's maintained in spare time, so support and new features are best effort.
+
+It was built with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant. The project's
+direction, decisions and testing are the maintainer's; much of the code, the tests and the documentation were written
+with Claude Code, and the commits it helped with say so in a `Co-Authored-By` line.
+
 ## License
 
 NotesBook is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
