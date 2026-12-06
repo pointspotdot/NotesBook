@@ -13,6 +13,10 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat test assembleRelease
 ```
 
+Gradle needs to know where the Android SDK is. Opening `android/` once in Android Studio writes it to
+`android/local.properties` (not committed, as it's this PC's path). Without Android Studio, create that file with one
+line, `sdk.dir=C\:/Users/<you>/AppData/Local/Android/Sdk`, or set `ANDROID_HOME` to that folder.
+
 The APK is in `android/app/build/outputs/apk/release/`. The settings page's **Copy the app to OneDrive** copies it to
 the APK folder (General screen).
 
