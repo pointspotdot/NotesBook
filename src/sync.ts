@@ -1,0 +1,395 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// One refresh: create today's note, set the derived habits, send ticks to Google, fill today's agenda.
+
+import { type Texts, texts } from './i18n.ts';
+import {
+  type AgendaTask,
+  type CalendarEvent,
+  type GoogleTask,
+  baseline,
+  eventsForDay,
+  markProcessed,
+  readTicks,
+  renderAgenda,
+  sectionKey,
+  showTask,
+  taskLines,
+  userChanges,
+} from './agenda.ts';
+import type { Config } from './config.ts';
+import { addDays, daysBack, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
+import type { GoogleApi } from './google/api.ts';
+import { AuthError, GoogleError } from './google/errors.ts';
+import type { Log } from './log.ts';
+import { type State, findShortId, pruneState, shortId } from './state.ts';
+import type { VaultIO } from './vault/io.ts';
+import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
+import { eventNotePath, updateEventNotes } from './eventNotes.ts';
+import { createMonthlyNotes } from './monthlyNotes.ts';
+import { updateHome } from './home.ts';
+import { updateApps } from './apps.ts';
+import { fillReview, makeReview } from './review.ts';
+import { writeNotesbookFile } from './vault/notesbookFile.ts';
+import { syncTasks } from './tasks/sync.ts';
+import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
+import { setOrAddProperties, setProperties } from './vault/frontmatter.ts';
+import {
+  conflictCopies,
+  dailyNotePath,
+  dailyTemplatePath,
+  habitsNotePath,
+  phoneDataPath,
+  phoneLogPath,
+  trainingLogPath,
+} from './vault/layout.ts';
+import { type DataDay, type PhoneDay, parseDataFile, parsePhoneLog } from './vault/phoneLog.ts';
+import { findSection, replaceSection } from './vault/sections.ts';
+import { trainingDates } from './vault/treino.ts';
+
+const AGENDA = 'agenda';
+const RENDERS_KEPT = 10;
+
+export interface RefreshContext {
+  config: Config;
+  google: GoogleApi;
+  state: State;
+  io: VaultIO;
+  log: Log;
+  now: Date;
+  /** Warnings from before the refresh (e.g. invalid settings), shown in the status line too. */
+  warnings?: string[];
+  /** Filled in by the refresh: what the tray icon and startup:status show. */
+  report?: { warnings: string[]; needsSignIn: string[] };
+}
+
+/** Runs one refresh. The caller saves the state afterwards (unless dry-run). */
+export async function refresh(ctx: RefreshContext): Promise<void> {
+  const { config, state, io, log } = ctx;
+  const today = localDate(ctx.now);
+  const warnings: string[] = [...(ctx.warnings ?? [])];
+
+  for (const date of daysBack(today, config.tickLookbackDays)) {
+    for (const name of await conflictCopies(config, date)) {
+      warnings.push(texts(ctx.config.language).conflictCopy(name));
+    }
+  }
+
+  try {
+    await writeNotesbookFile(config, io);
+  } catch (e) {
+    log.warn(`NotesBook.json not written: ${(e as Error).message}`);
+  }
+  await createTodayNote(ctx, today);
+  await updateHome(ctx, today);
+  await updateApps(ctx);
+  await createMonthlyNotes(ctx, today, warnings);
+  await updateDerivedHabits(ctx, today, warnings);
+  try {
+    await updateEventNotes(ctx, warnings);
+  } catch (e) {
+    log.warn(`Event notes not updated: ${(e as Error).message}`);
+  }
+
+  const authFailed = new Set<string>();
+  const unsent: string[] = [];
+  for (const date of daysBack(today, config.tickLookbackDays)) {
+    await sendTicks(ctx, date, authFailed, unsent);
+  }
+
+  // Feature 3 after the agenda's ticks were sent, and before the agenda is filled, so all agree.
+  try {
+    await syncTasks(ctx, warnings, authFailed);
+  } catch (e) {
+    log.warn(`Tasks not synced: ${(e as Error).stack ?? e}`);
+  }
+
+  let review: string | undefined;
+  try {
+    review = await makeReview(ctx, warnings);
+  } catch (e) {
+    log.warn(`Weekly review not made: ${(e as Error).stack ?? e}`);
+  }
+
+  const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings);
+  try {
+    if (review) await fillReview(ctx, review, tasks, authFailed);
+  } catch (e) {
+    log.warn(`Weekly review not updated: ${(e as Error).stack ?? e}`);
+  }
+
+  warnings.push(...attentionWarnings(authFailed, unsent, texts(ctx.config.language)));
+  if (ctx.report) {
+    ctx.report.warnings = [...warnings];
+    ctx.report.needsSignIn = [...authFailed];
+  }
+
+  if (io.dryRun) {
+    for (const w of warnings) io.print(`[dry-run] warning: ${w}`);
+  } else {
+    for (const w of warnings) if (!state.lastWarnings.includes(w)) log.warn(w);
+    state.lastWarnings = warnings;
+    pruneState(state, today, Math.max(config.tickLookbackDays, config.treinoLookbackDays));
+  }
+}
+
+function attentionWarnings(authFailed: Set<string>, unsent: string[], t: Texts): string[] {
+  const out = [...authFailed].map((a) => t.needsSignIn(a));
+  if (unsent.length) out.push(t.unsentTicks(unsent.length));
+  return out;
+}
+
+async function createTodayNote(ctx: RefreshContext, today: string): Promise<void> {
+  const { config, io, log } = ctx;
+  const file = dailyNotePath(config, today);
+  if ((await io.read(file)) !== null) return;
+  if ((await conflictCopies(config, today)).length) {
+    log.warn(`Today's note was not created: OneDrive conflict copies of it exist (${file})`);
+    return;
+  }
+  const template = await io.read(dailyTemplatePath(config));
+  if (template === null) {
+    log.warn(`Today's note was not created: template not found (${dailyTemplatePath(config)})`);
+    return;
+  }
+  const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
+  const content = fillTemplate(template, { title: today, date: today, now: ctx.now, ...formats });
+  if (await io.create(file, content)) log.info(`Created ${file}`);
+}
+
+/** Sets the habits with automatic sources (phone, training log) in the daily notes of today and the past few days. */
+async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings: string[]): Promise<void> {
+  const { config, io, log, state } = ctx;
+  const habits = config.habits.filter(isAutomatic);
+  if (!habits.length) return;
+  const { values: thresholds, warnings: thresholdWarnings } = readThresholds(
+    config.habits,
+    await io.read(habitsNotePath(config)),
+    config.vault.habitsNote.split(/[\\/]/).at(-1)!,
+    texts(config.language),
+  );
+  warnings.push(...thresholdWarnings);
+  const dataTypes = phoneTypesInUse(habits).filter((t) => !LOG_TYPES.includes(t));
+
+  // The logs and data files are read per month, only from disk: the service never writes them.
+  const months = new Map<string, MonthInputs>();
+  const monthInputs = async (month: string): Promise<MonthInputs> => {
+    let m = months.get(month);
+    if (!m) {
+      const data = new Map<PhoneType, Map<string, DataDay>>();
+      for (const t of dataTypes) data.set(t, parseDataFile((await io.read(phoneDataPath(config, PHONE_TYPES[t].label, month))) ?? ''));
+      m = {
+        training: trainingDates((await io.read(trainingLogPath(config, month))) ?? ''),
+        phone: parsePhoneLog((await io.read(phoneLogPath(config, month))) ?? ''),
+        data,
+      };
+      months.set(month, m);
+    }
+    return m;
+  };
+
+  for (const date of daysBack(today, config.treinoLookbackDays)) {
+    const file = dailyNotePath(config, date);
+    const text = await io.read(file);
+    if (text === null) continue;
+    const inputs = await monthInputs(date.slice(0, 7));
+    const written = state.habitWrites?.[date] ?? {};
+    const day = habitDay(habits, text, date, (s) => sourceValue(s, date, inputs), thresholds, written, texts(ctx.config.language));
+    warnings.push(...day.warnings);
+    // Values go only into properties the note has (as always); a value typed over one, kept as "<property>_manual",
+    // may add that property, so it's never lost.
+    const moved = Object.fromEntries(Object.entries(day.values).filter(([k]) => habits.some((h) => manualProperty(h) === k)));
+    const set = Object.fromEntries(Object.entries(day.values).filter(([k]) => !(k in moved)));
+    const afterSet = setProperties(text, set) ?? text;
+    const next = setOrAddProperties(afterSet, moved) ?? (afterSet === text ? null : afterSet);
+    if (next !== null) {
+      const what = Object.entries(day.values).map(([k, v]) => `${k}: ${v}`).join(', ');
+      if (!(await io.update(file, text, next, what))) {
+        log.info(`${file} changed while refreshing; habits will be set next time`);
+        continue;
+      }
+      log.info(`Set ${what} in ${file}`);
+    }
+    if (!io.dryRun && Object.keys(day.owned).length) (state.habitWrites ??= {})[date] = { ...written, ...day.owned };
+  }
+}
+
+interface MonthInputs {
+  training: Set<string>;
+  phone: Map<string, PhoneDay>;
+  data: Map<PhoneType, Map<string, DataDay>>;
+}
+
+/** What one automatic source says about a day; undefined when it has no data. */
+function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, m: MonthInputs): HabitValue | undefined {
+  if (s.kind === 'vault') return m.training.has(date);
+  const day = m.phone.get(date);
+  if (s.dataType === 'steps') {
+    if (s.summary === 'exists') return (day?.steps ?? 0) > 0;
+    return day?.steps;
+  }
+  if (s.dataType === 'exercise') {
+    const filtered = s.filter && (s.filter.name || s.filter.app);
+    const has = (x: string, part: string) => x.toLocaleLowerCase().includes(part.toLocaleLowerCase());
+    const sessions = (day?.sessions ?? []).filter((w) => (!s.filter?.name || has(w.name, s.filter.name)) && (!s.filter?.app || has(w.app, s.filter.app)));
+    const count = filtered ? sessions.length : (day?.workouts ?? 0);
+    if (s.summary === 'exists') return count > 0;
+    if (s.summary === 'total') return count > 0 ? count : undefined;
+    return sessions.length ? sessions.reduce((a, w) => a + w.minutes, 0) : undefined; // duration, in minutes
+  }
+  const d = m.data.get(s.dataType)?.get(date);
+  if (s.summary === 'exists') return !!d && Object.keys(d).length > 0;
+  return d?.[s.summary]; // "no data" and missing days: undefined, so the property stays empty
+}
+
+async function sendTicks(ctx: RefreshContext, date: string, authFailed: Set<string>, unsent: string[]): Promise<void> {
+  const { config, state, io, log, google } = ctx;
+  const ns = state.notes[date];
+  if (!ns) return;
+  const text = await io.read(dailyNotePath(config, date));
+  const sec = text === null ? null : findSection(text, AGENDA);
+  if (!sec) return;
+
+  for (const change of userChanges(ns, sec.lines)) {
+    const ref = state.tasks[change.id];
+    if (!ref) continue;
+    // Tasks off for that account (or the account removed): nothing is sent to Google. The tick stays, and is
+    // sent if they're turned on again within the look-back days.
+    if (!config.accounts.find((a) => a.key === ref.account)?.taskSync) continue;
+    const what = `${change.checked ? 'completed' : 'reopened'} task ${change.id} (note ${date})`;
+    if (io.dryRun) {
+      io.print(`[dry-run] would mark in Google: ${what}`);
+      continue;
+    }
+    if (authFailed.has(ref.account)) {
+      unsent.push(change.id);
+      continue;
+    }
+    try {
+      await google.setTaskDone(ref.account, ref.listId, ref.taskId, change.checked);
+      markProcessed(ns, sec.lines, change);
+      log.info(`Google: ${what}`);
+    } catch (e) {
+      if (e instanceof AuthError) {
+        authFailed.add(ref.account);
+        unsent.push(change.id);
+      } else if (e instanceof GoogleError && e.status === 404) {
+        markProcessed(ns, sec.lines, change);
+        log.warn(`Task ${change.id} no longer exists in Google; its tick in ${date} was ignored`);
+      } else {
+        unsent.push(change.id);
+        log.warn(`Could not send ${what}: ${(e as Error).message}`);
+      }
+    }
+  }
+}
+
+interface FetchedTask extends GoogleTask {
+  account: string;
+  listId: string;
+  listTitle: string;
+}
+
+async function refreshAgenda(
+  ctx: RefreshContext,
+  today: string,
+  authFailed: Set<string>,
+  unsent: string[],
+  warnings: string[],
+): Promise<FetchedTask[] | undefined> {
+  const { config, state, io, log, google } = ctx;
+  const file = dailyNotePath(config, today);
+  if ((await io.read(file)) === null) return undefined;
+
+  // Read Google first. A failure other than sign-in (e.g. offline) skips this refresh of the agenda.
+  const events: CalendarEvent[] = [];
+  const tasks: FetchedTask[] = [];
+  const dayStart = startOfLocalDay(today);
+  const dayEnd = startOfLocalDay(addDays(today, 1));
+  const completedSince = startOfLocalDay(addDays(today, -1));
+  for (const account of config.accounts) {
+    if (authFailed.has(account.key)) continue;
+    try {
+      const accountEvents: CalendarEvent[] = [];
+      for (const cal of account.calendars.filter((c) => c.agenda)) {
+        for (const e of await google.events(account.key, cal.id, dayStart, dayEnd)) {
+          // The title links to the event's note, when it has one.
+          accountEvents.push({ ...e, calendar: cal.name, note: await eventNotePath(ctx, account.key, cal.id, e) });
+        }
+      }
+      const accountTasks: FetchedTask[] = [];
+      // Tasks off for this account: none of its lists in the agenda.
+      for (const list of account.taskSync ? await google.taskLists(account.key) : []) {
+        for (const t of await google.tasks(account.key, list.id, completedSince)) {
+          accountTasks.push({ ...t, account: account.key, listId: list.id, listTitle: list.title });
+        }
+      }
+      events.push(...accountEvents);
+      tasks.push(...accountTasks);
+    } catch (e) {
+      if (e instanceof AuthError) {
+        authFailed.add(account.key);
+        continue;
+      }
+      log.warn(`Could not read Google data for "${account.key}"; agenda not refreshed: ${(e as Error).message}`);
+      return undefined;
+    }
+  }
+
+  // Read the note again now (treino may have changed it, OneDrive may have brought a new copy).
+  const text = await io.read(file);
+  const sec = text === null ? null : findSection(text, AGENDA);
+  if (text === null || !sec) return tasks;
+
+  const ns = state.notes[today];
+  const base = baseline(ns, sec.lines);
+  const pending = new Map(userChanges(ns, sec.lines).map((c) => [c.id, c.checked]));
+  const listedNow = readTicks(sec.lines);
+
+  const agendaTasks: AgendaTask[] = [];
+  for (const t of tasks) {
+    const ref = { account: t.account, listId: t.listId, taskId: t.id };
+    const known = findShortId(state, ref);
+    if (!showTask(t, today, known !== undefined && listedNow.has(known))) continue;
+    const id = shortId(state, ref);
+    agendaTasks.push({
+      id,
+      title: t.title,
+      list: t.listTitle,
+      due: taskDueDate(t.due!),
+      // A tick the user made that isn't sent yet wins over Google.
+      checked: pending.get(id) ?? t.status === 'completed',
+      recurring: config.taskLists.some((l) => l.account === t.account && l.listId === t.listId && l.recurring),
+    });
+  }
+
+  // Keep lines Google can't account for right now: unsent ticks, and tasks of accounts that must sign in again.
+  const shown = new Set(agendaTasks.map((t) => t.id));
+  const kept: string[] = [];
+  for (const [id, line] of taskLines(sec.lines)) {
+    if (shown.has(id)) continue;
+    const ref = state.tasks[id];
+    if (pending.has(id) || (ref && authFailed.has(ref.account))) kept.push(line);
+  }
+
+  const status = [...warnings, ...attentionWarnings(authFailed, unsent, texts(config.language))];
+
+  const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language });
+  if (lines.length === sec.lines.length && lines.every((l, i) => l === sec.lines[i])) return tasks;
+
+  const next = replaceSection(text, AGENDA, lines)!;
+  if (!(await io.update(file, text, next, `agenda (${lines.length} lines)\n${lines.map((l) => '    ' + l).join('\n')}`))) {
+    log.info(`${file} changed while refreshing; agenda will be refreshed next time`);
+    return tasks;
+  }
+  if (io.dryRun) return tasks;
+
+  // Remember what was written. Unsent ticks keep their old value, so they stay pending.
+  const ticks: Record<string, boolean> = {};
+  for (const [id, checked] of readTicks(lines)) {
+    ticks[id] = pending.has(id) || !shown.has(id) ? (base?.ticks[id] ?? checked) : checked;
+  }
+  const noteState = (state.notes[today] ??= { renders: [] });
+  noteState.renders.push({ key: sectionKey(lines), ticks });
+  noteState.renders.splice(0, Math.max(0, noteState.renders.length - RENDERS_KEPT));
+  return tasks;
+}

@@ -1,0 +1,328 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { createHash } from 'node:crypto';
+import type { Language } from './config.ts';
+import { TEXTS, type Texts, texts } from './i18n.ts';
+import { ddmm, hhmm, localDate, startOfLocalDay, addDays, taskDueDate } from './dates.ts';
+
+// ---------------------------------------------------------------------------
+// Ticks
+//
+// Each task line ends with a short ID in an Obsidian comment: `> - [ ] Título · *Lista* %%t7%%` (inside the
+// tasks callout; older notes have it without the "> ").
+// For every agenda the service writes, it remembers the ticks it wrote (a "render").
+// A tick in the note that differs from what the service wrote is the user's: it is sent
+// to Google and never overwritten until it has been sent.
+//
+// OneDrive can bring back an older copy of the note (e.g. edited on the phone before the
+// latest refresh arrived there). Its ticks then match an older render, not the latest one,
+// so the baseline is the render that the note's section is closest to.
+// ---------------------------------------------------------------------------
+
+const TASK_LINE = /^(?:> ?)*- \[([ xX])\] .*%%(t\d+)%%\s*$/;
+
+export interface Render {
+  /** Hash of the section with all ticks cleared. */
+  key: string;
+  /** The ticks as the service wrote them (for ticks not yet sent: the value before the user's change). */
+  ticks: Record<string, boolean>;
+}
+
+export interface NoteState {
+  renders: Render[]; // oldest first
+}
+
+/** Ticks in the section, by short ID. */
+export function readTicks(lines: string[]): Map<string, boolean> {
+  const ticks = new Map<string, boolean>();
+  for (const line of lines) {
+    const m = TASK_LINE.exec(line);
+    if (m) ticks.set(m[2], m[1] !== ' ');
+  }
+  return ticks;
+}
+
+/** Task lines in the section, by short ID. */
+export function taskLines(lines: string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const line of lines) {
+    const m = TASK_LINE.exec(line);
+    if (m) out.set(m[2], line);
+  }
+  return out;
+}
+
+export function sectionKey(lines: string[]): string {
+  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX]\]/, '$1- [ ]') : l)).join('\n');
+  return createHash('sha1').update(cleared).digest('hex');
+}
+
+/** The render this section was most likely derived from (see above), or undefined if none. */
+export function baseline(ns: NoteState | undefined, lines: string[]): Render | undefined {
+  if (!ns || ns.renders.length === 0) return undefined;
+  const key = sectionKey(lines);
+  const ticks = readTicks(lines);
+  let best: Render | undefined;
+  let bestDiff = Infinity;
+  for (const r of ns.renders) {
+    if (r.key !== key) continue;
+    let diff = 0;
+    for (const [id, checked] of ticks) if (id in r.ticks && r.ticks[id] !== checked) diff++;
+    if (diff <= bestDiff) {
+      best = r; // ties go to the newest render
+      bestDiff = diff;
+    }
+  }
+  return best ?? ns.renders.at(-1);
+}
+
+export interface TickChange {
+  id: string;
+  checked: boolean;
+}
+
+/** Ticks the user changed and the service hasn't processed yet. */
+export function userChanges(ns: NoteState | undefined, lines: string[]): TickChange[] {
+  const base = baseline(ns, lines);
+  if (!base) return [];
+  const out: TickChange[] = [];
+  for (const [id, checked] of readTicks(lines)) {
+    if (id in base.ticks && base.ticks[id] !== checked) out.push({ id, checked });
+  }
+  return out;
+}
+
+/** Records that a tick was sent to Google, so it is no longer a pending change. */
+export function markProcessed(ns: NoteState, lines: string[], change: TickChange): void {
+  const base = baseline(ns, lines);
+  if (base) base.ticks[change.id] = change.checked;
+}
+
+// ---------------------------------------------------------------------------
+// Choosing what goes in today's agenda
+// ---------------------------------------------------------------------------
+
+export interface CalendarEvent {
+  /** Google's event ID (an occurrence's own ID for a recurring event). */
+  id?: string;
+  /** For an occurrence of a recurring event: the series' ID. */
+  seriesId?: string;
+  title: string;
+  calendar: string;
+  allDay: boolean;
+  /** All-day events: first date and the day after the last date (exclusive), as in the Calendar API. */
+  startDate?: string;
+  endDate?: string;
+  /** Timed events. */
+  start?: Date;
+  end?: Date;
+  /** The event's note, if it has one: its path in the vault (forward slashes, with .md). */
+  note?: string;
+}
+
+export interface GoogleTask {
+  id: string;
+  title: string;
+  status: 'needsAction' | 'completed';
+  /** RFC 3339, always midnight UTC: only its date part means anything. */
+  due?: string;
+  /** RFC 3339 instant. */
+  completed?: string;
+  deleted?: boolean;
+  /** Google's details field. */
+  notes?: string;
+  /** Set for a subtask: its parent task's ID. */
+  parent?: string;
+}
+
+export function eventsForDay(events: CalendarEvent[], today: string): CalendarEvent[] {
+  const dayStart = startOfLocalDay(today);
+  const dayEnd = startOfLocalDay(addDays(today, 1));
+  return events.filter((e) =>
+    e.allDay
+      ? e.startDate! <= today && today < e.endDate!
+      : e.start! < dayEnd && e.end! > dayStart,
+  );
+}
+
+/**
+ * Whether a task belongs in today's agenda: open and due today or earlier; or completed,
+ * due today or earlier, and either completed today or already listed in today's note
+ * (so a task ticked in Google shows as ticked rather than disappearing).
+ */
+export function showTask(t: GoogleTask, today: string, alreadyListed: boolean): boolean {
+  if (t.deleted || !t.due || !t.title.trim()) return false;
+  if (taskDueDate(t.due) > today) return false;
+  if (t.status !== 'completed') return true;
+  return alreadyListed || (t.completed !== undefined && localDate(new Date(t.completed)) === today);
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+export interface AgendaTask {
+  id: string;
+  title: string;
+  list: string;
+  /** YYYY-MM-DD */
+  due: string;
+  checked: boolean;
+  /** From a task list synced as recurring (feature 3): shown with 🔁. */
+  recurring?: boolean;
+}
+
+export interface AgendaInput {
+  today: string;
+  /** The time of the refresh: which of today's events are over, and which is next. */
+  now: Date;
+  events: CalendarEvent[];
+  tasks: AgendaTask[];
+  /** Lines kept as they are (e.g. tasks with ticks not yet sent). */
+  kept: string[];
+  /** Things that need attention; empty when there is nothing to report. */
+  warnings: string[];
+  /** The language it's written in (left out: Portuguese). */
+  language?: Language;
+}
+
+// Characters that Obsidian would read as formatting, links, tags, math or HTML.
+const MARKDOWN_SPECIAL = /[\\`*_[\]<>#~=^$|]/g;
+
+/**
+ * Makes text from Google safe to put in one agenda line: a single line, no `%%`
+ * (which would open an Obsidian comment and swallow the short task ID), and every
+ * Markdown special character escaped with a backslash, so it shows exactly as typed.
+ */
+export function inlineText(s: string): string {
+  return s
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/%+/g, '%')
+    .replace(MARKDOWN_SPECIAL, '\\$&');
+}
+
+/** A note path that can't go in a wikilink as it is (Obsidian doesn't allow these in file names either). */
+const UNLINKABLE = /[[\]|#^]/;
+// In a wikilink's alias these would end the link or split it (Obsidian takes "\|" as the divider too),
+// and Obsidian shows an alias as plain text, so a backslash would stay visible: they become their
+// full-width look-alikes instead.
+const ALIAS_SPECIAL: Record<string, string> = { '|': '｜', '[': '［', ']': '］', '#': '＃' };
+
+/** Text for a wikilink's alias: one line, no %% (an Obsidian comment), nothing that breaks the link. */
+export function linkAlias(s: string): string {
+  return s
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/%+/g, '%')
+    .replace(/[|[\]#]/g, (c) => ALIAS_SPECIAL[c]);
+}
+
+/**
+ * The event's title in the agenda: a link to its note, [[path|title]], when it has one; otherwise the
+ * title as text, Markdown-escaped.
+ */
+export function eventTitle(e: Pick<CalendarEvent, 'title' | 'note'>, t: Texts = TEXTS.pt): string {
+  const title = e.title.trim() ? e.title : t.noTitle;
+  const target = e.note?.replace(/\.md$/i, '');
+  if (!target || UNLINKABLE.test(target)) return inlineText(title);
+  return `[[${target}|${linkAlias(title)}]]`;
+}
+
+/** The headings of the layout before the callouts (still read in older notes: ticks are found by their task lines). */
+export const EVENTS_HEADING = '## 📅 Agenda';
+export const TASKS_HEADING = '## ✅ Tarefas';
+/** One line inside a callout. */
+const q = (line: string) => (line ? `> ${line}` : '>');
+
+/**
+ * The agenda section: the status line (if any), then two callouts, separated by a blank line:
+ *
+ *   > [!calendar] 📅 Agenda · 3 eventos
+ *   > - **dia todo** · Feriado · *Personal*
+ *   > - ~~**09:00–10:00** · [[Reunião]] · *Trabalho*~~
+ *   > ── agora 10:00 ──
+ *   > - ▶ **18:00–19:00** · [[Assembleia]] · *Book Club*
+ *
+ *   > [!todo] ✅ Tarefas · 1 atrasada · 2 hoje
+ *   > **Atrasadas**
+ *   > - [ ] Renovar domínio · *Casa* · 27/11 %%t2%%
+ *   >
+ *   > **Hoje**
+ *   > - [ ] Regar · *Casa* 🔁 %%t3%%
+ *
+ * Events that are over are struck through; the first not over is marked ▶. The "agora" line shows the time of the
+ * last start or end of an event that has passed, not the clock, so the section only changes at those moments.
+ */
+export function renderAgenda(a: AgendaInput): string[] {
+  const t = texts(a.language ?? 'en');
+  const lines: string[] = [];
+  if (a.warnings.length) lines.push(`⚠️ NotesBook: ${a.warnings.join(' · ')}`);
+
+  const dayStart = startOfLocalDay(a.today);
+  const dayEnd = startOfLocalDay(addDays(a.today, 1));
+  const now = a.now.getTime();
+  const events = [...a.events].sort((x, y) => {
+    if (x.allDay !== y.allDay) return x.allDay ? -1 : 1;
+    if (!x.allDay) return x.start!.getTime() - y.start!.getTime() || x.title.localeCompare(y.title);
+    return x.title.localeCompare(y.title);
+  });
+  // The last moment an event started or ended, up to now: where the "agora" line is drawn.
+  let lastMark: number | undefined;
+  for (const e of events) {
+    if (e.allDay) continue;
+    for (const t of [e.start!.getTime(), e.end!.getTime()]) if (t <= now && t >= dayStart.getTime() && (lastMark === undefined || t > lastMark)) lastMark = t;
+  }
+  lines.push(`> [!calendar] 📅 ${t.agendaTitle}${events.length ? ` · ${t.events(events.length)}` : ''}`);
+  let nextMarked = false;
+  let nowDrawn = false;
+  for (const e of events) {
+    let when = t.allDay;
+    if (!e.allDay) {
+      const from = e.start! < dayStart ? t.since(t.dayMonth(localDate(e.start!))) : hhmm(e.start!);
+      when = e.end! <= dayEnd ? `${from}–${hhmm(e.end!)}` : from;
+    }
+    const text = `**${when}** · ${eventTitle(e, t)} · *${inlineText(e.calendar)}*`;
+    if (e.allDay) {
+      lines.push(q(`- ${text}`));
+      continue;
+    }
+    const over = e.end!.getTime() <= now;
+    if (!over && !nowDrawn && lastMark !== undefined) {
+      lines.push(q(`── ${t.now} ${hhmm(new Date(lastMark))} ──`));
+      nowDrawn = true;
+    }
+    if (over) lines.push(q(`- ~~${text}~~`));
+    else if (!nextMarked) {
+      lines.push(q(`- ▶ ${text}`));
+      nextMarked = true;
+    } else lines.push(q(`- ${text}`));
+  }
+  if (lastMark !== undefined && !nowDrawn) lines.push(q(`── ${t.now} ${hhmm(new Date(lastMark))} ──`));
+  if (!events.length) lines.push(q(t.nothingToday));
+
+  const tasks = [...a.tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
+  const overdue = tasks.filter((t) => t.due < a.today);
+  const dueToday = tasks.filter((t) => t.due >= a.today);
+  const open = (ts: AgendaTask[]) => ts.filter((t) => !t.checked).length;
+  const counts = [
+    open(overdue) ? t.overdueCount(open(overdue)) : '',
+    open(dueToday) ? t.todayCount(open(dueToday)) : '',
+  ].filter(Boolean);
+  lines.push('', `> [!todo] ✅ ${t.tasksTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
+  const taskLine = (k: AgendaTask) =>
+    q(`- [${k.checked ? 'x' : ' '}] ${inlineText(k.title)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''} %%${k.id}%%`);
+  const groups: [string, string[]][] = [
+    [t.overdueGroup, overdue.map(taskLine)],
+    // Lines kept as they were (ticks not sent yet), in the callout whatever layout they came from.
+    [t.todayGroup, [...dueToday.map(taskLine), ...a.kept.map((l) => q(l.replace(/^(?:> ?)*/, '')))]],
+  ];
+  const shown = groups.filter(([, ls]) => ls.length);
+  shown.forEach(([title, ls], i) => {
+    if (i > 0) lines.push('>');
+    // With only today's tasks, no group heading is needed.
+    if (shown.length > 1 || title !== t.todayGroup) lines.push(q(`**${title}**`));
+    lines.push(...ls);
+  });
+  if (!shown.length) lines.push(q(t.nothingToday));
+  return lines;
+}

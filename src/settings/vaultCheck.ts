@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The vault check on the settings page. Read-only: it never writes in the vault or in .obsidian,
+// and never reads plugins' data.json (the OneDrive Sync plugin keeps its tokens there).
+// It checks the PC's vault only.
+
+import { existsSync, promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { Config } from '../config.ts';
+import { localDate } from '../dates.ts';
+import { habitsNoteProperties, parseNumber } from '../habits.ts';
+import { monthlyNotes } from '../monthlyNotes.ts';
+import { readListProperty, readProperty } from '../vault/frontmatter.ts';
+import { MEDIA_PROPERTY } from '../review.ts';
+import { vaultFile } from '../vault/roles.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId } from './fixes.ts';
+import { analyse, noteRequirements } from './vaultRequirements.ts';
+
+export interface CheckItem {
+  group: 'Community plugins' | 'Core plugins' | 'Notes and folders';
+  status: 'ok' | 'warn' | 'info';
+  title: string;
+  /** For ⚠️: one sentence on how to fix it in Obsidian. For ℹ️: what it means. */
+  detail?: string;
+  /** For a ⚠️ the settings page can fix safely (only adding what's missing): its fix ID. */
+  fix?: string;
+}
+
+/** Plugins the vault uses. An optional one that is missing is only ℹ️, with `why` it's worth having. */
+const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recommended'; why?: string }[] = [
+  { id: 'homepage', name: 'Homepage', optional: false },
+  { id: 'dataview', name: 'Dataview', optional: false },
+  { id: 'heatmap-tracker', name: 'Heatmap Tracker', optional: false },
+  {
+    id: 'obsidian-advanced-uri',
+    name: 'Advanced URI',
+    optional: 'recommended',
+    why: 'On the phone, Open Home in the NotesBook app then also runs Sync now in the OneDrive Sync plugin, which otherwise doesn\'t notice the files the app writes. Install it in Obsidian on the phone too: this check reads only this PC\'s settings.',
+  },
+  { id: 'meld-encrypt', name: 'Meld Encrypt', optional: 'optional', why: 'Only needed to encrypt private parts of notes.' },
+];
+
+async function readJson(file: string): Promise<any> {
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+const readText = (file: string) => fs.readFile(file, 'utf8').catch(() => null);
+const nfc = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').replace(/\.md$/i, '').replace(/[\\/]+$/, '') : '');
+/** Whether a folder or note setting of Obsidian's is `want` (missing counts as the vault's top). */
+const folderIs = (got: unknown, want: string) => nfc(got).replace(/^[\\/]+/, '') === nfc(want);
+
+export async function checkVault(config: Config): Promise<CheckItem[]> {
+  const vault = config.vaultPath;
+  const obs = path.join(vault, '.obsidian');
+  const items: CheckItem[] = [];
+  const add = (group: CheckItem['group'], ok: boolean, title: string, fix: string) =>
+    items.push({ group, status: ok ? 'ok' : 'warn', title, ...(ok ? {} : { detail: fix }) });
+
+  if (!existsSync(obs)) {
+    return [{ group: 'Core plugins', status: 'warn', title: 'The vault has an .obsidian folder', detail: 'Open this folder as a vault in Obsidian once (Open folder as vault).' }];
+  }
+
+  // Community plugins: installed (has a manifest) and enabled (in community-plugins.json).
+  const enabled: string[] = (await readJson(path.join(obs, 'community-plugins.json'))) ?? [];
+  for (const p of PLUGINS) {
+    const installed = existsSync(path.join(obs, 'plugins', p.id, 'manifest.json'));
+    const on = installed && enabled.includes(p.id);
+    if (p.optional && !on) {
+      items.push({ group: 'Community plugins', status: 'info', title: `${p.name} (${p.optional}) is not ${installed ? 'enabled' : 'installed'}`, detail: p.why });
+      continue;
+    }
+    add('Community plugins', on, `${p.name} installed and enabled`,
+      installed ? `Settings → Community plugins → turn on ${p.name}.` : `Settings → Community plugins → Browse → search "${p.name}" → Install, then Enable.`);
+  }
+  if (enabled.includes('onedrive-sync')) {
+    items.push({
+      group: 'Community plugins',
+      status: 'info',
+      title: 'OneDrive Sync plugin enabled',
+      detail: 'It syncs the vault with the phone, only while Obsidian is open (on each side).',
+    });
+  }
+
+  // Core plugins. core-plugins.json is an object { id: true } in recent versions, a list of ids in older ones.
+  const core = await readJson(path.join(obs, 'core-plugins.json'));
+  const coreOn = (id: string) => (Array.isArray(core) ? core.includes(id) : core?.[id] === true);
+  // Obsidian's own settings must agree with the vault roles (Vault structure on the settings page).
+  const roles = config.vault;
+  const dailyTemplate = roles.dailyTemplate.replace(/\.md$/i, '');
+  const templates = (await readJson(path.join(obs, 'templates.json'))) ?? {};
+  add('Core plugins', coreOn('templates') && folderIs(templates.folder, roles.templatesFolder), `Templates: template folder is "${roles.templatesFolder}"`,
+    `Settings → Core plugins → turn on Templates; then Settings → Templates → Template folder location: ${roles.templatesFolder}.`);
+  const daily = (await readJson(path.join(obs, 'daily-notes.json'))) ?? {};
+  add('Core plugins', coreOn('daily-notes'), 'Daily notes is turned on', 'Settings → Core plugins → turn on Daily notes.');
+  add('Core plugins', folderIs(daily.folder, roles.dailyFolder), `Daily notes: new file location is "${roles.dailyFolder}"`,
+    `Settings → Daily notes → New file location: ${roles.dailyFolder}.`);
+  // (Obsidian's default format, when none is set, is YYYY-MM-DD.)
+  add('Core plugins', (daily.format || 'YYYY-MM-DD') === roles.dailyFormat, `Daily notes: date format is ${roles.dailyFormat}`,
+    `Settings → Daily notes → Date format: ${roles.dailyFormat}.`);
+  add('Core plugins', folderIs(daily.template, dailyTemplate), `Daily notes: template is "${dailyTemplate}"`,
+    `Settings → Daily notes → Template file location: ${dailyTemplate}.`);
+  add('Core plugins', daily.autorun !== true, '"Open daily note on startup" is off',
+    'Settings → Daily notes → turn off "Open daily note on startup" (NotesBook creates the daily notes).');
+  const app = (await readJson(path.join(obs, 'app.json'))) ?? {};
+  add('Core plugins', app.newFileLocation === 'folder' && folderIs(app.newFileFolderPath, roles.inboxFolder), `New notes go to "${roles.inboxFolder}"`,
+    `Settings → Files and links → Default location for new notes: In the folder specified below → ${roles.inboxFolder}.`);
+  // An Obsidian setting, so no Fix: the agenda links events to their notes, and NotesBook only refreshes
+  // today's agenda; Obsidian keeps the links in past days' notes right when a note is moved or renamed.
+  add('Core plugins', app.alwaysUpdateLinks === true, '"Automatically update internal links" is on',
+    "Settings → Files and links → turn on \"Automatically update internal links\": the agenda links each event to its note, and only today's agenda is refreshed, so Obsidian has to update the links in past days' notes when you move or rename an event note.");
+
+  // Kits keep their PDF next to their index note: attachments in a subfolder of the note's folder (information only).
+  const attachments = typeof app.attachmentFolderPath === 'string' ? app.attachmentFolderPath : '';
+  items.push(
+    attachments.startsWith('./') && attachments.length > 2
+      ? { group: 'Core plugins', status: 'ok', title: `Attachments go next to their note, in "${attachments}"` }
+      : { group: 'Core plugins', status: 'info', title: 'Attachments go next to their note', detail: "Only for kits (Help → Kits), which keep their PDF with them: Settings → Files and links → Default location for new attachments → In subfolder under current folder → _files." },
+  );
+
+  // Notes the service needs: from the one list of requirements (vaultRequirements.ts). What's missing
+  // and can be added safely gets a fix ID: the page's "Fix" button.
+  const tasksFolder = existsSync(vaultFile(vault, roles.tasksFolder));
+  if (config.taskLists.length) {
+    add('Notes and folders', tasksFolder, `Folder "${roles.tasksFolder}" (for the task lists' mirror notes)`,
+      `Create the folder ${roles.tasksFolder} in the vault, or change the tasks folder under Vault structure.`);
+  }
+  for (const req of noteRequirements(config)) {
+    if (req.id.startsWith('mirror:') && !tasksFolder) continue;
+    const text = await readText(path.join(vault, ...req.path.split('/')));
+    const a = analyse(req, text);
+    const where = `"${req.path}"`;
+    if (!a.exists) {
+      if (req.optional) items.push({ group: 'Notes and folders', status: 'info', title: `${req.label} ${where} doesn't exist`, detail: req.optional, ...(req.create ? { fix: fixId(req, 'create') } : {}) });
+      else if (req.missingInfo) items.push({ group: 'Notes and folders', status: 'info', title: `${req.label} ${where} doesn't exist yet`, detail: req.missingInfo });
+      else items.push({ group: 'Notes and folders', status: 'warn', title: `${req.label} ${where} exists`, detail: 'Fix creates it, as the vault setup script would.', ...(req.create ? { fix: fixId(req, 'create') } : {}) });
+      continue;
+    }
+    items.push({ group: 'Notes and folders', status: 'ok', title: `${req.label} ${where}` });
+    if (a.frontmatterUnclosed) {
+      items.push({ group: 'Notes and folders', status: 'warn', title: `${req.label}: its properties are readable`, detail: "Its properties block (between the --- lines at the top) isn't closed: add a --- line after the last property." });
+      continue;
+    }
+    if (req.properties.length) {
+      const names = req.properties.map((p) => p.key).join(', ');
+      const missing = a.missingProperties.map((p) => (p.value ? `${p.key} (${p.value})` : p.key));
+      items.push(
+        a.missingProperties.length
+          ? {
+              group: 'Notes and folders',
+              status: 'warn',
+              title: `${req.label} has the properties ${names}`,
+              detail: `Missing: ${missing.join(', ')}. NotesBook only fills properties that exist. Fix adds them at the end of the properties.`,
+              fix: fixId(req, 'properties'),
+            }
+          : { group: 'Notes and folders', status: 'ok', title: `${req.label} has the properties ${names}` },
+      );
+    }
+    if (req.blocks?.length) {
+      const title = req.blocksTitle ?? `${req.label} has a heatmap for each habit`;
+      items.push(
+        a.missingBlocks.length
+          ? {
+              group: 'Notes and folders',
+              status: 'warn',
+              title,
+              detail: req.blocksTitle
+                ? `Missing: ${a.missingBlocks.map((b) => b.property).join(', ')}. Fix adds a heading and a Dataview block for each, at the end.`
+                : `Missing: ${a.missingBlocks.map((b) => b.property).join(', ')}. Fix adds a heading and a Heatmap Tracker block for each, at the end.`,
+              fix: fixId(req, 'blocks'),
+            }
+          : { group: 'Notes and folders', status: 'ok', title },
+      );
+    }
+    for (const s of req.sections) {
+      const title = `${req.label} has the ${s.name} markers`;
+      if (a.brokenSections.includes(s.name)) {
+        items.push({ group: 'Notes and folders', status: 'warn', title, detail: `The %% vault-sync:start ${s.name} %% and %% vault-sync:end ${s.name} %% lines must each appear once, start first: correct them by hand.` });
+      } else if (a.missingSections.some((m) => m.name === s.name)) {
+        items.push({ group: 'Notes and folders', status: 'warn', title, detail: `Fix adds the two marker lines ${s.place === 'end' ? 'at the end' : s.place === 'afterTitle' ? 'under the title' : s.place === 'underHeading' ? `under the heading "${s.heading}" (with the heading, at the end, if the note doesn't have it)` : 'after the properties'}.`, fix: fixId(req, `section:${s.name}`) });
+      } else {
+        items.push({ group: 'Notes and folders', status: 'ok', title });
+      }
+    }
+  }
+  // Targets and thresholds that are there but aren't numbers: only you know the right value.
+  const habits = await readText(vaultFile(vault, config.vault.habitsNote));
+  for (const [k, d] of habitsNoteProperties(config.habits)) {
+    const v = habits === null ? undefined : readProperty(habits, k);
+    if (v !== undefined && !(parseNumber(v.replace(/^"(.*)"$/, "$1")) > 0)) {
+      items.push({ group: 'Notes and folders', status: 'warn', title: `Habits note: ${k} is a number`, detail: `It's "${v}": set it to a number above 0, like ${d}.` });
+    }
+  }
+  // Property names broken by a colon ("objetivo_power:"): their values can't be read.
+  const broken = await brokenKeyFiles(config);
+  if (broken.length) {
+    const names = [...new Set(broken.flatMap((b) => b.edits.map((e) => `"${e.text}:"`)))].join(', ');
+    const where = broken.slice(0, 3).map((b) => b.path).join(', ') + (broken.length > 3 ? ` and ${broken.length - 3} more` : '');
+    items.push({
+      group: 'Notes and folders',
+      status: 'warn',
+      title: 'Property names have no colon in them',
+      detail: `${names} in ${where}: a colon typed into the name keeps NotesBook and Dataview from reading the value. Fix renames it (only the name; the value stays).`,
+      fix: BROKEN_KEYS_FIX,
+    });
+  }
+
+  if (config.vault.mediaFolder) items.push(await mediaWithoutNotes(config));
+
+  const folders = new Set<string>();
+  for (const a of config.accounts) for (const c of a.calendars) if (c.notes.kind === 'folder') folders.add(c.notes.folder);
+  for (const f of folders) {
+    add('Notes and folders', existsSync(path.join(vault, ...f.split(/[\\/]/))), `Folder "${f}" (for calendar notes)`, `Create the folder ${f} in the vault.`);
+  }
+  // The other Vault structure folders (the tasks folder is checked above).
+  const structure: [string, string][] = [[roles.dailyFolder, 'for the daily notes'], [roles.templatesFolder, 'for templates'], [roles.inboxFolder, 'the inbox']];
+  for (const [f, what] of structure) {
+    if (!f || folders.has(f)) continue;
+    add('Notes and folders', existsSync(vaultFile(vault, f)), `Folder "${f}" (${what})`, `Create the folder ${f} in the vault, or change it under Vault structure.`);
+  }
+
+  // Monthly notes (Vault structure): made from their template, in a folder that must already exist.
+  for (const m of monthlyNotes(config, localDate(new Date()).slice(0, 7))) {
+    const folder = m.note.split('/').slice(0, -1).join('/');
+    if (folder) {
+      add('Notes and folders', existsSync(path.join(vault, ...folder.split('/'))), `Folder "${folder}" (for ${m.label})`,
+        `Create the folder ${folder} in the vault, or change the path under Vault structure.`);
+    }
+    add('Notes and folders', existsSync(path.join(vault, ...m.template.split('/'))), `Template "${m.template}" (for ${m.label})`,
+      `Create the template ${m.template} in the vault, or change the template under Vault structure.`);
+  }
+
+  // The phone app's folder (Vault structure): only needed with the phone app, so missing is not a warning.
+  const phone = roles.phone.folder;
+  if (existsSync(vaultFile(vault, phone))) items.push({ group: 'Notes and folders', status: 'ok', title: `Folder "${phone}" (for the phone app's files)` });
+  else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Vault structure.` });
+  return items;
+}
+
+/** The vault's notes (paths with "/", without .md), skipping hidden folders such as .obsidian. */
+async function allNotes(vault: string, rel = '', out: string[] = []): Promise<string[]> {
+  const entries = await fs.readdir(path.join(vault, rel), { withFileTypes: true }).catch(() => []);
+  for (const e of entries) {
+    if (e.name.startsWith('.')) continue;
+    const p = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) await allNotes(vault, p, out);
+    else if (e.name.toLowerCase().endsWith('.md')) out.push(p.slice(0, -3).normalize('NFC'));
+  }
+  return out;
+}
+
+/** Media links in the daily notes' media property whose note doesn't exist: an ℹ️ (a note per title is optional). */
+async function mediaWithoutNotes(config: Config): Promise<CheckItem> {
+  const notes = await allNotes(config.vaultPath);
+  const names = new Set(notes.map((n) => n.split('/').at(-1)!.toLowerCase()));
+  const paths = new Set(notes.map((n) => n.toLowerCase()));
+  const daily = config.vault.dailyFolder.replace(/\\/g, '/').replace(/\/$/, '').normalize('NFC');
+  const missing: string[] = [];
+  for (const n of notes.filter((x) => !daily || x.startsWith(daily + '/'))) {
+    const text = await readText(vaultFile(config.vaultPath, n + '.md'));
+    for (const item of text ? readListProperty(text, MEDIA_PROPERTY) : []) {
+      const m = /^\[\[([^\]|#]+)/.exec(item);
+      if (!m) continue;
+      const target = m[1].trim().normalize('NFC').replace(/\.md$/i, '');
+      const found = target.includes('/') ? paths.has(target.toLowerCase()) : names.has(target.toLowerCase());
+      if (!found && !missing.includes(target)) missing.push(target);
+    }
+  }
+  const title = 'Media in the daily notes have their notes';
+  if (!missing.length) return { group: 'Notes and folders', status: 'ok', title };
+  const shown = missing.slice(0, 5).join(', ') + (missing.length > 5 ? ` and ${missing.length - 5} more` : '');
+  return {
+    group: 'Notes and folders',
+    status: 'info',
+    title: `${missing.length} ${missing.length === 1 ? 'title' : 'titles'} in the daily notes' media have no note yet`,
+    detail: `${shown}. A note is optional: create one in "${config.vault.mediaFolder}" from the Media template (click the link in Obsidian) to see the days it appears and who you were with.`,
+  };
+}

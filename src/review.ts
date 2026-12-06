@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The weekly review (vault roles reviewsFolder and reviewTemplate): on Sunday from 06:00 the service makes the week's
+// review note, "2026-W49 Revisão", from the template, and keeps its "review" section current until the day ends.
+//
+// Create-only: a review that exists is never made again, and past weeks never get one (on a Sunday the PC is off,
+// no review is made). Only the section between the markers is the service's; the rest of the note is the user's.
+//
+// The section sums up the week: the inboxes (the inbox folder and each calendar's notes folder) and how many notes
+// wait in each; overdue tasks; next week's events; each habit's days done; the media of the week's daily notes.
+
+import type { Language } from './config.ts';
+import { texts } from './i18n.ts';
+import { type CalendarEvent, eventTitle, eventsForDay, inlineText } from './agenda.ts';
+import { promises as fs } from 'node:fs';
+import { addDays, ddmm, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
+import { eventNotePath } from './eventNotes.ts';
+import { AuthError } from './google/errors.ts';
+import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
+import { folderSearch } from './home.ts';
+import type { RefreshContext } from './sync.ts';
+import { readListProperty, readProperty } from './vault/frontmatter.ts';
+import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
+import { join, vaultFile } from './vault/roles.ts';
+import { findSection, replaceSection } from './vault/sections.ts';
+import { fillTemplate, formatMoment, templateFormats, templatesJsonPath } from './vault/templates.ts';
+
+export const REVIEW = 'review';
+/** The hour on Sunday from which the review is made. */
+export const REVIEW_HOUR = 6;
+/** The daily notes' property with the media of the day (the user's: the service only reads it). */
+export const MEDIA_PROPERTY = 'media';
+
+const dateOf = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+/** The review's note (path in the vault) for the week of `sunday` (YYYY-MM-DD): "2026-W49 Revisão.md", "2026-W49 Review.md". */
+export function reviewNote(reviewsFolder: string, sunday: string, language: Language = 'pt'): string {
+  return join(reviewsFolder, `${formatMoment(dateOf(sunday), 'GGGG-[W]WW')} ${texts(language).reviewName}.md`);
+}
+
+/** Whether the review is made and refreshed now: on Sunday, from 06:00. */
+export function isReviewTime(now: Date): boolean {
+  return now.getDay() === 0 && now.getHours() >= REVIEW_HOUR;
+}
+
+export interface ReviewInput {
+  inboxes: { label: string; search: string; count: number }[];
+  /** Open tasks due before today; undefined when Google couldn't be read. */
+  overdue?: { title: string; list: string; due: string }[];
+  /** Next week's days (Monday first), with the events of each. */
+  nextWeek: { date: string; events: CalendarEvent[] }[];
+  habits: { name: string; done: number; days: number }[];
+  /** The media property's items in the week's daily notes, in order, without repeats. */
+  media: string[];
+}
+
+/** The review section's lines. */
+export function renderReview(r: ReviewInput, language: Language = 'pt'): string[] {
+  const t = texts(language);
+  const out: string[] = [];
+  const total = r.inboxes.reduce((a, i) => a + i.count, 0);
+  out.push(`### ${t.inboxes(total)}`);
+  for (const i of r.inboxes) out.push(`- [${inlineText(i.label)}](${i.search}) · ${t.notes(i.count)}`);
+
+  out.push('', `### ${t.overdueTasks}${r.overdue ? ` · ${r.overdue.length}` : ''}`);
+  if (!r.overdue) out.push(t.tasksUnreadable);
+  else if (!r.overdue.length) out.push(t.none);
+  else for (const k of r.overdue) out.push(`- ${inlineText(k.title)} · *${inlineText(k.list)}* · ${t.dayMonth(k.due)}`);
+
+  const count = r.nextWeek.reduce((a, d) => a + d.events.length, 0);
+  const heading = r.nextWeek.length ? t.nextWeek(t.dayMonth(r.nextWeek[0].date), t.dayMonth(r.nextWeek.at(-1)!.date)) : t.nextWeek('', '').replace(/ \(.*\)$/, '');
+  out.push('', `### ${heading} · ${t.events(count)}`);
+  for (const d of r.nextWeek) {
+    const day = `**${t.weekdays[dateOf(d.date).getDay()]} ${t.dayMonth(d.date)}**`;
+    for (const e of d.events) {
+      const when = e.allDay ? t.allDay : `${hhmm(e.start!)}–${hhmm(e.end!)}`;
+      out.push(`- ${day} · ${when} · ${eventTitle(e, t)} · *${inlineText(e.calendar)}*`);
+    }
+  }
+  if (!count) out.push(t.nothingPlanned);
+
+  out.push('', `### ${t.habitsHeading}`);
+  if (!r.habits.length) out.push(t.noHabits);
+  for (const h of r.habits) out.push(`- ${inlineText(h.name)} ${h.done}/${h.days}`);
+
+  out.push('', `### ${t.mediaHeading}`);
+  if (!r.media.length) out.push(t.nothingRecorded);
+  // A link stays a link; anything else is text.
+  for (const m of r.media) out.push(`- ${/^\[\[[^\]]+\]\]$/.test(m) ? m : inlineText(m)}`);
+  return out;
+}
+
+/** The inbox folder, then each calendar's notes folder (once each), with a label for each. */
+export function inboxFolders(config: RefreshContext['config']): { label: string; folder: string }[] {
+  const out: { label: string; folder: string }[] = [];
+  const last = (f: string) => f.split('/').at(-1) || f;
+  const add = (folder: string, label: string) => {
+    const f = folder.replace(/\\/g, '/').replace(/\/+$/, '');
+    if (f && !out.some((o) => o.folder === f)) out.push({ folder: f, label });
+  };
+  add(config.vault.inboxFolder, last(config.vault.inboxFolder.replace(/\\/g, '/')));
+  for (const a of config.accounts) {
+    for (const c of a.calendars) {
+      if (c.notes.kind === 'folder' && !c.notes.inbox) add(c.notes.folder, `${last(c.notes.folder.replace(/\\/g, '/'))} · ${c.name}`);
+    }
+  }
+  return out;
+}
+
+/** The notes directly in a folder (not in its subfolders). */
+async function countNotes(vaultPath: string, folder: string): Promise<number> {
+  try {
+    const entries = await fs.readdir(vaultFile(vaultPath, folder), { withFileTypes: true });
+    return entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md')).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** Habits' days done and the media, from the daily notes of the week Monday..Sunday. */
+export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): Pick<ReviewInput, 'habits' | 'media'> {
+  const media: string[] = [];
+  for (const n of notes) for (const m of n ? readListProperty(n, MEDIA_PROPERTY) : []) if (!media.includes(m)) media.push(m);
+  return {
+    habits: habits.map((h) => ({
+      name: h.name,
+      done: notes.filter((n) => n !== null && isDone(h, parseValue(h.type, readProperty(n, h.property)), thresholds)).length,
+      days: notes.length,
+    })),
+    media,
+  };
+}
+
+/** A task as the refresh read it from Google. */
+export interface ReviewTask {
+  title: string;
+  status: string;
+  due?: string;
+  listTitle: string;
+}
+
+/**
+ * On Sunday from 06:00: makes the week's review if it doesn't exist. Returns its path in the vault when its section
+ * is to be filled (after the agenda, with the tasks it read: see fillReview); its problems go to `warnings` now, so
+ * the agenda's status line shows them.
+ */
+export async function makeReview(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>, warnings: string[]): Promise<string | undefined> {
+  const { config, io, log } = ctx;
+  const { reviewsFolder, reviewTemplate } = config.vault;
+  if (!reviewsFolder || !isReviewTime(ctx.now)) return undefined;
+  const today = localDate(ctx.now);
+  const t = texts(config.language);
+  const rel = reviewNote(reviewsFolder, today, config.language);
+  const file = vaultFile(config.vaultPath, rel);
+
+  let text = await io.read(file);
+  if (text === null) {
+    const template = await io.read(vaultFile(config.vaultPath, reviewTemplate));
+    if (template === null) {
+      warnings.push(t.reviewTemplateMissing(reviewTemplate));
+      return undefined;
+    }
+    const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
+    const title = rel.split('/').at(-1)!.replace(/\.md$/, '');
+    text = fillTemplate(template, { title, date: today, now: ctx.now, ...formats });
+    if (await io.create(file, text)) log.info(`Created ${rel}`);
+  }
+  if (!findSection(text, REVIEW)) {
+    warnings.push(t.reviewNoMarkers(rel, REVIEW));
+    return undefined;
+  }
+  return rel;
+}
+
+/** Fills the review's section (`rel`, from makeReview). `tasks`: those the agenda read (undefined: Google couldn't be read). */
+export async function fillReview(ctx: RefreshContext, rel: string, tasks: ReviewTask[] | undefined, authFailed: Set<string>): Promise<void> {
+  const { config, io, log, google } = ctx;
+  const today = localDate(ctx.now);
+  const file = vaultFile(config.vaultPath, rel);
+
+  // Next week's events, from the calendars shown in the agenda.
+  const monday = addDays(today, 1);
+  const events: CalendarEvent[] = [];
+  for (const account of config.accounts) {
+    if (authFailed.has(account.key)) continue;
+    try {
+      for (const cal of account.calendars.filter((c) => c.agenda)) {
+        for (const e of await google.events(account.key, cal.id, startOfLocalDay(monday), startOfLocalDay(addDays(monday, 7)))) {
+          events.push({ ...e, calendar: cal.name, note: await eventNotePath(ctx, account.key, cal.id, e) });
+        }
+      }
+    } catch (e) {
+      if (e instanceof AuthError) continue;
+      log.warn(`Could not read next week's events for "${account.key}"; review not refreshed: ${(e as Error).message}`);
+      return;
+    }
+  }
+  const seen = new Set<CalendarEvent>();
+  const nextWeek = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    // An event over several days is listed on its first day in the week.
+    const day = eventsForDay(events, date).filter((e) => !seen.has(e));
+    day.forEach((e) => seen.add(e));
+    day.sort((x, y) => (x.allDay !== y.allDay ? (x.allDay ? -1 : 1) : x.allDay ? x.title.localeCompare(y.title) : x.start!.getTime() - y.start!.getTime()));
+    return { date, events: day };
+  });
+
+  const weekDates = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const notes = await Promise.all(weekDates.map((d) => io.read(dailyNotePath(config, d))));
+  const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
+
+  const lines = renderReview({
+    inboxes: await Promise.all(inboxFolders(config).map(async (i) => ({ label: i.label, search: folderSearch(config.vaultPath, i.folder), count: await countNotes(config.vaultPath, i.folder) }))),
+    overdue: tasks
+      ?.filter((t) => t.status !== 'completed' && t.due && taskDueDate(t.due) < today)
+      .map((t) => ({ title: t.title, list: t.listTitle, due: taskDueDate(t.due!) }))
+      .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title)),
+    nextWeek,
+    ...weekFromNotes(config.habits, notes, thresholds),
+  }, config.language);
+
+  const text = await io.read(file);
+  const sec = text === null ? null : findSection(text, REVIEW);
+  if (text === null || !sec) return;
+  if (lines.length === sec.lines.length && lines.every((l, i) => l === sec.lines[i])) return;
+  const next = replaceSection(text, REVIEW, lines)!;
+  if (await io.update(file, text, next, `review (${lines.length} lines)`)) log.info(`Updated ${rel}: the week's summary`);
+}

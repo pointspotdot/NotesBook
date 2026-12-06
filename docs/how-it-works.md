@@ -1,0 +1,165 @@
+# How NotesBook works
+
+Every few minutes while the PC is on (every 5 by default; set on the General screen), NotesBook refreshes the vault.
+The paths below are the defaults; yours are set under Vault structure (see [Vault roles and
+habits](vault-roles-and-habits.md)).
+
+## What a refresh does
+
+1. **Creates today's daily note** from its template, if it doesn't exist yet. Never for other days. If an OneDrive
+   conflict copy of today's note exists, it waits.
+2. **Creates this month's monthly notes** (the training log, the health note) from their templates, if they don't
+   exist. Only the current month; a note that exists is never touched, and folders are never created.
+3. **Sets the automatic habits** in today's note and the past 7 days' (see [Vault roles and
+   habits](vault-roles-and-habits.md)).
+4. **Creates and updates notes for calendar events** in the next 14 days.
+5. **Sends ticks to Google:** a task ticked or unticked in the agenda of any of the last 14 days' notes is completed or
+   reopened in Google Tasks.
+6. **Syncs the task lists** both ways with their notes and with tagged tasks.
+7. **Fills today's agenda:** today's events, then the tasks due today or overdue.
+8. On Sundays, **makes the weekly review**.
+
+Past days' agendas are never rewritten, but ticks in them are still sent. The settings are read again before every
+refresh, so changes take effect without restarting.
+
+## The agenda
+
+Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the daily note:
+
+```markdown
+⚠️ NotesBook: 1 tick not sent to Google yet
+> [!calendar] 📅 Agenda · 3 events
+> - **all day** · Sam's birthday · *Personal*
+> - ~~**09:00–10:00** · Dentist · *Personal*~~
+> ── now 10:00 ──
+> - ▶ **18:00–19:30** · [[Inbox/2026-12-02 Book club|Book club]] · *Events*
+
+> [!todo] ✅ Tasks · 1 overdue · 1 today
+> **Overdue**
+> - [ ] Renew the passport · *Personal* · 28 Nov %%t3%%
+>
+> **Today**
+> - [ ] Water the plants · *Home* 🔁 %%t5%%
+> - [x] Buy batteries · *Personal* %%t7%%
+```
+
+- **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
+  sent, accounts that must sign in again, missing templates or folders, habit targets missing from the habits note,
+  values typed over an automatic habit. The same goes to the log and the tray icon.
+- **Events** that are over are struck through, and the next one is marked ▶. The "now" line shows the time of the
+  last start or end that has passed, not the clock, so the note only changes at those moments. An event with a note
+  links to it.
+- **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
+  ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
+
+Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
+rename an event note, Obsidian keeps the links in past days' notes right.
+
+## Calendar events create notes
+
+On the **Calendars** screen, each calendar has a rule for its events: **no notes**, **the inbox**, or **a folder**,
+with one note per series or one per occurrence for recurring events.
+
+**Title rules** send some of a calendar's events elsewhere: words the title contains or starts with, a folder, a
+template, and one note per series or per occurrence. Case and accents don't matter. The first rule that matches wins;
+other events follow the calendar's rule. **Preview the next 14 days** shows where each upcoming event would get its
+note.
+
+Events starting in the next 14 days get a note from the calendar event template, named like `2026-12-05 Dinner.md`
+(or after the series, for one note per series). Past, cancelled and declined events get none.
+
+```markdown
+---
+date: 2026-12-05
+time: "20:00–21:00"
+location: 12 Example Street
+calendar: Events
+event_id: abc123
+event_status: scheduled
+---
+%% vault-sync:start evento %%
+The event's description, as plain text.
+(For a series: "### Next dates", the dates of the next 8 weeks, with moved and cancelled ones marked.)
+%% vault-sync:end evento %%
+
+## Notes
+```
+
+- **NotesBook's:** the six properties (only while those lines exist; a property you delete stays deleted) and the
+  section between the markers, updated when the event changes in Google. **Yours:** everything else, never changed.
+- **`event_status`:** `scheduled`; `cancelled` when the event is cancelled or deleted; `ended` when a series ends.
+  Notes are never deleted or renamed.
+- **Move and rename freely:** notes are found by `event_id`. If the vault uses OneDrive files on demand, set it to
+  "Always keep on this device", so finding a moved note doesn't download every note.
+- **Delete a note** and it's never created again. Once an event has passed, its note is no longer updated.
+
+## Two-way task sync
+
+On the **Tasks** screen, choose which Google Tasks lists to sync, each with a tag and a note in the tasks folder:
+
+```markdown
+%% vault-sync:start tarefas %%
+- [ ] Buy light bulbs 📅 2026-12-05 %%t40%%
+- [ ] Clean the fridge 📅 2026-12-01 🔁 %%t31%%
+- [x] Pay the electricity bill %%t12%%
+    > The task's notes from Google (read-only)
+%% vault-sync:end tarefas %%
+
+## From other notes
+%% vault-sync:start outras %%
+- [ ] Call the plumber · [[Daily/2026-12-01|2026-12-01]] %%t41%%
+%% vault-sync:end outras %%
+```
+
+- **In the list:** tick, edit the text or the `📅` date, **write a new line** (it becomes a task in Google), or
+  **delete a line** (the task is completed in Google). Tasks created in Google appear here: open ones first, by date,
+  then those completed in the last 7 days.
+- **Tagged tasks** anywhere else in the vault: `- [ ] Call [[Alex]] about the boiler #gtask/home 📅 2026-12-05`. On
+  these lines NotesBook only changes the checkbox and the date, and adds the hidden ID at the end. Everything else is
+  the task's title, kept exactly as you wrote it. Removing the tag completes the task. Lines in templates and inside
+  `%% … %%` comments are never synced. They're listed under **From other notes**, with a link back.
+- **Everywhere the same task:** the agenda, the list notes and tagged lines share the IDs, so a tick in any of them,
+  or in Google, reaches all of them.
+- **When both sides changed** between refreshes: a completed task stays completed; for the text and the date, Google's
+  version wins, the status line says so, and the log keeps the vault's version.
+- **Recurring tasks** (🔁): Google's Tasks API can't see or set repetition, so for lists marked as recurring only
+  **ticks** go from the vault to Google; change their text or date in Google Tasks.
+- **Subtasks** aren't synced: they stay in Google Tasks, and the status line mentions them.
+
+Other lists, and accounts with **Tasks** off, are never written to.
+
+## The weekly review
+
+On Sunday from 06:00, NotesBook makes the week's review, `Reviews/2026-W49 Review.md` (the ISO week), from the weekly
+review template. The template's checklist is yours; between its `review` markers NotesBook writes a summary of the
+week, kept current until Sunday ends:
+
+- **📥 Inboxes:** the inbox and each calendar's notes folder, with how many notes wait in each;
+- **⏰ Overdue tasks**, from every synced account;
+- **📅 Next week:** next week's events, by day, linked to their notes;
+- **🎯 Habits:** each habit's days done in the week, like "Read 5/7";
+- **🎬 This week's media:** the titles in the daily notes' `media` property.
+
+A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
+review. With no reviews folder set, there's no review.
+
+## Media
+
+List the day's films, books, series and games in the daily note's `media` property, as links (`[[Dune]]`). NotesBook
+only reads it. The vault check's **Fix** adds:
+
+- to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
+- to the media hub, **📅 This week** and **🗓️ This month**.
+
+Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
+accounts** in the media hub, so the Home note can embed them. These blocks need the Dataview plugin.
+
+## Kits
+
+A convention for games, courses and manuals that come with a PDF: see [Kits](kits.md).
+
+## OneDrive conflict copies
+
+When a note changes on two devices before they sync, OneDrive keeps both: the second as a copy with the device's name,
+like `2026-12-01-DESKTOP-ABC123.md`. NotesBook never deletes them; it lists them in the status line, and doesn't
+create today's note while a copy of it exists. See [Troubleshooting](troubleshooting.md).

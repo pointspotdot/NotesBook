@@ -1,0 +1,117 @@
+{
+  "language": "en",
+  "vaultPath": "C:\\Users\\YOU\\OneDrive\\NotesBook",
+  "apps": [
+    { "name": "StoryGraph", "type": "books", "url": "https://app.thestorygraph.com/profile/YOU" }
+  ],
+  "vault": {
+    "dailyFolder": "Daily",
+    "dailyFormat": "YYYY-MM-DD",
+    "dailyTemplate": "Templates/Daily.md",
+    "templatesFolder": "Templates",
+    "inboxFolder": "Inbox",
+    "tasksFolder": "Tasks",
+    "eventTemplate": "Templates/Calendar event.md",
+    "habitsNote": "Habits.md",
+    "homeNote": "Home.md",
+    "reviewsFolder": "Reviews",
+    "reviewTemplate": "Templates/Weekly review.md",
+    "mediaFolder": "Media",
+    "mediaHub": "Media/Media.md",
+    "mediaTemplate": "Templates/Media.md",
+    "peopleFolder": "People",
+    "trainingLog": {
+      "note": "Health/Training/YYYY-MM Training.md",
+      "template": "Templates/Training month.md"
+    },
+    "monthlyNotes": [
+      {
+        "note": "Health/YYYY-MM Health.md",
+        "template": "Templates/Health month.md"
+      }
+    ],
+    "phone": {
+      "folder": "Health/Phone",
+      "logFile": "YYYY-MM Phone log.md",
+      "statusFile": "Phone app status.md"
+    }
+  },
+  "oauth": {
+    "clientId": "123456789-abc.apps.googleusercontent.com",
+    "clientSecret": "GOCSPX-..."
+  },
+  "accounts": [
+    {
+      "key": "personal",
+      "email": "me@gmail.com",
+      "taskSync": true,
+      "calendars": [
+        {
+          "id": "primary",
+          "name": "Events"
+        },
+        {
+          "id": "todo123@group.calendar.google.com",
+          "name": "To Do",
+          "notes": "inbox"
+        },
+        {
+          "id": "health123@group.calendar.google.com",
+          "name": "Health",
+          "notes": "ignore"
+        }
+      ]
+    },
+    {
+      "key": "work",
+      "email": "me@work.example",
+      "calendars": [
+        {
+          "id": "primary",
+          "name": "Book Club",
+          "notes": {
+            "folder": "Clubs/Book Club/Inbox",
+            "recurring": "occurrence"
+          }
+        }
+      ]
+    }
+  ],
+  "refreshMinutes": 5,
+  "tickLookbackDays": 14,
+  "treinoLookbackDays": 7,
+  "activeGoalSteps": 6100,
+  "powerGoalSteps": 8400,
+  "eventWindowDays": 14,
+  "seriesListDays": 56,
+  "tray": true,
+  "theme": "system",
+  "taskLists": [
+    {
+      "key": "tasks",
+      "account": "personal",
+      "listId": "ID of My Tasks (npm run tasks:lists)",
+      "note": "My Tasks"
+    },
+    {
+      "key": "projects",
+      "account": "personal",
+      "listId": "ID of Projects (npm run tasks:lists)",
+      "note": "Projects"
+    },
+    {
+      "key": "home",
+      "account": "personal",
+      "listId": "ID of Home list (npm run tasks:lists)",
+      "note": "Home",
+      "recurring": true
+    },
+    {
+      "key": "health",
+      "account": "personal",
+      "listId": "ID of Health (npm run tasks:lists)",
+      "note": "Health",
+      "recurring": true
+    }
+  ]
+}

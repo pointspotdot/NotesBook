@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package os.notesbook.health
+
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import os.notesbook.health.log.DataDay
+import os.notesbook.health.log.DataType
+import os.notesbook.health.log.DayLog
+
+/** How the last sync looks on the main screen: the dot's colour. */
+enum class SyncLevel { OK, WARNING, ERROR }
+
+/** The texts and states the main screen shows, kept apart from the views so they can be tested. */
+object ScreenText {
+    /** After this long without a sync, the dot turns amber (background sync runs every 3 hours). */
+    val STALE: Duration = Duration.ofHours(24)
+
+    private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+    private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+
+    /** "Today at 22:46", "Yesterday at 08:10" or "28 Nov at 22:46"; "Never" when there's no sync yet. */
+    fun localTime(lastRun: Instant?, now: Instant, zone: ZoneId): String {
+        if (lastRun == null) return "Never"
+        val at = lastRun.atZone(zone)
+        val today = now.atZone(zone).toLocalDate()
+        val day = when (at.toLocalDate()) {
+            today -> "Today"
+            today.minusDays(1) -> "Yesterday"
+            else -> DAY.format(at)
+        }
+        return "$day at ${TIME.format(at)}"
+    }
+
+    /** "Just now", "49 min ago", "3 h ago", "2 days ago"; empty when there's no sync yet. */
+    fun relative(lastRun: Instant?, now: Instant): String {
+        if (lastRun == null) return ""
+        val minutes = Duration.between(lastRun, now).toMinutes()
+        return when {
+            minutes < 1 -> "Just now"
+            minutes < 60 -> "$minutes min ago"
+            minutes < 24 * 60 -> "${minutes / 60} h ago"
+            minutes < 2 * 24 * 60 -> "1 day ago"
+            else -> "${minutes / (24 * 60)} days ago"
+        }
+    }
+
+    /** Red when the last sync failed; amber when there's none yet or it's old; green otherwise. */
+    fun level(lastResult: String?, lastRun: Instant?, now: Instant): SyncLevel = when {
+        lastResult == null || lastRun == null -> SyncLevel.WARNING
+        lastResult.startsWith("Failed") -> SyncLevel.ERROR
+        Duration.between(lastRun, now) > STALE -> SyncLevel.WARNING
+        else -> SyncLevel.OK
+    }
+
+    /** The result line without its "OK: " prefix (the dot already says it). */
+    fun resultLine(lastResult: String?): String =
+        lastResult?.removePrefix("OK: ") ?: "Tap Sync now to bring your health data into the vault."
+
+    /**
+     * A successful run's result: what was read for each type the habits use, and which files changed.
+     * "OK: 2 workouts in 7 days, 7421 steps today, sleep on 6 of 7 days. Updated 2026-12, Sleep 2026-12."
+     */
+    fun syncSummary(types: List<DataType>, log: List<DayLog>, data: Map<DataType, List<DataDay>>, written: List<String>): String {
+        val parts = mutableListOf<String>()
+        if (DataType.EXERCISE in types) parts += "${log.sumOf { it.workouts.size }} workouts in ${log.size} days"
+        if (DataType.STEPS in types) parts += log.lastOrNull()?.steps?.let { "$it steps today" } ?: "no steps today"
+        for (type in types.filter { !it.inLog }) {
+            val days = data[type].orEmpty()
+            parts += "${type.label.lowercase(Locale.ENGLISH)} on ${days.count { it.values != null }} of ${days.size} days"
+        }
+        val read = if (parts.isEmpty()) "No health data in use." else parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
+        return "OK: $read " + if (written.isEmpty()) "Nothing changed." else "Updated ${written.joinToString()}."
+    }
+
+    /**
+     * The vault folder as people know it, from a folder tree URI's last path segment:
+     * "primary:Documents/NotesBook" → "Documents/NotesBook".
+     */
+    fun shortVaultPath(lastPathSegment: String?): String? {
+        if (lastPathSegment.isNullOrEmpty()) return null
+        val path = lastPathSegment.substringAfter(':').trim('/')
+        return path.ifEmpty { if (lastPathSegment.startsWith("primary:")) "Internal storage" else lastPathSegment }
+    }
+
+    /** The vault's name in Obsidian: its folder's name ("Documents/NotesBook" → "NotesBook"). */
+    fun vaultName(lastPathSegment: String?): String? =
+        shortVaultPath(lastPathSegment)?.substringAfterLast('/')
+
+    /** The OneDrive Sync plugin's "Sync now" command, as Advanced URI names it (plugin id : command id). */
+    const val SYNC_NOW_COMMAND = "onedrive-sync:sync-now"
+
+    /**
+     * The link that opens Obsidian: the vault (or Obsidian itself, with no vault chosen), at the Home note
+     * (path without ".md") if there is one. With the Advanced URI plugin, the link also runs the OneDrive
+     * Sync plugin's "Sync now", which otherwise doesn't notice the files this app writes.
+     */
+    fun obsidianLink(vaultName: String?, home: String?, advancedUri: Boolean): String {
+        if (vaultName == null) return "obsidian://open"
+        val vault = "vault=${encode(vaultName)}"
+        if (!advancedUri) return "obsidian://open?$vault" + (home?.let { "&file=${encode(it)}" } ?: "")
+        return "obsidian://adv-uri?$vault" + (home?.let { "&filepath=${encode(it)}" } ?: "") + "&commandid=${encode(SYNC_NOW_COMMAND)}"
+    }
+
+    /** The link that opens a note (its path in the vault, with or without ".md") in Obsidian. */
+    fun noteLink(vaultName: String?, note: String): String {
+        val file = note.removeSuffix(".md").removeSuffix(".MD")
+        return if (vaultName == null) "obsidian://open" else "obsidian://open?vault=${encode(vaultName)}&file=${encode(file)}"
+    }
+
+    /** Percent-encodes a URI query value as UTF-8 (letters, digits and -._~ stay; spaces become %20). */
+    fun encode(s: String): String = buildString {
+        for (b in s.toByteArray(Charsets.UTF_8)) {
+            val c = b.toInt() and 0xFF
+            if (c in 'a'.code..'z'.code || c in 'A'.code..'Z'.code || c in '0'.code..'9'.code || c.toChar() in "-._~") append(c.toChar())
+            else append('%').append("%02X".format(c))
+        }
+    }
+}

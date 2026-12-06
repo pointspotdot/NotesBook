@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package os.notesbook.health
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
+
+class ScreenTextTest {
+    private val lisbon = ZoneId.of("Europe/Lisbon")
+    private val now = Instant.parse("2026-12-02T23:35:00Z") // 23:35 in Lisbon (winter, UTC+0)
+
+    @Test fun localTime() {
+        assertEquals("Today at 22:46", ScreenText.localTime(Instant.parse("2026-12-02T22:46:00Z"), now, lisbon))
+        assertEquals("Yesterday at 08:05", ScreenText.localTime(Instant.parse("2026-12-01T08:05:00Z"), now, lisbon))
+        assertEquals("28 Nov at 21:00", ScreenText.localTime(Instant.parse("2026-11-28T21:00:00Z"), now, lisbon))
+        assertEquals("Never", ScreenText.localTime(null, now, lisbon))
+        // The day is the local one, not UTC's.
+        val tokyo = ZoneId.of("Asia/Tokyo")
+        assertEquals("Today at 07:46", ScreenText.localTime(Instant.parse("2026-12-02T22:46:00Z"), now, tokyo))
+    }
+
+    @Test fun relative() {
+        assertEquals("Just now", ScreenText.relative(now.minusSeconds(20), now))
+        assertEquals("49 min ago", ScreenText.relative(now.minusSeconds(49 * 60), now))
+        assertEquals("3 h ago", ScreenText.relative(now.minusSeconds(3 * 3600 + 59 * 60), now))
+        assertEquals("1 day ago", ScreenText.relative(now.minusSeconds(30 * 3600), now))
+        assertEquals("4 days ago", ScreenText.relative(now.minusSeconds(4 * 86_400), now))
+        assertEquals("", ScreenText.relative(null, now))
+    }
+
+    @Test fun level() {
+        assertEquals(SyncLevel.OK, ScreenText.level("OK: 2 workouts", now.minusSeconds(3600), now))
+        assertEquals(SyncLevel.WARNING, ScreenText.level("OK: 2 workouts", now.minusSeconds(25 * 3600), now))
+        assertEquals(SyncLevel.ERROR, ScreenText.level("Failed: no access", now.minusSeconds(60), now))
+        assertEquals(SyncLevel.WARNING, ScreenText.level(null, null, now))
+    }
+
+    @Test fun resultLine() {
+        assertEquals("2 workouts in 7 days, 4000 steps today. Nothing changed.", ScreenText.resultLine("OK: 2 workouts in 7 days, 4000 steps today. Nothing changed."))
+        assertEquals("Failed: no access", ScreenText.resultLine("Failed: no access"))
+    }
+
+    @Test fun vaultPath() {
+        assertEquals("Documents/NotesBook", ScreenText.shortVaultPath("primary:Documents/NotesBook"))
+        assertEquals("NotesBook", ScreenText.vaultName("primary:Documents/NotesBook"))
+        assertEquals("NotesBook", ScreenText.shortVaultPath("1A2B-3C4D:NotesBook"))
+        assertEquals("Internal storage", ScreenText.shortVaultPath("primary:"))
+        assertNull(ScreenText.shortVaultPath(null))
+        assertNull(ScreenText.vaultName(null))
+    }
+
+    @Test fun obsidianLinkWithAdvancedUriRunsSyncNow() {
+        assertEquals(
+            "obsidian://adv-uri?vault=NotesBook&filepath=%F0%9F%8F%A0%20Home&commandid=onedrive-sync%3Async-now",
+            ScreenText.obsidianLink("NotesBook", "🏠 Home", advancedUri = true),
+        )
+        // No Home note: the vault, and still Sync now.
+        assertEquals("obsidian://adv-uri?vault=My%20Vault&commandid=onedrive-sync%3Async-now", ScreenText.obsidianLink("My Vault", null, advancedUri = true))
+    }
+
+    @Test fun noteLinkOpensTheNoteWithoutItsExtension() {
+        assertEquals("obsidian://open?vault=NotesBook&file=Reviews%2F2026-W49%20Revis%C3%A3o", ScreenText.noteLink("NotesBook", "Reviews/2026-W49 Revisão.md"))
+        assertEquals("obsidian://open", ScreenText.noteLink(null, "R.md"))
+    }
+
+    @Test fun obsidianLinkWithoutAdvancedUriIsThePlainOne() {
+        assertEquals("obsidian://open?vault=NotesBook&file=00%20%F0%9F%93%A5%20Inbox%2FHome", ScreenText.obsidianLink("NotesBook", "00 📥 Inbox/Home", advancedUri = false))
+        assertEquals("obsidian://open?vault=NotesBook", ScreenText.obsidianLink("NotesBook", null, advancedUri = false))
+        // No vault chosen yet: Obsidian itself, whatever the plugin.
+        assertEquals("obsidian://open", ScreenText.obsidianLink(null, "Home", advancedUri = true))
+    }
+
+    @Test fun syncSummaryNamesWhatTheHabitsUse() {
+        val day = { s: String, steps: Long? -> os.notesbook.health.log.DayLog(java.time.LocalDate.parse(s), steps, emptyList()) }
+        val log = listOf(day("2026-12-04", 5000), day("2026-12-05", null))
+        val sleep = listOf(
+            os.notesbook.health.log.DataDay(java.time.LocalDate.parse("2026-12-04"), mapOf("duration" to 7.0)),
+            os.notesbook.health.log.DataDay(java.time.LocalDate.parse("2026-12-05"), null),
+        )
+        val types = os.notesbook.health.log.DataType.LOG + os.notesbook.health.log.DataType.SLEEP
+        assertEquals(
+            "OK: 0 workouts in 2 days, no steps today, sleep on 1 of 2 days. Updated Sleep 2026-12.",
+            ScreenText.syncSummary(types, log, mapOf(os.notesbook.health.log.DataType.SLEEP to sleep), listOf("Sleep 2026-12")),
+        )
+        assertEquals("OK: No health data in use. Nothing changed.", ScreenText.syncSummary(emptyList(), log, emptyMap(), emptyList()))
+    }
+
+    @Test fun encodeKeepsOnlyUnreservedCharacters() {
+        assertEquals("a-b_c.d~e%20%2B%26%3D%3F%23", ScreenText.encode("a-b_c.d~e +&=?#"))
+        assertEquals("Sa%C3%BAde", ScreenText.encode("Saúde"))
+    }
+}

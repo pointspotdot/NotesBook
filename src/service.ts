@@ -1,0 +1,238 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The long-running service ("run"): one instance at a time, a refresh every few minutes,
+// the control connection for the tray icon and startup:*, and the tray icon itself.
+
+import { PC_VERSION } from './updates.ts';
+import { isInstalled, readUpdateResult, startUpdate } from './updater.ts';
+import { existsSync, promises as fs } from 'node:fs';
+import path from 'node:path';
+import { accountState } from './accounts.ts';
+import { attentionItems, attentionLevel, phoneAttention, readAttentionInputs } from './attention.ts';
+import { type Config, reloadConfig } from './config.ts';
+import { type ServiceStatus, serviceAnswers, startControl } from './control.ts';
+import { localDate } from './dates.ts';
+import { lockHolder, processExists, tryLock } from './lock.ts';
+import { type TokenInfo, tokenInfo } from './google/oauth.ts';
+import { type Log, logPath } from './log.ts';
+import { type PageDeps, REPO, SettingsPage } from './settings/server.ts';
+import { checkVault } from './settings/vaultCheck.ts';
+import { VaultIO } from './vault/io.ts';
+import { writeNotesbookFile } from './vault/notesbookFile.ts';
+import { dailyNotePath } from './vault/layout.ts';
+import { vaultFile } from './vault/roles.ts';
+
+export interface RefreshResult {
+  warnings: string[];
+  needsSignIn: string[];
+}
+
+export interface ServiceOptions {
+  configPath: string;
+  config: Config;
+  /** Extra check for reloaded settings (e.g. --dev). */
+  check?: (c: Config) => void;
+  /** Started at login: a second start only logs and exits. */
+  background: boolean;
+  log: Log;
+  refresh: (config: Config, warnings: string[]) => Promise<RefreshResult>;
+  signIn: (config: Config, account: string) => Promise<void>;
+  startTray: (config: Config) => void;
+  /** Called after a clean stop (Quit in the tray, startup:stop, Ctrl+C). */
+  exit: () => void;
+  /** For tests: the settings page's Google calls, repo and docs folders. */
+  page?: Partial<Pick<PageDeps, 'google' | 'accounts' | 'repo' | 'docsDir' | 'now'>>;
+  /** For tests: what's known about an account's sign-in. */
+  tokenInfo?: (account: string) => Promise<TokenInfo>;
+  /** For tests: the clock, and the vault check (run at most once an hour). */
+  now?: () => Date;
+  /** Overridable in tests: the update check's requests (updates.ts). */
+  fetch?: typeof fetch;
+  vaultCheck?: (config: Config) => Promise<{ status: string; title: string }[]>;
+}
+
+export interface RunningService {
+  status: ServiceStatus;
+  stop: () => Promise<void>;
+  /** Resolves after each refresh (for tests). */
+  refreshed: () => Promise<void>;
+  /** A new single-use link to the settings page. */
+  pageUrl: () => string;
+}
+
+/** Is `pid` a running notesbook-os? A lock younger than a minute is trusted (the instance may still be starting). */
+export const isRunningInstance = (dir: string) => async (pid: number, ageMs: number) =>
+  processExists(pid) && (ageMs < 60_000 || (await serviceAnswers(dir, pid)));
+
+/** Obsidian link to the Home note (a Vault structure role). */
+const homeUri = (config: Config) => obsidianUri(config.vaultPath, vaultFile(config.vaultPath, config.vault.homeNote));
+
+/** Obsidian link to a note, by vault name (the vault folder's name) and path in the vault without .md. */
+export function obsidianUri(vault: string, file: string): string {
+  const rel = path.relative(vault, file).split(path.sep).join('/').replace(/\.md$/i, '');
+  return `obsidian://open?vault=${encodeURIComponent(path.basename(vault))}&file=${encodeURIComponent(rel)}`;
+}
+
+/** Starts the service, or returns null if another instance is already running. */
+export async function startService(o: ServiceOptions): Promise<RunningService | null> {
+  let config = o.config;
+  const dir = config.stateDir;
+  const release = await tryLock(dir, { isAlive: isRunningInstance(dir) });
+  if (!release) {
+    const msg = `Not started: NotesBook is already running (pid ${await lockHolder(dir)}).`;
+    if (o.background) {
+      o.log.info(msg);
+      return null;
+    }
+    throw new Error(`${msg} Stop it with: npm run startup:stop`);
+  }
+
+  const today = () => dailyNotePath(config, localDate(new Date()));
+  const status: ServiceStatus = {
+    pid: process.pid,
+    startedAt: new Date().toISOString(),
+    lastRefresh: null,
+    lastError: null,
+    warnings: [],
+    needsSignIn: [],
+    accounts: config.accounts.map((a) => a.key),
+    accountStates: [],
+    todayNoteUri: obsidianUri(config.vaultPath, today()),
+    homeNoteUri: homeUri(config),
+    logPath: logPath(dir),
+    tray: config.tray,
+    attention: [],
+    attentionLevel: null,
+    balloons: config.notifications.balloons,
+    version: PC_VERSION,
+  };
+
+  let wake = () => {};
+  let stopped = false;
+  const refreshWaiters: (() => void)[] = [];
+  const signIn = (account: string): boolean => {
+    // The settings as they are now: an account may have just been added on the settings page.
+    const current = reloadConfig(o.configPath, config, o.check).config;
+    if (!current.accounts.some((a) => a.key === account)) return false;
+    o.log.info(`Signing in account "${account}" (requested from the tray icon or the settings page)`);
+    o.signIn(current, account).then(
+      () => wake(),
+      (e) => {
+        o.log.warn(`Sign-in of "${account}" failed: ${(e as Error).message}`);
+        wake(); // a sign-in with a permission left out still saved the token: show its state
+      },
+    );
+    return true;
+  };
+  const page = new SettingsPage({
+    configPath: o.configPath,
+    status: () => status,
+    signIn,
+    refresh: () => wake(),
+    update: {
+      installed: () => isInstalled(REPO),
+      start: (release) => startUpdate({ release, appDir: REPO, stateDir: dir, from: PC_VERSION, log: (m) => o.log.info(m) }, o.fetch),
+      lastResult: () => readUpdateResult(dir),
+    },
+    ...o.page,
+  });
+  const readTokenInfo = o.tokenInfo ?? tokenInfo;
+  const updateAccountStates = async () => {
+    status.accountStates = await Promise.all(
+      config.accounts.map(async (a) => {
+        const info = await readTokenInfo(a.key).catch((): TokenInfo => ({ signedIn: false }));
+        return { key: a.key, state: accountState(a.key, info, status.needsSignIn.includes(a.key)).state };
+      }),
+    );
+  };
+  // The vault check reads every note: once an hour is plenty (and again when the settings change).
+  let vaultChecked: { at: number; settings: string; problems: string[] } | null = null;
+  const now = o.now ?? (() => new Date());
+  const updateAttention = async () => {
+    const t = now();
+    let vaultProblems: string[] | undefined;
+    if (!config.notifications.off.includes('vaultCheck')) {
+      const settings = JSON.stringify({ ...config, oauth: undefined });
+      if (!vaultChecked || vaultChecked.settings !== settings || t.getTime() - vaultChecked.at > 3_600_000) {
+        const items = await (o.vaultCheck ?? checkVault)(config).catch(() => null);
+        vaultChecked = { at: t.getTime(), settings, problems: items ? items.filter((i) => i.status === 'warn').map((i) => i.title) : [] };
+      }
+      vaultProblems = vaultChecked.problems;
+    }
+    const { updateCheck = null, ...inputs } = await readAttentionInputs(config, t, o.fetch).catch(() => ({ updateCheck: null }));
+    status.updates = updateCheck;
+    const items = attentionItems({ lastError: status.lastError, warnings: status.warnings, accountStates: status.accountStates, vaultProblems, off: config.notifications.off, ...inputs });
+    status.attention = items.map((i) => ('note' in i.open ? { ...i, uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, i.open.note)) } : i));
+    status.attentionLevel = attentionLevel(items);
+    status.balloons = config.notifications.balloons;
+    // The phone app lists them too, and notifies for some (NotesBook.json goes to the phone with the vault).
+    if (!status.lastError && existsSync(config.vaultPath)) {
+      await writeNotesbookFile(config, new VaultIO(false, (m) => o.log.info(m)), phoneAttention(items)).catch((e) =>
+        o.log.warn(`Could not write NotesBook.json: ${(e as Error).message}`),
+      );
+    }
+  };
+
+  const control = await startControl(
+    dir,
+    { status: () => status, refresh: () => wake(), signIn, quit: () => void stop().then(o.exit) },
+    page,
+  );
+
+  const writeStatus = (extra: object = {}) =>
+    fs.writeFile(statusPath(dir), JSON.stringify({ ...status, ...extra }, null, 1)).catch(() => {});
+
+  const stop = async () => {
+    if (stopped) return;
+    stopped = true;
+    wake();
+    await control.close().catch(() => {});
+    // A clean stop: the tray icon sees stoppedAt and closes (after a crash it stays, red).
+    await writeStatus({ stoppedAt: new Date().toISOString() });
+    await release();
+    o.log.info(`Stopped (pid ${process.pid}).`);
+  };
+
+  await writeStatus(); // before the tray starts, so it doesn't read an old stoppedAt
+  if (config.tray) o.startTray(config);
+
+  void (async () => {
+    while (!stopped) {
+      // Settings edits take effect on the next refresh; invalid ones keep the last valid settings.
+      const reloaded = reloadConfig(o.configPath, config, o.check);
+      const trayWasOn = config.tray;
+      config = reloaded.config;
+      status.tray = config.tray;
+      status.accounts = config.accounts.map((a) => a.key);
+      status.todayNoteUri = obsidianUri(config.vaultPath, today());
+      status.homeNoteUri = homeUri(config);
+      if (config.tray && !trayWasOn) o.startTray(config);
+      try {
+        const r = await o.refresh(config, reloaded.warning ? [reloaded.warning] : []);
+        status.warnings = r.warnings;
+        status.needsSignIn = r.needsSignIn;
+        status.lastError = null;
+      } catch (e) {
+        status.lastError = (e as Error).message;
+        o.log.warn(`Refresh failed: ${(e as Error).stack ?? e}`);
+      }
+      await updateAccountStates();
+      await updateAttention().catch((e) => o.log.warn(`Attention items: ${(e as Error).message}`));
+      status.lastRefresh = new Date().toISOString();
+      if (!stopped) await writeStatus();
+      refreshWaiters.splice(0).forEach((r) => r());
+      if (stopped) break;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, config.refreshMinutes * 60_000);
+        wake = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      });
+    }
+  })();
+
+  return { status, stop, refreshed: () => new Promise((r) => refreshWaiters.push(r)), pageUrl: () => page.pageUrl() };
+}
+
+/** The last status, written after every refresh (read by startup:status when the service isn't running). */
+export const statusPath = (dir: string) => path.join(dir, 'status.json');

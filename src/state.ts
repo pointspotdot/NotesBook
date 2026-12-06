@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { NoteState } from './agenda.ts';
+import { addDays } from './dates.ts';
+import { type EventNoteState, pruneEventNotes } from './eventNotes.ts';
+import type { TaskSyncState } from './tasks/sync.ts';
+
+export interface TaskRef {
+  account: string;
+  listId: string;
+  taskId: string;
+}
+
+export interface State {
+  /** Next short task ID number (t1, t2, ...). Never reused. */
+  nextId: number;
+  /** Short task ID -> Google task. */
+  tasks: Record<string, TaskRef>;
+  /** Daily note date -> what the service wrote in its agenda. */
+  notes: Record<string, NoteState>;
+  /** Warnings at the last refresh, so the log only records new ones. */
+  lastWarnings: string[];
+  /** Event notes (feature 2), by account/calendar/event ID. */
+  eventNotes: Record<string, EventNoteState>;
+  /** Feature 3: tasks synced with mirror notes and tagged lines. */
+  taskSync?: TaskSyncState;
+  /**
+   * Daily note date -> the habits' final values the service last wrote there (property -> value). A value in the
+   * note that differs was typed by the user, and is kept as the habit's manual value.
+   */
+  habitWrites?: Record<string, Record<string, string>>;
+}
+
+const stateFile = (dir: string) => path.join(dir, 'state.json');
+
+export function emptyState(): State {
+  return { nextId: 1, tasks: {}, notes: {}, lastWarnings: [], eventNotes: {} };
+}
+
+/** Loads the state. A missing file is a fresh start; a damaged one is an error (never silently reset). */
+export async function loadState(dir: string): Promise<State> {
+  let text: string;
+  try {
+    text = await fs.readFile(stateFile(dir), 'utf8');
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return emptyState();
+    throw e;
+  }
+  try {
+    return { ...emptyState(), ...JSON.parse(text) };
+  } catch {
+    throw new Error(`State file ${stateFile(dir)} is damaged. Fix or remove it before running again.`);
+  }
+}
+
+export async function saveState(dir: string, state: State): Promise<void> {
+  await fs.mkdir(dir, { recursive: true });
+  const tmp = stateFile(dir) + '.tmp';
+  await fs.writeFile(tmp, JSON.stringify(state, null, 1), 'utf8');
+  await fs.rename(tmp, stateFile(dir));
+}
+
+export function findShortId(state: State, ref: TaskRef): string | undefined {
+  for (const [id, r] of Object.entries(state.tasks)) {
+    if (r.account === ref.account && r.taskId === ref.taskId) return id;
+  }
+  return undefined;
+}
+
+export function shortId(state: State, ref: TaskRef): string {
+  const existing = findShortId(state, ref);
+  if (existing) {
+    state.tasks[existing].listId = ref.listId; // a task can move between lists
+    return existing;
+  }
+  const id = `t${state.nextId++}`;
+  state.tasks[id] = { ...ref };
+  return id;
+}
+
+/** Forgets notes older than the tick window, and tasks no remembered note refers to. */
+export function pruneState(state: State, today: string, keepDays: number): void {
+  pruneEventNotes(state.eventNotes, today);
+  const oldest = addDays(today, -keepDays);
+  for (const date of Object.keys(state.notes)) if (date < oldest) delete state.notes[date];
+  for (const date of Object.keys(state.habitWrites ?? {})) if (date < oldest) delete state.habitWrites![date];
+  const used = new Set<string>();
+  for (const ns of Object.values(state.notes)) for (const r of ns.renders) for (const id of Object.keys(r.ticks)) used.add(id);
+  // Tasks synced by feature 3 keep their IDs (their lines in the vault carry them).
+  for (const id of Object.keys(state.taskSync?.tasks ?? {})) used.add(id);
+  for (const id of Object.keys(state.tasks)) if (!used.has(id)) delete state.tasks[id];
+}

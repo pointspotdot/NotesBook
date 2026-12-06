@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Fixing what the vault check finds: preview first, then apply only what was previewed.
+//
+// A fix ID names one note requirement and one part of it: "daily-template|properties",
+// "event-template|section:evento", "habits-note|blocks", "habits-note|create"; and "broken-keys|rename", which renames
+// property names broken by a colon in the daily template and the daily notes. Applying re-plans the fixes and refuses if any
+// file is not exactly as it was in the preview. Each file is copied to the backups folder (outside the
+// vault) before it's changed. Nothing in .obsidian (or any hidden folder) is ever touched.
+
+import { createHash } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { Config } from '../config.ts';
+import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, noteRequirements, plannedInsertions } from './vaultRequirements.ts';
+
+export const fixId = (req: NoteReq, part: 'create' | 'properties' | 'blocks' | `section:${string}`) => `${req.id}|${part}`;
+
+/** The fix that renames property names broken by a colon ("objetivo_power:"). */
+export const BROKEN_KEYS_FIX = 'broken-keys|rename';
+
+/** The daily template and the daily notes (the notes made from it) whose properties have a name broken by a colon. */
+export async function brokenKeyFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  const rels = [config.vault.dailyTemplate.replace(/\\/g, '/')];
+  const walk = async (rel: string) => {
+    const entries = await fs.readdir(path.join(config.vaultPath, ...rel.split('/')), { withFileTypes: true }).catch(() => []);
+    for (const e of entries) {
+      if (e.name.startsWith('.')) continue;
+      const child = `${rel}/${e.name}`;
+      if (e.isDirectory()) await walk(child);
+      else if (e.name.toLowerCase().endsWith('.md')) rels.push(child);
+    }
+  };
+  await walk(config.vault.dailyFolder.replace(/\\/g, '/').replace(/\/$/, ''));
+  const out = [];
+  for (const rel of new Set(rels)) {
+    const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
+    const edits = text === null ? [] : brokenKeyEdits(text);
+    if (edits.length) out.push({ path: rel, text: text!, edits });
+  }
+  return out;
+}
+
+interface FilePlan {
+  req: NoteReq;
+  path: string;
+  file: string;
+  /** The file's text now (null: it doesn't exist yet). */
+  text: string | null;
+  insertions: Insertion[];
+}
+
+export interface FilePreview {
+  path: string;
+  label: string;
+  action: 'create' | 'add';
+  /** Identifies the file as previewed: applying is refused if it's different by then. */
+  version: string;
+  /** For a new note: its content. For an existing one: each insertion with a line of context. */
+  content?: string;
+  changes?: { line: number; before?: string; removed?: string[]; added: string[]; after?: string }[];
+}
+
+export const fileVersion = (text: string | null) => (text === null ? 'missing' : createHash('sha256').update(text).digest('hex').slice(0, 20));
+
+/** A path inside the vault that a fix may write: no "..", no hidden folder (so never .obsidian). */
+function safePath(vault: string, rel: string): string {
+  const parts = rel.split('/');
+  if (parts.some((p) => p === '' || p === '..' || p.startsWith('.'))) throw new Error(`Refusing to touch ${rel}`);
+  return path.join(vault, ...parts).normalize('NFC');
+}
+
+async function plan(config: Config, ids: string[]): Promise<FilePlan[]> {
+  const wanted = new Map<string, FixParts>();
+  for (const id of ids) {
+    const [reqId, part] = id.split('|');
+    const parts = wanted.get(reqId) ?? {};
+    if (part === 'create') parts.create = true;
+    else if (part === 'properties') parts.properties = true;
+    else if (part === 'blocks') parts.blocks = true;
+    else if (part?.startsWith('section:')) (parts.sections ??= []).push(part.slice('section:'.length));
+    else continue;
+    wanted.set(reqId, parts);
+  }
+  const plans: FilePlan[] = [];
+  for (const req of noteRequirements(config)) {
+    const parts = wanted.get(req.id);
+    if (!parts) continue;
+    const file = safePath(config.vaultPath, req.path);
+    const text = await fs.readFile(file, 'utf8').catch(() => null);
+    // A note that doesn't exist yet: creating it covers its properties and sections too.
+    const insertions = plannedInsertions(req, text, text === null ? { create: true } : parts);
+    if (insertions) plans.push({ req, path: req.path, file, text, insertions });
+  }
+  if (ids.includes(BROKEN_KEYS_FIX)) {
+    for (const b of await brokenKeyFiles(config)) {
+      // The daily template may have other fixes: one plan per file, all its changes into the same original text.
+      const same = plans.find((p) => p.path === b.path && p.text !== null);
+      if (same) same.insertions.push(...b.edits);
+      else plans.push({ req: { id: 'broken-keys', label: 'Property name with a colon', path: b.path, properties: [], sections: [] }, path: b.path, file: safePath(config.vaultPath, b.path), text: b.text, insertions: b.edits });
+    }
+  }
+  return plans;
+}
+
+export async function previewFixes(config: Config, ids: string[]): Promise<FilePreview[]> {
+  return (await plan(config, ids)).map((p) =>
+    p.text === null
+      ? { path: p.path, label: p.req.label, action: 'create', version: fileVersion(null), content: p.insertions[0].text }
+      : { path: p.path, label: p.req.label, action: 'add', version: fileVersion(p.text), changes: describeInsertions(p.text, p.insertions) },
+  );
+}
+
+export type ApplyResult = { ok: true; applied: string[]; backupDir: string | null } | { ok: false; changed: string[] };
+
+/**
+ * Applies the fixes, only if every file is exactly as previewed (`versions`: path → version from the
+ * preview) and the set of files is the same. Backs up each existing file first.
+ */
+export async function applyFixes(config: Config, ids: string[], versions: Record<string, string>, backupRoot: string, now = new Date()): Promise<ApplyResult> {
+  const plans = await plan(config, ids);
+  const changed = plans.filter((p) => versions[p.path] !== fileVersion(p.text)).map((p) => p.path);
+  for (const previewed of Object.keys(versions)) if (!plans.some((p) => p.path === previewed)) changed.push(previewed);
+  if (changed.length || plans.length === 0) return { ok: false, changed };
+
+  const stamp = now.toISOString().replace(/[:.]/g, '-');
+  const backupDir = plans.some((p) => p.text !== null) ? path.join(backupRoot, stamp) : null;
+  for (const p of plans) {
+    if (p.text !== null) {
+      const copy = path.join(backupDir!, ...p.path.split('/'));
+      await fs.mkdir(path.dirname(copy), { recursive: true });
+      await fs.writeFile(copy, p.text);
+    }
+  }
+  const applied: string[] = [];
+  for (const p of plans) {
+    if (p.text === null) {
+      await fs.mkdir(path.dirname(p.file), { recursive: true });
+      await fs.writeFile(p.file, p.insertions[0].text, { flag: 'wx' }); // never over a file that appeared meanwhile
+    } else {
+      // Last check, right before writing: still the previewed text.
+      const current = await fs.readFile(p.file, 'utf8');
+      if (current !== p.text) return { ok: false, changed: [p.path, ...applied] };
+      await fs.writeFile(p.file, applyInsertions(p.text, p.insertions));
+    }
+    applied.push(p.path);
+  }
+  return { ok: true, applied, backupDir };
+}

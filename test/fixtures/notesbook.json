@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "language": "pt",
+  "phone": {
+    "folder": "40 💪 Saúde/Treino/Diário",
+    "logFile": "YYYY-MM Treinos (telemóvel).md",
+    "statusFile": "Estado da app (telemóvel).md",
+    "dataTypes": [
+      "steps",
+      "exercise"
+    ],
+    "dataFiles": {}
+  },
+  "home": "🏠 Home.md"
+}

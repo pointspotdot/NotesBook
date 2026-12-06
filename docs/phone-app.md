@@ -1,0 +1,106 @@
+# Phone app
+
+**NotesBook** for Android reads the Health Connect data your habits use (steps, workouts, sleep, water…) and writes
+it into your vault on the phone, in files of its own. The service on the PC reads those files and fills in your
+habits. The app is optional: without it, your habits are what you type in the daily note.
+
+## What the app writes
+
+In the phone app's folder (`Health/Phone` by default; see [Vault roles and habits](vault-roles-and-habits.md)):
+
+- `YYYY-MM Phone log.md`, one per month: steps and workouts per day;
+- one file per month for each other data type a habit uses (sleep, hydration, weight, resting heart rate, distance,
+  active calories), such as `2026-12 Sleep (phone).md`: one line per day, like `- 2026-12-05 · duration 7.42 h`, or
+  `no data` (never 0);
+- `Phone app status.md`: when it last synced, the result, its version and whether background sync is on. The
+  settings page on the PC shows it.
+
+Don't edit these files: the app rewrites them.
+
+**Only what your habits use.** The habits are set on the PC (settings page → **Habits**). The service writes the
+data types they use into **`NotesBook.json`** at the vault root, and the app asks Health Connect for those only.
+After adding a habit with a new data type, open the app once and tap **Health Connect permissions** to allow it.
+Sleep counts on the day you wake up: the night, not naps.
+
+`NotesBook.json` also tells the app its folder and file names, so **it must reach the phone** with the rest of the
+vault. It's a plain, visible file on purpose: Obsidian and its sync plugins skip files whose names start with a dot.
+
+## How the vault reaches the phone
+
+NotesBook expects the vault to sync between the PC and the phone with the Obsidian **OneDrive Sync** plugin (in
+Obsidian on both sides). That plugin syncs **only while Obsidian is open**:
+
+- what NotesBook writes on the PC reaches the phone while Obsidian runs on the PC;
+- the app's files reach the PC after you open Obsidian on the phone, and while Obsidian runs on the PC.
+
+## Installing the app
+
+1. **Get the APK:**
+   - from the QR code on the settings page (**Getting started**, step 5): it opens the app's download
+     from the latest release on GitHub; or
+   - **Copy the app to OneDrive** (on Getting started or the **Phone** screen): it goes to your OneDrive (by default `OneDrive\NotesBook-os`),
+     as `NotesBook-<version>.apk`; on the phone, open it from the OneDrive app.
+2. **Tap the APK.** Android asks to allow the browser (or the OneDrive app) to install apps: allow it, then
+   **Install** (or **Update**).
+
+### Samsung Auto Blocker
+
+On Samsung phones, **Auto Blocker** blocks apps from outside the Galaxy Store and Play Store. To install:
+
+1. Settings → Security and privacy → **Auto Blocker** → turn it off.
+2. Install the app.
+3. Turn Auto Blocker back on. The installed app keeps working; turn it off again only to install an update.
+
+### Google Play Protect
+
+Play Protect may say the app is unknown or ask to scan it, because it isn't from the Play Store: choose **More details
+→ Install anyway** (or **Install without scanning**). Leave Play Protect itself on.
+
+## Setting up the app
+
+1. **Sources:** in the apps that record your data (Samsung Health, Google Fit, your workout app…), allow them to
+   write to Health Connect: steps, exercise, and whatever else your habits use.
+2. **Vault folder:** in the app, under **Setup**, tap **Change vault folder** and pick the folder Obsidian uses for
+   the vault on the phone (for example Internal storage → Documents → your vault). The app only accepts a folder with
+   `.obsidian` and its phone folder (from `NotesBook.json`).
+3. **Health Connect permissions:** tap **Health Connect permissions** and allow what it asks for and, if offered,
+   **access in the background**. To check later: Settings → Security and privacy → Privacy → **Health Connect** → App
+   permissions → NotesBook.
+4. **Battery:** Settings → Apps → NotesBook → Battery → **Unrestricted**. On Samsung, also Settings → Battery →
+   Background usage limits → **Never sleeping apps** → add NotesBook. Otherwise the phone may delay or skip the
+   background runs.
+
+The app's screen shows when it last synced, with a dot: green when all is well, amber when it hasn't synced for a day
+or never has, red when the last sync failed. **Open Home** opens the vault's Home note in Obsidian.
+
+**Install the Advanced URI plugin in Obsidian on the phone.** The OneDrive Sync plugin doesn't notice files written
+from outside Obsidian, so the app's files wait on the phone until something makes it sync. With Advanced URI, **Open
+Home** also runs the plugin's **Sync now**. Without it, Open Home only opens Obsidian, and you run **Sync now**
+yourself (command palette → "OneDrive Sync: Sync now").
+
+**Remind me to send files to the PC** (under Setup, off by default): after a background sync that changed the files,
+the app shows one silent notification; tapping it opens Obsidian and runs Sync now. It goes away when you tap it, when
+you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
+
+**From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
+PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when
+this phone's files haven't reached the PC, and when this week's review is ready.
+
+## When it syncs
+
+Every 3 hours in the background (when the phone's Health Connect allows reading in the background), when you open the
+app, and with **Sync now**. Each run rewrites the last 7 days, so late data and corrections are picked up; older days
+stay as they are.
+
+- **Steps** are Health Connect's daily total, which counts phone and watch steps once.
+- **Workouts** recorded by two apps at the same time (overlapping by at least half of the shorter one) appear once.
+
+## Updates
+
+When a new version of the app is released, the app shows it, with its download. Install it the same way: Android
+offers **Update**, and the app keeps its folder and permissions.
+
+## Privacy
+
+The app has no internet permission: it can't send anything anywhere. It only reads Health Connect (the types your
+habits use, with your permission), never writes to it, and only opens its own files in the vault folder you chose.

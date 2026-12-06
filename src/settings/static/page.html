@@ -1,0 +1,164 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NotesBook settings</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/page.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><img src="/favicon.svg" alt="" width="28" height="28"><span>NotesBook</span></div>
+      <nav id="nav">
+        <a href="#/welcome" data-screen="welcome">Getting started</a>
+        <a href="#/overview" data-screen="overview">Overview</a>
+        <a href="#/accounts" data-screen="accounts">Accounts</a>
+        <a href="#/calendars" data-screen="calendars">Calendars</a>
+        <a href="#/tasks" data-screen="tasks">Tasks</a>
+        <a href="#/structure" data-screen="structure">Vault structure</a>
+        <a href="#/habits" data-screen="habits">Habits</a>
+        <a href="#/apps" data-screen="apps">Apps</a>
+        <a href="#/notifications" data-screen="notifications">Notifications</a>
+        <a href="#/general" data-screen="general">General</a>
+        <a href="#/vault" data-screen="vault">Vault check</a>
+        <a href="#/phone" data-screen="phone">Phone</a>
+        <a href="#/help" data-screen="help">Help</a>
+      </nav>
+      <div class="theme-switch">
+        <span class="muted" id="theme-label">Theme</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
+          <button type="button" role="radio" data-theme-choice="system">System</button>
+          <button type="button" role="radio" data-theme-choice="light">Light</button>
+          <button type="button" role="radio" data-theme-choice="dark">Dark</button>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div id="banner" class="banner" hidden></div>
+
+      <section class="screen" id="screen-welcome" hidden>
+        <h1>Getting started</h1>
+        <p class="muted">What's left to set up, in order. Each step links to its screen; this list updates as you go.</p>
+        <div id="welcome"><p class="muted">Loading…</p></div>
+      </section>
+
+      <section class="screen" id="screen-overview" hidden>
+        <h1>Overview</h1>
+        <div id="overview"><p class="muted">Loading…</p></div>
+      </section>
+
+      <section class="screen" id="screen-accounts" hidden>
+        <h1>Accounts</h1>
+        <div id="accounts-list"><p class="muted">Loading…</p></div>
+        <h2>Add account</h2>
+        <div class="add-account">
+          <div class="field">
+            <label for="new-account">Key</label>
+            <input type="text" id="new-account" data-field="newAccount" placeholder="e.g. trabalho" maxlength="40" autocomplete="off">
+            <div class="hint">A short name for the account in the settings and the log: letters, digits, - and _.</div>
+          </div>
+          <button type="button" id="add-account">Add account and sign in</button>
+        </div>
+        <p class="notice">While the Google app is in <strong>Testing</strong>, a new Google account must first be added as a
+          test user in Google Cloud (<strong>Audience → Test users</strong>), or Google refuses the sign-in.
+          See <a href="#/help/google-setup">Google setup</a>.</p>
+      </section>
+
+      <section class="screen" id="screen-calendars" hidden>
+        <h1>Calendars</h1>
+        <p class="muted">Which calendars show in the daily agenda, the name shown for each, and what their events do in the vault.</p>
+        <div id="calendars-list"><p class="muted">Loading…</p></div>
+        <div class="savebar" data-part="calendars"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-tasks" hidden>
+        <h1>Tasks</h1>
+        <p class="muted">Each account's <strong>Tasks</strong> switch, and which of its lists are synced. Synced lists get a mirror
+          note in the tasks folder (under Vault structure) and a tag: <code>- [ ] task #gtask/&lt;tag&gt;</code>.</p>
+        <div id="tasklists-list"><p class="muted">Loading…</p></div>
+        <div class="savebar" data-part="tasks"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-structure" hidden>
+        <h1>Vault structure</h1>
+        <p class="muted">Where NotesBook finds and creates things in the vault. Paths are relative to the vault folder, with / between folders.
+          A folder or template that isn't there yet is a warning: saving still works.</p>
+        <div id="structure-form"><p class="muted">Loading…</p></div>
+        <div class="savebar" data-part="structure"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-habits" hidden>
+        <h1>Habits</h1>
+        <p class="muted">Each habit is a property of the daily note. Its value comes from what you type in the note, from the phone app
+          (Health Connect) or from the training log. Targets and level thresholds are properties of the habits note (under Vault structure):
+          the numbers here are only used while the note doesn't have them. The phone app reads only the data types the habits use.</p>
+        <div id="habits-form"><p class="muted">Loading…</p></div>
+        <div class="savebar" data-part="habits"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-apps" hidden>
+        <h1>Apps</h1>
+        <p class="muted">Your profiles on media apps (StoryGraph, Letterboxd, Serializd…). NotesBook lists them, grouped by type, in the media hub's
+          "As minhas contas" section, which the Home can show. It needs media on (Vault structure) and the hub's accounts markers (the vault check's Fix adds them).</p>
+        <div id="apps-form"><p class="muted">Loading…</p></div>
+        <div class="savebar" data-part="apps"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-notifications" hidden>
+        <h1>Notifications</h1>
+        <p class="muted">What needs attention shows as a dot on the tray icon (blue: ready, amber: to do, red: broken), at the top of its menu,
+          and in the phone app. Each amber or red item also shows a Windows notification once. Turn off what you don't want to see.</p>
+        <div id="notifications-form"><p class="muted">Loading…</p></div>
+        <div class="savebar" data-part="notifications"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-general" hidden>
+        <h1>General</h1>
+        <div id="general-form"><p class="muted">Loading…</p></div>
+        <div class="savebar" data-part="general"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-vault" hidden>
+        <h1>Vault check <button id="vault-refresh" type="button" class="small">Check again</button></h1>
+        <p class="muted">This checks the PC's vault and Obsidian settings. It only changes a note when you click Fix and confirm what it will add.</p>
+        <div id="vault-list"><p class="muted">Loading…</p></div>
+      </section>
+
+      <section class="screen" id="screen-phone" hidden>
+        <h1>Phone <button id="phone-refresh" type="button" class="small">Check again</button></h1>
+        <div id="phone-info"><p class="muted">Loading…</p></div>
+      </section>
+
+      <section class="screen" id="screen-help" hidden>
+        <h1>Help</h1>
+        <nav id="help-nav" class="tabs"></nav>
+        <article id="help-doc" class="doc"><p class="muted">Loading…</p></article>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="fix-dialog">
+    <h2>Fix: what will be added</h2>
+    <div id="fix-body"></div>
+    <div class="dialog-buttons">
+      <button id="fix-cancel" type="button" class="secondary">Cancel</button>
+      <button id="fix-apply" type="button">Apply these changes</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-dialog">
+    <h2 id="confirm-title"></h2>
+    <div id="confirm-body"></div>
+    <div class="dialog-buttons">
+      <button id="confirm-cancel" type="button" class="secondary">Cancel</button>
+      <button id="confirm-ok" type="button"></button>
+    </div>
+  </dialog>
+  <script src="/page.js"></script>
+</body>
+</html>

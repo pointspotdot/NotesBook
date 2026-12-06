@@ -1,0 +1,101 @@
+# Vault roles and habits
+
+NotesBook doesn't assume a layout for your vault. Everything it finds or creates is at a path you set: its **vault
+roles**, on the settings page's **Vault structure** screen. Your **habits** are set on the **Habits** screen.
+
+## Vault roles
+
+![The Vault structure screen](images/structure.png)
+
+Paths are relative to the vault folder, with `/` between folders. The defaults, for a new vault:
+
+| Role | Default | What it's for |
+|---|---|---|
+| Daily notes folder | `Daily` | Where today's note is made. |
+| Daily note file name | `YYYY-MM-DD` | As in Obsidian's Daily notes plugin (moment.js). A `/` makes subfolders: `YYYY/MM/YYYY-MM-DD`. |
+| Daily note template | `Templates/Daily.md` | New daily notes are made from it. It has the agenda markers and a property for each habit. |
+| Templates folder | `Templates` | As set in Obsidian's Templates plugin. Tagged tasks in it are never synced. |
+| Inbox | `Inbox` | Where Obsidian puts new notes, and where calendar event notes go by default. |
+| Tasks folder | `Tasks` | The synced task lists' notes. |
+| Calendar event template | `Templates/Calendar event.md` | Notes for calendar events are made from it. |
+| Habits note | `Habits.md` | Its properties are the habits' targets and level thresholds; it shows their heatmaps. |
+| Home note | `Home.md` | The vault's start page: **Open Home** on the tray icon and in the phone app opens it. |
+| Weekly review folder and template | `Reviews`, `Templates/Weekly review.md` | Each Sunday's review (empty folder: no review). |
+| Media folder, hub and template | `Media`, `Media/Media.md`, `Templates/Media.md` | Notes for films, books, series and games, and the hub that lists them. |
+| People folder | `People` | Used by the media notes, to show who you were with. |
+| Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. |
+| Monthly notes | `Health/YYYY-MM Health.md`, from `Templates/Health month.md` | Other notes made at the start of each month (add or remove them). |
+| Phone app folder and files | `Health/Phone` | Where the phone app writes its files (see [Phone app](phone-app.md)). |
+
+A mistake, such as a path outside the vault or a file name format without the day, is refused next to its field. A
+folder or template that isn't in the vault yet is a ⚠️ that doesn't stop saving; the vault check shows it too.
+
+NotesBook **never creates folders**: create them in Obsidian. The vault check's **Fix** creates the templates and
+notes it needs (the daily note and event templates, the habits note, Home, the review and media templates), showing
+each one first. The monthly notes' templates are yours to write: any note works, and `{{date:MMMM YYYY}}` fills in
+the month.
+
+**Templates** are filled as Obsidian's Templates plugin does: `{{title}}` is the new note's name, `{{date}}` its day
+(for monthly notes, the 1st), `{{time}}` the current time, and `{{date:FORMAT}}` / `{{time:FORMAT}}` take a moment.js
+format. Month and day names are in English.
+
+### NotesBook.json
+
+The service writes `NotesBook.json` at the vault root whenever the phone app's settings change: the phone folder and
+file names, the data types your habits use, the Home note, the language, and what needs attention on the PC. The phone
+app reads it there, so it must sync with the vault. Don't edit it: NotesBook rewrites it.
+
+### Property names
+
+When NotesBook makes your settings, it chooses the property names it writes in event notes (`date`, `time`,
+`location`, `calendar`, `event_id`, `event_status`) from the language you chose. They stay fixed afterwards, so
+existing notes keep working if you change the language later.
+
+## Habits
+
+Each habit is a **property of the daily note**. Its value comes from what you type in the note, from the phone app
+(Health Connect), or from the training log. A new setup has these:
+
+| Habit | Property | Comes from | Done when |
+|---|---|---|---|
+| Read | `read` | typed (a checkbox) | ticked |
+| Water | `water` | typed, or the phone's hydration total (L) | at least `water_goal` (1.5) |
+| Steps | `steps` | the phone's daily total | at least `steps_active` (6100); levels in `steps_level`: 1 at `steps_active`, 2 at `steps_power` (8400) |
+| Exercise | `exercise` | a workout that day, from the phone | ticked |
+
+Change them, remove them or add your own on the **Habits** screen. Each habit has:
+
+- **Name** (shown on screens) and **property** (in the daily note).
+- **Type:** checkbox, number or text.
+- **Where the value comes from**, one or more:
+  - **Typed in the note**;
+  - **Phone (Health Connect)**: steps, exercise, sleep, hydration, weight, resting heart rate, distance or active
+    calories, with how to sum up the day (the total, the duration, the last value, the average, or whether there was
+    any). Exercise can be filtered by the workout's name or the app that recorded it;
+  - **The training log**: a day with an entry in the training log.
+- **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).
+- **Done when:** ticked, filled in, at least a target, at most a target, or equal to a target. Used by the weekly
+  review ("Read 5/7") and the heatmaps.
+- **Levels** (optional): named levels, each reached at or above (or below) a threshold. The level reached is written
+  as a number (0 none, 1 the first level…) to its own property, for a heatmap with one colour step per level.
+
+**Targets and thresholds** are properties of the habits note, such as `water_goal: 2`, read on every refresh. The
+number on the Habits screen is only used while the note doesn't have the property; the status line then says so.
+
+### Who writes what
+
+- A habit that's **only typed** is yours: NotesBook never changes it.
+- A habit with an **automatic source** (the phone, the training log) is written by NotesBook, in today's note and the
+  past 7 days', and only when the value changed. If it can also be typed, what you type goes in `<property>_manual`
+  (for example `water_manual`), which NotesBook only reads and combines with the automatic value.
+- **A value you type into an automatic property is never lost:** NotesBook moves it to `<property>_manual`,
+  recalculates, and says so in the status line.
+- A day without data stays empty, never 0.
+
+NotesBook only fills properties that are already in a note. The vault check's **Fix** adds each habit's properties
+to the daily note template, its targets to the habits note, and a Heatmap Tracker block for each checkbox or number
+habit.
+
+**Sleep** counts on the day you wake up: the night's sleep, not naps.
+
+When a habit uses a new phone data type, open the phone app once and allow it under **Health Connect permissions**.

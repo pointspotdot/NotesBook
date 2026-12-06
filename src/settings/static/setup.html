@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up NotesBook</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/page.css">
+</head>
+<body>
+  <main class="setup">
+    <div class="brand"><img src="/favicon.svg" alt="" width="32" height="32"><span>Set up NotesBook</span></div>
+    <div id="banner" class="banner" hidden></div>
+    <p>NotesBook puts your Google Calendar and Tasks in your Obsidian vault, keeps your habits from your phone, and more.
+      Three steps here; then sign in to Google, choose your calendars and set up the phone on the settings page.
+      <span class="muted" id="version"></span></p>
+
+    <section class="card" id="step-vault">
+      <h2><span class="step">1</span> Your vault</h2>
+      <p>The folder of your Obsidian notes. An existing vault is fine: NotesBook only adds to it, and asks before changing
+        anything it didn't write. For a new one, choose where it goes and NotesBook makes the folder.</p>
+      <p class="muted">For the phone app, the vault must be in OneDrive (the phone gets it through Obsidian's OneDrive Sync plugin).</p>
+      <div id="vault-choices"></div>
+      <div class="field">
+        <label for="vault-path">Folder</label>
+        <input type="text" id="vault-path" data-field="vaultPath" autocomplete="off" spellcheck="false" class="wide">
+        <div class="hint" id="vault-info"></div>
+      </div>
+      <div class="field">
+        <label for="language">Language of what NotesBook writes in the vault</label>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="pt">Português</option>
+        </select>
+        <div class="hint">Headings, the agenda and property names in the notes it makes. Changeable later on the General screen, except the event notes' property names.</div>
+      </div>
+    </section>
+
+    <section class="card" id="step-google">
+      <h2><span class="step">2</span> Google</h2>
+      <p>NotesBook reads your calendars and tasks with a Google Cloud project of your own: nobody else's server is
+        involved. Making one takes about ten minutes, once:</p>
+      <ol>
+        <li>In <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud</a>, create a project.</li>
+        <li>Turn on the <strong>Google Calendar API</strong> and the <strong>Google Tasks API</strong>.</li>
+        <li>Set up the <strong>Google Auth Platform</strong>: External, and add yourself (and each Google account you'll use) under <strong>Audience → Test users</strong>.</li>
+        <li>Under <strong>Clients</strong>, create a client of type <strong>Desktop app</strong>, and download its JSON file.</li>
+      </ol>
+      <p><a href="#" id="show-google-help">The full steps, with what each screen looks like →</a></p>
+      <div id="google-help" class="doc help-doc" hidden></div>
+      <div class="field">
+        <label for="client-file">The client's JSON file</label>
+        <input type="file" id="client-file" accept=".json,application/json">
+        <div class="hint" id="client-info">It stays on this PC: NotesBook keeps the client ID and secret in its settings file.</div>
+      </div>
+      <details>
+        <summary>Or paste the client ID and secret</summary>
+        <div class="field">
+          <label for="client-id">Client ID</label>
+          <input type="text" id="client-id" data-field="clientId" autocomplete="off" spellcheck="false" class="wide">
+        </div>
+        <div class="field">
+          <label for="client-secret">Client secret</label>
+          <input type="password" id="client-secret" data-field="clientSecret" autocomplete="off" spellcheck="false" class="wide">
+        </div>
+      </details>
+      <div class="field">
+        <label for="account">A name for your Google account here</label>
+        <input type="text" id="account" data-field="account" value="personal" maxlength="40" autocomplete="off">
+        <div class="hint">Letters, digits, - and _. You sign in to it in the next step; more accounts can be added later.</div>
+      </div>
+    </section>
+
+    <section class="card" id="step-save">
+      <h2><span class="step">3</span> Save and start</h2>
+      <p>NotesBook saves its settings and starts. The settings page then opens on <strong>Getting started</strong>: sign in
+        to Google, choose your calendars and task lists, let NotesBook add its templates to the vault, and set up the phone.</p>
+      <div id="errors"></div>
+      <button type="button" id="save">Save and start NotesBook</button>
+    </section>
+  </main>
+  <script src="/setup.js"></script>
+</body>
+</html>

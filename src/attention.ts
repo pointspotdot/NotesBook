@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What needs the user's attention: one list, built after every refresh, that the tray icon (its dot, the items at the
+// top of its menu, a balloon for each amber or red one), the settings page and the phone app (through NotesBook.json)
+// all show. Each kind can be turned off on the Notifications screen.
+//
+//   red:   something is broken (the last refresh failed)
+//   amber: something needs doing (sign in, a warning in the agenda, the phone's files stuck, the vault check)
+//   blue:  something is ready (this week's review, a new version)
+
+import { availableUpdates, checkForUpdates, PC_VERSION, type ReleaseInfo, type UpdateCheck } from './updates.ts';
+import { createHash } from 'node:crypto';
+import { existsSync, promises as fs } from 'node:fs';
+import type { Config } from './config.ts';
+import { addDays, localDate } from './dates.ts';
+import { reviewNote, REVIEW_HOUR } from './review.ts';
+import { type PhoneFiles, type PhoneStatus, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './settings/phone.ts';
+import { vaultFile } from './vault/roles.ts';
+
+export const ATTENTION_KINDS = ['refreshFailed', 'signIn', 'warnings', 'phoneFiles', 'phoneSync', 'review', 'vaultCheck', 'update'] as const;
+export type AttentionKind = (typeof ATTENTION_KINDS)[number];
+export type AttentionLevel = 'blue' | 'amber' | 'red';
+
+/** For the Notifications screen: what each kind is, and its level. */
+export const ATTENTION_KIND_INFO: Record<AttentionKind, { label: string; level: AttentionLevel; detail: string }> = {
+  refreshFailed: { label: 'The refresh failed', level: 'red', detail: "Nothing was updated: the vault folder is missing, or something unexpected went wrong (it's in the log)." },
+  signIn: { label: 'An account needs to sign in', level: 'amber', detail: 'Its sign-in expired or was revoked, or a permission is missing.' },
+  warnings: { label: "Warnings in the agenda's status line", level: 'amber', detail: "A calendar or task list that couldn't be read, a template that's missing, and the like." },
+  phoneFiles: { label: "The phone's files haven't reached this PC", level: 'amber', detail: 'With background sync on, after the hours set below. The phone app notifies you too.' },
+  phoneSync: { label: "The phone app hasn't synced", level: 'amber', detail: 'Its last sync is older than the hours set below.' },
+  review: { label: "This week's review is ready", level: 'blue', detail: 'On Sunday from 06:00 and on Monday, until its checklist is ticked. The phone app notifies you too.' },
+  vaultCheck: { label: 'The vault check found something to fix', level: 'amber', detail: 'Checked once an hour; Vault check on this page shows what, and fixes most of it.' },
+  update: { label: 'A new version is available', level: 'blue', detail: "For this PC or the phone app. The check itself is the switch below." },
+};
+
+export interface AttentionItem {
+  /** Stable while the same thing needs attention: a balloon (and a phone notification) is shown once per id. */
+  id: string;
+  kind: AttentionKind;
+  level: AttentionLevel;
+  /** One line, the same every refresh while nothing changes (it goes to the phone in NotesBook.json). */
+  text: string;
+  /** What clicking it opens: a note (its path in the vault) or a settings page screen. */
+  open: { note: string } | { screen: string };
+  /** A web page to open instead, on the phone (the new phone app's download). */
+  url?: string;
+}
+
+export interface NotificationSettings {
+  /** The kinds that are turned off. */
+  off: AttentionKind[];
+  /** Tray balloons for amber and red items. */
+  balloons: boolean;
+  /** Ask GitHub once a day for a new version (updates.ts). Left out: on. */
+  updateChecks?: boolean;
+}
+
+export const DEFAULT_NOTIFICATIONS: NotificationSettings = { off: [], balloons: true };
+
+export interface AttentionInput {
+  lastError: string | null;
+  warnings: string[];
+  accountStates: { key: string; state: 'connected' | 'permission' | 'signin' }[];
+  phone?: { status: PhoneStatus; files: PhoneFiles; staleHours: number; filesStaleHours: number };
+  /** This week's review note (path in the vault), when it's there and its checklist isn't all ticked. */
+  review?: string;
+  /** The vault check's ⚠️ items (titles). */
+  vaultProblems?: string[];
+  /** Newer versions than the ones installed (updates.ts). */
+  updates?: { pc?: ReleaseInfo; phone?: ReleaseInfo };
+  off: AttentionKind[];
+}
+
+const short = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 10);
+const hours = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
+const RANK: Record<AttentionLevel, number> = { red: 0, amber: 1, blue: 2 };
+
+/** The items, most urgent first. */
+export function attentionItems(a: AttentionInput): AttentionItem[] {
+  const items: AttentionItem[] = [];
+  const add = (kind: AttentionKind, id: string, text: string, open: AttentionItem['open'], url?: string) => {
+    if (!a.off.includes(kind)) items.push({ id, kind, level: ATTENTION_KIND_INFO[kind].level, text, open, ...(url ? { url } : {}) });
+  };
+  if (a.lastError) add('refreshFailed', 'refresh-failed', `The refresh failed: ${a.lastError}`, { screen: 'overview' });
+  for (const s of a.accountStates) {
+    if (s.state === 'connected') continue;
+    add('signIn', `account:${s.key}=${s.state}`, s.state === 'permission' ? `Account "${s.key}" is missing a permission` : `Account "${s.key}" needs to sign in`, { screen: 'accounts' });
+  }
+  for (const w of a.warnings) add('warnings', `warning:${short(w)}`, w, { screen: 'overview' });
+  if (a.phone?.files.stuck) {
+    add('phoneFiles', 'phone-files', `The phone's files haven't reached this PC for over ${hours(a.phone.filesStaleHours)}: open Obsidian on the phone and run Sync now`, { screen: 'phone' });
+  } else if (a.phone?.status.found && a.phone.status.stale && a.phone.status.background !== false) {
+    add('phoneSync', 'phone-sync', `The phone app hasn't synced for over ${hours(a.phone.staleHours)}`, { screen: 'phone' });
+  }
+  if (a.review) add('review', `review:${a.review}`, "This week's review is ready", { note: a.review });
+  if (a.vaultProblems?.length) {
+    const n = a.vaultProblems.length;
+    add('vaultCheck', `vault-check:${short([...a.vaultProblems].sort().join('\n'))}`, `The vault check found ${n} ${n === 1 ? 'thing' : 'things'} to fix`, { screen: 'vault' });
+  }
+  if (a.updates?.pc) add('update', `update:pc:${a.updates.pc.version}`, `NotesBook ${a.updates.pc.version} is available`, { screen: 'overview' });
+  if (a.updates?.phone) add('update', `update:phone:${a.updates.phone.apkVersion}`, `The phone app ${a.updates.phone.apkVersion} is available`, { screen: 'phone' }, a.updates.phone.apkUrl);
+  return items.sort((x, y) => RANK[x.level] - RANK[y.level]);
+}
+
+/** The tray dot: the most urgent level, or none. */
+export const attentionLevel = (items: AttentionItem[]): AttentionLevel | null => items[0]?.level ?? null;
+
+/**
+ * This week's review, when it should be shown: from Sunday REVIEW_HOUR to the end of Monday, while its note is
+ * there with a box still to tick. Returns its path in the vault.
+ */
+export async function pendingReview(c: Pick<Config, 'vaultPath' | 'vault'> & { language?: Config['language'] }, now: Date): Promise<string | undefined> {
+  if (!c.vault.reviewsFolder) return undefined;
+  const today = localDate(now);
+  const day = now.getDay();
+  if (day === 0 && now.getHours() < REVIEW_HOUR) return undefined;
+  if (day !== 0 && day !== 1) return undefined;
+  const rel = reviewNote(c.vault.reviewsFolder, day === 0 ? today : addDays(today, -1), c.language);
+  const text = await fs.readFile(vaultFile(c.vaultPath, rel), 'utf8').catch(() => null);
+  return text !== null && /^\s*(?:>\s*)*[-*] \[ \]/m.test(text) ? rel : undefined;
+}
+
+/** Everything attentionItems needs that the service doesn't keep itself: the phone, the review. */
+export async function readAttentionInputs(c: Config, now: Date, fetchImpl?: typeof fetch): Promise<Pick<AttentionInput, 'phone' | 'review' | 'updates'> & { updateCheck: UpdateCheck | null }> {
+  const off = c.notifications.off;
+  const updateCheck = await checkForUpdates(c.stateDir, c.notifications.updateChecks !== false, now, fetchImpl);
+  const phoneVersion = updateCheck?.latest?.apkUrl && existsSync(c.vaultPath) ? (await readPhoneStatus(c, now, c.phoneStaleHours)).version : undefined;
+  const out: Pick<AttentionInput, 'phone' | 'review' | 'updates'> & { updateCheck: UpdateCheck | null } = { updateCheck, updates: availableUpdates(updateCheck, PC_VERSION, phoneVersion) };
+  if (!(off.includes('phoneFiles') && off.includes('phoneSync')) && existsSync(c.vaultPath)) {
+    const status = await readPhoneStatus(c, now, c.phoneStaleHours);
+    const files = phoneFilesStuck(await phoneFilesLastChange(c, now), status, now, c.phoneFilesStaleHours);
+    out.phone = { status, files, staleHours: c.phoneStaleHours, filesStaleHours: c.phoneFilesStaleHours };
+  }
+  if (!off.includes('review')) out.review = await pendingReview(c, now);
+  return out;
+}
+
+/** What the phone app gets in NotesBook.json: the items, with a note to open where there is one. */
+export const phoneAttention = (items: AttentionItem[]) =>
+  items.map((i) => ({ id: i.id, kind: i.kind, level: i.level, text: i.text, ...('note' in i.open ? { note: i.open.note } : {}), ...(i.url ? { url: i.url } : {}) }));

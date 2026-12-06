@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The weekly review: its note's name, when it's made, its section, and the roles and fix it needs.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { validateConfig } from '../src/config.ts';
+
+import { isReviewTime, renderReview, reviewNote, weekFromNotes } from '../src/review.ts';
+import { plannedInsertions, REVIEW_TEMPLATE } from '../src/settings/vaultRequirements.ts';
+import { readListProperty } from '../src/vault/frontmatter.ts';
+import { ptHabits } from './helpers.ts';
+
+test("the review's note is named after the ISO week of the Sunday", () => {
+  assert.equal(reviewNote('50 📔 Diário/Revisões', '2026-12-06'), '50 📔 Diário/Revisões/2026-W49 Revisão.md');
+  assert.equal(reviewNote('Reviews', '2027-01-03'), 'Reviews/2026-W53 Revisão.md', 'the ISO week-year, not the calendar year');
+});
+
+test('it is made on Sunday from 06:00, and never on other days', () => {
+  assert.equal(isReviewTime(new Date(2026, 11, 6, 5, 59)), false);
+  assert.equal(isReviewTime(new Date(2026, 11, 6, 6, 0)), true);
+  assert.equal(isReviewTime(new Date(2026, 11, 6, 23, 59)), true);
+  assert.equal(isReviewTime(new Date(2026, 11, 7, 0, 0)), false, 'Monday: the week is past');
+  assert.equal(isReviewTime(new Date(2026, 11, 5, 12, 0)), false);
+});
+
+test('the section: inboxes, overdue tasks, next week by day, habits, media', () => {
+  const lines = renderReview({
+    inboxes: [
+      { label: '00 📥 Inbox', search: 'obsidian://search?q=1', count: 12 },
+      { label: '📥 Inbox · Book Club', search: 'obsidian://search?q=2', count: 1 },
+    ],
+    overdue: [{ title: 'Renovar *domínio*', list: 'Casa', due: '2026-12-01' }],
+    nextWeek: [
+      { date: '2026-12-07', events: [{ title: 'Assembleia', calendar: 'Book Club', allDay: false, start: new Date(2026, 11, 7, 18), end: new Date(2026, 11, 7, 19), note: 'Club/2026-12-07 Assembleia.md' }] },
+      { date: '2026-12-08', events: [{ title: 'Feriado', calendar: 'Personal', allDay: true, startDate: '2026-12-08', endDate: '2026-12-09' }] },
+      { date: '2026-12-13', events: [] },
+    ],
+    habits: [{ name: 'Ler', done: 5, days: 7 }, { name: 'Água', done: 0, days: 7 }],
+    media: ['[[Dune]]', 'Severance #2'],
+  });
+  assert.deepEqual(lines, [
+    '### 📥 Caixas de entrada · 13 notas',
+    '- [00 📥 Inbox](obsidian://search?q=1) · 12 notas',
+    '- [📥 Inbox · Book Club](obsidian://search?q=2) · 1 nota',
+    '',
+    '### ⏰ Tarefas atrasadas · 1',
+    '- Renovar \\*domínio\\* · *Casa* · 01/12',
+    '',
+    '### 📅 Próxima semana (07/12–13/12) · 2 eventos',
+    '- **seg 07/12** · 18:00–19:00 · [[Club/2026-12-07 Assembleia|Assembleia]] · *Book Club*',
+    '- **ter 08/12** · dia todo · Feriado · *Personal*',
+    '',
+    '### 🎯 Hábitos',
+    '- Ler 5/7',
+    '- Água 0/7',
+    '',
+    '### 🎬 Media da semana',
+    '- [[Dune]]',
+    '- Severance \\#2',
+  ]);
+});
+
+test('empty parts say so; tasks Google could not read are said to be unknown', () => {
+  const lines = renderReview({ inboxes: [], overdue: undefined, nextWeek: [], habits: [], media: [] });
+  assert.ok(lines.includes('Não foi possível ler o Google Tasks.'));
+  assert.ok(lines.includes('Nada marcado'));
+  assert.ok(lines.includes('Nada registado'));
+  assert.deepEqual(renderReview({ inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] }).slice(2, 4), ['### ⏰ Tarefas atrasadas · 0', 'Nenhuma']);
+});
+
+test("habits' days done and the week's media come from the daily notes; a missing note counts as not done", () => {
+  const note = (props: string) => `---\n${props}\n---\n`;
+  const notes = [
+    note('ler: true\nagua: 0\nmedia:\n  - "[[Dune]]"\n  - "[[Severance]]"'),
+    note('ler: false\nagua: 1.5\nmedia: ["[[Dune]]", "Podcast, episódio 3"]'),
+    null,
+    note('ler: true\nagua: \nhumor: "[[Calma]]"\nmedia: "[[Arrival]]"'),
+  ];
+  const { habits, media } = weekFromNotes(ptHabits(), notes, new Map());
+  assert.deepEqual(Object.fromEntries(habits.map((h) => [h.name, `${h.done}/${h.days}`])), { Ler: '2/4', Água: '1/4', Treino: '0/4', Passos: '0/4', Humor: '1/4' });
+  assert.deepEqual(media, ['[[Dune]]', '[[Severance]]', 'Podcast, episódio 3', '[[Arrival]]']);
+});
+
+test('list properties: block, inline, a single value, empty', () => {
+  assert.deepEqual(readListProperty('---\nmedia:\n  - a\n  - "b"\nnext: 1\n---\n', 'media'), ['a', 'b']);
+  assert.deepEqual(readListProperty("---\nmedia: [a, '[[b, c]]']\n---\n", 'media'), ['a', '[[b, c]]']);
+  assert.deepEqual(readListProperty('---\nmedia: "[[x]]"\n---\n', 'media'), ['[[x]]']);
+  assert.deepEqual(readListProperty('---\nmedia:\nler: true\n---\n', 'media'), []);
+  assert.deepEqual(readListProperty('---\nler: true\n---\nmedia: [a]\n', 'media'), [], 'only in the frontmatter');
+});
+
+test('the review roles: off when left out; a folder needs a template', () => {
+  const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
+  assert.equal(validateConfig({ ...base, vault: {} }).config!.vault.reviewsFolder, '');
+  const on = validateConfig({ ...base, vault: { reviewsFolder: 'Diário/Revisões', reviewTemplate: 'Templates/Revisão semanal.md' } }).config!.vault;
+  assert.deepEqual([on.reviewsFolder, on.reviewTemplate], ['Diário/Revisões', 'Templates/Revisão semanal.md']);
+  assert.deepEqual(validateConfig({ ...base, vault: { reviewsFolder: 'Revisões' } }).errors.map((e) => e.field), ['vault.reviewTemplate']);
+  assert.deepEqual(validateConfig({ ...base, vault: { reviewsFolder: 'Revisões', reviewTemplate: 'Revisão' } }).errors.map((e) => e.field), ['vault.reviewTemplate']);
+});
+
+test("the fix adds the review markers under the template's title, and nothing else", () => {
+  const req = { id: 'review-template', label: 'r', path: 'T/Revisão semanal.md', properties: [], sections: [{ name: 'review', place: 'afterTitle' as const }] };
+  const apply = (text: string) => {
+    let out = text;
+    for (const x of [...plannedInsertions(req, text, { sections: ['review'] })!].sort((a, b) => b.at - a.at)) out = out.slice(0, x.at) + x.text + out.slice(x.at);
+    return out;
+  };
+  assert.equal(apply('# Revisão {{title}}\n\n## Esvaziar\n- [ ] Inbox\n'), '# Revisão {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n\n## Esvaziar\n- [ ] Inbox\n');
+  assert.equal(apply('---\ntipo: revisão\n---\n# R\r\n'), '---\ntipo: revisão\n---\n# R\r\n\r\n%% vault-sync:start review %%\r\n%% vault-sync:end review %%\r\n');
+  assert.equal(apply('Sem título\n'), '%% vault-sync:start review %%\n%% vault-sync:end review %%\nSem título\n', 'no title: at the top');
+  assert.ok(REVIEW_TEMPLATE.includes('# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n'));
+});

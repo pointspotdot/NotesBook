@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Reading and saving config.json for the settings page. The OAuth client secret never leaves here.
+//
+// Each screen saves only its own part of the settings (calendars, tasks, vault structure, habits, general), so saving one screen
+// never undoes a change made on another (an account added, the theme). A save is refused if that part
+// of the file changed since the page read it.
+
+import { propertiesFor } from '../vault/propertyNames.ts';
+import { ATTENTION_KIND_INFO } from '../attention.ts';
+import { createHash } from 'node:crypto';
+import { existsSync, promises as fs } from 'node:fs';
+import path from 'node:path';
+import { type FieldError, validateConfig } from '../config.ts';
+import { DEFAULT_ROLES, type VaultRoles } from '../vault/roles.ts';
+import { roleWarnings } from './roleWarnings.ts';
+import { APP_TYPE_LABELS } from '../apps.ts';
+import { COMBINE, DEFAULT_HABITS, DONE_WHEN, HABIT_TYPES, type HabitDef, PHONE_TYPES } from '../habits.ts';
+
+export const PARTS = ['calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general'] as const;
+export type Part = (typeof PARTS)[number];
+
+/** The General screen's settings (plus oauth.clientId and the write-only client secret). */
+export const GENERAL_FIELDS = [
+  'vaultPath',
+  'refreshMinutes',
+  'tray',
+  'language',
+  'apkFolder',
+] as const;
+
+/** The Notifications screen's settings: the notifications block and the phone's thresholds. */
+export const NOTIFICATION_FIELDS = ['notifications', 'phoneStaleHours', 'phoneFilesStaleHours'] as const;
+
+export interface StoredSettings {
+  /** The settings as written in the file, without the client secret. */
+  settings: any;
+  /** Identifies each part's version in the file: a save based on another version is refused. */
+  versions: Record<Part, string>;
+  clientSecretSet: boolean;
+  /** The vault roles in effect (the defaults for a file without a vault block), for Vault structure. */
+  roles: VaultRoles;
+  /** Folders and templates the roles name that aren't in the vault (they don't block saving). */
+  roleWarnings: FieldError[];
+  /** The habits in effect (a new user's, for a file without a habits list). */
+  habits: HabitDef[];
+  /** What the Habits screen offers: the phone's data types (with their summaries and units) and the choices. */
+  habitCatalog: typeof HABIT_CATALOG;
+  /** What the Apps screen offers: the types, with their headings in the vault. */
+  appTypes: typeof APP_TYPE_LABELS;
+  /** What the Notifications screen offers: each kind, with its level. */
+  attentionKinds: typeof ATTENTION_KIND_INFO;
+}
+
+export const HABIT_CATALOG = { phoneTypes: PHONE_TYPES, habitTypes: HABIT_TYPES, combine: COMBINE, doneWhen: DONE_WHEN };
+
+/** The habits in effect: the stored list (as stored, even with mistakes, so the screen can show them to correct). */
+export function habitsOf(raw: any): HabitDef[] {
+  if (raw.habits === undefined) return structuredClone(DEFAULT_HABITS);
+  return validateConfig(raw).config?.habits ?? (Array.isArray(raw.habits) ? raw.habits : []);
+}
+
+const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v ?? null)).digest('hex').slice(0, 16);
+
+/** The part of the settings a screen edits. */
+function partOf(raw: any, part: Part): unknown {
+  const accounts: any[] = Array.isArray(raw.accounts) ? raw.accounts : [];
+  if (part === 'calendars') return accounts.map((a) => [a?.key, a?.calendars ?? []]);
+  if (part === 'tasks') return { taskSync: accounts.map((a) => [a?.key, a?.taskSync]), taskLists: raw.taskLists ?? [] };
+  if (part === 'structure') return raw.vault;
+  if (part === 'habits') return raw.habits;
+  if (part === 'apps') return raw.apps;
+  if (part === 'notifications') return NOTIFICATION_FIELDS.map((k) => raw[k]);
+  return { ...Object.fromEntries(GENERAL_FIELDS.map((k) => [k, raw[k]])), clientId: raw.oauth?.clientId, secret: hash(raw.oauth?.clientSecret) };
+}
+const versionsOf = (raw: any) => Object.fromEntries(PARTS.map((p) => [p, hash(partOf(raw, p))])) as Record<Part, string>;
+
+export async function readSettings(file: string): Promise<StoredSettings> {
+  const raw = JSON.parse(await fs.readFile(file, 'utf8'));
+  const settings = structuredClone(raw);
+  if (settings.oauth) delete settings.oauth.clientSecret;
+  const roles = rolesOf(raw);
+  return {
+    settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, roles, roleWarnings: roleWarnings(raw.vaultPath, roles),
+    habits: habitsOf(raw), habitCatalog: HABIT_CATALOG, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO,
+  };
+}
+
+/**
+ * The roles in effect: from the vault block (what it leaves out: the defaults), or the defaults.
+ * Read even from a block with mistakes, so the screen can show them to correct.
+ */
+export function rolesOf(raw: any): VaultRoles {
+  const valid = validateConfig(raw).config?.vault;
+  if (valid) return valid;
+  const v = typeof raw.vault === 'object' && raw.vault !== null && !Array.isArray(raw.vault) ? raw.vault : {};
+  const obj = (x: unknown) => (typeof x === 'object' && x !== null && !Array.isArray(x) ? x : {});
+  return {
+    ...structuredClone(DEFAULT_ROLES),
+    ...v,
+    // Left out: the review is off (as validateConfig reads it).
+    reviewsFolder: typeof v.reviewsFolder === 'string' ? v.reviewsFolder : '',
+    reviewTemplate: typeof v.reviewTemplate === 'string' ? v.reviewTemplate : '',
+    ...Object.fromEntries((['mediaFolder', 'mediaHub', 'mediaTemplate', 'peopleFolder'] as const).map((k) => [k, typeof v[k] === 'string' ? v[k] : ''])),
+    trainingLog: { ...DEFAULT_ROLES.trainingLog, ...obj(v.trainingLog) },
+    monthlyNotes: Array.isArray(v.monthlyNotes) ? v.monthlyNotes : structuredClone(DEFAULT_ROLES.monthlyNotes),
+    phone: { ...DEFAULT_ROLES.phone, ...obj(v.phone) },
+    propertyNames: { ...propertiesFor(raw.language ?? 'en'), ...obj(v.propertyNames) },
+  };
+}
+
+export type SaveResult =
+  | { ok: true; versions: Record<Part, string>; roles: VaultRoles; roleWarnings: FieldError[] }
+  | { ok: false; conflict: true }
+  | { ok: false; conflict?: false; errors: FieldError[] };
+
+/** Checks that go beyond the file's own rules: the vault folder must exist and be a vault. */
+export function checkVaultPath(vaultPath: unknown): FieldError[] {
+  if (typeof vaultPath !== 'string' || !vaultPath.trim()) return []; // reported by validateConfig
+  if (!existsSync(vaultPath)) return [{ field: 'vaultPath', message: "This folder doesn't exist." }];
+  if (!existsSync(path.join(vaultPath, '.obsidian'))) {
+    return [{ field: 'vaultPath', message: "This folder isn't an Obsidian vault: it has no .obsidian folder." }];
+  }
+  return [];
+}
+
+/**
+ * Changes the settings file with `edit` (which changes the parsed settings in place, or returns errors):
+ * validated (every error, with its field), the previous file kept as config.json.bak, the new one
+ * replacing it in one step.
+ */
+export async function editSettings(
+  file: string,
+  edit: (raw: any) => FieldError[] | 'conflict' | void,
+): Promise<SaveResult> {
+  const text = await fs.readFile(file, 'utf8');
+  const next = JSON.parse(text);
+  const r = edit(next);
+  if (r === 'conflict') return { ok: false, conflict: true };
+  const errors = [...(r ?? []), ...validateConfig(next).errors, ...checkVaultPath(next.vaultPath)];
+  if (errors.length) {
+    // Never echo the secret back, even inside an error message.
+    const secret = next.oauth?.clientSecret || '\u0000';
+    return { ok: false, errors: errors.map((e) => ({ ...e, message: e.message.split(secret).join('…') })) };
+  }
+  const out = JSON.stringify(next, null, 2) + '\n';
+  await fs.writeFile(file + '.bak', text);
+  await fs.writeFile(file + '.tmp', out);
+  await fs.rename(file + '.tmp', file);
+  const roles = rolesOf(next);
+  return { ok: true, versions: versionsOf(next), roles, roleWarnings: roleWarnings(next.vaultPath, roles) };
+}
+
+/**
+ * Saves one screen's part of the settings. `value`:
+ *   calendars: { [account key]: calendars[] }
+ *   tasks:     { taskSync: { [account key]: boolean }, taskLists: [...] }
+ *   structure: the whole vault block (it replaces the settings from before it)
+ *   habits:    the whole habits list (it replaces the step goals from before it)
+ *   apps:      the whole apps list (empty: none)
+ *   notifications: the NOTIFICATION_FIELDS (missing or empty: the default)
+ *   general:   the GENERAL_FIELDS and clientId (missing or empty: the default)
+ * The stored client secret is kept unless a new one is given.
+ */
+export async function saveSettings(
+  file: string,
+  input: { part: Part; value: any; version: string; newClientSecret?: string },
+): Promise<SaveResult> {
+  if (!PARTS.includes(input.part)) return { ok: false, errors: [{ field: '', message: `Unknown part "${input.part}".` }] };
+  const v = input.value ?? {};
+  return editSettings(file, (raw) => {
+    if (hash(partOf(raw, input.part)) !== input.version) return 'conflict';
+    const accounts: any[] = Array.isArray(raw.accounts) ? raw.accounts : [];
+    if (input.part === 'calendars') {
+      for (const a of accounts) if (Array.isArray(v[a.key])) a.calendars = v[a.key];
+    } else if (input.part === 'tasks') {
+      for (const a of accounts) if (typeof v.taskSync?.[a.key] === 'boolean') a.taskSync = v.taskSync[a.key];
+      raw.taskLists = Array.isArray(v.taskLists) ? v.taskLists : [];
+    } else if (input.part === 'structure') {
+      raw.vault = v;
+    } else if (input.part === 'habits') {
+      raw.habits = input.value;
+    } else if (input.part === 'apps') {
+      if (Array.isArray(input.value) && input.value.length) raw.apps = input.value;
+      else delete raw.apps;
+    } else if (input.part === 'notifications') {
+      for (const k of NOTIFICATION_FIELDS) {
+        if (v[k] === undefined || v[k] === '') delete raw[k];
+        else raw[k] = v[k];
+      }
+    } else {
+      for (const k of GENERAL_FIELDS) {
+        if (v[k] === undefined || v[k] === '') delete raw[k];
+        else raw[k] = v[k];
+      }
+      raw.oauth = { ...(raw.oauth ?? {}), clientId: v.clientId };
+      if (input.newClientSecret?.trim()) raw.oauth.clientSecret = input.newClientSecret.trim();
+    }
+  });
+}

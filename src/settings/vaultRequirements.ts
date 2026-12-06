@@ -1,0 +1,462 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What notesbook-os needs from notes in the vault, in one place: the vault check reports what's
+// missing, and the settings page's "Fix" adds it.
+//
+// THE STANDARD PATH: when the service needs something new in a template or note (a property, a pair of
+// markers), add it here. New and existing vaults then show it as a fixable ⚠️ in the vault check, instead
+// of a manual step (npm run dev:vault makes its example vault with the same fixes).
+//
+// Fixes only ever ADD: properties at the end of the frontmatter, marker pairs (with the heading lines
+// around them, if those headings aren't there yet) after the frontmatter or at the end, heatmap blocks at
+// the end, or a whole note that doesn't exist. Existing text is never changed, reordered or removed: every
+// fix is a list of insertions into the file's original text. The one exception, a fix of its own that says
+// so: a property name broken by a colon inside it ("objetivo_power:") is renamed (brokenKeyEdits).
+
+import type { Config } from '../config.ts';
+import { localDate } from '../dates.ts';
+import { dailyProperties, type HabitDef, habitsNoteProperties } from '../habits.ts';
+import { homeNoteText } from '../home.ts';
+import { MEDIA_PROPERTY } from '../review.ts';
+import { ACCOUNTS, ACCOUNTS_HEADINGS, accountsHeading } from '../apps.ts';
+import { inAnyLanguage, TEXTS, type Texts, texts } from '../i18n.ts';
+import { PT_PROPERTIES } from '../vault/propertyNames.ts';
+import { mirrorNote, noteName } from '../vault/roles.ts';
+import { readProperty } from '../vault/frontmatter.ts';
+import { findSection } from '../vault/sections.ts';
+
+export interface PropertyReq {
+  key: string;
+  /** The value written when it's added (as in the setup script's template). */
+  value: string;
+}
+
+export interface SectionReq {
+  name: string;
+  /**
+   * afterTitle: under the note's "# " title line (after the frontmatter when it has none). underHeading: right under
+   * the `heading` line, or at the end with that heading when the note doesn't have it.
+   */
+  place: 'afterFrontmatter' | 'afterTitle' | 'underHeading' | 'end';
+  heading?: string;
+  /** The same heading in other languages: the section goes under whichever the note has. */
+  headingAliases?: string[];
+  /** Lines around the markers (headings), added only if that exact line isn't in the note yet. */
+  before?: string[];
+  after?: string[];
+}
+
+/** A block added at the end of a note: a heatmap of one daily-note property (Heatmap Tracker plugin), or a query. */
+export interface BlockReq {
+  /** A heatmap's property; for other blocks, the name the vault check shows. */
+  property: string;
+  /** The lines added at the end of the note, starting with a blank line. */
+  lines: string[];
+  /** A block that isn't a heatmap: it's there when the note has this line (its heading). */
+  marker?: string;
+  /** The same marker line in other languages. */
+  markerAliases?: string[];
+}
+
+export interface NoteReq {
+  id: string;
+  label: string;
+  /** Path in the vault, with "/". */
+  path: string;
+  properties: PropertyReq[];
+  sections: SectionReq[];
+  /** Blocks at the end: heatmaps, found by the property they show, or others, by their marker line. */
+  blocks?: BlockReq[];
+  /** What the vault check calls the blocks (default: a heatmap for each habit). */
+  blocksTitle?: string;
+  /** The whole note, when it doesn't exist (undefined: not created by a fix). */
+  create?: string;
+  /** When missing is fine (the service creates it): an ℹ️ with this text instead of a ⚠️. */
+  missingInfo?: string;
+  /** A note that's useful but not needed: missing, an ℹ️ with this text, and Fix can create it. */
+  optional?: string;
+}
+
+const slash = (p: string) => p.replace(/\\/g, '/');
+
+/** The weekly review's template, as a fix creates it (and as the setup script writes it, with its own checklist). */
+export const reviewTemplate = (t: Texts = TEXTS.pt) =>
+  ['# {{title}}', '', '%% vault-sync:start review %%', '%% vault-sync:end review %%', '', ...t.reviewChecklist].join('\n') + '\n';
+export const REVIEW_TEMPLATE = reviewTemplate();
+const props = (pairs: [string, string][]): PropertyReq[] => pairs.map(([key, value]) => ({ key, value }));
+
+/** Everything NotesBook needs in notes, for these settings. */
+export function noteRequirements(config: Config): NoteReq[] {
+  const t = texts(config.language);
+  const n = config.vault.propertyNames ?? PT_PROPERTIES;
+  // The habits' properties: each one's value, and what the service writes for it (level, _manual).
+  // The media of the day: a list the user fills (the service only reads it).
+  const daily = props([...dailyProperties(config.habits), ...(config.vault.mediaFolder ? [[MEDIA_PROPERTY, '[]'] as [string, string]] : [])]);
+  const event = props([n.eventDate, n.eventTime, n.eventPlace, n.eventCalendar, n.eventId, n.eventStatus].map((k) => [k, ''] as [string, string]));
+  const eventBody = ['%% vault-sync:start evento %%', '%% vault-sync:end evento %%', '', t.notesHeading];
+  // Their targets and thresholds, with the default values; and a heatmap for each.
+  const habits = props(habitsNoteProperties(config.habits));
+  const blocks = heatmapBlocks(config.habits, config.vault.dailyFolder);
+  const reqs: NoteReq[] = [
+    {
+      id: 'daily-template',
+      label: 'Daily note template',
+      path: slash(config.vault.dailyTemplate),
+      properties: daily,
+      sections: [{ name: 'agenda', place: 'afterFrontmatter' }],
+      create: build(daily, ['%% vault-sync:start agenda %%', '%% vault-sync:end agenda %%', ...t.dailyHeadings.flatMap((h) => ['', h])]),
+    },
+    {
+      id: 'event-template',
+      label: 'Event note template',
+      path: slash(config.vault.eventTemplate),
+      properties: event,
+      sections: [{ name: 'evento', place: 'afterFrontmatter', after: ['', t.notesHeading] }],
+      create: build(event, eventBody),
+    },
+    {
+      id: 'habits-note',
+      label: 'Habits note',
+      path: slash(config.vault.habitsNote),
+      properties: habits,
+      sections: [],
+      blocks,
+      create: build(habits, [`# ${noteName(config.vault.habitsNote)}`, ...blocks.flatMap((b) => b.lines), '', '%% Needs the Heatmap Tracker plugin. %%']),
+    },
+    {
+      // Only the note itself is needed; its "home" markers (today's link) are optional.
+      id: 'home-note',
+      label: 'Home note',
+      path: slash(config.vault.homeNote),
+      properties: [],
+      sections: [],
+      create: homeNoteText(config, localDate(new Date())),
+    },
+  ];
+  if (config.vault.reviewsFolder) {
+    reqs.push({
+      id: 'review-template',
+      label: 'Weekly review template',
+      path: slash(config.vault.reviewTemplate),
+      properties: [],
+      sections: [{ name: 'review', place: 'afterTitle' }],
+      create: reviewTemplate(t),
+    });
+  }
+  if (config.vault.mediaFolder) {
+    const m = mediaBlocks(config.vault, t);
+    const heading = accountsHeading(config.language);
+    reqs.push(
+      {
+        id: 'media-template',
+        label: 'Media template',
+        path: slash(config.vault.mediaTemplate),
+        properties: [],
+        sections: [],
+        blocks: [m.days],
+        blocksTitle: 'Media template lists the days a title appears',
+        create: build(props(t.mediaProperties), ['# {{title}}', ...m.days.lines]),
+      },
+      {
+        id: 'media-hub',
+        label: 'Media hub',
+        path: slash(config.vault.mediaHub),
+        properties: [],
+        sections: [{ name: ACCOUNTS, place: 'underHeading', heading, headingAliases: ACCOUNTS_HEADINGS }],
+        blocks: [m.week, m.month],
+        blocksTitle: "Media hub shows this week's and this month's media",
+        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...m.week.lines, ...m.month.lines].join('\n') + '\n',
+      },
+    );
+  }
+  // Each title rule's own template: notes are made from it, so it needs what the event template needs.
+  const ruleTemplates = new Set<string>();
+  for (const a of config.accounts) {
+    for (const c of a.calendars) {
+      for (const r of c.titleRules ?? []) {
+        if (!r.template || slash(r.template) === slash(config.vault.eventTemplate) || ruleTemplates.has(slash(r.template))) continue;
+        ruleTemplates.add(slash(r.template));
+        reqs.push({
+          id: `rule-template:${slash(r.template)}`,
+          label: `Title rule template (calendar "${c.name}", "${r.text}")`,
+          path: slash(r.template),
+          properties: event,
+          sections: [{ name: 'evento', place: 'afterFrontmatter' }],
+          create: build(event, eventBody),
+        });
+      }
+    }
+  }
+  // Kits (docs/kits.md): optional templates.
+  const templates = slash(config.vault.templatesFolder);
+  reqs.push(
+    { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: KIT_TEMPLATE, optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
+    { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: ENTRY_TEMPLATE, optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
+  );
+  for (const l of config.taskLists) {
+    reqs.push({
+      id: `mirror:${l.key}`,
+      label: `Mirror note "${l.note}"`,
+      path: mirrorNote(config.vault, l.note),
+      properties: [],
+      sections: [
+        { name: 'tarefas', place: 'end' },
+        { name: 'outras', place: 'end', before: ['', `## ${t.fromOtherNotes}`] },
+      ],
+      missingInfo: 'NotesBook creates it at its next refresh.',
+    });
+  }
+  return reqs;
+}
+
+/** A kit's index note (docs/kits.md). */
+export const KIT_TEMPLATE = [
+  '---', 'type: kit', 'system: ', 'source: ', '---',
+  '# {{title}}', '', '> What it is, in a line or two.', '',
+  '## Where I stopped', 'Current: ', 'Next: ', '',
+  '## How to start', '1. ', '',
+  '## Quick reference', "Links to the PDF's pages, once it's in this folder's _files folder:", '- [[{{title}}.pdf#page=1|Setup]]', '',
+  '## Entries', '```dataview', 'TABLE WITHOUT ID file.link AS "Entry", date AS "Date"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
+  '## My notes', '',
+].join('\n');
+
+/** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
+export const ENTRY_TEMPLATE = ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I stopped', 'Next: ', ''].join('\n');
+
+/** The Dataview blocks of the media notes: a title's days (and who was there), and the hub's week and month. */
+export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): { days: BlockReq; week: BlockReq; month: BlockReq } {
+  const daily = slash(roles.dailyFolder);
+  const people = roles.peopleFolder ? slash(roles.peopleFolder).replace(/\/$/, '') + '/' : '';
+  // Who was there: the day's links to people's notes (without a people folder, the day's other links).
+  const who = people ? `filter(file.outlinks, (l) => startswith(meta(l).path, "${people}"))` : 'filter(file.outlinks, (l) => !contains(media, l))';
+  const block = (pick: (x: Texts) => string, query: string[]): BlockReq => {
+    const heading = pick(t);
+    return { property: heading.replace(/^#+ /, ''), marker: heading, markerAliases: inAnyLanguage(pick), lines: ['', heading, '```dataview', ...query, '```'] };
+  };
+  const c = t.columns;
+  const grouped = (where: string) => [`TABLE WITHOUT ID key AS "${c.media}", rows.file.link AS "${c.days}"`, `FROM "${daily}"`, `WHERE media AND ${where}`, 'FLATTEN media AS m', 'GROUP BY m'];
+  return {
+    days: block((x) => x.mediaDays, [`TABLE WITHOUT ID file.link AS "${c.day}", ${who} AS "${c.withWhom}"`, `FROM "${daily}"`, 'WHERE contains(media, this.file.link)', 'SORT file.day ASC']),
+    week: block((x) => x.mediaWeek, grouped('file.day >= date(today) - dur(6 days)')),
+    month: block((x) => x.mediaMonth, grouped('file.day.year = date(today).year AND file.day.month = date(today).month')),
+  };
+}
+
+/**
+ * A heatmap per habit, of its value, or of the level it reached when it has levels: one colour step per level, and
+ * nothing on days without one. Text habits have none (a heatmap shows amounts).
+ */
+export function heatmapBlocks(habits: HabitDef[], dailyFolder: string): BlockReq[] {
+  return habits.filter((h) => h.type !== 'text').map((h) => {
+    const levels = h.levels?.length && h.levelProperty ? h.levels.length : 0;
+    const property = levels ? h.levelProperty! : h.property;
+    const lines = ['', `## ${h.name}`, '```heatmap-tracker', `property: ${property}`, `path: "${slash(dailyFolder)}"`];
+    if (levels) lines.push('intensityConfig:', '  scaleStart: 1', `  scaleEnd: ${levels}`, '  excludeFalsy: true');
+    lines.push('```');
+    return { property, lines };
+  });
+}
+
+/** The properties the note's heatmap blocks show. */
+export function heatmapProperties(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/^```heatmap-tracker[ \t]*\r?\n([\s\S]*?)^```/gm)) {
+    const p = /^property:[ \t]*["']?([^"'\r\n]*?)["']?[ \t]*$/m.exec(m[1]);
+    if (p) out.add(p[1].trim().normalize('NFC'));
+  }
+  return out;
+}
+
+function build(p: PropertyReq[], body: string[]): string {
+  return ['---', ...p.map(propertyLine), '---', ...body].join('\n') + '\n';
+}
+const propertyLine = (p: PropertyReq) => `${p.key}: ${p.value}`;
+
+// --- Analysis ---------------------------------------------------------------------------------------
+
+interface Frontmatter {
+  /** Index where the closing "---" line starts. */
+  closeStart: number;
+  /** Index just after the closing line (and its line ending). */
+  closeEnd: number;
+}
+
+/** The frontmatter's closing line; null if there's no frontmatter; 'unclosed' if it never closes. */
+function frontmatter(text: string): Frontmatter | null | 'unclosed' {
+  const open = /^---\r?\n/.exec(text);
+  if (!open) return null;
+  let pos = open[0].length;
+  while (pos <= text.length) {
+    const nl = text.indexOf('\n', pos);
+    const end = nl < 0 ? text.length : nl;
+    if (text.slice(pos, end).replace(/\r$/, '') === '---') return { closeStart: pos, closeEnd: nl < 0 ? text.length : nl + 1 };
+    if (nl < 0) break;
+    pos = nl + 1;
+  }
+  return 'unclosed';
+}
+
+export interface Analysis {
+  exists: boolean;
+  frontmatterUnclosed: boolean;
+  missingProperties: PropertyReq[];
+  missingSections: SectionReq[];
+  missingBlocks: BlockReq[];
+  /** Sections whose markers are there but not as one valid pair: only fixable by hand. */
+  brokenSections: string[];
+}
+
+export function analyse(req: NoteReq, text: string | null): Analysis {
+  if (text === null) return { exists: false, frontmatterUnclosed: false, missingProperties: [], missingSections: [], missingBlocks: [], brokenSections: [] };
+  const fm = frontmatter(text);
+  const missingSections: SectionReq[] = [];
+  const brokenSections: string[] = [];
+  for (const s of req.sections) {
+    if (findSection(text, s.name)) continue;
+    if (text.includes(`%% vault-sync:start ${s.name} %%`) || text.includes(`%% vault-sync:end ${s.name} %%`)) brokenSections.push(s.name);
+    else missingSections.push(s);
+  }
+  return {
+    exists: true,
+    frontmatterUnclosed: fm === 'unclosed',
+    missingProperties: fm === 'unclosed' ? [] : req.properties.filter((p) => readProperty(text, p.key) === undefined),
+    missingSections,
+    missingBlocks: (req.blocks ?? []).filter((b) =>
+      b.marker ? ![b.marker, ...(b.markerAliases ?? [])].some((m) => text.split(/\r?\n/).includes(m)) : !heatmapProperties(text).has(b.property.normalize('NFC'))),
+    brokenSections,
+  };
+}
+
+// --- Fixes: insertions into the original text ----------------------------------------------------------
+
+/** What a fix may do to one note: create it, add its missing properties, add some of its missing sections. */
+export interface FixParts {
+  create?: boolean;
+  properties?: boolean;
+  sections?: string[];
+  blocks?: boolean;
+}
+
+export interface Insertion {
+  /** Index in the original text. */
+  at: number;
+  text: string;
+  /** Characters of the original text it replaces (only the broken-property-name fix): none for an insertion. */
+  remove?: number;
+}
+
+/**
+ * The insertions that add what's missing. Never anything else: the result is always the original text
+ * with these inserted. Null: nothing to do (or not safely fixable).
+ */
+export function plannedInsertions(req: NoteReq, text: string | null, parts: FixParts): Insertion[] | null {
+  if (text === null) return parts.create && req.create ? [{ at: 0, text: req.create }] : null;
+  const a = analyse(req, text);
+  if (a.frontmatterUnclosed) return null;
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = (ls: string[]) => ls.map((l) => l + eol).join('');
+  const out: Insertion[] = [];
+  const fm = frontmatter(text) as Frontmatter | null;
+
+  const addProps = parts.properties ? a.missingProperties : [];
+  // Properties: at the end of the frontmatter, or a new frontmatter at the very top.
+  if (addProps.length) out.push(fm ? { at: fm.closeStart, text: lines(addProps.map(propertyLine)) } : { at: 0, text: lines(['---', ...addProps.map(propertyLine), '---']) });
+
+  const has = (line: string) => text.split(/\r?\n/).includes(line);
+  // The end of the note as it will be, so that several sections added at the end follow each other.
+  let tail = text;
+  for (let s of a.missingSections.filter((x) => parts.sections?.includes(x.name))) {
+    const block = [
+      ...(s.before && !s.before.filter(Boolean).every(has) ? s.before : []),
+      `%% vault-sync:start ${s.name} %%`,
+      `%% vault-sync:end ${s.name} %%`,
+      ...(s.after && !s.after.filter(Boolean).every(has) ? s.after : []),
+    ];
+    const from = fm ? fm.closeEnd : 0;
+    const title = s.place === 'afterTitle' ? /^# .*$/m.exec(text.slice(from)) : null;
+    // Under its heading, when the note has it; otherwise at the end, with the heading.
+    const heading = s.place === 'underHeading' && s.heading
+      ? [s.heading, ...(s.headingAliases ?? [])].map((h) => new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \t]*\r?$`, 'm').exec(text)).find(Boolean) ?? null
+      : null;
+    if (s.place === 'underHeading' && !heading) {
+      s = { ...s, place: 'end', before: ['', s.heading!] };
+      block.unshift('', s.heading!);
+    }
+    if (heading) {
+      const nl = text.indexOf('\n', heading.index);
+      out.push(nl < 0 ? { at: text.length, text: eol + lines(block) } : { at: nl + 1, text: lines(block) });
+    } else if (title) {
+      // Under the title line, after a blank line (the text that followed keeps its own).
+      const end = from + title.index + title[0].length;
+      const nl = text.indexOf('\n', end);
+      out.push(nl < 0 ? { at: text.length, text: eol + eol + lines(block) } : { at: nl + 1, text: eol + lines(block) });
+    } else if (s.place !== 'end') {
+      // Just after the frontmatter (a new one, if just added above, also ends at index 0 + its length).
+      out.push({ at: from, text: lines(block) });
+    } else {
+      // At the end: finish the last line if needed, then a blank line unless the block starts with one.
+      let lead = tail.length && !tail.endsWith('\n') ? eol : '';
+      const endsBlank = tail.length === 0 || /\n[ \t]*\r?\n$/.test(tail + lead);
+      // (No blank line right under the section's own heading, when the note already ends with it.)
+      const underHeading = !!s.before?.length && (tail + lead).replace(/\r?\n$/, '').split(/\r?\n/).at(-1) === s.before.at(-1);
+      if (!endsBlank && !underHeading && block[0] !== '') lead += eol;
+      if (endsBlank && block[0] === '') block.shift();
+      out.push({ at: text.length, text: lead + lines(block) });
+      tail += lead + lines(block);
+    }
+  }
+  // Heatmaps: at the end, each with its heading (their lines start with a blank line).
+  for (const b of parts.blocks ? a.missingBlocks : []) {
+    const lead = tail.length && !tail.endsWith('\n') ? eol : '';
+    const block = [...b.lines];
+    if (tail.length === 0 || /\n[ \t]*\r?\n$/.test(tail + lead)) block.shift();
+    out.push({ at: text.length, text: lead + lines(block) });
+    tail += lead + lines(block);
+  }
+  return out.length ? out : null;
+}
+
+/** The original text with the insertions (applied from the end, so indices stay valid; same index: in order). */
+export function applyInsertions(text: string, insertions: Insertion[]): string {
+  const sorted = insertions.map((x, i) => ({ ...x, i })).sort((a, b) => b.at - a.at || b.i - a.i);
+  let out = text;
+  for (const x of sorted) out = out.slice(0, x.at) + x.text + out.slice(x.at + (x.remove ?? 0));
+  return out;
+}
+
+/** For the preview: each insertion with the line number it goes before, and a line of context around it. */
+export function describeInsertions(text: string, insertions: Insertion[]): { line: number; before?: string; removed?: string[]; added: string[]; after?: string }[] {
+  const lines = text.split(/\r?\n/);
+  return [...insertions]
+    .sort((a, b) => a.at - b.at)
+    .map((x) => {
+      const line = text.slice(0, x.at).split('\n').length; // 1-based line where the insertion starts
+      if (x.remove) {
+        // A replacement inside one line: that line, before and after.
+        const old = lines[line - 1];
+        const start = text.lastIndexOf('\n', x.at - 1) + 1;
+        const now = old.slice(0, x.at - start) + x.text + old.slice(x.at - start + x.remove);
+        return { line, before: line > 1 ? lines[line - 2] : undefined, removed: [old], added: [now], after: lines[line] || undefined };
+      }
+      const added = x.text.replace(/\r?\n$/, '').split(/\r?\n/);
+      return { line, before: line > 1 ? lines[line - 2] : undefined, added, after: lines[line - 1] || undefined };
+    });
+}
+
+// --- A property name broken by a colon inside it ---------------------------------------------------------
+
+/**
+ * Obsidian's property editor keeps a colon typed into a property's name: `"objetivo_power:": "8400"`. Its value is
+ * then lost to NotesBook (and Dataview). The fix renames it to `objetivo_power`, only in the properties block, and
+ * only when the note has no property of that name already.
+ */
+export function brokenKeyEdits(text: string): Insertion[] {
+  const fm = frontmatter(text);
+  if (!fm || fm === 'unclosed') return [];
+  const block = text.slice(0, fm.closeStart);
+  const out: Insertion[] = [];
+  for (const m of block.matchAll(/^"([\p{L}_][\p{L}\p{N}_-]*):"(?=[ \t]*:)/gmu)) {
+    if (readProperty(text, m[1]) !== undefined) continue;
+    out.push({ at: m.index!, text: m[1], remove: m[0].length });
+  }
+  return out;
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NotesBook</string>
+    <string name="about">Reads the Health Connect data your habits use (steps and workouts, and sleep, water or others if you add them in NotesBook on the PC) and writes it to monthly files in your Obsidian vault, in the folder set there. It reads only, writes nothing else, and nothing leaves the phone.</string>
+    <string name="license">NotesBook %1$s · free software under the GNU General Public License, version 3 or later. Source and license: the NotesBook repository on GitHub.</string>
+</resources>

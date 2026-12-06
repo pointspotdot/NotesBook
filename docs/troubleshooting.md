@@ -1,0 +1,108 @@
+# Troubleshooting
+
+## When notes reach the phone, and the phone's files reach the PC
+
+The vault syncs between the PC and the phone with the Obsidian **OneDrive Sync** plugin, which works **only while
+Obsidian is open**:
+
+- Notes NotesBook writes on the PC (today's note and its agenda, event notes, mirror notes, habits) reach the
+  phone only **while Obsidian is running on the PC**. The settings page's Phone section says whether it is.
+- The phone app's files (steps, workouts, its status) reach the PC only **after you open Obsidian on the phone**,
+  and then while Obsidian runs on the PC.
+- A tick made on the phone reaches the PC the same way, and is sent to Google at the next refresh after that.
+
+So if something hasn't arrived: open Obsidian on the side that has it, wait for the plugin to sync, then open
+Obsidian on the other side.
+
+## The tray icon is amber
+
+Something needs your attention. Hover over the icon to see the most urgent item, right-click it for the list, or open
+today's note: the line at the top of its agenda lists the warnings. The most common:
+
+- **An account must sign in again, or is missing a permission:** right-click the icon → **Accounts** →
+  **<account>: Sign in** (or **Grant permission**). See [Google setup](google-setup.md), "Signing in again".
+- **A tick couldn't be sent to Google:** usually no internet for a moment; it's sent at the next refresh.
+- **An OneDrive conflict copy** (see below).
+- **A template, folder or target is missing:** open **Settings** → **Vault check**, which says how to fix each.
+- **The last refresh failed:** the log says why (right-click the icon → **Open log**).
+
+## The phone app says the vault has no NotesBook.json, or no folder
+
+The phone app finds its folder through `NotesBook.json` at the vault root, which the service on the PC writes
+(from Vault structure → Phone app). If the app says it's missing, check that the service is running, that the file is
+in the vault folder on the PC, and that it reached the phone (open Obsidian on the PC, then on the phone). If the app
+names a folder that doesn't exist, create it in the vault (see below), or change the phone folder under Vault
+structure on the PC.
+
+## Empty folders don't appear on the phone
+
+OneDrive syncs files, not empty folders, so a new empty folder on the PC may not exist on the phone yet. This matters
+for folders the phone needs, like the phone app's folder (`Health/Phone` by default): the phone app refuses a vault
+without it. Put a note in the folder on the PC (or create the folder in Obsidian on the phone), and let Obsidian sync on both sides.
+
+## OneDrive conflict copies
+
+When a note changes on both sides before they sync, OneDrive keeps both: the second as a copy with the device's name,
+like `2026-12-01-DESKTOP-ABC123.md`. NotesBook never deletes them; it lists them in the agenda's status line, and
+doesn't create today's note while a copy of it exists.
+
+To fix: open both, copy anything you want from the copy into the note, then delete the copy. Fewer conflicts: keep
+Obsidian open on only one side at a time when you can, and let it sync before switching.
+
+## The phone app's files haven't reached the PC
+
+The phone app rewrites its status file every time it runs, and with background sync on it runs every few hours. So
+when none of its files in the vault on the PC has changed for more than 6 hours (adjustable under Notifications), the
+settings page's Phone section warns: the files are most likely still on the phone. To fix: open Obsidian on the
+phone and run **Sync Now** in the OneDrive Sync plugin.
+
+The files take a few minutes to arrive, and only while Obsidian runs on the PC; then click **Check again**. If
+nothing changes, the app itself didn't run: open it on the phone, and see the next section.
+
+Why it happens: the OneDrive Sync plugin on the phone doesn't notice files written from outside Obsidian, as the
+NotesBook app's are. So that you don't have to remember:
+
+- Install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also runs Sync now.
+- In the app, turn on **Remind me to send files to the PC**: after a background sync that changed the files, a
+  notification opens Obsidian and runs Sync now when you tap it.
+
+See [Phone app](phone-app.md).
+
+## The phone app doesn't sync in the background
+
+The settings page's Phone section shows when the app last synced, and warns after 12 hours (adjustable under
+Notifications). Check, on the phone:
+
+1. Open the app: its screen says whether background sync is on. If it says "When the app opens", Health Connect on
+   that phone can't be read in the background: the app syncs when you open it. "Needs permission": tap **Health
+   Connect permissions** and allow access in the background.
+2. **Health Connect → App permissions → NotesBook:** steps, exercise and access in the background allowed.
+3. **Battery: Unrestricted**, and on Samsung, NotesBook in **Never sleeping apps** (see
+   [Phone app](phone-app.md)).
+4. Then open Obsidian on the phone, so the files reach the PC.
+
+## The settings page says the link has expired
+
+The link from the tray works once and only for a minute, and a session ends after 8 hours without use or when the
+service restarts. Right-click the tray icon → **Settings** again.
+
+## The settings page doesn't list my calendars
+
+The account shows **Missing permission** on the Accounts screen: click **Grant permission** (see
+[Google setup](google-setup.md), "Signing in again"). Until then, only the calendars
+already in the settings are shown.
+
+## Google refuses to sign in a new account ("Access blocked")
+
+While the Google app is in Testing, only its test users can sign in. Add the account in Google Cloud →
+**Audience → Test users**, then **Sign in** again (see [Google setup](google-setup.md), "Adding another Google
+account").
+
+## An account's tasks aren't in the agenda
+
+Its **Tasks** switch is off (settings page → Tasks). With it off, its lists aren't read and ticks of its tasks
+aren't sent; a tick made meanwhile is sent once Tasks are on again (within the last 14 days).
+
+## Every week an account must sign in again
+
+The Google app is still in Testing: publish it (see [Google setup](google-setup.md), step 5).

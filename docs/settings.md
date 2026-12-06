@@ -1,0 +1,135 @@
+# The settings page
+
+Right-click the tray icon → **Settings**, or use **NotesBook settings** in the Start menu. The page opens in your
+browser, served by NotesBook on this PC only. Like Obsidian's own settings, it has a sidebar of screens, and each
+screen has its own address, so the browser's Back button and reloading work.
+
+## The screens
+
+- **Getting started:** what's left to set up, in order (see [Getting started](getting-started.md)).
+- **Overview:** each account's state, the last refresh and anything that needs attention, the phone's last sync, the
+  vault check's count, and the version, with **Update now** when there's a new one. Each item links to the screen
+  where it's fixed.
+- **Accounts:** each Google account, with the one action that makes sense:
+  - **Connected:** when its sign-in expires (while the Google app is in Testing), and **Disconnect** (revokes and
+    deletes its sign-in, keeps its settings).
+  - **Missing permission:** **Grant permission** signs in again to add it.
+  - **Sign in needed** (expired or revoked): **Sign in**.
+
+  **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
+- **Calendars:** every calendar of each account: shown in the agenda or not, the name shown, and what its events do
+  in the vault (no notes, the inbox, or a folder; one note per series or per occurrence). **Title rules** send some
+  events elsewhere, and **Preview the next 14 days** shows where each upcoming event would get its note. See [How
+  NotesBook works](how-it-works.md).
+- **Tasks:** each account's **Tasks** switch, and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
+  and whether it repeats. With Tasks off, the account's tasks aren't in the agenda and nothing is sent to its lists.
+- **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
+- **Habits:** your habits: see [Vault roles and habits](vault-roles-and-habits.md).
+- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub.
+- **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
+  app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.
+- **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon, the APK
+  folder, and the Google OAuth client (the secret can be replaced, never shown).
+- **Vault check:** ✅, ⚠️ and ℹ️ for Obsidian's plugins and settings and the notes and folders NotesBook needs. Each ⚠️
+  says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
+- **Phone:** the phone app's last sync, whether its files are reaching this PC, whether Obsidian is running here, the
+  installed and latest version of the app, and **Copy the app to OneDrive**.
+- **Help:** these guides.
+
+![The Habits screen](images/habits.png)
+
+**Theme:** at the bottom of the sidebar, **System** (follows Windows), **Light** or **Dark**.
+
+**Saving:** each screen with settings has its own **Save**, for that screen only. Each problem is shown next to its
+field. The previous settings are kept as `config.json.bak`, and the service uses the new ones at its next refresh. If
+the same settings were changed elsewhere since the page opened, saving is refused: reload the page. Leaving a screen
+with unsaved changes asks first.
+
+**Safety:** the page is served on `127.0.0.1` only, never on the network. The link from the tray works once, for a
+minute, and becomes a session cookie; requests from other websites or without that session are refused. The OAuth
+client secret is never sent to the page.
+
+## The vault check and Fix
+
+The vault check only reads. **Fix** shows exactly what it will add to which file, and changes nothing until you
+confirm. A fix only adds what's missing (properties at the end of a note's properties, a pair of markers with its
+heading, a missing template or note); it never changes, reorders or removes anything, never touches Obsidian's own
+settings (`.obsidian`), keeps a copy of each file it changes in `%LOCALAPPDATA%\notesbook-os\backups`, and refuses if
+the file changed since the preview. The one exception: a property name with a colon typed into it (`"goal:"`) can't be
+read, and its fix renames it, keeping the value.
+
+## The tray icon
+
+NotesBook shows its logo in the notification area while it runs, with a dot for the most urgent thing that needs you:
+
+| Dot | Means |
+|---|---|
+| none | Running, nothing to see. |
+| 🔵 blue | Something is ready, such as this week's review or a new version. |
+| 🟠 amber | Something needs doing: an account to sign in, a warning in today's agenda, the phone's files not reaching this PC, something in the vault check. |
+| 🔴 red | The last refresh failed, or the service stopped or isn't answering. |
+
+Hovering shows when it last refreshed and the most urgent item. Right-click:
+
+- **What needs attention**, one line each, at the top: clicking one opens its note in Obsidian or its screen on the
+  settings page;
+- **Open Home**, **Refresh now**, **Open today's note** (double-clicking the icon does the same), **Open log**;
+- **Accounts**, only when an account needs something: **<account>: Sign in** or **<account>: Grant permission**;
+- **Settings**;
+- **Quit**: stops NotesBook until you log in again (or start it from the Start menu).
+
+Each amber or red item shows a Windows notification once.
+
+**Windows 11 puts new tray icons in the overflow menu** (the `^` next to the clock). To keep it visible: Settings →
+Personalisation → Taskbar → **Other system tray icons** → turn it on (it's listed under **Windows PowerShell**, as the
+tray icon is a PowerShell script). Or drag it from the overflow menu onto the taskbar.
+
+To hide the tray icon, untick **Tray icon** on the General screen; NotesBook keeps running. Open the settings from the
+Start menu then.
+
+## Starting at login
+
+The installer puts `NotesBook.lnk` in your Startup folder, so NotesBook starts hidden, with its tray icon, every time
+you log in. There's never a console window. Only one copy runs at a time.
+
+From a clone of the repository, the same is done with:
+
+```powershell
+npm run startup:install      # start at login (asks whether to start it now)
+npm run startup:status       # installed? running? last refresh?
+npm run startup:start        # start it now, in the background
+npm run startup:stop         # stop it (and its tray icon)
+npm run startup:uninstall    # don't start at login any more
+```
+
+## The log
+
+Right-click the tray icon → **Open log**, or in PowerShell:
+
+```powershell
+Get-Content "$env:LOCALAPPDATA\notesbook-os\notesbook-os.log" -Tail 50 -Wait
+```
+
+## Updates
+
+Once a day NotesBook asks GitHub, anonymously, whether there's a new version (turn it off on the Notifications
+screen). A new version shows as a blue dot on the tray icon and on the Overview, with its notes and **Update now**: it
+keeps the version you have, installs the new one and restarts, and puts the old one back if the new one doesn't start
+within a minute. A new phone app version shows in the app itself.
+
+## Uninstalling
+
+Windows Settings → Apps → NotesBook → **Uninstall** (or from the Start menu). It asks whether to delete NotesBook's
+settings, Google sign-ins and state too. Your vault is never touched.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| The program | `%LOCALAPPDATA%\Programs\NotesBook` (after **Update now**, the version before is in `NotesBook.previous`) |
+| Settings | `%APPDATA%\notesbook-os\config.json` |
+| Google sign-ins | `%LOCALAPPDATA%\notesbook-os\tokens\` |
+| State, log, backups | `%LOCALAPPDATA%\notesbook-os\` (`state.json`, `notesbook-os.log`, `backups\`) |
+| Start at login | `NotesBook.lnk` in your Startup folder |
+
+Nothing secret is ever written to the vault.

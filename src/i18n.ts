@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The text the service writes, in each language it can write in (config.language): into the vault (the agenda, event
+// notes, the review, mirror notes, the Home…) and into the status line's warnings. Settings page and log text is
+// English only. Section marker names (agenda, evento, tarefas…) are not text: they never change with the language.
+
+import type { Language } from './config.ts';
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export interface Texts {
+  // Dates
+  /** 'YYYY-MM-DD' as a short day and month: 07/12, 7 Dec. */
+  dayMonth: (date: string) => string;
+  /** Short weekday names, Sunday first. */
+  weekdays: string[];
+
+  // The agenda
+  noTitle: string;
+  allDay: string;
+  since: (dayMonth: string) => string;
+  now: string;
+  nothingToday: string;
+  agendaTitle: string;
+  events: (n: number) => string;
+  tasksTitle: string;
+  overdueCount: (n: number) => string;
+  todayCount: (n: number) => string;
+  overdueGroup: string;
+  todayGroup: string;
+
+  // Event notes
+  eventFallbackName: string;
+  eventSuffix: string;
+  cancelled: string;
+  movedFrom: (date: string) => string;
+  nextDates: string;
+  noNextDates: string;
+
+  // The review
+  reviewName: string;
+  inboxes: (n: number) => string;
+  notes: (n: number) => string;
+  overdueTasks: string;
+  tasksUnreadable: string;
+  none: string;
+  nextWeek: (from: string, to: string) => string;
+  nothingPlanned: string;
+  habitsHeading: string;
+  noHabits: string;
+  mediaHeading: string;
+  nothingRecorded: string;
+
+  // The Home, the media hub, mirror notes
+  todayNote: string;
+  reviewsLink: string;
+  onThisDay: string;
+  accountsHeading: string;
+  noAccounts: string;
+  appTypes: Record<'books' | 'films' | 'series' | 'games' | 'music' | 'other', string>;
+  mirrorComment: (key: string) => string;
+  fromOtherNotes: string;
+
+  // Notes a Fix creates (vaultRequirements.ts).
+  /** The weekly review template's checklist, under its markers. */
+  reviewChecklist: string[];
+  /** The daily template's headings, under the agenda. */
+  dailyHeadings: string[];
+  /** The heading under an event note's section. */
+  notesHeading: string;
+  /** A media note's properties, as the template has them. */
+  mediaProperties: [string, string][];
+  mediaDays: string;
+  mediaWeek: string;
+  mediaMonth: string;
+  columns: { media: string; days: string; day: string; withWhom: string };
+
+  // Warnings (the status line)
+  conflictCopy: (name: string) => string;
+  needsSignIn: (account: string) => string;
+  unsentTicks: (n: number) => string;
+  unsentTaskChanges: (n: number) => string;
+  folderMissingEvents: (folder: string, calendar: string) => string;
+  eventTemplateMissing: (template: string) => string;
+  eventTemplateNoMarkers: (template: string, marker: string) => string;
+  eventTemplateNoId: (template: string, property: string) => string;
+  folderMissingNote: (folder: string, note: string) => string;
+  templateMissingNote: (template: string, note: string) => string;
+  reviewTemplateMissing: (template: string) => string;
+  reviewNoMarkers: (note: string, marker: string) => string;
+  habitsNoteMissing: (note: string, goals: string) => string;
+  habitValueMissing: (key: string, raw: string | null, note: string, used: number) => string;
+  habitThresholdOrder: (a: string, av: number, b: string, bv: number, note: string, used: string) => string;
+  typedByHand: (property: string, date: string) => string;
+  typedByHandConflict: (property: string, date: string) => string;
+  subtasks: (n: number) => string;
+  tasksFolderMissing: (folder: string) => string;
+  mirrorNoMarkers: (note: string, list: string) => string;
+  unknownTag: (tag: string, file: string) => string;
+  taskOnManyLines: (id: string, file: string) => string;
+  taskListMove: (title: string, key: string) => string;
+  taskBothChanged: (title: string, what: 'text' | 'date') => string;
+  taskRepeats: (title: string) => string;
+  unknownTaskId: (note: string, id: string) => string;
+  invalidSettings: (message: string) => string;
+
+  // The browser page after signing in
+  signedIn: string;
+  signInFailed: string;
+}
+
+export const TEXTS: Record<Language, Texts> = {
+  pt: {
+    dayMonth: (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`,
+    weekdays: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+
+    noTitle: '(sem título)',
+    allDay: 'dia todo',
+    since: (d) => `desde ${d}`,
+    now: 'agora',
+    nothingToday: 'Nada para hoje',
+    agendaTitle: 'Agenda',
+    events: (n) => plural(n, 'evento', 'eventos'),
+    tasksTitle: 'Tarefas',
+    overdueCount: (n) => plural(n, 'atrasada', 'atrasadas'),
+    todayCount: (n) => `${n} hoje`,
+    overdueGroup: 'Atrasadas',
+    todayGroup: 'Hoje',
+
+    eventFallbackName: 'Evento',
+    eventSuffix: ' (evento)',
+    cancelled: 'cancelado',
+    movedFrom: (d) => `mudou de ${d}`,
+    nextDates: 'Próximas datas',
+    noNextDates: '(nenhuma nas próximas semanas)',
+
+    reviewName: 'Revisão',
+    inboxes: (n) => `📥 Caixas de entrada · ${plural(n, 'nota', 'notas')}`,
+    notes: (n) => plural(n, 'nota', 'notas'),
+    overdueTasks: '⏰ Tarefas atrasadas',
+    tasksUnreadable: 'Não foi possível ler o Google Tasks.',
+    none: 'Nenhuma',
+    nextWeek: (from, to) => `📅 Próxima semana (${from}–${to})`,
+    nothingPlanned: 'Nada marcado',
+    habitsHeading: '🎯 Hábitos',
+    noHabits: 'Sem hábitos',
+    mediaHeading: '🎬 Media da semana',
+    nothingRecorded: 'Nada registado',
+
+    todayNote: 'Nota de hoje',
+    reviewsLink: 'Revisões',
+    onThisDay: 'Neste dia',
+    accountsHeading: 'As minhas contas',
+    noAccounts: 'Nenhuma conta: acrescenta-as no ecrã Apps das definições do NotesBook.',
+    appTypes: { books: '📚 Livros', films: '🎬 Filmes', series: '📺 Séries', games: '🎮 Jogos', music: '🎵 Música', other: '🔗 Outras' },
+    mirrorComment: (key) =>
+      `%% Uma lista do Google Tasks, sincronizada pelo NotesBook. Entre os marcadores "tarefas":\n` +
+      `marcar, editar o texto ou a data (📅 AAAA-MM-DD), escrever uma linha nova (cria a tarefa) ou apagar uma\n` +
+      `(conclui-a). Noutras notas: - [ ] tarefa #gtask/${key} %%`,
+    fromOtherNotes: 'De outras notas',
+    reviewChecklist: ['## Esvaziar', '- [ ] Inbox: mover cada nota para o seu lugar, ou apagar', '', '## Próxima semana', '- [ ] Alguma coisa com prazo?', '', '## Pessoal', '- [ ] Olhar para os hábitos'],
+    dailyHeadings: ['## O que fiz', '## Com quem', '## Como me senti'],
+    notesHeading: '## Notas',
+    mediaProperties: [['tipo', ''], ['estado', 'quero'], ['inicio', ''], ['fim', ''], ['avaliacao', ''], ['link', '']],
+    mediaDays: '## 📅 Dias',
+    mediaWeek: '## 📅 Esta semana',
+    mediaMonth: '## 🗓️ Este mês',
+    columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem' },
+
+    conflictCopy: (name) => `cópia de conflito do OneDrive: ${name}`,
+    needsSignIn: (a) => `conta "${a}" precisa de iniciar sessão (npm run auth -- ${a})`,
+    unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
+    unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
+    folderMissingEvents: (f, c) => `pasta "${f}" não encontrada; não foram criadas notas do calendário "${c}"`,
+    eventTemplateMissing: (t) => `modelo "${t}" não encontrado; não foram criadas notas de eventos`,
+    eventTemplateNoMarkers: (t, m) => `o modelo "${t}" não tem os marcadores ${m}; não foram criadas notas de eventos`,
+    eventTemplateNoId: (t, p) => `o modelo "${t}" não tem a propriedade ${p}; não foram criadas notas de eventos`,
+    folderMissingNote: (f, n) => `pasta "${f}" não encontrada; a nota "${n}" não foi criada`,
+    templateMissingNote: (t, n) => `modelo "${t}" não encontrado; a nota "${n}" não foi criada`,
+    reviewTemplateMissing: (t) => `modelo "${t}" não encontrado; a revisão da semana não foi criada`,
+    reviewNoMarkers: (n, m) => `a revisão "${n}" não tem os marcadores ${m}: o resumo da semana não foi escrito (o Fix da verificação do cofre acrescenta-os ao modelo)`,
+    habitsNoteMissing: (n, g) => `${n} não encontrado; objetivos dos hábitos das definições (${g})`,
+    habitValueMissing: (k, raw, n, used) => `${k} ${raw === null ? 'em falta' : `inválido ("${raw}")`} em ${n}; a usar ${used}`,
+    habitThresholdOrder: (a, av, b, bv, n, used) => `${a} (${av}) tem de ser menor que ${b} (${bv}) em ${n}; a usar ${used}`,
+    typedByHand: (p, d) => `${p} escrito à mão em ${d}: movido para ${p}_manual`,
+    typedByHandConflict: (p, d) => `${p} escrito à mão em ${d}, e ${p}_manual já tem outro valor: escolhe um e apaga o outro`,
+    subtasks: (n) => `${n} ${n === 1 ? 'subtarefa não sincronizada' : 'subtarefas não sincronizadas'} (as subtarefas ficam só no Google Tasks)`,
+    tasksFolderMissing: (f) => `pasta "${f}" não encontrada; as notas das listas de tarefas não foram atualizadas`,
+    mirrorNoMarkers: (n, l) => `a nota "${n}" não tem os marcadores tarefas e outras; a lista "${l}" não foi sincronizada`,
+    unknownTag: (t, f) => `#gtask/${t} não está nas definições (em ${f})`,
+    taskOnManyLines: (id, f) => `a tarefa ${id} aparece em mais do que uma linha (${f})`,
+    taskListMove: (t, k) => `mudar uma tarefa de lista não é possível: "${t}" fica em #gtask/${k}`,
+    taskBothChanged: (t, w) => `tarefa "${t}": ${w === 'text' ? 'o texto' : 'a data'} mudou no Google e no cofre; ficou a versão do Google`,
+    taskRepeats: (t) => `"${t}" repete-se: altera o texto e a data no Google Tasks`,
+    unknownTaskId: (n, id) => `tarefa com um ID desconhecido na nota "${n}": ${id}`,
+    invalidSettings: (m) => `definições inválidas, a usar as últimas válidas: ${m}`,
+
+    signedIn: 'NotesBook: sessão iniciada. Pode fechar esta janela.',
+    signInFailed: 'NotesBook: o início de sessão falhou.',
+  },
+  en: {
+    dayMonth: (d) => `${Number(d.slice(8, 10))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(d.slice(5, 7)) - 1]}`,
+    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+
+    noTitle: '(no title)',
+    allDay: 'all day',
+    since: (d) => `since ${d}`,
+    now: 'now',
+    nothingToday: 'Nothing today',
+    agendaTitle: 'Agenda',
+    events: (n) => plural(n, 'event', 'events'),
+    tasksTitle: 'Tasks',
+    overdueCount: (n) => `${n} overdue`,
+    todayCount: (n) => `${n} today`,
+    overdueGroup: 'Overdue',
+    todayGroup: 'Today',
+
+    eventFallbackName: 'Event',
+    eventSuffix: ' (event)',
+    cancelled: 'cancelled',
+    movedFrom: (d) => `moved from ${d}`,
+    nextDates: 'Next dates',
+    noNextDates: '(none in the coming weeks)',
+
+    reviewName: 'Review',
+    inboxes: (n) => `📥 Inboxes · ${plural(n, 'note', 'notes')}`,
+    notes: (n) => plural(n, 'note', 'notes'),
+    overdueTasks: '⏰ Overdue tasks',
+    tasksUnreadable: "Google Tasks couldn't be read.",
+    none: 'None',
+    nextWeek: (from, to) => `📅 Next week (${from}–${to})`,
+    nothingPlanned: 'Nothing planned',
+    habitsHeading: '🎯 Habits',
+    noHabits: 'No habits',
+    mediaHeading: "🎬 This week's media",
+    nothingRecorded: 'Nothing recorded',
+
+    todayNote: "Today's note",
+    reviewsLink: 'Reviews',
+    onThisDay: 'On this day',
+    accountsHeading: 'My accounts',
+    noAccounts: 'No accounts: add them on the Apps screen of the NotesBook settings.',
+    appTypes: { books: '📚 Books', films: '🎬 Films', series: '📺 Series', games: '🎮 Games', music: '🎵 Music', other: '🔗 Other' },
+    mirrorComment: (key) =>
+      `%% A Google Tasks list, synced by NotesBook. Between the "tarefas" markers:\n` +
+      `tick, edit the text or the date (📅 YYYY-MM-DD), write a new line (creates the task) or delete one\n` +
+      `(completes it). In other notes: - [ ] task #gtask/${key} %%`,
+    fromOtherNotes: 'From other notes',
+    reviewChecklist: ['## Clear out', '- [ ] Inbox: move each note to its place, or delete it', '', '## Next week', '- [ ] Anything with a deadline?', '', '## Personal', '- [ ] Look at the habits'],
+    dailyHeadings: ['## What I did', '## Who with', '## How I felt'],
+    notesHeading: '## Notes',
+    mediaProperties: [['type', ''], ['status', 'want'], ['start', ''], ['end', ''], ['rating', ''], ['link', '']],
+    mediaDays: '## 📅 Days',
+    mediaWeek: '## 📅 This week',
+    mediaMonth: '## 🗓️ This month',
+    columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with' },
+
+    conflictCopy: (name) => `OneDrive conflict copy: ${name}`,
+    needsSignIn: (a) => `account "${a}" needs to sign in (npm run auth -- ${a})`,
+    unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,
+    unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
+    folderMissingEvents: (f, c) => `folder "${f}" not found; no notes made for calendar "${c}"`,
+    eventTemplateMissing: (t) => `template "${t}" not found; no event notes made`,
+    eventTemplateNoMarkers: (t, m) => `template "${t}" has no ${m} markers; no event notes made`,
+    eventTemplateNoId: (t, p) => `template "${t}" has no ${p} property; no event notes made`,
+    folderMissingNote: (f, n) => `folder "${f}" not found; note "${n}" not made`,
+    templateMissingNote: (t, n) => `template "${t}" not found; note "${n}" not made`,
+    reviewTemplateMissing: (t) => `template "${t}" not found; the weekly review wasn't made`,
+    reviewNoMarkers: (n, m) => `review "${n}" has no ${m} markers: the week's summary wasn't written (the vault check's Fix adds them to the template)`,
+    habitsNoteMissing: (n, g) => `${n} not found; habit targets from the settings (${g})`,
+    habitValueMissing: (k, raw, n, used) => `${k} ${raw === null ? 'missing' : `not valid ("${raw}")`} in ${n}; using ${used}`,
+    habitThresholdOrder: (a, av, b, bv, n, used) => `${a} (${av}) must be less than ${b} (${bv}) in ${n}; using ${used}`,
+    typedByHand: (p, d) => `${p} typed by hand on ${d}: moved to ${p}_manual`,
+    typedByHandConflict: (p, d) => `${p} typed by hand on ${d}, and ${p}_manual already has another value: keep one and delete the other`,
+    subtasks: (n) => `${plural(n, 'subtask', 'subtasks')} not synced (subtasks stay in Google Tasks only)`,
+    tasksFolderMissing: (f) => `folder "${f}" not found; the task lists' notes weren't updated`,
+    mirrorNoMarkers: (n, l) => `note "${n}" has no tarefas and outras markers; list "${l}" wasn't synced`,
+    unknownTag: (t, f) => `#gtask/${t} isn't in the settings (in ${f})`,
+    taskOnManyLines: (id, f) => `task ${id} is on more than one line (${f})`,
+    taskListMove: (t, k) => `a task can't move to another list: "${t}" stays in #gtask/${k}`,
+    taskBothChanged: (t, w) => `task "${t}": the ${w} changed in Google and in the vault; Google's version was kept`,
+    taskRepeats: (t) => `"${t}" repeats: change its text and date in Google Tasks`,
+    unknownTaskId: (n, id) => `task with an unknown ID in note "${n}": ${id}`,
+    invalidSettings: (m) => `settings not valid, using the last valid ones: ${m}`,
+
+    signedIn: 'NotesBook: signed in. You can close this window.',
+    signInFailed: 'NotesBook: signing in failed.',
+  },
+};
+
+/** The text for a language. */
+export const texts = (language: Language = 'pt'): Texts => TEXTS[language] ?? TEXTS.pt;
+
+/** A heading's text in every language (for finding headings a Fix or the service placed, whatever the language then). */
+export const inAnyLanguage = (pick: (t: Texts) => string): string[] => [...new Set(Object.values(TEXTS).map(pick))];

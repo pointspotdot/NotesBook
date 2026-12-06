@@ -1,0 +1,7 @@
+# The phone file format is shared by the Android app and the PC service tests: keep it byte for byte.
+test/fixtures/*.md text eol=lf
+
+# Android build: the wrapper script must keep LF, the jar is binary.
+android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf
+*.jar binary

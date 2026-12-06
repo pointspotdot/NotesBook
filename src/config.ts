@@ -1,0 +1,434 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { readFileSync } from 'node:fs';
+import { texts } from './i18n.ts';
+import { parsePropertyNames, propertiesFor } from './vault/propertyNames.ts';
+import { DEFAULT_HABITS, type HabitDef, validateHabits } from './habits.ts';
+import { type AppLink, validateApps } from './apps.ts';
+import { ATTENTION_KINDS, type AttentionKind, DEFAULT_NOTIFICATIONS, type NotificationSettings } from './attention.ts';
+import os from 'node:os';
+import path from 'node:path';
+import { localDataDir } from './paths.ts';
+import { DEFAULT_ROLES, MONTH_TOKEN, type MonthlyNoteRole, TYPE_TOKEN, type VaultRoles } from './vault/roles.ts';
+
+/** What a calendar's events do in the vault (feature 2). */
+export type NotesRule =
+  | { kind: 'ignore' }
+  /** Notes go in `folder` (a path in the vault); recurring events get one note per series or per occurrence. */
+  | { kind: 'folder'; folder: string; perSeries: boolean; /** The "inbox" rule: the folder is the inbox role. */ inbox?: boolean };
+
+/**
+ * A calendar's title rule: events whose title contains (or starts with) `text` get their note in `folder`, from
+ * `template` (empty: the event template). Case and accents don't matter. The first rule that matches wins; an event
+ * no rule matches follows the calendar's `notes`. Used when a note is created: existing notes never move.
+ */
+export interface TitleRule {
+  match: 'contains' | 'startsWith';
+  text: string;
+  folder: string;
+  template: string;
+  perSeries: boolean;
+}
+
+export interface CalendarConfig {
+  id: string;
+  /** The name shown in the agenda and in event notes. */
+  name: string;
+  /** Show its events in the daily agenda (default true). */
+  agenda: boolean;
+  notes: NotesRule;
+  /** Title rules (none: every event follows `notes`). Always set by validateConfig. */
+  titleRules?: TitleRule[];
+}
+
+export interface AccountConfig {
+  /** Short name used in commands and messages, e.g. "personal". */
+  key: string;
+  /** Optional: preselects the Google account when signing in. */
+  email?: string;
+  /**
+   * The account's "Tasks" switch. Off: its task lists aren't in the daily agenda and can't be synced (for
+   * example, a work account). Accounts added on the settings page start off; missing in the file: on.
+   */
+  taskSync: boolean;
+  /** The account's calendars used by the service. Calendars not listed are never read. */
+  calendars: CalendarConfig[];
+}
+
+export interface Config {
+  vaultPath: string;
+  /** Where state and the log are kept. Default: %LOCALAPPDATA%\notesbook-os. */
+  stateDir: string;
+  oauth: { clientId: string; clientSecret: string };
+  accounts: AccountConfig[];
+  /** Minutes between refreshes. */
+  refreshMinutes: number;
+  /** How many past days' notes are read for ticks to send to Google. */
+  tickLookbackDays: number;
+  /** How many past days get the derived habits (treino, passos, nivel_atividade) updated. */
+  treinoLookbackDays: number;
+  /** Where everything is in the vault (the settings' `vault` block). */
+  vault: VaultRoles;
+  /** The habits (the settings' `habits` list). Without one: a new user's habits. */
+  habits: HabitDef[];
+  /** The user's accounts on media apps, written into the media hub (the Apps screen). */
+  apps: AppLink[];
+  /** Calendar events starting within this many days get notes. */
+  eventWindowDays: number;
+  /** Series notes list the dates of this many days ahead ("Próximas datas"). */
+  seriesListDays: number;
+  /** Show the tray icon while the service runs. Turning it off doesn't affect the service. */
+  tray: boolean;
+  /** Feature 3: the Google Tasks lists synced with the vault. Empty: no task sync. */
+  taskLists: TaskListConfig[];
+  /** What needs attention, and how the tray shows it (the Notifications screen). */
+  notifications: NotificationSettings;
+  /** The settings page warns when the phone app's last sync is older than this. */
+  phoneStaleHours: number;
+  /** The settings page warns when none of the phone app's files in the vault has changed for longer than this (with background sync on). */
+  phoneFilesStaleHours: number;
+  /** Where the settings page copies the phone app's APK (outside the vault). */
+  apkFolder: string;
+  /** The settings page's colours: "system" follows Windows. */
+  theme: Theme;
+  /** The language of the text the service writes (see LANGUAGES). */
+  language: Language;
+}
+
+/**
+ * The language of what the service writes in the vault and in its warnings: "en" or "pt". Left out of a settings file it's
+ * "pt", the language every vault had before it could be chosen (new settings files say "en").
+ */
+export const LANGUAGES = ['en', 'pt'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
+export interface TaskListConfig {
+  /** The #gtask/<key> tag. */
+  key: string;
+  account: string;
+  /** Matched by ID, not title. */
+  listId: string;
+  /** The mirror note's name in the tasks folder (without .md). */
+  note: string;
+  /** Treat every task in the list as recurring: only ticks are synced from the vault. */
+  recurring: boolean;
+}
+
+/** A problem with one setting: `field` is its path, e.g. "accounts[0].calendars[2].name". */
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
+/** The default folder for the phone app's APK copies: OneDrive\NotesBook-os, outside the vault. */
+export function defaultApkFolder(): string {
+  return path.join(process.env.OneDrive ?? path.join(os.homedir(), 'OneDrive'), 'NotesBook-os');
+}
+
+const isInside = (child: string, parent: string) => {
+  const rel = path.relative(path.resolve(parent), path.resolve(child));
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+};
+
+/**
+ * Checks settings (the parsed config.json) and collects every problem with the field it belongs to.
+ * Returns the settings with defaults filled in when there are no errors.
+ */
+export function validateConfig(raw: any): { config: Config | null; errors: FieldError[] } {
+  const errors: FieldError[] = [];
+  const err = (field: string, message: string) => errors.push({ field, message });
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return { config: null, errors: [{ field: '', message: 'The settings must be a JSON object.' }] };
+  }
+  const str = (v: unknown, field: string): string => {
+    if (typeof v === 'string' && v.trim()) return v;
+    err(field, `"${field}" is required.`);
+    return '';
+  };
+  const num = (v: unknown, field: string, def: number, min = 0): number => {
+    if (v === undefined) return def;
+    if (Number.isInteger(v) && (v as number) >= min) return v as number;
+    err(field, `"${field}" must be a whole number${min > 0 ? ` of at least ${min}` : ''}.`);
+    return def;
+  };
+  const bool = (v: unknown, field: string, def: boolean): boolean => {
+    if (v === undefined) return def;
+    if (typeof v === 'boolean') return v;
+    err(field, `"${field}" must be true or false.`);
+    return def;
+  };
+  /** A path inside the vault: relative, without "..". */
+  const inVault = (v: unknown, field: string, example: string, note: boolean): string => {
+    const p = str(v, field).normalize('NFC').replace(/[\\/]+$/, '');
+    // (Never a hidden folder such as .obsidian: the service never writes there.)
+    if (p && (/^([a-z]:|[\\/])/i.test(p) || p.split(/[\\/]/).some((x) => x === '..' || x.startsWith('.')) || (note && !p.toLowerCase().endsWith('.md')))) {
+      err(field, `"${field}" must be ${note ? 'a .md note' : 'a folder'} inside the vault, like "${example}" (got "${p}").`);
+    }
+    return p;
+  };
+  const language: Language = raw.language === undefined ? 'en' : LANGUAGES.includes(raw.language) ? raw.language : (err('language', '"language" must be "en" (English) or "pt" (Portuguese).'), 'en');
+  const roles = parseRoles(raw, inVault, err, language);
+  const inboxRule: NotesRule = { kind: 'folder', folder: roles.inboxFolder, perSeries: true, inbox: true };
+  const notesRule = (v: any, field: string): NotesRule => {
+    if (v === undefined || v === 'inbox') return inboxRule;
+    if (v === 'ignore') return { kind: 'ignore' };
+    if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
+      const folder = inVault(v.folder, `${field}.folder`, roles.inboxFolder, false);
+      if (v.recurring !== 'series' && v.recurring !== 'occurrence') err(`${field}.recurring`, `"${field}.recurring" must be "series" or "occurrence".`);
+      return { kind: 'folder', folder, perSeries: v.recurring === 'series' };
+    }
+    err(field, `"${field}" must be "inbox", "ignore" or { "folder": ..., "recurring": "series" | "occurrence" }.`);
+    return inboxRule;
+  };
+  const titleRules = (v: any, field: string): TitleRule[] => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v)) {
+      err(field, `"${field}" must be a list.`);
+      return [];
+    }
+    return v.map((r: any, k: number) => {
+      const f = `${field}[${k}]`;
+      if (typeof r !== 'object' || r === null) {
+        err(f, `"${f}" must be { "match", "text", "folder", "template", "recurring" }.`);
+        return { match: 'contains' as const, text: '', folder: '', template: '', perSeries: true };
+      }
+      const match = r.match === undefined ? 'contains' : r.match;
+      if (match !== 'contains' && match !== 'startsWith') err(`${f}.match`, 'Choose "contains" or "starts with".');
+      const text = typeof r.text === 'string' ? r.text.trim() : '';
+      if (!text) err(`${f}.text`, 'Type the words the titles have, like "RPG".');
+      const folder = inVault(r.folder, `${f}.folder`, roles.inboxFolder, false);
+      const template = r.template === undefined || r.template === '' ? '' : inVault(r.template, `${f}.template`, roles.eventTemplate, true);
+      if (r.recurring !== undefined && r.recurring !== 'series' && r.recurring !== 'occurrence') err(`${f}.recurring`, `"${f}.recurring" must be "series" or "occurrence".`);
+      return { match: match === 'startsWith' ? 'startsWith' : 'contains', text, folder, template, perSeries: r.recurring !== 'occurrence' };
+    });
+  };
+
+  if (!Array.isArray(raw.accounts) || raw.accounts.length === 0) err('accounts', '"accounts" must list at least one account.');
+  const accounts: AccountConfig[] = (Array.isArray(raw.accounts) ? raw.accounts : []).map((a: any, i: number) => {
+    const key = str(a?.key, `accounts[${i}].key`);
+    if (key && !/^[a-z0-9_-]+$/i.test(key)) err(`accounts[${i}].key`, `Account key "${key}" may only use letters, digits, - and _.`);
+    const calendars = Array.isArray(a?.calendars) ? a.calendars : [];
+    return {
+      key,
+      email: typeof a?.email === 'string' ? a.email : undefined,
+      taskSync: bool(a?.taskSync, `accounts[${i}].taskSync`, true),
+      calendars: calendars.map((c: any, j: number) => ({
+        id: str(c?.id, `accounts[${i}].calendars[${j}].id`),
+        name: str(c?.name, `accounts[${i}].calendars[${j}].name`),
+        agenda: bool(c?.agenda, `accounts[${i}].calendars[${j}].agenda`, true),
+        notes: notesRule(c?.notes, `accounts[${i}].calendars[${j}].notes`),
+        titleRules: titleRules(c?.titleRules, `accounts[${i}].calendars[${j}].titleRules`),
+      })),
+    };
+  });
+  accounts.forEach((a, i) => {
+    if (a.key && accounts.findIndex((b) => b.key === a.key) !== i) err(`accounts[${i}].key`, `Account keys must be different ("${a.key}").`);
+  });
+
+  if (raw.taskLists !== undefined && !Array.isArray(raw.taskLists)) err('taskLists', '"taskLists" must be a list.');
+  const taskLists: TaskListConfig[] = (Array.isArray(raw.taskLists) ? raw.taskLists : []).map((l: any, i: number) => {
+    const f = `taskLists[${i}]`;
+    const key = str(l?.key, `${f}.key`);
+    if (key && (!/^[A-Za-z0-9_-]+$/.test(key) || /^[0-9]+$/.test(key))) {
+      err(`${f}.key`, `The tag "${key}" may only use letters, digits, - and _, and can't be only digits (it's the #gtask/ tag).`);
+    }
+    const account = str(l?.account, `${f}.account`);
+    const acc = accounts.find((a) => a.key === account);
+    if (account && !acc) err(`${f}.account`, `"${f}.account" is not one of the accounts: "${account}".`);
+    else if (acc && !acc.taskSync) err(`${f}.account`, `Tasks are off for the account "${account}": turn them on to sync its lists.`);
+    const note = str(l?.note, `${f}.note`).normalize('NFC');
+    if (note && /[\\/:*?"<>|#^[\]]/.test(note)) err(`${f}.note`, `The mirror note name can't contain \\ / : * ? " < > | # ^ [ ] (got "${note}").`);
+    return { key, account, listId: str(l?.listId, `${f}.listId`), note, recurring: bool(l?.recurring, `${f}.recurring`, false) };
+  });
+  for (const field of ['key', 'listId', 'note'] as const) {
+    taskLists.forEach((l, i) => {
+      const v = l[field].toLowerCase();
+      // Marked on every list that has it, so the page shows it on each row involved.
+      if (v && taskLists.filter((m) => m[field].toLowerCase() === v).length > 1) {
+        const what = field === 'key' ? 'tag' : field === 'note' ? 'mirror note' : 'list';
+        err(`taskLists[${i}].${field}`, `Each task list must have a different ${what} ("${l[field]}").`);
+      }
+    });
+  }
+
+  const vaultPath = str(raw.vaultPath, 'vaultPath');
+  const apkFolder = raw.apkFolder === undefined ? defaultApkFolder() : str(raw.apkFolder, 'apkFolder');
+  if (raw.apkFolder !== undefined && apkFolder) {
+    if (!path.isAbsolute(apkFolder)) err('apkFolder', 'The APK folder must be a full path, like C:\\Users\\you\\OneDrive\\NotesBook-os.');
+    else if (vaultPath && isInside(apkFolder, vaultPath)) err('apkFolder', 'The APK folder must be outside the vault.');
+  }
+
+  const config: Config = {
+    vaultPath,
+    stateDir: typeof raw.stateDir === 'string' && raw.stateDir ? raw.stateDir : localDataDir(),
+    oauth: {
+      clientId: str(raw.oauth?.clientId, 'oauth.clientId'),
+      clientSecret: str(raw.oauth?.clientSecret, 'oauth.clientSecret'),
+    },
+    accounts,
+    refreshMinutes: num(raw.refreshMinutes, 'refreshMinutes', 5, 1),
+    tickLookbackDays: num(raw.tickLookbackDays, 'tickLookbackDays', 14),
+    treinoLookbackDays: num(raw.treinoLookbackDays, 'treinoLookbackDays', 7),
+    habits: raw.habits === undefined ? structuredClone(DEFAULT_HABITS) : validateHabits(raw.habits, err),
+    apps: validateApps(raw.apps, err),
+    vault: roles,
+    eventWindowDays: num(raw.eventWindowDays, 'eventWindowDays', 14, 1),
+    seriesListDays: num(raw.seriesListDays, 'seriesListDays', 56, 1),
+    tray: bool(raw.tray, 'tray', true),
+    taskLists,
+    notifications: validateNotifications(raw.notifications, err),
+    phoneStaleHours: num(raw.phoneStaleHours, 'phoneStaleHours', 12, 1),
+    phoneFilesStaleHours: num(raw.phoneFilesStaleHours, 'phoneFilesStaleHours', 6, 1),
+    apkFolder,
+    language,
+    theme: raw.theme === undefined ? 'system' : THEMES.includes(raw.theme) ? raw.theme : (err('theme', '"theme" must be "system", "light" or "dark".'), 'system'),
+  };
+  return { config: errors.length ? null : config, errors };
+}
+
+/** The notifications block: the kinds turned off, and the tray's balloons. Left out: everything on. */
+function validateNotifications(raw: unknown, err: (field: string, message: string) => void): NotificationSettings {
+  if (raw === undefined) return structuredClone(DEFAULT_NOTIFICATIONS);
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    err('notifications', '"notifications" must be an object.');
+    return structuredClone(DEFAULT_NOTIFICATIONS);
+  }
+  const n = raw as Record<string, unknown>;
+  const off: AttentionKind[] = [];
+  if (n.off !== undefined) {
+    if (!Array.isArray(n.off)) err('notifications.off', '"notifications.off" must be a list.');
+    else n.off.forEach((k, i) => {
+      if ((ATTENTION_KINDS as readonly unknown[]).includes(k)) off.push(k as AttentionKind);
+      else err(`notifications.off[${i}]`, `Unknown kind "${k}": one of ${ATTENTION_KINDS.join(', ')}.`);
+    });
+  }
+  if (n.balloons !== undefined && typeof n.balloons !== 'boolean') err('notifications.balloons', '"notifications.balloons" must be true or false.');
+  if (n.updateChecks !== undefined && typeof n.updateChecks !== 'boolean') err('notifications.updateChecks', '"notifications.updateChecks" must be true or false.');
+  return { off, balloons: n.balloons !== false, ...(n.updateChecks === false ? { updateChecks: false } : {}) };
+}
+
+export function loadConfig(file: string): Config {
+  let raw: any;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new Error(`Could not read settings file ${file}: ${(e as Error).message}`);
+  }
+  const { config, errors } = validateConfig(raw);
+  if (!config) throw new Error(`Settings file ${file}: ${errors.map((e) => e.message).join(' ')}`);
+  return config;
+}
+
+/**
+ * Reads the settings again before a refresh, so edits take effect without a restart.
+ * If they are now invalid, the last valid settings are kept and a warning is returned.
+ * The state folder never changes while running (the lock and state live there).
+ */
+export function reloadConfig(
+  file: string,
+  last: Config,
+  check: (c: Config) => void = () => {},
+): { config: Config; warning?: string } {
+  try {
+    const next = loadConfig(file);
+    check(next);
+    return { config: { ...next, stateDir: last.stateDir } };
+  } catch (e) {
+    return { config: last, warning: texts(last.language).invalidSettings((e as Error).message) };
+  }
+}
+
+type InVault = (v: unknown, field: string, example: string, note: boolean) => string;
+
+/** The settings' `vault` block (a field left out: its neutral default); without one, the defaults. */
+function parseRoles(raw: any, inVault: InVault, err: (field: string, message: string) => void, language: Language): VaultRoles {
+  if (raw.vault === undefined) return { ...structuredClone(DEFAULT_ROLES), propertyNames: propertiesFor(language) };
+  const v = raw.vault;
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) {
+    err('vault', '"vault" must be an object.');
+    return structuredClone(DEFAULT_ROLES);
+  }
+  const D = DEFAULT_ROLES;
+  const folder = (key: 'dailyFolder' | 'templatesFolder' | 'inboxFolder' | 'tasksFolder') =>
+    v[key] === undefined ? D[key] : inVault(v[key], `vault.${key}`, D[key], false);
+  const note = (key: 'dailyTemplate' | 'eventTemplate' | 'habitsNote' | 'homeNote') => (v[key] === undefined ? D[key] : inVault(v[key], `vault.${key}`, D[key], true));
+  // The weekly review: left out (settings from before it) or an empty folder, it's off.
+  const reviewsFolder = v.reviewsFolder === undefined || v.reviewsFolder === '' ? '' : inVault(v.reviewsFolder, 'vault.reviewsFolder', D.reviewsFolder, false);
+  let reviewTemplate = '';
+  if (reviewsFolder) {
+    if (v.reviewTemplate === undefined || v.reviewTemplate === '') err('vault.reviewTemplate', `"vault.reviewTemplate" is needed with a reviews folder: the template the review is made from, like "${D.reviewTemplate}".`);
+    else reviewTemplate = inVault(v.reviewTemplate, 'vault.reviewTemplate', D.reviewTemplate, true);
+  }
+  // Media, the same way: off when left out; with a folder, the hub and the template are needed.
+  const optional = (key: 'mediaFolder' | 'peopleFolder') => (v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key], false));
+  const mediaFolder = optional('mediaFolder');
+  const mediaNote = (key: 'mediaHub' | 'mediaTemplate') => {
+    if (!mediaFolder) return '';
+    if (v[key] === undefined || v[key] === '') {
+      err(`vault.${key}`, `"vault.${key}" is needed with a media folder, like "${D[key]}".`);
+      return '';
+    }
+    return inVault(v[key], `vault.${key}`, D[key], true);
+  };
+  const monthly = (m: any, field: string, def: MonthlyNoteRole, optionalTemplate: boolean): MonthlyNoteRole => {
+    if (typeof m !== 'object' || m === null || Array.isArray(m)) {
+      err(field, `"${field}" must be { "note": ..., "template": ... }.`);
+      return structuredClone(def);
+    }
+    const n = m.note === undefined ? def.note : inVault(m.note, `${field}.note`, def.note, true);
+    if (n && !n.includes(MONTH_TOKEN)) err(`${field}.note`, `"${field}.note" must have ${MONTH_TOKEN} where the month goes, like "${def.note}".`);
+    const t = m.template === undefined ? def.template : optionalTemplate && m.template === '' ? '' : inVault(m.template, `${field}.template`, def.template, true);
+    return { note: n, template: t };
+  };
+
+  const dailyFormat = v.dailyFormat === undefined ? D.dailyFormat : typeof v.dailyFormat === 'string' ? v.dailyFormat.trim() : '';
+  if (!dailyFormat || /^[\\/]|\.\.|[\\:*?"<>|]/.test(dailyFormat) || !/D/.test(dailyFormat.replace(/\[[^\]]*\]/g, ''))) {
+    err('vault.dailyFormat', `"vault.dailyFormat" must be a date format with the day in it, like "${D.dailyFormat}" or "YYYY/MM/YYYY-MM-DD" ("/" makes subfolders).`);
+  }
+
+  if (v.monthlyNotes !== undefined && !Array.isArray(v.monthlyNotes)) err('vault.monthlyNotes', '"vault.monthlyNotes" must be a list.');
+  const p = v.phone ?? {};
+  if (typeof p !== 'object' || p === null || Array.isArray(p)) err('vault.phone', '"vault.phone" must be an object.');
+  const fileName = (key: 'logFile' | 'statusFile' | 'dataFile') => {
+    const f = p[key] === undefined ? D.phone[key] : typeof p[key] === 'string' ? p[key].trim().normalize('NFC') : '';
+    // The phone app checks the same (PhoneLayout.kt), so NotesBook.json is never one it refuses.
+    if (!f || /[\\/:*?"<>|\u0000-\u001f]/.test(f) || f.startsWith('.') || !f.toLowerCase().endsWith('.md')) err(`vault.phone.${key}`, `"vault.phone.${key}" must be a .md file name, without folders, like "${D.phone[key]}".`);
+    else if (key === 'logFile' && !f.includes(MONTH_TOKEN)) err('vault.phone.logFile', `"vault.phone.logFile" must have ${MONTH_TOKEN} where the month goes, like "${D.phone.logFile}".`);
+    else if (key === 'statusFile' && f.includes(MONTH_TOKEN)) err('vault.phone.statusFile', `"vault.phone.statusFile" is one file for all months: leave ${MONTH_TOKEN} out of it.`);
+    else if (key === 'dataFile' && (!f.includes(MONTH_TOKEN) || !f.includes(TYPE_TOKEN))) err('vault.phone.dataFile', `"vault.phone.dataFile" must have ${MONTH_TOKEN} where the month goes and ${TYPE_TOKEN} where the data type goes, like "${D.phone.dataFile}".`);
+    return f;
+  };
+
+  return {
+    dailyFolder: folder('dailyFolder'),
+    dailyFormat,
+    dailyTemplate: note('dailyTemplate'),
+    templatesFolder: folder('templatesFolder'),
+    inboxFolder: folder('inboxFolder'),
+    tasksFolder: folder('tasksFolder'),
+    eventTemplate: note('eventTemplate'),
+    habitsNote: note('habitsNote'),
+    homeNote: note('homeNote'),
+    reviewsFolder,
+    reviewTemplate,
+    mediaFolder,
+    mediaHub: mediaNote('mediaHub'),
+    mediaTemplate: mediaNote('mediaTemplate'),
+    peopleFolder: optional('peopleFolder'),
+    trainingLog: v.trainingLog === undefined ? structuredClone(D.trainingLog) : monthly(v.trainingLog, 'vault.trainingLog', D.trainingLog, true),
+    monthlyNotes:
+      v.monthlyNotes === undefined
+        ? structuredClone(D.monthlyNotes)
+        : (Array.isArray(v.monthlyNotes) ? v.monthlyNotes : []).map((m: any, i: number) => monthly(m, `vault.monthlyNotes[${i}]`, D.monthlyNotes[0], false)),
+    // Left out: the language's names.
+    propertyNames: parsePropertyNames(v.propertyNames, err, language),
+    phone: {
+      folder: p.folder === undefined ? D.phone.folder : inVault(p.folder, 'vault.phone.folder', D.phone.folder, false),
+      logFile: fileName('logFile'),
+      statusFile: fileName('statusFile'),
+      dataFile: fileName('dataFile'),
+    },
+  };
+}

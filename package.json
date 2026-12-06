@@ -1,0 +1,32 @@
+{
+  "name": "notesbook-os",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "description": "Connects the NotesBook Obsidian vault to Google Calendar and Google Tasks.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "auth": "node src/cli.ts auth",
+    "once": "node src/cli.ts once",
+    "settings": "node scripts/settings.ts",
+    "start": "node src/cli.ts run",
+    "startup:install": "node scripts/startup.ts install",
+    "startup:uninstall": "node scripts/startup.ts uninstall",
+    "tasks:lists": "node scripts/task-lists.ts",
+    "dev:vault": "node scripts/dev-vault.ts",
+    "build:installer": "node scripts/build-installer.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "startup:status": "node scripts/startup.ts status",
+    "startup:start": "node scripts/startup.ts start",
+    "startup:stop": "node scripts/startup.ts stop",
+    "release": "node scripts/release.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

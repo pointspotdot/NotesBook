@@ -1,0 +1,98 @@
+# Building and releasing
+
+For maintainers. How to build the phone app and the installer, the release signing key, and making a GitHub release.
+
+## The phone app
+
+`android/` holds the app (`os.notesbook.health`), in Kotlin. Build it on the PC, in PowerShell, from the repository
+folder (the first build downloads what it needs):
+
+```powershell
+cd android
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat test assembleRelease
+```
+
+The APK is in `android/app/build/outputs/apk/release/`. The settings page's **Copy the app to OneDrive** copies it to
+the APK folder (General screen).
+
+Every APK for a phone is a release build, signed with the release key below. The debug build (`assembleDebug`) is only
+for development and is never installed on a phone: an APK signed with another key can't update the installed app.
+
+The file formats the app writes are shared with the service: `test/fixtures/phone-log.md` and
+`test/fixtures/phone-status.md` are checked by both the app's tests (it must write exactly that) and the service's
+tests (they must read it).
+
+### The signing key
+
+The key lives outside the repository, in `%LOCALAPPDATA%\notesbook-os\keys\`:
+
+- `notesbook-release.jks`: the key itself;
+- `release.properties`: where the key is and its passwords, read by the build:
+
+  ```properties
+  storeFile=C:/Users/<you>/AppData/Local/notesbook-os/keys/notesbook-release.jks
+  storePassword=<the keystore password>
+  keyAlias=notesbook
+  keyPassword=<the key password>
+  ```
+
+Without `release.properties`, `assembleRelease` stops and says so.
+
+To create a key (once), in PowerShell; choose a password when it asks, then write `release.properties` as above:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\notesbook-os\keys"
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$env:LOCALAPPDATA\notesbook-os\keys\notesbook-release.jks" -alias notesbook -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=NotesBook"
+```
+
+**Back it up**, both files, somewhere that isn't this PC: a password manager (as attachments) or a USB stick kept
+safe. If the key is lost, no later version can update the installed app: everyone would have to uninstall it, install
+the new one, and choose the folder and grant access again. Never put the key in the repository or a vault.
+
+To check a built APK's signature:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs android\app\build\outputs\apk\release\app-release.apk
+```
+
+## Icons
+
+The icons come from the SVGs in `assets/logo`. After changing one, run `node scripts/build-icons.mjs` (it draws the
+PNGs with headless Chrome or Edge) and commit what it writes: the Android launcher icons and logo
+(`android/app/src/main/res`) and the tray icons (`assets/logo/tray`).
+
+## The installer
+
+```powershell
+npm run build:installer      # build\installer\NotesBook-Setup-<version>.exe
+```
+
+It needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) and the release APK. It downloads the official Node.js for
+Windows (cached in `build/cache`), checks it against nodejs.org's `SHASUMS256.txt`, copies `src/`, `scripts/` and
+`docs/` without development files, and compiles `installer/notesbook.iss`.
+
+The installer installs per user (no administrator rights) into `%LOCALAPPDATA%\Programs\NotesBook`, adds the Start menu
+entry and the startup shortcut, and starts the service. Uninstalling asks whether to delete the settings, sign-ins and
+state too; the vault is never touched.
+
+## A release
+
+```powershell
+npm run release              # both builds, then a draft GitHub release with gh
+```
+
+1. Raise the version in `package.json`, and the phone app's in `android/app/build.gradle.kts` (`versionCode` and
+   `versionName`).
+2. Commit and push. `npm run release` refuses uncommitted changes, an unpushed commit, or an existing tag.
+3. It builds the app (and checks its signature with `apksigner`), builds the installer, and creates a **draft**
+   release `v<version>` with both files, using the GitHub CLI (`gh`, signed in). Options: `-- --notes <file.md>`,
+   `-- --publish`, `-- --skip-apk` (see `scripts/release.ts`).
+4. Check the draft on GitHub and publish it. From then on, the daily update checks see it.
+
+While the repository is private, GitHub doesn't show releases to anonymous requests, so the update checks say they
+can't read them.
+
+**Update now** (on the Overview, for an installed copy) downloads the new installer from GitHub, checks it against the
+release's SHA-256 digest, keeps the current version in `NotesBook.previous`, installs silently and restarts the
+service. If the new version doesn't answer within 60 seconds, the previous one is put back.

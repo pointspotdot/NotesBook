@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The local control connection: how the tray icon and `npm run startup:*` talk to the running service.
+//
+// HTTP on 127.0.0.1 only, on a random port. The port and a random token are written to
+// control.json in the state folder (in the user's own profile); every request must send the token
+// in the `X-NotesBook-Token` header. Requests from web pages (with an Origin header) are refused.
+
+import type { UpdateCheck } from './updates.ts';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import type { AttentionItem, AttentionLevel } from './attention.ts';
+import type { SettingsPage } from './settings/server.ts';
+
+export interface ServiceStatus {
+  pid: number;
+  startedAt: string;
+  /** When the last refresh finished, if any. */
+  lastRefresh: string | null;
+  /** The last refresh failed altogether (e.g. the vault folder was missing). */
+  lastError: string | null;
+  /** The agenda's status line warnings. */
+  warnings: string[];
+  /** Accounts that must sign in again. */
+  needsSignIn: string[];
+  /** All account keys. */
+  accounts: string[];
+  /** Each account's state, for the tray's sign-in menu (see accounts.ts). */
+  accountStates: { key: string; state: 'connected' | 'permission' | 'signin' }[];
+  /** obsidian:// link to today's note. */
+  todayNoteUri: string;
+  /** obsidian:// link to the Home note (Vault structure). */
+  homeNoteUri: string;
+  logPath: string;
+  /** False when the tray icon is turned off in the settings: the tray then closes itself. */
+  tray: boolean;
+  /** What needs attention (attention.ts), most urgent first, with obsidian:// links for the notes. */
+  attention: (AttentionItem & { uri?: string })[];
+  /** The most urgent item's level: the tray's dot. */
+  attentionLevel: AttentionLevel | null;
+  /** Tray balloons for amber and red items (Notifications screen). */
+  balloons: boolean;
+  /** The last update check (null: turned off, or not done yet). */
+  updates?: UpdateCheck | null;
+  /** This PC's NotesBook version (the updater waits for the new one to answer). */
+  version?: string;
+}
+
+export interface ControlHandlers {
+  status(): ServiceStatus;
+  refresh(): void;
+  signIn(account: string): boolean;
+  quit(): void;
+}
+
+export interface ControlInfo {
+  pid: number;
+  port: number;
+  token: string;
+}
+
+export const controlPath = (dir: string) => path.join(dir, 'control.json');
+const HEADER = 'x-notesbook-token';
+
+/** Starts the control server and writes control.json. Returns a function that stops it and removes the file. */
+/** The control routes; every other path belongs to the settings page (its own rules: see settings/server.ts). */
+const CONTROL_ROUTES = new Set(['/status', '/refresh', '/signin', '/quit', '/page-token']);
+
+export async function startControl(
+  dir: string,
+  handlers: ControlHandlers,
+  page?: SettingsPage,
+): Promise<{ info: ControlInfo; close: () => Promise<void> }> {
+  const token = randomBytes(24).toString('base64url');
+  const expected = Buffer.from(token);
+
+  const server = http.createServer((req, res) => {
+    const send = (code: number, body?: unknown) => {
+      res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body === undefined ? '' : JSON.stringify(body));
+    };
+    const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+    if (!CONTROL_ROUTES.has(pathname)) {
+      if (!page) return send(403, { error: 'forbidden' });
+      page.handle(req, res).catch(() => {
+        if (!res.headersSent) send(500, { error: 'error' });
+      });
+      return;
+    }
+    const given = Buffer.from(String(req.headers[HEADER] ?? ''));
+    if (req.headers.origin !== undefined || given.length !== expected.length || !timingSafeEqual(given, expected)) {
+      return send(403, { error: 'forbidden' });
+    }
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    if (req.method === 'GET' && url.pathname === '/status') return send(200, handlers.status());
+    if (req.method === 'POST' && url.pathname === '/refresh') {
+      handlers.refresh();
+      return send(202, { ok: true });
+    }
+    if (req.method === 'POST' && url.pathname === '/signin') {
+      const ok = handlers.signIn(url.searchParams.get('account') ?? '');
+      return send(ok ? 202 : 404, { ok });
+    }
+    if (req.method === 'POST' && url.pathname === '/quit') {
+      send(202, { ok: true });
+      setImmediate(() => handlers.quit());
+      return;
+    }
+    // A single-use link to the settings page (asked for by the tray icon or npm run settings).
+    if (req.method === 'POST' && url.pathname === '/page-token' && page) return send(200, { url: page.pageUrl() });
+    send(404, { error: 'not found' });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const info: ControlInfo = { pid: process.pid, port: (server.address() as { port: number }).port, token };
+  page?.setPort(info.port);
+
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(controlPath(dir), JSON.stringify(info), { encoding: 'utf8', mode: 0o600 });
+
+  return {
+    info,
+    close: async () => {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      // Only remove the file if it is still ours.
+      const current = await readControl(dir);
+      if (current?.token === token) await fs.rm(controlPath(dir), { force: true });
+    },
+  };
+}
+
+export async function readControl(dir: string): Promise<ControlInfo | null> {
+  try {
+    return JSON.parse(await fs.readFile(controlPath(dir), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** Calls the running service. Returns null when it doesn't answer (not running, or not this service). */
+export async function callService<T = unknown>(dir: string, method: 'GET' | 'POST', route: string, timeoutMs = 3000): Promise<T | null> {
+  const c = await readControl(dir);
+  if (!c) return null;
+  try {
+    const res = await fetch(`http://127.0.0.1:${c.port}${route}`, {
+      method,
+      headers: { 'X-NotesBook-Token': c.token },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    const text = await res.text();
+    return (text ? JSON.parse(text) : {}) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** True if process `pid` is the notesbook-os answering on the control connection. */
+export async function serviceAnswers(dir: string, pid: number): Promise<boolean> {
+  const status = await callService<ServiceStatus>(dir, 'GET', '/status');
+  return status?.pid === pid;
+}

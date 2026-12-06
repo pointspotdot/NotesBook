@@ -1,0 +1,6 @@
+node_modules/
+*.log
+config.json
+# Drafts for my own vault (Home, hubs): not part of the project.
+personal/
+build/

@@ -1,0 +1,74 @@
+# Contributing to NotesBook
+
+Thank you for helping. This page is short on purpose: how to run NotesBook from the repository, the tests, the commit
+style, and the one rule that matters most. By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## The rule: never write to a real vault in development
+
+NotesBook writes into an Obsidian vault and into Google. While developing, use the **development vault** in your temp
+folder, never your own vault, settings or Google data:
+
+```powershell
+npm run dev:vault                  # creates %TEMP%\notesbook-os-dev: an example vault, its settings and state
+npm run once -- --dev --dry-run    # what a refresh would do; changes nothing
+npm run once -- --dev              # one refresh, on the development vault
+node src/cli.ts run --dev          # the service, on the development vault
+```
+
+`--dev` refuses to run if that settings file's vault isn't inside the temp folder. Prefer `--dry-run`, and test
+against the development vault and tests' temporary folders. Google sign-ins are shared with a real setup, so a dev run
+reads and can write your real calendars and tasks: keep that to what you're testing.
+
+## Running it
+
+Requires Windows and **Node 24** (it runs the TypeScript sources directly). No runtime dependencies.
+
+```powershell
+npm install                  # TypeScript and Node's types, for the type check
+npm start                    # the service, with the tray icon; with no settings yet, the setup page opens
+npm run settings             # open the settings page of the running service
+```
+
+The real settings are in `%APPDATA%\notesbook-os\config.json`, and state, sign-ins and the log in
+`%LOCALAPPDATA%\notesbook-os`. `config.example.json` shows the settings file's shape.
+
+## Tests
+
+```powershell
+npm test                     # the service's tests (node:test)
+npm run typecheck            # tsc
+```
+
+The phone app, in `android/` (needs Android Studio's JDK):
+
+```powershell
+cd android
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat test
+```
+
+Every change comes with tests, and both suites pass before a commit. The phone app's file formats are shared with the
+service through `test/fixtures/`: both sides' tests check them.
+
+## Where things go
+
+- **Something new in a note or template** (a property, a pair of markers): don't make it a manual step. Add it to the
+  requirements in `src/settings/vaultRequirements.ts`, so existing vaults get it as a fixable ⚠️ in the vault check.
+- **Text NotesBook writes into the vault** goes in `src/i18n.ts`, in every language.
+- **User-facing docs** are in `docs/` (they're also the settings page's Help; a new guide goes in `HELP_DOCS` in
+  `src/settings/server.ts`). Screenshots go in `docs/images`, taken from an example vault and example accounts only.
+- **Building the app and the installer, the signing key, releases:**
+  [docs/dev/building-and-releasing.md](docs/dev/building-and-releasing.md).
+
+## Commit style
+
+- One change per commit, with its tests and docs.
+- The subject says what changed, in plain English, starting with the area: `Agenda: events and tasks in two
+  callouts`, `Phone app 0.9.0: …`. No prefixes like `feat:`.
+- A body when the reason isn't obvious.
+- Every source file starts with `SPDX-License-Identifier: GPL-3.0-or-later` in a comment.
+
+## License
+
+NotesBook is licensed under the GNU General Public License, version 3 or later. By contributing, you agree that your
+contributions are licensed the same way. See [LICENSE](LICENSE).

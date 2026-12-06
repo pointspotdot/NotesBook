@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Full paths on this PC of the notes the service uses, from the vault roles (roles.ts).
+
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { Config } from '../config.ts';
+import { dailyNote, noteName, phoneDataNote, phoneLogNote, phoneStatusNote, trainingLogNote, vaultFile } from './roles.ts';
+
+type Where = Pick<Config, 'vaultPath' | 'vault'>;
+
+export function dailyNotePath(c: Where, date: string): string {
+  return vaultFile(c.vaultPath, dailyNote(c.vault, date));
+}
+
+export function dailyTemplatePath(c: Where): string {
+  return vaultFile(c.vaultPath, c.vault.dailyTemplate);
+}
+
+/** The phone app's monthly file (owned by the app; the service only reads it). `month` is YYYY-MM. */
+/** The phone app's monthly file for a data type (by its label, e.g. "Sleep"). */
+export function phoneDataPath(c: Where, label: string, month: string): string {
+  return vaultFile(c.vaultPath, phoneDataNote(c.vault, label, month));
+}
+
+export function phoneLogPath(c: Where, month: string): string {
+  return vaultFile(c.vaultPath, phoneLogNote(c.vault, month));
+}
+
+/** The phone app's status file (owned by the app). */
+export function phoneStatusPath(c: Where): string {
+  return vaultFile(c.vaultPath, phoneStatusNote(c.vault));
+}
+
+/** The month's training log, where the habits read the workouts. */
+export function trainingLogPath(c: Where, month: string): string {
+  return vaultFile(c.vaultPath, trainingLogNote(c.vault, month));
+}
+
+/** The habits note, whose properties hold the step goals. */
+export function habitsNotePath(c: Where): string {
+  return vaultFile(c.vaultPath, c.vault.habitsNote);
+}
+
+/** OneDrive conflict copies of a daily note, e.g. `2026-11-30-DESKTOP-PC.md` next to `2026-11-30.md`. */
+export async function conflictCopies(c: Where, date: string): Promise<string[]> {
+  const file = dailyNotePath(c, date);
+  const base = noteName(file.replace(/\\/g, '/'));
+  let names: string[];
+  try {
+    names = await fs.readdir(path.dirname(file));
+  } catch {
+    return [];
+  }
+  return names
+    .map((n) => n.normalize('NFC'))
+    .filter((n) => n !== `${base}.md` && n.startsWith(base) && n.toLowerCase().endsWith('.md'));
+}

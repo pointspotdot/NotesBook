@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The Home note role: what the Fix creates, and its link to today's note kept current.
+
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { homeNoteText, updateHome } from '../src/home.ts';
+import { VaultIO } from '../src/vault/io.ts';
+import { DEFAULT_ROLES } from '../src/vault/roles.ts';
+import { PT_LAYOUT } from './helpers.ts';
+
+let vault: string;
+let logged: string[];
+const log = { info: (m: string) => logged.push(m), warn: (m: string) => logged.push(m) };
+beforeEach(async () => {
+  vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-home-'));
+  logged = [];
+});
+afterEach(async () => {
+  await fs.rm(vault, { recursive: true, force: true });
+});
+const home = (rel = 'Home.md') => path.join(vault, rel);
+
+test("the Home the Fix creates: today's note, the inbox (an Obsidian search: folders can't be linked), the habits note, the review, media, on this day", () => {
+  const text = homeNoteText({ vaultPath: 'C:/x/My Vault', vault: DEFAULT_ROLES, language: 'en' }, '2026-12-02');
+  assert.equal(
+    text,
+    [
+      '# Home',
+      '',
+      '%% vault-sync:start home %%',
+      "- [[Daily/2026-12-02|Today's note]]",
+      '%% vault-sync:end home %%',
+      '- [Inbox](obsidian://search?vault=My%20Vault&query=path%3A%22Inbox%22)',
+      '- [[Habits|Habits]]',
+      '- [Reviews](obsidian://search?vault=My%20Vault&query=path%3A%22Reviews%22)',
+      '- [[Media/Media|Media]]',
+      '',
+      '## My accounts',
+      '![[Media#My accounts]]',
+      '',
+      '## On this day',
+      '```dataview',
+      'LIST FROM "Daily"',
+      'WHERE file.day AND file.day.month = date(today).month AND file.day.day = date(today).day AND file.day.year < date(today).year',
+      'SORT file.day DESC',
+      '```',
+      '',
+    ].join('\n'),
+  );
+  // Without the review and media (off in the example layout): neither is linked. In Portuguese.
+  const mine = homeNoteText({ vaultPath: 'C:/x/NotesBook', vault: PT_LAYOUT, language: 'pt' }, '2026-12-02');
+  assert.match(mine, /^# 🏠 Home\n/);
+  assert.match(mine, /\n- \[\[50 📔 Diário\/2026\/12\/2026-12-02\|Nota de hoje\]\]\n/);
+  assert.match(mine, /\n- \[\[50 📔 Diário\/📉 Hábitos\|📉 Hábitos\]\]\n\n## Neste dia\n```dataview\nLIST FROM "50 📔 Diário"\n/);
+});
+
+test("each refresh moves the Home's link to today's note; the rest is left as written", async () => {
+  const io = new VaultIO(false, () => {});
+  const c = { vaultPath: vault, vault: DEFAULT_ROLES };
+  await fs.writeFile(home(), homeNoteText(c, '2026-12-01') + 'escrito por mim\n');
+  await updateHome({ config: c as any, io, log }, '2026-12-02');
+  const text = await fs.readFile(home(), 'utf8');
+  assert.equal(text, homeNoteText(c, '2026-12-02') + 'escrito por mim\n');
+  const { mtimeMs } = await fs.stat(home());
+  await updateHome({ config: c as any, io, log }, '2026-12-02');
+  assert.equal((await fs.stat(home())).mtimeMs, mtimeMs, 'unchanged: not written');
+  assert.equal(logged.length, 1);
+});
+
+test('a Home without the markers, or no Home, is never written', async () => {
+  const io = new VaultIO(false, () => {});
+  const c = { vaultPath: vault, vault: PT_LAYOUT };
+  await updateHome({ config: c as any, io, log }, '2026-12-02');
+  await assert.rejects(fs.stat(home('🏠 Home.md')), 'not created');
+  await fs.writeFile(home('🏠 Home.md'), '# 🏠 Home\n\n[[50 📔 Diário/2026/12/2026-12-01]]\n');
+  await updateHome({ config: c as any, io, log }, '2026-12-02');
+  assert.equal(await fs.readFile(home('🏠 Home.md'), 'utf8'), '# 🏠 Home\n\n[[50 📔 Diário/2026/12/2026-12-01]]\n');
+  assert.deepEqual(logged, []);
+});
