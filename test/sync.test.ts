@@ -505,6 +505,30 @@ test("today's note is not created while a conflict copy of it exists", async () 
   assert.equal(await fs.readFile(copy, 'utf8'), 'feita no telemóvel');
 });
 
+test("a note named after the day isn't a conflict copy: today's note is still created, with no warning", async () => {
+  const other = path.join(path.dirname(notePath()), `${TODAY} 🦷 Dentista.md`);
+  await fs.mkdir(path.dirname(other), { recursive: true });
+  await fs.writeFile(other, 'consulta');
+  await run();
+  const text = await read();
+  assert.ok(text.includes('%% vault-sync:start agenda %%'));
+  assert.ok(!text.includes('cópia de conflito'));
+  assert.equal(await fs.readFile(other, 'utf8'), 'consulta');
+});
+
+test("an empty today's note is filled from the template; one with anything in it is left alone", async () => {
+  await fs.mkdir(path.dirname(notePath()), { recursive: true });
+  await fs.writeFile(notePath(), '');
+  await run();
+  const text = await read();
+  assert.ok(text.startsWith('---\nler: false\n'));
+  assert.ok(text.includes('> - ▶ **18:00–19:00** · Reunião · *Personal*\n'));
+
+  await fs.writeFile(notePath(), 'Escrito à mão.\n');
+  await run();
+  assert.equal(await read(), 'Escrito à mão.\n');
+});
+
 test('dry run writes nothing and sends nothing', async () => {
   const io1 = await run(true);
   assert.ok(io1.writes > 0);

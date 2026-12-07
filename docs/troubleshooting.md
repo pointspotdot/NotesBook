@@ -44,7 +44,8 @@ without it. Put a note in the folder on the PC (or create the folder in Obsidian
 
 When a note changes on both sides before they sync, OneDrive keeps both: the second as a copy with the device's name,
 like `2026-12-01-DESKTOP-ABC123.md`. NotesBook never deletes them; it lists them in the agenda's status line, and
-doesn't create today's note while a copy of it exists.
+doesn't create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`,
+aren't copies.
 
 To fix: open both, copy anything you want from the copy into the note, then delete the copy. Fewer conflicts: keep
 Obsidian open on only one side at a time when you can, and let it sync before switching.

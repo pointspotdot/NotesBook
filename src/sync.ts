@@ -141,8 +141,10 @@ function attentionWarnings(authFailed: Set<string>, unsent: string[], t: Texts):
 async function createTodayNote(ctx: RefreshContext, today: string): Promise<void> {
   const { config, io, log } = ctx;
   const file = dailyNotePath(config, today);
-  if ((await io.read(file)) !== null) return;
-  if ((await conflictCopies(config, today)).length) {
+  const existing = await io.read(file);
+  // An empty note (made by Obsidian before the template could be read, for example) is filled; any other is left alone.
+  if (existing !== null && existing.trim() !== '') return;
+  if (existing === null && (await conflictCopies(config, today)).length) {
     log.warn(`Today's note was not created: OneDrive conflict copies of it exist (${file})`);
     return;
   }
@@ -153,7 +155,11 @@ async function createTodayNote(ctx: RefreshContext, today: string): Promise<void
   }
   const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
   const content = fillTemplate(template, { title: today, date: today, now: ctx.now, ...formats });
-  if (await io.create(file, content)) log.info(`Created ${file}`);
+  if (existing === null) {
+    if (await io.create(file, content)) log.info(`Created ${file}`);
+  } else if (await io.update(file, existing, content, 'the empty note filled from the template')) {
+    log.info(`Filled the empty note ${file} from the template`);
+  }
 }
 
 /** Sets the habits with automatic sources (phone, training log) in the daily notes of today and the past few days. */

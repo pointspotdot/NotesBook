@@ -6,8 +6,9 @@ habits](vault-roles-and-habits.md)).
 
 ## What a refresh does
 
-1. **Creates today's daily note** from its template, if it doesn't exist yet. Never for other days. If an OneDrive
-   conflict copy of today's note exists, it waits.
+1. **Creates today's daily note** from its template, if it doesn't exist yet, or fills it if it's there but empty
+   (Obsidian can make an empty one when it can't read the template yet). Never for other days. If an OneDrive conflict
+   copy of today's note exists, it waits.
 2. **Creates this month's monthly notes** (the training log, the health note) from their templates, if they don't
    exist. Only the current month; a note that exists is never touched, and folders are never created.
 3. **Sets the automatic habits** in today's note and the past 7 days' (see [Vault roles and
@@ -162,4 +163,5 @@ A convention for games, courses and manuals that come with a PDF: see [Kits](kit
 
 When a note changes on two devices before they sync, OneDrive keeps both: the second as a copy with the device's name,
 like `2026-12-01-DESKTOP-ABC123.md`. NotesBook never deletes them; it lists them in the status line, and doesn't
-create today's note while a copy of it exists. See [Troubleshooting](troubleshooting.md).
+create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
+copies. See [Troubleshooting](troubleshooting.md).
