@@ -32,7 +32,7 @@ import { fillReview, makeReview } from './review.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { syncTasks } from './tasks/sync.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
-import { setOrAddProperties, setProperties } from './vault/frontmatter.ts';
+import { readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
 import {
   conflictCopies,
   dailyNotePath,
@@ -215,7 +215,11 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
       }
       log.info(`Set ${what} in ${file}`);
     }
-    if (!io.dryRun && Object.keys(day.owned).length) (state.habitWrites ??= {})[date] = { ...written, ...day.owned };
+    // Remembered only where the value is in the note: a property the note doesn't have (yet: an empty note, filled
+    // later from its template) never got it, so its value there later isn't one typed over the service's.
+    const final = next ?? text;
+    const owned = Object.fromEntries(Object.entries(day.owned).filter(([k, v]) => readProperty(final, k)?.trim() === v));
+    if (!io.dryRun && Object.keys(owned).length) (state.habitWrites ??= {})[date] = { ...written, ...owned };
   }
 }
 

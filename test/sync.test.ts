@@ -428,6 +428,24 @@ test('sono comes from its own monthly phone file; a typed-over value moves to so
   assert.match(text, /sono escrito à mão em 2026-11-30: movido para sono_manual/);
 });
 
+test("a habit value the note had no property for isn't remembered: when the property comes later, its value isn't taken as typed by hand", async () => {
+  await writeFileIn(phoneFile(), '### 2026-11-30\n- Passos: 9000\n- 18:00–19:00 · Corrida · Samsung Health · 60 min\n');
+  // The note is there, without the habits' properties (as an empty note, before it's filled from the template).
+  await writeFileIn(notePath(), '---\nhumor: \n---\n');
+  await run();
+  assert.equal(prop(await read(), 'passos'), undefined);
+
+  // Then the properties come, with the template's starting values.
+  await fs.writeFile(notePath(), '---\ntreino: false\npassos: 0\nnivel_atividade: 0\nhumor: \n---\n');
+  await run();
+  const text = await read();
+  assert.equal(prop(text, 'passos'), '9000');
+  assert.equal(prop(text, 'treino'), 'true');
+  assert.equal(prop(text, 'passos_manual'), undefined);
+  assert.equal(prop(text, 'treino_manual'), undefined);
+  assert.deepEqual(state.lastWarnings.filter((w) => w.includes('escrito à mão')), []);
+});
+
 test('the phone file and my training log are only read, never written', async () => {
   const phone = '### 2026-11-30\n- Passos: 9000\n';
   const training = '### 2026-11-30 · Rotina A\n';
