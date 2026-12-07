@@ -180,6 +180,7 @@ async function route() {
   if (screen === 'welcome') renderWelcome();
   if (screen === 'accounts') refreshAccounts();
   if (screen === 'vault') loadVaultCheck();
+  if (screen === 'general') loadObsidianPlugins();
   if (screen === 'phone') loadPhone();
   if (screen === 'help') showHelp(sub);
 }
@@ -842,6 +843,85 @@ function renderGeneral() {
   );
 }
 
+// --- Moving the settings to another PC ----------------------------------------------------------------------
+
+/** Downloads the settings as a file (what's saved: unsaved changes on the screens aren't in it). */
+async function exportSettingsFile() {
+  const includeClientSecret = $('#export-secret').checked;
+  const r = await api('POST', '/api/settings/export', { includeClientSecret });
+  if (r.status !== 200) return showBanner(`Could not export: ${r.data.error ?? 'unknown error'}.`, 'err');
+  const blob = new Blob([JSON.stringify(r.data, null, 2) + '\n'], { type: 'application/json' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: `notesbook-settings-${r.data.exportedAt.slice(0, 10)}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  const unsaved = Object.entries(state.dirty).filter(([, d]) => d).map(([p]) => SCREEN_NAMES[p] ?? p);
+  showBanner(
+    `Settings exported${r.data.includesClientSecret ? ', with the client secret: keep the file like a password' : ''}.` +
+      (unsaved.length ? ` Unsaved changes on ${unsaved.join(', ')} aren't in it.` : ''),
+  );
+}
+
+/** One way this vault's Obsidian settings differ from the file's. */
+const obsidianDifference = (d) =>
+  el('li', {}, el('strong', { text: d.about }), `: ${d.message}`,
+    d.settings ? el('div', { class: 'hint', text: d.settings.slice(0, 12).join(', ') + (d.settings.length > 12 ? `, and ${d.settings.length - 12} more` : '') }) : null);
+
+/** Reads the chosen file, shows what importing it would change, and imports it when confirmed. */
+async function importSettingsFile(file) {
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    return showBanner(`Not imported: ${file.name} isn't a NotesBook settings file.`, 'err');
+  }
+  const p = await api('POST', '/api/settings/import/preview', { file: data });
+  if (p.status !== 200) return showBanner(`Not imported: ${p.data.error ?? 'unknown error'}`, 'err');
+  const v = p.data;
+  if (!v.ok) return showBanner(`Not imported: with this PC's folders, the file's settings have problems. ${v.errors.map((e) => e.message).join(' ')}`, 'err');
+  const body = [
+    `Exported ${fmtTime(v.exportedAt)}. ${v.changes.length ? `It changes: ${v.changes.join(', ')}.` : 'It changes nothing: the settings are the same.'}`,
+    'This PC keeps its vault and APK folders' + (v.includesClientSecret ? '.' : ', and its Google OAuth client secret.') + ' The previous settings are kept as config.json.bak.',
+    ...v.notes,
+    v.obsidian.length
+      ? el('div', {}, el('p', { text: "This vault's Obsidian settings differ from the file's. Importing doesn't change them: change them in Obsidian if you want them the same." }), el('ul', {}, v.obsidian.map(obsidianDifference)))
+      : null,
+  ];
+  if (!(await confirmDialog('Import these settings?', body, 'Import'))) return;
+  const r = await api('POST', '/api/settings/import', { file: data, version: v.version });
+  if (r.status === 200) {
+    await loadAll();
+    showBanner('Imported. Sign in to each Google account on this PC if the Accounts screen asks. The service uses the settings at its next refresh.');
+  } else if (r.status === 409) {
+    showBanner('Not imported: the settings were changed elsewhere meanwhile. Try again.', 'err');
+  } else {
+    showBanner(`Not imported: ${(r.data.errors ?? []).map((e) => e.message).join(' ') || r.data.error || 'unknown error'}`, 'err');
+  }
+}
+
+/** The vault's Obsidian plugins and their settings, as the export file has them. */
+async function loadObsidianPlugins() {
+  const box = $('#obsidian-plugins');
+  const r = await api('GET', '/api/obsidian');
+  if (r.status !== 200) return box.replaceChildren(el('p', { class: 'error', text: r.data.error ?? 'Could not read them.' }));
+  const o = r.data;
+  if (!o) return box.replaceChildren(el('p', { class: 'muted', text: 'This vault has no .obsidian folder: open it in Obsidian once.' }));
+  const json = (v) => el('pre', {}, el('code', { text: JSON.stringify(v, null, 2) }));
+  box.replaceChildren(
+    el('p', {}, el('strong', { text: 'Core plugins on: ' }), o.corePlugins.length ? o.corePlugins.join(', ') : 'none'),
+    o.plugins.length ? null : el('p', { class: 'muted', text: 'No community plugins installed.' }),
+    ...o.plugins.map((p) =>
+      el('details', { class: 'plugin' },
+        el('summary', {}, el('strong', { text: p.name }), p.version ? ` ${p.version} ` : ' ', el('span', { class: `pill ${p.enabled ? 'ok' : 'off'}`, text: p.enabled ? 'on' : 'off' })),
+        p.note ? el('p', { class: 'hint', text: p.note }) : p.settings === null ? el('p', { class: 'hint', text: 'No settings changed from its defaults.' }) : json(p.settings))),
+    Object.keys(o.files).length
+      ? el('details', { class: 'plugin' }, el('summary', {}, el('strong', { text: "Obsidian's own settings" })),
+        ...Object.entries(o.files).map(([f, v]) => el('div', {}, el('h3', { text: f }), json(v))))
+      : null,
+  );
+}
+
 // --- Notifications -----------------------------------------------------------------------------------------
 
 const NOTIFICATIONS = ['notifications', 'phoneStaleHours', 'phoneFilesStaleHours'];
@@ -1432,6 +1512,14 @@ document.querySelectorAll('[data-theme-choice]').forEach((b) => b.addEventListen
 $('#add-account').addEventListener('click', addAccount);
 $('#new-account').addEventListener('keydown', (e) => e.key === 'Enter' && addAccount());
 $('#vault-refresh').addEventListener('click', loadVaultCheck);
+$('#obsidian-refresh').addEventListener('click', loadObsidianPlugins);
+$('#export-settings').addEventListener('click', exportSettingsFile);
+$('#import-settings').addEventListener('click', () => $('#import-file').click());
+$('#import-file').addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = ''; // the same file can be chosen again
+  if (f) importSettingsFile(f);
+});
 $('#phone-refresh').addEventListener('click', loadPhone);
 window.addEventListener('hashchange', () => route().catch(() => {}));
 window.addEventListener('beforeunload', (e) => {
