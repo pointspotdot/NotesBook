@@ -59,10 +59,10 @@ export function habitsOf(raw: any): HabitDef[] {
   return validateConfig(raw).config?.habits ?? (Array.isArray(raw.habits) ? raw.habits : []);
 }
 
-const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v ?? null)).digest('hex').slice(0, 16);
+export const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v ?? null)).digest('hex').slice(0, 16);
 
 /** The part of the settings a screen edits. */
-function partOf(raw: any, part: Part): unknown {
+export function partOf(raw: any, part: Part): unknown {
   const accounts: any[] = Array.isArray(raw.accounts) ? raw.accounts : [];
   if (part === 'calendars') return accounts.map((a) => [a?.key, a?.calendars ?? []]);
   if (part === 'tasks') return { taskSync: accounts.map((a) => [a?.key, a?.taskSync]), taskLists: raw.taskLists ?? [] };

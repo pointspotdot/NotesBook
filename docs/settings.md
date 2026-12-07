@@ -29,7 +29,9 @@ screen has its own address, so the browser's Back button and reloading work.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
   app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon, the APK
-  folder, and the Google OAuth client (the secret can be replaced, never shown).
+  folder, and the Google OAuth client (the secret can be replaced, never shown). Below them, **Export settings** and
+  **Import settings** (see Moving to another PC, below), and the vault's Obsidian plugins with their
+  settings.
 - **Vault check:** ✅, ⚠️ and ℹ️ for Obsidian's plugins and settings and the notes and folders NotesBook needs. Each ⚠️
   says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
 - **Phone:** the phone app's last sync, whether its files are reaching this PC, whether Obsidian is running here, the
@@ -47,7 +49,8 @@ with unsaved changes asks first.
 
 **Safety:** the page is served on `127.0.0.1` only, never on the network. The link from the tray works once, for a
 minute, and becomes a session cookie; requests from other websites or without that session are refused. The OAuth
-client secret is never sent to the page.
+client secret is never sent to the page, except inside an export file when you tick **Include the Google OAuth client
+secret**.
 
 ## The vault check and Fix
 
@@ -116,6 +119,36 @@ Once a day NotesBook asks GitHub, anonymously, whether there's a new version (tu
 screen). A new version shows as a blue dot on the tray icon and on the Overview, with its notes and **Update now**: it
 keeps the version you have, installs the new one and restarts, and puts the old one back if the new one doesn't start
 within a minute. A new phone app version shows in the app itself.
+
+## Moving to another PC
+
+On the General screen, **Export settings…** saves a file with every setting on the screens: accounts and calendars,
+task lists, vault structure, habits, apps, notifications, language, theme and the Google OAuth client ID. It has no
+Google sign-ins, and not this PC's vault and APK folders. The OAuth client secret is only in it when you tick **Include
+the Google OAuth client secret**: then keep the file like a password.
+
+The file also has the vault's Obsidian settings: the core plugins that are on, each community plugin (its version,
+whether it's on, and its settings) and Obsidian's own settings files. Values named like a password, token or key are
+written as `(hidden)`. The same list is under **Obsidian plugins** on the General screen.
+
+On the other PC, install NotesBook and go through the setup (the vault folder and the OAuth client). Then on the General
+screen, **Import settings…** and choose the file. Before anything changes, it shows:
+
+- which screens' settings it changes,
+- how this vault's Obsidian settings differ from the file's: core and community plugins that are off or not installed
+  here, and each setting that differs.
+
+**Import** replaces NotesBook's settings with the file's. This PC keeps its vault and APK folders, and its own OAuth
+client secret unless the file has one. The previous settings are kept as `config.json.bak`. Importing never changes
+Obsidian's settings: change what it lists in Obsidian. Then sign in to each Google account on the Accounts screen.
+
+From a clone of the repository, the same with:
+
+```powershell
+node src/cli.ts settings export notesbook-settings.json [--with-secret]
+node src/cli.ts settings import notesbook-settings.json --dry-run    # what it would change
+node src/cli.ts settings import notesbook-settings.json
+```
 
 ## Uninstalling
 

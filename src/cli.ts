@@ -5,16 +5,19 @@
 //   node src/cli.ts once             one refresh
 //   node src/cli.ts run              refresh every few minutes while the PC is on
 //                                    (with no settings file yet: the setup steps first, on the settings page)
+//   node src/cli.ts settings export <file>   write the settings to a file, to move them to another PC
+//   node src/cli.ts settings import <file>   replace the settings with a file's (this PC's paths are kept)
 //
 // Options:
 //   --dry-run          show what would be written or sent, change nothing
 //   --dev              use the scratch vault made by `npm run dev:vault`
 //   --config <file>    use another settings file
+//   --with-secret      (settings export) put the OAuth client secret in the file too
 //   --background       (run only) as started at login: no console output, everything goes
 //                      to the log file, and if another instance is running, exit quietly
 
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +32,7 @@ import { defaultConfigPath, devDir, localDataDir } from './paths.ts';
 import { loadState, saveState } from './state.ts';
 import { refresh } from './sync.ts';
 import { VaultIO } from './vault/io.ts';
+import { applyImport, exportSettings, previewImport } from './settings/transfer.ts';
 
 interface Args {
   command?: string;
@@ -36,16 +40,18 @@ interface Args {
   dryRun: boolean;
   dev: boolean;
   background: boolean;
+  withSecret: boolean;
   config?: string;
 }
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { positional: [], dryRun: false, dev: false, background: false };
+  const args: Args = { positional: [], dryRun: false, dev: false, background: false, withSecret: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') args.dryRun = true;
     else if (a === '--background') args.background = true;
     else if (a === '--dev') args.dev = true;
+    else if (a === '--with-secret') args.withSecret = true;
     else if (a === '--config') args.config = argv[++i];
     else if (a.startsWith('--')) throw new Error(`Unknown option: ${a}`);
     else if (!args.command) args.command = a;
@@ -104,6 +110,39 @@ function openBrowser(url: string): void {
   spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
 }
 
+/** settings export <file> [--with-secret] | settings import <file> [--dry-run] */
+async function settingsCommand(configPath: string, args: Args): Promise<void> {
+  const [action, file] = args.positional;
+  if (!file || (action !== 'export' && action !== 'import')) throw new Error('Usage: settings export <file> [--with-secret] | settings import <file> [--dry-run]');
+  if (action === 'export') {
+    const out = await exportSettings(configPath, { includeClientSecret: args.withSecret });
+    await fs.writeFile(file, JSON.stringify(out, null, 2) + '\n');
+    const plugins = out.obsidian?.plugins.length ?? 0;
+    console.log(`Settings written to ${file}, with the settings of ${plugins} Obsidian plugin${plugins === 1 ? '' : 's'}.`);
+    console.log(out.includesClientSecret ? 'It has the OAuth client secret in it: keep it like a password.' : 'It has no secrets in it (no client secret, no Google sign-ins).');
+    return;
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch (e) {
+    throw new Error(`Could not read ${file}: ${(e as Error).message}`);
+  }
+  const p = await previewImport(configPath, data);
+  if ('error' in p) throw new Error(p.error);
+  console.log(`Settings exported ${p.exportedAt}. Changes: ${p.changes.length ? p.changes.join(', ') : 'none'}.`);
+  for (const n of p.notes) console.log(`Note: ${n}`);
+  if (p.obsidian.length) {
+    console.log("This vault's Obsidian settings differ from the file's (the import doesn't change them):");
+    for (const d of p.obsidian) console.log(`  ${d.about}: ${d.message}${d.settings ? ` ${d.settings.slice(0, 10).join(', ')}${d.settings.length > 10 ? ', …' : ''}` : ''}`);
+  }
+  if (!p.ok) throw new Error(`Not imported: ${p.errors.map((e) => e.message).join(' ')}`);
+  if (args.dryRun) return void console.log('[dry-run] Nothing was changed.');
+  const r = await applyImport(configPath, data, p.version);
+  if (!r.ok) throw new Error('error' in r ? r.error : 'conflict' in r && r.conflict ? 'The settings changed while importing: try again.' : `Not imported: ${r.errors.map((e) => e.message).join(' ')}`);
+  console.log(`Imported. The previous settings are kept as ${configPath}.bak. Sign in to each Google account on this PC if it asks.`);
+}
+
 async function main(): Promise<void> {
   const background = process.argv.includes('--background');
   if (background) {
@@ -159,6 +198,10 @@ async function main(): Promise<void> {
       }
       return;
     }
+    case 'settings': {
+      await settingsCommand(configPath, args);
+      return;
+    }
     case 'run': {
       if (args.dryRun) throw new Error('Use "once --dry-run" to see what a refresh would do.');
       const log = fileLog(config.stateDir);
@@ -186,7 +229,7 @@ async function main(): Promise<void> {
       return;
     }
     default:
-      console.log('Usage: node src/cli.ts <auth <account> | once | run [--background]> [--dry-run] [--dev] [--config <file>]');
+      console.log('Usage: node src/cli.ts <auth <account> | once | run [--background] | settings <export|import> <file>> [--dry-run] [--dev] [--config <file>]');
       process.exitCode = 1;
   }
 }

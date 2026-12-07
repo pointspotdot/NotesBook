@@ -25,6 +25,7 @@ import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuc
 import { editSettings, readSettings, saveSettings } from './save.ts';
 import { applyFixes, previewFixes } from './fixes.ts';
 import { checkVault } from './vaultCheck.ts';
+import { applyImport, exportSettings, previewImport, readObsidianSettings } from './transfer.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(here, '..', '..');
@@ -262,7 +263,8 @@ export class SettingsPage {
   private async api(req: http.IncomingMessage, url: URL, json: (code: number, body: unknown) => void): Promise<void> {
     const { deps } = this;
     const route = `${req.method} ${url.pathname}`;
-    const body = req.method === 'POST' ? await readBody(req) : null;
+    // An import's file has the plugins' settings in it: it may be bigger than other requests.
+    const body = req.method === 'POST' ? await readBody(req, url.pathname.startsWith('/api/settings/import') ? 10_000_000 : 1_000_000) : null;
     const config = () => loadConfig(deps.configPath);
     const google = deps.google ?? realGoogle;
     const accounts = deps.accounts ?? realAccounts;
@@ -275,6 +277,20 @@ export class SettingsPage {
         const r = await saveSettings(deps.configPath, body ?? {});
         return json(r.ok ? 200 : (r as any).conflict ? 409 : 400, r);
       }
+      case route === 'POST /api/settings/export':
+        // The client secret only when asked for (a POST: only the page itself can ask).
+        return json(200, await exportSettings(deps.configPath, { includeClientSecret: body?.includeClientSecret === true, now }));
+      case route === 'POST /api/settings/import/preview': {
+        const r = await previewImport(deps.configPath, body?.file);
+        return json('error' in r ? 400 : 200, r);
+      }
+      case route === 'POST /api/settings/import': {
+        const r = await applyImport(deps.configPath, body?.file, String(body?.version ?? ''));
+        if (r.ok) deps.refresh();
+        return json(r.ok ? 200 : (r as any).conflict ? 409 : 400, r);
+      }
+      case route === 'GET /api/obsidian':
+        return json(200, await readObsidianSettings(config().vaultPath));
       case route === 'POST /api/theme': {
         if (!THEMES.includes(body?.theme)) return json(400, { error: 'unknown theme' });
         const r = await editSettings(deps.configPath, (raw) => void (raw.theme = body.theme));
@@ -414,12 +430,12 @@ export class SettingsPage {
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-async function readBody(req: http.IncomingMessage): Promise<any> {
+async function readBody(req: http.IncomingMessage, max = 1_000_000): Promise<any> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
     size += (c as Buffer).length;
-    if (size > 1_000_000) throw new Error('request too large');
+    if (size > max) throw new Error('request too large');
     chunks.push(c as Buffer);
   }
   const text = Buffer.concat(chunks).toString('utf8');

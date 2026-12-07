@@ -121,6 +121,20 @@
         <h1>General</h1>
         <div id="general-form"><p class="muted">Loading…</p></div>
         <div class="savebar" data-part="general"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+        <div class="card">
+          <h2>Move the settings to another PC</h2>
+          <p class="muted">The file has every setting on these screens and, to compare, the vault's Obsidian plugins and their settings. It doesn't have this PC's vault and APK folders or the Google sign-ins: after importing, sign in to each account on the new PC.</p>
+          <div class="field">
+            <label><input type="checkbox" id="export-secret"> Include the Google OAuth client secret</label>
+            <div class="hint">Off: the file has no secrets, and you type the client secret on the new PC. On: keep the file like a password.</div>
+          </div>
+          <div class="row"><button type="button" id="export-settings">Export settings…</button><button type="button" id="import-settings" class="secondary">Import settings…</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
+        </div>
+        <div class="card">
+          <h2>Obsidian plugins <button id="obsidian-refresh" type="button" class="small">Read again</button></h2>
+          <p class="muted">What this vault's Obsidian has, read from its .obsidian folder. NotesBook never changes these. Values named like a password, token or key are hidden.</p>
+          <div id="obsidian-plugins"><p class="muted">Loading…</p></div>
+        </div>
       </section>
 
       <section class="screen" id="screen-vault" hidden>

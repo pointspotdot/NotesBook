@@ -101,6 +101,10 @@ fieldset.group legend { font-weight: 600; padding: 0 4px; }
 .pill.warn { color: var(--warn); }
 .pill.err { color: var(--err); }
 .pill.off { color: var(--muted); }
+details.plugin { padding: 5px 0; border-bottom: 1px solid var(--line); }
+details.plugin:last-child { border-bottom: 0; }
+details.plugin summary { cursor: pointer; }
+details.plugin pre { max-height: 24em; overflow: auto; font-size: 13px; }
 .notice { border-left: 3px solid var(--warn); padding: 6px 10px; margin: 8px 0; background: var(--warnbg); }
 .release-notes { white-space: pre-wrap; max-height: 12em; overflow: auto; font-size: 0.9em; margin: 6px 0; }
 .check { display: grid; grid-template-columns: 26px 1fr; gap: 2px 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }

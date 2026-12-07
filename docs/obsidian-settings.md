@@ -40,6 +40,9 @@ Settings → **Core plugins**: turn on **Templates** and **Daily notes**. Then:
 
 Do the same on the phone: Obsidian's settings sync with the vault, but check them once.
 
+To see every plugin's settings, or to compare them with another PC's, use **Obsidian plugins** and **Export settings**
+on the General screen: see [Moving to another PC](settings.md#moving-to-another-pc).
+
 ## Notes and folders NotesBook needs
 
 The vault check lists what's missing, and most of it has a **Fix** button: it previews exactly what it will add, adds
