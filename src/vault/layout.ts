@@ -41,7 +41,10 @@ export function habitsNotePath(c: Where): string {
   return vaultFile(c.vaultPath, c.vault.habitsNote);
 }
 
-/** OneDrive conflict copies of a daily note, e.g. `2026-11-30-DESKTOP-PC.md` next to `2026-11-30.md`. */
+/**
+ * OneDrive conflict copies of a daily note, e.g. `2026-11-30-DESKTOP-PC.md` next to `2026-11-30.md`: the name, a
+ * hyphen and a computer name (no spaces). Other notes named after the day, like `2026-11-30 Dentist.md`, aren't.
+ */
 export async function conflictCopies(c: Where, date: string): Promise<string[]> {
   const file = dailyNotePath(c, date);
   const base = noteName(file.replace(/\\/g, '/'));
@@ -53,5 +56,5 @@ export async function conflictCopies(c: Where, date: string): Promise<string[]> 
   }
   return names
     .map((n) => n.normalize('NFC'))
-    .filter((n) => n !== `${base}.md` && n.startsWith(base) && n.toLowerCase().endsWith('.md'));
+    .filter((n) => n.startsWith(base) && /^-[A-Za-z0-9_-]+\.md$/i.test(n.slice(base.length)));
 }
