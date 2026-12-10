@@ -2,7 +2,7 @@
 // The long-running service ("run"): one instance at a time, a refresh every few minutes,
 // the control connection for the tray icon and startup:*, and the tray icon itself.
 
-import { PC_VERSION } from './updates.ts';
+import { checkForUpdates, PC_VERSION } from './updates.ts';
 import { isInstalled, readUpdateResult, startUpdate } from './updater.ts';
 import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -132,6 +132,10 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       installed: () => isInstalled(REPO),
       start: (release) => startUpdate({ release, appDir: REPO, stateDir: dir, from: PC_VERSION, log: (m) => o.log.info(m) }, o.fetch),
       lastResult: () => readUpdateResult(dir),
+      checkNow: async () => {
+        await checkForUpdates(config.stateDir, config.notifications.updateChecks !== false, now(), o.fetch, true);
+        await updateAttention(); // the blue dot and the Overview, from the new check
+      },
     },
     ...o.page,
   });

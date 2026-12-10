@@ -293,6 +293,19 @@ function versionCompare(a, b) {
   return 0;
 }
 
+/** The Overview's Check now: asks GitHub for the latest release, then shows the Overview again. */
+async function checkUpdatesNow(button) {
+  button.disabled = true;
+  button.textContent = 'Checking…';
+  const r = await api('POST', '/api/updates/check').catch(() => null);
+  if (r?.status !== 200) {
+    button.disabled = false;
+    button.textContent = 'Check now';
+    return showBanner(`Could not check: ${r?.data?.error ?? 'is NotesBook still running?'}`, 'err');
+  }
+  await renderOverview();
+}
+
 async function renderOverview() {
   const box = $('#overview');
   const [status, phone, vault] = await Promise.all([
@@ -342,7 +355,8 @@ async function renderOverview() {
             ? el('button', { type: 'button', text: 'Update now', on: { click: () => updateNow(latest.version) } })
             : el('p', { class: 'muted', text: 'This copy runs from the repository: update it with git pull.' }),
           ' ', el('a', { class: 'go', href: latest.url, target: '_blank', rel: 'noopener', text: 'Release page →' }))
-      : el('p', { class: 'muted', text: `Up to date (checked ${fmtTime(u.checkedAt)}).` }));
+      : el('p', { class: 'muted', text: `Up to date (checked ${fmtTime(u.checkedAt)}).` }),
+    state.settings.notifications?.updateChecks === false ? null : el('button', { type: 'button', class: 'secondary', text: 'Check now', on: { click: (e) => checkUpdatesNow(e.target) } }));
 
   const p = phone.data.status;
   const phoneCard = el('div', { class: 'card' },

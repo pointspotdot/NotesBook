@@ -93,3 +93,17 @@ test('the switch: notifications.updateChecks false turns the check off; anything
   assert.equal(validateConfig(base).config!.notifications.updateChecks, undefined);
   assert.ok(validateConfig({ ...base, notifications: { updateChecks: 'no' } }).errors.some((e) => e.field === 'notifications.updateChecks'));
 });
+
+test('Check now asks again at once, but not twice within a minute', async () => {
+  const day = new Date('2026-12-06T10:00:00Z');
+  const a = answer(200, release('v9.0.0'));
+  await checkForUpdates(dir, true, day, a.f);
+  await checkForUpdates(dir, true, new Date(day.getTime() + 3_600_000), a.f);
+  assert.equal(a.calls.length, 1, 'the daily check: not again within the day');
+  await checkForUpdates(dir, true, new Date(day.getTime() + 3_600_000), a.f, true);
+  assert.equal(a.calls.length, 2, 'Check now: asked again');
+  await checkForUpdates(dir, true, new Date(day.getTime() + 3_630_000), a.f, true);
+  assert.equal(a.calls.length, 2, 'Check now half a minute later: the last answer');
+  assert.equal(await checkForUpdates(dir, false, new Date(day.getTime() + 7_200_000), a.f, true), null, 'off: nothing, even with Check now');
+  assert.equal(a.calls.length, 2);
+});
