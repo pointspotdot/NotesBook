@@ -1,7 +1,7 @@
 # The settings page
 
-Right-click the tray icon → **Settings**, or use **NotesBook settings** in the Start menu. The page opens in your
-browser, served by NotesBook on this PC only. Like Obsidian's own settings, it has a sidebar of screens, and each
+Right-click the tray icon → **Settings**, or use **NotesBook settings** in the Start menu (which also starts
+NotesBook if it isn't running). The page opens in your browser, served by NotesBook on this PC only. Like Obsidian's own settings, it has a sidebar of screens, and each
 screen has its own address, so the browser's Back button and reloading work.
 
 ## The screens
@@ -79,7 +79,8 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
 - **Open Home**, **Refresh now**, **Open today's note** (double-clicking the icon does the same), **Open log**;
 - **Accounts**, only when an account needs something: **<account>: Sign in** or **<account>: Grant permission**;
 - **Settings**;
-- **Quit**: stops NotesBook until you log in again (or start it from the Start menu).
+- **Quit**: stops NotesBook until you log in again, or until you open **NotesBook settings** from the Start menu,
+  which starts it again.
 
 Each amber or red item shows a Windows notification once.
 
@@ -95,14 +96,17 @@ Start menu then.
 The installer puts `NotesBook.lnk` in your Startup folder, so NotesBook starts hidden, with its tray icon, every time
 you log in. There's never a console window. Only one copy runs at a time.
 
+To start it without logging in again (after **Quit**, say), open **NotesBook settings** from the Start menu: it
+starts NotesBook in the background, as at login, then opens the settings page.
+
 From a clone of the repository, the same is done with:
 
 ```powershell
-npm run startup:install      # start at login (asks whether to start it now)
+npm run startup:install      # start at login, and NotesBook settings in the Start menu (asks whether to start it now)
 npm run startup:status       # installed? running? last refresh?
 npm run startup:start        # start it now, in the background
 npm run startup:stop         # stop it (and its tray icon)
-npm run startup:uninstall    # don't start at login any more
+npm run startup:uninstall    # don't start at login any more, and remove the Start menu entry
 ```
 
 ## The log

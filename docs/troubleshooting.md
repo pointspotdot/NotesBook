@@ -1,5 +1,17 @@
 # Troubleshooting
 
+## NotesBook isn't running (no tray icon)
+
+Open **NotesBook settings** from the Start menu: it starts NotesBook in the background, as at login, with its tray
+icon, then opens the settings page. NotesBook also starts by itself the next time you log in.
+
+If the tray icon still doesn't appear, check the overflow menu (the `^` next to the clock) first: Windows 11 puts new
+icons there, and the icon is off if you unticked **Tray icon** on the General screen. If NotesBook doesn't start, a
+message says so and where the log is: the log's last lines say why.
+
+From a clone of the repository, `npm run startup:install` adds the same Start menu entry. `npm run startup:status`
+says whether NotesBook runs, and `npm run startup:start` starts it.
+
 ## When notes reach the phone, and the phone's files reach the PC
 
 The vault syncs between the PC and the phone with the Obsidian **OneDrive Sync** plugin, which works **only while
