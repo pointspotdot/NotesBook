@@ -33,6 +33,8 @@ export interface ReleaseInfo {
   /** The phone app in this release, and its version. */
   apkUrl?: string;
   apkVersion?: string;
+  /** The phone app's SHA-256 (hex), when GitHub gives one. */
+  apkSha256?: string;
   publishedAt?: string;
 }
 
@@ -80,6 +82,8 @@ export function parseRelease(json: any): ReleaseInfo | null {
     if (apk) {
       out.apkUrl = link;
       out.apkVersion = apk[1];
+      const digest = /^sha256:([0-9a-f]{64})$/i.exec(String(a?.digest ?? ''));
+      if (digest) out.apkSha256 = digest[1].toLowerCase();
     }
   }
   return out;

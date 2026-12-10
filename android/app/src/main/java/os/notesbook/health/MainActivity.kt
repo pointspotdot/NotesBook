@@ -298,8 +298,14 @@ class MainActivity : ComponentActivity() {
                     LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(10) })
                 addView(text(item.text, 15f, C.TEXT), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 setOnClickListener {
+                    val link = PcAlerts.link(this@MainActivity, prefs, item)
+                    if (link == null) {
+                        // A new version waiting in the APK folder: the text says where.
+                        Toast.makeText(this@MainActivity, item.text, Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
                     try {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PcAlerts.link(this@MainActivity, prefs, item))))
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
                     } catch (e: ActivityNotFoundException) {
                         Toast.makeText(this@MainActivity, "Obsidian isn't installed on this phone.", Toast.LENGTH_LONG).show()
                     }

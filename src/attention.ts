@@ -8,6 +8,7 @@
 //   blue:  something is ready (this week's review, a new version)
 
 import { availableUpdates, checkForUpdates, PC_VERSION, type ReleaseInfo, type UpdateCheck } from './updates.ts';
+import { ensurePhoneApk, type PhoneApk, phoneApkText } from './phoneApk.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, promises as fs } from 'node:fs';
 import type { Config } from './config.ts';
@@ -67,6 +68,8 @@ export interface AttentionInput {
   vaultProblems?: string[];
   /** Newer versions than the ones installed (updates.ts). */
   updates?: { pc?: ReleaseInfo; phone?: ReleaseInfo };
+  /** The new phone app, already in the APK folder (phoneApk.ts): the phone opens it from there, not from a link. */
+  phoneApk?: PhoneApk | null;
   off: AttentionKind[];
 }
 
@@ -97,7 +100,11 @@ export function attentionItems(a: AttentionInput): AttentionItem[] {
     add('vaultCheck', `vault-check:${short([...a.vaultProblems].sort().join('\n'))}`, `The vault check found ${n} ${n === 1 ? 'thing' : 'things'} to fix`, { screen: 'vault' });
   }
   if (a.updates?.pc) add('update', `update:pc:${a.updates.pc.version}`, `NotesBook ${a.updates.pc.version} is available`, { screen: 'overview' });
-  if (a.updates?.phone) add('update', `update:phone:${a.updates.phone.apkVersion}`, `The phone app ${a.updates.phone.apkVersion} is available`, { screen: 'phone' }, a.updates.phone.apkUrl);
+  if (a.updates?.phone) {
+    const id = `update:phone:${a.updates.phone.apkVersion}`;
+    if (a.phoneApk && a.phoneApk.version === a.updates.phone.apkVersion) add('update', id, phoneApkText(a.phoneApk), { screen: 'phone' });
+    else add('update', id, `The phone app ${a.updates.phone.apkVersion} is available`, { screen: 'phone' }, a.updates.phone.apkUrl);
+  }
   return items.sort((x, y) => RANK[x.level] - RANK[y.level]);
 }
 
@@ -120,11 +127,18 @@ export async function pendingReview(c: Pick<Config, 'vaultPath' | 'vault'> & { l
 }
 
 /** Everything attentionItems needs that the service doesn't keep itself: the phone, the review. */
-export async function readAttentionInputs(c: Config, now: Date, fetchImpl?: typeof fetch): Promise<Pick<AttentionInput, 'phone' | 'review' | 'updates'> & { updateCheck: UpdateCheck | null }> {
+export async function readAttentionInputs(
+  c: Config,
+  now: Date,
+  fetchImpl?: typeof fetch,
+  warn?: (message: string) => void,
+): Promise<Pick<AttentionInput, 'phone' | 'review' | 'updates' | 'phoneApk'> & { updateCheck: UpdateCheck | null }> {
   const off = c.notifications.off;
   const updateCheck = await checkForUpdates(c.stateDir, c.notifications.updateChecks !== false, now, fetchImpl);
   const phoneVersion = updateCheck?.latest?.apkUrl && existsSync(c.vaultPath) ? (await readPhoneStatus(c, now, c.phoneStaleHours)).version : undefined;
-  const out: Pick<AttentionInput, 'phone' | 'review' | 'updates'> & { updateCheck: UpdateCheck | null } = { updateCheck, updates: availableUpdates(updateCheck, PC_VERSION, phoneVersion) };
+  const out: Pick<AttentionInput, 'phone' | 'review' | 'updates' | 'phoneApk'> & { updateCheck: UpdateCheck | null } = { updateCheck, updates: availableUpdates(updateCheck, PC_VERSION, phoneVersion) };
+  // A new phone app: into the APK folder, which syncs to the phone (checked against the release's SHA-256).
+  if (out.updates?.phone && !c.notifications.off.includes('update')) out.phoneApk = await ensurePhoneApk(out.updates.phone, c.apkFolder, fetchImpl, warn);
   if (!(off.includes('phoneFiles') && off.includes('phoneSync')) && existsSync(c.vaultPath)) {
     const status = await readPhoneStatus(c, now, c.phoneStaleHours);
     const files = phoneFilesStuck(await phoneFilesLastChange(c, now), status, now, c.phoneFilesStaleHours);

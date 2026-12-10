@@ -162,7 +162,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       }
       vaultProblems = vaultChecked.problems;
     }
-    const { updateCheck = null, ...inputs } = await readAttentionInputs(config, t, o.fetch).catch(() => ({ updateCheck: null }));
+    const { updateCheck = null, ...inputs } = await readAttentionInputs(config, t, o.fetch, (m) => o.log.warn(m)).catch(() => ({ updateCheck: null }));
     status.updates = updateCheck;
     const items = attentionItems({ lastError: status.lastError, warnings: status.warnings, accountStates: status.accountStates, vaultProblems, off: config.notifications.off, ...inputs });
     status.attention = items.map((i) => ('note' in i.open ? { ...i, uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, i.open.note)) } : i));
