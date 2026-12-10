@@ -16,8 +16,13 @@ node src/cli.ts run --dev          # the service, on the development vault
 ```
 
 `--dev` refuses to run if that settings file's vault isn't inside the temp folder. Prefer `--dry-run`, and test
-against the development vault and tests' temporary folders. Google sign-ins are shared with a real setup, so a dev run
-reads and can write your real calendars and tasks: keep that to what you're testing.
+against the development vault and tests' temporary folders.
+
+The example setup has a made-up account (`example`) and Google client, so nothing of yours shows on its screens:
+screenshots come from it. It can't sign in to Google, so its agenda has no events or tasks. To try Google itself,
+`npm run dev:vault -- --fresh --real-google` copies your real Google client and accounts instead. Sign-ins are shared
+with your real setup, so a dev run then reads and can write your real calendars and tasks (keep that to what you're
+testing), and its settings screens show your accounts and email addresses: never take screenshots of it.
 
 ## Running it
 
