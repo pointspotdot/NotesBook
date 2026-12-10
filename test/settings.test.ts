@@ -10,6 +10,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { accountState, checkAccount } from '../src/accounts.ts';
 import { type Config, validateConfig } from '../src/config.ts';
 import { callService, startControl } from '../src/control.ts';
+import { settingsWindowKey } from '../src/paths.ts';
 import { AuthError } from '../src/google/errors.ts';
 import { SCOPES } from '../src/google/oauth.ts';
 import { PageAccess } from '../src/settings/access.ts';
@@ -123,8 +124,9 @@ test('the page opens with a token from the tray, and only then', async () => {
     assert.match(await icon.text(), /<svg/);
     assert.match(html.headers.get('content-security-policy')!, /frame-ancestors 'none'/);
     // The tray gets the link over the control connection, which needs the control token.
-    const fromTray = await callService<{ url: string }>(dir, 'POST', '/page-token');
+    const fromTray = await callService<{ url: string; windowKey: string }>(dir, 'POST', '/page-token');
     assert.match(fromTray!.url, new RegExp(`^${base}/\\?t=`));
+    assert.equal(fromTray!.windowKey, settingsWindowKey(dir), "and which settings window is this setup's");
     assert.equal((await fetch(`${base}/page-token`, { method: 'POST' })).status, 403);
   } finally {
     await control.close();

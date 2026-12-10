@@ -164,7 +164,7 @@ async function start(): Promise<void> {
 
 async function stop(): Promise<void> {
   const dir = stateDir();
-  closeSettingsWindow();
+  closeSettingsWindow(dir);
   const s = await running(dir);
   if (!s) {
     const pid = await lockHolder(dir);

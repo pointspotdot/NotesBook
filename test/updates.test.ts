@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { attentionItems, phoneAttention } from '../src/attention.ts';
 import { validateConfig } from '../src/config.ts';
-import { availableUpdates, checkForUpdates, compareVersions, parseRelease, PC_VERSION } from '../src/updates.ts';
+import { availableUpdates, CHECK_FORMAT, checkForUpdates, compareVersions, parseRelease, PC_VERSION } from '../src/updates.ts';
 
 let dir: string;
 beforeEach(async () => {
@@ -92,6 +92,18 @@ test('the switch: notifications.updateChecks false turns the check off; anything
   assert.equal(validateConfig({ ...base, notifications: { updateChecks: false } }).config!.notifications.updateChecks, false);
   assert.equal(validateConfig(base).config!.notifications.updateChecks, undefined);
   assert.ok(validateConfig({ ...base, notifications: { updateChecks: 'no' } }).errors.some((e) => e.field === 'notifications.updateChecks'));
+});
+
+test('a check saved by an older version is asked again at once, then not for a day', async () => {
+  const day = new Date('2026-12-06T10:00:00Z');
+  // Saved an hour ago by a version that didn't stamp its checks (and didn't keep the APK's checksum).
+  await fs.writeFile(path.join(dir, 'updates.json'), JSON.stringify({ checkedAt: new Date(day.getTime() - 3_600_000).toISOString(), result: 'ok', latest: { version: '0.2.0', notes: '', url: '' } }));
+  const a = answer(200, release('v9.0.0'));
+  const got = await checkForUpdates(dir, true, day, a.f);
+  assert.equal(a.calls.length, 1, 'asked again at once');
+  assert.equal(got!.format, CHECK_FORMAT);
+  await checkForUpdates(dir, true, new Date(day.getTime() + 3_600_000), a.f);
+  assert.equal(a.calls.length, 1, 'then the daily check as before');
 });
 
 test('Check now asks again at once, but not twice within a minute', async () => {

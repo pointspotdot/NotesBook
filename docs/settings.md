@@ -95,6 +95,8 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
 - **Open Home**, **Refresh now**, **Open today's note** (double-clicking the icon does the same), **Open log**;
 - **Accounts**, only when an account needs something: **<account>: Sign in** or **<account>: Grant permission**;
 - **Settings**;
+- **Restart NotesBook (updated)**, only when NotesBook's own files changed while it was running (a `git pull` in its
+  folder, say): the running NotesBook is still the old version until it restarts. A notification says so once;
 - **Quit**: stops NotesBook until you log in again, or until you open **NotesBook settings** from the Start menu,
   which starts it again.
 

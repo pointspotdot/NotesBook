@@ -18,7 +18,9 @@
 
 param(
   [Parameter(Mandatory = $true)][string]$Url,
-  [Parameter(Mandatory = $true)][string]$DataDir
+  [Parameter(Mandatory = $true)][string]$DataDir,
+  # Which setup's window this is (launch.ts settingsWindowKey): the example vault's and the real one's stay apart.
+  [string]$Key = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,15 +42,24 @@ if (-not $script:origin) { exit 1 } # not a link to the service: nothing is open
 
 # --- One window ------------------------------------------------------------------------------------------
 
+Add-Type -Namespace NotesBook -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int dwProcessId);
+'@
+
+$suffix = if ($Key) { "-$Key" } else { '' }
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 $handoff = Join-Path $DataDir 'open.txt'
 $created = $false
-$mutex = New-Object System.Threading.Mutex($true, 'Local\notesbook-os-settings-window', [ref]$created)
-$signal = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, 'Local\notesbook-os-settings-open')
-$closeSignal = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, 'Local\notesbook-os-settings-close')
+$mutex = New-Object System.Threading.Mutex($true, "Local\notesbook-os-settings-window$suffix", [ref]$created)
+$signal = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, "Local\notesbook-os-settings-open$suffix")
+$closeSignal = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, "Local\notesbook-os-settings-close$suffix")
 if (-not $created) {
-  # A window is open: it shows this link.
+  # A window is open: it shows this link. Windows lets only the program the user just used bring a window forward:
+  # this one passes that on (-1: to whichever asks next, the open window).
   [IO.File]::WriteAllText($handoff, $Url)
+  $null = [NotesBook.Win]::AllowSetForegroundWindow(-1)
   $null = $signal.Set()
   exit 0
 }
@@ -137,13 +148,12 @@ $timer.add_Tick({
   $script:origin = $o
   $view.CoreWebView2.Navigate($next)
   if ($form.WindowState -eq [System.Windows.Forms.FormWindowState]::Minimized) { $form.WindowState = [System.Windows.Forms.FormWindowState]::Normal }
+  # To the front. When Windows still refuses the focus, a moment on top at least puts it above the other windows.
+  $form.TopMost = $true
+  $form.TopMost = $false
+  $null = [NotesBook.Win]::SetForegroundWindow($form.Handle)
   $form.Activate()
 })
-
-Add-Type -Namespace NotesBook -Name Win -MemberDefinition @'
-[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-'@
 
 $form.add_Shown({
   # Started hidden (run-hidden.js, so no console flashes), Windows hides the first window shown too: show it now.
