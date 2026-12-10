@@ -2,6 +2,7 @@
 // Google sign-in for a desktop app: OAuth 2.0 with PKCE and a loopback redirect.
 // Tokens are stored per account in %LOCALAPPDATA%\notesbook-os\tokens\<account>.json.
 
+import { readSecretJson, removeSecret, writeSecretJson } from '../secrets.ts';
 import type { Language } from '../config.ts';
 import { texts } from '../i18n.ts';
 import { spawn } from 'node:child_process';
@@ -36,6 +37,8 @@ interface TokenFile {
   scopes?: string[];
   /** When the account signed in (ms since epoch). Older tokens don't have it. */
   signed_in_at?: number;
+  /** signed_in_at was estimated from an older token file's creation time (when it was encrypted). */
+  signed_in_estimated?: boolean;
 }
 
 /** The token folder; tests point it elsewhere. */
@@ -48,15 +51,18 @@ const base64url = (b: Buffer) => b.toString('base64url');
 
 async function readTokens(account: string): Promise<TokenFile | null> {
   try {
-    return JSON.parse(await fs.readFile(tokenPath(account), 'utf8'));
+    // Encrypted for this Windows user (secrets.ts). A plain one from an older version is encrypted now; its creation
+    // time, the estimate of when it signed in, is kept first.
+    return await readSecretJson<TokenFile>(tokenPath(account), (t: TokenFile, created) =>
+      t?.signed_in_at || !created ? t : { ...t, signed_in_at: created, signed_in_estimated: true },
+    );
   } catch {
     return null;
   }
 }
 
 async function writeTokens(account: string, t: TokenFile): Promise<void> {
-  await fs.mkdir(dir(), { recursive: true });
-  await fs.writeFile(tokenPath(account), JSON.stringify(t, null, 1), { encoding: 'utf8', mode: 0o600 });
+  await writeSecretJson(tokenPath(account), t);
 }
 
 async function tokenRequest(params: Record<string, string>): Promise<any> {
@@ -118,7 +124,7 @@ export interface TokenInfo {
 export async function tokenInfo(account: string): Promise<TokenInfo> {
   const t = await readTokens(account);
   if (!t?.refresh_token) return { signedIn: false };
-  if (t.signed_in_at) return { signedIn: true, scopes: t.scopes, signedInAt: t.signed_in_at };
+  if (t.signed_in_at) return { signedIn: true, scopes: t.scopes, signedInAt: t.signed_in_at, ...(t.signed_in_estimated ? { estimated: true } : {}) };
   const created = await fs.stat(tokenPath(account)).then((s) => s.birthtimeMs, () => undefined);
   return { signedIn: true, scopes: t.scopes, signedInAt: created, estimated: created !== undefined };
 }
@@ -141,7 +147,7 @@ export async function disconnect(account: string): Promise<{ revoked: boolean }>
       revoked = false;
     }
   }
-  await fs.rm(tokenPath(account), { force: true });
+  await removeSecret(tokenPath(account));
   return { revoked };
 }
 

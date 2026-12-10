@@ -185,7 +185,7 @@ settings, Google sign-ins and state too. Your vault is never touched.
 |---|---|
 | The program | `%LOCALAPPDATA%\Programs\NotesBook` (after **Update now**, the version before is in `NotesBook.previous`) |
 | Settings | `%APPDATA%\notesbook-os\config.json` |
-| Google sign-ins | `%LOCALAPPDATA%\notesbook-os\tokens\` |
+| Google sign-ins | `%LOCALAPPDATA%\notesbook-os\tokens\`, encrypted by Windows for your user on this PC: another user, a backup or a copy of the file can't read them |
 | State, log, backups | `%LOCALAPPDATA%\notesbook-os\` (`state.json`, `notesbook-os.log`, `backups\`) |
 | Start at login | `NotesBook.lnk` in your Startup folder |
 | The settings window's profile | `%LOCALAPPDATA%\notesbook-os\settings-window\` (its cookie for the page only) |
