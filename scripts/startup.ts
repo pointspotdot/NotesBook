@@ -3,6 +3,7 @@
 // Starting notesbook-os at login, and controlling the background instance (current user, no admin rights).
 //
 //   npm run startup:install [-- --node <path>] [-- --start | --no-start]
+//                              also adds "NotesBook settings" to the Start menu (it starts NotesBook if needed)
 //   npm run startup:uninstall
 //   npm run startup:status
 //   npm run startup:start      start it now in the background, as at login
@@ -18,7 +19,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { loadConfig } from '../src/config.ts';
 import { callService } from '../src/control.ts';
-import { appDir, findNode, launchArgs, readStartupInfo, runningService as running, startService, startupInfoPath, wscript } from '../src/launch.ts';
+import { appDir, findNode, launchArgs, readStartupInfo, settingsArgs, runningService as running, startService, startupInfoPath, wscript } from '../src/launch.ts';
 import { lockHolder, processExists } from '../src/lock.ts';
 import { logPath } from '../src/log.ts';
 import { defaultConfigPath, localDataDir } from '../src/paths.ts';
@@ -53,6 +54,38 @@ function startupFolder(): string {
 function shortcutPath(): string {
   return path.join(startupFolder(), 'NotesBook.lnk');
 }
+/** Start menu → NotesBook → NotesBook settings: the same entry as the installer's (installer/notesbook.iss). */
+function startMenuFolder(): string {
+  // Testing hook, so the real Start menu isn't touched.
+  return process.env.NOTESBOOK_START_MENU_DIR ?? path.join(powershell("[Environment]::GetFolderPath('Programs')"), 'NotesBook');
+}
+function startMenuShortcutPath(): string {
+  return path.join(startMenuFolder(), 'NotesBook settings.lnk');
+}
+
+/** Writes a Windows shortcut (.lnk). The values go through the environment, not the command. */
+function writeShortcut(lnk: string, target: string, args: string[], description: string, icon?: string): void {
+  powershell(
+    [
+      '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:NB_LNK)',
+      '$s.TargetPath = $env:NB_TARGET',
+      '$s.Arguments = $env:NB_ARGS',
+      '$s.WorkingDirectory = $env:NB_DIR',
+      '$s.Description = $env:NB_DESCRIPTION',
+      'if ($env:NB_ICON) { $s.IconLocation = $env:NB_ICON }',
+      '$s.Save()',
+    ].join('; '),
+    {
+      NB_LNK: lnk,
+      NB_TARGET: target,
+      NB_ARGS: args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' '),
+      NB_DIR: repo,
+      NB_DESCRIPTION: description,
+      NB_ICON: icon ?? '',
+    },
+  );
+}
+
 /** The shortcut's name before 0.3.0 of the app (install and uninstall remove it). */
 function oldShortcutPath(): string {
   return path.join(startupFolder(), 'notesbook-os.lnk');
@@ -82,22 +115,10 @@ async function install(args: string[]): Promise<void> {
   console.log(`Node ${version}: ${node}`);
 
   const shortcut = shortcutPath();
-  powershell(
-    [
-      '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:NB_LNK)',
-      '$s.TargetPath = $env:NB_TARGET',
-      '$s.Arguments = $env:NB_ARGS',
-      '$s.WorkingDirectory = $env:NB_DIR',
-      "$s.Description = 'NotesBook: Obsidian vault and Google sync'",
-      '$s.Save()',
-    ].join('; '),
-    {
-      NB_LNK: shortcut,
-      NB_TARGET: wscript,
-      NB_ARGS: launchArgs(node).map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' '),
-      NB_DIR: repo,
-    },
-  );
+  writeShortcut(shortcut, wscript, launchArgs(node), 'NotesBook: Obsidian vault and Google sync');
+  const menu = startMenuShortcutPath();
+  await fs.mkdir(path.dirname(menu), { recursive: true });
+  writeShortcut(menu, wscript, settingsArgs(node), 'Open the NotesBook settings (starts NotesBook if it is not running)', node);
   await fs.mkdir(localDataDir(), { recursive: true });
   const info: StartupInfo = { node, nodeVersion: version, installedAt: new Date().toISOString() };
   await fs.writeFile(infoPath, JSON.stringify(info, null, 1));
@@ -105,6 +126,8 @@ async function install(args: string[]): Promise<void> {
   await fs.rm(oldShortcutPath(), { force: true });
   console.log(`Shortcut: ${shortcut}`);
   console.log('NotesBook will start hidden, with its tray icon, every time you log in.');
+  console.log(`Start menu: ${menu}`);
+  console.log('"NotesBook settings" in the Start menu opens the settings page, and starts NotesBook first if it is not running.');
   if (!existsSync(defaultConfigPath())) console.warn(`\nWarning: no settings file at ${defaultConfigPath()} yet: copy config.example.json there and fill it in (see the README, Setup).`);
 
   if ((await running(stateDir())) !== null) {
@@ -117,8 +140,10 @@ async function install(args: string[]): Promise<void> {
 }
 
 async function uninstall(): Promise<void> {
-  const removed = [shortcutPath(), oldShortcutPath(), infoPath, oldLauncher].filter((f) => existsSync(f));
+  const removed = [shortcutPath(), oldShortcutPath(), startMenuShortcutPath(), infoPath, oldLauncher].filter((f) => existsSync(f));
   for (const f of removed) await fs.rm(f);
+  // The Start menu folder too, once empty (the installer's "Uninstall NotesBook" may still be in it).
+  await fs.rmdir(startMenuFolder()).catch(() => {});
   console.log(removed.length ? `Removed:\n  ${removed.join('\n  ')}` : 'Nothing to remove: it was not installed.');
   const s = await running(stateDir());
   if (s) console.log(`\nIt is still running now (pid ${s.pid}). To stop it: npm run startup:stop`);

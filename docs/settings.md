@@ -102,11 +102,11 @@ starts NotesBook in the background, as at login, then opens the settings page.
 From a clone of the repository, the same is done with:
 
 ```powershell
-npm run startup:install      # start at login (asks whether to start it now)
+npm run startup:install      # start at login, and NotesBook settings in the Start menu (asks whether to start it now)
 npm run startup:status       # installed? running? last refresh?
 npm run startup:start        # start it now, in the background
 npm run startup:stop         # stop it (and its tray icon)
-npm run startup:uninstall    # don't start at login any more
+npm run startup:uninstall    # don't start at login any more, and remove the Start menu entry
 ```
 
 ## The log

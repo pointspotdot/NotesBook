@@ -52,6 +52,9 @@ export function findNode(explicit?: string): { node: string; version: string } {
 /** wscript.exe's arguments that start the service hidden, with `node`. */
 export const launchArgs = (node: string): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, cli, 'run', '--background'];
 
+/** wscript.exe's arguments that open the settings page, starting NotesBook first if needed (the Start menu's entry). */
+export const settingsArgs = (node: string): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, path.join(appDir, 'scripts', 'settings.ts')];
+
 export async function runningService(dir: string): Promise<ServiceStatus | null> {
   return callService<ServiceStatus>(dir, 'GET', '/status');
 }

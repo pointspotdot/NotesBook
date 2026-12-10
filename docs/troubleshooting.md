@@ -9,7 +9,8 @@ If the tray icon still doesn't appear, check the overflow menu (the `^` next to 
 icons there, and the icon is off if you unticked **Tray icon** on the General screen. If NotesBook doesn't start, a
 message says so and where the log is: the log's last lines say why.
 
-From a clone of the repository: `npm run startup:status` says whether it runs, and `npm run startup:start` starts it.
+From a clone of the repository, `npm run startup:install` adds the same Start menu entry. `npm run startup:status`
+says whether NotesBook runs, and `npm run startup:start` starts it.
 
 ## When notes reach the phone, and the phone's files reach the PC
 
