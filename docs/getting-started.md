@@ -1,7 +1,7 @@
 # Getting started
 
 This guide follows what you see the first time: the installer, the setup page, then the **Getting started** screen
-of the settings page. Plan about thirty minutes, most of it for the Google Cloud project.
+of the settings window. Plan about thirty minutes, most of it for the Google Cloud project.
 
 You need Windows 10 or 11, [Obsidian](https://obsidian.md/) and a Google account. The phone app is optional, for
 Android.
@@ -32,13 +32,14 @@ Three steps, on one page:
    server is involved. The page lists the four steps in short; [Google setup](google-setup.md) has them in full. At
    the end you download the client's JSON file: load it on the page (or paste the client ID and secret). Then give
    your Google account a short name, such as `personal`.
-3. **Save and start.** NotesBook saves its settings and opens the settings page.
+3. **Save and start.** NotesBook saves its settings, starts, and opens its settings in a window of their own (see
+   [The settings page](settings.md), "The settings window").
 
 ## 3. Getting started
 
 ![The Getting started screen](images/getting-started.png)
 
-The settings page opens on **Getting started**: what's left to set up, in order. Each step links to its screen,
+The settings window opens on **Getting started**: what's left to set up, in order. Each step links to its screen,
 and the list updates as you go. You can come back to it at any time from the sidebar.
 
 1. **Sign in to Google.** NotesBook opens Google's sign-in in your browser. Choose your account and allow every
@@ -66,7 +67,7 @@ and the list updates as you go. You can come back to it at any time from the sid
 - **The tray icon** (next to the clock) shows NotesBook's logo. A coloured dot means something needs you: hover over
   it, or right-click it for the list. Windows 11 may hide new icons under `^`: see [The settings page](settings.md),
   "The tray icon".
-- **Right-click the tray icon** for Open Home, Open today's note, Refresh now and Settings.
+- **Right-click the tray icon** for Open Home, Open today's note, Refresh now, Open log and Settings.
 - **Event notes** appear in your inbox (or the folder you chose) for the next 14 days. Write in them freely: NotesBook
   only keeps its own properties and its section up to date.
 
@@ -79,5 +80,6 @@ and the list updates as you go. You can come back to it at any time from the sid
 
 ## Without the installer
 
-Developers can run NotesBook from a clone of the repository with Node 24: `npm install`, then `npm start`. With no
-settings file yet, the same setup page opens. See `CONTRIBUTING.md` in the repository.
+Developers can run NotesBook from a clone of the repository with Node 24: `npm install`, `npm run webview2` (for the
+settings window), then `npm start`. With no settings file yet, the same setup page opens. After a `git pull`, the
+tray icon offers **Restart NotesBook (updated)**, to run the new code. See `CONTRIBUTING.md` in the repository.
