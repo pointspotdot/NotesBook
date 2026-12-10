@@ -8,6 +8,8 @@
 //   converted from the SVGs here, plus legacy and round PNG launcher icons.
 // - The tray icon: PNGs of the small logo at 16, 20, 24, 32, 40 and 48 px (scripts/tray.ps1 picks the size
 //   for the display scaling and draws the status dot on top).
+// - The Windows icon (assets/logo/notesbook.ico), for the Start menu entry, the login shortcut, the installer and
+//   Apps: those same PNGs, and the full logo at 64, 128 and 256 px.
 //
 // PNGs are rendered by headless Chrome (or Edge), installed on this PC; nothing is added to the project.
 
@@ -170,6 +172,31 @@ function render(inner, size, file) {
 }
 const img = (file, x, y, w) => `<img src="${pathToFileURL(file).href}" style="left:${x}px;top:${y}px;width:${w}px;height:${w}px">`;
 
+/**
+ * An .ico file of PNG images (each a square PNG; Windows reads PNG inside .ico since Vista): the 6-byte header, a
+ * 16-byte entry per image (its size, 0 meaning 256; 32 bits a pixel; where its PNG is), then the PNGs.
+ */
+function ico(pngs) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2); // an icon
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = 6 + 16 * pngs.length;
+  const entries = pngs.map((png) => {
+    const size = png.readUInt32BE(16);
+    const e = Buffer.alloc(16);
+    e.writeUInt8(size >= 256 ? 0 : size, 0);
+    e.writeUInt8(size >= 256 ? 0 : size, 1);
+    e.writeUInt16LE(1, 4); // colour planes
+    e.writeUInt16LE(32, 6); // bits a pixel
+    e.writeUInt32LE(png.length, 8);
+    e.writeUInt32LE(offset, 12);
+    offset += png.length;
+    return e;
+  });
+  return Buffer.concat([header, ...entries, ...pngs]);
+}
+
 function write(file, text) {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, text);
@@ -215,5 +242,15 @@ for (const px of [16, 20, 24, 32, 40, 48]) {
   render(img(SMALL, 0, 0, px), px, path.join(logoDir, 'tray', `tray-${px}.png`));
 }
 console.log('rendered assets/logo/tray/tray-{16,20,24,32,40,48}.png');
+
+// The Windows icon: the small logo up to 48 px, the full one above.
+const icoImages = [16, 20, 24, 32, 40, 48].map((px) => readFileSync(path.join(logoDir, 'tray', `tray-${px}.png`)));
+for (const px of [64, 128, 256]) {
+  const file = path.join(tmp, `ico-${px}.png`);
+  render(img(LOGO, 0, 0, px), px, file);
+  icoImages.push(readFileSync(file));
+}
+writeFileSync(path.join(logoDir, 'notesbook.ico'), ico(icoImages));
+console.log('wrote assets/logo/notesbook.ico');
 
 rmSync(tmp, { recursive: true, force: true });

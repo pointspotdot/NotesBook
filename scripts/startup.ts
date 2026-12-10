@@ -27,6 +27,8 @@ import { statusPath } from '../src/service.ts';
 import { type StartupInfo, describeStartup } from '../src/startupStatus.ts';
 
 const repo = appDir;
+/** The shortcuts' icon: NotesBook's logo (made by scripts/build-icons.mjs). */
+const appIcon = path.join(repo, 'assets', 'logo', 'notesbook.ico');
 const infoPath = startupInfoPath();
 const oldLauncher = path.join(localDataDir(), 'start-hidden.js'); // from an earlier version
 
@@ -115,10 +117,10 @@ async function install(args: string[]): Promise<void> {
   console.log(`Node ${version}: ${node}`);
 
   const shortcut = shortcutPath();
-  writeShortcut(shortcut, wscript, launchArgs(node), 'NotesBook: Obsidian vault and Google sync');
+  writeShortcut(shortcut, wscript, launchArgs(node), 'NotesBook: Obsidian vault and Google sync', appIcon);
   const menu = startMenuShortcutPath();
   await fs.mkdir(path.dirname(menu), { recursive: true });
-  writeShortcut(menu, wscript, settingsArgs(node), 'Open the NotesBook settings (starts NotesBook if it is not running)', node);
+  writeShortcut(menu, wscript, settingsArgs(node), 'Open the NotesBook settings (starts NotesBook if it is not running)', appIcon);
   await fs.mkdir(localDataDir(), { recursive: true });
   const info: StartupInfo = { node, nodeVersion: version, installedAt: new Date().toISOString() };
   await fs.writeFile(infoPath, JSON.stringify(info, null, 1));

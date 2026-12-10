@@ -35,7 +35,8 @@ WizardStyle=modern
 ; NotesBook is stopped by PrepareToInstall below, not by the Restart Manager.
 CloseApplications=no
 UninstallDisplayName=NotesBook
-UninstallDisplayIcon={app}\node\node.exe
+UninstallDisplayIcon={app}\assets\logo\notesbook.ico
+SetupIconFile={#Stage}\assets\logo\notesbook.ico
 
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
@@ -47,7 +48,7 @@ Type: filesandordirs; Name: "{app}\scripts"
 Type: filesandordirs; Name: "{app}\docs"
 
 [Icons]
-Name: "{userprograms}\NotesBook\NotesBook settings"; Filename: "{sys}\wscript.exe"; Parameters: "//B //Nologo //E:JScript ""{app}\scripts\run-hidden.js"" ""{app}\node\node.exe"" ""{app}\scripts\settings.ts"""; WorkingDir: "{app}"; IconFilename: "{app}\node\node.exe"
+Name: "{userprograms}\NotesBook\NotesBook settings"; Filename: "{sys}\wscript.exe"; Parameters: "//B //Nologo //E:JScript ""{app}\scripts\run-hidden.js"" ""{app}\node\node.exe"" ""{app}\scripts\settings.ts"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\logo\notesbook.ico"
 Name: "{userprograms}\NotesBook\Uninstall NotesBook"; Filename: "{uninstallexe}"
 
 [Run]
