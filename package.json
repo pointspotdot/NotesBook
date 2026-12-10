@@ -12,6 +12,7 @@
     "auth": "node src/cli.ts auth",
     "once": "node src/cli.ts once",
     "settings": "node scripts/settings.ts",
+    "webview2": "node scripts/fetch-webview2.ts",
     "start": "node src/cli.ts run",
     "startup:install": "node scripts/startup.ts install",
     "startup:uninstall": "node scripts/startup.ts uninstall",

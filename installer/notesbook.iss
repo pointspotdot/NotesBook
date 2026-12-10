@@ -46,6 +46,7 @@ Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs i
 Type: filesandordirs; Name: "{app}\src"
 Type: filesandordirs; Name: "{app}\scripts"
 Type: filesandordirs; Name: "{app}\docs"
+Type: filesandordirs; Name: "{app}\webview2"
 
 [Icons]
 Name: "{userprograms}\NotesBook\NotesBook settings"; Filename: "{sys}\wscript.exe"; Parameters: "//B //Nologo //E:JScript ""{app}\scripts\run-hidden.js"" ""{app}\node\node.exe"" ""{app}\scripts\settings.ts"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\logo\notesbook.ico"

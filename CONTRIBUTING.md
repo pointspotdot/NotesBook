@@ -27,7 +27,12 @@ Requires Windows and **Node 24** (it runs the TypeScript sources directly). No r
 npm install                  # TypeScript and Node's types, for the type check
 npm start                    # the service, with the tray icon; with no settings yet, the setup page opens
 npm run settings             # open the settings page of the running service
+npm run webview2             # once: Microsoft's WebView2 SDK, for the settings window (else: the browser)
 ```
+
+`npm run webview2` downloads the WebView2 SDK package from nuget.org, checks it against the SHA-512 in
+`scripts/fetch-webview2.ts` and Microsoft's signature on each DLL, and keeps only what the window loads in `webview2\`
+(not committed). `npm run build:installer` does it too.
 
 The real settings are in `%APPDATA%\notesbook-os\config.json`, and state, sign-ins and the log in
 `%LOCALAPPDATA%\notesbook-os`. `config.example.json` shows the settings file's shape.

@@ -1,8 +1,23 @@
 # The settings page
 
 Right-click the tray icon → **Settings**, or use **NotesBook settings** in the Start menu (which also starts
-NotesBook if it isn't running). The page opens in your browser, served by NotesBook on this PC only. Like Obsidian's own settings, it has a sidebar of screens, and each
-screen has its own address, so the browser's Back button and reloading work.
+NotesBook if it isn't running). The settings open in a window of their own, served by NotesBook on this PC only.
+Like Obsidian's own settings, it has a sidebar of screens. Alt+Left goes back, and F5 reloads.
+
+### The settings window
+
+The window uses Microsoft's WebView2, the engine of Microsoft Edge, which comes with Windows and is kept up to date by
+Windows Update. It's kept apart from your browser:
+
+- **Its own private profile.** It shares no cookies, history, saved passwords or extensions with your browser, and
+  your browser's extensions can't see your settings. It doesn't fill in or save passwords or forms.
+- **Only NotesBook's page.** It shows nothing but NotesBook's own page on this PC. Any other link (a help page on
+  GitHub, a release) opens in your browser, and links to your notes open Obsidian. Google's sign-in opens in your
+  browser too, as Google expects.
+- **One window.** **Settings** again brings the open window to the front, on the screen you asked for.
+
+If WebView2 is missing (it's part of Windows 11 and of Microsoft Edge), the settings open in your browser instead, as
+a tab.
 
 ## The screens
 
@@ -172,5 +187,6 @@ settings, Google sign-ins and state too. Your vault is never touched.
 | Google sign-ins | `%LOCALAPPDATA%\notesbook-os\tokens\` |
 | State, log, backups | `%LOCALAPPDATA%\notesbook-os\` (`state.json`, `notesbook-os.log`, `backups\`) |
 | Start at login | `NotesBook.lnk` in your Startup folder |
+| The settings window's profile | `%LOCALAPPDATA%\notesbook-os\settings-window\` (its cookie for the page only) |
 
 Nothing secret is ever written to the vault.

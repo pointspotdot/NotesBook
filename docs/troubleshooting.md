@@ -95,6 +95,14 @@ Notifications). Check, on the phone:
    [Phone app](phone-app.md)).
 4. Then open Obsidian on the phone, so the files reach the PC.
 
+## The settings open in the browser, not in their own window
+
+The settings window needs the WebView2 Runtime, which is part of Windows 11 and of Microsoft Edge. Without it, or if
+your organization blocks it, the settings open in your browser instead. Install the Evergreen WebView2 Runtime from
+Microsoft (search for "WebView2 Runtime download"), then open **Settings** again.
+
+Running NotesBook from a clone of the repository, the window also needs the WebView2 SDK: `npm run webview2`.
+
 ## The settings page says the link has expired
 
 The link from the tray works once and only for a minute, and a session ends after 8 hours without use or when the

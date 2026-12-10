@@ -133,13 +133,25 @@ function Open-TodayNote {
   if ($script:status) { Start-Process $script:status.todayNoteUri }
 }
 
-# A screen of the settings page (#/vault, #/phone...): a single-use link from the service, opened in the browser.
+# A screen of the settings page (#/vault, #/phone...): a single-use link from the service, opened in NotesBook's own
+# window (settings-window.ps1, with the WebView2 SDK in webview2\), or else in the browser.
 function Open-Screen([string]$Screen) {
   $r = Invoke-Service 'POST' '/page-token'
   if ($r -and $r.url) {
     $url = $r.url
     if ($Screen) { $url += '#/' + $Screen }
-    Start-Process $url
+    $app = Split-Path $PSScriptRoot -Parent
+    if (Test-Path -LiteralPath (Join-Path $app 'webview2\Microsoft.Web.WebView2.WinForms.dll')) {
+      $wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
+      $q = { param($a) '"' + ($a -replace '"', '') + '"' }
+      $argList = @('//B', '//Nologo', '//E:JScript', (& $q (Join-Path $PSScriptRoot 'run-hidden.js')),
+        'powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-STA',
+        '-File', (& $q (Join-Path $PSScriptRoot 'settings-window.ps1')), '-Url', (& $q $url),
+        '-DataDir', (& $q (Join-Path $StateDir 'settings-window')))
+      Start-Process -FilePath $wscript -ArgumentList $argList
+    } else {
+      Start-Process $url
+    }
   }
 }
 
