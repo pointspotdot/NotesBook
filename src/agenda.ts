@@ -169,6 +169,8 @@ export interface AgendaTask {
   checked: boolean;
   /** From a task list synced as recurring (feature 3): shown with 🔁. */
   recurring?: boolean;
+  /** A link to the task's own page (a Linear issue), shown as ↗. Only a checked https link. */
+  url?: string;
 }
 
 export interface AgendaInput {
@@ -310,7 +312,7 @@ export function renderAgenda(a: AgendaInput): string[] {
   ].filter(Boolean);
   lines.push('', `> [!todo] ✅ ${t.tasksTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
   const taskLine = (k: AgendaTask) =>
-    q(`- [${k.checked ? 'x' : ' '}] ${inlineText(k.title)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''} %%${k.id}%%`);
+    q(`- [${k.checked ? 'x' : ' '}] ${inlineText(k.title)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''}${k.url ? ` [↗](${k.url})` : ''} %%${k.id}%%`);
   const groups: [string, string[]][] = [
     [t.overdueGroup, overdue.map(taskLine)],
     // Lines kept as they were (ticks not sent yet), in the callout whatever layout they came from.

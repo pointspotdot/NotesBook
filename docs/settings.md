@@ -31,6 +31,8 @@ a tab.
   - **Missing permission:** **Grant permission** signs in again to add it.
   - **Sign in needed** (expired or revoked): **Sign in**.
 
+  Below them, **Linear**: a personal API key, so your Linear issues are listed in the agenda (see [Linear](linear.md)).
+
   **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
 - **Calendars:** every calendar of each account: shown in the agenda or not, the name shown, and what its events do
   in the vault (no notes, the inbox, or a folder; one note per series or per occurrence). **Title rules** send some

@@ -5,6 +5,7 @@
 // session cookie from a page token is needed; requests that change something must come from the page
 // itself (Origin http://127.0.0.1:<port>). Responses are never cached and the page can't be framed.
 
+import { LINEAR_KEY, LINEAR_KEYS_PAGE, type LinearApi, LinearAuthError, linearApi, readLinearKey, removeLinearKey, saveLinearKey } from '../linear.ts';
 import { compareVersions, PC_VERSION, type ReleaseInfo } from '../updates.ts';
 import type { UpdateResult } from '../updater.ts';
 import type { ServiceStatus } from '../control.ts';
@@ -53,7 +54,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css'
 
 /** The help pages, in this order: docs/<name>.md. */
 export const HELP_DOCS = [
-  'getting-started', 'google-setup', 'phone-app', 'settings', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'kits', 'troubleshooting',
+  'getting-started', 'google-setup', 'phone-app', 'settings', 'linear', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'kits', 'troubleshooting',
 ];
 
 /** What the page shows of the running service. */
@@ -92,6 +93,8 @@ export interface PageDeps {
   now?: () => Date;
   /** Setup mode (setup.ts): there are no settings yet, and only the setup steps are served. */
   setup?: SetupDeps;
+  /** Linear (linear.ts): where its key is kept, and its API; overridable in tests. */
+  linear?: { dir?: string; api?: (apiKey: string) => LinearApi };
   /** Update now (updater.ts); left out by tests that don't need it. */
   update?: {
     installed(): boolean;
@@ -328,6 +331,39 @@ export class SettingsPage {
           this.updating = false;
           return json(500, { error: (e as Error).message });
         }
+      }
+      // Linear: its API key, kept on this PC only (never in the settings, so never in an export or the vault).
+      case route === 'GET /api/linear': {
+        const key = await readLinearKey(deps.linear?.dir);
+        if (!key) return json(200, { connected: false, keysPage: LINEAR_KEYS_PAGE });
+        try {
+          const viewer = await (deps.linear?.api ?? linearApi)(key).viewer();
+          return json(200, { connected: true, state: 'connected', viewer, keysPage: LINEAR_KEYS_PAGE });
+        } catch (e) {
+          return json(200, { connected: true, state: e instanceof LinearAuthError ? 'refused' : 'unknown', error: (e as Error).message, keysPage: LINEAR_KEYS_PAGE });
+        }
+      }
+      case route === 'POST /api/linear': {
+        const key = String(body?.apiKey ?? '').trim();
+        if (!LINEAR_KEY.test(key)) {
+          return json(400, { ok: false, errors: [{ field: 'linearKey', message: 'A Linear API key starts with lin_api_, followed by letters and digits.' }] });
+        }
+        // Tried first: a key Linear refuses is never saved.
+        let viewer;
+        try {
+          viewer = await (deps.linear?.api ?? linearApi)(key).viewer();
+        } catch (e) {
+          const message = e instanceof LinearAuthError ? 'Linear refused this key: check it, or make a new one.' : (e as Error).message;
+          return json(400, { ok: false, errors: [{ field: 'linearKey', message }] });
+        }
+        await saveLinearKey(key, deps.linear?.dir);
+        deps.refresh();
+        return json(200, { ok: true, viewer });
+      }
+      case route === 'POST /api/linear/remove': {
+        await removeLinearKey(deps.linear?.dir);
+        deps.refresh();
+        return json(200, { ok: true });
       }
       case route === 'GET /api/accounts': {
         const c = config();
