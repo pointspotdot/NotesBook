@@ -17,10 +17,12 @@ import { SettingsPage } from './settings/server.ts';
 import { DEFAULT_ROLES } from './vault/roles.ts';
 import { PC_VERSION } from './updates.ts';
 import { EN_PROPERTIES, PT_PROPERTIES } from './vault/propertyNames.ts';
+import { VAULT_SYNC_METHODS, type VaultSyncMethod } from './vaultSync.ts';
 
 export interface SetupInput {
   language?: unknown;
   vaultPath?: unknown;
+  vaultSync?: unknown;
   clientId?: unknown;
   clientSecret?: unknown;
   account?: unknown;
@@ -54,11 +56,13 @@ export interface VaultFolderInfo {
   /** Notes in it (counted up to 1000). */
   notes: number;
   inOneDrive: boolean;
+  /** A Git repository (has .git). */
+  git: boolean;
 }
 
 /** What's at the folder chosen for the vault. */
 export async function inspectVaultFolder(p: unknown, env = process.env): Promise<VaultFolderInfo> {
-  const none = { exists: false, obsidian: false, notes: 0, inOneDrive: false };
+  const none = { exists: false, obsidian: false, notes: 0, inOneDrive: false, git: false };
   if (typeof p !== 'string' || !p.trim()) return { ...none, problem: 'Choose a folder.' };
   const dir = p.trim();
   if (!path.win32.isAbsolute(dir) || !/^[A-Za-z]:\\/.test(dir.replace(/\//g, '\\'))) return { ...none, problem: 'Give the full path, starting with the drive, like C:\\Users\\you\\OneDrive\\NotesBook.' };
@@ -79,7 +83,7 @@ export async function inspectVaultFolder(p: unknown, env = process.env): Promise
     }
   };
   await walk(resolved, 0);
-  return { exists: true, obsidian: existsSync(path.join(resolved, '.obsidian')), notes, inOneDrive };
+  return { exists: true, obsidian: existsSync(path.join(resolved, '.obsidian')), notes, inOneDrive, git: existsSync(path.join(resolved, '.git')) };
 }
 
 /** The first settings, from the setup steps: everything a new install needs, written out (no legacy defaults). */
@@ -96,6 +100,7 @@ export function setupConfig(input: SetupInput): { config?: Record<string, unknow
   const raw = {
     language,
     vaultPath: path.resolve(text(input.vaultPath) || '.'),
+    vaultSync: VAULT_SYNC_METHODS.includes(input.vaultSync as VaultSyncMethod) ? input.vaultSync : 'onedrive',
     oauth: { clientId, clientSecret },
     accounts: [{ key: account, taskSync: true, calendars: [] }],
     taskLists: [],

@@ -49,13 +49,17 @@ async function checkVault() {
   if (!p) return void (info.textContent = '');
   const { data } = await api('POST', '/api/setup/vault', { path: p });
   if (p !== $('#vault-path').value.trim()) return; // typed on meanwhile
-  const oneDrive = data.inOneDrive ? '' : ' It is not in OneDrive: the phone app needs the vault in OneDrive.';
+  const sync = $('#vault-sync').value;
+  const oneDrive = sync === 'onedrive' && !data.inOneDrive ? ' It is not in OneDrive: with OneDrive, the phone gets the vault only from a folder in it.'
+    : sync === 'git' && data.exists && !data.git ? ' It is not a Git repository yet: clone yours into it, or set one up with the Git plugin.'
+    : '';
   info.className = data.problem ? 'hint error' : 'hint';
   info.textContent = data.problem
     ?? (!data.exists ? `A new, empty vault: NotesBook makes this folder.${oneDrive}`
       : data.obsidian ? `An Obsidian vault with ${data.notes >= 1000 ? 'over 1000' : data.notes} ${data.notes === 1 ? 'note' : 'notes'}.${oneDrive}`
       : `A folder with ${data.notes} ${data.notes === 1 ? 'note' : 'notes'}, not opened in Obsidian yet (that's fine).${oneDrive}`);
 }
+$('#vault-sync').addEventListener('change', () => checkVault().catch(() => {}));
 $('#vault-path').addEventListener('input', () => {
   clearTimeout(checkTimer);
   checkTimer = setTimeout(() => checkVault().catch(() => {}), 300);
@@ -106,6 +110,7 @@ $('#save').addEventListener('click', async () => {
   const r = await api('POST', '/api/setup/save', {
     language: $('#language').value,
     vaultPath: $('#vault-path').value,
+    vaultSync: $('#vault-sync').value,
     clientId: $('#client-id').value,
     clientSecret: $('#client-secret').value,
     account: $('#account').value,

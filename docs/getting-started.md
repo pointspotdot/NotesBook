@@ -24,8 +24,9 @@ Three steps, on one page:
 
 1. **Your vault.** The folder of your Obsidian notes. An existing vault is fine: NotesBook only adds to it, and asks
    before changing anything it didn't write. For a new vault, choose where it goes and NotesBook makes the folder.
-   If you want the phone app, the vault must be in OneDrive (the phone gets it through Obsidian's OneDrive Sync
-   plugin). Also choose the **language** of what NotesBook writes in the vault (headings, the agenda, property
+   If you want the phone app, also choose **how the vault reaches the phone**: OneDrive (the vault in your OneDrive
+   folder, with Obsidian's OneDrive Sync plugin), a Git repository (with the Git plugin), Google Drive, or something
+   else (see [Phone app](phone-app.md), "How the vault reaches the phone"). Also choose the **language** of what NotesBook writes in the vault (headings, the agenda, property
    names).
 2. **Google.** NotesBook reads your calendars and tasks through a Google Cloud project of your own, so nobody else's
    server is involved. The page lists the four steps in short; [Google setup](google-setup.md) has them in full. At

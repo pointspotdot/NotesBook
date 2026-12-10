@@ -12,6 +12,7 @@ import { monthlyNotes } from '../monthlyNotes.ts';
 import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
+import { VAULT_SYNC } from '../vaultSync.ts';
 import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId } from './fixes.ts';
 import { analyse, noteRequirements } from './vaultRequirements.ts';
 
@@ -34,10 +35,43 @@ const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recom
     id: 'obsidian-advanced-uri',
     name: 'Advanced URI',
     optional: 'recommended',
-    why: 'On the phone, Open Home in the NotesBook app then also runs Sync now in the OneDrive Sync plugin, which otherwise doesn\'t notice the files the app writes. Install it in Obsidian on the phone too: this check reads only this PC\'s settings.',
+    why: 'On the phone, Open Home in the NotesBook app then also runs the sync plugin\'s command (Vault sync, on the General screen), which otherwise may not notice the files the app writes. Install it in Obsidian on the phone too: this check reads only this PC\'s settings.',
   },
   { id: 'meld-encrypt', name: 'Meld Encrypt', optional: 'optional', why: 'Only needed to encrypt private parts of notes.' },
 ];
+
+/** The vault sync's line(s): its plugin, and for Git, that the vault is a repository. */
+async function syncItems(config: Config, enabled: string[]): Promise<CheckItem[]> {
+  const method = config.vaultSync ?? 'onedrive';
+  const info = VAULT_SYNC[method];
+  const obs = path.join(config.vaultPath, '.obsidian');
+  const items: CheckItem[] = [];
+  if (method === 'git' && !existsSync(path.join(config.vaultPath, '.git'))) {
+    items.push({
+      group: 'Community plugins',
+      status: 'warn',
+      title: 'The vault is a Git repository',
+      detail: 'Vault sync is "Git", but the vault folder has no .git folder. Clone your repository there, or in the Git plugin run "Initialize a new repo", then add the remote.',
+    });
+  }
+  if (info.plugin) {
+    const installed = existsSync(path.join(obs, 'plugins', info.plugin.id, 'manifest.json'));
+    const on = installed && enabled.includes(info.plugin.id);
+    items.push(
+      on
+        ? { group: 'Community plugins', status: 'ok', title: `${info.plugin.name} plugin installed and enabled`, detail: `It syncs the vault with the phone (Vault sync: ${info.label}).` }
+        : {
+            group: 'Community plugins',
+            status: 'info',
+            title: `${info.plugin.name} plugin is not ${installed ? 'enabled' : 'installed'}`,
+            detail: `Vault sync is "${info.label}", which needs it. ${installed ? `Settings → Community plugins → turn on ${info.plugin.name}` : `Settings → Community plugins → Browse → search "${info.plugin.name}" → Install, then Enable`}, here and on the phone. If the vault syncs another way, change Vault sync on the General screen.`,
+          },
+    );
+  } else {
+    items.push({ group: 'Community plugins', status: 'info', title: `Vault sync: ${info.label}`, detail: info.about });
+  }
+  return items;
+}
 
 async function readJson(file: string): Promise<any> {
   try {
@@ -74,14 +108,7 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
     add('Community plugins', on, `${p.name} installed and enabled`,
       installed ? `Settings → Community plugins → turn on ${p.name}.` : `Settings → Community plugins → Browse → search "${p.name}" → Install, then Enable.`);
   }
-  if (enabled.includes('onedrive-sync')) {
-    items.push({
-      group: 'Community plugins',
-      status: 'info',
-      title: 'OneDrive Sync plugin enabled',
-      detail: 'It syncs the vault with the phone, only while Obsidian is open (on each side).',
-    });
-  }
+  items.push(...(await syncItems(config, enabled)));
 
   // Core plugins. core-plugins.json is an object { id: true } in recent versions, a list of ids in older ones.
   const core = await readJson(path.join(obs, 'core-plugins.json'));

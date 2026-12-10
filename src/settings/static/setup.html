@@ -21,12 +21,21 @@
       <h2><span class="step">1</span> Your vault</h2>
       <p>The folder of your Obsidian notes. An existing vault is fine: NotesBook only adds to it, and asks before changing
         anything it didn't write. For a new one, choose where it goes and NotesBook makes the folder.</p>
-      <p class="muted">For the phone app, the vault must be in OneDrive (the phone gets it through Obsidian's OneDrive Sync plugin).</p>
       <div id="vault-choices"></div>
       <div class="field">
         <label for="vault-path">Folder</label>
         <input type="text" id="vault-path" data-field="vaultPath" autocomplete="off" spellcheck="false" class="wide">
         <div class="hint" id="vault-info"></div>
+      </div>
+      <div class="field">
+        <label for="vault-sync">How the vault reaches the phone</label>
+        <select id="vault-sync" data-field="vaultSync">
+          <option value="onedrive">OneDrive (the OneDrive Sync plugin)</option>
+          <option value="git">A Git repository (the Git plugin)</option>
+          <option value="google-drive">Google Drive</option>
+          <option value="other">Something else</option>
+        </select>
+        <div class="hint">NotesBook doesn't sync the vault itself: this tells it what does, for the phone app and the vault check. Only matters with the phone app; changeable later on the General screen.</div>
       </div>
       <div class="field">
         <label for="language">Language of what NotesBook writes in the vault</label>

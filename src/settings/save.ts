@@ -15,6 +15,7 @@ import { DEFAULT_ROLES, type VaultRoles } from '../vault/roles.ts';
 import { roleWarnings } from './roleWarnings.ts';
 import { APP_TYPE_LABELS } from '../apps.ts';
 import { COMBINE, DEFAULT_HABITS, DONE_WHEN, HABIT_TYPES, type HabitDef, PHONE_TYPES } from '../habits.ts';
+import { VAULT_SYNC } from '../vaultSync.ts';
 
 export const PARTS = ['calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general'] as const;
 export type Part = (typeof PARTS)[number];
@@ -26,6 +27,8 @@ export const GENERAL_FIELDS = [
   'tray',
   'language',
   'apkFolder',
+  'vaultSync',
+  'syncCommand',
 ] as const;
 
 /** The Notifications screen's settings: the notifications block and the phone's thresholds. */
@@ -49,6 +52,8 @@ export interface StoredSettings {
   appTypes: typeof APP_TYPE_LABELS;
   /** What the Notifications screen offers: each kind, with its level. */
   attentionKinds: typeof ATTENTION_KIND_INFO;
+  /** What the General screen offers for Vault sync: each method, with its plugin and its command. */
+  vaultSyncMethods: typeof VAULT_SYNC;
 }
 
 export const HABIT_CATALOG = { phoneTypes: PHONE_TYPES, habitTypes: HABIT_TYPES, combine: COMBINE, doneWhen: DONE_WHEN };
@@ -81,7 +86,7 @@ export async function readSettings(file: string): Promise<StoredSettings> {
   const roles = rolesOf(raw);
   return {
     settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, roles, roleWarnings: roleWarnings(raw.vaultPath, roles),
-    habits: habitsOf(raw), habitCatalog: HABIT_CATALOG, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO,
+    habits: habitsOf(raw), habitCatalog: HABIT_CATALOG, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
   };
 }
 

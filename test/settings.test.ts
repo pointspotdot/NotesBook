@@ -23,6 +23,7 @@ import { DEFAULT_HABITS, PHONE_TYPES } from '../src/habits.ts';
 import { PT_PROPERTIES } from '../src/vault/propertyNames.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 import { PT_LAYOUT, PT_SETTINGS, PT_SLEEP_HABIT, ptHabits } from './helpers.ts';
+import { hasConflictMarkers } from '../src/vaultSync.ts';
 
 let dir: string;
 let vault: string;
@@ -555,13 +556,38 @@ async function goodVault() {
 }
 const config = (): Config => validateConfig(settings()).config!;
 
-test('a vault set up right: all ✅, Advanced URI, Meld Encrypt and the OneDrive Sync plugin as ℹ️', async () => {
+test('a vault set up right: all ✅, Advanced URI and Meld Encrypt as ℹ️', async () => {
   await goodVault();
   const items = await checkVault(config());
   assert.deepEqual(items.filter((i) => i.status === 'warn'), []);
   const info = items.filter((i) => i.status === 'info');
-  assert.deepEqual(info.map((i) => i.title), ['Advanced URI (recommended) is not installed', 'Meld Encrypt (optional) is not installed', 'OneDrive Sync plugin enabled', 'Attachments go next to their note']);
-  assert.match(info[0].detail!, /Sync now/);
+  assert.deepEqual(info.map((i) => i.title), ['Advanced URI (recommended) is not installed', 'Meld Encrypt (optional) is not installed', 'Attachments go next to their note']);
+  assert.match(info[0].detail!, /sync plugin's command/);
+  assert.ok(items.some((i) => i.status === 'ok' && i.title === 'OneDrive Sync plugin installed and enabled'), 'vault sync left out: OneDrive');
+});
+
+test('the vault check follows Vault sync: its plugin, and for Git a repository', async () => {
+  await goodVault();
+  const withSync = (vaultSync: string) => validateConfig({ ...settings(), vaultSync }).config!;
+  const git = await checkVault(withSync('git'));
+  assert.deepEqual(git.filter((i) => i.status === 'warn').map((i) => i.title), ['The vault is a Git repository']);
+  const plugin = git.find((i) => i.title.startsWith('Git plugin'))!;
+  assert.equal(plugin.status, 'info');
+  assert.equal(plugin.title, 'Git plugin is not installed');
+  assert.ok(!git.some((i) => /OneDrive/.test(i.title)), 'nothing about OneDrive');
+
+  await fs.mkdir(path.join(vault, '.git'));
+  const o = path.join(vault, '.obsidian');
+  await fs.mkdir(path.join(o, 'plugins', 'obsidian-git'), { recursive: true });
+  await fs.writeFile(path.join(o, 'plugins', 'obsidian-git', 'manifest.json'), '{}');
+  await fs.writeFile(path.join(o, 'community-plugins.json'), JSON.stringify(['obsidian-git', 'homepage', 'dataview', 'heatmap-tracker']));
+  const ready = await checkVault(withSync('git'));
+  assert.deepEqual(ready.filter((i) => i.status === 'warn'), []);
+  assert.ok(ready.some((i) => i.status === 'ok' && i.title === 'Git plugin installed and enabled'));
+
+  const drive = await checkVault(withSync('google-drive'));
+  assert.deepEqual(drive.filter((i) => i.status === 'warn'), []);
+  assert.ok(drive.some((i) => i.status === 'info' && i.title === 'Vault sync: Google Drive'));
 });
 
 test('Advanced URI installed and enabled: ✅', async () => {
@@ -863,4 +889,23 @@ test("the page's scripts parse: a syntax error would leave every screen blank", 
   const scripts = (await fs.readdir(dir, { recursive: true })).filter((f) => f.endsWith('.js'));
   assert.ok(scripts.includes('page.js'));
   for (const f of scripts) execFileSync(process.execPath, ['--check', path.join(dir, f)], { stdio: 'pipe' });
+});
+
+// --- Vault sync --------------------------------------------------------------------------------------
+
+test('vault sync: left out it is OneDrive; an unknown method or a malformed command is refused', () => {
+  const v = (extra: object) => validateConfig({ ...settings(), ...extra });
+  assert.equal(v({}).config!.vaultSync, 'onedrive');
+  assert.equal(v({}).config!.syncCommand, '');
+  assert.equal(v({ vaultSync: 'git', syncCommand: ' obsidian-git:pull ' }).config!.syncCommand, 'obsidian-git:pull');
+  assert.deepEqual(v({ vaultSync: 'dropbox' }).errors.map((e) => e.field), ['vaultSync']);
+  assert.deepEqual(v({ syncCommand: 'Sync now' }).errors.map((e) => e.field), ['syncCommand']);
+  assert.deepEqual(v({ syncCommand: 3 }).errors.map((e) => e.field), ['syncCommand']);
+});
+
+test('Git conflict markers: only the three kinds of marker lines together', () => {
+  assert.equal(hasConflictMarkers('<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n'), true);
+  assert.equal(hasConflictMarkers('Title\n=======\n\ntext\n'), false, 'a Setext heading underline');
+  assert.equal(hasConflictMarkers('> <<<<<<< quoted\n'), false);
+  assert.equal(hasConflictMarkers('<<<<<<< HEAD\nonly one side'), false);
 });

@@ -76,6 +76,7 @@ export interface Texts {
 
   // Warnings (the status line)
   conflictCopy: (name: string) => string;
+  gitConflict: (name: string) => string;
   needsSignIn: (account: string) => string;
   unsentTicks: (n: number) => string;
   unsentTaskChanges: (n: number) => string;
@@ -167,6 +168,7 @@ export const TEXTS: Record<Language, Texts> = {
     columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem' },
 
     conflictCopy: (name) => `cópia de conflito do OneDrive: ${name}`,
+    gitConflict: (name) => `conflito do Git por resolver em ${name}`,
     needsSignIn: (a) => `conta "${a}" precisa de iniciar sessão (npm run auth -- ${a})`,
     unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
@@ -255,6 +257,7 @@ export const TEXTS: Record<Language, Texts> = {
     columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with' },
 
     conflictCopy: (name) => `OneDrive conflict copy: ${name}`,
+    gitConflict: (name) => `unresolved Git conflict in ${name}`,
     needsSignIn: (a) => `account "${a}" needs to sign in (npm run auth -- ${a})`,
     unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,

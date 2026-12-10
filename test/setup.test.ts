@@ -32,6 +32,9 @@ test('the first settings: everything written out, in the language chosen', () =>
   assert.deepEqual(c.habits, DEFAULT_HABITS);
   assert.deepEqual((setupConfig({ ...client, vaultPath: 'C:\\v', language: 'pt' }).config as any).vault.propertyNames, PT_PROPERTIES);
   assert.equal((setupConfig({ ...client, vaultPath: 'C:\\v' }).config as any).accounts[0].key, 'personal', 'a name by default');
+  assert.equal(c.vaultSync, 'onedrive', 'not chosen: OneDrive');
+  assert.equal((setupConfig({ ...client, vaultPath: 'C:\\v', vaultSync: 'git' }).config as any).vaultSync, 'git');
+  assert.equal((setupConfig({ ...client, vaultPath: 'C:\\v', vaultSync: 'ftp' }).config as any).vaultSync, 'onedrive', 'unknown: OneDrive');
   const bad = setupConfig({ clientId: 'nope', clientSecret: '', account: 'my account', vaultPath: 'C:\\v' });
   assert.deepEqual(bad.errors.map((e) => e.field).sort(), ['account', 'clientId', 'clientSecret']);
 });
@@ -41,14 +44,16 @@ test('the vault folder: a new one, an existing vault, and what cannot be one', a
   assert.equal(defaultVaultPath(env), path.join(dir, 'NotesBook'));
   assert.equal(defaultVaultPath({ USERPROFILE: 'C:\\Users\\me' }), path.join('C:\\Users\\me', 'Documents', 'NotesBook'));
   const fresh = await inspectVaultFolder(path.join(dir, 'NotesBook'), env);
-  assert.deepEqual(fresh, { exists: false, obsidian: false, notes: 0, inOneDrive: true });
+  assert.deepEqual(fresh, { exists: false, obsidian: false, notes: 0, inOneDrive: true, git: false });
   const vault = path.join(dir, 'Vault');
   await fs.mkdir(path.join(vault, '.obsidian'), { recursive: true });
   await fs.mkdir(path.join(vault, 'Daily'));
   await fs.writeFile(path.join(vault, 'Home.md'), '');
   await fs.writeFile(path.join(vault, 'Daily', '2026-12-06.md'), '');
   await fs.writeFile(path.join(vault, '.obsidian', 'x.md'), '');
-  assert.deepEqual(await inspectVaultFolder(vault, {}), { exists: true, obsidian: true, notes: 2, inOneDrive: false });
+  assert.deepEqual(await inspectVaultFolder(vault, {}), { exists: true, obsidian: true, notes: 2, inOneDrive: false, git: false });
+  await fs.mkdir(path.join(vault, '.git'));
+  assert.equal((await inspectVaultFolder(vault, {})).git, true, 'a Git repository');
   assert.match((await inspectVaultFolder('Vault', env)).problem!, /full path/);
   assert.match((await inspectVaultFolder('C:\\', env)).problem!, /root/);
   assert.match((await inspectVaultFolder(path.join(vault, 'Home.md'), env)).problem!, /file/);

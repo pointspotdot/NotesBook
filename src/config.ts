@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { localDataDir } from './paths.ts';
 import { DEFAULT_ROLES, MONTH_TOKEN, type MonthlyNoteRole, TYPE_TOKEN, type VaultRoles } from './vault/roles.ts';
+import { COMMAND_ID, VAULT_SYNC, VAULT_SYNC_METHODS, type VaultSyncMethod } from './vaultSync.ts';
 
 /** What a calendar's events do in the vault (feature 2). */
 export type NotesRule =
@@ -88,6 +89,10 @@ export interface Config {
   phoneFilesStaleHours: number;
   /** Where the settings page copies the phone app's APK (outside the vault). */
   apkFolder: string;
+  /** How the vault travels between this PC and the phone (see vaultSync.ts). Left out: OneDrive, as before it could be chosen. */
+  vaultSync: VaultSyncMethod;
+  /** The command the phone app runs to send its files to the PC ("plugin:command"); empty: the method's own. */
+  syncCommand: string;
   /** The settings page's colours: "system" follows Windows. */
   theme: Theme;
   /** The language of the text the service writes (see LANGUAGES). */
@@ -260,6 +265,14 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     else if (vaultPath && isInside(apkFolder, vaultPath)) err('apkFolder', 'The APK folder must be outside the vault.');
   }
 
+  const vaultSync: VaultSyncMethod =
+    raw.vaultSync === undefined ? 'onedrive'
+    : VAULT_SYNC_METHODS.includes(raw.vaultSync) ? raw.vaultSync
+    : (err('vaultSync', `"vaultSync" must be one of ${VAULT_SYNC_METHODS.map((m) => `"${m}"`).join(', ')}.`), 'onedrive');
+  const syncCommand = typeof raw.syncCommand === 'string' ? raw.syncCommand.trim() : '';
+  if (raw.syncCommand !== undefined && typeof raw.syncCommand !== 'string') err('syncCommand', '"syncCommand" must be text.');
+  if (syncCommand && !COMMAND_ID.test(syncCommand)) err('syncCommand', `The sync command must be an Obsidian command id, like ${VAULT_SYNC.onedrive.command} (got "${syncCommand}").`);
+
   const config: Config = {
     vaultPath,
     stateDir: typeof raw.stateDir === 'string' && raw.stateDir ? raw.stateDir : localDataDir(),
@@ -282,6 +295,8 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     phoneStaleHours: num(raw.phoneStaleHours, 'phoneStaleHours', 12, 1),
     phoneFilesStaleHours: num(raw.phoneFilesStaleHours, 'phoneFilesStaleHours', 6, 1),
     apkFolder,
+    vaultSync,
+    syncCommand,
     language,
     theme: raw.theme === undefined ? 'system' : THEMES.includes(raw.theme) ? raw.theme : (err('theme', '"theme" must be "system", "light" or "dark".'), 'system'),
   };

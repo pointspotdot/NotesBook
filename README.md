@@ -33,8 +33,9 @@ NotesBook only adds to your vault and keeps what you wrote: see [How NotesBook w
 - **[Obsidian](https://obsidian.md/)**, with a vault (or an empty folder for a new one).
 - **A Google account**, and about fifteen minutes to create your own Google Cloud project for it (free; the setup
   walks you through it).
-- **Optional: an Android phone** with Health Connect, for the phone app. The vault then has to reach the phone,
-  with the Obsidian OneDrive Sync plugin.
+- **Optional: an Android phone** with Health Connect, for the phone app. The vault then has to reach the phone:
+  through OneDrive (the Obsidian OneDrive Sync plugin), a Git repository (the Git plugin), Google Drive, or another
+  sync. See [Phone app](docs/phone-app.md).
 
 ## Installation
 
@@ -76,7 +77,7 @@ The same guides are under **Help** on the settings page.
   in your Google account's permissions.
 - **Health Connect (phone app):** the app reads only the data types your habits use (for example steps, exercise and
   sleep), asks permission for each, and writes daily summaries into your vault on the phone. It never writes to
-  Health Connect and sends nothing over the network; your vault's own sync (the Obsidian OneDrive Sync plugin) brings
+  Health Connect and sends nothing over the network; your vault's own sync (OneDrive, Git, Google Drive…) brings
   the files to the PC.
 - **The settings page** is served on `127.0.0.1` only, never on the network, and needs a one-time link from the tray
   icon.

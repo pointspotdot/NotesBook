@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One refresh: create today's note, set the derived habits, send ticks to Google, fill today's agenda.
 
+import path from 'node:path';
 import { type Texts, texts } from './i18n.ts';
 import {
   type AgendaTask,
@@ -31,6 +32,7 @@ import { updateApps } from './apps.ts';
 import { fillReview, makeReview } from './review.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { syncTasks } from './tasks/sync.ts';
+import { hasConflictMarkers } from './vaultSync.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 import { readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
 import {
@@ -71,6 +73,12 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   for (const date of daysBack(today, config.tickLookbackDays)) {
     for (const name of await conflictCopies(config, date)) {
       warnings.push(texts(ctx.config.language).conflictCopy(name));
+    }
+    // With Git, a merge that stopped leaves both sides in the note, between conflict markers.
+    if (config.vaultSync === 'git') {
+      const file = dailyNotePath(config, date);
+      const text = await io.read(file);
+      if (text !== null && hasConflictMarkers(text)) warnings.push(texts(ctx.config.language).gitConflict(path.basename(file)));
     }
   }
 
