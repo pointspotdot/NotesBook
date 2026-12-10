@@ -43,7 +43,7 @@ NotesBook only adds to your vault and keeps what you wrote: see [How NotesBook w
    (no administrator rights), with its own copy of Node.js: nothing else to install. Windows SmartScreen may warn
    about an unknown publisher: **More info → Run anyway**.
 2. **Setup** opens in your browser: your vault, your Google client, and a name for your account.
-3. **Getting started** opens next, on the settings page: sign in to Google, choose your calendars and task lists,
+3. **Getting started** opens next, in the settings window: sign in to Google, choose your calendars and task lists,
    let the vault check set up your vault, and, if you want, install the phone app.
 
 Step by step, with screenshots: [Getting started](docs/getting-started.md).
@@ -72,15 +72,15 @@ The same guides are under **Help** on the settings page.
   developers: no accounts, no analytics, no telemetry.
 - **Google:** NotesBook talks to Google directly, through a Google Cloud project that you create and own. It reads
   your calendar events and the list of your calendars (read-only), and reads and updates your tasks (to tick, add
-  and edit them). Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`; the client secret
-  stays in your settings file and is never shown on the settings page. You can remove NotesBook's access at any time
+  and edit them). Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`, encrypted by
+  Windows for your user; the client secret stays in your settings file and is never shown on the settings page. You can remove NotesBook's access at any time
   in your Google account's permissions.
 - **Health Connect (phone app):** the app reads only the data types your habits use (for example steps, exercise and
   sleep), asks permission for each, and writes daily summaries into your vault on the phone. It never writes to
   Health Connect and sends nothing over the network; your vault's own sync (OneDrive, Git, Google Drive…) brings
   the files to the PC.
 - **The settings page** is served on `127.0.0.1` only, never on the network, and needs a one-time link from the tray
-  icon.
+  icon. It opens in a window of its own, which shares nothing with your browser.
 - **Update check:** once a day, NotesBook asks GitHub's public API for the latest release, anonymously. You can turn
   it off on the Notifications screen.
 

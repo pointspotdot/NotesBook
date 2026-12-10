@@ -14,7 +14,8 @@ Windows Update. It's kept apart from your browser:
 - **Only NotesBook's page.** It shows nothing but NotesBook's own page on this PC. Any other link (a help page on
   GitHub, a release) opens in your browser, and links to your notes open Obsidian. Google's sign-in opens in your
   browser too, as Google expects.
-- **One window.** **Settings** again brings the open window to the front, on the screen you asked for.
+- **One window.** **Settings** again brings the open window to the front, on the screen you asked for (if Windows
+  keeps another program in front, NotesBook's taskbar button flashes).
 
 If WebView2 is missing (it's part of Windows 11 and of Microsoft Edge), the settings open in your browser instead, as
 a tab.
@@ -145,6 +146,9 @@ against the release's SHA-256, and the app says which file to open from the OneD
 
 To check without waiting for the day's check, click **Check now** on the Overview's Version card (it's hidden while
 update checks are off).
+
+Running NotesBook from a clone of the repository, **Update now** isn't offered: update with `git pull`. The running
+copy keeps its code until it restarts, so within a minute the tray icon offers **Restart NotesBook (updated)**.
 
 ## Moving to another PC
 
