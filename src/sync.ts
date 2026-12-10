@@ -33,6 +33,7 @@ import { fillReview, makeReview } from './review.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { syncTasks } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
+import { type LinearApi, type LinearIssue, LinearAuthError, safeLinearUrl, showIssue } from './linear.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 import { readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
 import {
@@ -54,6 +55,8 @@ const RENDERS_KEPT = 10;
 export interface RefreshContext {
   config: Config;
   google: GoogleApi;
+  /** Linear, when an API key is saved (linear.ts); left out: no Linear. */
+  linear?: LinearApi | null;
   state: State;
   io: VaultIO;
   log: Log;
@@ -100,8 +103,9 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
 
   const authFailed = new Set<string>();
   const unsent: string[] = [];
+  const linear: LinearRun = { refused: false, unsent: [] };
   for (const date of daysBack(today, config.tickLookbackDays)) {
-    await sendTicks(ctx, date, authFailed, unsent);
+    await sendTicks(ctx, date, authFailed, unsent, linear);
   }
 
   // Feature 3 after the agenda's ticks were sent, and before the agenda is filled, so all agree.
@@ -118,14 +122,14 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`Weekly review not made: ${(e as Error).stack ?? e}`);
   }
 
-  const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings);
+  const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings, linear);
   try {
     if (review) await fillReview(ctx, review, tasks, authFailed);
   } catch (e) {
     log.warn(`Weekly review not updated: ${(e as Error).stack ?? e}`);
   }
 
-  warnings.push(...attentionWarnings(authFailed, unsent, texts(ctx.config.language)));
+  warnings.push(...attentionWarnings(authFailed, unsent, texts(ctx.config.language), linear));
   if (ctx.report) {
     ctx.report.warnings = [...warnings];
     ctx.report.needsSignIn = [...authFailed];
@@ -140,9 +144,19 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
 }
 
-function attentionWarnings(authFailed: Set<string>, unsent: string[], t: Texts): string[] {
+/** Linear in this refresh: whether it refused the key, and the ticks not sent to it. */
+interface LinearRun {
+  refused: boolean;
+  /** Read failed for another reason (offline): its lines stay as they are. */
+  unreadable?: boolean;
+  unsent: string[];
+}
+
+function attentionWarnings(authFailed: Set<string>, unsent: string[], t: Texts, linear?: LinearRun): string[] {
   const out = [...authFailed].map((a) => t.needsSignIn(a));
   if (unsent.length) out.push(t.unsentTicks(unsent.length));
+  if (linear?.refused) out.push(t.linearRefused);
+  if (linear?.unsent.length) out.push(t.linearUnsent(linear.unsent.length));
   return out;
 }
 
@@ -259,7 +273,7 @@ function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, 
   return d?.[s.summary]; // "no data" and missing days: undefined, so the property stays empty
 }
 
-async function sendTicks(ctx: RefreshContext, date: string, authFailed: Set<string>, unsent: string[]): Promise<void> {
+async function sendTicks(ctx: RefreshContext, date: string, authFailed: Set<string>, unsent: string[], linear: LinearRun): Promise<void> {
   const { config, state, io, log, google } = ctx;
   const ns = state.notes[date];
   if (!ns) return;
@@ -270,6 +284,10 @@ async function sendTicks(ctx: RefreshContext, date: string, authFailed: Set<stri
   for (const change of userChanges(ns, sec.lines)) {
     const ref = state.tasks[change.id];
     if (!ref) continue;
+    if (ref.source === 'linear') {
+      await sendLinearTick(ctx, date, ns, sec.lines, change, linear);
+      continue;
+    }
     // Tasks off for that account (or the account removed): nothing is sent to Google. The tick stays, and is
     // sent if they're turned on again within the look-back days.
     if (!config.accounts.find((a) => a.key === ref.account)?.taskSync) continue;
@@ -301,6 +319,32 @@ async function sendTicks(ctx: RefreshContext, date: string, authFailed: Set<stri
   }
 }
 
+/** A tick on a Linear issue: completes or reopens it. Without a key (removed), the tick stays, as for Google. */
+async function sendLinearTick(
+  ctx: RefreshContext,
+  date: string,
+  ns: NonNullable<State['notes'][string]>,
+  lines: string[],
+  change: { id: string; checked: boolean },
+  linear: LinearRun,
+): Promise<void> {
+  const { state, io, log } = ctx;
+  const ref = state.tasks[change.id];
+  if (!ctx.linear) return;
+  const what = `${change.checked ? 'completed' : 'reopened'} issue ${change.id} (note ${date})`;
+  if (io.dryRun) return void io.print(`[dry-run] would mark in Linear: ${what}`);
+  if (linear.refused) return void linear.unsent.push(change.id);
+  try {
+    await ctx.linear.setDone(ref.taskId, ref.listId, change.checked);
+    markProcessed(ns, lines, change);
+    log.info(`Linear: ${what}`);
+  } catch (e) {
+    if (e instanceof LinearAuthError) linear.refused = true;
+    else log.warn(`Could not send ${what}: ${(e as Error).message}`);
+    linear.unsent.push(change.id);
+  }
+}
+
 interface FetchedTask extends GoogleTask {
   account: string;
   listId: string;
@@ -313,6 +357,7 @@ async function refreshAgenda(
   authFailed: Set<string>,
   unsent: string[],
   warnings: string[],
+  linear: LinearRun,
 ): Promise<FetchedTask[] | undefined> {
   const { config, state, io, log, google } = ctx;
   const file = dailyNotePath(config, today);
@@ -353,6 +398,20 @@ async function refreshAgenda(
     }
   }
 
+  // Linear's issues: a failure only leaves its lines as they are (Google's part of the agenda is still refreshed).
+  let issues: LinearIssue[] = [];
+  if (ctx.linear && !linear.refused) {
+    try {
+      issues = await ctx.linear.issues(completedSince);
+    } catch (e) {
+      if (e instanceof LinearAuthError) linear.refused = true;
+      else {
+        linear.unreadable = true;
+        log.warn(`Could not read Linear; its issues in the agenda are left as they are: ${(e as Error).message}`);
+      }
+    }
+  }
+
   // Read the note again now (treino may have changed it, OneDrive may have brought a new copy).
   const text = await io.read(file);
   const sec = text === null ? null : findSection(text, AGENDA);
@@ -380,16 +439,35 @@ async function refreshAgenda(
     });
   }
 
-  // Keep lines Google can't account for right now: unsent ticks, and tasks of accounts that must sign in again.
+  for (const i of issues) {
+    const ref = { source: 'linear' as const, account: '', listId: i.teamId, taskId: i.id };
+    const known = findShortId(state, ref);
+    if (!showIssue(i, today, known !== undefined && listedNow.has(known), localDate)) continue;
+    const id = shortId(state, ref);
+    state.tasks[id].source = 'linear';
+    agendaTasks.push({
+      id,
+      title: `${i.identifier} ${i.title}`,
+      list: i.teamKey ? `Linear ${i.teamKey}` : 'Linear',
+      // Without a due date (in progress): today's.
+      due: i.dueDate && i.dueDate < today ? i.dueDate : today,
+      checked: pending.get(id) ?? i.stateType === 'completed',
+      url: safeLinearUrl(i.url),
+    });
+  }
+
+  // Keep lines Google or Linear can't account for right now: unsent ticks, tasks of accounts that must sign in again,
+  // and Linear's issues when Linear couldn't be read.
   const shown = new Set(agendaTasks.map((t) => t.id));
   const kept: string[] = [];
+  const linearDown = ctx.linear && (linear.refused || linear.unreadable);
   for (const [id, line] of taskLines(sec.lines)) {
     if (shown.has(id)) continue;
     const ref = state.tasks[id];
-    if (pending.has(id) || (ref && authFailed.has(ref.account))) kept.push(line);
+    if (pending.has(id) || (ref && (ref.source === 'linear' ? linearDown : authFailed.has(ref.account)))) kept.push(line);
   }
 
-  const status = [...warnings, ...attentionWarnings(authFailed, unsent, texts(config.language))];
+  const status = [...warnings, ...attentionWarnings(authFailed, unsent, texts(config.language), linear)];
 
   const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language });
   if (lines.length === sec.lines.length && lines.every((l, i) => l === sec.lines[i])) return tasks;

@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { type Config, loadConfig } from './config.ts';
 import { runSetup } from './setup.ts';
 import { googleApi } from './google/api.ts';
+import { linearApi, readLinearKey } from './linear.ts';
 import { signIn } from './google/oauth.ts';
 import { type Release, lockHolder, tryLock } from './lock.ts';
 import { type Log, fileLog, sendConsoleToLog } from './log.ts';
@@ -80,7 +81,9 @@ async function refreshOnce(config: Config, dryRun: boolean, warnings: string[] =
   const state = await loadState(config.stateDir);
   const io = new VaultIO(dryRun);
   const report = { warnings: [] as string[], needsSignIn: [] as string[] };
-  await refresh({ config, google: googleApi(config.oauth), state, io, log, now: new Date(), warnings, report });
+  // Linear, when its API key is saved (the Accounts screen).
+  const linearKey = await readLinearKey();
+  await refresh({ config, google: googleApi(config.oauth), linear: linearKey ? linearApi(linearKey) : null, state, io, log, now: new Date(), warnings, report });
   if (dryRun) console.log(`[dry-run] ${io.writes} file change(s) would be made. Nothing was written or sent.`);
   else await saveState(config.stateDir, state);
   return report;

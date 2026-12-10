@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The settings page: access, the settings API, the vault check, the phone status, the help renderer.
 
+import { LinearAuthError, linearKeyPath } from '../src/linear.ts';
 import { PC_VERSION } from '../src/updates.ts';
 import assert from 'node:assert/strict';
-import { promises as fs, readFileSync } from 'node:fs';
+import { existsSync, promises as fs, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -71,6 +72,8 @@ test('a page token works once, and only for a minute; a session ends after 8 idl
   assert.equal(access.check(`nb_session=${session}`), false, 'idle too long');
 });
 
+const GOOD_LINEAR_KEY = 'lin_api_' + 'a'.repeat(40);
+
 /** A control server with the settings page, as the service runs it. */
 async function startPage(extra: Partial<ConstructorParameters<typeof SettingsPage>[0]> = {}) {
   const signIns: string[] = [];
@@ -92,6 +95,18 @@ async function startPage(extra: Partial<ConstructorParameters<typeof SettingsPag
     },
     repo: dir,
     docsDir: path.join(dir, 'docs'),
+    // Linear: the key lands in the test folder; Linear accepts only GOOD_LINEAR_KEY.
+    linear: {
+      dir,
+      api: (key) => ({
+        viewer: async () => {
+          if (key !== GOOD_LINEAR_KEY) throw new LinearAuthError('refused');
+          return { name: 'Pat', email: 'pat@example.test', organization: 'Example' };
+        },
+        issues: async () => [],
+        setDone: async () => {},
+      }),
+    },
     ...extra,
   });
   const control = await startControl(dir, { status: () => ({}) as any, refresh() {}, signIn: () => true, quit() {} }, page);
@@ -454,6 +469,37 @@ test('disconnecting an account keeps its settings', async () => {
     assert.equal((await call('POST', '/api/accounts/disconnect', { key: 'work' })).status, 200);
     assert.deepEqual(x.disconnected, ['work']);
     assert.equal(await fs.readFile(configPath, 'utf8'), before);
+  });
+});
+
+// --- Linear --------------------------------------------------------------------------------------------------
+
+test('Linear: a key is tried before it is kept, never goes into the settings, and can be removed', async () => {
+  await withPage(async (call, x) => {
+    const settingsBefore = await fs.readFile(configPath, 'utf8');
+    assert.equal((await call('GET', '/api/linear')).data.connected, false);
+
+    const malformed = await call('POST', '/api/linear', { apiKey: 'my password' });
+    assert.equal(malformed.status, 400);
+    assert.equal(malformed.data.errors[0].field, 'linearKey');
+
+    const refused = await call('POST', '/api/linear', { apiKey: 'lin_api_' + 'b'.repeat(40) });
+    assert.equal(refused.status, 400);
+    assert.match(refused.data.errors[0].message, /Linear refused this key/);
+    assert.equal(existsSync(linearKeyPath(dir)), false, 'a refused key is not kept');
+
+    const ok = await call('POST', '/api/linear', { apiKey: `  ${GOOD_LINEAR_KEY} ` });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.data.viewer.name, 'Pat');
+    assert.equal(x.refreshes(), 1, 'the agenda is refreshed');
+    const got = (await call('GET', '/api/linear')).data;
+    assert.equal(got.state, 'connected');
+    assert.ok(!JSON.stringify(got).includes(GOOD_LINEAR_KEY), 'the key is never sent back to the page');
+    assert.equal(await fs.readFile(configPath, 'utf8'), settingsBefore, 'not in the settings');
+    assert.ok(!JSON.stringify((await call('POST', '/api/settings/export', {})).data).includes(GOOD_LINEAR_KEY), 'not in an export');
+
+    assert.equal((await call('POST', '/api/linear/remove')).status, 200);
+    assert.equal((await call('GET', '/api/linear')).data.connected, false);
   });
 });
 

@@ -16,6 +16,8 @@ Every few minutes while your PC is on:
   overdue. Ticking a task in the note completes it in Google Tasks.
 - **A note for each calendar event** in the next two weeks, in your inbox or a folder you choose, kept up to date
   when the event changes. Your own notes in it are never touched.
+- **Linear issues** assigned to you, in the agenda next to your tasks; ticking one completes it in Linear
+  ([Linear](docs/linear.md)).
 - **Two-way task sync** for the Google Tasks lists you choose: one note per list, plus tasks you tag anywhere in the
   vault (`#gtask/home`). Tick, edit, add or delete on either side.
 - **Habits** as properties of the daily note: typed by you, or filled from the phone (steps, workouts, sleep,

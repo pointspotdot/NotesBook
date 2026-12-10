@@ -16,6 +16,7 @@ import { AuthError, GoogleError } from '../src/google/errors.ts';
 import type { Log } from '../src/log.ts';
 import { type State, emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
+import { type LinearApi, type LinearIssue, LinearAuthError, LinearError } from '../src/linear.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { dailyNotePath, dailyTemplatePath, habitsNotePath, phoneDataPath, phoneLogPath, trainingLogPath } from '../src/vault/layout.ts';
 
@@ -87,6 +88,33 @@ class FakeGoogle implements GoogleApi {
   async patchTask() {}
 }
 
+class FakeLinear implements LinearApi {
+  issues_: LinearIssue[] = [];
+  refused = false;
+  offline = false;
+  sent: string[] = [];
+  async viewer() {
+    return { name: 'Pat', email: 'pat@example.test', organization: 'Example' };
+  }
+  async issues() {
+    if (this.refused) throw new LinearAuthError('refused');
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    return structuredClone(this.issues_);
+  }
+  async setDone(issueId: string, _team: string, done: boolean) {
+    if (this.refused) throw new LinearAuthError('refused');
+    this.sent.push(`${issueId}:${done}`);
+    const i = this.issues_.find((x) => x.id === issueId)!;
+    i.stateType = done ? 'completed' : 'unstarted';
+    i.completedAt = done ? new Date(2026, 10, 30, 9).toISOString() : null;
+  }
+}
+
+const issue = (id: string, identifier: string, title: string, over: Partial<LinearIssue> = {}): LinearIssue => ({
+  id, identifier, title, url: `https://linear.app/example/issue/${identifier}/x`, dueDate: null, stateType: 'unstarted',
+  teamId: 'team1', teamKey: 'ENG', completedAt: null, ...over,
+});
+
 /** The month's training note (the default path). */
 const trainingLog = (month: string) => trainingLogPath(config, month);
 /** Where things are before `config` is made (in beforeEach). */
@@ -97,6 +125,7 @@ const TODAY = '2026-11-30';
 let vault: string;
 let config: Config;
 let google: FakeGoogle;
+let linear: FakeLinear | null;
 let state: State;
 let now: Date;
 
@@ -131,6 +160,7 @@ beforeEach(async () => {
     language: 'pt' as const,
   };
   google = new FakeGoogle();
+  linear = null;
   google.tasks_ = [
     { id: 'a', title: 'Comprar fio', status: 'needsAction', due: '2026-11-30T00:00:00.000Z' },
     { id: 'b', title: 'Renovar domínio', status: 'needsAction', due: '2026-11-27T00:00:00.000Z' },
@@ -147,7 +177,7 @@ afterEach(async () => {
 
 async function run(dryRun = false): Promise<VaultIO> {
   const io = new VaultIO(dryRun, () => {});
-  await refresh({ config, google, state, io, log: quietLog, now });
+  await refresh({ config, google, linear, state, io, log: quietLog, now });
   return io;
 }
 
@@ -744,4 +774,74 @@ test('a review template without the markers: the note is made, and the status li
   await run();
   assert.equal(await fs.readFile(reviewFile('2026-W48'), 'utf8'), '# Revisão 2026-W48 Revisão\n');
   assert.match(await read('2026-11-29'), /⚠️ NotesBook: .*não tem os marcadores review/);
+});
+
+// --- Linear ---------------------------------------------------------------------------------------------------------
+
+function withLinear(): FakeLinear {
+  linear = new FakeLinear();
+  linear.issues_ = [
+    issue('u1', 'ENG-1', 'Fix the login page', { stateType: 'started' }),
+    issue('u2', 'ENG-2', 'Write the release notes', { dueDate: '2026-11-28' }),
+    issue('u3', 'ENG-3', 'Later', { dueDate: '2026-12-03' }),
+    issue('u4', 'ENG-4', 'Someday'),
+  ];
+  return linear;
+}
+
+test('Linear: issues in progress or due by today join the agenda, with a link; later ones do not', async () => {
+  withLinear();
+  await run();
+  const text = await read();
+  assert.match(text, /- \[ \] ENG-1 Fix the login page · \*Linear ENG\* \[↗\]\(https:\/\/linear\.app\/example\/issue\/ENG-1\/x\) %%t\d+%%/);
+  assert.match(text, /- \[ \] ENG-2 Write the release notes · \*Linear ENG\* · 28\/11 \[↗\]/, 'overdue, with its date');
+  assert.ok(!text.includes('ENG-3') && !text.includes('ENG-4'));
+  assert.ok(text.includes('Comprar fio'), "Google's tasks are still there");
+});
+
+test('Linear: a tick completes the issue, an untick reopens it; nothing goes to Google', async () => {
+  withLinear();
+  await run();
+  await tick('ENG-1 Fix the login page');
+  await run();
+  assert.deepEqual(linear!.sent, ['u1:true']);
+  assert.deepEqual(google.sent, []);
+  assert.ok((await read()).includes('- [x] ENG-1 Fix the login page'), 'completed today: stays, ticked');
+  await tick('ENG-1 Fix the login page', TODAY, false);
+  await run();
+  assert.deepEqual(linear!.sent, ['u1:true', 'u1:false']);
+});
+
+test('Linear: a refused key keeps its lines and ticks, says so, and sends the ticks once a key works', async () => {
+  withLinear();
+  await run();
+  await tick('ENG-2 Write the release notes');
+  linear!.refused = true;
+  await run();
+  let text = await read();
+  assert.ok(text.includes('- [x] ENG-2 Write the release notes'), 'tick kept');
+  assert.ok(text.includes('- [ ] ENG-1 Fix the login page'), 'other issues kept');
+  assert.match(text, /o Linear recusou a chave da API/);
+  assert.match(text, /1 marcação por enviar ao Linear/);
+  assert.deepEqual(linear!.sent, []);
+
+  linear!.refused = false;
+  await run();
+  text = await read();
+  assert.deepEqual(linear!.sent, ['u2:true']);
+  assert.ok(!text.includes('⚠️'), 'status line gone');
+});
+
+test("Linear: offline leaves its lines as they were; without a key, Linear's lines go", async () => {
+  withLinear();
+  await run();
+  linear!.offline = true;
+  google.tasks_.push({ id: 'd', title: 'Nova', status: 'needsAction', due: '2026-11-30T00:00:00.000Z' });
+  await run();
+  let text = await read();
+  assert.ok(text.includes('ENG-1 Fix the login page') && text.includes('Nova'), 'Google refreshed, Linear kept');
+  linear = null;
+  await run();
+  text = await read();
+  assert.ok(!text.includes('ENG-1'));
 });
