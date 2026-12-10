@@ -8,6 +8,8 @@
 //    release's SHASUMS256.txt. Kept in build/cache, so it's downloaded once. Only node.exe and its LICENSE are used.
 // 2. The program: package.json, src, the scripts the installed program runs, the user docs, the logo, and the phone
 //    app's release APK (built with the release key: run assembleRelease first), staged in build/installer/stage.
+//    With them, the WebView2 SDK for the settings window (scripts/fetch-webview2.ts: from nuget.org, checked against
+//    its SHA-512 and Microsoft's signature).
 // 3. ISCC.exe compiles the installer. Inno Setup 6 must be installed (per user or for everyone).
 
 import { createHash } from 'node:crypto';
@@ -15,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchWebView2 } from './fetch-webview2.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const build = path.join(repo, 'build');
@@ -27,7 +30,7 @@ const version: string = JSON.parse(await fs.readFile(path.join(repo, 'package.js
 
 /** What the installed program needs, from the repository (folders whole, minus what's listed under skip). */
 const PROGRAM = ['package.json', 'config.example.json', 'src', 'assets/logo', 'installer/notesbook.iss'];
-const SCRIPTS = ['run-hidden.js', 'startup.ts', 'settings.ts', 'tray.ps1', 'task-lists.ts', 'update.ts'];
+const SCRIPTS = ['run-hidden.js', 'startup.ts', 'settings.ts', 'settings-window.ps1', 'tray.ps1', 'task-lists.ts', 'update.ts'];
 const APK = path.join('android', 'app', 'build', 'outputs', 'apk', 'release');
 
 async function download(url: string, to: string): Promise<void> {
@@ -85,6 +88,7 @@ function iscc(): string {
 
 const compiler = iscc(); // before any download: fail early
 const node = await nodeExe();
+const webview2 = await fetchWebView2();
 
 console.log('Staging the program…');
 await fs.rm(stage, { recursive: true, force: true });
@@ -97,6 +101,8 @@ for (const d of await fs.readdir(path.join(repo, 'docs'), { withFileTypes: true 
 for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES', 'README.md']) if (existsSync(path.join(repo, f))) await copy(path.join(repo, f), path.join(stage, f));
 await copy(node.exe, path.join(stage, 'node', 'node.exe'));
 await copy(node.license, path.join(stage, 'node', 'LICENSE'));
+// The settings window's WebView2 SDK (checked by fetch-webview2.ts): its DLLs, LICENSE.txt and VERSION.
+await copy(webview2, path.join(stage, 'webview2'));
 // The phone app, where the Phone screen looks for it (apkInfo).
 const meta = JSON.parse(await fs.readFile(path.join(repo, APK, 'output-metadata.json'), 'utf8').catch(() => 'null'));
 const apk = meta?.elements?.[0]?.outputFile;

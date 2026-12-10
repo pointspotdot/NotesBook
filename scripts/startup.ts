@@ -7,7 +7,7 @@
 //   npm run startup:uninstall
 //   npm run startup:status
 //   npm run startup:start      start it now in the background, as at login
-//   npm run startup:stop       stop the background instance (and its tray icon)
+//   npm run startup:stop       stop the background instance (and its tray icon and settings window)
 //
 // The login shortcut runs:  wscript.exe run-hidden.js <node.exe> src/cli.ts run --background
 // run-hidden.js starts it with no window at all. The Node path is absolute (resolved at install
@@ -19,7 +19,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { loadConfig } from '../src/config.ts';
 import { callService } from '../src/control.ts';
-import { appDir, findNode, launchArgs, readStartupInfo, settingsArgs, runningService as running, startService, startupInfoPath, wscript } from '../src/launch.ts';
+import { appDir, closeSettingsWindow, findNode, launchArgs, readStartupInfo, settingsArgs, runningService as running, startService, startupInfoPath, wscript } from '../src/launch.ts';
 import { lockHolder, processExists } from '../src/lock.ts';
 import { logPath } from '../src/log.ts';
 import { defaultConfigPath, localDataDir } from '../src/paths.ts';
@@ -164,6 +164,7 @@ async function start(): Promise<void> {
 
 async function stop(): Promise<void> {
   const dir = stateDir();
+  closeSettingsWindow();
   const s = await running(dir);
   if (!s) {
     const pid = await lockHolder(dir);

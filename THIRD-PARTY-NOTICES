@@ -9,6 +9,7 @@ incompatible is included in what NotesBook distributes.
 | Component | License | How it's used |
 |---|---|---|
 | [Node.js](https://nodejs.org/) 24 for Windows (`node.exe`) | MIT, plus the licenses of the libraries it bundles (all in its `LICENSE`, installed as `node\LICENSE`) | Runs NotesBook; bundled by the installer, unmodified |
+| [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) 1.0.4370.26, by Microsoft (`Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.WinForms.dll`, `WebView2Loader.dll`) | BSD-3-Clause (its `LICENSE.txt`, installed as `webview2\LICENSE.txt`) | The settings window (`scripts/settings-window.ps1`); bundled by the installer, unmodified and signed by Microsoft. The WebView2 Runtime it uses is part of Windows and isn't bundled |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, by Kazuhiko Arase | MIT (`src/settings/static/vendor/qrcode-LICENSE.txt`) | The settings page's QR code; vendored, unmodified |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) 6, by Jordan Russell and Martijn Laan | Inno Setup License (permissive) | Builds the installer; its setup and uninstall programs are part of `NotesBook-Setup-*.exe`. The installer is only the means of distribution: NotesBook itself doesn't use or link Inno Setup |
 

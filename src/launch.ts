@@ -78,3 +78,48 @@ export async function startService(dir: string, waitMs = 20_000): Promise<StartR
   }
   return { already: false, status: null };
 }
+
+// --- The settings window ------------------------------------------------------------------------------------
+
+/** Where the settings window keeps its own profile (cookies of the page only), in NotesBook's state folder. */
+export const settingsWindowDataDir = (stateDir: string) => path.join(stateDir, 'settings-window');
+
+/** True when the WebView2 SDK is here (npm run webview2, or the installer): the settings get their own window. */
+export function hasSettingsWindow(app = appDir): boolean {
+  return existsSync(path.join(app, 'webview2', 'Microsoft.Web.WebView2.WinForms.dll'));
+}
+
+/** wscript's arguments for scripts/settings-window.ps1, started hidden (no console flash) like the tray icon. */
+export function settingsWindowArgs(url: string, stateDir: string, app = appDir): string[] {
+  return [
+    '//B', '//Nologo', '//E:JScript', path.join(app, 'scripts', 'run-hidden.js'),
+    'powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-STA',
+    '-File', path.join(app, 'scripts', 'settings-window.ps1'), '-Url', url, '-DataDir', settingsWindowDataDir(stateDir),
+  ];
+}
+
+/**
+ * Closes the settings window, if it's open (before the installer replaces its DLLs, say), and waits for it to go:
+ * at most 5 seconds.
+ */
+export function closeSettingsWindow(): void {
+  const script =
+    'try { $e = [Threading.EventWaitHandle]::OpenExisting("Local\\notesbook-os-settings-close") } catch { exit 0 }; $null = $e.Set(); ' +
+    'for ($i = 0; $i -lt 50; $i++) { try { $m = [Threading.Mutex]::OpenExisting("Local\\notesbook-os-settings-window"); $m.Dispose(); Start-Sleep -Milliseconds 100 } catch { exit 0 } }';
+  try {
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, stdio: 'ignore', timeout: 15_000 });
+  } catch {}
+}
+
+/**
+ * Opens a page of the service (a single-use link to 127.0.0.1): in NotesBook's own window (WebView2) when it can,
+ * otherwise in the default browser. The window itself falls back to the browser when the WebView2 Runtime is missing.
+ */
+export function openSettings(url: string, stateDir: string): 'window' | 'browser' {
+  if (hasSettingsWindow()) {
+    spawn(wscript, settingsWindowArgs(url, stateDir), { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    return 'window';
+  }
+  spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  return 'browser';
+}

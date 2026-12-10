@@ -7,3 +7,6 @@ build/
 # Local notes and settings for Claude Code.
 CLAUDE.local.md
 .claude/settings.local.json
+# The WebView2 SDK (npm run webview2): Microsoft's DLLs, fetched and checked, never committed.
+webview2/
+webview2.new/

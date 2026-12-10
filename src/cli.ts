@@ -28,6 +28,7 @@ import { signIn } from './google/oauth.ts';
 import { type Release, lockHolder, tryLock } from './lock.ts';
 import { type Log, fileLog, sendConsoleToLog } from './log.ts';
 import { type RefreshResult, isRunningInstance, startService } from './service.ts';
+import { openSettings } from './launch.ts';
 import { defaultConfigPath, devDir, localDataDir } from './paths.ts';
 import { loadState, saveState } from './state.ts';
 import { refresh } from './sync.ts';
@@ -217,8 +218,8 @@ async function main(): Promise<void> {
         exit: () => process.exit(0),
       });
       if (!service) return; // already running: logged, and this start exits
-      // Just set up: on to Getting started (sign in, calendars, the phone), in a new tab.
-      if (fromSetup) openBrowser(`${service.pageUrl()}#/welcome`);
+      // Just set up: on to Getting started (sign in, calendars, the phone), in the settings window.
+      if (fromSetup) openSettings(`${service.pageUrl()}#/welcome`, config.stateDir);
       log.info(
         `Started${args.background ? ' at login' : ''} (pid ${process.pid}). Vault: ${config.vaultPath}. ` +
           `Refreshing every ${config.refreshMinutes} min.${args.background ? '' : ' Ctrl+C to stop.'}`,

@@ -22,7 +22,7 @@ Every few minutes while your PC is on:
   water…) through Health Connect, with targets and levels for heatmaps.
 - **A weekly review** every Sunday: your inboxes, overdue tasks, next week's events, the week's habits and media.
 - **Monthly notes** (health, training log) made at the start of each month.
-- **A settings page** in your browser, a **tray icon** that shows when something needs you, and a **vault check**
+- **A settings window**, kept apart from your browser, a **tray icon** that shows when something needs you, and a **vault check**
   that sets up the templates and notes NotesBook needs, showing every change before it makes it.
 
 NotesBook only adds to your vault and keeps what you wrote: see [How NotesBook works](docs/how-it-works.md).

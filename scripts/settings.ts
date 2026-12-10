@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // settings.ts
-// Opens the settings page in the browser (the same as "Settings" in the tray menu). The Start menu's
+// Opens the settings page in NotesBook's own window (the same as "Settings" in the tray menu). The Start menu's
 // "NotesBook settings" runs it.
 //
 //   npm run settings
@@ -10,10 +10,10 @@
 //
 // From the Start menu it has no console window, so a problem is shown in a message box.
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { loadConfig } from '../src/config.ts';
 import { callService } from '../src/control.ts';
-import { startService } from '../src/launch.ts';
+import { openSettings, startService } from '../src/launch.ts';
 import { logPath } from '../src/log.ts';
 import { defaultConfigPath, localDataDir } from '../src/paths.ts';
 
@@ -50,8 +50,8 @@ try {
     url = await pageUrl();
     if (!url) throw new Error(`NotesBook is running but didn't give a link to the settings page. See the log: ${logPath(dir)}`);
   }
-  spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref();
-  console.log('The settings page opened in your browser.');
+  const where = openSettings(url, dir);
+  console.log(where === 'window' ? 'The settings opened in their own window.' : 'The settings page opened in your browser.');
 } catch (e) {
   tell((e as Error).message);
   process.exitCode = 1;
