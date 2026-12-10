@@ -88,7 +88,8 @@ npm run release              # both builds, then a draft GitHub release with gh
 
 1. Raise the version in `package.json`, and the phone app's in `android/app/build.gradle.kts` (`versionCode` and
    `versionName`).
-2. Commit and push. `npm run release` refuses uncommitted changes, an unpushed commit, or an existing tag.
+2. Commit and push. `npm run release` refuses uncommitted changes, an unpushed commit, a commit whose CI didn't pass
+   (or is still running), or an existing tag. `--skip-ci` releases anyway, for an emergency.
 3. It builds the app (and checks its signature with `apksigner`), builds the installer, and creates a **draft**
    release `v<version>` with both files, using the GitHub CLI (`gh`, signed in). Options: `-- --notes <file.md>`,
    `-- --publish`, `-- --skip-apk` (see `scripts/release.ts`).

@@ -52,7 +52,8 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat test
 ```
 
-Every change comes with tests, and both suites pass before a commit. The phone app's file formats are shared with the
+Every change comes with tests, and both suites pass before a commit. GitHub runs them too, with the type check, on
+every pull request and every push to main (`.github/workflows/ci.yml`): a pull request is merged only when they pass. The phone app's file formats are shared with the
 service through `test/fixtures/`: both sides' tests check them.
 
 ## Where things go
