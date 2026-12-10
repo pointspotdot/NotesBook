@@ -5,13 +5,19 @@
 // makes (English, the default vault roles and habits), Obsidian's core settings as the vault check asks, the folders,
 // and everything the vault check's Fix all adds.
 //
-//   npm run dev:vault              create it (or reuse an existing one)
-//   npm run dev:vault -- --fresh   delete the scratch folder and start again
+//   npm run dev:vault                    create it (or reuse an existing one)
+//   npm run dev:vault -- --fresh         delete the scratch folder and start again
+//   npm run dev:vault -- --real-google   with your real Google client and accounts (see below)
 //
 // Then: npm run once -- --dev --dry-run   (or without --dry-run)
 //
-// The Google client and accounts are copied from the real settings file when there is one (its calendars without
-// their folder and title rules, which point at folders of the real vault), so that signing in once covers both.
+// By default it has one made-up account ("example") and a made-up Google client: nothing of yours shows on its
+// settings screens, so screenshots of it are safe. It can't sign in to Google, so its agenda has no events or tasks.
+//
+// --real-google copies the Google client and accounts from your real settings file instead (calendars without their
+// folder and title rules, which point at folders of the real vault): Google sign-ins are shared, so a dev run then reads
+// and can write your real calendars and tasks, and its settings screens show your accounts and email addresses. Never
+// take screenshots of that setup.
 
 import { existsSync, promises as fs, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -23,6 +29,9 @@ import { setupConfig } from '../src/setup.ts';
 import { forMonth, vaultFile } from '../src/vault/roles.ts';
 
 const dir = devDir();
+/** The made-up account and Google client of the default example setup (obviously fake: Google refuses them). */
+const EXAMPLE_ACCOUNT = 'example';
+const EXAMPLE_CLIENT_ID = 'example-client-id.apps.googleusercontent.com';
 const vault = path.join(dir, 'Example vault');
 const configFile = path.join(dir, 'config.json');
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -34,20 +43,27 @@ const write = async (file: string, text: string) => {
 if (process.argv.includes('--fresh')) await fs.rm(dir, { recursive: true, force: true });
 await fs.mkdir(dir, { recursive: true });
 
-// The settings: the setup page's, with the real Google client and accounts when there are some. Never the real vault.
-if (!existsSync(configFile)) {
-  let real: any = {};
+/** Your real settings, or nothing. */
+function realSettings(): any {
   try {
-    real = JSON.parse(readFileSync(defaultConfigPath(), 'utf8'));
+    return JSON.parse(readFileSync(defaultConfigPath(), 'utf8'));
   } catch {
-    console.log(`No settings in ${defaultConfigPath()} yet: fill in oauth and accounts in ${configFile}.`);
+    return {};
   }
+}
+const realGoogle = process.argv.includes('--real-google');
+
+// The settings: the setup page's, with a made-up account and client, or (--real-google) the real ones. Never the real
+// vault.
+if (!existsSync(configFile)) {
+  const real: any = realGoogle ? realSettings() : {};
+  if (realGoogle && !real.oauth) console.log(`No settings in ${defaultConfigPath()} yet: fill in oauth and accounts in ${configFile}.`);
   const made = setupConfig({
     language: 'en',
     vaultPath: vault,
-    clientId: real.oauth?.clientId ?? 'PASTE-CLIENT-ID.apps.googleusercontent.com',
-    clientSecret: real.oauth?.clientSecret ?? 'PASTE-CLIENT-SECRET',
-    account: 'personal',
+    clientId: real.oauth?.clientId ?? EXAMPLE_CLIENT_ID,
+    clientSecret: real.oauth?.clientSecret ?? 'GOCSPX-example-not-a-secret',
+    account: EXAMPLE_ACCOUNT,
   });
   if (!made.config) throw new Error(`setup settings not valid: ${JSON.stringify(made.errors)}`);
   const config: any = { ...made.config, stateDir: path.join(dir, 'state'), refreshMinutes: 1 };
@@ -58,9 +74,19 @@ if (!existsSync(configFile)) {
     }));
   }
   await fs.writeFile(configFile, JSON.stringify(config, null, 2) + '\n');
-  console.log(`Settings written: ${configFile}`);
+  console.log(`Settings written: ${configFile}${realGoogle ? ' (with your real Google client and accounts)' : ' (a made-up account)'}`);
 } else {
   console.log(`Settings kept: ${configFile}`);
+}
+// An older dev:vault copied the real accounts by default: say so, as its screens show them.
+const kept = JSON.parse(await fs.readFile(configFile, 'utf8'));
+const realKeys = new Set(((realSettings().accounts ?? []) as any[]).map((a) => a?.key));
+const usesReal = (kept.accounts ?? []).some((a: any) => realKeys.has(a?.key)) || (kept.oauth?.clientId && kept.oauth.clientId === realSettings().oauth?.clientId);
+if (usesReal) {
+  console.log(
+    '\n⚠️  This example setup uses your real Google client and accounts: its settings screens show your accounts and email' +
+      ' addresses, so take no screenshots of it.' + (realGoogle ? '' : ' For a made-up account instead: npm run dev:vault -- --fresh') + '\n',
+  );
 }
 
 const { config, errors } = validateConfig(JSON.parse(await fs.readFile(configFile, 'utf8')));
