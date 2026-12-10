@@ -52,6 +52,12 @@ class VaultWriter(private val context: Context, treeUri: Uri) {
     /** The last of the app's syncs the PC has received (NotesBook.json's phone.receivedSync), if it says one. */
     fun receivedSync(): Instant? = settingsText?.let(PhoneLayout::parseReceivedSync)
 
+    /**
+     * The command Open Home runs to send this app's files to the PC (NotesBook.json's sync.command); null if the
+     * vault's sync has none. No NotesBook.json: OneDrive Sync's, as before.
+     */
+    fun syncCommand(): String? = settingsText?.let(PhoneLayout::parseSyncCommand) ?: PhoneLayout.ONEDRIVE_SYNC_NOW.takeIf { settingsText == null }
+
     /** What needs attention, as the PC listed it in NotesBook.json (empty when nothing, or no file). */
     fun attention(): List<PcAlert> = settingsText?.let(PhoneLayout::parseAttention).orEmpty()
 

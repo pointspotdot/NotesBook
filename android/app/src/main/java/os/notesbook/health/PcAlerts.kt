@@ -61,6 +61,6 @@ object PcAlerts {
         item.url?.let { return it }
         val note = item.note
         if (note != null) return ScreenText.noteLink(ScreenText.vaultName(prefs.vaultUri?.lastPathSegment), note)
-        return Reminder.obsidianLink(context, prefs).first
+        return Reminder.obsidianLink(context, prefs).link
     }
 }

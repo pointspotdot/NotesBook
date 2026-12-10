@@ -124,6 +124,8 @@ beforeEach(async () => {
     phoneStaleHours: 12,
     phoneFilesStaleHours: 6,
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
+    vaultSync: 'onedrive',
+    syncCommand: '',
     theme: 'system',
     taskLists: [
       { key: 'tarefas', account: 'personal', listId: 'L_tarefas', note: 'Tarefas', recurring: false },

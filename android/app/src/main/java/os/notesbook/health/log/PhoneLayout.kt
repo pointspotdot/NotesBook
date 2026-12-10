@@ -121,6 +121,21 @@ data class PhoneLayout(
             }
         }
 
+        /**
+         * The command that sends this app's files to the PC (NotesBook.json's "sync.command", "plugin:command", as the
+         * PC's Vault sync setting says), which Open Home runs through Advanced URI. Null when the vault's sync has none.
+         * Written by an older service (no "sync"): the OneDrive Sync plugin's Sync now, as before.
+         */
+        fun parseSyncCommand(json: String): String? {
+            val root = runCatching { Json(json).document() }.getOrNull() as? Map<*, *> ?: return ONEDRIVE_SYNC_NOW
+            val sync = root["sync"] as? Map<*, *> ?: return ONEDRIVE_SYNC_NOW
+            return (sync["command"] as? String)?.takeIf { COMMAND_ID.matches(it) }
+        }
+
+        /** The OneDrive Sync plugin's "Sync now" command (plugin id : command id). */
+        const val ONEDRIVE_SYNC_NOW = "onedrive-sync:sync-now"
+        private val COMMAND_ID = Regex("^[a-z0-9][a-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._-]*$")
+
         /** Whether Obsidian's community-plugins.json (a list of plugin ids) has this plugin turned on. */
         fun pluginEnabled(communityPluginsJson: String, id: String): Boolean =
             (runCatching { Json(communityPluginsJson).document() }.getOrNull() as? List<*>)?.contains(id) == true

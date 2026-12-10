@@ -27,11 +27,29 @@ vault. It's a plain, visible file on purpose: Obsidian and its sync plugins skip
 
 ## How the vault reaches the phone
 
-NotesBook expects the vault to sync between the PC and the phone with the Obsidian **OneDrive Sync** plugin (in
-Obsidian on both sides). That plugin syncs **only while Obsidian is open**:
+NotesBook doesn't sync the vault itself: something else carries it between the PC and the phone, and **Vault sync**
+(General screen, or the setup page) tells NotesBook what. The phone app reads it from `NotesBook.json`.
+
+| Vault sync | On the PC | On the phone | Open Home runs (with Advanced URI) |
+|---|---|---|---|
+| **OneDrive** (the default) | The vault in your OneDrive folder, and the **OneDrive Sync** plugin | The OneDrive Sync plugin | OneDrive Sync's **Sync now** |
+| **Git** | The vault is a Git repository (a private one, on GitHub or any Git host), with the **Git** plugin | The Git plugin, with the same repository | The Git plugin's **Commit-and-sync** (commit, pull, push) |
+| **Google Drive** | The vault in a Google Drive folder (Google Drive for desktop) | An app or plugin that syncs that folder | Nothing of its own: set **Sync now command** if yours has one |
+| **Something else** | Obsidian Sync, Syncthing, Dropbox… | The same | Nothing of its own: set **Sync now command** if yours has one |
+
+**Sync now command** (General screen): the Obsidian command Open Home runs, as `plugin-id:command-id` (for example
+`onedrive-sync:sync-now` or `obsidian-git:push`). Empty, it's the one in the table. An Obsidian command's id is
+in its plugin's code; the Advanced URI plugin's own **Copy URI for command** shows it too.
+
+The Obsidian plugins sync **only while Obsidian is open**:
 
 - what NotesBook writes on the PC reaches the phone while Obsidian runs on the PC;
 - the app's files reach the PC after you open Obsidian on the phone, and while Obsidian runs on the PC.
+
+With Git, set the Git plugin to commit and sync on a timer (Settings → Git → Automatic), on both sides, or the
+files wait until you run **Commit-and-sync**. Git has no conflict copies: when the PC and the phone changed the same
+lines, the note keeps both, between `<<<<<<<` and `>>>>>>>` lines, and the agenda's status line says so for a recent
+daily note. Keep the side you want and delete the markers.
 
 ## Installing the app
 
@@ -73,10 +91,10 @@ Play Protect may say the app is unknown or ask to scan it, because it isn't from
 The app's screen shows when it last synced, with a dot: green when all is well, amber when it hasn't synced for a day
 or never has, red when the last sync failed. **Open Home** opens the vault's Home note in Obsidian.
 
-**Install the Advanced URI plugin in Obsidian on the phone.** The OneDrive Sync plugin doesn't notice files written
-from outside Obsidian, so the app's files wait on the phone until something makes it sync. With Advanced URI, **Open
-Home** also runs the plugin's **Sync now**. Without it, Open Home only opens Obsidian, and you run **Sync now**
-yourself (command palette → "OneDrive Sync: Sync now").
+**Install the Advanced URI plugin in Obsidian on the phone.** The sync plugins don't notice files written from
+outside Obsidian, so the app's files wait on the phone until something makes them sync. With Advanced URI, **Open
+Home** also runs the vault sync's command (OneDrive Sync's **Sync now**, the Git plugin's **Commit-and-sync**). Without
+it, Open Home only opens Obsidian, and you run it yourself from the command palette.
 
 **Remind me to send files to the PC** (under Setup, off by default): after a background sync that changed the files,
 the app shows one silent notification; tapping it opens Obsidian and runs Sync now. It goes away when you tap it, when

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook.json, at the vault root: the settings other NotesBook apps need, written by the service.
 // The phone app reads it to know where its files go, and which note "Open Home" opens. It is visible (not a dot-file) so that the
-// vault's sync (OneDrive, the Obsidian plugins) carries it to the phone like any other file.
+// vault's sync (OneDrive, Git, Google Drive: see vaultSync.ts) carries it to the phone like any other file.
 
 import { readStatusProperty } from './phoneLog.ts';
 import type { Config } from '../config.ts';
@@ -9,16 +9,22 @@ import type { VaultIO } from './io.ts';
 import { phoneStatusPath } from './layout.ts';
 import { TYPE_TOKEN, vaultFile } from './roles.ts';
 import { LOG_TYPES, PHONE_TYPES, phoneTypesInUse } from '../habits.ts';
+import { syncCommand } from '../vaultSync.ts';
 
 export const NOTESBOOK_FILE = 'NotesBook.json';
+
+/** The settings NotesBook.json is made from (the ones left out: as in a settings file without them). */
+export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<Pick<Config, 'language' | 'vaultSync' | 'syncCommand'>>;
 
 /**
  * What NotesBook.json says for these settings. Kept in step with test/fixtures/notesbook.json.
  * `receivedSync`: the last sync the phone app's status file on this PC reports (its ultima_sincronizacao). The app
  * reads it back to know its files reached the PC, and then clears its "send to the PC" notification.
  * `language`: what the app writes its files in (left out of the settings: Portuguese).
+ * `sync`: how the vault reaches the PC (`method`), and the command that sends the app's files (`command`, left out when
+ * the method has none): the app's Open Home runs it through Advanced URI.
  */
-export function notesbookFileContent(c: Pick<Config, 'vault' | 'habits'> & { language?: Config['language'] }, receivedSync?: string, attention?: PhoneAttention[]): string {
+export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: string, attention?: PhoneAttention[]): string {
   const { folder, logFile, statusFile, dataFile } = c.vault.phone;
   // The Health Connect data the habits use: the app asks permission for these only. Steps and exercise go in
   // the monthly log; each other type in its own monthly file, named here.
@@ -27,7 +33,10 @@ export function notesbookFileContent(c: Pick<Config, 'vault' | 'habits'> & { lan
     dataTypes.filter((t) => !LOG_TYPES.includes(t)).map((t) => [t, dataFile.replaceAll(TYPE_TOKEN, PHONE_TYPES[t].label)]),
   );
   const phone = { folder, logFile, statusFile, dataTypes, dataFiles, ...(receivedSync ? { receivedSync } : {}) };
-  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
+  const method = c.vaultSync ?? 'onedrive';
+  const command = syncCommand(method, c.syncCommand);
+  const sync = { method, ...(command ? { command } : {}) };
+  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
 }
 
 /** The phone app's last sync as its status file on this PC says it, if the file is there and says one. */
@@ -61,7 +70,7 @@ function attentionIn(text: string | null): PhoneAttention[] | undefined {
  * Writes NotesBook.json if it is missing or says something else; otherwise leaves it alone.
  * `attention`: what needs attention now (the service, after each refresh); left out, the file keeps the items it has.
  */
-export async function writeNotesbookFile(c: Pick<Config, 'vaultPath' | 'vault' | 'habits'> & { language?: Config['language'] }, io: VaultIO, attention?: PhoneAttention[]): Promise<boolean> {
+export async function writeNotesbookFile(c: NotesbookFileSettings & Pick<Config, 'vaultPath'>, io: VaultIO, attention?: PhoneAttention[]): Promise<boolean> {
   const file = vaultFile(c.vaultPath, NOTESBOOK_FILE);
   const current = await io.read(file);
   const next = notesbookFileContent(c, await receivedSync(c, io), attention ?? attentionIn(current));

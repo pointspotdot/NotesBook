@@ -11,5 +11,9 @@
     ],
     "dataFiles": {}
   },
-  "home": "🏠 Home.md"
+  "home": "🏠 Home.md",
+  "sync": {
+    "method": "onedrive",
+    "command": "onedrive-sync:sync-now"
+  }
 }

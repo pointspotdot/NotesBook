@@ -43,6 +43,15 @@ class PhoneLayoutTest {
     }
 
     @Test
+    fun `the sync command from the shared NotesBook json, OneDrive's from an older file, none when the sync has none`() {
+        assertEquals("onedrive-sync:sync-now", PhoneLayout.parseSyncCommand(File("../../test/fixtures/notesbook.json").readText()))
+        assertEquals("obsidian-git:push", PhoneLayout.parseSyncCommand("""{"sync":{"method":"git","command":"obsidian-git:push"}}"""))
+        assertEquals(null, PhoneLayout.parseSyncCommand("""{"sync":{"method":"google-drive"}}"""))
+        assertEquals("not a command id", null, PhoneLayout.parseSyncCommand("""{"sync":{"command":"rm -rf; x"}}"""))
+        assertEquals("written before sync could be chosen", "onedrive-sync:sync-now", PhoneLayout.parseSyncCommand("""{"version":1,"phone":{}}"""))
+    }
+
+    @Test
     fun `the Home note from the shared NotesBook json, and none from an older file or a bad path`() {
         assertEquals(listOf("🏠 Home.md"), PhoneLayout.parseHome(File("../../test/fixtures/notesbook.json").readText()))
         assertEquals(listOf("Start", "Home.md"), PhoneLayout.parseHome("""{"home":"Start/Home.md"}"""))

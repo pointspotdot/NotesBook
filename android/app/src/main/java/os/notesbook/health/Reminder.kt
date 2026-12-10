@@ -17,8 +17,8 @@ import java.time.Instant
 
 /**
  * The optional "send to the PC" reminder. Android doesn't let the app open Obsidian from a background sync, and the
- * OneDrive Sync plugin doesn't notice files written from outside Obsidian, so after a background sync that changed
- * files the app posts one silent notification: tapping it opens Obsidian and runs Sync now.
+ * vault's sync plugin (OneDrive Sync, Git...) doesn't notice files written from outside Obsidian, so after a background
+ * sync that changed files the app posts one silent notification: tapping it opens Obsidian and runs the sync's command.
  *
  * There is only ever one (a new one replaces it). It goes away when tapped, when Open Home opens Obsidian, or once
  * NotesBook.json says the PC received a sync at least as recent as the one it's about.
@@ -31,13 +31,24 @@ object Reminder {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    /** The link that opens Obsidian at Home, with Sync now when the phone's Obsidian has Advanced URI. */
-    fun obsidianLink(context: Context, prefs: Prefs): Pair<String, Boolean> {
+    /** What Open Home opens, and how it sends this app's files. */
+    data class HomeLink(
+        val link: String,
+        /** The link runs the vault sync's command (Advanced URI is there, and the sync has a command). */
+        val sends: Boolean,
+        /** The vault sync has a command, but Obsidian on this phone has no Advanced URI to run it. */
+        val needsAdvancedUri: Boolean,
+    )
+
+    /** The link that opens Obsidian at Home, running the vault sync's command when the phone's Obsidian has Advanced URI. */
+    fun obsidianLink(context: Context, prefs: Prefs): HomeLink {
         val vaultUri = prefs.vaultUri
         val vault = vaultUri?.let { VaultWriter(context, it) }
         val advanced = vault?.let { runCatching { it.advancedUriEnabled() }.getOrDefault(false) } ?: false
         val home = vault?.let { runCatching { it.homeNote() }.getOrNull() }
-        return ScreenText.obsidianLink(ScreenText.vaultName(vaultUri?.lastPathSegment), home, advanced) to advanced
+        val command = vault?.let { runCatching { it.syncCommand() }.getOrNull() }
+        val link = ScreenText.obsidianLink(ScreenText.vaultName(vaultUri?.lastPathSegment), home, advanced, command)
+        return HomeLink(link, sends = advanced && command != null, needsAdvancedUri = !advanced && command != null)
     }
 
     /** After a background sync that changed files: post (or replace) the reminder, if it's turned on. */
@@ -49,7 +60,7 @@ object Reminder {
                 description = "After a background sync that changed the app's files: tap to open Obsidian and send them."
             },
         )
-        val (link, advanced) = obsidianLink(context, prefs)
+        val (link, sends) = obsidianLink(context, prefs)
         val tap = PendingIntent.getActivity(
             context, 0, Intent(Intent.ACTION_VIEW, Uri.parse(link)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -57,7 +68,7 @@ object Reminder {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle("New health data for the PC")
-            .setContentText(if (advanced) "Tap to open Obsidian and send it." else "Tap to open Obsidian, then run Sync now in the OneDrive Sync plugin.")
+            .setContentText(if (sends) "Tap to open Obsidian and send it." else "Tap to open Obsidian, then sync the vault there.")
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)

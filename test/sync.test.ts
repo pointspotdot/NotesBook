@@ -122,6 +122,8 @@ beforeEach(async () => {
     phoneStaleHours: 12,
     phoneFilesStaleHours: 6,
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
+    vaultSync: 'onedrive',
+    syncCommand: '',
     theme: 'system',
     taskLists: [],
     apps: [],
@@ -512,6 +514,20 @@ test('OneDrive conflict copies are reported and left alone', async () => {
   await run();
   assert.match(await read(), /⚠️ NotesBook: cópia de conflito do OneDrive: 2026-11-30-DESKTOP-PC\.md/);
   assert.equal(await fs.readFile(copy, 'utf8'), 'cópia');
+});
+
+test('with Git, a daily note left with conflict markers is reported (and not with another vault sync)', async () => {
+  const yesterday = '2026-11-29';
+  await fs.mkdir(path.dirname(notePath(yesterday)), { recursive: true });
+  await fs.writeFile(notePath(yesterday), '---\nler: false\n---\n<<<<<<< HEAD\nno PC\n=======\nno telemóvel\n>>>>>>> origin/main\n');
+  await run();
+  assert.ok(!(await read()).includes('conflito do Git'), 'OneDrive: not looked for');
+  config.vaultSync = 'git';
+  await run();
+  assert.match(await read(), /⚠️ NotesBook: conflito do Git por resolver em 2026-11-29\.md/);
+  await fs.writeFile(notePath(yesterday), '---\nler: false\n---\nno PC e no telemóvel\n');
+  await run();
+  assert.ok(!(await read()).includes('conflito do Git'), 'resolved: the warning goes');
 });
 
 test("today's note is not created while a conflict copy of it exists", async () => {

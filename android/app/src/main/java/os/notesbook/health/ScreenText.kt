@@ -89,19 +89,17 @@ object ScreenText {
     fun vaultName(lastPathSegment: String?): String? =
         shortVaultPath(lastPathSegment)?.substringAfterLast('/')
 
-    /** The OneDrive Sync plugin's "Sync now" command, as Advanced URI names it (plugin id : command id). */
-    const val SYNC_NOW_COMMAND = "onedrive-sync:sync-now"
-
     /**
      * The link that opens Obsidian: the vault (or Obsidian itself, with no vault chosen), at the Home note
-     * (path without ".md") if there is one. With the Advanced URI plugin, the link also runs the OneDrive
-     * Sync plugin's "Sync now", which otherwise doesn't notice the files this app writes.
+     * (path without ".md") if there is one. With the Advanced URI plugin and a sync command (the vault sync's, from
+     * NotesBook.json: OneDrive Sync's "Sync now", the Git plugin's "Commit-and-sync"...), the link also runs it, as
+     * the sync plugins don't notice the files this app writes.
      */
-    fun obsidianLink(vaultName: String?, home: String?, advancedUri: Boolean): String {
+    fun obsidianLink(vaultName: String?, home: String?, advancedUri: Boolean, syncCommand: String?): String {
         if (vaultName == null) return "obsidian://open"
         val vault = "vault=${encode(vaultName)}"
-        if (!advancedUri) return "obsidian://open?$vault" + (home?.let { "&file=${encode(it)}" } ?: "")
-        return "obsidian://adv-uri?$vault" + (home?.let { "&filepath=${encode(it)}" } ?: "") + "&commandid=${encode(SYNC_NOW_COMMAND)}"
+        if (!advancedUri || syncCommand == null) return "obsidian://open?$vault" + (home?.let { "&file=${encode(it)}" } ?: "")
+        return "obsidian://adv-uri?$vault" + (home?.let { "&filepath=${encode(it)}" } ?: "") + "&commandid=${encode(syncCommand)}"
     }
 
     /** The link that opens a note (its path in the vault, with or without ".md") in Obsidian. */

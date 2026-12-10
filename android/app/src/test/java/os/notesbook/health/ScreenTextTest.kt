@@ -54,10 +54,17 @@ class ScreenTextTest {
     @Test fun obsidianLinkWithAdvancedUriRunsSyncNow() {
         assertEquals(
             "obsidian://adv-uri?vault=NotesBook&filepath=%F0%9F%8F%A0%20Home&commandid=onedrive-sync%3Async-now",
-            ScreenText.obsidianLink("NotesBook", "🏠 Home", advancedUri = true),
+            ScreenText.obsidianLink("NotesBook", "🏠 Home", advancedUri = true, syncCommand = "onedrive-sync:sync-now"),
         )
         // No Home note: the vault, and still Sync now.
-        assertEquals("obsidian://adv-uri?vault=My%20Vault&commandid=onedrive-sync%3Async-now", ScreenText.obsidianLink("My Vault", null, advancedUri = true))
+        assertEquals("obsidian://adv-uri?vault=My%20Vault&commandid=onedrive-sync%3Async-now", ScreenText.obsidianLink("My Vault", null, advancedUri = true, syncCommand = "onedrive-sync:sync-now"))
+        // Git: the Git plugin's Commit-and-sync.
+        assertEquals("obsidian://adv-uri?vault=NotesBook&filepath=Home&commandid=obsidian-git%3Apush", ScreenText.obsidianLink("NotesBook", "Home", advancedUri = true, syncCommand = "obsidian-git:push"))
+    }
+
+    @Test fun obsidianLinkWithoutASyncCommandIsThePlainOne() {
+        // Google Drive or another sync, with no command: Advanced URI has nothing to run.
+        assertEquals("obsidian://open?vault=NotesBook&file=Home", ScreenText.obsidianLink("NotesBook", "Home", advancedUri = true, syncCommand = null))
     }
 
     @Test fun noteLinkOpensTheNoteWithoutItsExtension() {
@@ -66,10 +73,10 @@ class ScreenTextTest {
     }
 
     @Test fun obsidianLinkWithoutAdvancedUriIsThePlainOne() {
-        assertEquals("obsidian://open?vault=NotesBook&file=00%20%F0%9F%93%A5%20Inbox%2FHome", ScreenText.obsidianLink("NotesBook", "00 📥 Inbox/Home", advancedUri = false))
-        assertEquals("obsidian://open?vault=NotesBook", ScreenText.obsidianLink("NotesBook", null, advancedUri = false))
+        assertEquals("obsidian://open?vault=NotesBook&file=00%20%F0%9F%93%A5%20Inbox%2FHome", ScreenText.obsidianLink("NotesBook", "00 📥 Inbox/Home", advancedUri = false, syncCommand = "onedrive-sync:sync-now"))
+        assertEquals("obsidian://open?vault=NotesBook", ScreenText.obsidianLink("NotesBook", null, advancedUri = false, syncCommand = "onedrive-sync:sync-now"))
         // No vault chosen yet: Obsidian itself, whatever the plugin.
-        assertEquals("obsidian://open", ScreenText.obsidianLink(null, "Home", advancedUri = true))
+        assertEquals("obsidian://open", ScreenText.obsidianLink(null, "Home", advancedUri = true, syncCommand = "onedrive-sync:sync-now"))
     }
 
     @Test fun syncSummaryNamesWhatTheHabitsUse() {

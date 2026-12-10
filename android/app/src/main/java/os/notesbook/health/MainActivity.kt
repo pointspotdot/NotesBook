@@ -339,17 +339,17 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Opens the vault's Home note in Obsidian (named in NotesBook.json, set under Vault structure on the PC).
-     * Without one, it opens the vault, and says why. With the Advanced URI plugin, Obsidian also runs the
-     * OneDrive Sync plugin's Sync now, so the files this app wrote reach the PC; without it, a hint says so, once.
+     * Without one, it opens the vault, and says why. With the Advanced URI plugin, Obsidian also runs the vault
+     * sync's command (NotesBook.json), so the files this app wrote reach the PC; without it, a hint says so, once.
      */
     private fun openHome() {
         val vaultUri = prefs.vaultUri
         val home = if (vaultUri == null) null else runCatching { VaultWriter(this, vaultUri).homeNote() }.getOrNull()
-        val (link, advanced) = Reminder.obsidianLink(this, prefs)
+        val (link, _, needsAdvancedUri) = Reminder.obsidianLink(this, prefs)
         if (vaultUri != null && home == null) {
             Toast.makeText(this, "No Home note found in the vault: opening the vault.", Toast.LENGTH_SHORT).show()
         }
-        if (vaultUri != null && !advanced && !prefs.advancedUriHintShown) {
+        if (vaultUri != null && needsAdvancedUri && !prefs.advancedUriHintShown) {
             prefs.advancedUriHintShown = true
             Toast.makeText(this, "Tip: install the Advanced URI plugin in Obsidian on this phone, so Open Home also sends this app's files to the PC.", Toast.LENGTH_LONG).show()
         }
