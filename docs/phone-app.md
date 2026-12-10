@@ -115,8 +115,13 @@ stay as they are.
 
 ## Updates
 
-When a new version of the app is released, the app shows it, with its download. Install it the same way: Android
-offers **Update**, and the app keeps its folder and permissions.
+When a new version of the app is released, the PC downloads it from GitHub and puts it in the APK folder
+(`OneDrive\NotesBook-os` unless you changed it on the General screen), keeping it only if it matches the release's
+SHA-256. The app then says which file to open: open it from the OneDrive app. Android offers **Update**, and the app
+keeps its folder and permissions.
+
+The app itself never downloads anything: it has no internet access. If the PC can't put the file there (no APK
+folder, or the download failed), the app shows the release's download link instead, for the phone's browser.
 
 ## Privacy
 

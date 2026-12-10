@@ -36,8 +36,9 @@ object PcAlerts {
             },
         )
         for (item in fresh) {
+            val open = link(context, prefs, item)?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) } ?: Intent(context, MainActivity::class.java)
             val tap = PendingIntent.getActivity(
-                context, item.id.hashCode(), Intent(Intent.ACTION_VIEW, Uri.parse(link(context, prefs, item))),
+                context, item.id.hashCode(), open,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val notification = NotificationCompat.Builder(context, CHANNEL)
@@ -56,9 +57,14 @@ object PcAlerts {
         }
     }
 
-    /** What tapping opens: a download (a new version of the app), the item's note in Obsidian, or Home (with Sync now, when Advanced URI is there). */
-    fun link(context: Context, prefs: Prefs, item: PcAlert): String {
+    /**
+     * What tapping opens: a download (a new version of the app), the item's note in Obsidian, or Home (with Sync now,
+     * when Advanced URI is there). Null for a new version the PC already put in the APK folder: its text says which
+     * file to open, and this app opens itself.
+     */
+    fun link(context: Context, prefs: Prefs, item: PcAlert): String? {
         item.url?.let { return it }
+        if (item.kind == "update") return null
         val note = item.note
         if (note != null) return ScreenText.noteLink(ScreenText.vaultName(prefs.vaultUri?.lastPathSegment), note)
         return Reminder.obsidianLink(context, prefs).link
