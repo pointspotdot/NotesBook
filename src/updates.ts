@@ -17,6 +17,8 @@ import { fileURLToPath } from 'node:url';
 export const RELEASES_REPO = 'pointspotdot/NotesBook';
 /** How often the service asks. */
 export const CHECK_EVERY_MS = 24 * 3_600_000;
+/** Check now (the Overview's button) asks at most this often: GitHub allows 60 anonymous requests an hour. */
+export const CHECK_NOW_MIN_MS = 60_000;
 
 export interface ReleaseInfo {
   /** The PC version (the release's tag, without "v"). */
@@ -112,15 +114,15 @@ export async function readUpdateCheck(dir: string): Promise<UpdateCheck | null> 
 
 /**
  * The last check, asking GitHub again when it's older than a day (or failed over an hour ago). Off: nothing is asked
- * and null comes back.
+ * and null comes back. `now` (Check now on the Overview): asks unless the last check is under a minute old.
  */
-export async function checkForUpdates(dir: string, enabled: boolean, now: Date, fetchImpl?: typeof fetch): Promise<UpdateCheck | null> {
+export async function checkForUpdates(dir: string, enabled: boolean, now: Date, fetchImpl?: typeof fetch, checkNow = false): Promise<UpdateCheck | null> {
   if (!enabled) return null;
   // Never from the test runner, unless a test gives its own requests.
   if (!fetchImpl && process.env.NODE_TEST_CONTEXT) return null;
   const last = await readUpdateCheck(dir);
   const age = last ? now.getTime() - new Date(last.checkedAt).getTime() : Infinity;
-  const due = !last || !(age >= 0) || age > CHECK_EVERY_MS || (last.result === 'error' && age > 3_600_000);
+  const due = !last || !(age >= 0) || age > CHECK_EVERY_MS || (last.result === 'error' && age > 3_600_000) || (checkNow && age > CHECK_NOW_MIN_MS);
   if (!due) return last;
   const next = await fetchLatest(now, fetchImpl);
   await fs.mkdir(dir, { recursive: true });

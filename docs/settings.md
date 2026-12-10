@@ -125,6 +125,9 @@ screen). A new version shows as a blue dot on the tray icon and on the Overview,
 keeps the version you have, installs the new one and restarts, and puts the old one back if the new one doesn't start
 within a minute. A new phone app version shows in the app itself.
 
+To check without waiting for the day's check, click **Check now** on the Overview's Version card (it's hidden while
+update checks are off).
+
 ## Moving to another PC
 
 On the General screen, **Export settings…** saves a file with every setting on the screens: accounts and calendars,

@@ -97,6 +97,8 @@ export interface PageDeps {
     installed(): boolean;
     start(release: ReleaseInfo): Promise<void>;
     lastResult(): Promise<UpdateResult | null>;
+    /** Check now: asks GitHub (unless it was asked a minute ago), and updates the attention items. */
+    checkNow?(): Promise<void>;
   };
 }
 
@@ -303,6 +305,12 @@ export class SettingsPage {
           installed: deps.update?.installed() ?? false,
           lastUpdate: (await deps.update?.lastResult()) ?? null,
         });
+      }
+      case route === 'POST /api/updates/check': {
+        if (!deps.update?.checkNow) return json(404, { error: 'not found' });
+        if (config().notifications.updateChecks === false) return json(400, { error: 'Update checks are off: turn them on under Notifications.' });
+        await deps.update.checkNow();
+        return json(200, { updates: deps.status().updates ?? null });
       }
       case route === 'POST /api/update': {
         // Only the release the last check found, and only when it's newer than this version.

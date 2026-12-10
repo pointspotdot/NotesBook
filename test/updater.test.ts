@@ -133,3 +133,38 @@ test('the page: Update now only for the version the check found, newer, on an in
     await control.close();
   }
 });
+
+test('the page: Check now runs the check and answers with it; refused while update checks are off', async () => {
+  let checks = 0;
+  const configPath = path.join(dir, 'config.json');
+  const settings = (updateChecks: boolean) => ({
+    vaultPath: dir,
+    oauth: { clientId: 'abc123.apps.googleusercontent.com', clientSecret: 'GOCSPX-super-secret-value' },
+    accounts: [{ key: 'personal', calendars: [] }],
+    notifications: { updateChecks },
+  });
+  await fs.writeFile(configPath, JSON.stringify(settings(true)));
+  const updates = { checkedAt: '2026-12-10T10:00:00.000Z', result: 'ok' as const, latest: release({ version: '99.0.0' }) };
+  const page = new SettingsPage({
+    configPath,
+    status: () => ({ lastRefresh: null, lastError: null, warnings: [], needsSignIn: [], ...(checks ? { updates } : {}) }),
+    signIn: () => true,
+    refresh() {},
+    update: { installed: () => false, start: async () => {}, lastResult: async () => null, checkNow: async () => void checks++ },
+  });
+  const control = await startControl(dir, { status: () => ({}) as any, refresh() {}, signIn: () => true, quit() {} }, page);
+  try {
+    const base = `http://127.0.0.1:${control.info.port}`;
+    const cookie = (await fetch(page.pageUrl(), { redirect: 'manual' })).headers.get('set-cookie')!.split(';')[0];
+    const check = () => fetch(`${base}/api/updates/check`, { method: 'POST', headers: { cookie, origin: base } });
+    const r = await check();
+    assert.equal(r.status, 200);
+    assert.equal(((await r.json()) as any).updates.latest.version, '99.0.0');
+    assert.equal(checks, 1);
+    await fs.writeFile(configPath, JSON.stringify(settings(false)));
+    assert.equal((await check()).status, 400, 'update checks off');
+    assert.equal(checks, 1);
+  } finally {
+    await control.close();
+  }
+});
