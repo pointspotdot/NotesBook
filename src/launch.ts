@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// launch.ts
+// Starting the service in the background, as at login: used by `npm run startup:start` and by the Start menu's
+// "NotesBook settings", which starts NotesBook first when it isn't running.
+//
+// It runs:  wscript.exe run-hidden.js <node.exe> src/cli.ts run --background
+// run-hidden.js starts it with no window at all. The Node path is the one saved at install time (startup.json),
+// so it works without node on the Windows PATH.
+
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { type ServiceStatus, callService } from './control.ts';
+import { localDataDir } from './paths.ts';
+import type { StartupInfo } from './startupStatus.ts';
+
+export const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const cli = path.join(appDir, 'src', 'cli.ts');
+const runHidden = path.join(appDir, 'scripts', 'run-hidden.js');
+export const wscript = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'wscript.exe');
+
+/** Where `startup:install` saves the Node it chose (read back by start and status). */
+export function startupInfoPath(): string {
+  return path.join(localDataDir(), 'startup.json');
+}
+
+export function readStartupInfo(): StartupInfo | null {
+  try {
+    return JSON.parse(readFileSync(startupInfoPath(), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** The Node 24+ executable to use, as a permanent absolute path. */
+export function findNode(explicit?: string): { node: string; version: string } {
+  // With fnm, process.execPath is a per-shell link (fnm_multishells\...) that disappears;
+  // its real path is the installed version's node.exe.
+  const node = realpathSync(explicit ?? process.execPath);
+  let version: string;
+  try {
+    version = execFileSync(node, ['-p', 'process.versions.node'], { encoding: 'utf8' }).trim();
+  } catch (e) {
+    throw new Error(`Could not run ${node}: ${(e as Error).message}`);
+  }
+  if (Number(version.split('.')[0]) < 24) throw new Error(`${node} is Node ${version}; NotesBook needs Node 24 or later.`);
+  if (/fnm_multishells/i.test(node)) throw new Error(`${node} is a temporary fnm link. Pass --node with the real path.`);
+  return { node, version: `v${version}` };
+}
+
+/** wscript.exe's arguments that start the service hidden, with `node`. */
+export const launchArgs = (node: string): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, cli, 'run', '--background'];
+
+export async function runningService(dir: string): Promise<ServiceStatus | null> {
+  return callService<ServiceStatus>(dir, 'GET', '/status');
+}
+
+export type StartResult = { already: true; status: ServiceStatus } | { already: false; status: ServiceStatus | null };
+
+/**
+ * Starts the service in the background unless it is already running, and waits up to `waitMs` for it to answer.
+ * `status` is null when it didn't answer in time (the log says why).
+ */
+export async function startService(dir: string, waitMs = 20_000): Promise<StartResult> {
+  const already = await runningService(dir);
+  if (already) return { already: true, status: already };
+  const saved = readStartupInfo()?.node;
+  const node = saved && existsSync(saved) ? saved : findNode().node;
+  spawn(wscript, launchArgs(node), { cwd: appDir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  for (let waited = 0; waited < waitMs; waited += 500) {
+    await new Promise((r) => setTimeout(r, 500));
+    const s = await runningService(dir);
+    if (s) return { already: false, status: s };
+  }
+  return { already: false, status: null };
+}

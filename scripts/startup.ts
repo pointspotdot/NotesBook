@@ -12,24 +12,21 @@
 // run-hidden.js starts it with no window at all. The Node path is absolute (resolved at install
 // time, past fnm's per-shell link), so it works without node on the Windows PATH.
 
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, promises as fs, readFileSync, realpathSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../src/config.ts';
-import { type ServiceStatus, callService } from '../src/control.ts';
+import { callService } from '../src/control.ts';
+import { appDir, findNode, launchArgs, readStartupInfo, runningService as running, startService, startupInfoPath, wscript } from '../src/launch.ts';
 import { lockHolder, processExists } from '../src/lock.ts';
 import { logPath } from '../src/log.ts';
 import { defaultConfigPath, localDataDir } from '../src/paths.ts';
 import { statusPath } from '../src/service.ts';
 import { type StartupInfo, describeStartup } from '../src/startupStatus.ts';
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const cli = path.join(repo, 'src', 'cli.ts');
-const runHidden = path.join(repo, 'scripts', 'run-hidden.js');
-const wscript = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'wscript.exe');
-const infoPath = path.join(localDataDir(), 'startup.json');
+const repo = appDir;
+const infoPath = startupInfoPath();
 const oldLauncher = path.join(localDataDir(), 'start-hidden.js'); // from an earlier version
 
 /** The state folder of the real settings (lock, control, log), or the default one. */
@@ -59,36 +56,6 @@ function shortcutPath(): string {
 /** The shortcut's name before 0.3.0 of the app (install and uninstall remove it). */
 function oldShortcutPath(): string {
   return path.join(startupFolder(), 'notesbook-os.lnk');
-}
-
-function readInfo(): StartupInfo | null {
-  try {
-    return JSON.parse(readFileSync(infoPath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-/** The Node 24+ executable to use, as a permanent absolute path. */
-function findNode(explicit?: string): { node: string; version: string } {
-  // With fnm, process.execPath is a per-shell link (fnm_multishells\...) that disappears;
-  // its real path is the installed version's node.exe.
-  const node = realpathSync(explicit ?? process.execPath);
-  let version: string;
-  try {
-    version = execFileSync(node, ['-p', 'process.versions.node'], { encoding: 'utf8' }).trim();
-  } catch (e) {
-    throw new Error(`Could not run ${node}: ${(e as Error).message}`);
-  }
-  if (Number(version.split('.')[0]) < 24) throw new Error(`${node} is Node ${version}; NotesBook needs Node 24 or later.`);
-  if (/fnm_multishells/i.test(node)) throw new Error(`${node} is a temporary fnm link. Pass --node with the real path.`);
-  return { node, version: `v${version}` };
-}
-
-const launchArgs = (node: string) => ['//B', '//Nologo', '//E:JScript', runHidden, node, cli, 'run', '--background'];
-
-async function running(dir: string): Promise<ServiceStatus | null> {
-  return callService<ServiceStatus>(dir, 'GET', '/status');
 }
 
 async function ask(question: string): Promise<boolean> {
@@ -159,24 +126,13 @@ async function uninstall(): Promise<void> {
 
 async function start(): Promise<void> {
   const dir = stateDir();
-  const already = await running(dir);
-  if (already) {
-    console.log(`Already running (pid ${already.pid}).`);
-    return;
+  const r = await startService(dir);
+  if (r.already) console.log(`Already running (pid ${r.status.pid}).`);
+  else if (r.status) console.log(`Started in the background (pid ${r.status.pid}). Tray icon: ${r.status.tray ? 'on' : 'off'}.`);
+  else {
+    console.log(`It didn't answer within 20 s. See the log: ${logPath(dir)}`);
+    process.exitCode = 1;
   }
-  const node = readInfo()?.node;
-  const useNode = node && existsSync(node) ? node : findNode().node;
-  spawn(wscript, launchArgs(useNode), { cwd: repo, detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  for (let waited = 0; waited < 20_000; waited += 500) {
-    await new Promise((r) => setTimeout(r, 500));
-    const s = await running(dir);
-    if (s) {
-      console.log(`Started in the background (pid ${s.pid}). Tray icon: ${s.tray ? 'on' : 'off'}.`);
-      return;
-    }
-  }
-  console.log(`It didn't answer within 20 s. See the log: ${logPath(dir)}`);
-  process.exitCode = 1;
 }
 
 async function stop(): Promise<void> {
@@ -206,7 +162,7 @@ async function stop(): Promise<void> {
 
 async function status(): Promise<void> {
   const dir = stateDir();
-  const info = readInfo();
+  const info = readStartupInfo();
   const shortcut = [shortcutPath(), oldShortcutPath()].find((f) => existsSync(f)) ?? null;
   const live = await running(dir);
   const holder = live ? null : await lockHolder(dir);
