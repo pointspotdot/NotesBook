@@ -48,11 +48,14 @@ if (run('git', ['tag', '--list', tag])) fail(`the tag ${tag} exists already: rai
 
 // 2. The phone app.
 const apkDir = path.join(repo, 'android', 'app', 'build', 'outputs', 'apk', 'release');
+// Both Gradle and apksigner need Java: without JAVA_HOME, Android Studio's own.
+const studioJbr = 'C:\\Program Files\\Android\\Android Studio\\jbr';
+const javaEnv = { ...process.env, JAVA_HOME: process.env.JAVA_HOME ?? (existsSync(studioJbr) ? studioJbr : undefined) };
 if (!flag('skip-apk')) {
-  const studioJbr = 'C:\\Program Files\\Android\\Android Studio\\jbr';
-  const env = { ...process.env, JAVA_HOME: process.env.JAVA_HOME ?? (existsSync(studioJbr) ? studioJbr : undefined) };
   console.log('Building the phone app (assembleRelease)…');
-  execFileSync('cmd.exe', ['/c', 'gradlew.bat', 'assembleRelease'], { cwd: path.join(repo, 'android'), env, stdio: 'inherit' });
+  // By its full path: cmd doesn't look in the current folder when NoDefaultCurrentDirectoryInExePath is set.
+  const android = path.join(repo, 'android');
+  execFileSync('cmd.exe', ['/c', path.join(android, 'gradlew.bat'), 'assembleRelease'], { cwd: android, env: javaEnv, stdio: 'inherit' });
 }
 const meta = JSON.parse(await fs.readFile(path.join(apkDir, 'output-metadata.json'), 'utf8').catch(() => 'null'));
 const built = meta?.elements?.[0];
@@ -63,7 +66,7 @@ const apksigner = existsSync(buildTools)
   ? readdirSync(buildTools).sort().reverse().map((v) => path.join(buildTools, v, 'apksigner.bat')).find((f) => existsSync(f))
   : undefined;
 if (apksigner) {
-  run('cmd.exe', ['/c', apksigner, 'verify', path.join(apkDir, built.outputFile)]);
+  run('cmd.exe', ['/c', apksigner, 'verify', path.join(apkDir, built.outputFile)], { env: javaEnv });
   console.log('  the APK is signed (apksigner verify)');
 } else {
   console.warn('  apksigner not found: the signature was not checked');
