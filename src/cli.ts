@@ -28,7 +28,7 @@ import { signIn } from './google/oauth.ts';
 import { type Release, lockHolder, tryLock } from './lock.ts';
 import { type Log, fileLog, sendConsoleToLog } from './log.ts';
 import { type RefreshResult, isRunningInstance, startService } from './service.ts';
-import { openSettings } from './launch.ts';
+import { appDir, codeStamp, openSettings, restartArgs, wscript } from './launch.ts';
 import { defaultConfigPath, devDir, localDataDir } from './paths.ts';
 import { loadState, saveState } from './state.ts';
 import { refresh } from './sync.ts';
@@ -216,6 +216,8 @@ async function main(): Promise<void> {
         signIn: (c, account) => signIn(c.oauth, account, c.accounts.find((a) => a.key === account)?.email, c.language),
         startTray,
         exit: () => process.exit(0),
+        restart: () => spawn(wscript, restartArgs(), { cwd: appDir, detached: true, stdio: 'ignore', windowsHide: true }).unref(),
+        codeStamp: () => codeStamp(),
       });
       if (!service) return; // already running: logged, and this start exits
       // Just set up: on to Getting started (sign in, calendars, the phone), in the settings window.

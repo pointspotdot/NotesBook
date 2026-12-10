@@ -8,11 +8,13 @@
 // so it works without node on the Windows PATH.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ServiceStatus, callService } from './control.ts';
-import { localDataDir } from './paths.ts';
+import { localDataDir, settingsWindowKey } from './paths.ts';
+
+export { settingsWindowKey };
 import type { StartupInfo } from './startupStatus.ts';
 
 export const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,6 +53,29 @@ export function findNode(explicit?: string): { node: string; version: string } {
 
 /** wscript.exe's arguments that start the service hidden, with `node`. */
 export const launchArgs = (node: string): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, cli, 'run', '--background'];
+
+/**
+ * wscript.exe's arguments that start this service again, hidden, as it was started (--dev, --config...): Restart
+ * NotesBook in the tray, after its files changed.
+ */
+export function restartArgs(argv = process.argv, node = process.execPath): string[] {
+  const args = argv.slice(2);
+  return ['//B', '//Nologo', '//E:JScript', runHidden, realpathSync(node), cli, ...args, ...(args.includes('--background') ? [] : ['--background'])];
+}
+
+/**
+ * When NotesBook's own files last changed (the newest of src\, scripts\ and package.json): a git pull or a copied
+ * update. The running service compares it with the one it started with.
+ */
+export function codeStamp(app = appDir): number {
+  let newest = statSync(path.join(app, 'package.json')).mtimeMs;
+  for (const folder of ['src', 'scripts']) {
+    for (const f of readdirSync(path.join(app, folder), { recursive: true, withFileTypes: true })) {
+      if (f.isFile() && /\.(ts|js|ps1|html|css)$/i.test(f.name)) newest = Math.max(newest, statSync(path.join(f.parentPath, f.name)).mtimeMs);
+    }
+  }
+  return newest;
+}
 
 /** wscript.exe's arguments that open the settings page, starting NotesBook first if needed (the Start menu's entry). */
 export const settingsArgs = (node: string): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, path.join(appDir, 'scripts', 'settings.ts')];
@@ -95,17 +120,19 @@ export function settingsWindowArgs(url: string, stateDir: string, app = appDir):
     '//B', '//Nologo', '//E:JScript', path.join(app, 'scripts', 'run-hidden.js'),
     'powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-STA',
     '-File', path.join(app, 'scripts', 'settings-window.ps1'), '-Url', url, '-DataDir', settingsWindowDataDir(stateDir),
+    '-Key', settingsWindowKey(stateDir),
   ];
 }
 
 /**
- * Closes the settings window, if it's open (before the installer replaces its DLLs, say), and waits for it to go:
- * at most 5 seconds.
+ * Closes a setup's settings window, if it's open (before the installer replaces its DLLs, say), and waits for it to
+ * go: at most 5 seconds.
  */
-export function closeSettingsWindow(): void {
+export function closeSettingsWindow(stateDir: string): void {
+  const k = settingsWindowKey(stateDir);
   const script =
-    'try { $e = [Threading.EventWaitHandle]::OpenExisting("Local\\notesbook-os-settings-close") } catch { exit 0 }; $null = $e.Set(); ' +
-    'for ($i = 0; $i -lt 50; $i++) { try { $m = [Threading.Mutex]::OpenExisting("Local\\notesbook-os-settings-window"); $m.Dispose(); Start-Sleep -Milliseconds 100 } catch { exit 0 } }';
+    `try { $e = [Threading.EventWaitHandle]::OpenExisting("Local\\notesbook-os-settings-close-${k}") } catch { exit 0 }; $null = $e.Set(); ` +
+    `for ($i = 0; $i -lt 50; $i++) { try { $m = [Threading.Mutex]::OpenExisting("Local\\notesbook-os-settings-window-${k}"); $m.Dispose(); Start-Sleep -Milliseconds 100 } catch { exit 0 } }`;
   try {
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, stdio: 'ignore', timeout: 15_000 });
   } catch {}

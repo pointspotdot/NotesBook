@@ -39,6 +39,10 @@ export interface ServiceOptions {
   startTray: (config: Config) => void;
   /** Called after a clean stop (Quit in the tray, startup:stop, Ctrl+C). */
   exit: () => void;
+  /** Starts a new service (Restart NotesBook in the tray), called after this one stopped and before exit. */
+  restart?: () => void;
+  /** When NotesBook's files last changed (launch.ts codeStamp); missing: not watched. */
+  codeStamp?: () => number;
   /** For tests: the settings page's Google calls, repo and docs folders. */
   page?: Partial<Pick<PageDeps, 'google' | 'accounts' | 'repo' | 'docsDir' | 'now'>>;
   /** For tests: what's known about an account's sign-in. */
@@ -176,9 +180,31 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     }
   };
 
+  // NotesBook's own files, changed under it (a git pull): the old code keeps running until a restart, so the tray
+  // offers one. Looked at when the tray asks, at most once a minute.
+  const clock = () => (o.now ? o.now().getTime() : Date.now());
+  const startStamp = o.codeStamp?.();
+  let stampAt = clock();
+  const watchFiles = () => {
+    if (startStamp === undefined || status.filesChanged || clock() - stampAt < 60_000) return;
+    stampAt = clock();
+    try {
+      if (o.codeStamp!() > startStamp) {
+        status.filesChanged = true;
+        o.log.info("NotesBook's files changed since it started: Restart NotesBook (tray menu) runs the new ones.");
+      }
+    } catch {}
+  };
+
   const control = await startControl(
     dir,
-    { status: () => status, refresh: () => wake(), signIn, quit: () => void stop().then(o.exit) },
+    {
+      status: () => (watchFiles(), status),
+      refresh: () => wake(),
+      signIn,
+      quit: () => void stop().then(o.exit),
+      ...(o.restart ? { restart: () => void stop().then(() => (o.log.info('Restarting.'), o.restart!(), o.exit())) } : {}),
+    },
     page,
   );
 

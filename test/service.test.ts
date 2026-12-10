@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { type Config, loadConfig } from '../src/config.ts';
-import { callService } from '../src/control.ts';
+import { type ServiceStatus, callService } from '../src/control.ts';
 import { lockPath } from '../src/lock.ts';
 import { SCOPES } from '../src/google/oauth.ts';
 import { type RunningService, type ServiceOptions, obsidianUri, startService, statusPath } from '../src/service.ts';
@@ -165,4 +165,29 @@ test('the status has what needs attention, most urgent first, and the tray dot; 
   // The phone app gets them too.
   const nb = JSON.parse(await fs.readFile(path.join(dir, 'NotesBook', 'NotesBook.json'), 'utf8'));
   assert.deepEqual(nb.attention.map((a: any) => a.kind), ['signIn', 'warnings', 'vaultCheck']);
+});
+
+test("files changed under it (a git pull): the status says so, and /restart stops it and starts a new one", async () => {
+  let stamp = 1000;
+  let t = new Date('2026-12-10T10:00:00Z').getTime();
+  const order: string[] = [];
+  const s = await start({ codeStamp: () => stamp, now: () => new Date(t), restart: () => order.push('restart'), exit: () => order.push('exit') });
+  assert.ok(s);
+  const changed = async () => (await callService<ServiceStatus>(stateDir(), 'GET', '/status'))!.filesChanged;
+  assert.equal(await changed(), undefined);
+  stamp = 2000;
+  t += 30_000;
+  assert.equal(await changed(), undefined, 'looked at once a minute at most');
+  t += 31_000;
+  assert.equal(await changed(), true);
+  assert.ok(logs.some((m) => m.includes('Restart NotesBook')));
+  assert.ok(await callService(stateDir(), 'POST', '/restart'));
+  for (let i = 0; i < 50 && order.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(order, ['restart', 'exit'], 'the new one starts after this one let go of its lock');
+  assert.equal(await callService(stateDir(), 'GET', '/status'), null);
+});
+
+test('without a restart handler, /restart is refused', async () => {
+  assert.ok(await start());
+  assert.equal(await callService(stateDir(), 'POST', '/restart'), null);
 });
