@@ -66,19 +66,23 @@ Obsidian open on only one side at a time when you can, and let it sync before sw
 
 The phone app rewrites its status file every time it runs, and with background sync on it runs every few hours. So
 when none of its files in the vault on the PC has changed for more than 6 hours (adjustable under Notifications), the
-settings page's Phone section warns: the files are most likely still on the phone. To fix: open Obsidian on the
-phone and run the sync: **Sync now** in the OneDrive Sync plugin, or **Commit-and-sync** in the Git plugin.
+settings page's Phone section warns: the files are most likely still on the phone. To fix: in the NotesBook app on
+the phone, tap **Open Home**. With the Advanced URI plugin, it reloads Obsidian (OneDrive Sync) or runs
+**Commit-and-sync** (Git). Without it, in Obsidian on the phone run **Reload app without saving** from the command
+palette (OneDrive Sync then syncs as Obsidian starts), or **Commit-and-sync** (Git).
 
 The files take a few minutes to arrive, and only while Obsidian runs on the PC; then click **Check again**. If
 nothing changes, the app itself didn't run: open it on the phone, and see the next section.
 
-Why it happens: the sync plugins on the phone (OneDrive Sync, Git) don't notice files written from outside Obsidian,
-as the NotesBook app's are. So that you don't have to remember:
+Why it happens: the sync plugins on the phone don't notice files written from outside Obsidian, as the NotesBook
+app's are. Git sends them only when it runs. OneDrive Sync sends only what Obsidian has seen change, and on Android
+Obsidian often misses another app's writes until it reloads: that's why **Sync now** alone can leave the warning.
+So that you don't have to remember:
 
-- Install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also runs the vault
-  sync's command (**Vault sync** on the General screen).
+- Install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also sends the files
+  (**Vault sync** on the General screen says how).
 - In the app, turn on **Remind me to send files to the PC**: after a background sync that changed the files, a
-  notification opens Obsidian and runs it when you tap it.
+  notification does the same as Open Home when you tap it.
 
 See [Phone app](phone-app.md).
 

@@ -51,13 +51,14 @@ class ScreenTextTest {
         assertNull(ScreenText.vaultName(null))
     }
 
-    @Test fun obsidianLinkWithAdvancedUriRunsSyncNow() {
+    @Test fun obsidianLinkWithAdvancedUriRunsTheSyncCommand() {
+        // OneDrive Sync: a reload of Obsidian, which reads the vault again (the app's writes) and syncs as it starts.
         assertEquals(
-            "obsidian://adv-uri?vault=NotesBook&filepath=%F0%9F%8F%A0%20Home&commandid=onedrive-sync%3Async-now",
+            "obsidian://adv-uri?vault=NotesBook&filepath=%F0%9F%8F%A0%20Home&commandid=app%3Areload",
             ScreenText.obsidianLink("NotesBook", "🏠 Home", advancedUri = true, syncCommand = "onedrive-sync:sync-now"),
         )
-        // No Home note: the vault, and still Sync now.
-        assertEquals("obsidian://adv-uri?vault=My%20Vault&commandid=onedrive-sync%3Async-now", ScreenText.obsidianLink("My Vault", null, advancedUri = true, syncCommand = "onedrive-sync:sync-now"))
+        // No Home note: the vault, and still the reload.
+        assertEquals("obsidian://adv-uri?vault=My%20Vault&commandid=app%3Areload", ScreenText.obsidianLink("My Vault", null, advancedUri = true, syncCommand = "onedrive-sync:sync-now"))
         // Git: the Git plugin's Commit-and-sync.
         assertEquals("obsidian://adv-uri?vault=NotesBook&filepath=Home&commandid=obsidian-git%3Apush", ScreenText.obsidianLink("NotesBook", "Home", advancedUri = true, syncCommand = "obsidian-git:push"))
     }

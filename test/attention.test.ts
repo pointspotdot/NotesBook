@@ -50,7 +50,7 @@ test('the items, most urgent first: red, then amber, then blue; each opens its n
   assert.equal(items[1].id, 'account:work=permission');
   assert.deepEqual(items[1].open, { screen: 'accounts' });
   assert.deepEqual(items[5].open, { note: 'Reviews/2026-W49 Revisão.md' });
-  assert.match(items[3].text, /over 6 hours: open Obsidian on the phone and run Sync now/);
+  assert.match(items[3].text, /over 6 hours: on the phone, tap Open Home in the NotesBook app/);
   assert.equal(attentionLevel([]), null);
 });
 
