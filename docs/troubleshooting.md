@@ -3,7 +3,7 @@
 ## NotesBook isn't running (no tray icon)
 
 Open **NotesBook settings** from the Start menu: it starts NotesBook in the background, as at login, with its tray
-icon, then opens the settings page. NotesBook also starts by itself the next time you log in.
+icon, then opens the settings window. NotesBook also starts by itself the next time you log in.
 
 If the tray icon still doesn't appear, check the overflow menu (the `^` next to the clock) first: Windows 11 puts new
 icons there, and the icon is off if you unticked **Tray icon** on the General screen. If NotesBook doesn't start, a
@@ -103,6 +103,11 @@ Microsoft (search for "WebView2 Runtime download"), then open **Settings** again
 
 Running NotesBook from a clone of the repository, the window also needs the WebView2 SDK: `npm run webview2`.
 
+## The settings window opened behind other windows
+
+Opening **Settings** again brings the open window forward, on the screen you asked for. Windows sometimes keeps
+another program in front, and only makes NotesBook's taskbar button flash: click it.
+
 ## The settings page says the link has expired
 
 The link from the tray works once and only for a minute, and a session ends after 8 hours without use or when the
@@ -124,6 +129,19 @@ account").
 
 Its **Tasks** switch is off (settings page → Tasks). With it off, its lists aren't read and ticks of its tasks
 aren't sent; a tick made meanwhile is sent once Tasks are on again (within the last 14 days).
+
+## Every account must sign in again after going back to an older version
+
+Versions after 0.2.0 keep the sign-ins encrypted by Windows for your user. Version 0.2.0 and older can't read
+them, so its accounts show **Sign in needed**: sign in again, or install the current version, which still reads them.
+The same happens when the sign-ins come from another Windows user or PC (a backup, say): only the user who signed in
+can read them there.
+
+## After a `git pull`, nothing changed
+
+Running NotesBook from a clone, the running copy keeps the code it started with. Within a minute of the pull, the
+tray icon offers **Restart NotesBook (updated)** (right-click it), with a notification; or run
+`npm run startup:stop`, then `npm run startup:start`.
 
 ## Every week an account must sign in again
 

@@ -65,7 +65,9 @@ On the settings page, **Getting started** (or **Accounts**) → **Sign in**. The
 - Allow **every** permission: calendar events, the list of calendars, and tasks. If you untick one, the account
   shows **Missing permission** on the settings page: use **Grant permission** and allow them all.
 
-Sign-ins are kept in `%LOCALAPPDATA%\notesbook-os\tokens\<account>.json`, on this PC only.
+Sign-ins are kept in `%LOCALAPPDATA%\notesbook-os\tokens\<account>.json`, on this PC only, encrypted by Windows for
+your user: another user of the PC, a backup or a copy of the file can't read them. They don't move with **Export
+settings**: on another PC, each account signs in again.
 
 ## Signing in again
 

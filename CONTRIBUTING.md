@@ -31,7 +31,7 @@ Requires Windows and **Node 24** (it runs the TypeScript sources directly). No r
 ```powershell
 npm install                  # TypeScript and Node's types, for the type check
 npm start                    # the service, with the tray icon; with no settings yet, the setup page opens
-npm run settings             # open the settings page of the running service
+npm run settings             # open the settings window of the running service
 npm run webview2             # once: Microsoft's WebView2 SDK, for the settings window (else: the browser)
 ```
 
@@ -40,7 +40,12 @@ npm run webview2             # once: Microsoft's WebView2 SDK, for the settings 
 (not committed). `npm run build:installer` does it too.
 
 The real settings are in `%APPDATA%\notesbook-os\config.json`, and state, sign-ins and the log in
-`%LOCALAPPDATA%\notesbook-os`. `config.example.json` shows the settings file's shape.
+`%LOCALAPPDATA%\notesbook-os`. `config.example.json` shows the settings file's shape. The sign-ins are encrypted with
+Windows' data protection for your user (`src/secrets.ts`): open them through NotesBook, not by hand.
+
+After a `git pull` (or changing code the service runs), the running service keeps its old code. Within a minute the
+tray icon offers **Restart NotesBook (updated)**; or `npm run startup:stop`, then `npm run startup:start`. A
+development service (`--dev`) and the real one share the tray icon's slot: the second one started has no tray icon.
 
 ## Tests
 
@@ -58,16 +63,21 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 ```
 
 Every change comes with tests, and both suites pass before a commit. GitHub runs them too, with the type check, on
-every pull request and every push to main (`.github/workflows/ci.yml`): a pull request is merged only when they pass. The phone app's file formats are shared with the
-service through `test/fixtures/`: both sides' tests check them.
+every pull request and every push to main (`.github/workflows/ci.yml`: the service on Windows, the phone app on
+Linux): a pull request is merged only when they pass, and `npm run release` refuses a commit whose run didn't pass.
+The phone app's file formats are shared with the service through `test/fixtures/`: both sides' tests check them.
+Some tests use Windows itself (the sign-ins' encryption, PowerShell), so the service's suite runs on Windows only.
 
 ## Where things go
 
 - **Something new in a note or template** (a property, a pair of markers): don't make it a manual step. Add it to the
   requirements in `src/settings/vaultRequirements.ts`, so existing vaults get it as a fixable ⚠️ in the vault check.
 - **Text NotesBook writes into the vault** goes in `src/i18n.ts`, in every language.
+- **A secret kept on the PC** (a sign-in, an API key) goes through `src/secrets.ts`, encrypted for the Windows user:
+  never a plain JSON file.
 - **User-facing docs** are in `docs/` (they're also the settings page's Help; a new guide goes in `HELP_DOCS` in
-  `src/settings/server.ts`). Screenshots go in `docs/images`, taken from an example vault and example accounts only.
+  `src/settings/server.ts`). Screenshots go in `docs/images`, taken only from the example setup that plain
+  `npm run dev:vault` makes (a made-up account), never from a `--real-google` one.
 - **Building the app and the installer, the signing key, releases:**
   [docs/dev/building-and-releasing.md](docs/dev/building-and-releasing.md).
 

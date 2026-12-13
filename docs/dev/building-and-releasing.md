@@ -95,8 +95,12 @@ npm run release              # both builds, then a draft GitHub release with gh
    `-- --publish`, `-- --skip-apk` (see `scripts/release.ts`).
 4. Check the draft on GitHub and publish it. From then on, the daily update checks see it.
 
-While the repository is private, GitHub doesn't show releases to anonymous requests, so the update checks say they
-can't read them.
+The update checks ask anonymously, so they only see the releases of a public repository: a private copy's checks say
+they can't read them.
+
+The saved update check carries a format number (`CHECK_FORMAT` in `src/updates.ts`). When a version starts relying on
+something new in it (the phone APK's checksum, at format 2), raise it: copies that update then check again at once,
+instead of keeping an older check for up to a day.
 
 **Update now** (on the Overview, for an installed copy) downloads the new installer from GitHub, checks it against the
 release's SHA-256 digest, keeps the current version in `NotesBook.previous`, installs silently and restarts the
