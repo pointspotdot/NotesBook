@@ -90,7 +90,7 @@ export function attentionItems(a: AttentionInput): AttentionItem[] {
   }
   for (const w of a.warnings) add('warnings', `warning:${short(w)}`, w, { screen: 'overview' });
   if (a.phone?.files.stuck) {
-    add('phoneFiles', 'phone-files', `The phone's files haven't reached this PC for over ${hours(a.phone.filesStaleHours)}: open Obsidian on the phone and run Sync now`, { screen: 'phone' });
+    add('phoneFiles', 'phone-files', `The phone's files haven't reached this PC for over ${hours(a.phone.filesStaleHours)}: on the phone, tap Open Home in the NotesBook app`, { screen: 'phone' });
   } else if (a.phone?.status.found && a.phone.status.stale && a.phone.status.background !== false) {
     add('phoneSync', 'phone-sync', `The phone app hasn't synced for over ${hours(a.phone.staleHours)}`, { screen: 'phone' });
   }
