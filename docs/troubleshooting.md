@@ -78,9 +78,11 @@ The files take a few minutes to arrive, and only while Obsidian runs on the PC; 
 nothing changes, the app itself didn't run: open it on the phone, and see the next section.
 
 Why it happens: the sync plugins on the phone don't notice files written from outside Obsidian, as the NotesBook
-app's are. Git sends them only when it runs. OneDrive Sync sends only what Obsidian has seen change, and on Android
-Obsidian often misses another app's writes until it reloads: that's why **Sync now** alone can leave the warning.
-So that you don't have to remember:
+app's are. Git sends them only when it runs. OneDrive Sync before version 2.1.1 sends only what Obsidian has seen
+change, and on Android Obsidian often misses another app's writes until it reloads: that's why **Sync now** alone can
+leave the warning. **Update OneDrive Sync on the phone to 2.1.1 or newer** (Settings → Community plugins → Check for
+updates): it also looks for files changed outside Obsidian at every sync. Each device has its own copy of the
+plugins, so updating it on the PC doesn't update the phone. So that you don't have to remember:
 
 - Install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also sends the files
   (**Vault sync** on the General screen says how).

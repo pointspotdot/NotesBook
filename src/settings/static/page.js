@@ -73,6 +73,8 @@ function confirmDialog(title, body, ok, danger = false) {
 
 const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const fmtTime = (iso) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** "1 minute", "5 minutes": a count with its word, singular or plural. */
+const count = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 function ago(hours) {
   if (hours < 1) return `${Math.round(hours * 60)} min ago`;
   if (hours < 48) return `${Math.round(hours)} h ago`;
@@ -365,7 +367,7 @@ async function renderOverview() {
   const phoneCard = el('div', { class: 'card' },
     el('h2', { text: 'Phone' }),
     el('p', { text: p.found && p.lastSync ? `Last sync: ${fmtTime(p.lastSync)} (${ago(p.hoursAgo)}).` : "The phone app's status hasn't reached this PC yet." }),
-    p.found && p.stale ? el('p', { class: 'notice', text: `More than ${phone.data.staleHours} hours ago.` }) : null,
+    p.found && p.stale ? el('p', { class: 'notice', text: `More than ${count(phone.data.staleHours, 'hour', 'hours')} ago.` }) : null,
     go('#/phone', 'Phone →'));
 
   const warns = state.vault.filter((i) => i.status === 'warn');
@@ -474,7 +476,7 @@ async function renderWelcome() {
 
   const allDone = signedIn && calendars > 0 && warns.length === 0;
   const doneCard = el('div', { class: 'card' }, el('h2', {}, el('span', { class: `step${allDone ? ' done' : ''}`, text: allDone ? '✓' : '6' }), 'Done'),
-    el('p', { text: `NotesBook refreshes the vault every ${state.settings.refreshMinutes ?? 5} minutes while this PC is on, and starts when you log in. Its tray icon shows when something needs you.` }),
+    el('p', { text: `NotesBook refreshes the vault every ${count(state.settings.refreshMinutes ?? 5, 'minute', 'minutes')} while this PC is on, and starts when you log in. Its tray icon shows when something needs you.` }),
     go('#/overview', 'Overview →'));
   box.replaceChildren(signInStep, calStep, taskStep, vaultStep, phoneStep, doneCard);
 }
@@ -1427,7 +1429,7 @@ async function save(part) {
       if (n) document.querySelector('.savebar[data-part="structure"] .save-status').textContent = `Saved, with ${n} ${n === 1 ? 'warning' : 'warnings'}.`;
       renderCalendars(); // the inbox may have changed
     }
-    showBanner(`Saved. The previous settings are kept as config.json.bak. The service uses them at its next refresh (within ${state.settings.refreshMinutes ?? 5} minutes).`);
+    showBanner(`Saved. The previous settings are kept as config.json.bak. The service uses them at its next refresh (within ${count(state.settings.refreshMinutes ?? 5, 'minute', 'minutes')}).`);
     state.vault = null; // the check depends on the settings (mirror notes, habits note, folders)
     api('GET', '/api/accounts').then((a) => { state.accounts = a.data; renderAccounts(); }).catch(() => {});
   } else if (r.status === 409) {
@@ -1531,10 +1533,10 @@ async function loadPhone() {
   const f = data.files;
   // Stuck files come first: until they reach this PC, the last sync shown here is out of date.
   const filesNote = f?.stuck
-    ? el('p', { class: 'notice' }, `⚠️ None of the phone app's files has reached this PC for more than ${data.filesStaleHours} hours (last change ${new Date(f.lastChange).toLocaleString()}). Open Obsidian on the phone and run Sync Now in the OneDrive Sync plugin. If nothing changes within a few minutes, open the NotesBook app on the phone, or see `, el('a', { href: '#/help/troubleshooting', text: 'Troubleshooting' }), '.')
+    ? el('p', { class: 'notice' }, `⚠️ None of the phone app's files has reached this PC for more than ${count(data.filesStaleHours, 'hour', 'hours')} (last change ${new Date(f.lastChange).toLocaleString()}). On the phone, tap Open Home in the NotesBook app; with OneDrive, the OneDrive Sync plugin there must be version 2.1.1 or newer. If nothing changes within a few minutes, see `, el('a', { href: '#/help/troubleshooting', text: 'Troubleshooting' }), '.')
     : null;
   const staleNote = !filesNote && s.found && s.stale
-    ? el('p', { class: 'notice' }, `⚠️ The phone app last synced more than ${data.staleHours} hours ago. Open the app to check, or see `, el('a', { href: '#/help/troubleshooting', text: 'Troubleshooting' }), '.')
+    ? el('p', { class: 'notice' }, `⚠️ The phone app last synced more than ${count(data.staleHours, 'hour', 'hours')} ago. Open the app to check, or see `, el('a', { href: '#/help/troubleshooting', text: 'Troubleshooting' }), '.')
     : null;
   const obsidian = el('p', {},
     data.obsidianRunning ? '✅ Obsidian is running on this PC: notes the service writes are synced to the phone.' : 'ℹ️ Obsidian is not running on this PC: notes the service writes reach the phone only after you open Obsidian here (the OneDrive Sync plugin syncs only while Obsidian is open).');

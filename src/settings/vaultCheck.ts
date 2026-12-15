@@ -260,8 +260,21 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
 
   // The phone app's folder (Vault structure): only needed with the phone app, so missing is not a warning.
   const phone = roles.phone.folder;
-  if (existsSync(vaultFile(vault, phone))) items.push({ group: 'Notes and folders', status: 'ok', title: `Folder "${phone}" (for the phone app's files)` });
-  else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Vault structure.` });
+  if (existsSync(vaultFile(vault, phone))) {
+    items.push({ group: 'Notes and folders', status: 'ok', title: `Folder "${phone}" (for the phone app's files)` });
+    // A file the app writes is never empty: an empty one didn't arrive whole (a sync cut short, for example).
+    for (const e of await fs.readdir(vaultFile(vault, phone), { withFileTypes: true }).catch(() => [])) {
+      if (!e.isFile() || !e.name.toLowerCase().endsWith('.md')) continue;
+      const size = (await fs.stat(path.join(vaultFile(vault, phone), e.name)).catch(() => null))?.size;
+      if (size !== 0) continue;
+      items.push({
+        group: 'Notes and folders',
+        status: 'warn',
+        title: `Phone app file "${phone}/${e.name}" is empty`,
+        detail: "It didn't arrive whole. The app rewrites the last 7 days at each sync, so a recent month fills again; for an older one, delete the file (its days are lost from the habits) or copy it from the phone.",
+      });
+    }
+  } else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Vault structure.` });
   return items;
 }
 

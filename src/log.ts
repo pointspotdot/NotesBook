@@ -39,6 +39,9 @@ export function sendConsoleToLog(dir: string): void {
   console.error = to('ERROR');
 }
 
+/** Whether console output goes to the log file (the service in the background), not to a terminal. */
+export const consoleGoesToLog = (): boolean => consoleDir !== null;
+
 /** Logs to notesbook-os.log in the state folder, and to the console unless running in the background. */
 export function fileLog(dir: string): Log {
   const write = (level: string, msg: string) => {
