@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Language } from './config.ts';
 import { TEXTS, type Texts, texts } from './i18n.ts';
 import { ddmm, hhmm, localDate, startOfLocalDay, addDays, taskDueDate } from './dates.ts';
+import type { Project } from './projects.ts';
 
 // ---------------------------------------------------------------------------
 // Ticks
@@ -183,6 +184,8 @@ export interface AgendaInput {
   warnings: string[];
   /** The language it's written in (left out: Portuguese). */
   language?: Language;
+  /** Projects in progress (status: in progress), listed after the tasks; none, no callout. */
+  projects?: Project[];
 }
 
 // Characters that Obsidian would read as formatting, links, tags, math or HTML.
@@ -249,6 +252,10 @@ const q = (line: string) => (line ? `> ${line}` : '>');
  *   >
  *   > **Hoje**
  *   > - [ ] Regar · *Casa* 🔁 %%t3%%
+ *
+ *   > [!example] 🧶 Projetos em curso · 1
+ *   > - [[Projects/Cachecol|Cachecol]]
+ *   >   - Step: 12
  *
  * Events that are over are struck through; the first not over is marked ▶. The "agora" line shows the time of the
  * last start or end of an event that has passed, not the clock, so the section only changes at those moments.
@@ -324,5 +331,19 @@ export function renderAgenda(a: AgendaInput): string[] {
     lines.push(...ls);
   });
   if (!shown.length) lines.push(q(t.nothingToday));
+
+  const projects = a.projects ?? [];
+  if (projects.length) {
+    lines.push('', `> [!example] 🧶 ${t.projectsTitle} · ${projects.length}`);
+    for (const p of projects) {
+      lines.push(q(`- ${noteLink(p.note, p.name)}`));
+      for (const l of p.leftOff) lines.push(q(`  - ${inlineText(l)}`));
+    }
+  }
   return lines;
+}
+
+/** A link to a note, [[path|name]], or its name as text when the path can't go in a wikilink. */
+function noteLink(note: string, name: string): string {
+  return UNLINKABLE.test(note) ? inlineText(name) : `[[${note}|${linkAlias(name)}]]`;
 }

@@ -117,6 +117,9 @@ if (!existsSync(path.join(vault, '.obsidian'))) {
   const yesterday = ymd(new Date(Date.now() - 86_400_000));
   await write(vaultFile(vault, forMonth(v.trainingLog.note, yesterday.slice(0, 7))), `# Training ${yesterday.slice(0, 7)}\n\n### ${yesterday} · Strength\nEnergy: 4/5\n`);
 
+  // A project in progress, for the agenda's projects.
+  await write(vaultFile(vault, 'Projects/Scarf.md'), `---\nstatus: in progress\nstarted: ${yesterday}\n---\n# Scarf\n\n## Where I left off\nStep: 12\nRemember: switch to the blue yarn\n\n## Notes\n`);
+
   // Everything the vault check can add: templates, the habits and Home notes, the hubs.
   const ids = (await checkVault(config)).map((i) => i.fix).filter((f): f is string => !!f);
   const preview = await previewFixes(config, ids);

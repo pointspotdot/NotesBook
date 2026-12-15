@@ -28,6 +28,7 @@ import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, ma
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome } from './home.ts';
+import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { fillReview, makeReview } from './review.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
@@ -391,7 +392,15 @@ async function refreshAgenda(
 
   const status = [...warnings, ...attentionWarnings(authFailed, unsent, texts(config.language))];
 
-  const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language });
+  // Projects in progress: a failure to read them never holds up the agenda.
+  let projects: Project[] = [];
+  try {
+    projects = await projectsInProgress(config, io);
+  } catch (e) {
+    log.warn(`Could not list the projects in progress: ${(e as Error).message}`);
+  }
+
+  const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects });
   if (lines.length === sec.lines.length && lines.every((l, i) => l === sec.lines[i])) return tasks;
 
   const next = replaceSection(text, AGENDA, lines)!;

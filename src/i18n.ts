@@ -23,6 +23,7 @@ export interface Texts {
   agendaTitle: string;
   events: (n: number) => string;
   tasksTitle: string;
+  projectsTitle: string;
   overdueCount: (n: number) => string;
   todayCount: (n: number) => string;
   overdueGroup: string;
@@ -122,6 +123,7 @@ export const TEXTS: Record<Language, Texts> = {
     agendaTitle: 'Agenda',
     events: (n) => plural(n, 'evento', 'eventos'),
     tasksTitle: 'Tarefas',
+    projectsTitle: 'Projetos em curso',
     overdueCount: (n) => plural(n, 'atrasada', 'atrasadas'),
     todayCount: (n) => `${n} hoje`,
     overdueGroup: 'Atrasadas',
@@ -211,6 +213,7 @@ export const TEXTS: Record<Language, Texts> = {
     agendaTitle: 'Agenda',
     events: (n) => plural(n, 'event', 'events'),
     tasksTitle: 'Tasks',
+    projectsTitle: 'Projects in progress',
     overdueCount: (n) => `${n} overdue`,
     todayCount: (n) => `${n} today`,
     overdueGroup: 'Overdue',
