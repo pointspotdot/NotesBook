@@ -11,6 +11,7 @@ import { promises as fs } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { tokensDir } from '../paths.ts';
+import { consoleGoesToLog } from '../log.ts';
 import { AuthError } from './errors.ts';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -184,7 +185,10 @@ export async function signIn(client: OAuthClient, account: string, loginHint?: s
   if (loginHint) params.set('login_hint', loginHint);
   const url = `${AUTH_URL}?${params}`;
 
-  console.log(`Signing in account "${account}". If the browser doesn't open, visit:\n\n${url}\n`);
+  // In a terminal, the link in case the browser doesn't open. Never in the log file: it names the client and the
+  // account's email address, and the browser has it anyway.
+  if (consoleGoesToLog()) console.log(`Signing in account "${account}": Google's sign-in page opens in the browser.`);
+  else console.log(`Signing in account "${account}". If the browser doesn't open, visit:\n\n${url}\n`);
   openBrowser(url);
 
   let code: string;

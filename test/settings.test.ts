@@ -701,6 +701,16 @@ test("the phone app's folder: ✅ when there, only ℹ️ when not (the phone ap
   assert.ok(items.some((i) => i.status === 'info' && i.title === `Folder "Phone" (for the phone app's files) doesn't exist yet`));
 });
 
+test("an empty file in the phone app's folder is ⚠️ (it didn't arrive whole)", async () => {
+  await goodVault();
+  const folder = path.join(vault, ...PT_LAYOUT.phone.folder.split('/'));
+  await fs.writeFile(path.join(folder, 'Sono 2026-11.md'), '');
+  await fs.writeFile(path.join(folder, 'Treino 2026-11.md'), '# ok\n');
+  const warns = (await checkVault(config())).filter((i) => i.status === 'warn');
+  assert.deepEqual(warns.map((i) => i.title), [`Phone app file "${PT_LAYOUT.phone.folder}/Sono 2026-11.md" is empty`]);
+  assert.match(warns[0].detail!, /didn't arrive whole/);
+});
+
 test('a missing mirror note is ℹ️ (the service creates it); missing markers are ⚠️', async () => {
   await goodVault();
   await fs.writeFile(path.join(vault, '05 ✅ Tarefas/Casa.md'), 'sem marcadores');
