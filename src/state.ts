@@ -30,6 +30,8 @@ export interface State {
    * note that differs was typed by the user, and is kept as the habit's manual value.
    */
   habitWrites?: Record<string, Record<string, string>>;
+  /** When Google was first found unreachable (ISO), while it still is; cleared once it answers again. */
+  googleOfflineSince?: string;
 }
 
 const stateFile = (dir: string) => path.join(dir, 'state.json');

@@ -10,7 +10,7 @@ import { type Config, loadConfig } from '../src/config.ts';
 import { type ServiceStatus, callService } from '../src/control.ts';
 import { lockPath } from '../src/lock.ts';
 import { SCOPES } from '../src/google/oauth.ts';
-import { type RunningService, type ServiceOptions, obsidianUri, startService, statusPath } from '../src/service.ts';
+import { type RunningService, type ServiceOptions, nextRefreshMinutes, obsidianUri, startService, statusPath } from '../src/service.ts';
 
 let dir: string;
 let configPath: string;
@@ -190,4 +190,10 @@ test("files changed under it (a git pull): the status says so, and /restart stop
 test('without a restart handler, /restart is refused', async () => {
   assert.ok(await start());
   assert.equal(await callService(stateDir(), 'POST', '/restart'), null);
+});
+
+test('after failed refreshes the next one comes sooner: 1, 2, 4… minutes, never later than usual', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => nextRefreshMinutes(5, n)), [5, 1, 2, 4, 5, 5]);
+  assert.equal(nextRefreshMinutes(60, 50), 60);
+  assert.equal(nextRefreshMinutes(1, 1), 1);
 });

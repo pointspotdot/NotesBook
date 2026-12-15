@@ -81,7 +81,7 @@ async function refreshOnce(config: Config, configPath: string, dryRun: boolean, 
   const log: Log = dryRun ? { info() {}, warn: (m) => console.warn(`[dry-run] ${m}`) } : fileLog(config.stateDir);
   const state = await loadState(config.stateDir);
   const io = new VaultIO(dryRun);
-  const report = { warnings: [] as string[], needsSignIn: [] as string[] };
+  const report = { warnings: [] as string[], needsSignIn: [] as string[], offline: false };
   const saveTaskLists = (lists: TaskListConfig[]) => addTaskLists(configPath, lists);
   await refresh({ config, google: googleApi(config.oauth), state, io, log, now: new Date(), warnings, report, saveTaskLists });
   if (dryRun) console.log(`[dry-run] ${io.writes} file change(s) would be made. Nothing was written or sent.`);

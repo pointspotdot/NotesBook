@@ -50,7 +50,10 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 
 - **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
   sent, accounts that must sign in again, missing templates or folders, habit targets missing from the habits note,
-  values typed over an automatic habit. The same goes to the log and the tray icon.
+  values typed over an automatic habit, no connection to Google. The same goes to the log and the tray icon.
+- **Without Google** (no internet, for example), the events and tasks stay as they were, ticks included, and the
+  status line says since when; the projects are still brought up to date. NotesBook tries again sooner, after 1, 2,
+  4… minutes.
 - **Events** that are over are struck through, and the next one is marked ▶. The "now" line shows the time of the
   last start or end that has passed, not the clock, so the note only changes at those moments. An event with a note
   links to it.
