@@ -121,6 +121,7 @@ const state = {
   calendarRows: [], // { account, id, title, fromGoogle, agenda, name, notes: { kind, folder, recurring } }
   listRows: [], // { account, id, title, synced, key, note, recurring }
   taskSync: {}, // account key → the Tasks switch, as on the page
+  syncNewLists: {}, // account key → "Sync new lists", as on the page
   general: {}, // the General screen's values, as on the page
   dirty: { calendars: false, tasks: false, structure: false, habits: false, general: false },
   vault: null, // the last vault check
@@ -262,9 +263,11 @@ function buildCalendarRows() {
 function buildListRows() {
   state.listRows = [];
   state.taskSync = {};
+  state.syncNewLists = {};
   const lists = state.settings.taskLists ?? [];
   for (const a of state.settings.accounts ?? []) {
     state.taskSync[a.key] = a.taskSync !== false;
+    state.syncNewLists[a.key] = a.syncNewLists === true;
     const seen = new Set();
     const listRow = (id, title, fromGoogle) => {
       const l = lists.find((x) => x.listId === id);
@@ -770,6 +773,7 @@ async function toggleTasks(key, on, input) {
       }
       for (const r of synced) r.synced = false;
     }
+    state.syncNewLists[key] = false;
   }
   state.taskSync[key] = on;
   renderLists();
@@ -784,6 +788,7 @@ function renderLists() {
     const sw = el('input', { type: 'checkbox', role: 'switch', checked: on, on: { change: (e) => toggleTasks(a.key, e.target.checked, e.target) } });
     box.append(el('h2', {}, a.key, el('label', { class: 'switch' }, sw, el('span', { text: 'Tasks' }))));
     if (!on) box.append(el('p', { class: 'muted', text: 'Tasks are off: this account\'s lists aren\'t in the daily agenda and can\'t be synced. Turning them on doesn\'t sync any list by itself.' }));
+    else box.append(newListsOption(a.key));
     box.append(accountNotice(a.key, 'task lists') ?? '');
     const rows = state.listRows.filter((r) => r.account === a.key);
     if (!rows.length) {
@@ -819,6 +824,30 @@ function renderLists() {
     box.append(el('table', {}, el('thead', {}, el('tr', {},
       el('th', { class: 'center', text: 'Synced' }), el('th', { text: 'List in Google' }), el('th', { text: 'Tag' }), el('th', { text: 'Mirror note' }), el('th', { class: 'center', text: 'Recurring' }))), tbody));
   }
+}
+
+/** "Sync new lists": turning it on also ticks the account's lists that are there now (untick the ones to leave out). */
+function newListsOption(key) {
+  const box = el('input', {
+    type: 'checkbox', checked: state.syncNewLists[key], 'aria-label': 'Sync new lists',
+    on: { change: (e) => {
+      state.syncNewLists[key] = e.target.checked;
+      if (e.target.checked) {
+        for (const r of state.listRows) {
+          if (r.account !== key || r.synced || !r.fromGoogle) continue;
+          r.synced = true;
+          if (!r.key) r.key = suggestKey(r.title);
+          if (!r.note) r.note = r.title.replace(/^[^\p{L}\p{N}]+/u, '').replace(/[\\/:*?"<>|#^[\]]/g, '').trim() || r.key;
+        }
+      }
+      renderLists();
+      markDirty('tasks');
+    } },
+  });
+  box.dataset.field = `syncNewLists:${key}`;
+  return el('div', { class: 'field' },
+    el('label', {}, box, ' Sync new lists'),
+    el('div', { class: 'hint', text: 'Lists added to this account in Google later are synced as they appear, each with a tag and a mirror note from its name. Turning this on ticks the lists that are there now; untick any you want to leave out.' }));
 }
 
 function suggestKey(title) {
@@ -1302,7 +1331,7 @@ function buildPart(part) {
       where[`taskLists[${k}]`] = `list:${r.id}`;
       return { key: r.key.trim(), account: r.account, listId: r.id, note: r.note.trim(), ...(r.recurring ? { recurring: true } : {}) };
     });
-    return { value: { taskSync: { ...state.taskSync }, taskLists }, where };
+    return { value: { taskSync: { ...state.taskSync }, syncNewLists: { ...state.syncNewLists }, taskLists }, where };
   }
   if (part === 'structure') return { value: state.structure, where };
   if (part === 'habits') return { value: habitsToSave(), where };
@@ -1317,7 +1346,11 @@ function storeSaved(part, value) {
   const s = state.settings;
   if (part === 'calendars') for (const a of s.accounts) a.calendars = value[a.key] ?? a.calendars;
   else if (part === 'tasks') {
-    for (const a of s.accounts) a.taskSync = value.taskSync[a.key];
+    for (const a of s.accounts) {
+      a.taskSync = value.taskSync[a.key];
+      if (value.syncNewLists[a.key]) a.syncNewLists = true;
+      else delete a.syncNewLists;
+    }
     s.taskLists = value.taskLists;
   } else if (part === 'habits') {
     s.habits = value;

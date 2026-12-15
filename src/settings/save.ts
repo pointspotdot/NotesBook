@@ -10,7 +10,7 @@ import { ATTENTION_KIND_INFO } from '../attention.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
-import { type FieldError, validateConfig } from '../config.ts';
+import { type FieldError, type TaskListConfig, validateConfig } from '../config.ts';
 import { DEFAULT_ROLES, type VaultRoles } from '../vault/roles.ts';
 import { roleWarnings } from './roleWarnings.ts';
 import { APP_TYPE_LABELS } from '../apps.ts';
@@ -70,7 +70,7 @@ export const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v
 export function partOf(raw: any, part: Part): unknown {
   const accounts: any[] = Array.isArray(raw.accounts) ? raw.accounts : [];
   if (part === 'calendars') return accounts.map((a) => [a?.key, a?.calendars ?? []]);
-  if (part === 'tasks') return { taskSync: accounts.map((a) => [a?.key, a?.taskSync]), taskLists: raw.taskLists ?? [] };
+  if (part === 'tasks') return { taskSync: accounts.map((a) => [a?.key, a?.taskSync, a?.syncNewLists]), taskLists: raw.taskLists ?? [] };
   if (part === 'structure') return raw.vault;
   if (part === 'habits') return raw.habits;
   if (part === 'apps') return raw.apps;
@@ -156,9 +156,21 @@ export async function editSettings(
 }
 
 /**
+ * Adds task lists to the settings (the service, for new lists of accounts with "sync new lists" on). A list already
+ * there (same ID) is not added twice. False: the file would not be valid with them, and nothing was written.
+ */
+export async function addTaskLists(file: string, lists: TaskListConfig[]): Promise<boolean> {
+  const r = await editSettings(file, (raw) => {
+    const have = new Set((Array.isArray(raw.taskLists) ? raw.taskLists : []).map((l: any) => l?.listId));
+    raw.taskLists = [...(Array.isArray(raw.taskLists) ? raw.taskLists : []), ...lists.filter((l) => !have.has(l.listId)).map(({ recurring, ...l }) => ({ ...l, ...(recurring ? { recurring } : {}) }))];
+  });
+  return r.ok;
+}
+
+/**
  * Saves one screen's part of the settings. `value`:
  *   calendars: { [account key]: calendars[] }
- *   tasks:     { taskSync: { [account key]: boolean }, taskLists: [...] }
+ *   tasks:     { taskSync: { [account key]: boolean }, syncNewLists: { [account key]: boolean }, taskLists: [...] }
  *   structure: the whole vault block (it replaces the settings from before it)
  *   habits:    the whole habits list (it replaces the step goals from before it)
  *   apps:      the whole apps list (empty: none)
@@ -179,6 +191,10 @@ export async function saveSettings(
       for (const a of accounts) if (Array.isArray(v[a.key])) a.calendars = v[a.key];
     } else if (input.part === 'tasks') {
       for (const a of accounts) if (typeof v.taskSync?.[a.key] === 'boolean') a.taskSync = v.taskSync[a.key];
+      for (const a of accounts) {
+        if (v.syncNewLists?.[a.key] === true) a.syncNewLists = true;
+        else if (v.syncNewLists?.[a.key] === false) delete a.syncNewLists;
+      }
       raw.taskLists = Array.isArray(v.taskLists) ? v.taskLists : [];
     } else if (input.part === 'structure') {
       raw.vault = v;

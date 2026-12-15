@@ -39,6 +39,10 @@ a tab.
   NotesBook works](how-it-works.md).
 - **Tasks:** each account's **Tasks** switch, and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
   and whether it repeats. With Tasks off, the account's tasks aren't in the agenda and nothing is sent to its lists.
+  **Sync new lists** syncs the lists made in that account later, as they appear, each with a tag and a mirror note
+  from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
+  lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
+  doesn't change its tag or note.
 - **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
 - **Habits:** your habits: see [Vault roles and habits](vault-roles-and-habits.md).
 - **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub.

@@ -15,6 +15,7 @@ import { AuthError } from '../src/google/errors.ts';
 import { SCOPES } from '../src/google/oauth.ts';
 import { PageAccess } from '../src/settings/access.ts';
 import { renderMarkdown } from '../src/settings/markdown.ts';
+import { addTaskLists } from '../src/settings/save.ts';
 import { apkInfo, copyApk, parsePhoneStatus, phoneFilesLastChange, phoneFilesStuck } from '../src/settings/phone.ts';
 import { HELP_DOCS, SettingsPage } from '../src/settings/server.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
@@ -490,6 +491,31 @@ test('Tasks switch on: no list is synced by itself', async () => {
     const f = await file();
     assert.equal(f.accounts[1].taskSync, true);
     assert.deepEqual(f.taskLists.map((l: any) => l.key), ['casa'], 'the same lists as before');
+  });
+});
+
+test('Sync new lists: saved per account; lists the service adds are kept, and a page read before is refused', async () => {
+  await withPage(async (call) => {
+    const on = await savePart(call, 'tasks', (v) => (v.syncNewLists = { personal: true }));
+    assert.equal(on.status, 200);
+    assert.equal((await file()).accounts[0].syncNewLists, true);
+    assert.equal((await file()).accounts[1].syncNewLists, undefined, 'only where it is on');
+    const before = await call('GET', '/api/settings');
+    // The service finds a new list (and the same one again: not added twice).
+    const list = { key: 'geral', account: 'personal', listId: 'L_new', note: 'geral', recurring: false };
+    assert.equal(await addTaskLists(configPath, [list]), true);
+    assert.equal(await addTaskLists(configPath, [list]), true);
+    assert.deepEqual((await file()).taskLists.map((l: any) => l.key), ['casa', 'geral']);
+    assert.equal((await file()).taskLists[1].recurring, undefined, 'written as the page writes it');
+    // A list that would make the file invalid (its tag taken) isn't written.
+    assert.equal(await addTaskLists(configPath, [{ ...list, listId: 'L_other' }]), false);
+    // The page read before the list was added can't save over it.
+    const stale = await call('POST', '/api/settings', { part: 'tasks', value: { taskSync: { personal: true, work: false }, taskLists: before.data.settings.taskLists }, version: before.data.versions.tasks });
+    assert.equal(stale.status, 409);
+    const off = await savePart(call, 'tasks', (v) => (v.syncNewLists = { personal: false }));
+    assert.equal(off.status, 200);
+    assert.equal((await file()).accounts[0].syncNewLists, undefined);
+    assert.deepEqual((await file()).taskLists.map((l: any) => l.key), ['casa', 'geral'], 'lists stay synced');
   });
 });
 

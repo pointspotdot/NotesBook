@@ -35,6 +35,8 @@ export interface TaskSyncState {
   dropped: string[];
   /** Per list: titles of tasks seen to repeat (a task with the same title came back with a new ID). */
   recurringTitles: Record<string, string[]>;
+  /** Per account with "sync new lists" on: the IDs of its lists already seen, which are never added by themselves. */
+  knownLists?: Record<string, string[]>;
 }
 
 export const emptyTaskSync = (): TaskSyncState => ({ tasks: {}, dropped: [], recurringTitles: {} });
@@ -129,6 +131,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
   if (lists.length === 0) return;
   const ts = (state.taskSync ??= emptyTaskSync());
   const dropped = new Set(ts.dropped);
+  const droppedBefore = new Set(ts.dropped);
   const vault = config.vaultPath;
   const since = new Date(now.getTime() - KEEP_DONE_DAYS * 86_400_000);
   const tx = texts(config.language);
@@ -351,11 +354,20 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     mirrors.get(list.key)?.othersModel.push({ id, done: line.task.checked, title: line.task.title, due: line.task.due, note: line.path });
   }
 
-  // 5. New tasks from Google: they live in the mirror note. Completed ones are not added.
+  // 5. New tasks from Google: they live in the mirror note. Completed ones are not added. A task dropped
+  // in an earlier refresh was completed in Google then, so one that is open again was reopened there (by
+  // hand, or by a tool that reopens tasks): it comes back, in the mirror note. (One dropped in this
+  // refresh is still open in what was read from Google in step 1.)
   for (const [id, { t, list }] of fromGoogle) {
-    if (ts.tasks[id] || dropped.has(id) || t.status === 'completed' || !t.title.trim()) continue;
+    if (ts.tasks[id] || t.status === 'completed' || !t.title.trim()) continue;
+    if (dropped.has(id) && !droppedBefore.has(id)) continue;
     const mirror = mirrors.get(list.key);
     if (!mirror) continue;
+    if (dropped.has(id)) {
+      if (io.dryRun) continue;
+      dropped.delete(id);
+      log.info(`Task ${id} ("${t.title}") was reopened in Google; synced again`);
+    }
     if (vanishedTitles.get(list.key)?.has(t.title)) {
       const titles = (ts.recurringTitles[list.key] ??= []);
       if (!titles.includes(t.title)) titles.push(t.title);
