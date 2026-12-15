@@ -172,6 +172,17 @@ test("creates today's note from the template and fills the agenda", async () => 
   assert.ok(text.endsWith('%% vault-sync:end agenda %%\n\n## Humor do dia\n\n## O que fiz\n## Com quem\n## Como me senti\n'));
 });
 
+test("today's agenda lists the projects in progress, and follows their changes", async () => {
+  const project = path.join(vault, 'Projects', 'Cachecol.md');
+  await fs.mkdir(path.dirname(project), { recursive: true });
+  await fs.writeFile(project, '---\nstatus: in progress\n---\n## Where I left off\nVolta: 12\n');
+  await run();
+  assert.ok((await read()).includes('> [!example] 🧶 Projetos em curso · 1\n> - [[Projects/Cachecol|Cachecol]]\n>   - Volta: 12\n'));
+  await fs.writeFile(project, '---\nstatus: finished\n---\n');
+  await run();
+  assert.ok(!(await read()).includes('Projetos em curso'), 'a finished project leaves the agenda');
+});
+
 test('writes nothing when nothing changed', async () => {
   await run();
   const io = await run();

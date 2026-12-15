@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { renderAgenda } from '../src/agenda.ts';
+import { inProgress, leftOffLines, projectsInProgress } from '../src/projects.ts';
+import { VaultIO } from '../src/vault/io.ts';
+import { myRoles } from './helpers.ts';
+
+const SCARF = `---
+status: in progress
+started: 2026-12-01
+---
+# Scarf
+
+%% status: in progress, paused or finished %%
+
+## Where I left off
+Step: 12
+Remember: switch to the blue yarn
+- [ ] buy buttons
+
+## Notes
+Not shown.
+`;
+
+test('a project is in progress by its status property, whatever the case', () => {
+  assert.equal(inProgress(SCARF), true);
+  assert.equal(inProgress('---\nstatus: "In Progress"\n---\n'), true);
+  assert.equal(inProgress('---\nstatus: em curso\n---\n'), true);
+  assert.equal(inProgress('---\nstatus: paused\n---\n'), false);
+  assert.equal(inProgress('---\nstatus: finished\n---\n'), false);
+  assert.equal(inProgress('# No frontmatter\nstatus: in progress\n'), false);
+});
+
+test('"Where I left off" gives its filled lines, up to the next heading', () => {
+  assert.deepEqual(leftOffLines(SCARF), ['Step: 12', 'Remember: switch to the blue yarn', 'buy buttons']);
+  // As the template leaves it: labels with nothing after them, no lines.
+  assert.deepEqual(leftOffLines('## Where I left off\nStep: \nRemember: \n\n## Notes\n'), []);
+  assert.deepEqual(leftOffLines('# Scarf\n'), []);
+  // At most three lines.
+  assert.equal(leftOffLines('## Where I left off\na\nb\nc\nd\n').length, 3);
+});
+
+test('finds the projects in progress anywhere in the vault, but not in the templates folder', async () => {
+  const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-projects-'));
+  try {
+    const roles = myRoles();
+    const write = async (rel: string, text: string) => {
+      await fs.mkdir(path.dirname(path.join(vault, rel)), { recursive: true });
+      await fs.writeFile(path.join(vault, rel), text);
+    };
+    await write('Projects/Scarf.md', SCARF);
+    await write('Projects/Old hat.md', '---\nstatus: finished\n---\n');
+    await write('Book Club/Projects/Reading list.md', '---\nstatus: in progress\n---\n# Reading list\n');
+    await write(`${roles.templatesFolder}/Project.md`, '---\nstatus: in progress\n---\n');
+    await write('.obsidian/x.md', '---\nstatus: in progress\n---\n');
+    const projects = await projectsInProgress({ vaultPath: vault, vault: roles }, new VaultIO(false, () => {}));
+    assert.deepEqual(projects, [
+      { note: 'Book Club/Projects/Reading list', name: 'Reading list', leftOff: [] },
+      { note: 'Projects/Scarf', name: 'Scarf', leftOff: ['Step: 12', 'Remember: switch to the blue yarn', 'buy buttons'] },
+    ]);
+  } finally {
+    await fs.rm(vault, { recursive: true, force: true });
+  }
+});
+
+test('the agenda lists the projects after the tasks, each with where it was left off', () => {
+  const base = { today: '2026-11-30', now: new Date(2026, 10, 30, 8), events: [], tasks: [], kept: [], warnings: [], language: 'en' as const };
+  const lines = renderAgenda({ ...base, projects: [{ note: 'Projects/Scarf', name: 'Scarf', leftOff: ['Step: 12', 'use *blue* yarn'] }] });
+  assert.deepEqual(lines.slice(-4), [
+    '> [!example] 🧶 Projects in progress · 1',
+    '> - [[Projects/Scarf|Scarf]]',
+    '>   - Step: 12',
+    '>   - use \\*blue\\* yarn',
+  ]);
+  assert.equal(lines.at(-5), '');
+  // No projects: no callout.
+  assert.ok(!renderAgenda(base).some((l) => l.includes('[!example]')));
+  assert.equal(renderAgenda({ ...base, language: 'pt', projects: [{ note: 'P', name: 'P', leftOff: [] }] }).at(-2), '> [!example] 🧶 Projetos em curso · 1');
+});

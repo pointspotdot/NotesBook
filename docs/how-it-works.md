@@ -17,7 +17,7 @@ habits](vault-roles-and-habits.md)).
 5. **Sends ticks to Google:** a task ticked or unticked in the agenda of any of the last 14 days' notes is completed or
    reopened in Google Tasks.
 6. **Syncs the task lists** both ways with their notes and with tagged tasks.
-7. **Fills today's agenda:** today's events, then the tasks due today or overdue.
+7. **Fills today's agenda:** today's events, the tasks due today or overdue, and the projects in progress.
 8. On Sundays, **makes the weekly review**.
 
 Past days' agendas are never rewritten, but ticks in them are still sent. The settings are read again before every
@@ -42,6 +42,10 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 > **Today**
 > - [ ] Water the plants · *Home* 🔁 %%t5%%
 > - [x] Buy batteries · *Personal* %%t7%%
+
+> [!example] 🧶 Projects in progress · 1
+> - [[Projects/Scarf|Scarf]]
+>   - Step: 12
 ```
 
 - **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
@@ -52,6 +56,10 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
   links to it.
 - **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
+- **Projects in progress:** every note in the vault with the property `status: in progress` (or `em curso`), except
+  in the templates folder, with up to three filled lines of its **Where I left off** section (or **Onde parei**).
+  Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
+  progress, no callout.
 
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
