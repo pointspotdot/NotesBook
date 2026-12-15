@@ -11,6 +11,7 @@ import {
   eventsForDay,
   markProcessed,
   readTicks,
+  patchAgenda,
   renderAgenda,
   sectionKey,
   showTask,
@@ -18,7 +19,7 @@ import {
   userChanges,
 } from './agenda.ts';
 import type { Config, TaskListConfig } from './config.ts';
-import { addDays, daysBack, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
+import { addDays, daysBack, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import type { GoogleApi } from './google/api.ts';
 import { AuthError, GoogleError } from './google/errors.ts';
 import type { Log } from './log.ts';
@@ -64,8 +65,11 @@ export interface RefreshContext {
   warnings?: string[];
   /** Adds task lists to the settings file (new lists of accounts with "sync new lists" on). False: not saved. */
   saveTaskLists?: (lists: TaskListConfig[]) => Promise<boolean>;
-  /** Filled in by the refresh: what the tray icon and startup:status show. */
-  report?: { warnings: string[]; needsSignIn: string[] };
+  /**
+   * Filled in by the refresh: what the tray icon and startup:status show. `offline`: Google couldn't be read for the
+   * agenda (no internet, for example), so the service tries again sooner.
+   */
+  report?: { warnings: string[]; needsSignIn: string[]; offline?: boolean };
 }
 
 /** Runs one refresh. The caller saves the state afterwards (unless dry-run). */
@@ -357,10 +361,12 @@ async function refreshAgenda(
         authFailed.add(account.key);
         continue;
       }
-      log.warn(`Could not read Google data for "${account.key}"; agenda not refreshed: ${(e as Error).message}`);
+      log.warn(`Could not read Google data for "${account.key}"; agenda's events and tasks not refreshed: ${(e as Error).message}`);
+      await agendaWithoutGoogle(ctx, today, file, authFailed, unsent, warnings);
       return undefined;
     }
   }
+  if (!io.dryRun) delete state.googleOfflineSince;
 
   // Read the note again now (treino may have changed it, OneDrive may have brought a new copy).
   const text = await io.read(file);
@@ -400,31 +406,71 @@ async function refreshAgenda(
 
   const status = [...warnings, ...attentionWarnings(authFailed, unsent, texts(config.language))];
 
-  // Projects in progress: a failure to read them never holds up the agenda.
-  let projects: Project[] = [];
-  try {
-    projects = await projectsInProgress(config, io);
-  } catch (e) {
-    log.warn(`Could not list the projects in progress: ${(e as Error).message}`);
-  }
-
+  const projects = await listProjects(ctx);
   const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects });
-  if (lines.length === sec.lines.length && lines.every((l, i) => l === sec.lines[i])) return tasks;
+  // Unsent ticks keep their old value, so they stay pending.
+  await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) || !shown.has(id) ? (base?.ticks[id] ?? checked) : checked));
+  return tasks;
+}
 
+/** Projects in progress: a failure to read them never holds up the agenda. */
+async function listProjects(ctx: RefreshContext): Promise<Project[]> {
+  try {
+    return await projectsInProgress(ctx.config, ctx.io);
+  } catch (e) {
+    ctx.log.warn(`Could not list the projects in progress: ${(e as Error).message}`);
+    return [];
+  }
+}
+
+/**
+ * Writes the agenda's new lines, if they differ, and remembers what was written: `tick` gives the value recorded for
+ * each tick (for one not sent yet, the value before the user's change, so it stays pending).
+ */
+async function writeAgenda(
+  ctx: RefreshContext,
+  today: string,
+  file: string,
+  text: string,
+  old: string[],
+  lines: string[],
+  tick: (id: string, checked: boolean) => boolean,
+): Promise<void> {
+  const { state, io, log } = ctx;
+  if (lines.length === old.length && lines.every((l, i) => l === old[i])) return;
   const next = replaceSection(text, AGENDA, lines)!;
   if (!(await io.update(file, text, next, `agenda (${lines.length} lines)\n${lines.map((l) => '    ' + l).join('\n')}`))) {
     log.info(`${file} changed while refreshing; agenda will be refreshed next time`);
-    return tasks;
+    return;
   }
-  if (io.dryRun) return tasks;
-
-  // Remember what was written. Unsent ticks keep their old value, so they stay pending.
+  if (io.dryRun) return;
   const ticks: Record<string, boolean> = {};
-  for (const [id, checked] of readTicks(lines)) {
-    ticks[id] = pending.has(id) || !shown.has(id) ? (base?.ticks[id] ?? checked) : checked;
-  }
+  for (const [id, checked] of readTicks(lines)) ticks[id] = tick(id, checked);
   const noteState = (state.notes[today] ??= { renders: [] });
   noteState.renders.push({ key: sectionKey(lines), ticks });
   noteState.renders.splice(0, Math.max(0, noteState.renders.length - RENDERS_KEPT));
-  return tasks;
+}
+
+/**
+ * Google can't be read (no internet, or Google failing): the agenda keeps its events and tasks, and says since when
+ * they may be out of date; the projects are still brought up to date. The service tries again sooner.
+ */
+async function agendaWithoutGoogle(ctx: RefreshContext, today: string, file: string, authFailed: Set<string>, unsent: string[], warnings: string[]): Promise<void> {
+  const { config, state, io } = ctx;
+  if (ctx.report) ctx.report.offline = true;
+  const since = state.googleOfflineSince ? new Date(state.googleOfflineSince) : ctx.now;
+  if (!io.dryRun && !state.googleOfflineSince) state.googleOfflineSince = ctx.now.toISOString();
+  const t = texts(config.language);
+  warnings.push(t.googleUnreachable(localDate(since) === today ? hhmm(since) : `${t.dayMonth(localDate(since))} ${hhmm(since)}`));
+
+  const text = await io.read(file);
+  const sec = text === null ? null : findSection(text, AGENDA);
+  if (text === null || !sec) return;
+  const ns = state.notes[today];
+  const base = baseline(ns, sec.lines);
+  const pending = new Set(userChanges(ns, sec.lines).map((c) => c.id));
+  const status = [...warnings, ...attentionWarnings(authFailed, unsent, t)];
+  const lines = patchAgenda(sec.lines, { warnings: status, projects: await listProjects(ctx), language: config.language });
+  // The tasks are the ones already there: a tick not sent yet keeps its old value, so it stays pending.
+  await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) ? (base?.ticks[id] ?? checked) : checked));
 }

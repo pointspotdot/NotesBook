@@ -24,6 +24,17 @@ import { vaultFile } from './vault/roles.ts';
 export interface RefreshResult {
   warnings: string[];
   needsSignIn: string[];
+  /** Google couldn't be read (no internet, for example): the next refresh comes sooner. */
+  offline?: boolean;
+}
+
+/**
+ * Minutes until the next refresh. After a failed one (Google unreachable, or the refresh itself failed: the vault
+ * folder not there yet, for example), sooner: 1, 2, 4… minutes, never later than the usual interval.
+ */
+export function nextRefreshMinutes(refreshMinutes: number, failuresInARow: number): number {
+  if (failuresInARow <= 0) return refreshMinutes;
+  return Math.min(refreshMinutes, 2 ** Math.min(failuresInARow - 1, 10));
 }
 
 export interface ServiceOptions {
@@ -226,6 +237,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
   if (config.tray) o.startTray(config);
 
   void (async () => {
+    let failures = 0;
     while (!stopped) {
       // Settings edits take effect on the next refresh; invalid ones keep the last valid settings.
       const reloaded = reloadConfig(o.configPath, config, o.check);
@@ -241,9 +253,11 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
         status.warnings = r.warnings;
         status.needsSignIn = r.needsSignIn;
         status.lastError = null;
+        failures = r.offline ? failures + 1 : 0;
       } catch (e) {
         status.lastError = (e as Error).message;
         o.log.warn(`Refresh failed: ${(e as Error).stack ?? e}`);
+        failures++;
       }
       await updateAccountStates();
       await updateAttention().catch((e) => o.log.warn(`Attention items: ${(e as Error).message}`));
@@ -252,7 +266,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       refreshWaiters.splice(0).forEach((r) => r());
       if (stopped) break;
       await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, config.refreshMinutes * 60_000);
+        const timer = setTimeout(resolve, nextRefreshMinutes(config.refreshMinutes, failures) * 60_000);
         wake = () => {
           clearTimeout(timer);
           resolve();

@@ -34,6 +34,9 @@ today's note: the line at the top of its agenda lists the warnings. The most com
 - **An account must sign in again, or is missing a permission:** right-click the icon → **Accounts** →
   **<account>: Sign in** (or **Grant permission**). See [Google setup](google-setup.md), "Signing in again".
 - **A tick couldn't be sent to Google:** usually no internet for a moment; it's sent at the next refresh.
+- **No connection to Google since a given time:** no internet, or Google failing. The agenda keeps the events and
+  tasks it had (ticking still works: the ticks wait), and the projects stay up to date. NotesBook tries again after
+  1, 2, 4… minutes, up to the usual interval, and the line goes once Google answers.
 - **An OneDrive conflict copy** (see below).
 - **A template, folder or target is missing:** open **Settings** → **Vault check**, which says how to fix each.
 - **The last refresh failed:** the log says why (right-click the icon → **Open log**).

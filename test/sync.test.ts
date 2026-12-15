@@ -507,15 +507,56 @@ test('an account that must sign in again is reported, and its task lines are kep
   assert.ok(text.includes('- [ ] Renovar domínio'));
 });
 
-test('if Google cannot be reached, the agenda is left as it is', async () => {
+test("if Google cannot be reached, the agenda keeps its events and tasks and says since when", async () => {
   await run();
   const before = await read();
+  const offline = async () => {
+    throw new TypeError('fetch failed');
+  };
+  const events = google.events;
+  google.events = offline;
+  google.failWrites = true;
+  await tick('Comprar fio');
+  now = new Date(2026, 10, 30, 11, 1);
+  const report = { warnings: [] as string[], needsSignIn: [] as string[], offline: false };
+  await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report });
+  assert.equal(report.offline, true, 'the service is told to try again sooner');
+  const offlineText = await read();
+  assert.match(offlineText, /⚠️ NotesBook: .*sem ligação ao Google desde 11:01: eventos e tarefas podem estar desatualizados/);
+  assert.ok(offlineText.includes('> - ▶ **18:00–19:00** · Reunião · *Personal*'), 'events kept');
+  assert.ok(offlineText.includes('> - [x] Comprar fio'), 'the tick made meanwhile kept');
+  assert.equal(offlineText.replace(/^⚠️ NotesBook: .*\n/m, '').replace('- [x] Comprar fio', '- [ ] Comprar fio'), before);
+
+  // Still offline a minute later: the same "since", so the note doesn't change.
+  now = new Date(2026, 10, 30, 11, 2);
+  const io = await run();
+  assert.equal(io.writes, 0);
+
+  // Back online: the tick is sent, and the line goes.
+  google.events = events;
+  google.failWrites = false;
+  now = new Date(2026, 10, 30, 11, 7);
+  await run();
+  assert.ok(google.sent.some((s) => s.endsWith(':true')), 'the tick reached Google');
+  const after = await read();
+  assert.ok(!after.includes('sem ligação'));
+  assert.ok(after.includes('> - [x] Comprar fio'));
+  assert.equal(state.googleOfflineSince, undefined);
+});
+
+test('without Google, the projects in progress are still brought up to date', async () => {
+  await run();
   google.events = async () => {
     throw new TypeError('fetch failed');
   };
-  const io = await run();
-  assert.equal(io.writes, 0);
-  assert.equal(await read(), before);
+  const project = path.join(vault, 'Projects', 'Cachecol.md');
+  await fs.mkdir(path.dirname(project), { recursive: true });
+  await fs.writeFile(project, '---\nstatus: in progress\n---\n');
+  await run();
+  assert.ok((await read()).includes('> [!example] 🧶 Projetos em curso · 1\n> - [[Projects/Cachecol|Cachecol]]\n'));
+  await fs.writeFile(project, '---\nstatus: finished\n---\n');
+  await run();
+  assert.ok(!(await read()).includes('Projetos em curso'));
 });
 
 test('OneDrive conflict copies are reported and left alone', async () => {

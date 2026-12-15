@@ -80,6 +80,8 @@ export interface Texts {
   gitConflict: (name: string) => string;
   needsSignIn: (account: string) => string;
   unsentTicks: (n: number) => string;
+  /** Google couldn't be reached (no internet, or Google failing) since this time: the agenda's events and tasks are older. */
+  googleUnreachable: (since: string) => string;
   unsentTaskChanges: (n: number) => string;
   folderMissingEvents: (folder: string, calendar: string) => string;
   eventTemplateMissing: (template: string) => string;
@@ -173,6 +175,7 @@ export const TEXTS: Record<Language, Texts> = {
     gitConflict: (name) => `conflito do Git por resolver em ${name}`,
     needsSignIn: (a) => `conta "${a}" precisa de iniciar sessão (npm run auth -- ${a})`,
     unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
+    googleUnreachable: (since) => `sem ligação ao Google desde ${since}: eventos e tarefas podem estar desatualizados`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
     folderMissingEvents: (f, c) => `pasta "${f}" não encontrada; não foram criadas notas do calendário "${c}"`,
     eventTemplateMissing: (t) => `modelo "${t}" não encontrado; não foram criadas notas de eventos`,
@@ -263,6 +266,7 @@ export const TEXTS: Record<Language, Texts> = {
     gitConflict: (name) => `unresolved Git conflict in ${name}`,
     needsSignIn: (a) => `account "${a}" needs to sign in (npm run auth -- ${a})`,
     unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,
+    googleUnreachable: (since) => `no connection to Google since ${since}: events and tasks may be out of date`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
     folderMissingEvents: (f, c) => `folder "${f}" not found; no notes made for calendar "${c}"`,
     eventTemplateMissing: (t) => `template "${t}" not found; no event notes made`,

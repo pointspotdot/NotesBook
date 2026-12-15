@@ -262,8 +262,7 @@ const q = (line: string) => (line ? `> ${line}` : '>');
  */
 export function renderAgenda(a: AgendaInput): string[] {
   const t = texts(a.language ?? 'en');
-  const lines: string[] = [];
-  if (a.warnings.length) lines.push(`⚠️ NotesBook: ${a.warnings.join(' · ')}`);
+  const lines: string[] = [...statusLine(a.warnings)];
 
   const dayStart = startOfLocalDay(a.today);
   const dayEnd = startOfLocalDay(addDays(a.today, 1));
@@ -332,15 +331,38 @@ export function renderAgenda(a: AgendaInput): string[] {
   });
   if (!shown.length) lines.push(q(t.nothingToday));
 
-  const projects = a.projects ?? [];
-  if (projects.length) {
-    lines.push('', `> [!example] 🧶 ${t.projectsTitle} · ${projects.length}`);
-    for (const p of projects) {
-      lines.push(q(`- ${noteLink(p.note, p.name)}`));
-      for (const l of p.leftOff) lines.push(q(`  - ${inlineText(l)}`));
-    }
+  lines.push(...projectLines(a.projects ?? [], t));
+  return lines;
+}
+
+const STATUS_PREFIX = '⚠️ NotesBook: ';
+const PROJECTS_CALLOUT = '> [!example] 🧶 ';
+
+/** The status line, when something needs attention. */
+function statusLine(warnings: string[]): string[] {
+  return warnings.length ? [`${STATUS_PREFIX}${warnings.join(' · ')}`] : [];
+}
+
+/** The projects callout, after a blank line; nothing without projects. */
+function projectLines(projects: Project[], t: Texts): string[] {
+  if (!projects.length) return [];
+  const lines = ['', `${PROJECTS_CALLOUT}${t.projectsTitle} · ${projects.length}`];
+  for (const p of projects) {
+    lines.push(q(`- ${noteLink(p.note, p.name)}`));
+    for (const l of p.leftOff) lines.push(q(`  - ${inlineText(l)}`));
   }
   return lines;
+}
+
+/**
+ * The agenda when Google can't be read (no internet, for example): its events and tasks stay as they were, with their
+ * ticks, and only what doesn't come from Google is redone: the status line and the projects.
+ */
+export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | 'projects' | 'language'>): string[] {
+  let body = lines[0]?.startsWith(STATUS_PREFIX) ? lines.slice(1) : [...lines];
+  const projects = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT));
+  if (projects >= 0) body = body.slice(0, projects > 0 && body[projects - 1] === '' ? projects - 1 : projects);
+  return [...statusLine(a.warnings), ...body, ...projectLines(a.projects ?? [], texts(a.language ?? 'en'))];
 }
 
 /** A link to a note, [[path|name]], or its name as text when the path can't go in a wikilink. */
