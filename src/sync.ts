@@ -17,7 +17,7 @@ import {
   taskLines,
   userChanges,
 } from './agenda.ts';
-import type { Config } from './config.ts';
+import type { Config, TaskListConfig } from './config.ts';
 import { addDays, daysBack, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import type { GoogleApi } from './google/api.ts';
 import { AuthError, GoogleError } from './google/errors.ts';
@@ -32,6 +32,7 @@ import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { fillReview, makeReview } from './review.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
+import { addNewTaskLists } from './tasks/newLists.ts';
 import { syncTasks } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
@@ -61,6 +62,8 @@ export interface RefreshContext {
   now: Date;
   /** Warnings from before the refresh (e.g. invalid settings), shown in the status line too. */
   warnings?: string[];
+  /** Adds task lists to the settings file (new lists of accounts with "sync new lists" on). False: not saved. */
+  saveTaskLists?: (lists: TaskListConfig[]) => Promise<boolean>;
   /** Filled in by the refresh: what the tray icon and startup:status show. */
   report?: { warnings: string[]; needsSignIn: string[] };
 }
@@ -106,6 +109,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
 
   // Feature 3 after the agenda's ticks were sent, and before the agenda is filled, so all agree.
+  try {
+    await addNewTaskLists(ctx);
+  } catch (e) {
+    log.warn(`New task lists not looked for: ${(e as Error).stack ?? e}`);
+  }
   try {
     await syncTasks(ctx, warnings, authFailed);
   } catch (e) {

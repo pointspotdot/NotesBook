@@ -21,7 +21,7 @@ import { existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type Config, loadConfig } from './config.ts';
+import { type Config, type TaskListConfig, loadConfig } from './config.ts';
 import { runSetup } from './setup.ts';
 import { googleApi } from './google/api.ts';
 import { signIn } from './google/oauth.ts';
@@ -34,6 +34,7 @@ import { loadState, saveState } from './state.ts';
 import { refresh } from './sync.ts';
 import { VaultIO } from './vault/io.ts';
 import { applyImport, exportSettings, previewImport } from './settings/transfer.ts';
+import { addTaskLists } from './settings/save.ts';
 
 interface Args {
   command?: string;
@@ -72,7 +73,8 @@ async function acquireLock(dir: string): Promise<Release> {
   return release;
 }
 
-async function refreshOnce(config: Config, dryRun: boolean, warnings: string[] = []): Promise<RefreshResult> {
+/** One refresh. `configPath`: the settings file, where new task lists of accounts with "sync new lists" on are added. */
+async function refreshOnce(config: Config, configPath: string, dryRun: boolean, warnings: string[] = []): Promise<RefreshResult> {
   // Never write into a vault folder that isn't there (e.g. OneDrive not available yet).
   if (!existsSync(config.vaultPath)) throw new Error(`Vault folder not found: ${config.vaultPath}`);
   // A dry run only prints: the io prints what would change, and nothing goes to the log file.
@@ -80,7 +82,8 @@ async function refreshOnce(config: Config, dryRun: boolean, warnings: string[] =
   const state = await loadState(config.stateDir);
   const io = new VaultIO(dryRun);
   const report = { warnings: [] as string[], needsSignIn: [] as string[] };
-  await refresh({ config, google: googleApi(config.oauth), state, io, log, now: new Date(), warnings, report });
+  const saveTaskLists = (lists: TaskListConfig[]) => addTaskLists(configPath, lists);
+  await refresh({ config, google: googleApi(config.oauth), state, io, log, now: new Date(), warnings, report, saveTaskLists });
   if (dryRun) console.log(`[dry-run] ${io.writes} file change(s) would be made. Nothing was written or sent.`);
   else await saveState(config.stateDir, state);
   return report;
@@ -188,12 +191,12 @@ async function main(): Promise<void> {
     case 'once': {
       console.log(`Vault: ${config.vaultPath}${args.dryRun ? '  (dry run)' : ''}`);
       if (args.dryRun) {
-        await refreshOnce(config, true);
+        await refreshOnce(config, configPath, true);
         return;
       }
       const release = await acquireLock(config.stateDir);
       try {
-        await refreshOnce(config, false);
+        await refreshOnce(config, configPath, false);
       } finally {
         await release();
       }
@@ -212,7 +215,7 @@ async function main(): Promise<void> {
         check: checkDev,
         background: args.background,
         log,
-        refresh: (c, warnings) => refreshOnce(c, false, warnings),
+        refresh: (c, warnings) => refreshOnce(c, configPath, false, warnings),
         signIn: (c, account) => signIn(c.oauth, account, c.accounts.find((a) => a.key === account)?.email, c.language),
         startTray,
         exit: () => process.exit(0),

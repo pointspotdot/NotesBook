@@ -133,6 +133,8 @@ On the **Tasks** screen, choose which Google Tasks lists to sync, each with a ta
   version wins, the status line says so, and the log keeps the vault's version.
 - **Recurring tasks** (🔁): Google's Tasks API can't see or set repetition, so for lists marked as recurring only
   **ticks** go from the vault to Google; change their text or date in Google Tasks.
+- **Reopened tasks:** a task completed long ago, or completed by deleting its line, comes back to the list note if
+  it's reopened in Google Tasks (by hand, or by a tool that reopens a task when there's something new to do).
 - **Subtasks** aren't synced: they stay in Google Tasks, and the status line mentions them.
 
 Other lists, and accounts with **Tasks** off, are never written to.

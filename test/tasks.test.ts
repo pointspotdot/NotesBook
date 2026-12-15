@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { GoogleTask } from '../src/agenda.ts';
-import { type Config } from '../src/config.ts';
+import { type Config, type TaskListConfig } from '../src/config.ts';
 
 import { PT_LAYOUT, myRoles, ptHabits } from './helpers.ts';
 import type { GoogleApi, TaskChange } from '../src/google/api.ts';
@@ -93,6 +93,9 @@ let config: Config;
 let google: FakeTasks;
 let state: State;
 let warnings: string[];
+/** What the service saved to the settings file (new lists); `saveFails`: the file can't be written. */
+let savedLists: TaskListConfig[][];
+let saveFails: boolean;
 const log: Log = { info() {}, warn: (m) => warnings.push(m) };
 const now = new Date(2026, 11, 1, 10, 0);
 
@@ -135,6 +138,8 @@ beforeEach(async () => {
   google = new FakeTasks();
   state = emptyState();
   warnings = [];
+  savedLists = [];
+  saveFails = false;
 });
 afterEach(async () => {
   await fs.rm(vault, { recursive: true, force: true });
@@ -142,7 +147,12 @@ afterEach(async () => {
 
 async function run(dryRun = false, io = new VaultIO(dryRun, () => {})): Promise<string[]> {
   const report = { warnings: [] as string[], needsSignIn: [] as string[] };
-  await refresh({ config, google, state, io, log, now, report });
+  const saveTaskLists = async (lists: TaskListConfig[]) => {
+    if (saveFails) return false;
+    savedLists.push(structuredClone(lists));
+    return true;
+  };
+  await refresh({ config, google, state, io, log, now, report, saveTaskLists });
   return report.warnings;
 }
 const read = (rel: string) => fs.readFile(path.join(vault, rel), 'utf8');
@@ -204,6 +214,34 @@ test('deleting a line in the mirror note completes the task, and it is not liste
   await run();
   assert.equal(await mirror(), '');
   assert.equal(google.lists.L_tarefas.tasks.length, 1, 'never deleted');
+});
+
+test('a task reopened in Google comes back to the mirror note, also while the agenda still shows it', async () => {
+  const reopen = (title: string) => {
+    const t = google.find(title)!;
+    t.status = 'needsAction';
+    delete t.completed;
+  };
+  // Due today, so the daily agenda keeps its ID after it leaves the mirror note.
+  google.add('L_tarefas', 'Responder à Ana', { due: '2026-12-01T00:00:00.000Z' });
+  await run();
+  google.find('Responder à Ana')!.status = 'completed';
+  google.find('Responder à Ana')!.completed = new Date(2026, 10, 1).toISOString();
+  await run(); // ticked
+  await run(); // and gone
+  assert.equal(await mirror(), '');
+  reopen('Responder à Ana');
+  await run();
+  assert.match(await mirror(), /^- \[ \] Responder à Ana 📅 2026-12-01 %%t\d+%%\n$/);
+
+  // Its line deleted (completed by NotesBook), then reopened in Google.
+  await edit(`${T}/Tarefas.md`, /- \[ \] Responder à Ana .*%%t\d+%%\n/, '');
+  await run();
+  assert.equal(google.find('Responder à Ana')!.status, 'completed');
+  reopen('Responder à Ana');
+  await run();
+  assert.match(await mirror(), /^- \[ \] Responder à Ana 📅 2026-12-01 %%t\d+%%\n$/);
+  assert.equal(google.find('Responder à Ana')!.status, 'needsAction', 'not completed again');
 });
 
 // --- Tagged lines --------------------------------------------------------------------------------
@@ -412,4 +450,62 @@ test('dry run: nothing sent to Google, nothing written', async () => {
   assert.equal(google.writes.length, 0);
   assert.equal(await read(P), before);
   await assert.rejects(fs.stat(path.join(vault, T, 'Tarefas.md')));
+});
+
+// --- New lists ---------------------------------------------------------------------------------------------
+
+test('sync new lists: a list made in Google later is synced, with a tag and a note from its name', async () => {
+  config.accounts[0].syncNewLists = true;
+  google.lists.L_velha = { account: 'personal', title: 'Old list', tasks: [] };
+  await run();
+  assert.equal(savedLists.length, 0, 'the lists already there are left as they are');
+  google.lists.L_geral = { account: 'personal', title: '📮 Geral', tasks: [] };
+  google.lists.L_dup = { account: 'personal', title: 'Tarefas', tasks: [] };
+  google.add('L_geral', 'Por responder: Inscrição (de Ana Silva)', { due: '2026-12-03T00:00:00.000Z', notes: 'Abrir o email' });
+  await run();
+  assert.deepEqual(savedLists, [[
+    { key: 'geral', account: 'personal', listId: 'L_geral', note: 'Geral', recurring: false },
+    { key: 'tarefas-2', account: 'personal', listId: 'L_dup', note: 'Tarefas 2', recurring: false },
+  ]]);
+  assert.match(await mirror('Geral'), /^- \[ \] Por responder: Inscrição \(de Ana Silva\) 📅 2026-12-03 %%t\d+%%\n    > Abrir o email\n$/);
+  // Renamed in Google: same tag and note. Unsynced later (on the settings page): not added again.
+  google.lists.L_geral.title = '[geral]';
+  config.taskLists = config.taskLists.filter((l) => l.listId !== 'L_dup');
+  await run();
+  assert.equal(savedLists.length, 1);
+  assert.ok(config.taskLists.some((l) => l.listId === 'L_geral' && l.note === 'Geral'));
+});
+
+test('sync new lists: off, or with Tasks off, nothing is added; a list that could not be saved is tried again', async () => {
+  google.lists.L_a = { account: 'personal', title: 'A', tasks: [] };
+  await run();
+  google.lists.L_b = { account: 'personal', title: 'B', tasks: [] };
+  await run();
+  assert.equal(savedLists.length, 0, 'option off');
+
+  config.accounts[0].syncNewLists = true;
+  await run(); // the lists there now are known
+  google.lists.L_c = { account: 'personal', title: 'C', tasks: [] };
+  saveFails = true;
+  await run();
+  assert.ok(!config.taskLists.some((l) => l.listId === 'L_c'));
+  saveFails = false;
+  await run();
+  assert.deepEqual(savedLists.map((s) => s.map((l) => l.listId)), [['L_c']]);
+
+  config.accounts[1].syncNewLists = true;
+  config.accounts[1].taskSync = false;
+  await run();
+  google.lists.L_w = { account: 'work', title: 'W', tasks: [] };
+  await run();
+  assert.equal(savedLists.length, 1, 'not for an account with Tasks off');
+});
+
+test('sync new lists: a dry run saves nothing', async () => {
+  config.accounts[0].syncNewLists = true;
+  await run();
+  google.lists.L_d = { account: 'personal', title: 'D', tasks: [] };
+  await run(true);
+  assert.deepEqual(savedLists, []);
+  assert.ok(!config.taskLists.some((l) => l.listId === 'L_d'));
 });
