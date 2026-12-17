@@ -92,6 +92,46 @@ $form.MinimumSize = New-Object System.Drawing.Size(640, 480)
 $icon = Join-Path (Split-Path $PSScriptRoot -Parent) 'assets\logo\notesbook.ico'
 if (Test-Path -LiteralPath $icon) { $form.Icon = New-Object System.Drawing.Icon($icon) }
 
+# Its own app in the taskbar, with NotesBook's icon and name: without an app ID of its own, the window is one of
+# powershell.exe's, and the taskbar shows PowerShell's icon. Set on the window before it's shown (the taskbar reads it
+# then). The Start menu's NotesBook settings has the same ID (notesbook.iss), so the two are one app.
+Add-Type -Namespace NotesBook -Name Taskbar -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential, Pack = 4)] struct PropertyKey { public Guid FormatId; public uint Id; }
+[StructLayout(LayoutKind.Explicit)] struct PropVariant { [FieldOffset(0)] public ushort Type; [FieldOffset(8)] public IntPtr Text; }
+[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IPropertyStore {
+  [PreserveSig] int GetCount(out uint count); [PreserveSig] int GetAt(uint index, out PropertyKey key);
+  [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
+  [PreserveSig] int SetValue(ref PropertyKey key, ref PropVariant value); [PreserveSig] int Commit();
+}
+[DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid, out IPropertyStore store);
+// PKEY_AppUserModel_*: 2 RelaunchCommand, 3 RelaunchIconResource, 4 RelaunchDisplayNameResource, 5 ID.
+static void Set(IPropertyStore store, uint id, string text) {
+  var key = new PropertyKey { FormatId = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = id };
+  var value = new PropVariant { Type = 31 /* VT_LPWSTR */, Text = Marshal.StringToCoTaskMemUni(text) };
+  try { store.SetValue(ref key, ref value); } finally { Marshal.FreeCoTaskMem(value.Text); }
+}
+public static void SetApp(IntPtr hwnd, string appId, string icon, string name, string relaunch) {
+  var iid = typeof(IPropertyStore).GUID;
+  IPropertyStore store;
+  if (SHGetPropertyStoreForWindow(hwnd, ref iid, out store) != 0) return;
+  try {
+    // The relaunch values are for a pinned window: Windows reads them only with a command to start it again.
+    if (relaunch != null) { Set(store, 2, relaunch); Set(store, 3, icon); Set(store, 4, name); }
+    Set(store, 5, appId);
+    store.Commit();
+  } finally { Marshal.ReleaseComObject(store); }
+}
+'@
+# Pinned, the window starts again the way the Start menu does (scripts/settings.ts, with the app's own Node.js).
+$app = Split-Path $PSScriptRoot -Parent
+$node = Join-Path $app 'node\node.exe'
+$relaunch = if (Test-Path -LiteralPath $node) {
+  '"{0}" //B //Nologo //E:JScript "{1}" "{2}" "{3}"' -f (Join-Path $env:SystemRoot 'System32\wscript.exe'),
+    (Join-Path $PSScriptRoot 'run-hidden.js'), $node, (Join-Path $PSScriptRoot 'settings.ts')
+} else { $null }
+try { [NotesBook.Taskbar]::SetApp($form.Handle, 'NotesBook.Settings', "$icon,0", 'NotesBook settings', $relaunch) } catch { }
+
 $view = New-Object Microsoft.Web.WebView2.WinForms.WebView2
 $view.Dock = [System.Windows.Forms.DockStyle]::Fill
 $props = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
