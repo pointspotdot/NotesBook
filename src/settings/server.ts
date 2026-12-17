@@ -8,6 +8,7 @@
 import { compareVersions, PC_VERSION, type ReleaseInfo } from '../updates.ts';
 import type { UpdateResult } from '../updater.ts';
 import type { ServiceStatus } from '../control.ts';
+import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import type http from 'node:http';
 import path from 'node:path';
@@ -24,6 +25,8 @@ import { docTitle, renderMarkdown } from './markdown.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
 import { editSettings, readSettings, saveSettings } from './save.ts';
 import { applyFixes, previewFixes } from './fixes.ts';
+import { readLogTail } from './logTail.ts';
+import { logPath } from '../log.ts';
 import { checkVault } from './vaultCheck.ts';
 import { applyImport, exportSettings, previewImport, readObsidianSettings } from './transfer.ts';
 
@@ -89,6 +92,8 @@ export interface PageDeps {
   };
   repo?: string;
   docsDir?: string;
+  /** Opens a file in its default app (the Log screen's Open log file); overridable in tests. */
+  openFile?: (file: string) => void;
   now?: () => Date;
   /** Setup mode (setup.ts): there are no settings yet, and only the setup steps are served. */
   setup?: SetupDeps;
@@ -428,6 +433,15 @@ export class SettingsPage {
       }
       case route === 'POST /api/apk/copy':
         return json(200, await copyApk(deps.repo ?? REPO, config().apkFolder));
+      case route === 'GET /api/log':
+        return json(200, await readLogTail(logPath(config().stateDir)));
+      case route === 'POST /api/log/open': {
+        // Only the log itself, in its default app, like the tray's Open log.
+        const file = logPath(config().stateDir);
+        if (!(await fs.stat(file).catch(() => null))) return json(404, { error: 'There is no log file yet.' });
+        (deps.openFile ?? openInDefaultApp)(file);
+        return json(200, { ok: true });
+      }
       case route === 'GET /api/help':
         return json(200, await this.helpDocs());
       default:
@@ -435,6 +449,8 @@ export class SettingsPage {
     }
   }
 }
+
+const openInDefaultApp = (file: string) => void execFile('explorer.exe', [file], { windowsHide: true }, () => {});
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 

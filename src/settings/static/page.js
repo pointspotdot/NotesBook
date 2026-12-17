@@ -7,7 +7,7 @@
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
-const SCREENS = ['welcome', 'overview', 'accounts', 'calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'help'];
+const SCREENS = ['welcome', 'overview', 'accounts', 'calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
 const SCREEN_NAMES = { calendars: 'Calendars', tasks: 'Tasks', structure: 'Vault structure', habits: 'Habits', general: 'General' };
 /** The inbox folder, from Vault structure: where calendar notes go by default. */
 const inbox = () => state.roles?.inboxFolder ?? 'Inbox';
@@ -179,12 +179,14 @@ async function route() {
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.screen === screen));
   hideBanner();
   window.scrollTo(0, 0);
+  clearInterval(logTimer);
   if (screen === 'overview') renderOverview();
   if (screen === 'welcome') renderWelcome();
   if (screen === 'accounts') refreshAccounts();
   if (screen === 'vault') loadVaultCheck();
   if (screen === 'general') loadObsidianPlugins();
   if (screen === 'phone') loadPhone();
+  if (screen === 'log') loadLog(true).catch(() => {}), (logTimer = setInterval(() => loadLog().catch(() => {}), 10_000));
   if (screen === 'help') showHelp(sub);
 }
 
@@ -1556,6 +1558,44 @@ async function copyApk() {
   else showBanner(`Could not copy the app: ${r.data.error ?? 'unknown error'}`, 'err');
 }
 
+// --- Log -------------------------------------------------------------------------------------------------
+
+let logTimer = null;
+let logData = null;
+
+/** Reads the end of the log again; stays at the bottom if it was there (or `toEnd`). */
+async function loadLog(toEnd = false) {
+  const box = $('#log-info');
+  const pre = box.querySelector('pre.log');
+  const atEnd = toEnd || !pre || pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
+  logData = (await api('GET', '/api/log')).data;
+  renderLog(atEnd);
+}
+
+/** The lines as text (they have vault paths and note names in them: never as HTML). */
+function renderLog(toEnd = true) {
+  const box = $('#log-info');
+  const d = logData;
+  if (!d) return;
+  $('#log-open').disabled = !d.exists;
+  if (!d.exists) return box.replaceChildren(el('p', { class: 'muted', text: `There is no log yet: NotesBook writes ${d.path} as it runs.` }));
+  const onlyWarnings = $('#log-warnings').checked;
+  const lines = d.lines.filter((l) => !onlyWarnings || l.level !== 'INFO');
+  const pre = el('pre', { class: 'log' },
+    ...lines.map((l) => el('div', { class: `log-line ${l.level === 'INFO' ? 'info' : l.level === 'WARN' ? 'warn' : 'err'}` },
+      l.time ? el('span', { class: 'log-time', text: new Date(l.time).toLocaleString() }) : null,
+      l.time ? el('span', { class: 'log-level', text: l.level }) : null,
+      el('span', { class: 'log-text', text: l.text }))));
+  const note = el('p', { class: 'muted', text: `${d.more ? `The last ${d.lines.length} lines` : `${count(d.lines.length, 'line', 'lines')}`} of ${d.path}.` });
+  box.replaceChildren(lines.length ? pre : el('p', { class: 'muted', text: onlyWarnings ? 'No warnings or errors in these lines.' : 'The log is empty.' }), note);
+  if (toEnd) pre.scrollTop = pre.scrollHeight;
+}
+
+async function openLogFile() {
+  const r = await api('POST', '/api/log/open');
+  if (r.status !== 200) showBanner(`Could not open the log: ${r.data.error ?? 'unknown error'}`, 'err');
+}
+
 // --- Help --------------------------------------------------------------------------------------------------
 
 let helpDocs = null;
@@ -1586,6 +1626,9 @@ $('#import-file').addEventListener('change', (e) => {
   if (f) importSettingsFile(f);
 });
 $('#phone-refresh').addEventListener('click', loadPhone);
+$('#log-refresh').addEventListener('click', () => loadLog(true));
+$('#log-warnings').addEventListener('change', () => renderLog());
+$('#log-open').addEventListener('click', openLogFile);
 window.addEventListener('hashchange', () => route().catch(() => {}));
 window.addEventListener('beforeunload', (e) => {
   if (anyDirty()) e.preventDefault();
