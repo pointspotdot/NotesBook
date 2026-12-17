@@ -299,9 +299,11 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
   const phone = roles.phone.folder;
   if (existsSync(vaultFile(vault, phone))) {
     items.push({ group: 'Notes and folders', status: 'ok', title: `Folder "${phone}" (for the phone app's files)` });
-    // A file the app writes is never empty: an empty one didn't arrive whole (a sync cut short, for example).
+    // A file the app writes is never empty: an empty one didn't arrive whole (a sync cut short, for example). Only the
+    // app's own files, by their names: other notes can share the folder (the training log, say).
+    const appFile = phoneFileNames(roles.phone);
     for (const e of await fs.readdir(vaultFile(vault, phone), { withFileTypes: true }).catch(() => [])) {
-      if (!e.isFile() || !e.name.toLowerCase().endsWith('.md')) continue;
+      if (!e.isFile() || !e.name.toLowerCase().endsWith('.md') || !appFile.test(e.name.normalize('NFC'))) continue;
       const size = (await fs.stat(path.join(vaultFile(vault, phone), e.name)).catch(() => null))?.size;
       if (size !== 0) continue;
       items.push({
@@ -313,6 +315,13 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
     }
   } else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Vault structure.` });
   return items;
+}
+
+/** The names of the files the phone app writes (its data, log and status files), as one pattern. */
+export function phoneFileNames(p: Config['vault']['phone']): RegExp {
+  const pattern = (name: string) =>
+    name.normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('YYYY-MM', '\\d{4}-\\d{2}').replace('\\{type\\}', '.+');
+  return new RegExp(`^(${[p.dataFile, p.logFile, p.statusFile].filter(Boolean).map(pattern).join('|')})$`, 'i');
 }
 
 /** The vault's notes (paths with "/", without .md), skipping hidden folders such as .obsidian. */

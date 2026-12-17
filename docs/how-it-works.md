@@ -10,7 +10,8 @@ habits](vault-roles-and-habits.md)).
    (Obsidian can make an empty one when it can't read the template yet). Never for other days. If an OneDrive conflict
    copy of today's note exists, it waits.
 2. **Creates this month's monthly notes** (the training log, the health note) from their templates, if they don't
-   exist. Only the current month; a note that exists is never touched, and folders are never created.
+   exist, or fills them if they're there but empty (Obsidian makes an empty one when you follow a link to it first).
+   Only the current month; a note with anything in it is never touched, and folders are never created.
 3. **Sets the automatic habits** in today's note and the past 7 days' (see [Vault roles and
    habits](vault-roles-and-habits.md)).
 4. **Creates and updates notes for calendar events** in the next 14 days.

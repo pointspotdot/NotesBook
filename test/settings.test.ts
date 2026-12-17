@@ -701,13 +701,15 @@ test("the phone app's folder: ✅ when there, only ℹ️ when not (the phone ap
   assert.ok(items.some((i) => i.status === 'info' && i.title === `Folder "Phone" (for the phone app's files) doesn't exist yet`));
 });
 
-test("an empty file in the phone app's folder is ⚠️ (it didn't arrive whole)", async () => {
+test("an empty file the phone app writes is ⚠️ (it didn't arrive whole); other notes in its folder aren't its", async () => {
   await goodVault();
   const folder = path.join(vault, ...PT_LAYOUT.phone.folder.split('/'));
-  await fs.writeFile(path.join(folder, 'Sono 2026-11.md'), '');
-  await fs.writeFile(path.join(folder, 'Treino 2026-11.md'), '# ok\n');
+  await fs.writeFile(path.join(folder, '2026-11 Sono (telemóvel).md'), '');
+  await fs.writeFile(path.join(folder, '2026-11 Treinos (telemóvel).md'), '# ok\n');
+  // The training log can live in the same folder: empty, it's not the app's (the service fills it at its refresh).
+  await fs.writeFile(path.join(folder, '2026-12 Treinos.md'), '');
   const warns = (await checkVault(config())).filter((i) => i.status === 'warn');
-  assert.deepEqual(warns.map((i) => i.title), [`Phone app file "${PT_LAYOUT.phone.folder}/Sono 2026-11.md" is empty`]);
+  assert.deepEqual(warns.map((i) => i.title), [`Phone app file "${PT_LAYOUT.phone.folder}/2026-11 Sono (telemóvel).md" is empty`]);
   assert.match(warns[0].detail!, /didn't arrive whole/);
 });
 
