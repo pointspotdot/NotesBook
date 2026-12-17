@@ -66,6 +66,9 @@ export interface Texts {
   reviewChecklist: string[];
   /** The daily template's headings, under the agenda. */
   dailyHeadings: string[];
+  /** The Kit and Entry templates (docs/kits.md), whole. Their headings are what projects.ts reads ("Where I left off"). */
+  kitTemplate: string[];
+  entryTemplate: string[];
   /** The heading under an event note's section. */
   notesHeading: string;
   /** A media note's properties, as the template has them. */
@@ -164,6 +167,16 @@ export const TEXTS: Record<Language, Texts> = {
     fromOtherNotes: 'De outras notas',
     reviewChecklist: ['## Esvaziar', '- [ ] Inbox: mover cada nota para o seu lugar, ou apagar', '', '## Próxima semana', '- [ ] Alguma coisa com prazo?', '', '## Pessoal', '- [ ] Olhar para os hábitos'],
     dailyHeadings: ['## O que fiz', '## Com quem', '## Como me senti'],
+    kitTemplate: [
+      '---', 'type: kit', 'system: ', 'source: ', 'status: em curso', '---',
+      '# {{title}}', '', '> O que é, numa ou duas linhas.', '',
+      '## Onde parei', 'Atual: ', 'Próximo: ', '',
+      '## Como começar', '1. ', '',
+      '## Referência rápida', 'Ligações para as páginas do PDF, quando estiver na pasta _files desta pasta:', '- [[{{title}}.pdf#page=1|Preparação]]', '',
+      '## Entradas', '```dataview', 'TABLE WITHOUT ID file.link AS "Entrada", date AS "Data"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
+      '## As minhas notas', '',
+    ],
+    entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## O que aconteceu', '', '## Onde parei', 'Próximo: ', ''],
     notesHeading: '## Notas',
     mediaProperties: [['tipo', ''], ['estado', 'quero'], ['inicio', ''], ['fim', ''], ['avaliacao', ''], ['link', '']],
     mediaDays: '## 📅 Dias',
@@ -255,6 +268,16 @@ export const TEXTS: Record<Language, Texts> = {
     fromOtherNotes: 'From other notes',
     reviewChecklist: ['## Clear out', '- [ ] Inbox: move each note to its place, or delete it', '', '## Next week', '- [ ] Anything with a deadline?', '', '## Personal', '- [ ] Look at the habits'],
     dailyHeadings: ['## What I did', '## Who with', '## How I felt'],
+    kitTemplate: [
+      '---', 'type: kit', 'system: ', 'source: ', 'status: in progress', '---',
+      '# {{title}}', '', '> What it is, in a line or two.', '',
+      '## Where I left off', 'Current: ', 'Next: ', '',
+      '## How to start', '1. ', '',
+      '## Quick reference', "Links to the PDF's pages, once it's in this folder's _files folder:", '- [[{{title}}.pdf#page=1|Setup]]', '',
+      '## Entries', '```dataview', 'TABLE WITHOUT ID file.link AS "Entry", date AS "Date"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
+      '## My notes', '',
+    ],
+    entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I left off', 'Next: ', ''],
     notesHeading: '## Notes',
     mediaProperties: [['type', ''], ['status', 'want'], ['start', ''], ['end', ''], ['rating', ''], ['link', '']],
     mediaDays: '## 📅 Days',

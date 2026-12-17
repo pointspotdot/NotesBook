@@ -125,6 +125,8 @@ test('placeholders: {{title}}, {{date}}, {{time}} and their :FORMAT forms, as Ob
   // The Templates plugin's own formats (templates.json), when set.
   assert.equal(fillTemplate('{{date}} {{time}}', { ...v, dateFormat: 'DD/MM/YYYY', timeFormat: 'h:mm a' }), '01/01/2027 9:05 am');
   assert.equal(fillTemplate('{{other}} {date}', v), '{{other}} {date}');
+  // A title is used as is, "$" and all (in a replacement string, "$$", "$&" and "$`" would be patterns).
+  assert.equal(fillTemplate('# {{title}}', { ...v, title: 'Pay $$5, $& and $` too' }), '# Pay $$5, $& and $` too');
 });
 
 test('moment formats', () => {

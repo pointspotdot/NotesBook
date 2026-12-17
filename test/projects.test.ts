@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { renderAgenda } from '../src/agenda.ts';
+import { TEXTS } from '../src/i18n.ts';
 import { inProgress, leftOffLines, projectsInProgress } from '../src/projects.ts';
+import { entryTemplate, kitTemplate } from '../src/settings/vaultRequirements.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { myRoles } from './helpers.ts';
 
@@ -42,6 +44,17 @@ test('"Where I left off" gives its filled lines, up to the next heading', () => 
   assert.deepEqual(leftOffLines('# Scarf\n'), []);
   // At most three lines.
   assert.equal(leftOffLines('## Where I left off\na\nb\nc\nd\n').length, 3);
+});
+
+test('a kit made from the Kit template is a project in progress, and its "Where I left off" is read', () => {
+  for (const t of Object.values(TEXTS)) {
+    const kit = kitTemplate(t).replace('Current: ', 'Current: page 12').replace('Atual: ', 'Atual: página 12');
+    assert.ok(inProgress(kit));
+    assert.equal(leftOffLines(kit)[0].replace('Atual', 'Current').replace('página', 'page'), 'Current: page 12');
+    // An entry has the same heading, but isn't a project.
+    assert.ok(!inProgress(entryTemplate(t)));
+    assert.ok(entryTemplate(t).split('\n').some((l) => /^## (Where I left off|Onde parei)$/.test(l)));
+  }
 });
 
 test('finds the projects in progress anywhere in the vault, but not in the templates folder', async () => {

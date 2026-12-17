@@ -189,8 +189,8 @@ export function noteRequirements(config: Config): NoteReq[] {
   // Kits (docs/kits.md): optional templates.
   const templates = slash(config.vault.templatesFolder);
   reqs.push(
-    { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: KIT_TEMPLATE, optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
-    { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: ENTRY_TEMPLATE, optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
+    { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: kitTemplate(t), optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
+    { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: entryTemplate(t), optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
   );
   for (const l of config.taskLists) {
     reqs.push({
@@ -208,19 +208,11 @@ export function noteRequirements(config: Config): NoteReq[] {
   return reqs;
 }
 
-/** A kit's index note (docs/kits.md). */
-export const KIT_TEMPLATE = [
-  '---', 'type: kit', 'system: ', 'source: ', '---',
-  '# {{title}}', '', '> What it is, in a line or two.', '',
-  '## Where I stopped', 'Current: ', 'Next: ', '',
-  '## How to start', '1. ', '',
-  '## Quick reference', "Links to the PDF's pages, once it's in this folder's _files folder:", '- [[{{title}}.pdf#page=1|Setup]]', '',
-  '## Entries', '```dataview', 'TABLE WITHOUT ID file.link AS "Entry", date AS "Date"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
-  '## My notes', '',
-].join('\n');
+/** A kit's index note (docs/kits.md): a project in progress, so today's agenda shows where you left off. */
+export const kitTemplate = (t: Texts = TEXTS.pt) => t.kitTemplate.join('\n');
 
 /** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
-export const ENTRY_TEMPLATE = ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I stopped', 'Next: ', ''].join('\n');
+export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n');
 
 /** The Dataview blocks of the media notes: a title's days (and who was there), and the hub's week and month. */
 export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): { days: BlockReq; week: BlockReq; month: BlockReq } {
