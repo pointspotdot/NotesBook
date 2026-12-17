@@ -183,7 +183,8 @@ above (days as day/month/year). A type word that says more, like Poetry, becomes
 (poetry). A type it doesn't know is left for you, named in an ℹ️.
 
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
-accounts** in the media hub, so the Home note can embed them. These blocks need the Dataview plugin.
+accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and
+the hub's **▶️ Now**. These blocks need the Dataview plugin.
 
 ## Kits
 
