@@ -76,7 +76,18 @@ export interface Texts {
   mediaDays: string;
   mediaWeek: string;
   mediaMonth: string;
-  columns: { media: string; days: string; day: string; withWhom: string };
+  /** The hub's lists of media notes, by their status (and, finished, by their end date). */
+  mediaNow: string;
+  mediaWant: string;
+  mediaFinished: string;
+  /** A media note's type values, in the Apps screen's order: books, films, series, games, music, other. */
+  mediaTypes: string[];
+  /** A media note's status values: want; now, by medium; done, by medium; dropped. */
+  mediaStatus: { want: string; now: string[]; done: string[]; dropped: string };
+  /** The Media template's line saying what its properties take, and its heading for your own words. */
+  mediaHint: string;
+  mediaThoughts: string;
+  columns: { media: string; days: string; day: string; withWhom: string; title: string; type: string; since: string; rating: string; finished: string; link: string };
 
   // Warnings (the status line)
   conflictCopy: (name: string) => string;
@@ -182,7 +193,14 @@ export const TEXTS: Record<Language, Texts> = {
     mediaDays: '## 📅 Dias',
     mediaWeek: '## 📅 Esta semana',
     mediaMonth: '## 🗓️ Este mês',
-    columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem' },
+    mediaNow: '## ▶️ Agora',
+    mediaWant: '## 📋 Quero',
+    mediaFinished: '## ⭐ Acabados este ano',
+    mediaTypes: ['livro', 'filme', 'série', 'jogo', 'música', 'outro'],
+    mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
+    mediaHint: '%% tipo: livro, filme, série, jogo, música ou outro · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
+    mediaThoughts: '## O que achei',
+    columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
 
     conflictCopy: (name) => `cópia de conflito do OneDrive: ${name}`,
     gitConflict: (name) => `conflito do Git por resolver em ${name}`,
@@ -283,7 +301,14 @@ export const TEXTS: Record<Language, Texts> = {
     mediaDays: '## 📅 Days',
     mediaWeek: '## 📅 This week',
     mediaMonth: '## 🗓️ This month',
-    columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with' },
+    mediaNow: '## ▶️ Now',
+    mediaWant: '## 📋 Want',
+    mediaFinished: '## ⭐ Finished this year',
+    mediaTypes: ['book', 'film', 'series', 'game', 'music', 'other'],
+    mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
+    mediaHint: '%% type: book, film, series, game, music or other · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
+    mediaThoughts: '## What I thought',
+    columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },
 
     conflictCopy: (name) => `OneDrive conflict copy: ${name}`,
     gitConflict: (name) => `unresolved Git conflict in ${name}`,

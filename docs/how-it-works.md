@@ -163,7 +163,21 @@ List the day's films, books, series and games in the daily note's `media` proper
 only reads it. The vault check's **Fix** adds:
 
 - to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
-- to the media hub, **📅 This week** and **🗓️ This month**.
+- to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month** and **⭐ Finished this year**.
+
+A title's own note, made from the Media template, has a few properties with fixed values, which the hub's lists read:
+
+| Property | Values |
+| --- | --- |
+| `type` | book, film, series, game, music, other (the Apps screen's types) |
+| `status` | want; reading, watching, playing, listening (**▶️ Now**); read, watched, played, listened (**⭐ Finished this year**, with an `end`); dropped |
+| `rating` | 1 to 5 |
+| `start`, `end` | days, as YYYY-MM-DD |
+
+In Portuguese they're `tipo` (livro, filme, série, jogo, música, outro), `estado` (quero; a ler, a ver, a jogar, a ouvir;
+lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` and `fim`. Media notes written before, with types like
+Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as above (days as
+day/month/year). A type it doesn't know is left for you, named in an ℹ️.
 
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
 accounts** in the media hub, so the Home note can embed them. These blocks need the Dataview plugin.

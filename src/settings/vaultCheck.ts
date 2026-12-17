@@ -13,8 +13,9 @@ import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles } from './fixes.ts';
-import { analyse, noteRequirements } from './vaultRequirements.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_FIX, mediaFiles } from './fixes.ts';
+import { texts } from '../i18n.ts';
+import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
 export interface CheckItem {
   group: 'Community plugins' | 'Core plugins' | 'Notes and folders';
@@ -246,7 +247,30 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
     });
   }
 
-  if (config.vault.mediaFolder) items.push(await mediaWithoutNotes(config));
+  if (config.vault.mediaFolder) {
+    items.push(await mediaWithoutNotes(config));
+    // Media notes from before the template's fixed values: a type the hub can't group, dates Dataview can't read.
+    const media = await mediaFiles(config);
+    if (media.length) {
+      const where = media.slice(0, 3).map((m) => m.path).join(', ') + (media.length > 3 ? ` and ${media.length - 3} more` : '');
+      items.push({
+        group: 'Notes and folders',
+        status: 'warn',
+        title: "Media notes use the Media template's values",
+        detail: `${where}: Fix sets known types to the fixed ones (Movie becomes film, TV Show series…), writes dd/mm/yyyy dates as YYYY-MM-DD so the media hub can read them, and adds to the template the line that lists the values. Nothing else changes.`,
+        fix: MEDIA_FIX,
+      });
+    }
+    const t = texts(config.language);
+    const unknown: string[] = [];
+    for (const note of await allNotes(config.vaultPath, config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, ''))) {
+      const v = unknownMediaType((await readText(vaultFile(config.vaultPath, note + '.md'))) ?? '', t);
+      if (v && !unknown.includes(v)) unknown.push(v);
+    }
+    if (unknown.length) {
+      items.push({ group: 'Notes and folders', status: 'info', title: 'Media notes have a type the hub knows', detail: `${unknown.map((u) => `"${u}"`).join(', ')}: set it to one of ${t.mediaTypes.join(', ')} by hand.` });
+    }
+  }
 
   const folders = new Set<string>();
   for (const a of config.accounts) for (const c of a.calendars) if (c.notes.kind === 'folder') folders.add(c.notes.folder);

@@ -155,7 +155,7 @@ export function noteRequirements(config: Config): NoteReq[] {
         sections: [],
         blocks: [m.days],
         blocksTitle: 'Media template lists the days a title appears',
-        create: build(props(t.mediaProperties), ['# {{title}}', ...m.days.lines]),
+        create: build(props(t.mediaProperties), ['# {{title}}', '', t.mediaHint, '', t.mediaThoughts, ...m.days.lines]),
       },
       {
         id: 'media-hub',
@@ -163,9 +163,9 @@ export function noteRequirements(config: Config): NoteReq[] {
         path: slash(config.vault.mediaHub),
         properties: [],
         sections: [{ name: ACCOUNTS, place: 'underHeading', heading, headingAliases: ACCOUNTS_HEADINGS }],
-        blocks: [m.week, m.month],
-        blocksTitle: "Media hub shows this week's and this month's media",
-        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...m.week.lines, ...m.month.lines].join('\n') + '\n',
+        blocks: [m.now, m.want, m.week, m.month, m.finished],
+        blocksTitle: "Media hub shows what you're on, what you want, this week's and this month's media, and this year's finished",
+        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...[m.now, m.want, m.week, m.month, m.finished].flatMap((b) => b.lines)].join('\n') + '\n',
       },
     );
   }
@@ -215,8 +215,11 @@ export const kitTemplate = (t: Texts = TEXTS.pt) => t.kitTemplate.join('\n');
 /** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
 export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n');
 
-/** The Dataview blocks of the media notes: a title's days (and who was there), and the hub's week and month. */
-export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): { days: BlockReq; week: BlockReq; month: BlockReq } {
+/**
+ * The Dataview blocks of the media notes: a title's days (and who was there); the hub's week and month (from the daily
+ * notes), and its lists of titles now, wanted and finished this year (from the media notes' status and end).
+ */
+export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record<'days' | 'week' | 'month' | 'now' | 'want' | 'finished', BlockReq> {
   const daily = slash(roles.dailyFolder);
   const people = roles.peopleFolder ? slash(roles.peopleFolder).replace(/\/$/, '') + '/' : '';
   // Who was there: the day's links to people's notes (without a people folder, the day's other links).
@@ -226,12 +229,28 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): { days
     return { property: heading.replace(/^#+ /, ''), marker: heading, markerAliases: inAnyLanguage(pick), lines: ['', heading, '```dataview', ...query, '```'] };
   };
   const c = t.columns;
+  const k = mediaKeys(t);
+  const st = t.mediaStatus;
+  const from = `FROM "${slash(roles.mediaFolder).replace(/\/$/, '')}"`;
+  const anyOf = (values: string[]) => `list(${values.map((v) => `"${v}"`).join(', ')})`;
   const grouped = (where: string) => [`TABLE WITHOUT ID key AS "${c.media}", rows.file.link AS "${c.days}"`, `FROM "${daily}"`, `WHERE media AND ${where}`, 'FLATTEN media AS m', 'GROUP BY m'];
   return {
     days: block((x) => x.mediaDays, [`TABLE WITHOUT ID file.link AS "${c.day}", ${who} AS "${c.withWhom}"`, `FROM "${daily}"`, 'WHERE contains(media, this.file.link)', 'SORT file.day ASC']),
     week: block((x) => x.mediaWeek, grouped('file.day >= date(today) - dur(6 days)')),
     month: block((x) => x.mediaMonth, grouped('file.day.year = date(today).year AND file.day.month = date(today).month')),
+    now: block((x) => x.mediaNow, [`TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.start} AS "${c.since}"`, from, `WHERE contains(${anyOf(st.now)}, ${k.status})`, `SORT ${k.start} ASC`]),
+    want: block((x) => x.mediaWant, [`TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.link} AS "${c.link}"`, from, `WHERE ${k.status} = "${st.want}"`, 'SORT file.name ASC']),
+    finished: block((x) => x.mediaFinished, [
+      `TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.rating} AS "${c.rating}", ${k.end} AS "${c.finished}"`, from,
+      `WHERE contains(${anyOf(st.done)}, ${k.status}) AND ${k.end} AND ${k.end}.year = date(today).year`, `SORT ${k.end} DESC`,
+    ]),
   };
+}
+
+/** A media note's property names, in the template's language. */
+export function mediaKeys(t: Texts): Record<'type' | 'status' | 'start' | 'end' | 'rating' | 'link', string> {
+  const [type, status, start, end, rating, link] = t.mediaProperties.map(([key]) => key);
+  return { type, status, start, end, rating, link };
 }
 
 /**
@@ -479,3 +498,75 @@ export function kitEdits(text: string, isKitTemplate = false, t: Texts = TEXTS.p
 
 /** Whether a note is a kit's or one of its entries (by the properties the Kit and Entry templates give them). */
 export const isKitNote = (text: string) => readProperty(text, 'type')?.trim().toLowerCase() === 'kit' || readProperty(text, 'kit') !== undefined;
+
+// --- Media notes made before the template's fixed values ----------------------------------------------------------
+
+/** Type values people write, in any language, and the fixed type they are (an index into mediaTypes). */
+const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
+  [/^(books?|livros?|novels?|romances?|poetry|poems?|poesia|comics?|banda desenhada|manga|guides?|guias?|manuals?|manuais|manual|ebooks?|audiobooks?)$/, 0],
+  [/^(films?|filmes?|movies?|cinema)$/, 1],
+  [/^(series|série|séries|serie|tv|tv shows?|shows?|tv series|anime|documentary series)$/, 2],
+  [/^(games?|jogos?|video ?games?|videojogos?|board ?games?|jogos? de tabuleiro)$/, 3],
+  [/^(music|música|musica|albums?|álbuns|álbum|songs?|canç(ão|ões)|podcasts?)$/, 4],
+  [/^(other|outros?|outras?)$/, 5],
+];
+
+/** The fixed type a written type value is, or null when it isn't one we know. */
+export function mediaType(value: string, t: Texts): string | null {
+  const v = value.trim().replace(/^(["'])(.*)\1$/, '$2').trim().toLowerCase().normalize('NFC');
+  if (!v) return null;
+  const hit = MEDIA_TYPE_ALIASES.find(([re]) => re.test(v));
+  return hit ? t.mediaTypes[hit[1]] : null;
+}
+
+/** A day written as dd/mm/yyyy (or with . or -), as YYYY-MM-DD; null if it isn't one, or isn't a real day. */
+export function isoDay(value: string): string | null {
+  const m = /^\s*["']?(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})["']?\s*$/.exec(value);
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/**
+ * A media note (or the Media template) brought up to the template's values: its type as one of the fixed types, its
+ * start and end as YYYY-MM-DD; the template also gets the line that says what each property takes. Each change
+ * replaces one value in the properties; nothing else is touched. Types that aren't known are left (see unknownTypes).
+ */
+export function mediaEdits(text: string, t: Texts, isTemplate = false): Insertion[] {
+  const fm = frontmatter(text);
+  if (!fm || fm === 'unclosed') return [];
+  const k = mediaKeys(t);
+  const out: Insertion[] = [];
+  const block = text.slice(0, fm.closeStart);
+  const value = (key: string) => {
+    const m = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*(.*?)[ \\t]*\\r?$`, 'm').exec(block);
+    return m ? { at: m.index + /^[^:]*:[ \t]*/.exec(m[0])![0].length, raw: m[1] } : null;
+  };
+  const type = value(k.type);
+  if (type?.raw) {
+    const fixed = mediaType(type.raw, t);
+    if (fixed && fixed !== type.raw) out.push({ at: type.at, text: fixed, remove: type.raw.length });
+  }
+  for (const key of [k.start, k.end]) {
+    const v = value(key);
+    const day = v?.raw ? isoDay(v.raw) : null;
+    if (v && day) out.push({ at: v.at, text: day, remove: v.raw.length });
+  }
+  if (isTemplate && !inAnyLanguage((x) => x.mediaHint).some((h) => text.includes(h))) {
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const title = /^# .*$/m.exec(text.slice(fm.closeEnd));
+    if (title) {
+      const end = fm.closeEnd + title.index + title[0].replace(/\r$/, '').length;
+      out.push({ at: end, text: eol + eol + t.mediaHint });
+    } else out.push({ at: fm.closeEnd, text: t.mediaHint + eol + eol });
+  }
+  return out;
+}
+
+/** A media note's type value that isn't one of the fixed types and isn't known as one (left for you to set). */
+export function unknownMediaType(text: string, t: Texts): string | null {
+  const v = readProperty(text, mediaKeys(t).type)?.trim();
+  return v && !t.mediaTypes.includes(v) && !mediaType(v, t) ? v : null;
+}
