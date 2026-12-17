@@ -57,9 +57,10 @@ a tab.
   says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
 - **Phone:** the phone app's last sync, whether its files are reaching this PC, whether Obsidian is running here, the
   installed and latest version of the app, and **Copy the app to OneDrive**.
-- **Log:** the end of NotesBook's log (its last 500 lines), newest at the bottom, read again every 10 seconds while
-  the screen is open. Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log
-  file** opens the whole file. See The log, below.
+- **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
+  bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
+  Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log file** opens the
+  whole file. See The log, below.
 - **Help:** these guides.
 
 ![The Habits screen](images/habits.png)
