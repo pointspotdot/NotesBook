@@ -70,6 +70,15 @@ test('a note that exists is never touched, and past months are never made', asyn
   assert.equal(await read(`${HEALTH}/2026-12 Saúde.md`), before + 'escrito por mim\n');
 });
 
+test('an empty note (Obsidian made it from a link before NotesBook did) is filled from its template', async () => {
+  await fs.writeFile(path.join(vault, TRAINING, '2026-12 Treinos.md'), '');
+  await fs.writeFile(path.join(vault, HEALTH, '2026-12 Saúde.md'), ' \n');
+  await run(new Date(2026, 11, 17, 13, 0));
+  assert.equal(await read(`${TRAINING}/2026-12 Treinos.md`), '# Treinos 2026-12 Treinos\n');
+  assert.match(await read(`${HEALTH}/2026-12 Saúde.md`), /^# Saúde 2026-12 Saúde\n/);
+  assert.ok(logged.includes(`Filled the empty note ${TRAINING}/2026-12 Treinos.md from the template`));
+});
+
 test('a missing template or folder: nothing made, nothing created, and the status line says why', async () => {
   await fs.rm(path.join(vault, T, 'Treinos do mês.md'));
   await fs.rm(path.join(vault, HEALTH), { recursive: true });
@@ -125,6 +134,8 @@ test('placeholders: {{title}}, {{date}}, {{time}} and their :FORMAT forms, as Ob
   // The Templates plugin's own formats (templates.json), when set.
   assert.equal(fillTemplate('{{date}} {{time}}', { ...v, dateFormat: 'DD/MM/YYYY', timeFormat: 'h:mm a' }), '01/01/2027 9:05 am');
   assert.equal(fillTemplate('{{other}} {date}', v), '{{other}} {date}');
+  // A title is used as is, "$" and all (in a replacement string, "$$", "$&" and "$`" would be patterns).
+  assert.equal(fillTemplate('# {{title}}', { ...v, title: 'Pay $$5, $& and $` too' }), '# Pay $$5, $& and $` too');
 });
 
 test('moment formats', () => {

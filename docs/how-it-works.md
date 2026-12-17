@@ -10,7 +10,8 @@ habits](vault-roles-and-habits.md)).
    (Obsidian can make an empty one when it can't read the template yet). Never for other days. If an OneDrive conflict
    copy of today's note exists, it waits.
 2. **Creates this month's monthly notes** (the training log, the health note) from their templates, if they don't
-   exist. Only the current month; a note that exists is never touched, and folders are never created.
+   exist, or fills them if they're there but empty (Obsidian makes an empty one when you follow a link to it first).
+   Only the current month; a note with anything in it is never touched, and folders are never created.
 3. **Sets the automatic habits** in today's note and the past 7 days' (see [Vault roles and
    habits](vault-roles-and-habits.md)).
 4. **Creates and updates notes for calendar events** in the next 14 days.
@@ -62,7 +63,7 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 - **Projects in progress:** every note in the vault with the property `status: in progress` (or `em curso`), except
   in the templates folder, with up to three filled lines of its **Where I left off** section (or **Onde parei**).
   Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
-  progress, no callout.
+  progress, no callout. See [Projects](projects.md), with a template to start from.
 
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
@@ -163,10 +164,28 @@ List the day's films, books, series and games in the daily note's `media` proper
 only reads it. The vault check's **Fix** adds:
 
 - to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
-- to the media hub, **📅 This week** and **🗓️ This month**.
+- to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month**, **⭐ Finished this year** and
+  **🗂️ By type**: every title with a type, grouped by it, the ones you're on first, then the ones you want.
+
+A title's own note, made from the Media template, has a few properties with fixed values, which the hub's lists read:
+
+| Property | Values |
+| --- | --- |
+| `type` | book, film, series, game, music, other (the Apps screen's types) |
+| `genre` | anything: poetry, horror, documentary… |
+| `status` | want; reading, watching, playing, listening (**▶️ Now**); read, watched, played, listened (**⭐ Finished this year**, with an `end`); dropped |
+| `rating` | 1 to 5 |
+| `start`, `end` | days, as YYYY-MM-DD |
+
+In Portuguese they're `tipo` (livro, filme, série, jogo, música, outro), `genero`, `estado` (quero; a ler, a ver,
+a jogar, a ouvir; lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` and `fim`. Media notes written before,
+with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as
+above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
+(poetry). A type it doesn't know is left for you, named in an ℹ️.
 
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
-accounts** in the media hub, so the Home note can embed them. These blocks need the Dataview plugin.
+accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and
+the hub's **▶️ Now**. These blocks need the Dataview plugin.
 
 ## Kits
 

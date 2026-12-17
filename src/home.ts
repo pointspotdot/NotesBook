@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Home note (a vault role): the vault's start page, opened by "Open Home" in the tray and the phone app.
 //
-// A Home made by the vault check's Fix has links to today's note, the inbox and the habits note. A note
+// A Home made by the vault check's Fix has links to today's note, the inbox and the habits note, and the media
+// you're on (the media hub's Now list). A note
 // can't link to "today" by itself, so that link is in a service-owned section (%% vault-sync:start home %%),
 // which each refresh keeps pointing at today's note. A Home without those markers is never written to.
 
@@ -41,7 +42,10 @@ export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { lan
     `- [${linkAlias(inbox)}](${folderSearch(config.vaultPath, r.inboxFolder)})`,
     `- [[${withoutMd(r.habitsNote)}|${linkAlias(noteName(r.habitsNote))}]]`,
     ...(r.reviewsFolder ? [`- [${t.reviewsLink}](${folderSearch(config.vaultPath, r.reviewsFolder)})`] : []),
-    ...(r.mediaFolder && r.mediaHub ? [`- [[${withoutMd(r.mediaHub)}|${linkAlias(noteName(r.mediaHub))}]]`, '', `## ${t.accountsHeading}`, `![[${noteName(r.mediaHub)}#${t.accountsHeading}]]`] : []),
+    // The media you're on (the hub's list, with its heading), and your accounts on media apps.
+    ...(r.mediaFolder && r.mediaHub
+      ? [`- [[${withoutMd(r.mediaHub)}|${linkAlias(noteName(r.mediaHub))}]]`, '', `![[${noteName(r.mediaHub)}#${t.mediaNow.replace(/^#+ /, '')}]]`, '', `## ${t.accountsHeading}`, `![[${noteName(r.mediaHub)}#${t.accountsHeading}]]`]
+      : []),
     '',
     `## ${t.onThisDay}`,
     '```dataview',

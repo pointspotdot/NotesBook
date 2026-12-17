@@ -38,6 +38,8 @@ test("the Home the Fix creates: today's note, the inbox (an Obsidian search: fol
       '- [Reviews](obsidian://search?vault=My%20Vault&query=path%3A%22Reviews%22)',
       '- [[Media/Media|Media]]',
       '',
+      '![[Media#▶️ Now]]',
+      '',
       '## My accounts',
       '![[Media#My accounts]]',
       '',

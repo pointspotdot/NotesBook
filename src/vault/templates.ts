@@ -39,7 +39,8 @@ export function fillTemplate(text: string, v: TemplateValues): string {
   const [y, m, d] = v.date.split('-').map(Number);
   const day = new Date(y, m - 1, d, v.now.getHours(), v.now.getMinutes(), v.now.getSeconds());
   return text
-    .replace(/{{title}}/gi, v.title)
+    // A function, not a string: in a replacement string "$$", "$&" and "$`" are patterns (a title like "Pay $$5").
+    .replace(/{{title}}/gi, () => v.title)
     .replace(/{{(date|time)(?::(.*?))?}}/gi, (_, kind: string, format?: string) => {
       const isDate = kind.toLowerCase() === 'date';
       const fmt = format || (isDate ? v.dateFormat || DEFAULT_DATE_FORMAT : v.timeFormat || DEFAULT_TIME_FORMAT);

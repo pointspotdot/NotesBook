@@ -61,6 +61,7 @@ Step by step, with screenshots: [Getting started](docs/getting-started.md).
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
 | [How NotesBook works](docs/how-it-works.md) | The agenda, event notes, task sync, the weekly review, media |
 | [Obsidian settings](docs/obsidian-settings.md) | The plugins and settings NotesBook expects |
+| [Projects](docs/projects.md) | Notes you come back to, in today's agenda with where you left off |
 | [Kits](docs/kits.md) | A convention for games, courses and manuals that come with a PDF |
 | [Troubleshooting](docs/troubleshooting.md) | When something doesn't arrive, or the tray icon is amber |
 
