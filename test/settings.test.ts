@@ -875,7 +875,7 @@ test('the Log screen: the end of the log, each line with its level; the text as 
 test('the Log screen shows the log as text, never as HTML', async () => {
   const js = await fs.readFile(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', 'page.js'), 'utf8');
   const render = js.slice(js.indexOf('function renderLog'), js.indexOf('async function openLogFile'));
-  assert.ok(render.includes("el('span', { class: 'log-text', text: l.text })"));
+  assert.ok(render.includes("el('td', { class: 'log-text', text: e.text.join('\\n') })"));
   assert.doesNotMatch(render, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
 
