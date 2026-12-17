@@ -55,3 +55,16 @@ test('the fetched SDK has what the window loads, and the window keeps to the ser
   // Only web pages and Obsidian are opened outside: never a file or another program.
   assert.match(window, /\$Link -match '\^\(https\?\|obsidian\):\/\/'/);
 });
+
+test('the settings window is its own app in the taskbar, matching the Start menu shortcut', () => {
+  const root = path.join(import.meta.dirname, '..');
+  const window = readFileSync(path.join(root, 'scripts', 'settings-window.ps1'), 'utf8');
+  const id = window.match(/SetApp\(\$form\.Handle, '([^']+)'/)?.[1];
+  assert.ok(id, "the window sets an app ID, or the taskbar shows PowerShell");
+  // On the window, before it is shown: the taskbar reads it then.
+  assert.ok(window.indexOf("SetApp($form.Handle") < window.indexOf("[System.Windows.Forms.Application]::Run($form)"));
+  // COM methods that return an HRESULT, read as such (without PreserveSig .NET expects another signature).
+  assert.equal((window.match(/\[PreserveSig\] int /g) ?? []).length, 5);
+  const iss = readFileSync(path.join(root, 'installer', 'notesbook.iss'), 'utf8');
+  assert.match(iss, new RegExp(`NotesBook settings".*AppUserModelID: "${id.replace('.', '\\.')}"`));
+});
