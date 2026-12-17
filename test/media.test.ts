@@ -11,7 +11,7 @@ import { type Config, validateConfig } from '../src/config.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { applyFixes, previewFixes } from '../src/settings/fixes.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
-import { analyse, isoDay, mediaBlocks, mediaType, noteRequirements, plannedInsertions } from '../src/settings/vaultRequirements.ts';
+import { analyse, applyInsertions, isoDay, mediaBlocks, mediaEdits, mediaType, noteRequirements, plannedInsertions } from '../src/settings/vaultRequirements.ts';
 import { myRoles, ptHabits } from './helpers.ts';
 
 const MEDIA = { mediaFolder: '70 🎬 Media', mediaHub: '70 🎬 Media/🎬 Media.md', mediaTemplate: '80 🧩 Templates/Media.md', peopleFolder: '60 👥 Pessoas' };
@@ -89,7 +89,7 @@ test("the hub lists the media notes by status: now (any medium), wanted, finishe
   assert.ok(en.finished.lines.includes('SORT end DESC'));
   // The template says what its properties take, and has a place for your own words above the days.
   const template = req('media-template').create!;
-  assert.match(template, /^---\ntipo: \nestado: quero\ninicio: \nfim: \navaliacao: \nlink: \n---\n# \{\{title\}\}\n\n%% tipo: livro, filme[^\n]*%%\n\n## O que achei\n\n## 📅 Dias\n/);
+  assert.match(template, /^---\ntipo: \ngenero: \nestado: quero\ninicio: \nfim: \navaliacao: \nlink: \n---\n# \{\{title\}\}\n\n%% tipo: livro, filme[^\n]*%%\n\n## O que achei\n\n## 📅 Dias\n/);
 });
 
 test('known type words become the fixed types; dd/mm/yyyy days become YYYY-MM-DD', () => {
@@ -97,6 +97,20 @@ test('known type words become the fixed types; dd/mm/yyyy days become YYYY-MM-DD
   assert.deepEqual(['Movie', '"TV Show"', 'Poetry', 'Video game', 'Album', 'zine', 'guide', ''].map((v) => mediaType(v, en)), ['film', 'series', 'book', 'game', 'music', null, null, null]);
   assert.equal(mediaType('Filme', TEXTS.pt), 'filme');
   assert.deepEqual(['16/12/2026', '1.2.2027', '31/02/2026', '2026-12-16', '12/2026'].map(isoDay), ['2026-12-16', '2027-02-01', null, null, null]);
+});
+
+test('a type word that says more than the type (Poetry) stays as the genre; the template gets genre', () => {
+  const en = TEXTS.en;
+  const fix = (text: string, isTemplate = false) => applyInsertions(text, mediaEdits(text, en, isTemplate));
+  assert.equal(fix('---\ntype: Poetry\nstatus: read\n---\n'), '---\ntype: book\ngenre: poetry\nstatus: read\n---\n');
+  assert.equal(fix('---\r\ntype: Poetry\r\ngenre: \r\n---\r\n'), '---\r\ntype: book\r\ngenre: poetry\r\n---\r\n', 'an empty genre is filled (Windows line endings)');
+  assert.equal(fix('---\r\ntype: Poetry\r\n---\r\n'), '---\r\ntype: book\r\ngenre: poetry\r\n---\r\n');
+  assert.equal(fix('---\ntype: Poetry\ngenre: sonnets\n---\n'), '---\ntype: book\ngenre: sonnets\n---\n', 'a genre already there stays');
+  assert.equal(fix('---\ntype: Movie\n---\n'), '---\ntype: film\n---\n', 'Movie says nothing more than film');
+  // An older Media template: genre is a property it needs (the Fix adds it), and its values line isn't added twice.
+  config.language = 'en';
+  assert.deepEqual(analyse(req('media-template'), '---\ntype: \n---\n# {{title}}\n').missingProperties.map((p) => p.key), ['genre']);
+  assert.deepEqual(mediaEdits('---\ntype: \n---\n# {{title}}\n\n%% type: book, film or other %%\n', en, true), []);
 });
 
 test('the media Fix sets known types and dates in the media notes, and the hint in the template; nothing else', async () => {

@@ -170,14 +170,16 @@ A title's own note, made from the Media template, has a few properties with fixe
 | Property | Values |
 | --- | --- |
 | `type` | book, film, series, game, music, other (the Apps screen's types) |
+| `genre` | anything: poetry, horror, documentary… |
 | `status` | want; reading, watching, playing, listening (**▶️ Now**); read, watched, played, listened (**⭐ Finished this year**, with an `end`); dropped |
 | `rating` | 1 to 5 |
 | `start`, `end` | days, as YYYY-MM-DD |
 
-In Portuguese they're `tipo` (livro, filme, série, jogo, música, outro), `estado` (quero; a ler, a ver, a jogar, a ouvir;
+In Portuguese they're `tipo` (livro, filme, série, jogo, música, outro), `genero`, `estado` (quero; a ler, a ver, a jogar, a ouvir;
 lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` and `fim`. Media notes written before, with types like
 Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as above (days as
-day/month/year). A type it doesn't know is left for you, named in an ℹ️.
+day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre (poetry). A type
+it doesn't know is left for you, named in an ℹ️.
 
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
 accounts** in the media hub, so the Home note can embed them. These blocks need the Dataview plugin.

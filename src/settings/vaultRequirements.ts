@@ -151,7 +151,8 @@ export function noteRequirements(config: Config): NoteReq[] {
         id: 'media-template',
         label: 'Media template',
         path: slash(config.vault.mediaTemplate),
-        properties: [],
+        // Genre came after the template's first version: an older template gets it from the Fix.
+        properties: props([[mediaKeys(t).genre, '']]),
         sections: [],
         blocks: [m.days],
         blocksTitle: 'Media template lists the days a title appears',
@@ -248,9 +249,9 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record
 }
 
 /** A media note's property names, in the template's language. */
-export function mediaKeys(t: Texts): Record<'type' | 'status' | 'start' | 'end' | 'rating' | 'link', string> {
-  const [type, status, start, end, rating, link] = t.mediaProperties.map(([key]) => key);
-  return { type, status, start, end, rating, link };
+export function mediaKeys(t: Texts): Record<'type' | 'genre' | 'status' | 'start' | 'end' | 'rating' | 'link', string> {
+  const [type, genre, status, start, end, rating, link] = t.mediaProperties.map(([key]) => key);
+  return { type, genre, status, start, end, rating, link };
 }
 
 /**
@@ -514,6 +515,9 @@ const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
   [/^(other|outros?|outras?)$/, 5],
 ];
 
+/** Type words that say more than the type: kept as the note's genre when its type becomes the fixed one. */
+const GENRE_WORDS = /^(poetry|poesia|poems?|poemas?|novels?|romances?|comics?|banda desenhada|manga|anime|documentar(y|ies)|document[aá]rios?|podcasts?|audiobooks?|audiolivros?)$/;
+
 /** The fixed type a written type value is, or null when it isn't one we know. */
 export function mediaType(value: string, t: Texts): string | null {
   const v = value.trim().replace(/^(["'])(.*)\1$/, '$2').trim().toLowerCase().normalize('NFC');
@@ -547,18 +551,30 @@ export function mediaEdits(text: string, t: Texts, isTemplate = false): Insertio
     const m = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*(.*?)[ \\t]*\\r?$`, 'm').exec(block);
     return m ? { at: m.index + /^[^:]*:[ \t]*/.exec(m[0])![0].length, raw: m[1] } : null;
   };
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const type = value(k.type);
   if (type?.raw) {
     const fixed = mediaType(type.raw, t);
     if (fixed && fixed !== type.raw) out.push({ at: type.at, text: fixed, remove: type.raw.length });
+    // "Poetry" says more than book: it stays, as the genre, unless the note has one already.
+    const word = type.raw.replace(/^(["'])(.*)\1$/, '$2').trim();
+    const genre = value(k.genre);
+    if (fixed && GENRE_WORDS.test(word.toLowerCase()) && !genre?.raw) {
+      if (genre) out.push({ at: genre.at, text: word.toLowerCase() });
+      else {
+        const lineEnd = block.indexOf('\n', type.at);
+        out.push({ at: lineEnd + 1, text: `${k.genre}: ${word.toLowerCase()}${eol}` });
+      }
+    }
   }
   for (const key of [k.start, k.end]) {
     const v = value(key);
     const day = v?.raw ? isoDay(v.raw) : null;
     if (v && day) out.push({ at: v.at, text: day, remove: v.raw.length });
   }
-  if (isTemplate && !inAnyLanguage((x) => x.mediaHint).some((h) => text.includes(h))) {
-    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  // The values line, in any language and any version of it: a "%% type:" (or "%% tipo:") line.
+  const hinted = Object.values(TEXTS).some((x) => text.split(/\r?\n/).some((l) => l.startsWith(`%% ${mediaKeys(x).type}:`)));
+  if (isTemplate && !hinted) {
     const title = /^# .*$/m.exec(text.slice(fm.closeEnd));
     if (title) {
       const end = fm.closeEnd + title.index + title[0].replace(/\r$/, '').length;
