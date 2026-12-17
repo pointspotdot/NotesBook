@@ -170,3 +170,13 @@ ul.errors { color: var(--err); }
 
 /* Short number fields (the page's CSP forbids inline styles). */
 input.narrow { width: 7em; }
+/* The Log screen: one line per entry, WARN and ERROR stand out. */
+.log-tools { border-bottom: 0; padding-top: 0; }
+pre.log { font-size: 12.5px; line-height: 1.45; max-height: 70vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.log-line { padding: 0 4px; border-left: 3px solid transparent; }
+.log-line .log-time { color: var(--muted); margin-right: 8px; }
+.log-line .log-level { display: inline-block; min-width: 3.6em; margin-right: 6px; font-weight: 600; color: var(--muted); }
+.log-line.warn { background: var(--warnbg); border-left-color: var(--warn); }
+.log-line.warn .log-level { color: var(--warn); }
+.log-line.err { background: var(--errbg); border-left-color: var(--err); }
+.log-line.err .log-level { color: var(--err); }

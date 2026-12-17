@@ -57,6 +57,9 @@ a tab.
   says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
 - **Phone:** the phone app's last sync, whether its files are reaching this PC, whether Obsidian is running here, the
   installed and latest version of the app, and **Copy the app to OneDrive**.
+- **Log:** the end of NotesBook's log (its last 500 lines), newest at the bottom, read again every 10 seconds while
+  the screen is open. Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log
+  file** opens the whole file. See The log, below.
 - **Help:** these guides.
 
 ![The Habits screen](images/habits.png)
@@ -134,7 +137,9 @@ npm run startup:uninstall    # don't start at login any more, and remove the Sta
 
 ## The log
 
-Right-click the tray icon → **Open log**, or in PowerShell:
+NotesBook writes what it does to `notesbook-os.log` in `%LOCALAPPDATA%\notesbook-os`, one line each: the time, the
+level (`INFO`, `WARN` or `ERROR`) and the message. The settings page's **Log** screen shows its end. To open the whole
+file, use **Open log file** there, right-click the tray icon → **Open log**, or in PowerShell:
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\notesbook-os\notesbook-os.log" -Tail 50 -Wait
