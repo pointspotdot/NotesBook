@@ -501,9 +501,12 @@ export const isKitNote = (text: string) => readProperty(text, 'type')?.trim().to
 
 // --- Media notes made before the template's fixed values ----------------------------------------------------------
 
-/** Type values people write, in any language, and the fixed type they are (an index into mediaTypes). */
+/**
+ * Type values people write, in any language, and the fixed type they are (an index into mediaTypes). Only words that
+ * can't mean anything else: a "guide" may be a book or a note about the vault, so it's left for you.
+ */
 const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
-  [/^(books?|livros?|novels?|romances?|poetry|poems?|poesia|comics?|banda desenhada|manga|guides?|guias?|manuals?|manuais|manual|ebooks?|audiobooks?)$/, 0],
+  [/^(books?|livros?|novels?|romances?|poetry|poems?|poesia|comics?|banda desenhada|manga|ebooks?|audiobooks?)$/, 0],
   [/^(films?|filmes?|movies?|cinema)$/, 1],
   [/^(series|série|séries|serie|tv|tv shows?|shows?|tv series|anime|documentary series)$/, 2],
   [/^(games?|jogos?|video ?games?|videojogos?|board ?games?|jogos? de tabuleiro)$/, 3],

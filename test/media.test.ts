@@ -94,7 +94,7 @@ test("the hub lists the media notes by status: now (any medium), wanted, finishe
 
 test('known type words become the fixed types; dd/mm/yyyy days become YYYY-MM-DD', () => {
   const en = TEXTS.en;
-  assert.deepEqual(['Movie', '"TV Show"', 'Poetry', 'guide', 'Video game', 'Album', 'zine', ''].map((v) => mediaType(v, en)), ['film', 'series', 'book', 'book', 'game', 'music', null, null]);
+  assert.deepEqual(['Movie', '"TV Show"', 'Poetry', 'Video game', 'Album', 'zine', 'guide', ''].map((v) => mediaType(v, en)), ['film', 'series', 'book', 'game', 'music', null, null, null]);
   assert.equal(mediaType('Filme', TEXTS.pt), 'filme');
   assert.deepEqual(['16/12/2026', '1.2.2027', '31/02/2026', '2026-12-16', '12/2026'].map(isoDay), ['2026-12-16', '2027-02-01', null, null, null]);
 });
