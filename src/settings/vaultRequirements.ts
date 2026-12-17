@@ -164,9 +164,9 @@ export function noteRequirements(config: Config): NoteReq[] {
         path: slash(config.vault.mediaHub),
         properties: [],
         sections: [{ name: ACCOUNTS, place: 'underHeading', heading, headingAliases: ACCOUNTS_HEADINGS }],
-        blocks: [m.now, m.want, m.week, m.month, m.finished],
-        blocksTitle: "Media hub shows what you're on, what you want, this week's and this month's media, and this year's finished",
-        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...[m.now, m.want, m.week, m.month, m.finished].flatMap((b) => b.lines)].join('\n') + '\n',
+        blocks: [m.now, m.want, m.week, m.month, m.finished, m.byType],
+        blocksTitle: "Media hub shows what you're on, what you want, this week's and this month's media, this year's finished, and all of it by type",
+        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...[m.now, m.want, m.week, m.month, m.finished, m.byType].flatMap((b) => b.lines)].join('\n') + '\n',
       },
     );
   }
@@ -218,9 +218,10 @@ export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n')
 
 /**
  * The Dataview blocks of the media notes: a title's days (and who was there); the hub's week and month (from the daily
- * notes), and its lists of titles now, wanted and finished this year (from the media notes' status and end).
+ * notes), its lists of titles now, wanted and finished this year (from the media notes' status and end), and its index
+ * of every title by type (the ones you're on first, then the wanted, then the rest).
  */
-export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record<'days' | 'week' | 'month' | 'now' | 'want' | 'finished', BlockReq> {
+export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record<'days' | 'week' | 'month' | 'now' | 'want' | 'finished' | 'byType', BlockReq> {
   const daily = slash(roles.dailyFolder);
   const people = roles.peopleFolder ? slash(roles.peopleFolder).replace(/\/$/, '') + '/' : '';
   // Who was there: the day's links to people's notes (without a people folder, the day's other links).
@@ -244,6 +245,11 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record
     finished: block((x) => x.mediaFinished, [
       `TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.rating} AS "${c.rating}", ${k.end} AS "${c.finished}"`, from,
       `WHERE contains(${anyOf(st.done)}, ${k.status}) AND ${k.end} AND ${k.end}.year = date(today).year`, `SORT ${k.end} DESC`,
+    ]),
+    byType: block((x) => x.mediaByType, [
+      `TABLE WITHOUT ID key AS "${c.type}", rows.file.link AS "${c.title}", rows.${k.genre} AS "${c.genre}", rows.${k.status} AS "${c.status}", rows.${k.rating} AS "${c.rating}"`, from,
+      `WHERE ${k.type}`, `SORT choice(contains(${anyOf(st.now)}, ${k.status}), 0, choice(${k.status} = "${st.want}", 1, 2)) ASC, file.name ASC`,
+      `GROUP BY ${k.type}`, 'SORT key ASC',
     ]),
   };
 }

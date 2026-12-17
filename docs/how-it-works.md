@@ -163,7 +163,8 @@ List the day's films, books, series and games in the daily note's `media` proper
 only reads it. The vault check's **Fix** adds:
 
 - to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
-- to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month** and **⭐ Finished this year**.
+- to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month**, **⭐ Finished this year** and
+  **🗂️ By type**: every title with a type, grouped by it, the ones you're on first, then the ones you want.
 
 A title's own note, made from the Media template, has a few properties with fixed values, which the hub's lists read:
 

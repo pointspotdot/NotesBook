@@ -76,7 +76,7 @@ test("the fix adds the block at the end of the user's Media template, once", () 
   assert.equal(analyse(r, fixed).missingBlocks.length, 0);
   assert.equal(plannedInsertions(r, fixed, { blocks: true }), null);
   // A hub that doesn't exist is created with the accounts' markers and both blocks.
-  assert.match(req('media-hub').create!, /^# 🎬 Media\n\n## As minhas contas\n%% vault-sync:start accounts %%\n%% vault-sync:end accounts %%\n\n## ▶️ Agora\n[\s\S]*\n## 📋 Quero\n[\s\S]*\n## 📅 Esta semana\n```dataview\n[\s\S]*\n## 🗓️ Este mês\n```dataview\n[\s\S]*\n## ⭐ Acabados este ano\n/);
+  assert.match(req('media-hub').create!, /^# 🎬 Media\n\n## As minhas contas\n%% vault-sync:start accounts %%\n%% vault-sync:end accounts %%\n\n## ▶️ Agora\n[\s\S]*\n## 📋 Quero\n[\s\S]*\n## 📅 Esta semana\n```dataview\n[\s\S]*\n## 🗓️ Este mês\n```dataview\n[\s\S]*\n## ⭐ Acabados este ano\n[\s\S]*\n## 🗂️ Por tipo\n```dataview\n/);
 });
 
 test("the hub lists the media notes by status: now (any medium), wanted, finished this year; in the template's words", () => {
@@ -87,6 +87,17 @@ test("the hub lists the media notes by status: now (any medium), wanted, finishe
   const en = mediaBlocks(config.vault, TEXTS.en);
   assert.ok(en.finished.lines.includes('WHERE contains(list("read", "watched", "played", "listened"), status) AND end AND end.year = date(today).year'));
   assert.ok(en.finished.lines.includes('SORT end DESC'));
+  // The index: every title with a type, by type; in each, the ones you're on first, then the wanted, then the rest.
+  assert.deepEqual(en.byType.lines.slice(3), [
+    'TABLE WITHOUT ID key AS "Type", rows.file.link AS "Title", rows.genre AS "Genre", rows.status AS "Status", rows.rating AS "Rating"',
+    'FROM "70 🎬 Media"',
+    'WHERE type',
+    'SORT choice(contains(list("reading", "watching", "playing", "listening"), status), 0, choice(status = "want", 1, 2)) ASC, file.name ASC',
+    'GROUP BY type',
+    'SORT key ASC',
+    '```',
+  ]);
+  assert.ok(pt.byType.lines.includes('GROUP BY tipo'));
   // The template says what its properties take, and has a place for your own words above the days.
   const template = req('media-template').create!;
   assert.match(template, /^---\ntipo: \ngenero: \nestado: quero\ninicio: \nfim: \navaliacao: \nlink: \n---\n# \{\{title\}\}\n\n%% tipo: livro, filme[^\n]*%%\n\n## O que achei\n\n## 📅 Dias\n/);
