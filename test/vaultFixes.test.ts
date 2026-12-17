@@ -303,6 +303,7 @@ test('the vault check offers Fix for what it can fix, and after Fix all there is
     'kit-template|create',
     'mirror:casa|section:outras',
     'mirror:casa|section:tarefas',
+    'project-template|create',
   ]);
   const preview = await previewFixes(config, fixes);
   const r = await applyFixes(config, fixes, Object.fromEntries(preview.map((p) => [p.path, p.version])), backups);

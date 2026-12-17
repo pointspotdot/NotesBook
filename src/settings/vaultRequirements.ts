@@ -193,6 +193,8 @@ export function noteRequirements(config: Config): NoteReq[] {
   reqs.push(
     { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: kitTemplate(t), optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
     { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: entryTemplate(t), optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
+    // Projects (docs/projects.md): an optional template for anything you come back to.
+    { id: 'project-template', label: 'Project template', path: `${templates}/Project.md`, properties: [], sections: [], create: projectTemplate(t), optional: 'For a project you come back to (a scarf, a course, a repair), shown in the agenda while in progress: see Help → Projects. Fix creates it.' },
   );
   for (const l of config.taskLists) {
     reqs.push({
@@ -212,6 +214,9 @@ export function noteRequirements(config: Config): NoteReq[] {
 
 /** A kit's index note (docs/kits.md): a project in progress, so today's agenda shows where you left off. */
 export const kitTemplate = (t: Texts = TEXTS.pt) => t.kitTemplate.join('\n');
+
+/** A project (docs/projects.md): in progress, it's in today's agenda with where you left off. */
+export const projectTemplate = (t: Texts = TEXTS.pt) => t.projectTemplate.join('\n');
 
 /** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
 export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n');

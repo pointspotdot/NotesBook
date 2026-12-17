@@ -53,7 +53,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css'
 
 /** The help pages, in this order: docs/<name>.md. */
 export const HELP_DOCS = [
-  'getting-started', 'google-setup', 'phone-app', 'settings', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'kits', 'troubleshooting',
+  'getting-started', 'google-setup', 'phone-app', 'settings', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
 ];
 
 /** What the page shows of the running service. */

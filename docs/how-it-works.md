@@ -62,7 +62,7 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 - **Projects in progress:** every note in the vault with the property `status: in progress` (or `em curso`), except
   in the templates folder, with up to three filled lines of its **Where I left off** section (or **Onde parei**).
   Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
-  progress, no callout.
+  progress, no callout. See [Projects](projects.md), with a template to start from.
 
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.

@@ -69,6 +69,8 @@ export interface Texts {
   /** The Kit and Entry templates (docs/kits.md), whole. Their headings are what projects.ts reads ("Where I left off"). */
   kitTemplate: string[];
   entryTemplate: string[];
+  /** The Project template (docs/projects.md), whole: a project in progress, with where you left off. */
+  projectTemplate: string[];
   /** The heading under an event note's section. */
   notesHeading: string;
   /** A media note's properties, as the template has them. */
@@ -190,6 +192,14 @@ export const TEXTS: Record<Language, Texts> = {
       '## As minhas notas', '',
     ],
     entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## O que aconteceu', '', '## Onde parei', 'Próximo: ', ''],
+    projectTemplate: [
+      '---', 'category: ', 'status: em curso', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
+      '# {{title}}', '',
+      '%% category: de que tipo (croché, marcenaria, um curso…) · status: em curso, em pausa ou acabado · started, finished: AAAA-MM-DD %%', '',
+      '## Onde parei', 'Passo: ', 'Lembrar: ', '',
+      '## Notas', '',
+      '## Fotos', '',
+    ],
     notesHeading: '## Notas',
     mediaProperties: [['tipo', ''], ['genero', ''], ['estado', 'quero'], ['inicio', ''], ['fim', ''], ['avaliacao', ''], ['link', '']],
     mediaDays: '## 📅 Dias',
@@ -299,6 +309,14 @@ export const TEXTS: Record<Language, Texts> = {
       '## My notes', '',
     ],
     entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I left off', 'Next: ', ''],
+    projectTemplate: [
+      '---', 'category: ', 'status: in progress', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
+      '# {{title}}', '',
+      '%% category: what kind (crochet, woodwork, a course…) · status: in progress, paused or finished · started, finished: YYYY-MM-DD %%', '',
+      '## Where I left off', 'Step: ', 'Remember: ', '',
+      '## Notes', '',
+      '## Photos', '',
+    ],
     notesHeading: '## Notes',
     mediaProperties: [['type', ''], ['genre', ''], ['status', 'want'], ['start', ''], ['end', ''], ['rating', ''], ['link', '']],
     mediaDays: '## 📅 Days',

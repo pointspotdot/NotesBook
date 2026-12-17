@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { renderAgenda } from '../src/agenda.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { inProgress, leftOffLines, projectsInProgress } from '../src/projects.ts';
-import { entryTemplate, kitTemplate } from '../src/settings/vaultRequirements.ts';
+import { entryTemplate, kitTemplate, projectTemplate } from '../src/settings/vaultRequirements.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { myRoles } from './helpers.ts';
 
@@ -54,6 +54,15 @@ test('a kit made from the Kit template is a project in progress, and its "Where 
     // An entry has the same heading, but isn't a project.
     assert.ok(!inProgress(entryTemplate(t)));
     assert.ok(entryTemplate(t).split('\n').some((l) => /^## (Where I left off|Onde parei)$/.test(l)));
+  }
+});
+
+test('a note made from the Project template is in progress, and its "Where I left off" is read', () => {
+  for (const t of Object.values(TEXTS)) {
+    const note = projectTemplate(t).replace('Step: ', 'Step: row 14').replace('Passo: ', 'Passo: carreira 14');
+    assert.ok(inProgress(note));
+    assert.equal(leftOffLines(note).length, 1, 'the empty "Remember:" is left out');
+    assert.match(leftOffLines(note)[0], /^(Step: row 14|Passo: carreira 14)$/);
   }
 });
 
