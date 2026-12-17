@@ -225,6 +225,34 @@ test('a property name with a colon in it ("objetivo_power:") is renamed in the t
   assert.ok(!(await checkVault(config)).some((i) => i.fix === 'broken-keys|rename'));
 });
 
+test('kits from the old templates: "Where I stopped" becomes "Where I left off"; the Kit template gets its status', async () => {
+  // The Kit and Entry templates as the Fix used to make them, and a kit and an entry made from them (CRLF, as on Windows).
+  const oldKit = '---\ntype: kit\nsystem: \nsource: \n---\n# {{title}}\n\n## Where I stopped\nCurrent: \nNext: \n\n## My notes\n';
+  const oldEntry = '---\nkit: \ndate: {{date}}\n---\n# {{title}}\n\n## What happened\n\n## Where I stopped\nNext: \n';
+  const kit = 'Jogos/Lantern Keep/Lantern Keep.md';
+  const entry = 'Jogos/Lantern Keep/Sessions/2026-12-06 First night.md';
+  await write('80 🧩 Templates/Kit.md', oldKit);
+  await write('80 🧩 Templates/Entry.md', oldEntry);
+  await write(kit, oldKit.replace('{{title}}', 'Lantern Keep').replace('Current: ', 'Current: page 12').replace(/\n/g, '\r\n'));
+  await write(entry, oldEntry.replace('kit: ', 'kit: "[[Lantern Keep]]"'));
+  // Not a kit: its "Where I stopped" is left alone.
+  await write('Notas/Leitura.md', '# Leitura\n\n## Where I stopped\nCap. 3\n');
+
+  const item = (await checkVault(config)).find((i) => i.fix === 'kits|update')!;
+  assert.ok(item, 'the vault check shows it');
+  const preview = await previewFixes(config, ['kits|update']);
+  assert.deepEqual(preview.map((p) => p.path).sort(), ['80 🧩 Templates/Entry.md', '80 🧩 Templates/Kit.md', entry, kit].sort());
+  const r = await applyFixes(config, ['kits|update'], Object.fromEntries(preview.map((p) => [p.path, p.version])), backups);
+  assert.equal(r.ok, true);
+
+  // The settings are in Portuguese: the Kit template's status is "em curso". A kit's own status is left to you.
+  assert.equal(await read('80 🧩 Templates/Kit.md'), oldKit.replace('source: \n', 'source: \nstatus: em curso\n').replace('Where I stopped', 'Where I left off'));
+  assert.equal(await read('80 🧩 Templates/Entry.md'), oldEntry.replace('Where I stopped', 'Where I left off'));
+  assert.equal(await read(kit), oldKit.replace('{{title}}', 'Lantern Keep').replace('Current: ', 'Current: page 12').replace('Where I stopped', 'Where I left off').replace(/\n/g, '\r\n'));
+  assert.equal(await read('Notas/Leitura.md'), '# Leitura\n\n## Where I stopped\nCap. 3\n');
+  assert.ok(!(await checkVault(config)).some((i) => i.fix === 'kits|update'));
+});
+
 test('refused if a file changed since the preview: nothing is changed, nothing is backed up', async () => {
   await write(HABITS, '---\nobjetivo_ativo: 6100\n---\n');
   const preview = await previewFixes(config, ['habits-note|properties', 'event-template|create']);

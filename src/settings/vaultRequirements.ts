@@ -10,7 +10,8 @@
 // around them, if those headings aren't there yet) after the frontmatter or at the end, heatmap blocks at
 // the end, or a whole note that doesn't exist. Existing text is never changed, reordered or removed: every
 // fix is a list of insertions into the file's original text. The one exception, a fix of its own that says
-// so: a property name broken by a colon inside it ("objetivo_power:") is renamed (brokenKeyEdits).
+// so: a property name broken by a colon inside it ("objetivo_power:") is renamed (brokenKeyEdits), and so is the
+// old "Where I stopped" heading of kits (kitEdits).
 
 import type { Config } from '../config.ts';
 import { localDate } from '../dates.ts';
@@ -452,3 +453,29 @@ export function brokenKeyEdits(text: string): Insertion[] {
   }
   return out;
 }
+
+// --- Kits made before "Where I left off" ------------------------------------------------------------------
+
+/** The Kit and Entry templates' old heading, before they used the one today's projects are read from. */
+const OLD_LEFT_OFF = /^(#{1,6}[ \t]+)(where i stopped)[ \t]*\r?$/gim;
+
+/**
+ * A kit's note (`type: kit`), an entry (a `kit` property) or the Kit or Entry template, as the templates used to be:
+ * its "Where I stopped" heading becomes "Where I left off", which today's projects in progress show. The Kit template
+ * (isKitTemplate) also gets the status property it now has. Nothing else: an existing kit's status is yours to set.
+ */
+export function kitEdits(text: string, isKitTemplate = false, t: Texts = TEXTS.pt): Insertion[] {
+  const fm = frontmatter(text);
+  if (fm === 'unclosed') return [];
+  const out: Insertion[] = [];
+  for (const m of text.matchAll(OLD_LEFT_OFF)) out.push({ at: m.index! + m[1].length, text: 'Where I left off', remove: m[2].length });
+  if (isKitTemplate && readProperty(text, 'status') === undefined) {
+    const status = t.kitTemplate.find((l) => l.startsWith('status:'))!;
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    out.push(fm ? { at: fm.closeStart, text: status + eol } : { at: 0, text: ['---', status, '---', ''].join(eol) });
+  }
+  return out;
+}
+
+/** Whether a note is a kit's or one of its entries (by the properties the Kit and Entry templates give them). */
+export const isKitNote = (text: string) => readProperty(text, 'type')?.trim().toLowerCase() === 'kit' || readProperty(text, 'kit') !== undefined;

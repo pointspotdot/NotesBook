@@ -13,7 +13,7 @@ import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId } from './fixes.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles } from './fixes.ts';
 import { analyse, noteRequirements } from './vaultRequirements.ts';
 
 export interface CheckItem {
@@ -230,6 +230,19 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
       title: 'Property names have no colon in them',
       detail: `${names} in ${where}: a colon typed into the name keeps NotesBook and Dataview from reading the value. Fix renames it (only the name; the value stays).`,
       fix: BROKEN_KEYS_FIX,
+    });
+  }
+
+  // Kits made from the old Kit and Entry templates: "Where I stopped", which today's projects don't read.
+  const kits = await kitFiles(config);
+  if (kits.length) {
+    const where = kits.slice(0, 3).map((k) => k.path).join(', ') + (kits.length > 3 ? ` and ${kits.length - 3} more` : '');
+    items.push({
+      group: 'Notes and folders',
+      status: 'warn',
+      title: 'Kits use "Where I left off"',
+      detail: `${where}: "Where I stopped" isn't read by today's projects in progress. Fix renames the heading (and adds status: in progress to the Kit template). For a kit you're using now, set its own status to in progress.`,
+      fix: KITS_FIX,
     });
   }
 

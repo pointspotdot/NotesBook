@@ -39,6 +39,11 @@ They're made in the language NotesBook is set to (in Portuguese: Onde parei, Com
 progress` (or `em curso`) a kit is a project: today's agenda lists it with the filled lines of its **Where I left
 off** (see How it works). Change the status to `paused` or `finished` when you put it aside.
 
+Kits made from the templates as they were before had **Where I stopped**, which the agenda doesn't read. The vault
+check shows them as a ⚠️, and its Fix renames the heading in the templates, the kits and their entries, and adds
+`status: in progress` to the Kit template. A kit you already have keeps its properties: give it `status: in progress`
+yourself if you're using it now.
+
 To start a kit: make its folder, create the index note in it from **Kit** with the folder's name, drop the PDF onto
 the note (it goes to `_files`), then fix the page numbers in Quick reference. For each session or lesson, create a
 note from **Entry** (or the kit's own template) and set its `kit` property.
