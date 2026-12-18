@@ -873,7 +873,7 @@ test('the Log screen: the end of the log, each line with its level; the text as 
 });
 
 test('the Log screen shows the log as text, never as HTML', async () => {
-  const js = await fs.readFile(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', 'page.js'), 'utf8');
+  const js = await fs.readFile(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', 'page', 'log.js'), 'utf8');
   const render = js.slice(js.indexOf('function renderLog'), js.indexOf('async function openLogFile'));
   assert.ok(render.includes("el('td', { class: 'log-text', text: e.text.join('\\n') })"));
   assert.doesNotMatch(render, /innerHTML|insertAdjacentHTML|outerHTML/);
@@ -999,11 +999,31 @@ test('the QR code encoder (vendored) is served to the page, as a script', async 
   }
 });
 
+test("the page's modules are served as scripts, and nothing else under /page/", async () => {
+  const { page, control, base } = await startPage();
+  try {
+    const cookie = await openPage(base, page);
+    const res = await fetch(`${base}/page/core.js`, { headers: { cookie } });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type')!, /text\/javascript/);
+    assert.match(await res.text(), /export function el\(/);
+    assert.match(await (await fetch(`${base}/page.js`, { headers: { cookie } })).text(), /from '\.\/page\/core\.js'/);
+    for (const p of ['/page/nothing.js', '/page/Core.js', '/page/%2e%2e%2fserver.ts', '/page/core.ts']) {
+      assert.equal((await fetch(`${base}${p}`, { headers: { cookie } })).status, 404, p);
+    }
+    // Without the page's session, nothing.
+    assert.notEqual((await fetch(`${base}/page/core.js`)).status, 200);
+  } finally {
+    await control.close();
+  }
+});
+
 test("the page's scripts parse: a syntax error would leave every screen blank", async () => {
   const { execFileSync } = await import('node:child_process');
   const dir = path.join(import.meta.dirname, '..', 'src', 'settings', 'static');
   const scripts = (await fs.readdir(dir, { recursive: true })).filter((f) => f.endsWith('.js'));
   assert.ok(scripts.includes('page.js'));
+  assert.ok(scripts.includes(path.join('page', 'core.js')));
   for (const f of scripts) execFileSync(process.execPath, ['--check', path.join(dir, f)], { stdio: 'pipe' });
 });
 
