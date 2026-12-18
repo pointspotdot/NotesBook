@@ -12,6 +12,18 @@ message says so and where the log is: the log's last lines say why.
 From a clone of the repository, `npm run startup:install` adds the same Start menu entry. `npm run startup:status`
 says whether NotesBook runs, and `npm run startup:start` starts it.
 
+If NotesBook had stopped without you quitting it, its next start says so in the log (the **Log** screen): "The
+previous run ... ended without stopping", with when it was last seen. Something ended the process from outside, where
+it couldn't log why; a Windows shutdown or restart is only noted, not warned about. If it keeps happening, open an
+issue with those lines.
+
+## The tray icon is red and says "not answering"
+
+NotesBook is running but didn't answer within 2 seconds, so the tray asks again only after 30 seconds (asking all the
+time would freeze its menu). It usually comes back by itself, after a long refresh or after the PC wakes up. If it
+stays for more than a few minutes, sign out of Windows and in again: NotesBook starts again at login. From a clone,
+`npm run startup:stop` stops it, or says which process to end if it doesn't answer.
+
 ## When notes reach the phone, and the phone's files reach the PC
 
 With OneDrive (the default **Vault sync**; the Git plugin is the same), the vault syncs between the PC and the phone

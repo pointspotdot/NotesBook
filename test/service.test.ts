@@ -10,7 +10,7 @@ import { type Config, loadConfig } from '../src/config.ts';
 import { type ServiceStatus, callService } from '../src/control.ts';
 import { lockPath } from '../src/lock.ts';
 import { SCOPES } from '../src/google/oauth.ts';
-import { type RunningService, type ServiceOptions, nextRefreshMinutes, obsidianUri, startService, statusPath } from '../src/service.ts';
+import { type RunningService, type ServiceOptions, nextRefreshMinutes, obsidianUri, previousRunNote, startService, statusPath } from '../src/service.ts';
 
 let dir: string;
 let configPath: string;
@@ -109,6 +109,39 @@ test('a lock left by a crash, or held by an unrelated program, does not block it
   await fs.utimes(lockPath(stateDir()), old, old);
   assert.ok(await start());
   assert.equal(await fs.readFile(lockPath(stateDir()), 'utf8'), String(process.pid));
+});
+
+test('a previous run ended from outside while Windows ran is logged as a warning at the next start', async () => {
+  await fs.mkdir(stateDir(), { recursive: true });
+  // As left by a process that was ended: no stoppedAt, written just now (after Windows started).
+  await fs.writeFile(statusPath(stateDir()), JSON.stringify({ pid: 999_999, startedAt: '2026-12-18T19:06:21.000Z', lastRefresh: '2026-12-18T19:40:00.000Z' }));
+  await start();
+  const warn = logs.find((l) => l.startsWith('WARN The previous run (pid 999999) ended without stopping'));
+  assert.ok(warn, logs.join('\n'));
+  assert.match(warn, /after a refresh\.$/);
+});
+
+test('how the previous run ended: a clean stop says nothing, Windows shutting down is information only', () => {
+  const boot = new Date('2026-12-18T18:41:38Z');
+  const after = new Date('2026-12-18T19:42:00Z');
+  const before = new Date('2026-12-17T22:40:00Z');
+  assert.equal(previousRunNote({ pid: 5, stoppedAt: '2026-12-18T19:06:19Z' }, after, boot, 9), null);
+  assert.equal(previousRunNote({ pid: 9 }, after, boot, 9), null); // its own status: nothing about a previous run
+  assert.equal(previousRunNote({}, after, boot, 9), null);
+  assert.deepEqual(previousRunNote({ pid: 5, lastRefresh: '2026-12-17T22:36:00Z' }, before, boot, 9),
+    { level: 'info', text: 'The previous run (pid 5) ended with Windows (a shutdown or restart).' });
+  const w = previousRunNote({ pid: 5, lastRefresh: null }, after, boot, 9)!;
+  assert.equal(w.level, 'warn');
+  assert.match(w.text, /last seen at 2026-12-18T19:42:00\.000Z, before its first refresh\.$/);
+});
+
+test('a clean stop leaves nothing to say at the next start', async () => {
+  const s = (await start())!;
+  await s.stop();
+  running.length = 0;
+  logs = [];
+  await start();
+  assert.equal(logs.filter((l) => l.includes('previous run')).length, 0, logs.join('\n'));
 });
 
 test('Refresh now wakes it up', async () => {
