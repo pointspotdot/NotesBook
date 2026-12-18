@@ -17,9 +17,13 @@ export function choice(obj, key, names, onChange, field) {
   return s;
 }
 
+/** The habits open on the screen (the others show one line each): kept across redraws, cleared when the screen reloads. */
+let open = new WeakSet();
+
 /** The habits as the page edits them: a copy of the stored ones. */
 export function renderHabits() {
   const habits = (state.habitsEdit = structuredClone(state.habits));
+  open = new WeakSet();
   const cat = state.habitCatalog;
   if (!cat) return;
   const form = $('#habits-form');
@@ -83,9 +87,22 @@ export function renderHabits() {
       ` A value you type in ${p} itself is moved to ${p}_manual, never lost.`;
   };
 
+  /** A closed habit's line: its type, where its value comes from and when it's done. */
+  const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : 'typed in the note');
+  const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`]
+    .filter(Boolean).join(' · ');
+
   const habitBox = (h, i) => {
     const path = `habits[${i}]`;
-    const box = el('fieldset', { class: 'group', 'data-field': path }, el('legend', { text: h.name || `Habit ${i + 1}` }));
+    const name = el('strong', { text: h.name || `Habit ${i + 1}` });
+    const line = el('span', { class: 'muted', text: about(h) });
+    const box = el('details', { class: 'habit', 'data-field': path, open: open.has(h),
+      on: {
+        toggle: (e) => (e.target.open ? open.add(h) : open.delete(h)),
+        // The closed line follows what's typed (name, property) without a redraw.
+        input: () => { name.textContent = h.name || `Habit ${i + 1}`; line.textContent = about(h); },
+      } },
+    el('summary', {}, name, ' ', line));
     const isNumber = h.type === 'number';
     // What "done" can mean for this type: a checkbox ticked, a text filled in, a number filled in or against a target.
     const fits = h.type === 'checkbox' ? ['ticked'] : h.type === 'text' ? ['filled'] : ['filled', ...NEEDS_TARGET];
@@ -134,7 +151,12 @@ export function renderHabits() {
   function draw() {
     form.replaceChildren(
       ...habits.map(habitBox),
-      el('button', { type: 'button', text: 'Add a habit', on: { click: () => { habits.push({ name: '', property: '', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'highest', done: { when: 'ticked' } }); redraw(); } } }),
+      el('button', { type: 'button', text: 'Add a habit', on: { click: () => {
+        const h = { name: '', property: '', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'highest', done: { when: 'ticked' } };
+        habits.push(h);
+        open.add(h);
+        redraw();
+      } } }),
     );
   }
   draw();
