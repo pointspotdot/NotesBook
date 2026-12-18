@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dependabot opens a pull request when an action used by CI has a new version. The actions are pinned to a commit
+# (see ci.yml), so they never change by themselves: this is how they get security fixes. Its pull requests run CI like
+# any other, and are merged by hand, after reading what changed.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: CI
