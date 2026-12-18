@@ -5,6 +5,7 @@
 import { checkForUpdates, PC_VERSION } from './updates.ts';
 import { isInstalled, readUpdateResult, startUpdate } from './updater.ts';
 import { existsSync, promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { accountState } from './accounts.ts';
 import { attentionItems, attentionLevel, phoneAttention, readAttentionInputs } from './attention.ts';
@@ -100,6 +101,8 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     }
     throw new Error(`${msg} Stop it with: npm run startup:stop`);
   }
+
+  await notePreviousRun(dir, o.log);
 
   const today = () => dailyNotePath(config, localDate(new Date()));
   const status: ServiceStatus = {
@@ -280,3 +283,29 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
 
 /** The last status, written after every refresh (read by startup:status when the service isn't running). */
 export const statusPath = (dir: string) => path.join(dir, 'status.json');
+
+/**
+ * How the previous run ended, from the status file it left: a clean stop writes stoppedAt, so nothing to say. Without
+ * it, the process was ended from outside, where it couldn't log: by Windows shutting down (the file was last written
+ * before Windows started), or by something else while Windows ran, which is worth a warning. lastWrite is the file's
+ * last change: the previous run's last refresh, or its start.
+ */
+export function previousRunNote(prev: Partial<ServiceStatus> & { stoppedAt?: string }, lastWrite: Date, windowsStarted: Date, pid = process.pid): { level: 'info' | 'warn'; text: string } | null {
+  if (!prev.pid || prev.stoppedAt || prev.pid === pid) return null;
+  if (lastWrite < windowsStarted) return { level: 'info', text: `The previous run (pid ${prev.pid}) ended with Windows (a shutdown or restart).` };
+  return {
+    level: 'warn',
+    text: `The previous run (pid ${prev.pid}) ended without stopping, while Windows was running: the process was ended ` +
+      `from outside, so it couldn't log why. It was last seen at ${lastWrite.toISOString()}` +
+      (prev.lastRefresh ? `, after a refresh.` : `, before its first refresh.`),
+  };
+}
+
+async function notePreviousRun(dir: string, log: Log): Promise<void> {
+  try {
+    const file = statusPath(dir);
+    const [text, stat] = await Promise.all([fs.readFile(file, 'utf8'), fs.stat(file)]);
+    const note = previousRunNote(JSON.parse(text), stat.mtime, new Date(Date.now() - os.uptime() * 1000));
+    if (note) log[note.level](note.text);
+  } catch {} // no status file yet (the first run), or an unreadable one: nothing to say
+}

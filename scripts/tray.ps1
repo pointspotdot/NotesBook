@@ -50,11 +50,11 @@ function Save-Notified {
   } catch { }
 }
 
-function Invoke-Service([string]$Method, [string]$Route) {
+function Invoke-Service([string]$Method, [string]$Route, [int]$TimeoutSec = 5) {
   try {
     $c = Get-Content -LiteralPath $controlFile -Raw -Encoding UTF8 | ConvertFrom-Json
     return Invoke-RestMethod -Uri ('http://127.0.0.1:{0}{1}' -f $c.port, $Route) -Method $Method `
-      -Headers @{ 'X-NotesBook-Token' = $c.token } -TimeoutSec 5 -UseBasicParsing
+      -Headers @{ 'X-NotesBook-Token' = $c.token } -TimeoutSec $TimeoutSec -UseBasicParsing
   } catch {
     return $null
   }
@@ -239,8 +239,21 @@ function Update-Accounts($states) {
 
 # --- Status ----------------------------------------------------------------------------------
 
+# The status is asked on the menu's own thread: a service that doesn't answer (stuck, not stopped: a stopped one
+# refuses at once) would keep the menu frozen, and Windows closes a tray that stays frozen. So a short timeout, and
+# after one, a pause before asking again.
+$script:quietUntil = [datetime]::MinValue
+
 function Update-Tray {
-  $s = Invoke-Service 'GET' '/status'
+  if ((Get-Date) -lt $script:quietUntil) { return }
+  $asked = Get-Date
+  $s = Invoke-Service 'GET' '/status' 2
+  if ($null -eq $s -and ((Get-Date) - $asked).TotalSeconds -ge 1.5) {
+    $script:quietUntil = (Get-Date).AddSeconds(30)
+    $tray.Icon = $icons.red
+    Set-Tip 'NotesBook: not answering'
+    return
+  }
   if ($null -eq $s) {
     # Stopped cleanly (Quit, startup:stop, Ctrl+C): close too. Stopped on its own: stay, red.
     try {
