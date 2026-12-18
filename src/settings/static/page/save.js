@@ -94,6 +94,8 @@ export function showErrors(errors, where, part) {
       unplaced.push(e.message);
       continue;
     }
+    // A field in a closed part of the screen (a habit shown as one line) is opened first.
+    target.closest('details:not([open])')?.setAttribute('open', '');
     target.classList.add('has-error');
     target.insertAdjacentElement('afterend', el('div', { class: 'error', text: e.message }));
   }

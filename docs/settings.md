@@ -44,7 +44,8 @@ a tab.
   lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
   doesn't change its tag or note.
 - **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
-- **Habits:** your habits: see [Vault roles and habits](vault-roles-and-habits.md).
+- **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
+  it. See [Vault roles and habits](vault-roles-and-habits.md).
 - **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
   app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.

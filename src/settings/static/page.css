@@ -98,6 +98,12 @@ fieldset.group legend { font-weight: 600; padding: 0 4px; }
 .source-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 8px; }
 .inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #habits-form fieldset.group .row { border-bottom: 0; padding: 4px 0; }
+details.habit { border: 1px solid var(--line, #8884); border-radius: 6px; padding: 0 12px; margin: 8px 0; }
+details.habit > summary { cursor: pointer; padding: 10px 0; }
+details.habit > summary .muted { margin-left: 6px; font-size: 13px; }
+details.habit[open] { padding-bottom: 8px; }
+details.habit[open] > summary { border-bottom: 1px solid var(--line, #8884); margin-bottom: 8px; }
+details.habit .row { border-bottom: 0; padding: 4px 0; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; border: 1px solid currentColor; white-space: nowrap; }
 .pill.ok { color: var(--ok); }
 .pill.warn { color: var(--warn); }
