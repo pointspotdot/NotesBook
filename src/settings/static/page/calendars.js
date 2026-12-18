@@ -95,6 +95,10 @@ export function renderCalendars() {
     }
     box.append(el('table', {}, el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Agenda' }), el('th', { text: 'Name' }), el('th', { text: 'Notes for its events' }))), tbody));
   }
+  // With no calendar listed there's nothing to set, save or preview yet (an account still to sign in, say).
+  const any = state.calendarRows.length > 0;
+  $('.savebar[data-part="calendars"]').hidden = !any && !state.dirty.calendars;
+  if (!any) return;
   box.append(
     el('p', { class: 'hint', text: 'Title rules: the first rule whose words are in an event\'s title (case and accents don\'t matter) picks its folder and template; other events follow the calendar\'s choice. They apply when a note is made: notes already made stay where they are.' }),
     el('button', { type: 'button', text: 'Preview the next 14 days', on: { click: previewCalendars } }),
