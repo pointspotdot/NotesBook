@@ -33,20 +33,25 @@ export function renderGeneral() {
     ...Object.entries(methods).map(([v, m]) => el('option', { value: v, text: m.label, selected: (s.vaultSync ?? 'onedrive') === v })));
   showSync();
   const secret = el('input', { type: 'password', value: '', size: 40, autocomplete: 'new-password', placeholder: state.clientSecretSet ? 'Leave empty to keep the current one' : 'Required', on: { input: (e) => { g.newClientSecret = e.target.value; markDirty('general'); } } });
+  const group = (title, ...children) => el('fieldset', { class: 'group' }, el('legend', { text: title }), ...children);
   $('#general-form').replaceChildren(
-    field('Vault folder', 'vaultPath', text('vaultPath', s.vaultPath), 'The folder that has the .obsidian folder.'),
-    field('Refresh every (minutes)', 'refreshMinutes', text('refreshMinutes', s.refreshMinutes ?? 5, 'number')),
-    field('Tray icon', 'tray', el('label', {}, tray, ' Show the tray icon'), 'Turning it off doesn\'t stop the service.'),
-    field('Language of what NotesBook writes', 'language',
-      el('select', { on: { change: (e) => { g.language = e.target.value; markDirty('general'); } } },
-        ...Object.entries(LANGUAGE_NAMES).map(([v, label]) => el('option', { value: v, text: label, selected: (s.language ?? 'en') === v }))),
-      "The agenda, event notes, the review and the warnings, from the next refresh. Notes already written keep their text, and the event notes' property names don't change."),
-    field('Vault sync', 'vaultSync', el('div', {}, sync, syncAbout)),
-    field('Sync now command', 'syncCommand', command,
-      'What the phone app\'s Open Home runs in Obsidian (with the Advanced URI plugin) to send its files to the PC: a command id, "plugin:command". Empty: the one shown, for the vault sync chosen.'),
-    field('APK folder', 'apkFolder', text('apkFolder', s.apkFolder ?? ''), 'Where "Copy the app" puts the phone app. Outside the vault; empty: OneDrive\\NotesBook-os.'),
-    field('Google OAuth client ID', 'oauth.clientId', text('clientId', s.oauth?.clientId)),
-    field('Google OAuth client secret', 'oauth.clientSecret', secret, 'Never shown here. Only to replace it.'),
+    group('Vault',
+      field('Vault folder', 'vaultPath', text('vaultPath', s.vaultPath), 'The folder that has the .obsidian folder.'),
+      field('Language of what NotesBook writes', 'language',
+        el('select', { on: { change: (e) => { g.language = e.target.value; markDirty('general'); } } },
+          ...Object.entries(LANGUAGE_NAMES).map(([v, label]) => el('option', { value: v, text: label, selected: (s.language ?? 'en') === v }))),
+        "The agenda, event notes, the review and the warnings, from the next refresh. Notes already written keep their text, and the event notes' property names don't change.")),
+    group('Service',
+      field('Refresh every (minutes)', 'refreshMinutes', text('refreshMinutes', s.refreshMinutes ?? 5, 'number')),
+      field('Tray icon', 'tray', el('label', {}, tray, ' Show the tray icon'), 'Turning it off doesn\'t stop the service.')),
+    group('Phone',
+      field('Vault sync', 'vaultSync', el('div', {}, sync, syncAbout)),
+      field('Sync now command', 'syncCommand', command,
+        'What the phone app\'s Open Home runs in Obsidian (with the Advanced URI plugin) to send its files to the PC: a command id, "plugin:command". Empty: the one shown, for the vault sync chosen.'),
+      field('APK folder', 'apkFolder', text('apkFolder', s.apkFolder ?? ''), 'Where "Copy the app" puts the phone app. Outside the vault; empty: OneDrive\\NotesBook-os.')),
+    group('Google',
+      field('Google OAuth client ID', 'oauth.clientId', text('clientId', s.oauth?.clientId)),
+      field('Google OAuth client secret', 'oauth.clientSecret', secret, 'Never shown here. Only to replace it.')),
   );
 }
 

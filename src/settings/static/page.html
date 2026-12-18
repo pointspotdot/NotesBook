@@ -60,7 +60,7 @@
         <div class="add-account">
           <div class="field">
             <label for="new-account">Key</label>
-            <input type="text" id="new-account" data-field="newAccount" placeholder="e.g. trabalho" maxlength="40" autocomplete="off">
+            <input type="text" id="new-account" data-field="newAccount" placeholder="e.g. work" maxlength="40" autocomplete="off">
             <div class="hint">A short name for the account in the settings and the log: letters, digits, - and _.</div>
           </div>
           <button type="button" id="add-account">Add account and sign in</button>
@@ -105,7 +105,7 @@
       <section class="screen" id="screen-apps" hidden>
         <h1>Apps</h1>
         <p class="muted">Your profiles on media apps (StoryGraph, Letterboxd, Serializd…). NotesBook lists them, grouped by type, in the media hub's
-          "As minhas contas" section, which the Home can show. It needs media on (Vault structure) and the hub's accounts markers (the vault check's Fix adds them).</p>
+          accounts section ("My accounts"), which the Home can show. It needs media on (Vault structure) and the hub's accounts markers (the vault check's Fix adds them).</p>
         <div id="apps-form"><p class="muted">Loading…</p></div>
         <div class="savebar" data-part="apps"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
       </section>
@@ -120,6 +120,7 @@
 
       <section class="screen" id="screen-general" hidden>
         <h1>General</h1>
+        <p class="muted">The vault, the service, the phone and the Google project; then moving the settings to another PC, and this vault's Obsidian plugins.</p>
         <div id="general-form"><p class="muted">Loading…</p></div>
         <div class="savebar" data-part="general"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
         <div class="card">

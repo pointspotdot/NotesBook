@@ -113,6 +113,7 @@ details.plugin pre { max-height: 24em; overflow: auto; font-size: 13px; }
 .check:last-child { border-bottom: 0; }
 .check .detail { grid-column: 2; color: var(--muted); font-size: 13px; }
 .savebar { position: sticky; bottom: 0; z-index: 2; margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 -2px 8px var(--shadow); }
+.savebar[hidden] { display: none; }
 .banner { padding: 10px 14px; border-radius: 6px; margin: 0 0 12px; border: 1px solid var(--line); background: var(--card); }
 .banner.ok { border-color: var(--ok); }
 .banner.err { border-color: var(--err); background: var(--errbg); }

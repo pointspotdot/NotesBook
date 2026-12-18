@@ -26,9 +26,11 @@ export async function loadVaultCheck() {
         el('span', {}, i.title, i.fix ? el('button', { type: 'button', class: 'small fix', text: 'Fix', on: { click: () => previewFix([i.fix]) } }) : null),
         i.detail ? el('span', { class: 'detail', text: i.detail }) : null)),
   ]));
-  const warns = r.data.filter((i) => i.status === 'warn').length;
+  // Counted as on the Overview: the warnings, and those of them that Fix can do. Fix all also does the recommendations.
+  const warns = r.data.filter((i) => i.status === 'warn');
+  const fixableWarns = warns.filter((i) => i.fix).length;
   box.prepend(el('p', {},
-    warns ? `${warns} ${warns === 1 ? 'thing' : 'things'} to fix${fixable.length ? `, ${fixable.length} of them with Fix. ` : '.'}` : 'Everything looks right.',
+    warns.length ? `${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to fix${fixableWarns ? `, ${fixableWarns} with Fix. ` : '. '}` : 'Everything looks right. ',
     fixable.length > 1 ? el('button', { type: 'button', class: 'small', text: 'Fix all', on: { click: () => previewFix(fixable) } }) : null));
 }
 
