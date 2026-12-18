@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Language } from './config.ts';
 import { TEXTS, type Texts, texts } from './i18n.ts';
 import { ddmm, hhmm, localDate, startOfLocalDay, addDays, taskDueDate } from './dates.ts';
+import type { Project } from './projects.ts';
 
 // ---------------------------------------------------------------------------
 // Ticks
@@ -185,6 +186,8 @@ export interface AgendaInput {
   warnings: string[];
   /** The language it's written in (left out: Portuguese). */
   language?: Language;
+  /** Projects in progress (status: in progress), listed after the tasks; none, no callout. */
+  projects?: Project[];
 }
 
 // Characters that Obsidian would read as formatting, links, tags, math or HTML.
@@ -252,13 +255,16 @@ const q = (line: string) => (line ? `> ${line}` : '>');
  *   > **Hoje**
  *   > - [ ] Regar · *Casa* 🔁 %%t3%%
  *
+ *   > [!example] 🧶 Projetos em curso · 1
+ *   > - [[Projects/Cachecol|Cachecol]]
+ *   >   - Step: 12
+ *
  * Events that are over are struck through; the first not over is marked ▶. The "agora" line shows the time of the
  * last start or end of an event that has passed, not the clock, so the section only changes at those moments.
  */
 export function renderAgenda(a: AgendaInput): string[] {
   const t = texts(a.language ?? 'en');
-  const lines: string[] = [];
-  if (a.warnings.length) lines.push(`⚠️ NotesBook: ${a.warnings.join(' · ')}`);
+  const lines: string[] = [...statusLine(a.warnings)];
 
   const dayStart = startOfLocalDay(a.today);
   const dayEnd = startOfLocalDay(addDays(a.today, 1));
@@ -326,5 +332,42 @@ export function renderAgenda(a: AgendaInput): string[] {
     lines.push(...ls);
   });
   if (!shown.length) lines.push(q(t.nothingToday));
+
+  lines.push(...projectLines(a.projects ?? [], t));
   return lines;
+}
+
+const STATUS_PREFIX = '⚠️ NotesBook: ';
+const PROJECTS_CALLOUT = '> [!example] 🧶 ';
+
+/** The status line, when something needs attention. */
+function statusLine(warnings: string[]): string[] {
+  return warnings.length ? [`${STATUS_PREFIX}${warnings.join(' · ')}`] : [];
+}
+
+/** The projects callout, after a blank line; nothing without projects. */
+function projectLines(projects: Project[], t: Texts): string[] {
+  if (!projects.length) return [];
+  const lines = ['', `${PROJECTS_CALLOUT}${t.projectsTitle} · ${projects.length}`];
+  for (const p of projects) {
+    lines.push(q(`- ${noteLink(p.note, p.name)}`));
+    for (const l of p.leftOff) lines.push(q(`  - ${inlineText(l)}`));
+  }
+  return lines;
+}
+
+/**
+ * The agenda when Google can't be read (no internet, for example): its events and tasks stay as they were, with their
+ * ticks, and only what doesn't come from Google is redone: the status line and the projects.
+ */
+export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | 'projects' | 'language'>): string[] {
+  let body = lines[0]?.startsWith(STATUS_PREFIX) ? lines.slice(1) : [...lines];
+  const projects = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT));
+  if (projects >= 0) body = body.slice(0, projects > 0 && body[projects - 1] === '' ? projects - 1 : projects);
+  return [...statusLine(a.warnings), ...body, ...projectLines(a.projects ?? [], texts(a.language ?? 'en'))];
+}
+
+/** A link to a note, [[path|name]], or its name as text when the path can't go in a wikilink. */
+function noteLink(note: string, name: string): string {
+  return UNLINKABLE.test(note) ? inlineText(name) : `[[${note}|${linkAlias(name)}]]`;
 }

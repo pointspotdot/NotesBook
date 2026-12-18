@@ -10,7 +10,8 @@
 // around them, if those headings aren't there yet) after the frontmatter or at the end, heatmap blocks at
 // the end, or a whole note that doesn't exist. Existing text is never changed, reordered or removed: every
 // fix is a list of insertions into the file's original text. The one exception, a fix of its own that says
-// so: a property name broken by a colon inside it ("objetivo_power:") is renamed (brokenKeyEdits).
+// so: a property name broken by a colon inside it ("objetivo_power:") is renamed (brokenKeyEdits), and so is the
+// old "Where I stopped" heading of kits (kitEdits).
 
 import type { Config } from '../config.ts';
 import { localDate } from '../dates.ts';
@@ -150,11 +151,12 @@ export function noteRequirements(config: Config): NoteReq[] {
         id: 'media-template',
         label: 'Media template',
         path: slash(config.vault.mediaTemplate),
-        properties: [],
+        // Genre came after the template's first version: an older template gets it from the Fix.
+        properties: props([[mediaKeys(t).genre, '']]),
         sections: [],
         blocks: [m.days],
         blocksTitle: 'Media template lists the days a title appears',
-        create: build(props(t.mediaProperties), ['# {{title}}', ...m.days.lines]),
+        create: build(props(t.mediaProperties), ['# {{title}}', '', t.mediaHint, '', t.mediaThoughts, ...m.days.lines]),
       },
       {
         id: 'media-hub',
@@ -162,9 +164,9 @@ export function noteRequirements(config: Config): NoteReq[] {
         path: slash(config.vault.mediaHub),
         properties: [],
         sections: [{ name: ACCOUNTS, place: 'underHeading', heading, headingAliases: ACCOUNTS_HEADINGS }],
-        blocks: [m.week, m.month],
-        blocksTitle: "Media hub shows this week's and this month's media",
-        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...m.week.lines, ...m.month.lines].join('\n') + '\n',
+        blocks: [m.now, m.want, m.week, m.month, m.finished, m.byType],
+        blocksTitle: "Media hub shows what you're on, what you want, this week's and this month's media, this year's finished, and all of it by type",
+        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...[m.now, m.want, m.week, m.month, m.finished, m.byType].flatMap((b) => b.lines)].join('\n') + '\n',
       },
     );
   }
@@ -189,8 +191,10 @@ export function noteRequirements(config: Config): NoteReq[] {
   // Kits (docs/kits.md): optional templates.
   const templates = slash(config.vault.templatesFolder);
   reqs.push(
-    { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: KIT_TEMPLATE, optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
-    { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: ENTRY_TEMPLATE, optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
+    { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: kitTemplate(t), optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
+    { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: entryTemplate(t), optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
+    // Projects (docs/projects.md): an optional template for anything you come back to.
+    { id: 'project-template', label: 'Project template', path: `${templates}/Project.md`, properties: [], sections: [], create: projectTemplate(t), optional: 'For a project you come back to (a scarf, a course, a repair), shown in the agenda while in progress: see Help → Projects. Fix creates it.' },
   );
   for (const l of config.taskLists) {
     reqs.push({
@@ -208,22 +212,21 @@ export function noteRequirements(config: Config): NoteReq[] {
   return reqs;
 }
 
-/** A kit's index note (docs/kits.md). */
-export const KIT_TEMPLATE = [
-  '---', 'type: kit', 'system: ', 'source: ', '---',
-  '# {{title}}', '', '> What it is, in a line or two.', '',
-  '## Where I stopped', 'Current: ', 'Next: ', '',
-  '## How to start', '1. ', '',
-  '## Quick reference', "Links to the PDF's pages, once it's in this folder's _files folder:", '- [[{{title}}.pdf#page=1|Setup]]', '',
-  '## Entries', '```dataview', 'TABLE WITHOUT ID file.link AS "Entry", date AS "Date"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
-  '## My notes', '',
-].join('\n');
+/** A kit's index note (docs/kits.md): a project in progress, so today's agenda shows where you left off. */
+export const kitTemplate = (t: Texts = TEXTS.pt) => t.kitTemplate.join('\n');
+
+/** A project (docs/projects.md): in progress, it's in today's agenda with where you left off. */
+export const projectTemplate = (t: Texts = TEXTS.pt) => t.projectTemplate.join('\n');
 
 /** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
-export const ENTRY_TEMPLATE = ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I stopped', 'Next: ', ''].join('\n');
+export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n');
 
-/** The Dataview blocks of the media notes: a title's days (and who was there), and the hub's week and month. */
-export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): { days: BlockReq; week: BlockReq; month: BlockReq } {
+/**
+ * The Dataview blocks of the media notes: a title's days (and who was there); the hub's week and month (from the daily
+ * notes), its lists of titles now, wanted and finished this year (from the media notes' status and end), and its index
+ * of every title by type (the ones you're on first, then the wanted, then the rest).
+ */
+export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record<'days' | 'week' | 'month' | 'now' | 'want' | 'finished' | 'byType', BlockReq> {
   const daily = slash(roles.dailyFolder);
   const people = roles.peopleFolder ? slash(roles.peopleFolder).replace(/\/$/, '') + '/' : '';
   // Who was there: the day's links to people's notes (without a people folder, the day's other links).
@@ -233,12 +236,33 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): { days
     return { property: heading.replace(/^#+ /, ''), marker: heading, markerAliases: inAnyLanguage(pick), lines: ['', heading, '```dataview', ...query, '```'] };
   };
   const c = t.columns;
+  const k = mediaKeys(t);
+  const st = t.mediaStatus;
+  const from = `FROM "${slash(roles.mediaFolder).replace(/\/$/, '')}"`;
+  const anyOf = (values: string[]) => `list(${values.map((v) => `"${v}"`).join(', ')})`;
   const grouped = (where: string) => [`TABLE WITHOUT ID key AS "${c.media}", rows.file.link AS "${c.days}"`, `FROM "${daily}"`, `WHERE media AND ${where}`, 'FLATTEN media AS m', 'GROUP BY m'];
   return {
     days: block((x) => x.mediaDays, [`TABLE WITHOUT ID file.link AS "${c.day}", ${who} AS "${c.withWhom}"`, `FROM "${daily}"`, 'WHERE contains(media, this.file.link)', 'SORT file.day ASC']),
     week: block((x) => x.mediaWeek, grouped('file.day >= date(today) - dur(6 days)')),
     month: block((x) => x.mediaMonth, grouped('file.day.year = date(today).year AND file.day.month = date(today).month')),
+    now: block((x) => x.mediaNow, [`TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.start} AS "${c.since}"`, from, `WHERE contains(${anyOf(st.now)}, ${k.status})`, `SORT ${k.start} ASC`]),
+    want: block((x) => x.mediaWant, [`TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.link} AS "${c.link}"`, from, `WHERE ${k.status} = "${st.want}"`, 'SORT file.name ASC']),
+    finished: block((x) => x.mediaFinished, [
+      `TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.rating} AS "${c.rating}", ${k.end} AS "${c.finished}"`, from,
+      `WHERE contains(${anyOf(st.done)}, ${k.status}) AND ${k.end} AND ${k.end}.year = date(today).year`, `SORT ${k.end} DESC`,
+    ]),
+    byType: block((x) => x.mediaByType, [
+      `TABLE WITHOUT ID key AS "${c.type}", rows.file.link AS "${c.title}", rows.${k.genre} AS "${c.genre}", rows.${k.status} AS "${c.status}", rows.${k.rating} AS "${c.rating}"`, from,
+      `WHERE ${k.type}`, `SORT choice(contains(${anyOf(st.now)}, ${k.status}), 0, choice(${k.status} = "${st.want}", 1, 2)) ASC, file.name ASC`,
+      `GROUP BY ${k.type}`, 'SORT key ASC',
+    ]),
   };
+}
+
+/** A media note's property names, in the template's language. */
+export function mediaKeys(t: Texts): Record<'type' | 'genre' | 'status' | 'start' | 'end' | 'rating' | 'link', string> {
+  const [type, genre, status, start, end, rating, link] = t.mediaProperties.map(([key]) => key);
+  return { type, genre, status, start, end, rating, link };
 }
 
 /**
@@ -459,4 +483,120 @@ export function brokenKeyEdits(text: string): Insertion[] {
     out.push({ at: m.index!, text: m[1], remove: m[0].length });
   }
   return out;
+}
+
+// --- Kits made before "Where I left off" ------------------------------------------------------------------
+
+/** The Kit and Entry templates' old heading, before they used the one today's projects are read from. */
+const OLD_LEFT_OFF = /^(#{1,6}[ \t]+)(where i stopped)[ \t]*\r?$/gim;
+
+/**
+ * A kit's note (`type: kit`), an entry (a `kit` property) or the Kit or Entry template, as the templates used to be:
+ * its "Where I stopped" heading becomes "Where I left off", which today's projects in progress show. The Kit template
+ * (isKitTemplate) also gets the status property it now has. Nothing else: an existing kit's status is yours to set.
+ */
+export function kitEdits(text: string, isKitTemplate = false, t: Texts = TEXTS.pt): Insertion[] {
+  const fm = frontmatter(text);
+  if (fm === 'unclosed') return [];
+  const out: Insertion[] = [];
+  for (const m of text.matchAll(OLD_LEFT_OFF)) out.push({ at: m.index! + m[1].length, text: 'Where I left off', remove: m[2].length });
+  if (isKitTemplate && readProperty(text, 'status') === undefined) {
+    const status = t.kitTemplate.find((l) => l.startsWith('status:'))!;
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    out.push(fm ? { at: fm.closeStart, text: status + eol } : { at: 0, text: ['---', status, '---', ''].join(eol) });
+  }
+  return out;
+}
+
+/** Whether a note is a kit's or one of its entries (by the properties the Kit and Entry templates give them). */
+export const isKitNote = (text: string) => readProperty(text, 'type')?.trim().toLowerCase() === 'kit' || readProperty(text, 'kit') !== undefined;
+
+// --- Media notes made before the template's fixed values ----------------------------------------------------------
+
+/**
+ * Type values people write, in any language, and the fixed type they are (an index into mediaTypes). Only words that
+ * can't mean anything else: a "guide" may be a book or a note about the vault, so it's left for you.
+ */
+const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
+  [/^(books?|livros?|novels?|romances?|poetry|poems?|poesia|comics?|banda desenhada|manga|ebooks?|audiobooks?)$/, 0],
+  [/^(films?|filmes?|movies?|cinema)$/, 1],
+  [/^(series|série|séries|serie|tv|tv shows?|shows?|tv series|anime|documentary series)$/, 2],
+  [/^(games?|jogos?|video ?games?|videojogos?|board ?games?|jogos? de tabuleiro)$/, 3],
+  [/^(music|música|musica|albums?|álbuns|álbum|songs?|canç(ão|ões)|podcasts?)$/, 4],
+  [/^(other|outros?|outras?)$/, 5],
+];
+
+/** Type words that say more than the type: kept as the note's genre when its type becomes the fixed one. */
+const GENRE_WORDS = /^(poetry|poesia|poems?|poemas?|novels?|romances?|comics?|banda desenhada|manga|anime|documentar(y|ies)|document[aá]rios?|podcasts?|audiobooks?|audiolivros?)$/;
+
+/** The fixed type a written type value is, or null when it isn't one we know. */
+export function mediaType(value: string, t: Texts): string | null {
+  const v = value.trim().replace(/^(["'])(.*)\1$/, '$2').trim().toLowerCase().normalize('NFC');
+  if (!v) return null;
+  const hit = MEDIA_TYPE_ALIASES.find(([re]) => re.test(v));
+  return hit ? t.mediaTypes[hit[1]] : null;
+}
+
+/** A day written as dd/mm/yyyy (or with . or -), as YYYY-MM-DD; null if it isn't one, or isn't a real day. */
+export function isoDay(value: string): string | null {
+  const m = /^\s*["']?(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})["']?\s*$/.exec(value);
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/**
+ * A media note (or the Media template) brought up to the template's values: its type as one of the fixed types, its
+ * start and end as YYYY-MM-DD; the template also gets the line that says what each property takes. Each change
+ * replaces one value in the properties; nothing else is touched. Types that aren't known are left (see unknownTypes).
+ */
+export function mediaEdits(text: string, t: Texts, isTemplate = false): Insertion[] {
+  const fm = frontmatter(text);
+  if (!fm || fm === 'unclosed') return [];
+  const k = mediaKeys(t);
+  const out: Insertion[] = [];
+  const block = text.slice(0, fm.closeStart);
+  const value = (key: string) => {
+    const m = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*(.*?)[ \\t]*\\r?$`, 'm').exec(block);
+    return m ? { at: m.index + /^[^:]*:[ \t]*/.exec(m[0])![0].length, raw: m[1] } : null;
+  };
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const type = value(k.type);
+  if (type?.raw) {
+    const fixed = mediaType(type.raw, t);
+    if (fixed && fixed !== type.raw) out.push({ at: type.at, text: fixed, remove: type.raw.length });
+    // "Poetry" says more than book: it stays, as the genre, unless the note has one already.
+    const word = type.raw.replace(/^(["'])(.*)\1$/, '$2').trim();
+    const genre = value(k.genre);
+    if (fixed && GENRE_WORDS.test(word.toLowerCase()) && !genre?.raw) {
+      if (genre) out.push({ at: genre.at, text: word.toLowerCase() });
+      else {
+        const lineEnd = block.indexOf('\n', type.at);
+        out.push({ at: lineEnd + 1, text: `${k.genre}: ${word.toLowerCase()}${eol}` });
+      }
+    }
+  }
+  for (const key of [k.start, k.end]) {
+    const v = value(key);
+    const day = v?.raw ? isoDay(v.raw) : null;
+    if (v && day) out.push({ at: v.at, text: day, remove: v.raw.length });
+  }
+  // The values line, in any language and any version of it: a "%% type:" (or "%% tipo:") line.
+  const hinted = Object.values(TEXTS).some((x) => text.split(/\r?\n/).some((l) => l.startsWith(`%% ${mediaKeys(x).type}:`)));
+  if (isTemplate && !hinted) {
+    const title = /^# .*$/m.exec(text.slice(fm.closeEnd));
+    if (title) {
+      const end = fm.closeEnd + title.index + title[0].replace(/\r$/, '').length;
+      out.push({ at: end, text: eol + eol + t.mediaHint });
+    } else out.push({ at: fm.closeEnd, text: t.mediaHint + eol + eol });
+  }
+  return out;
+}
+
+/** A media note's type value that isn't one of the fixed types and isn't known as one (left for you to set). */
+export function unknownMediaType(text: string, t: Texts): string | null {
+  const v = readProperty(text, mediaKeys(t).type)?.trim();
+  return v && !t.mediaTypes.includes(v) && !mediaType(v, t) ? v : null;
 }

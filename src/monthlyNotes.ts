@@ -37,14 +37,16 @@ export function monthlyNotes(config: Pick<Config, 'vault'>, month: string): Mont
 const abs = vaultFile;
 const isDir = (p: string) => fs.stat(p).then((s) => s.isDirectory()).catch(() => false);
 
-/** Creates this month's monthly notes that don't exist yet. Problems go to `warnings` (the status line). */
+/** Creates this month's monthly notes that don't exist yet, and fills those that are empty. Problems go to `warnings` (the status line). */
 export async function createMonthlyNotes(ctx: RefreshContext, today: string, warnings: string[]): Promise<void> {
   const { config, io, log, now } = ctx;
   const vault = config.vaultPath;
   let formats: ReturnType<typeof templateFormats> | undefined;
   for (const m of monthlyNotes(config, today.slice(0, 7))) {
     const file = abs(vault, m.note);
-    if ((await io.read(file)) !== null) continue;
+    // An empty note (made by Obsidian, from a link to it, before NotesBook made it) is filled; any other is left alone.
+    const existing = await io.read(file);
+    if (existing !== null && existing.trim() !== '') continue;
     const name = noteName(m.note);
     const folder = m.note.split('/').slice(0, -1).join('/');
     if (folder && !(await isDir(abs(vault, folder)))) {
@@ -58,6 +60,10 @@ export async function createMonthlyNotes(ctx: RefreshContext, today: string, war
     }
     formats ??= templateFormats(await io.read(templatesJsonPath(vault)));
     const text = fillTemplate(template, { title: name, date: `${today.slice(0, 7)}-01`, now, ...formats });
-    if (await io.create(file, text)) log.info(`Created ${m.note}`);
+    if (existing === null) {
+      if (await io.create(file, text)) log.info(`Created ${m.note}`);
+    } else if (await io.update(file, existing, text, 'the empty note filled from the template')) {
+      log.info(`Filled the empty note ${m.note} from the template`);
+    }
   }
 }

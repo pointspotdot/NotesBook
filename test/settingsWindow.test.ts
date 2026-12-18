@@ -4,7 +4,7 @@ import { promises as fs, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { hasSettingsWindow, settingsWindowArgs, settingsWindowDataDir } from '../src/launch.ts';
+import { hasSettingsWindow, settingsWindowArgs, settingsWindowDataDir, settingsWindowKey } from '../src/launch.ts';
 import { WEBVIEW2_FILES } from '../scripts/fetch-webview2.ts';
 
 test('the settings window starts hidden through run-hidden.js, with its own profile in the state folder', () => {
@@ -18,6 +18,14 @@ test('the settings window starts hidden through run-hidden.js, with its own prof
   assert.equal(args[args.indexOf('-Url') + 1], url);
   assert.equal(args[args.indexOf('-DataDir') + 1], settingsWindowDataDir(state));
   assert.equal(settingsWindowDataDir(state), path.join(state, 'settings-window'));
+  assert.equal(args[args.indexOf('-Key') + 1], settingsWindowKey(state));
+});
+
+test('each setup has its own settings window: the key follows the state folder, whatever its spelling', () => {
+  const real = settingsWindowKey('C:\\Users\\YOU\\AppData\\Local\\notesbook-os\\state');
+  assert.match(real, /^[0-9a-f]{12}$/);
+  assert.equal(settingsWindowKey('c:\\users\\you\\appdata\\local\\notesbook-os\\state'), real);
+  assert.notEqual(settingsWindowKey('C:\\Users\\YOU\\AppData\\Local\\Temp\\notesbook-os-dev\\state'), real);
 });
 
 test('the settings window is used only when the WebView2 SDK is there', async () => {
@@ -46,4 +54,17 @@ test('the fetched SDK has what the window loads, and the window keeps to the ser
   }
   // Only web pages and Obsidian are opened outside: never a file or another program.
   assert.match(window, /\$Link -match '\^\(https\?\|obsidian\):\/\/'/);
+});
+
+test('the settings window is its own app in the taskbar, matching the Start menu shortcut', () => {
+  const root = path.join(import.meta.dirname, '..');
+  const window = readFileSync(path.join(root, 'scripts', 'settings-window.ps1'), 'utf8');
+  const id = window.match(/SetApp\(\$form\.Handle, '([^']+)'/)?.[1];
+  assert.ok(id, "the window sets an app ID, or the taskbar shows PowerShell");
+  // On the window, before it is shown: the taskbar reads it then.
+  assert.ok(window.indexOf("SetApp($form.Handle") < window.indexOf("[System.Windows.Forms.Application]::Run($form)"));
+  // COM methods that return an HRESULT, read as such (without PreserveSig .NET expects another signature).
+  assert.equal((window.match(/\[PreserveSig\] int /g) ?? []).length, 5);
+  const iss = readFileSync(path.join(root, 'installer', 'notesbook.iss'), 'utf8');
+  assert.match(iss, new RegExp(`NotesBook settings".*AppUserModelID: "${id.replace('.', '\\.')}"`));
 });

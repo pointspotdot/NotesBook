@@ -32,13 +32,14 @@ NotesBook doesn't sync the vault itself: something else carries it between the P
 
 | Vault sync | On the PC | On the phone | Open Home runs (with Advanced URI) |
 |---|---|---|---|
-| **OneDrive** (the default) | The vault in your OneDrive folder, and the **OneDrive Sync** plugin | The OneDrive Sync plugin | OneDrive Sync's **Sync now** |
+| **OneDrive** (the default) | The vault in your OneDrive folder, and the **OneDrive Sync** plugin | The OneDrive Sync plugin | Obsidian's **Reload app without saving**, after which OneDrive Sync syncs |
 | **Git** | The vault is a Git repository (a private one, on GitHub or any Git host), with the **Git** plugin | The Git plugin, with the same repository | The Git plugin's **Commit-and-sync** (commit, pull, push) |
 | **Google Drive** | The vault in a Google Drive folder (Google Drive for desktop) | An app or plugin that syncs that folder | Nothing of its own: set **Sync now command** if yours has one |
 | **Something else** | Obsidian Sync, Syncthing, Dropbox… | The same | Nothing of its own: set **Sync now command** if yours has one |
 
 **Sync now command** (General screen): the Obsidian command Open Home runs, as `plugin-id:command-id` (for example
-`onedrive-sync:sync-now` or `obsidian-git:push`). Empty, it's the one in the table. An Obsidian command's id is
+`onedrive-sync:sync-now` or `obsidian-git:push`; OneDrive Sync's becomes the reload, as in the table). Empty, it's
+the one in the table. An Obsidian command's id is
 in its plugin's code; the Advanced URI plugin's own **Copy URI for command** shows it too.
 
 The Obsidian plugins sync **only while Obsidian is open**:
@@ -93,11 +94,16 @@ or never has, red when the last sync failed. **Open Home** opens the vault's Hom
 
 **Install the Advanced URI plugin in Obsidian on the phone.** The sync plugins don't notice files written from
 outside Obsidian, so the app's files wait on the phone until something makes them sync. With Advanced URI, **Open
-Home** also runs the vault sync's command (OneDrive Sync's **Sync now**, the Git plugin's **Commit-and-sync**). Without
-it, Open Home only opens Obsidian, and you run it yourself from the command palette.
+Home** also runs the vault sync's command (the Git plugin's **Commit-and-sync**, for example). Without it, Open Home
+only opens Obsidian, and you run it yourself from the command palette.
+
+With OneDrive Sync, Open Home reloads Obsidian instead of running **Sync now**: on Android, Obsidian often misses
+files another app rewrote, and OneDrive Sync only sends what Obsidian has seen change, so Sync now alone sends
+nothing. The reload reads the vault again, and OneDrive Sync syncs as Obsidian starts. Keep OneDrive Sync's startup
+sync on (its default). Without Advanced URI, run **Reload app without saving** from the command palette yourself.
 
 **Remind me to send files to the PC** (under Setup, off by default): after a background sync that changed the files,
-the app shows one silent notification; tapping it opens Obsidian and runs Sync now. It goes away when you tap it, when
+the app shows one silent notification; tapping it does what Open Home does. It goes away when you tap it, when
 you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
 
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the

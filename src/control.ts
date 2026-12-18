@@ -12,6 +12,7 @@ import http from 'node:http';
 import path from 'node:path';
 import type { AttentionItem, AttentionLevel } from './attention.ts';
 import type { SettingsPage } from './settings/server.ts';
+import { settingsWindowKey } from './paths.ts';
 
 export interface ServiceStatus {
   pid: number;
@@ -45,6 +46,8 @@ export interface ServiceStatus {
   updates?: UpdateCheck | null;
   /** This PC's NotesBook version (the updater waits for the new one to answer). */
   version?: string;
+  /** NotesBook's files changed since it started (a git pull, say): the tray offers Restart NotesBook. */
+  filesChanged?: boolean;
 }
 
 export interface ControlHandlers {
@@ -52,6 +55,8 @@ export interface ControlHandlers {
   refresh(): void;
   signIn(account: string): boolean;
   quit(): void;
+  /** Stops, and starts again with the files as they are now. Missing: no /restart. */
+  restart?(): void;
 }
 
 export interface ControlInfo {
@@ -65,7 +70,7 @@ const HEADER = 'x-notesbook-token';
 
 /** Starts the control server and writes control.json. Returns a function that stops it and removes the file. */
 /** The control routes; every other path belongs to the settings page (its own rules: see settings/server.ts). */
-const CONTROL_ROUTES = new Set(['/status', '/refresh', '/signin', '/quit', '/page-token']);
+const CONTROL_ROUTES = new Set(['/status', '/refresh', '/signin', '/quit', '/restart', '/page-token']);
 
 export async function startControl(
   dir: string,
@@ -107,8 +112,15 @@ export async function startControl(
       setImmediate(() => handlers.quit());
       return;
     }
-    // A single-use link to the settings page (asked for by the tray icon or npm run settings).
-    if (req.method === 'POST' && url.pathname === '/page-token' && page) return send(200, { url: page.pageUrl() });
+    if (req.method === 'POST' && url.pathname === '/restart' && handlers.restart) {
+      send(202, { ok: true });
+      const restart = handlers.restart;
+      setImmediate(() => restart());
+      return;
+    }
+    // A single-use link to the settings page (asked for by the tray icon or npm run settings), and which settings
+    // window is this setup's.
+    if (req.method === 'POST' && url.pathname === '/page-token' && page) return send(200, { url: page.pageUrl(), windowKey: settingsWindowKey(dir) });
     send(404, { error: 'not found' });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

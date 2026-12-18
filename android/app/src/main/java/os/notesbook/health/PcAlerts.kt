@@ -58,8 +58,8 @@ object PcAlerts {
     }
 
     /**
-     * What tapping opens: a download (a new version of the app), the item's note in Obsidian, or Home (with Sync now,
-     * when Advanced URI is there). Null for a new version the PC already put in the APK folder: its text says which
+     * What tapping opens: a download (a new version of the app), the item's note in Obsidian, or Home (running the vault
+     * sync's command, when Advanced URI is there). Null for a new version the PC already put in the APK folder: its text says which
      * file to open, and this app opens itself.
      */
     fun link(context: Context, prefs: Prefs, item: PcAlert): String? {

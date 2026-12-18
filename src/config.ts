@@ -51,6 +51,12 @@ export interface AccountConfig {
    * example, a work account). Accounts added on the settings page start off; missing in the file: on.
    */
   taskSync: boolean;
+  /**
+   * New Google Tasks lists of the account are synced as they appear: the service adds each to `taskLists`, with a tag
+   * and a mirror note from its title. Lists that were already there when it was turned on are left as chosen.
+   * Always set by validateConfig.
+   */
+  syncNewLists?: boolean;
   /** The account's calendars used by the service. Calendars not listed are never read. */
   calendars: CalendarConfig[];
 }
@@ -219,6 +225,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
       key,
       email: typeof a?.email === 'string' ? a.email : undefined,
       taskSync: bool(a?.taskSync, `accounts[${i}].taskSync`, true),
+      syncNewLists: bool(a?.syncNewLists, `accounts[${i}].syncNewLists`, false),
       calendars: calendars.map((c: any, j: number) => ({
         id: str(c?.id, `accounts[${i}].calendars[${j}].id`),
         name: str(c?.name, `accounts[${i}].calendars[${j}].name`),

@@ -31,9 +31,18 @@ Games/Lantern Keep/                       ← the kit's folder, named after it
 
 The vault check offers to create two templates in the templates folder (as ℹ️ items: they're optional):
 
-- **Kit**: `type: kit`, `system`, `source`; sections Where I stopped, How to start, Quick reference (page links),
-  Entries (a Dataview block) and My notes.
-- **Entry**: `kit`, `date`; sections What happened and Where I stopped.
+- **Kit**: `type: kit`, `system`, `source`, `status: in progress`; sections Where I left off, How to start, Quick
+  reference (page links), Entries (a Dataview block) and My notes.
+- **Entry**: `kit`, `date`; sections What happened and Where I left off.
+
+They're made in the language NotesBook is set to (in Portuguese: Onde parei, Como começar…). With `status: in
+progress` (or `em curso`) a kit is a project: today's agenda lists it with the filled lines of its **Where I left
+off** (see How it works). Change the status to `paused` or `finished` when you put it aside.
+
+Kits made from the templates as they were before had **Where I stopped**, which the agenda doesn't read. The vault
+check shows them as a ⚠️, and its Fix renames the heading in the templates, the kits and their entries, and adds
+`status: in progress` to the Kit template. A kit you already have keeps its properties: give it `status: in progress`
+yourself if you're using it now.
 
 To start a kit: make its folder, create the index note in it from **Kit** with the folder's name, drop the PDF onto
 the note (it goes to `_files`), then fix the page numbers in Quick reference. For each session or lesson, create a

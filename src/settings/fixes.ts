@@ -3,7 +3,9 @@
 //
 // A fix ID names one note requirement and one part of it: "daily-template|properties",
 // "event-template|section:evento", "habits-note|blocks", "habits-note|create"; and "broken-keys|rename", which renames
-// property names broken by a colon in the daily template and the daily notes. Applying re-plans the fixes and refuses if any
+// property names broken by a colon in the daily template and the daily notes; and "kits|update", which brings kits made
+// before "Where I left off" up to date; and "media|update", which brings media notes to the Media template's values.
+// Applying re-plans the fixes and refuses if any
 // file is not exactly as it was in the preview. Each file is copied to the backups folder (outside the
 // vault) before it's changed. Nothing in .obsidian (or any hidden folder) is ever touched.
 
@@ -11,7 +13,8 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.ts';
-import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, noteRequirements, plannedInsertions } from './vaultRequirements.ts';
+import { texts } from '../i18n.ts';
+import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, isKitNote, kitEdits, mediaEdits, noteRequirements, plannedInsertions } from './vaultRequirements.ts';
 
 export const fixId = (req: NoteReq, part: 'create' | 'properties' | 'blocks' | `section:${string}`) => `${req.id}|${part}`;
 
@@ -35,6 +38,61 @@ export async function brokenKeyFiles(config: Config): Promise<{ path: string; te
   for (const rel of new Set(rels)) {
     const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
     const edits = text === null ? [] : brokenKeyEdits(text);
+    if (edits.length) out.push({ path: rel, text: text!, edits });
+  }
+  return out;
+}
+
+/** The fix that renames kits' old "Where I stopped" heading, and adds the Kit template's status. */
+export const KITS_FIX = 'kits|update';
+
+/** The vault's notes (paths with "/"), skipping hidden folders. */
+async function vaultNotes(vault: string, rel = '', out: string[] = []): Promise<string[]> {
+  const entries = await fs.readdir(rel ? path.join(vault, ...rel.split('/')) : vault, { withFileTypes: true }).catch(() => []);
+  for (const e of entries) {
+    if (e.name.startsWith('.')) continue;
+    const child = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) await vaultNotes(vault, child, out);
+    else if (e.name.toLowerCase().endsWith('.md')) out.push(child);
+  }
+  return out;
+}
+
+/** The Kit and Entry templates, and the kits' notes and entries anywhere in the vault, that are as they used to be. */
+export async function kitFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  const templates = config.vault.templatesFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  const kit = `${templates}/Kit.md`.toLowerCase();
+  const entry = `${templates}/Entry.md`.toLowerCase();
+  const t = texts(config.language);
+  const out = [];
+  for (const rel of await vaultNotes(config.vaultPath)) {
+    const name = rel.normalize('NFC').toLowerCase();
+    const isKitTemplate = name === kit;
+    const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
+    if (text === null || !(isKitTemplate || name === entry || isKitNote(text))) continue;
+    const edits = kitEdits(text, isKitTemplate, t);
+    if (edits.length) out.push({ path: rel, text, edits });
+  }
+  return out;
+}
+
+/** The fix that brings the Media template and the media notes to the template's fixed values. */
+export const MEDIA_FIX = 'media|update';
+
+/** The Media template and the notes in the media folder (not its hub) whose type or dates aren't the template's yet. */
+export async function mediaFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  if (!folder) return [];
+  const key = (p: string) => p.replace(/\\/g, '/').normalize('NFC').toLowerCase();
+  const template = key(config.vault.mediaTemplate);
+  const hub = key(config.vault.mediaHub);
+  const t = texts(config.language);
+  const rels = [config.vault.mediaTemplate.replace(/\\/g, '/'), ...(await vaultNotes(config.vaultPath, folder))];
+  const out = [];
+  for (const rel of new Set(rels)) {
+    if (key(rel) === hub) continue;
+    const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
+    const edits = text === null ? [] : mediaEdits(text, t, key(rel) === template);
     if (edits.length) out.push({ path: rel, text: text!, edits });
   }
   return out;
@@ -97,6 +155,18 @@ async function plan(config: Config, ids: string[]): Promise<FilePlan[]> {
       const same = plans.find((p) => p.path === b.path && p.text !== null);
       if (same) same.insertions.push(...b.edits);
       else plans.push({ req: { id: 'broken-keys', label: 'Property name with a colon', path: b.path, properties: [], sections: [] }, path: b.path, file: safePath(config.vaultPath, b.path), text: b.text, insertions: b.edits });
+    }
+  }
+  const extra: [string, typeof kitFiles, string][] = [
+    [KITS_FIX, kitFiles, 'Kit from the old template'],
+    [MEDIA_FIX, mediaFiles, 'Media note'],
+  ];
+  for (const [fix, files, label] of extra) {
+    if (!ids.includes(fix)) continue;
+    for (const k of await files(config)) {
+      const same = plans.find((p) => p.path === k.path && p.text !== null);
+      if (same) same.insertions.push(...k.edits);
+      else plans.push({ req: { id: fix.split('|')[0], label, path: k.path, properties: [], sections: [] }, path: k.path, file: safePath(config.vaultPath, k.path), text: k.text, insertions: k.edits });
     }
   }
   return plans;

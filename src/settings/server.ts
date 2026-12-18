@@ -9,6 +9,7 @@ import { LINEAR_KEY, LINEAR_KEYS_PAGE, type LinearApi, LinearAuthError, linearAp
 import { compareVersions, PC_VERSION, type ReleaseInfo } from '../updates.ts';
 import type { UpdateResult } from '../updater.ts';
 import type { ServiceStatus } from '../control.ts';
+import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import type http from 'node:http';
 import path from 'node:path';
@@ -25,6 +26,8 @@ import { docTitle, renderMarkdown } from './markdown.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
 import { editSettings, readSettings, saveSettings } from './save.ts';
 import { applyFixes, previewFixes } from './fixes.ts';
+import { readLogTail } from './logTail.ts';
+import { logPath } from '../log.ts';
 import { checkVault } from './vaultCheck.ts';
 import { applyImport, exportSettings, previewImport, readObsidianSettings } from './transfer.ts';
 
@@ -50,11 +53,13 @@ const SETUP_STATIC: Record<string, string> = {
 const QR_SCRIPT = 'vendor/qrcode.js';
 STATIC['/qrcode.js'] = QR_SCRIPT;
 SETUP_STATIC['/qrcode.js'] = QR_SCRIPT;
+/** The page's modules (static/page/<name>.js), imported by page.js: a plain name only, so nothing else is served. */
+const pageModule = (pathname: string) => (/^\/page\/[a-z]+\.js$/.test(pathname) ? pathname.slice(1) : undefined);
 const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 
 /** The help pages, in this order: docs/<name>.md. */
 export const HELP_DOCS = [
-  'getting-started', 'google-setup', 'phone-app', 'settings', 'linear', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'kits', 'troubleshooting',
+  'getting-started', 'google-setup', 'phone-app', 'settings', 'linear', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
 ];
 
 /** What the page shows of the running service. */
@@ -90,6 +95,8 @@ export interface PageDeps {
   };
   repo?: string;
   docsDir?: string;
+  /** Opens a file in its default app (the Log screen's Open log file); overridable in tests. */
+  openFile?: (file: string) => void;
   now?: () => Date;
   /** Setup mode (setup.ts): there are no settings yet, and only the setup steps are served. */
   setup?: SetupDeps;
@@ -225,7 +232,7 @@ export class SettingsPage {
     if (!this.access.check(req.headers.cookie)) return denied();
     if (req.method !== 'GET' && req.headers.origin !== origin) return denied();
 
-    const file = (this.deps.setup ? SETUP_STATIC : STATIC)[url.pathname];
+    const file = (this.deps.setup ? SETUP_STATIC : STATIC)[url.pathname] ?? (!this.deps.setup ? pageModule(url.pathname) : undefined);
     if (req.method === 'GET' && file) {
       const body = await fs.readFile(path.join(here, 'static', file)).catch(() => null);
       if (!body) return json(404, { error: 'not found' });
@@ -464,6 +471,15 @@ export class SettingsPage {
       }
       case route === 'POST /api/apk/copy':
         return json(200, await copyApk(deps.repo ?? REPO, config().apkFolder));
+      case route === 'GET /api/log':
+        return json(200, await readLogTail(logPath(config().stateDir)));
+      case route === 'POST /api/log/open': {
+        // Only the log itself, in its default app, like the tray's Open log.
+        const file = logPath(config().stateDir);
+        if (!(await fs.stat(file).catch(() => null))) return json(404, { error: 'There is no log file yet.' });
+        (deps.openFile ?? openInDefaultApp)(file);
+        return json(200, { ok: true });
+      }
       case route === 'GET /api/help':
         return json(200, await this.helpDocs());
       default:
@@ -471,6 +487,8 @@ export class SettingsPage {
     }
   }
 }
+
+const openInDefaultApp = (file: string) => void execFile('explorer.exe', [file], { windowsHide: true }, () => {});
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 

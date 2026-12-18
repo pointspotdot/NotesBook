@@ -38,8 +38,16 @@ export interface ReleaseInfo {
   publishedAt?: string;
 }
 
+/**
+ * What a saved check holds. Raise it when the program starts relying on something new in a check (the APK's
+ * checksum, at 2): a check saved before is then asked again at once, not up to a day later.
+ */
+export const CHECK_FORMAT = 2;
+
 export interface UpdateCheck {
   checkedAt: string;
+  /** CHECK_FORMAT when it was saved; left out by versions before 0.2.1. */
+  format?: number;
   /** ok: the latest release was read. unavailable: no releases can be read (private repository, or none yet). */
   result: 'ok' | 'unavailable' | 'error';
   message?: string;
@@ -126,9 +134,9 @@ export async function checkForUpdates(dir: string, enabled: boolean, now: Date, 
   if (!fetchImpl && process.env.NODE_TEST_CONTEXT) return null;
   const last = await readUpdateCheck(dir);
   const age = last ? now.getTime() - new Date(last.checkedAt).getTime() : Infinity;
-  const due = !last || !(age >= 0) || age > CHECK_EVERY_MS || (last.result === 'error' && age > 3_600_000) || (checkNow && age > CHECK_NOW_MIN_MS);
+  const due = !last || last.format !== CHECK_FORMAT || !(age >= 0) || age > CHECK_EVERY_MS || (last.result === 'error' && age > 3_600_000) || (checkNow && age > CHECK_NOW_MIN_MS);
   if (!due) return last;
-  const next = await fetchLatest(now, fetchImpl);
+  const next: UpdateCheck = { ...(await fetchLatest(now, fetchImpl)), format: CHECK_FORMAT };
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(file(dir), JSON.stringify(next, null, 1) + '\n');
   return next;

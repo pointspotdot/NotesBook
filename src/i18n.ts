@@ -23,6 +23,7 @@ export interface Texts {
   agendaTitle: string;
   events: (n: number) => string;
   tasksTitle: string;
+  projectsTitle: string;
   overdueCount: (n: number) => string;
   todayCount: (n: number) => string;
   overdueGroup: string;
@@ -65,6 +66,11 @@ export interface Texts {
   reviewChecklist: string[];
   /** The daily template's headings, under the agenda. */
   dailyHeadings: string[];
+  /** The Kit and Entry templates (docs/kits.md), whole. Their headings are what projects.ts reads ("Where I left off"). */
+  kitTemplate: string[];
+  entryTemplate: string[];
+  /** The Project template (docs/projects.md), whole: a project in progress, with where you left off. */
+  projectTemplate: string[];
   /** The heading under an event note's section. */
   notesHeading: string;
   /** A media note's properties, as the template has them. */
@@ -72,7 +78,20 @@ export interface Texts {
   mediaDays: string;
   mediaWeek: string;
   mediaMonth: string;
-  columns: { media: string; days: string; day: string; withWhom: string };
+  /** The hub's lists of media notes, by their status (and, finished, by their end date). */
+  mediaNow: string;
+  mediaWant: string;
+  mediaFinished: string;
+  /** The hub's index of the media notes, grouped by type. */
+  mediaByType: string;
+  /** A media note's type values, in the Apps screen's order: books, films, series, games, music, other. */
+  mediaTypes: string[];
+  /** A media note's status values: want; now, by medium; done, by medium; dropped. */
+  mediaStatus: { want: string; now: string[]; done: string[]; dropped: string };
+  /** The Media template's line saying what its properties take, and its heading for your own words. */
+  mediaHint: string;
+  mediaThoughts: string;
+  columns: { media: string; days: string; day: string; withWhom: string; title: string; type: string; genre: string; status: string; since: string; rating: string; finished: string; link: string };
 
   // Warnings (the status line)
   conflictCopy: (name: string) => string;
@@ -82,6 +101,8 @@ export interface Texts {
   /** Linear refused the API key (linear.ts). */
   linearRefused: string;
   linearUnsent: (n: number) => string;
+  /** Google couldn't be reached (no internet, or Google failing) since this time: the agenda's events and tasks are older. */
+  googleUnreachable: (since: string) => string;
   unsentTaskChanges: (n: number) => string;
   folderMissingEvents: (folder: string, calendar: string) => string;
   eventTemplateMissing: (template: string) => string;
@@ -125,6 +146,7 @@ export const TEXTS: Record<Language, Texts> = {
     agendaTitle: 'Agenda',
     events: (n) => plural(n, 'evento', 'eventos'),
     tasksTitle: 'Tarefas',
+    projectsTitle: 'Projetos em curso',
     overdueCount: (n) => plural(n, 'atrasada', 'atrasadas'),
     todayCount: (n) => `${n} hoje`,
     overdueGroup: 'Atrasadas',
@@ -163,12 +185,38 @@ export const TEXTS: Record<Language, Texts> = {
     fromOtherNotes: 'De outras notas',
     reviewChecklist: ['## Esvaziar', '- [ ] Inbox: mover cada nota para o seu lugar, ou apagar', '', '## Próxima semana', '- [ ] Alguma coisa com prazo?', '', '## Pessoal', '- [ ] Olhar para os hábitos'],
     dailyHeadings: ['## O que fiz', '## Com quem', '## Como me senti'],
+    kitTemplate: [
+      '---', 'type: kit', 'system: ', 'source: ', 'status: em curso', '---',
+      '# {{title}}', '', '> O que é, numa ou duas linhas.', '',
+      '## Onde parei', 'Atual: ', 'Próximo: ', '',
+      '## Como começar', '1. ', '',
+      '## Referência rápida', 'Ligações para as páginas do PDF, quando estiver na pasta _files desta pasta:', '- [[{{title}}.pdf#page=1|Preparação]]', '',
+      '## Entradas', '```dataview', 'TABLE WITHOUT ID file.link AS "Entrada", date AS "Data"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
+      '## As minhas notas', '',
+    ],
+    entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## O que aconteceu', '', '## Onde parei', 'Próximo: ', ''],
+    projectTemplate: [
+      '---', 'category: ', 'status: em curso', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
+      '# {{title}}', '',
+      '%% category: de que tipo (croché, marcenaria, um curso…) · status: em curso, em pausa ou acabado · started, finished: AAAA-MM-DD %%', '',
+      '## Onde parei', 'Passo: ', 'Lembrar: ', '',
+      '## Notas', '',
+      '## Fotos', '',
+    ],
     notesHeading: '## Notas',
-    mediaProperties: [['tipo', ''], ['estado', 'quero'], ['inicio', ''], ['fim', ''], ['avaliacao', ''], ['link', '']],
+    mediaProperties: [['tipo', ''], ['genero', ''], ['estado', 'quero'], ['inicio', ''], ['fim', ''], ['avaliacao', ''], ['link', '']],
     mediaDays: '## 📅 Dias',
     mediaWeek: '## 📅 Esta semana',
     mediaMonth: '## 🗓️ Este mês',
-    columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem' },
+    mediaNow: '## ▶️ Agora',
+    mediaWant: '## 📋 Quero',
+    mediaFinished: '## ⭐ Acabados este ano',
+    mediaByType: '## 🗂️ Por tipo',
+    mediaTypes: ['livro', 'filme', 'série', 'jogo', 'música', 'outro'],
+    mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
+    mediaHint: '%% tipo: livro, filme, série, jogo, música ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
+    mediaThoughts: '## O que achei',
+    columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', genre: 'Género', status: 'Estado', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
 
     conflictCopy: (name) => `cópia de conflito do OneDrive: ${name}`,
     gitConflict: (name) => `conflito do Git por resolver em ${name}`,
@@ -176,6 +224,7 @@ export const TEXTS: Record<Language, Texts> = {
     unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
     linearRefused: 'o Linear recusou a chave da API: põe uma nova no ecrã Contas',
     linearUnsent: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Linear`,
+    googleUnreachable: (since) => `sem ligação ao Google desde ${since}: eventos e tarefas podem estar desatualizados`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
     folderMissingEvents: (f, c) => `pasta "${f}" não encontrada; não foram criadas notas do calendário "${c}"`,
     eventTemplateMissing: (t) => `modelo "${t}" não encontrado; não foram criadas notas de eventos`,
@@ -216,6 +265,7 @@ export const TEXTS: Record<Language, Texts> = {
     agendaTitle: 'Agenda',
     events: (n) => plural(n, 'event', 'events'),
     tasksTitle: 'Tasks',
+    projectsTitle: 'Projects in progress',
     overdueCount: (n) => `${n} overdue`,
     todayCount: (n) => `${n} today`,
     overdueGroup: 'Overdue',
@@ -254,12 +304,38 @@ export const TEXTS: Record<Language, Texts> = {
     fromOtherNotes: 'From other notes',
     reviewChecklist: ['## Clear out', '- [ ] Inbox: move each note to its place, or delete it', '', '## Next week', '- [ ] Anything with a deadline?', '', '## Personal', '- [ ] Look at the habits'],
     dailyHeadings: ['## What I did', '## Who with', '## How I felt'],
+    kitTemplate: [
+      '---', 'type: kit', 'system: ', 'source: ', 'status: in progress', '---',
+      '# {{title}}', '', '> What it is, in a line or two.', '',
+      '## Where I left off', 'Current: ', 'Next: ', '',
+      '## How to start', '1. ', '',
+      '## Quick reference', "Links to the PDF's pages, once it's in this folder's _files folder:", '- [[{{title}}.pdf#page=1|Setup]]', '',
+      '## Entries', '```dataview', 'TABLE WITHOUT ID file.link AS "Entry", date AS "Date"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
+      '## My notes', '',
+    ],
+    entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I left off', 'Next: ', ''],
+    projectTemplate: [
+      '---', 'category: ', 'status: in progress', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
+      '# {{title}}', '',
+      '%% category: what kind (crochet, woodwork, a course…) · status: in progress, paused or finished · started, finished: YYYY-MM-DD %%', '',
+      '## Where I left off', 'Step: ', 'Remember: ', '',
+      '## Notes', '',
+      '## Photos', '',
+    ],
     notesHeading: '## Notes',
-    mediaProperties: [['type', ''], ['status', 'want'], ['start', ''], ['end', ''], ['rating', ''], ['link', '']],
+    mediaProperties: [['type', ''], ['genre', ''], ['status', 'want'], ['start', ''], ['end', ''], ['rating', ''], ['link', '']],
     mediaDays: '## 📅 Days',
     mediaWeek: '## 📅 This week',
     mediaMonth: '## 🗓️ This month',
-    columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with' },
+    mediaNow: '## ▶️ Now',
+    mediaWant: '## 📋 Want',
+    mediaFinished: '## ⭐ Finished this year',
+    mediaByType: '## 🗂️ By type',
+    mediaTypes: ['book', 'film', 'series', 'game', 'music', 'other'],
+    mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
+    mediaHint: '%% type: book, film, series, game, music or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
+    mediaThoughts: '## What I thought',
+    columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', genre: 'Genre', status: 'Status', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },
 
     conflictCopy: (name) => `OneDrive conflict copy: ${name}`,
     gitConflict: (name) => `unresolved Git conflict in ${name}`,
@@ -267,6 +343,7 @@ export const TEXTS: Record<Language, Texts> = {
     unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,
     linearRefused: 'Linear refused the API key: enter a new one on the Accounts screen',
     linearUnsent: (n) => `${plural(n, 'tick', 'ticks')} not sent to Linear yet`,
+    googleUnreachable: (since) => `no connection to Google since ${since}: events and tasks may be out of date`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
     folderMissingEvents: (f, c) => `folder "${f}" not found; no notes made for calendar "${c}"`,
     eventTemplateMissing: (t) => `template "${t}" not found; no event notes made`,

@@ -13,8 +13,9 @@ import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId } from './fixes.ts';
-import { analyse, noteRequirements } from './vaultRequirements.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_FIX, mediaFiles } from './fixes.ts';
+import { texts } from '../i18n.ts';
+import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
 export interface CheckItem {
   group: 'Community plugins' | 'Core plugins' | 'Notes and folders';
@@ -233,7 +234,43 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
     });
   }
 
-  if (config.vault.mediaFolder) items.push(await mediaWithoutNotes(config));
+  // Kits made from the old Kit and Entry templates: "Where I stopped", which today's projects don't read.
+  const kits = await kitFiles(config);
+  if (kits.length) {
+    const where = kits.slice(0, 3).map((k) => k.path).join(', ') + (kits.length > 3 ? ` and ${kits.length - 3} more` : '');
+    items.push({
+      group: 'Notes and folders',
+      status: 'warn',
+      title: 'Kits use "Where I left off"',
+      detail: `${where}: "Where I stopped" isn't read by today's projects in progress. Fix renames the heading (and adds status: in progress to the Kit template). For a kit you're using now, set its own status to in progress.`,
+      fix: KITS_FIX,
+    });
+  }
+
+  if (config.vault.mediaFolder) {
+    items.push(await mediaWithoutNotes(config));
+    // Media notes from before the template's fixed values: a type the hub can't group, dates Dataview can't read.
+    const media = await mediaFiles(config);
+    if (media.length) {
+      const where = media.slice(0, 3).map((m) => m.path).join(', ') + (media.length > 3 ? ` and ${media.length - 3} more` : '');
+      items.push({
+        group: 'Notes and folders',
+        status: 'warn',
+        title: "Media notes use the Media template's values",
+        detail: `${where}: Fix sets known types to the fixed ones (Movie becomes film, TV Show series…), writes dd/mm/yyyy dates as YYYY-MM-DD so the media hub can read them, and adds to the template the line that lists the values. Nothing else changes.`,
+        fix: MEDIA_FIX,
+      });
+    }
+    const t = texts(config.language);
+    const unknown: string[] = [];
+    for (const note of await allNotes(config.vaultPath, config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, ''))) {
+      const v = unknownMediaType((await readText(vaultFile(config.vaultPath, note + '.md'))) ?? '', t);
+      if (v && !unknown.includes(v)) unknown.push(v);
+    }
+    if (unknown.length) {
+      items.push({ group: 'Notes and folders', status: 'info', title: 'Media notes have a type the hub knows', detail: `${unknown.map((u) => `"${u}"`).join(', ')}: set it to one of ${t.mediaTypes.join(', ')} by hand.` });
+    }
+  }
 
   const folders = new Set<string>();
   for (const a of config.accounts) for (const c of a.calendars) if (c.notes.kind === 'folder') folders.add(c.notes.folder);
@@ -260,9 +297,31 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
 
   // The phone app's folder (Vault structure): only needed with the phone app, so missing is not a warning.
   const phone = roles.phone.folder;
-  if (existsSync(vaultFile(vault, phone))) items.push({ group: 'Notes and folders', status: 'ok', title: `Folder "${phone}" (for the phone app's files)` });
-  else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Vault structure.` });
+  if (existsSync(vaultFile(vault, phone))) {
+    items.push({ group: 'Notes and folders', status: 'ok', title: `Folder "${phone}" (for the phone app's files)` });
+    // A file the app writes is never empty: an empty one didn't arrive whole (a sync cut short, for example). Only the
+    // app's own files, by their names: other notes can share the folder (the training log, say).
+    const appFile = phoneFileNames(roles.phone);
+    for (const e of await fs.readdir(vaultFile(vault, phone), { withFileTypes: true }).catch(() => [])) {
+      if (!e.isFile() || !e.name.toLowerCase().endsWith('.md') || !appFile.test(e.name.normalize('NFC'))) continue;
+      const size = (await fs.stat(path.join(vaultFile(vault, phone), e.name)).catch(() => null))?.size;
+      if (size !== 0) continue;
+      items.push({
+        group: 'Notes and folders',
+        status: 'warn',
+        title: `Phone app file "${phone}/${e.name}" is empty`,
+        detail: "It didn't arrive whole. The app rewrites the last 7 days at each sync, so a recent month fills again; for an older one, delete the file (its days are lost from the habits) or copy it from the phone.",
+      });
+    }
+  } else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Vault structure.` });
   return items;
+}
+
+/** The names of the files the phone app writes (its data, log and status files), as one pattern. */
+export function phoneFileNames(p: Config['vault']['phone']): RegExp {
+  const pattern = (name: string) =>
+    name.normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('YYYY-MM', '\\d{4}-\\d{2}').replace('\\{type\\}', '.+');
+  return new RegExp(`^(${[p.dataFile, p.logFile, p.statusFile].filter(Boolean).map(pattern).join('|')})$`, 'i');
 }
 
 /** The vault's notes (paths with "/", without .md), skipping hidden folders such as .obsidian. */

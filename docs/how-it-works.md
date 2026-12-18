@@ -10,14 +10,15 @@ habits](vault-roles-and-habits.md)).
    (Obsidian can make an empty one when it can't read the template yet). Never for other days. If an OneDrive conflict
    copy of today's note exists, it waits.
 2. **Creates this month's monthly notes** (the training log, the health note) from their templates, if they don't
-   exist. Only the current month; a note that exists is never touched, and folders are never created.
+   exist, or fills them if they're there but empty (Obsidian makes an empty one when you follow a link to it first).
+   Only the current month; a note with anything in it is never touched, and folders are never created.
 3. **Sets the automatic habits** in today's note and the past 7 days' (see [Vault roles and
    habits](vault-roles-and-habits.md)).
 4. **Creates and updates notes for calendar events** in the next 14 days.
 5. **Sends ticks to Google:** a task ticked or unticked in the agenda of any of the last 14 days' notes is completed or
    reopened in Google Tasks.
 6. **Syncs the task lists** both ways with their notes and with tagged tasks.
-7. **Fills today's agenda:** today's events, then the tasks due today or overdue.
+7. **Fills today's agenda:** today's events, the tasks due today or overdue, and the projects in progress.
 8. On Sundays, **makes the weekly review**.
 
 Past days' agendas are never rewritten, but ticks in them are still sent. The settings are read again before every
@@ -42,16 +43,27 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 > **Today**
 > - [ ] Water the plants · *Home* 🔁 %%t5%%
 > - [x] Buy batteries · *Personal* %%t7%%
+
+> [!example] 🧶 Projects in progress · 1
+> - [[Projects/Scarf|Scarf]]
+>   - Step: 12
 ```
 
 - **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
   sent, accounts that must sign in again, missing templates or folders, habit targets missing from the habits note,
-  values typed over an automatic habit. The same goes to the log and the tray icon.
+  values typed over an automatic habit, no connection to Google. The same goes to the log and the tray icon.
+- **Without Google** (no internet, for example), the events and tasks stay as they were, ticks included, and the
+  status line says since when; the projects are still brought up to date. NotesBook tries again sooner, after 1, 2,
+  4… minutes.
 - **Events** that are over are struck through, and the next one is marked ▶. The "now" line shows the time of the
   last start or end that has passed, not the clock, so the note only changes at those moments. An event with a note
   links to it.
 - **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
+- **Projects in progress:** every note in the vault with the property `status: in progress` (or `em curso`), except
+  in the templates folder, with up to three filled lines of its **Where I left off** section (or **Onde parei**).
+  Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
+  progress, no callout. See [Projects](projects.md), with a template to start from.
 
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
@@ -125,6 +137,8 @@ On the **Tasks** screen, choose which Google Tasks lists to sync, each with a ta
   version wins, the status line says so, and the log keeps the vault's version.
 - **Recurring tasks** (🔁): Google's Tasks API can't see or set repetition, so for lists marked as recurring only
   **ticks** go from the vault to Google; change their text or date in Google Tasks.
+- **Reopened tasks:** a task completed long ago, or completed by deleting its line, comes back to the list note if
+  it's reopened in Google Tasks (by hand, or by a tool that reopens a task when there's something new to do).
 - **Subtasks** aren't synced: they stay in Google Tasks, and the status line mentions them.
 
 Other lists, and accounts with **Tasks** off, are never written to.
@@ -150,10 +164,28 @@ List the day's films, books, series and games in the daily note's `media` proper
 only reads it. The vault check's **Fix** adds:
 
 - to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
-- to the media hub, **📅 This week** and **🗓️ This month**.
+- to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month**, **⭐ Finished this year** and
+  **🗂️ By type**: every title with a type, grouped by it, the ones you're on first, then the ones you want.
+
+A title's own note, made from the Media template, has a few properties with fixed values, which the hub's lists read:
+
+| Property | Values |
+| --- | --- |
+| `type` | book, film, series, game, music, other (the Apps screen's types) |
+| `genre` | anything: poetry, horror, documentary… |
+| `status` | want; reading, watching, playing, listening (**▶️ Now**); read, watched, played, listened (**⭐ Finished this year**, with an `end`); dropped |
+| `rating` | 1 to 5 |
+| `start`, `end` | days, as YYYY-MM-DD |
+
+In Portuguese they're `tipo` (livro, filme, série, jogo, música, outro), `genero`, `estado` (quero; a ler, a ver,
+a jogar, a ouvir; lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` and `fim`. Media notes written before,
+with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as
+above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
+(poetry). A type it doesn't know is left for you, named in an ℹ️.
 
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
-accounts** in the media hub, so the Home note can embed them. These blocks need the Dataview plugin.
+accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and
+the hub's **▶️ Now**. These blocks need the Dataview plugin.
 
 ## Kits
 

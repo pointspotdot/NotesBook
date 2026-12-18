@@ -11,13 +11,16 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { accountState, checkAccount } from '../src/accounts.ts';
 import { type Config, validateConfig } from '../src/config.ts';
 import { callService, startControl } from '../src/control.ts';
+import { settingsWindowKey } from '../src/paths.ts';
 import { AuthError } from '../src/google/errors.ts';
 import { SCOPES } from '../src/google/oauth.ts';
 import { PageAccess } from '../src/settings/access.ts';
 import { renderMarkdown } from '../src/settings/markdown.ts';
+import { addTaskLists } from '../src/settings/save.ts';
 import { apkInfo, copyApk, parsePhoneStatus, phoneFilesLastChange, phoneFilesStuck } from '../src/settings/phone.ts';
 import { HELP_DOCS, SettingsPage } from '../src/settings/server.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
+import { readLogTail } from '../src/settings/logTail.ts';
 import { noteRequirements } from '../src/settings/vaultRequirements.ts';
 
 import { DEFAULT_HABITS, PHONE_TYPES } from '../src/habits.ts';
@@ -138,8 +141,9 @@ test('the page opens with a token from the tray, and only then', async () => {
     assert.match(await icon.text(), /<svg/);
     assert.match(html.headers.get('content-security-policy')!, /frame-ancestors 'none'/);
     // The tray gets the link over the control connection, which needs the control token.
-    const fromTray = await callService<{ url: string }>(dir, 'POST', '/page-token');
+    const fromTray = await callService<{ url: string; windowKey: string }>(dir, 'POST', '/page-token');
     assert.match(fromTray!.url, new RegExp(`^${base}/\\?t=`));
+    assert.equal(fromTray!.windowKey, settingsWindowKey(dir), "and which settings window is this setup's");
     assert.equal((await fetch(`${base}/page-token`, { method: 'POST' })).status, 403);
   } finally {
     await control.close();
@@ -537,16 +541,41 @@ test('Tasks switch on: no list is synced by itself', async () => {
   });
 });
 
+test('Sync new lists: saved per account; lists the service adds are kept, and a page read before is refused', async () => {
+  await withPage(async (call) => {
+    const on = await savePart(call, 'tasks', (v) => (v.syncNewLists = { personal: true }));
+    assert.equal(on.status, 200);
+    assert.equal((await file()).accounts[0].syncNewLists, true);
+    assert.equal((await file()).accounts[1].syncNewLists, undefined, 'only where it is on');
+    const before = await call('GET', '/api/settings');
+    // The service finds a new list (and the same one again: not added twice).
+    const list = { key: 'geral', account: 'personal', listId: 'L_new', note: 'geral', recurring: false };
+    assert.equal(await addTaskLists(configPath, [list]), true);
+    assert.equal(await addTaskLists(configPath, [list]), true);
+    assert.deepEqual((await file()).taskLists.map((l: any) => l.key), ['casa', 'geral']);
+    assert.equal((await file()).taskLists[1].recurring, undefined, 'written as the page writes it');
+    // A list that would make the file invalid (its tag taken) isn't written.
+    assert.equal(await addTaskLists(configPath, [{ ...list, listId: 'L_other' }]), false);
+    // The page read before the list was added can't save over it.
+    const stale = await call('POST', '/api/settings', { part: 'tasks', value: { taskSync: { personal: true, work: false }, taskLists: before.data.settings.taskLists }, version: before.data.versions.tasks });
+    assert.equal(stale.status, 409);
+    const off = await savePart(call, 'tasks', (v) => (v.syncNewLists = { personal: false }));
+    assert.equal(off.status, 200);
+    assert.equal((await file()).accounts[0].syncNewLists, undefined);
+    assert.deepEqual((await file()).taskLists.map((l: any) => l.key), ['casa', 'geral'], 'lists stay synced');
+  });
+});
+
 test('every route that changes something needs the page itself', async () => {
   await withPage(async (_call, x) => {
     const cookie = await openPage(x.base, x.page);
-    for (const route of ['/api/settings', '/api/theme', '/api/accounts/add', '/api/accounts/remove', '/api/accounts/disconnect', '/api/fix/preview', '/api/fix/apply', '/api/apk/copy']) {
+    for (const route of ['/api/settings', '/api/theme', '/api/accounts/add', '/api/accounts/remove', '/api/accounts/disconnect', '/api/fix/preview', '/api/fix/apply', '/api/apk/copy', '/api/log/open']) {
       const noOrigin = await fetch(`${x.base}${route}`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{"key":"personal","theme":"dark"}' });
       assert.equal(noOrigin.status, 403, route);
       const noSession = await fetch(`${x.base}${route}`, { method: 'POST', headers: { origin: x.base, 'content-type': 'application/json' }, body: '{}' });
       assert.equal(noSession.status, 403, route);
     }
-    for (const route of ['/api/settings', '/api/accounts', '/api/status', '/api/accounts/usage?account=personal']) {
+    for (const route of ['/api/settings', '/api/accounts', '/api/status', '/api/accounts/usage?account=personal', '/api/log']) {
       assert.equal((await fetch(`${x.base}${route}`)).status, 403, route);
     }
     assert.deepEqual(x.disconnected, []);
@@ -719,6 +748,18 @@ test("the phone app's folder: ✅ when there, only ℹ️ when not (the phone ap
   assert.ok(items.some((i) => i.status === 'info' && i.title === `Folder "Phone" (for the phone app's files) doesn't exist yet`));
 });
 
+test("an empty file the phone app writes is ⚠️ (it didn't arrive whole); other notes in its folder aren't its", async () => {
+  await goodVault();
+  const folder = path.join(vault, ...PT_LAYOUT.phone.folder.split('/'));
+  await fs.writeFile(path.join(folder, '2026-11 Sono (telemóvel).md'), '');
+  await fs.writeFile(path.join(folder, '2026-11 Treinos (telemóvel).md'), '# ok\n');
+  // The training log can live in the same folder: empty, it's not the app's (the service fills it at its refresh).
+  await fs.writeFile(path.join(folder, '2026-12 Treinos.md'), '');
+  const warns = (await checkVault(config())).filter((i) => i.status === 'warn');
+  assert.deepEqual(warns.map((i) => i.title), [`Phone app file "${PT_LAYOUT.phone.folder}/2026-11 Sono (telemóvel).md" is empty`]);
+  assert.match(warns[0].detail!, /didn't arrive whole/);
+});
+
 test('a missing mirror note is ℹ️ (the service creates it); missing markers are ⚠️', async () => {
   await goodVault();
   await fs.writeFile(path.join(vault, '05 ✅ Tarefas/Casa.md'), 'sem marcadores');
@@ -821,6 +862,81 @@ test('the APK: none built (the build command), then built (its version), then co
   const { copiedTo } = await copyApk(dir, path.join(dir, 'OneDrive', 'NotesBook-os'));
   assert.equal(path.basename(copiedTo), 'NotesBook-0.2.0.apk');
   assert.equal(await fs.readFile(copiedTo, 'utf8'), 'APK');
+});
+
+// --- Log ------------------------------------------------------------------------------------------------
+
+/** The page with its state folder in the test's folder, and what Open log file was asked to open. */
+async function withLogPage(fn: (call: Call, log: string, opened: string[]) => Promise<void>) {
+  const stateDir = path.join(dir, 'state');
+  await fs.writeFile(configPath, JSON.stringify({ ...settings(), stateDir }, null, 2));
+  const opened: string[] = [];
+  const x = await startPage({ openFile: (f) => void opened.push(f) });
+  const cookie = await openPage(x.base, x.page);
+  const call: Call = async (method, route, body) => {
+    const res = await fetch(`${x.base}${route}`, { method, headers: { cookie, origin: x.base, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    assert.match(res.headers.get('content-type') ?? '', /^application\/json/, 'JSON, never HTML');
+    return { status: res.status, data: await res.json() };
+  };
+  try {
+    await fn(call, path.join(stateDir, 'notesbook-os.log'), opened);
+  } finally {
+    await x.control.close();
+  }
+}
+
+test('the Log screen: no log file yet is no lines, and nothing to open', async () => {
+  await withLogPage(async (call, log, opened) => {
+    const r = await call('GET', '/api/log');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.data, { path: log, exists: false, lines: [], more: false });
+    assert.equal((await call('POST', '/api/log/open')).status, 404);
+    assert.deepEqual(opened, []);
+  });
+});
+
+test('the Log screen: the end of the log, each line with its level; the text as it is, for the page to show as text', async () => {
+  await withLogPage(async (call, log, opened) => {
+    await fs.mkdir(path.dirname(log), { recursive: true });
+    const lines = Array.from({ length: 600 }, (_, i) => `2026-12-01T10:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}.000Z INFO line ${i}`);
+    lines.push('2026-12-01T11:00:00.000Z WARN Daily/<b>Note</b> & "Other": could not read <script>alert(1)</script>');
+    lines.push('2026-12-01T11:00:01.000Z ERROR Error: boom', '    at refresh (sync.ts:1:1)');
+    await fs.writeFile(log, lines.join('\n') + '\n');
+    const r = await call('GET', '/api/log');
+    assert.equal(r.status, 200);
+    assert.equal(r.data.exists, true);
+    assert.equal(r.data.more, true);
+    assert.equal(r.data.lines.length, 500, 'only the end');
+    assert.deepEqual(r.data.lines[0], { time: '2026-12-01T10:01:43.000Z', level: 'INFO', text: 'line 103' });
+    assert.deepEqual(r.data.lines.slice(-3), [
+      { time: '2026-12-01T11:00:00.000Z', level: 'WARN', text: 'Daily/<b>Note</b> & "Other": could not read <script>alert(1)</script>' },
+      { time: '2026-12-01T11:00:01.000Z', level: 'ERROR', text: 'Error: boom' },
+      { time: null, level: 'ERROR', text: '    at refresh (sync.ts:1:1)' },
+    ]);
+    assert.equal((await call('POST', '/api/log/open')).status, 200);
+    assert.deepEqual(opened, [log]);
+  });
+});
+
+test('the Log screen shows the log as text, never as HTML', async () => {
+  const js = await fs.readFile(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', 'page', 'log.js'), 'utf8');
+  const render = js.slice(js.indexOf('function renderLog'), js.indexOf('async function openLogFile'));
+  assert.ok(render.includes("el('td', { class: 'log-text', text: e.text.join('\\n') })"));
+  assert.doesNotMatch(render, /innerHTML|insertAdjacentHTML|outerHTML/);
+});
+
+test('the log tail reads only the end of a big file, and never a half line', async () => {
+  const log = path.join(dir, 'big.log');
+  const line = (i: number) => `2026-12-01T10:00:00.000Z INFO ${'x'.repeat(200)} ${i}`;
+  await fs.writeFile(log, Array.from({ length: 5000 }, (_, i) => line(i)).join('\r\n') + '\r\n');
+  const t = await readLogTail(log, 2000);
+  assert.ok(t.lines.length < 2000, 'not the whole ~1 MB');
+  assert.ok(t.lines.every((l) => l.time !== null && l.level === 'INFO'), 'each line whole');
+  assert.equal(t.lines.at(-1)!.text, `${'x'.repeat(200)} 4999`);
+  assert.equal(t.more, true);
+  const small = path.join(dir, 'small.log');
+  await fs.writeFile(small, `${line(1)}\n`);
+  assert.deepEqual(await readLogTail(small), { path: small, exists: true, lines: [{ time: '2026-12-01T10:00:00.000Z', level: 'INFO', text: `${'x'.repeat(200)} 1` }], more: false });
 });
 
 // --- Help ------------------------------------------------------------------------------------------------
@@ -929,11 +1045,31 @@ test('the QR code encoder (vendored) is served to the page, as a script', async 
   }
 });
 
+test("the page's modules are served as scripts, and nothing else under /page/", async () => {
+  const { page, control, base } = await startPage();
+  try {
+    const cookie = await openPage(base, page);
+    const res = await fetch(`${base}/page/core.js`, { headers: { cookie } });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type')!, /text\/javascript/);
+    assert.match(await res.text(), /export function el\(/);
+    assert.match(await (await fetch(`${base}/page.js`, { headers: { cookie } })).text(), /from '\.\/page\/core\.js'/);
+    for (const p of ['/page/nothing.js', '/page/Core.js', '/page/%2e%2e%2fserver.ts', '/page/core.ts']) {
+      assert.equal((await fetch(`${base}${p}`, { headers: { cookie } })).status, 404, p);
+    }
+    // Without the page's session, nothing.
+    assert.notEqual((await fetch(`${base}/page/core.js`)).status, 200);
+  } finally {
+    await control.close();
+  }
+});
+
 test("the page's scripts parse: a syntax error would leave every screen blank", async () => {
   const { execFileSync } = await import('node:child_process');
   const dir = path.join(import.meta.dirname, '..', 'src', 'settings', 'static');
   const scripts = (await fs.readdir(dir, { recursive: true })).filter((f) => f.endsWith('.js'));
   assert.ok(scripts.includes('page.js'));
+  assert.ok(scripts.includes(path.join('page', 'core.js')));
   for (const f of scripts) execFileSync(process.execPath, ['--check', path.join(dir, f)], { stdio: 'pipe' });
 });
 

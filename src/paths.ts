@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
+
+/**
+ * Names one setup's settings window (from its state folder), so the example vault's window and the real one's are
+ * two windows, each opening and closing on its own. Hex: it goes into Windows object names.
+ */
+export function settingsWindowKey(stateDir: string): string {
+  return createHash('sha256').update(path.resolve(stateDir).toLowerCase()).digest('hex').slice(0, 12);
+}
 
 /** Settings: %APPDATA%\notesbook-os\config.json (roaming is fine for settings). */
 export function defaultConfigPath(): string {

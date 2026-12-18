@@ -2,9 +2,10 @@
 // release.ts
 // Makes a GitHub release of this version: the PC installer and the phone app, as a draft to check and publish on GitHub.
 //
-//   npm run release [-- --notes <file.md>] [-- --publish] [-- --skip-apk]
+//   npm run release [-- --notes <file.md>] [-- --publish] [-- --skip-apk] [-- --skip-ci]
 //
-// 1. Checks: the GitHub CLI (gh) signed in; no uncommitted changes; this commit pushed; no tag v<version> yet.
+// 1. Checks: the GitHub CLI (gh) signed in; no uncommitted changes; this commit pushed; its CI passed
+//    (.github/workflows/ci.yml; --skip-ci to release anyway, saying so); no tag v<version> yet.
 // 2. Builds the phone app (gradlew assembleRelease, release-signed: see docs/phone-app.md) unless --skip-apk, and checks
 //    its signature with apksigner when the Android SDK has it.
 // 3. Builds the installer (scripts/build-installer.ts).
@@ -44,6 +45,19 @@ if (run('git', ['status', '--porcelain'])) fail('there are uncommitted changes.'
 const head = run('git', ['rev-parse', 'HEAD']);
 run('git', ['fetch', '--quiet', 'origin']);
 if (!run('git', ['branch', '-r', '--contains', head])) fail('this commit is not pushed yet (git push).');
+// CI on this very commit: every run of the CI workflow finished, and passed.
+if (flag('skip-ci')) {
+  console.warn('  --skip-ci: releasing without checking CI');
+} else {
+  const runs: { status: string; conclusion: string | null; url: string }[] = JSON.parse(
+    run('gh', ['run', 'list', '--repo', RELEASES_REPO, '--workflow', 'ci.yml', '--commit', head, '--json', 'status,conclusion,url']),
+  );
+  if (!runs.length) fail("CI hasn't run on this commit (push it to main, or wait for it to start).");
+  const failed = runs.find((r) => r.status === 'completed' && r.conclusion !== 'success');
+  if (failed) fail(`CI failed on this commit: ${failed.url}`);
+  if (runs.some((r) => r.status !== 'completed')) fail('CI is still running on this commit: try again when it has finished.');
+  console.log('  CI passed on this commit');
+}
 if (run('git', ['tag', '--list', tag])) fail(`the tag ${tag} exists already: raise the version in package.json.`);
 
 // 2. The phone app.

@@ -24,6 +24,17 @@ import { vaultFile } from './vault/roles.ts';
 export interface RefreshResult {
   warnings: string[];
   needsSignIn: string[];
+  /** Google couldn't be read (no internet, for example): the next refresh comes sooner. */
+  offline?: boolean;
+}
+
+/**
+ * Minutes until the next refresh. After a failed one (Google unreachable, or the refresh itself failed: the vault
+ * folder not there yet, for example), sooner: 1, 2, 4… minutes, never later than the usual interval.
+ */
+export function nextRefreshMinutes(refreshMinutes: number, failuresInARow: number): number {
+  if (failuresInARow <= 0) return refreshMinutes;
+  return Math.min(refreshMinutes, 2 ** Math.min(failuresInARow - 1, 10));
 }
 
 export interface ServiceOptions {
@@ -39,6 +50,10 @@ export interface ServiceOptions {
   startTray: (config: Config) => void;
   /** Called after a clean stop (Quit in the tray, startup:stop, Ctrl+C). */
   exit: () => void;
+  /** Starts a new service (Restart NotesBook in the tray), called after this one stopped and before exit. */
+  restart?: () => void;
+  /** When NotesBook's files last changed (launch.ts codeStamp); missing: not watched. */
+  codeStamp?: () => number;
   /** For tests: the settings page's Google calls, repo and docs folders. */
   page?: Partial<Pick<PageDeps, 'google' | 'accounts' | 'repo' | 'docsDir' | 'now'>>;
   /** For tests: what's known about an account's sign-in. */
@@ -176,9 +191,31 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     }
   };
 
+  // NotesBook's own files, changed under it (a git pull): the old code keeps running until a restart, so the tray
+  // offers one. Looked at when the tray asks, at most once a minute.
+  const clock = () => (o.now ? o.now().getTime() : Date.now());
+  const startStamp = o.codeStamp?.();
+  let stampAt = clock();
+  const watchFiles = () => {
+    if (startStamp === undefined || status.filesChanged || clock() - stampAt < 60_000) return;
+    stampAt = clock();
+    try {
+      if (o.codeStamp!() > startStamp) {
+        status.filesChanged = true;
+        o.log.info("NotesBook's files changed since it started: Restart NotesBook (tray menu) runs the new ones.");
+      }
+    } catch {}
+  };
+
   const control = await startControl(
     dir,
-    { status: () => status, refresh: () => wake(), signIn, quit: () => void stop().then(o.exit) },
+    {
+      status: () => (watchFiles(), status),
+      refresh: () => wake(),
+      signIn,
+      quit: () => void stop().then(o.exit),
+      ...(o.restart ? { restart: () => void stop().then(() => (o.log.info('Restarting.'), o.restart!(), o.exit())) } : {}),
+    },
     page,
   );
 
@@ -200,6 +237,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
   if (config.tray) o.startTray(config);
 
   void (async () => {
+    let failures = 0;
     while (!stopped) {
       // Settings edits take effect on the next refresh; invalid ones keep the last valid settings.
       const reloaded = reloadConfig(o.configPath, config, o.check);
@@ -215,9 +253,11 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
         status.warnings = r.warnings;
         status.needsSignIn = r.needsSignIn;
         status.lastError = null;
+        failures = r.offline ? failures + 1 : 0;
       } catch (e) {
         status.lastError = (e as Error).message;
         o.log.warn(`Refresh failed: ${(e as Error).stack ?? e}`);
+        failures++;
       }
       await updateAccountStates();
       await updateAttention().catch((e) => o.log.warn(`Attention items: ${(e as Error).message}`));
@@ -226,7 +266,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       refreshWaiters.splice(0).forEach((r) => r());
       if (stopped) break;
       await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, config.refreshMinutes * 60_000);
+        const timer = setTimeout(resolve, nextRefreshMinutes(config.refreshMinutes, failures) * 60_000);
         wake = () => {
           clearTimeout(timer);
           resolve();

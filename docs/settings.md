@@ -14,7 +14,8 @@ Windows Update. It's kept apart from your browser:
 - **Only NotesBook's page.** It shows nothing but NotesBook's own page on this PC. Any other link (a help page on
   GitHub, a release) opens in your browser, and links to your notes open Obsidian. Google's sign-in opens in your
   browser too, as Google expects.
-- **One window.** **Settings** again brings the open window to the front, on the screen you asked for.
+- **One window.** **Settings** again brings the open window to the front, on the screen you asked for (if Windows
+  keeps another program in front, NotesBook's taskbar button flashes).
 
 If WebView2 is missing (it's part of Windows 11 and of Microsoft Edge), the settings open in your browser instead, as
 a tab.
@@ -40,8 +41,13 @@ a tab.
   NotesBook works](how-it-works.md).
 - **Tasks:** each account's **Tasks** switch, and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
   and whether it repeats. With Tasks off, the account's tasks aren't in the agenda and nothing is sent to its lists.
+  **Sync new lists** syncs the lists made in that account later, as they appear, each with a tag and a mirror note
+  from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
+  lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
+  doesn't change its tag or note.
 - **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
-- **Habits:** your habits: see [Vault roles and habits](vault-roles-and-habits.md).
+- **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
+  it. See [Vault roles and habits](vault-roles-and-habits.md).
 - **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
   app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.
@@ -54,6 +60,10 @@ a tab.
   says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
 - **Phone:** the phone app's last sync, whether its files are reaching this PC, whether Obsidian is running here, the
   installed and latest version of the app, and **Copy the app to OneDrive**.
+- **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
+  bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
+  Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log file** opens the
+  whole file. See The log, below.
 - **Help:** these guides.
 
 ![The Habits screen](images/habits.png)
@@ -97,6 +107,8 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
 - **Open Home**, **Refresh now**, **Open today's note** (double-clicking the icon does the same), **Open log**;
 - **Accounts**, only when an account needs something: **<account>: Sign in** or **<account>: Grant permission**;
 - **Settings**;
+- **Restart NotesBook (updated)**, only when NotesBook's own files changed while it was running (a `git pull` in its
+  folder, say): the running NotesBook is still the old version until it restarts. A notification says so once;
 - **Quit**: stops NotesBook until you log in again, or until you open **NotesBook settings** from the Start menu,
   which starts it again.
 
@@ -129,7 +141,9 @@ npm run startup:uninstall    # don't start at login any more, and remove the Sta
 
 ## The log
 
-Right-click the tray icon → **Open log**, or in PowerShell:
+NotesBook writes what it does to `notesbook-os.log` in `%LOCALAPPDATA%\notesbook-os`, one line each: the time, the
+level (`INFO`, `WARN` or `ERROR`) and the message. The settings page's **Log** screen shows its end. To open the whole
+file, use **Open log file** there, right-click the tray icon → **Open log**, or in PowerShell:
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\notesbook-os\notesbook-os.log" -Tail 50 -Wait
@@ -145,6 +159,9 @@ against the release's SHA-256, and the app says which file to open from the OneD
 
 To check without waiting for the day's check, click **Check now** on the Overview's Version card (it's hidden while
 update checks are off).
+
+Running NotesBook from a clone of the repository, **Update now** isn't offered: update with `git pull`. The running
+copy keeps its code until it restarts, so within a minute the tray icon offers **Restart NotesBook (updated)**.
 
 ## Moving to another PC
 
@@ -187,7 +204,7 @@ settings, Google sign-ins and state too. Your vault is never touched.
 |---|---|
 | The program | `%LOCALAPPDATA%\Programs\NotesBook` (after **Update now**, the version before is in `NotesBook.previous`) |
 | Settings | `%APPDATA%\notesbook-os\config.json` |
-| Google sign-ins | `%LOCALAPPDATA%\notesbook-os\tokens\` |
+| Google sign-ins | `%LOCALAPPDATA%\notesbook-os\tokens\`, encrypted by Windows for your user on this PC: another user, a backup or a copy of the file can't read them |
 | State, log, backups | `%LOCALAPPDATA%\notesbook-os\` (`state.json`, `notesbook-os.log`, `backups\`) |
 | Start at login | `NotesBook.lnk` in your Startup folder |
 | The settings window's profile | `%LOCALAPPDATA%\notesbook-os\settings-window\` (its cookie for the page only) |

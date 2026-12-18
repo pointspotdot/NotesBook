@@ -148,6 +148,7 @@ function Open-Screen([string]$Screen) {
         'powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-STA',
         '-File', (& $q (Join-Path $PSScriptRoot 'settings-window.ps1')), '-Url', (& $q $url),
         '-DataDir', (& $q (Join-Path $StateDir 'settings-window')))
+      if ($r.windowKey -match '^[0-9a-f]+$') { $argList += @('-Key', [string]$r.windowKey) }
       Start-Process -FilePath $wscript -ArgumentList $argList
     } else {
       Start-Process $url
@@ -180,6 +181,10 @@ $itemSignIn.Visible = $false
 $itemSettings = $menu.Items.Add('Settings')
 $itemSettings.add_Click({ Open-Screen '' })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+# NotesBook's files changed under it (a git pull): the running one is still the old code until it restarts.
+$itemRestart = $menu.Items.Add('Restart NotesBook (updated)')
+$itemRestart.Visible = $false
+$itemRestart.add_Click({ Invoke-Service 'POST' '/restart' | Out-Null; Set-Tip 'NotesBook: restarting...' })
 $itemQuit = $menu.Items.Add('Quit')
 $itemQuit.add_Click({ Invoke-Service 'POST' '/quit' | Out-Null; Exit-Tray })
 $tray.ContextMenuStrip = $menu
@@ -252,6 +257,13 @@ function Update-Tray {
   if ($s.tray -eq $false) { Exit-Tray; return }   # turned off in the settings
   $script:status = $s
   foreach ($i in @($itemHome, $itemRefresh, $itemNote, $itemSignIn, $itemSettings)) { $i.Enabled = $true }
+  $itemRestart.Visible = ($s.filesChanged -eq $true)
+  if ($s.filesChanged -eq $true -and -not $script:restartShown) {
+    $script:restartShown = $true
+    if ($s.balloons -ne $false) {
+      $tray.ShowBalloonTip(10000, 'NotesBook', 'NotesBook was updated. Right-click the tray icon and choose Restart NotesBook to use the new version.', [System.Windows.Forms.ToolTipIcon]::Info)
+    }
+  }
   Update-Accounts @($s.accountStates)
 
   $items = @($s.attention)

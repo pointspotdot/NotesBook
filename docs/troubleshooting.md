@@ -3,7 +3,7 @@
 ## NotesBook isn't running (no tray icon)
 
 Open **NotesBook settings** from the Start menu: it starts NotesBook in the background, as at login, with its tray
-icon, then opens the settings page. NotesBook also starts by itself the next time you log in.
+icon, then opens the settings window. NotesBook also starts by itself the next time you log in.
 
 If the tray icon still doesn't appear, check the overflow menu (the `^` next to the clock) first: Windows 11 puts new
 icons there, and the icon is off if you unticked **Tray icon** on the General screen. If NotesBook doesn't start, a
@@ -34,6 +34,9 @@ today's note: the line at the top of its agenda lists the warnings. The most com
 - **An account must sign in again, or is missing a permission:** right-click the icon → **Accounts** →
   **<account>: Sign in** (or **Grant permission**). See [Google setup](google-setup.md), "Signing in again".
 - **A tick couldn't be sent to Google:** usually no internet for a moment; it's sent at the next refresh.
+- **No connection to Google since a given time:** no internet, or Google failing. The agenda keeps the events and
+  tasks it had (ticking still works: the ticks wait), and the projects stay up to date. NotesBook tries again after
+  1, 2, 4… minutes, up to the usual interval, and the line goes once Google answers.
 - **An OneDrive conflict copy** (see below).
 - **A template, folder or target is missing:** open **Settings** → **Vault check**, which says how to fix each.
 - **The last refresh failed:** the log says why (right-click the icon → **Open log**).
@@ -66,19 +69,25 @@ Obsidian open on only one side at a time when you can, and let it sync before sw
 
 The phone app rewrites its status file every time it runs, and with background sync on it runs every few hours. So
 when none of its files in the vault on the PC has changed for more than 6 hours (adjustable under Notifications), the
-settings page's Phone section warns: the files are most likely still on the phone. To fix: open Obsidian on the
-phone and run the sync: **Sync now** in the OneDrive Sync plugin, or **Commit-and-sync** in the Git plugin.
+settings page's Phone section warns: the files are most likely still on the phone. To fix: in the NotesBook app on
+the phone, tap **Open Home**. With the Advanced URI plugin, it reloads Obsidian (OneDrive Sync) or runs
+**Commit-and-sync** (Git). Without it, in Obsidian on the phone run **Reload app without saving** from the command
+palette (OneDrive Sync then syncs as Obsidian starts), or **Commit-and-sync** (Git).
 
 The files take a few minutes to arrive, and only while Obsidian runs on the PC; then click **Check again**. If
 nothing changes, the app itself didn't run: open it on the phone, and see the next section.
 
-Why it happens: the sync plugins on the phone (OneDrive Sync, Git) don't notice files written from outside Obsidian,
-as the NotesBook app's are. So that you don't have to remember:
+Why it happens: the sync plugins on the phone don't notice files written from outside Obsidian, as the NotesBook
+app's are. Git sends them only when it runs. OneDrive Sync before version 2.1.1 sends only what Obsidian has seen
+change, and on Android Obsidian often misses another app's writes until it reloads: that's why **Sync now** alone can
+leave the warning. **Update OneDrive Sync on the phone to 2.1.1 or newer** (Settings → Community plugins → Check for
+updates): it also looks for files changed outside Obsidian at every sync. Each device has its own copy of the
+plugins, so updating it on the PC doesn't update the phone. So that you don't have to remember:
 
-- Install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also runs the vault
-  sync's command (**Vault sync** on the General screen).
+- Install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also sends the files
+  (**Vault sync** on the General screen says how).
 - In the app, turn on **Remind me to send files to the PC**: after a background sync that changed the files, a
-  notification opens Obsidian and runs it when you tap it.
+  notification does the same as Open Home when you tap it.
 
 See [Phone app](phone-app.md).
 
@@ -103,6 +112,11 @@ Microsoft (search for "WebView2 Runtime download"), then open **Settings** again
 
 Running NotesBook from a clone of the repository, the window also needs the WebView2 SDK: `npm run webview2`.
 
+## The settings window opened behind other windows
+
+Opening **Settings** again brings the open window forward, on the screen you asked for. Windows sometimes keeps
+another program in front, and only makes NotesBook's taskbar button flash: click it.
+
 ## The settings page says the link has expired
 
 The link from the tray works once and only for a minute, and a session ends after 8 hours without use or when the
@@ -124,6 +138,19 @@ account").
 
 Its **Tasks** switch is off (settings page → Tasks). With it off, its lists aren't read and ticks of its tasks
 aren't sent; a tick made meanwhile is sent once Tasks are on again (within the last 14 days).
+
+## Every account must sign in again after going back to an older version
+
+Versions after 0.2.0 keep the sign-ins encrypted by Windows for your user. Version 0.2.0 and older can't read
+them, so its accounts show **Sign in needed**: sign in again, or install the current version, which still reads them.
+The same happens when the sign-ins come from another Windows user or PC (a backup, say): only the user who signed in
+can read them there.
+
+## After a `git pull`, nothing changed
+
+Running NotesBook from a clone, the running copy keeps the code it started with. Within a minute of the pull, the
+tray icon offers **Restart NotesBook (updated)** (right-click it), with a notification; or run
+`npm run startup:stop`, then `npm run startup:start`.
 
 ## Every week an account must sign in again
 
