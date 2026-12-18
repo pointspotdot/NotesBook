@@ -1,23 +1,25 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Every colour is defined once, here, for both themes: light-dark(<light>, <dark>). The theme is chosen by
-   color-scheme: "light dark" follows Windows; data-theme="light" / "dark" on <html> forces one. */
+   color-scheme: "light dark" follows Windows; data-theme="light" / "dark" on <html> forces one.
+   The colours come from the logo (assets/logo): light is its cream paper, dark its graphite cover, and the accent
+   its terracotta bookmark (darker on light, lighter on dark, for contrast). Errors are crimson, apart from the accent. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f7f7f5, #16181c);
-  --sidebar: light-dark(#eeeeeb, #1b1d22);
-  --card: light-dark(#ffffff, #1e2127);
-  --text: light-dark(#1f2328, #e6e6e6);
-  --muted: light-dark(#5f6670, #9aa3ad);
-  --line: light-dark(#d8dbe0, #353a42);
-  --accent: light-dark(#2f6fde, #6ea0ff);
-  --on-accent: light-dark(#ffffff, #0d1117);
-  --active: light-dark(#dde6f7, #26324a);
-  --ok: light-dark(#1a7f37, #4ac26b);
-  --warn: light-dark(#9a5c00, #e3a33c);
-  --warnbg: light-dark(#fff6e5, #33291a);
-  --err: light-dark(#c62828, #ff6b6b);
-  --errbg: light-dark(#fdecea, #3b1f1f);
-  --code: light-dark(#eff1f3, #2a2e35);
+  --bg: light-dark(#f6f2ea, #1b1b20);
+  --sidebar: light-dark(#ede6d6, #212127);
+  --card: light-dark(#fffdf9, #28282f);
+  --text: light-dark(#2b2b31, #ece6da);
+  --muted: light-dark(#67626b, #a8a2a6);
+  --line: light-dark(#dcd3c1, #3e3e48);
+  --accent: light-dark(#a6472f, #e8876d);
+  --on-accent: light-dark(#ffffff, #1b1b20);
+  --active: light-dark(#f5ded5, #3f2d29);
+  --ok: light-dark(#2e7d32, #6cc072);
+  --warn: light-dark(#8a5a00, #e3a948);
+  --warnbg: light-dark(#fbf0d9, #362c1c);
+  --err: light-dark(#b0183d, #ff7a98);
+  --errbg: light-dark(#fbe6e2, #3e2224);
+  --code: light-dark(#eee7d8, #33333b);
   --backdrop: light-dark(rgba(0, 0, 0, .35), rgba(0, 0, 0, .6));
   --shadow: light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .4));
 }
