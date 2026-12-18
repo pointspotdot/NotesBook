@@ -67,6 +67,8 @@ every pull request and every push to main (`.github/workflows/ci.yml`: the servi
 Linux): a pull request is merged only when they pass, and `npm run release` refuses a commit whose run didn't pass.
 The phone app's file formats are shared with the service through `test/fixtures/`: both sides' tests check them.
 Some tests use Windows itself (the sign-ins' encryption, PowerShell), so the service's suite runs on Windows only.
+The workflow's actions are pinned to a commit; Dependabot (`.github/dependabot.yml`) opens a weekly pull request when
+any of them has a new version. Read what changed before merging it.
 
 ## Where things go
 
