@@ -52,6 +52,8 @@ const SETUP_STATIC: Record<string, string> = {
 const QR_SCRIPT = 'vendor/qrcode.js';
 STATIC['/qrcode.js'] = QR_SCRIPT;
 SETUP_STATIC['/qrcode.js'] = QR_SCRIPT;
+/** The page's modules (static/page/<name>.js), imported by page.js: a plain name only, so nothing else is served. */
+const pageModule = (pathname: string) => (/^\/page\/[a-z]+\.js$/.test(pathname) ? pathname.slice(1) : undefined);
 const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 
 /** The help pages, in this order: docs/<name>.md. */
@@ -227,7 +229,7 @@ export class SettingsPage {
     if (!this.access.check(req.headers.cookie)) return denied();
     if (req.method !== 'GET' && req.headers.origin !== origin) return denied();
 
-    const file = (this.deps.setup ? SETUP_STATIC : STATIC)[url.pathname];
+    const file = (this.deps.setup ? SETUP_STATIC : STATIC)[url.pathname] ?? (!this.deps.setup ? pageModule(url.pathname) : undefined);
     if (req.method === 'GET' && file) {
       const body = await fs.readFile(path.join(here, 'static', file)).catch(() => null);
       if (!body) return json(404, { error: 'not found' });

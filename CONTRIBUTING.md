@@ -75,6 +75,9 @@ any of them has a new version. Read what changed before merging it.
 - **Something new in a note or template** (a property, a pair of markers): don't make it a manual step. Add it to the
   requirements in `src/settings/vaultRequirements.ts`, so existing vaults get it as a fixable ⚠️ in the vault check.
 - **Text NotesBook writes into the vault** goes in `src/i18n.ts`, in every language.
+- **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
+  screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
+  uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).
 - **A secret kept on the PC** (a sign-in, an API key) goes through `src/secrets.ts`, encrypted for the Windows user:
   never a plain JSON file.
 - **User-facing docs** are in `docs/` (they're also the settings page's Help; a new guide goes in `HELP_DOCS` in

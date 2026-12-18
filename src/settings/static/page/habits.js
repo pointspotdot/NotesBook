@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// NotesBook settings page: the Habits screen.
+
+import { $, confirmDialog, el, markDirty, state } from './core.js';
+
+export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health Connect)', vault: 'Training log' };
+export const SUMMARY_NAMES = { total: 'Total of the day', duration: 'Duration', last: 'Last reading', average: 'Average of the day', exists: 'Any data (yes/no)' };
+export const COMBINE_NAMES = { highest: 'The highest value', sum: 'The sum', any: 'Any: ticked if any source is (or the first value)' };
+export const DONE_NAMES = { ticked: 'Ticked', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
+export const TYPE_NAMES = { checkbox: 'Checkbox', number: 'Number', text: 'Text' };
+export const NEEDS_TARGET = ['atLeast', 'atMost', 'equals'];
+
+/** A <select> of choices (value → label), bound to obj[key]. */
+export function choice(obj, key, names, onChange, field) {
+  const s = el('select', { 'data-field': field, on: { change: (e) => { obj[key] = e.target.value; onChange(); } } },
+    ...Object.entries(names).map(([v, label]) => el('option', { value: v, text: label, selected: obj[key] === v })));
+  return s;
+}
+
+/** The habits as the page edits them: a copy of the stored ones. */
+export function renderHabits() {
+  const habits = (state.habitsEdit = structuredClone(state.habits));
+  const cat = state.habitCatalog;
+  if (!cat) return;
+  const form = $('#habits-form');
+  const changed = () => markDirty('habits');
+  const redraw = () => { draw(); changed(); };
+  const phoneNames = Object.fromEntries(Object.entries(cat.phoneTypes).map(([k, t]) => [k, t.label]));
+  const field = (label, path, input, hint) => {
+    input.dataset.field ??= path;
+    input.id = `f-${path}`;
+    return el('div', { class: 'field' }, el('label', { text: label, for: input.id }), input, hint ? el('div', { class: 'hint', text: hint }) : null);
+  };
+  const text = (obj, key, path, placeholder = '', size = 30) =>
+    el('input', { type: 'text', value: obj[key] ?? '', size, placeholder, 'data-field': path, on: { input: (e) => { obj[key] = e.target.value; changed(); } } });
+  const number = (obj, key, path) =>
+    el('input', { type: 'number', step: 'any', min: '0', value: obj[key] ?? '', 'data-field': path, class: 'narrow', on: { input: (e) => { obj[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
+  /** A threshold: the habits note's property, and the number used while it's missing there. */
+  const threshold = (t, path) => el('span', { class: 'inline' },
+    text(t, 'property', `${path}.property`, 'property in the habits note', 22), ' default ', number(t, 'default', `${path}.default`));
+
+  const sourceRow = (h, s, i, j) => {
+    const path = `habits[${i}].sources[${j}]`;
+    const kind = choice(s, 'kind', SOURCE_KINDS, () => {
+      for (const k of ['dataType', 'summary', 'filter', 'from']) delete s[k];
+      if (s.kind === 'phone') Object.assign(s, { dataType: 'steps', summary: 'total' });
+      if (s.kind === 'vault') s.from = 'trainingLog';
+      redraw();
+    }, `${path}.kind`);
+    const parts = [kind];
+    if (s.kind === 'phone') {
+      const type = cat.phoneTypes[s.dataType];
+      parts.push(choice(s, 'dataType', phoneNames, () => { s.summary = cat.phoneTypes[s.dataType].summaries[0]; delete s.filter; redraw(); }, `${path}.dataType`));
+      parts.push(choice(s, 'summary', Object.fromEntries((type?.summaries ?? []).map((k) => [k, SUMMARY_NAMES[k] + (k !== 'exists' && type.unit ? ` (${type.unit})` : '')])), changed, `${path}.summary`));
+      if (s.dataType === 'exercise') {
+        s.filter ??= {};
+        parts.push(text(s.filter, 'name', `${path}.filter`, 'workout name contains', 18), text(s.filter, 'app', `${path}.filter.app`, 'app contains (e.g. Hevy)', 18));
+      }
+    }
+    parts.push(el('button', { type: 'button', class: 'small secondary', text: 'Remove', disabled: h.sources.length === 1, on: { click: () => { h.sources.splice(j, 1); redraw(); } } }));
+    return el('div', { class: 'source-row' }, ...parts);
+  };
+
+  const levelRow = (h, l, i, k) => {
+    const path = `habits[${i}].levels[${k}]`;
+    const side = l.max && !l.min ? 'max' : 'min';
+    const t = l[side] ?? (l[side] = { property: '', default: undefined });
+    const which = el('select', { 'data-field': path, on: { change: (e) => { const v = l[side]; delete l[side]; l[e.target.value] = v; redraw(); } } },
+      el('option', { value: 'min', text: 'at or above', selected: side === 'min' }), el('option', { value: 'max', text: 'below', selected: side === 'max' }));
+    return el('div', { class: 'source-row' },
+      text(l, 'name', `${path}.name`, 'level name', 12), which, threshold(t, `${path}.${side}`),
+      el('button', { type: 'button', class: 'small secondary', text: 'Remove', on: { click: () => { h.levels.splice(k, 1); redraw(); } } }));
+  };
+
+  /** Who writes what, in a sentence. */
+  const ownership = (h) => {
+    const auto = h.sources.some((s) => s.kind !== 'manual');
+    const typed = h.sources.some((s) => s.kind === 'manual');
+    const p = h.property || '…';
+    if (!auto) return `You fill in ${p}; NotesBook never changes it.`;
+    const level = h.levels?.length && h.levelProperty ? ` and ${h.levelProperty} (the level reached: 0 none, 1 ${h.levels[0].name || 'the first'}…)` : '';
+    return `NotesBook writes ${p}${level}.` + (typed ? ` What you type goes in ${p}_manual, which it only reads.` : '') +
+      ` A value you type in ${p} itself is moved to ${p}_manual, never lost.`;
+  };
+
+  const habitBox = (h, i) => {
+    const path = `habits[${i}]`;
+    const box = el('fieldset', { class: 'group', 'data-field': path }, el('legend', { text: h.name || `Habit ${i + 1}` }));
+    const isNumber = h.type === 'number';
+    // What "done" can mean for this type: a checkbox ticked, a text filled in, a number filled in or against a target.
+    const fits = h.type === 'checkbox' ? ['ticked'] : h.type === 'text' ? ['filled'] : ['filled', ...NEEDS_TARGET];
+    if (!fits.includes(h.done.when)) h.done = { when: fits[0] };
+    const doneChoices = Object.fromEntries(fits.map((k) => [k, DONE_NAMES[k]]));
+    box.append(
+      el('div', { class: 'row' },
+        field('Name', `${path}.name`, text(h, 'name', `${path}.name`, 'e.g. Sleep', 20)),
+        field('Property', `${path}.property`, text(h, 'property', `${path}.property`, 'e.g. sleep', 20)),
+        field('Type', `${path}.type`, choice(h, 'type', TYPE_NAMES, () => { if (h.type !== 'number') { delete h.levels; delete h.levelProperty; } redraw(); }, `${path}.type`)),
+      ),
+      el('div', { class: 'field', 'data-field': `${path}.sources` }, el('label', { text: 'Where the value comes from' }),
+        ...h.sources.map((s, j) => sourceRow(h, s, i, j)),
+        el('button', { type: 'button', class: 'small', text: 'Add a source', on: { click: () => { h.sources.push({ kind: 'manual' }); redraw(); } } })),
+    );
+    if (h.sources.length > 1) box.append(field('With more than one value, use', `${path}.combine`, choice(h, 'combine', COMBINE_NAMES, changed, `${path}.combine`)));
+    const done = field('Done when', `${path}.done.when`, choice(h.done, 'when', doneChoices, () => {
+      if (NEEDS_TARGET.includes(h.done.when)) h.done.target ??= { property: '', default: undefined };
+      else delete h.done.target;
+      redraw();
+    }, `${path}.done.when`));
+    if (h.done.target) done.append(el('div', { 'data-field': `${path}.done.target` }, 'Target: ', threshold(h.done.target, `${path}.done.target`)));
+    box.append(done);
+    if (isNumber) {
+      const levels = el('div', { class: 'field', 'data-field': `${path}.levels` }, el('label', { text: 'Levels (optional, e.g. for a heatmap)' }),
+        ...(h.levels ?? []).map((l, k) => levelRow(h, l, i, k)),
+        el('button', { type: 'button', class: 'small', text: 'Add a level', on: { click: () => { (h.levels ??= []).push({ name: '', min: { property: '', default: undefined } }); h.levelProperty ??= h.property ? `${h.property}_level` : ''; redraw(); } } }));
+      box.append(levels);
+      if (h.levels?.length) box.append(field('Level property', `${path}.levelProperty`, text(h, 'levelProperty', `${path}.levelProperty`, 'e.g. sleep_level', 20), 'The level reached each day: 0 none, 1 the first level, 2 the second…'));
+    }
+    box.append(
+      el('p', { class: 'hint', text: ownership(h) }),
+      el('div', { class: 'row' },
+        el('button', { type: 'button', class: 'small secondary', text: 'Move up', disabled: i === 0, on: { click: () => { habits.splice(i - 1, 0, ...habits.splice(i, 1)); redraw(); } } }),
+        el('button', { type: 'button', class: 'small secondary', text: 'Move down', disabled: i === habits.length - 1, on: { click: () => { habits.splice(i + 1, 0, ...habits.splice(i, 1)); redraw(); } } }),
+        el('button', { type: 'button', class: 'small secondary', text: 'Remove this habit', on: { click: async () => {
+          if (!(await confirmDialog('Remove this habit?', `"${h.name || h.property}" is no longer filled in or counted. Its property stays in your notes as it is.`, 'Remove'))) return;
+          habits.splice(i, 1);
+          redraw();
+        } } }),
+      ),
+    );
+    return box;
+  };
+
+  function draw() {
+    form.replaceChildren(
+      ...habits.map(habitBox),
+      el('button', { type: 'button', text: 'Add a habit', on: { click: () => { habits.push({ name: '', property: '', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'highest', done: { when: 'ticked' } }); redraw(); } } }),
+    );
+  }
+  draw();
+}
+
+/** The Habits screen's list as the settings store it: empty extras left out, numbers as numbers. */
+export function habitsToSave() {
+  return state.habitsEdit.map((h) => {
+    const out = { name: h.name.trim(), property: h.property.trim(), type: h.type, sources: h.sources.map((s) => {
+      if (s.kind !== 'phone') return s.kind === 'vault' ? { kind: 'vault', from: 'trainingLog' } : { kind: 'manual' };
+      const filter = Object.fromEntries(Object.entries(s.filter ?? {}).filter(([, v]) => v?.trim()).map(([k, v]) => [k, v.trim()]));
+      return { kind: 'phone', dataType: s.dataType, summary: s.summary, ...(Object.keys(filter).length ? { filter } : {}) };
+    }), combine: h.combine ?? 'highest', done: { when: h.done.when, ...(h.done.target ? { target: h.done.target } : {}) } };
+    if (h.levels?.length) {
+      out.levels = h.levels;
+      out.levelProperty = h.levelProperty ?? '';
+    }
+    return out;
+  });
+}
