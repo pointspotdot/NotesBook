@@ -89,6 +89,29 @@ test('list properties: block, inline, a single value, empty', () => {
   assert.deepEqual(readListProperty('---\nler: true\n---\nmedia: [a]\n', 'media'), [], 'only in the frontmatter');
 });
 
+test('stalled projects go before the habits, longest first; none, no heading', () => {
+  const base = { inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] };
+  const lines = renderReview({ ...base, stalled: [{ note: 'Projects/Scarf', name: 'Scarf', days: 45 }, { note: 'Projects/Hat', name: 'Hat', days: 31 }] }, 'en');
+  const at = lines.indexOf('### 🧶 Stalled projects · 2');
+  assert.deepEqual(lines.slice(at, at + 4), [
+    '### 🧶 Stalled projects · 2',
+    '- [[Projects/Scarf|Scarf]] · 45 days without changes',
+    '- [[Projects/Hat|Hat]] · 31 days without changes',
+    '*Carry on, pause (`status: paused`) or finish (`status: finished`)?*',
+  ]);
+  assert.ok(at < lines.indexOf('### 🎯 Habits'));
+  assert.ok(!renderReview({ ...base, stalled: [] }, 'en').some((l) => l.includes('Stalled')));
+});
+
+test('stale project days: 30 when left out, a whole number of at least 1', () => {
+  const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
+  assert.equal(validateConfig({ ...base, vault: {} }).config!.vault.staleProjectDays, 30);
+  assert.equal(validateConfig({ ...base, vault: { staleProjectDays: 14 } }).config!.vault.staleProjectDays, 14);
+  for (const bad of [0, 1.5, '30', -3]) {
+    assert.deepEqual(validateConfig({ ...base, vault: { staleProjectDays: bad } }).errors.map((e) => e.field), ['vault.staleProjectDays'], String(bad));
+  }
+});
+
 test('the review roles: off when left out; a folder needs a template', () => {
   const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
   assert.equal(validateConfig({ ...base, vault: {} }).config!.vault.reviewsFolder, '');

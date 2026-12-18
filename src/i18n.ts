@@ -50,6 +50,10 @@ export interface Texts {
   noHabits: string;
   mediaHeading: string;
   nothingRecorded: string;
+  /** The review's projects whose note hasn't changed for a while. */
+  staleProjects: (n: number) => string;
+  daysUntouched: (days: number) => string;
+  staleProjectsHint: string;
 
   // The Home, the media hub, mirror notes
   todayNote: string;
@@ -168,6 +172,9 @@ export const TEXTS: Record<Language, Texts> = {
     noHabits: 'Sem hábitos',
     mediaHeading: '🎬 Media da semana',
     nothingRecorded: 'Nada registado',
+    staleProjects: (n) => `🧶 Projetos parados · ${n}`,
+    daysUntouched: (days) => `${plural(days, 'dia', 'dias')} sem mudanças`,
+    staleProjectsHint: 'Continuar, pausar (`status: paused`) ou terminar (`status: finished`)?',
 
     todayNote: 'Nota de hoje',
     reviewsLink: 'Revisões',
@@ -285,6 +292,9 @@ export const TEXTS: Record<Language, Texts> = {
     noHabits: 'No habits',
     mediaHeading: "🎬 This week's media",
     nothingRecorded: 'Nothing recorded',
+    staleProjects: (n) => `🧶 Stalled projects · ${n}`,
+    daysUntouched: (days) => `${plural(days, 'day', 'days')} without changes`,
+    staleProjectsHint: 'Carry on, pause (`status: paused`) or finish (`status: finished`)?',
 
     todayNote: "Today's note",
     reviewsLink: 'Reviews',

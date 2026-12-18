@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { renderAgenda } from '../src/agenda.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { inProgress, leftOffLines, projectsInProgress } from '../src/projects.ts';
+import { inProgress, leftOffLines, projectsInProgress, staleProjects } from '../src/projects.ts';
 import { entryTemplate, kitTemplate, projectTemplate } from '../src/settings/vaultRequirements.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { myRoles } from './helpers.ts';
@@ -80,7 +80,8 @@ test('finds the projects in progress anywhere in the vault, but not in the templ
     await write(`${roles.templatesFolder}/Project.md`, '---\nstatus: in progress\n---\n');
     await write('.obsidian/x.md', '---\nstatus: in progress\n---\n');
     const projects = await projectsInProgress({ vaultPath: vault, vault: roles }, new VaultIO(false, () => {}));
-    assert.deepEqual(projects, [
+    for (const p of projects) assert.ok(Date.now() - p.changed.getTime() < 60_000, 'changed: the note\'s modification time');
+    assert.deepEqual(projects.map(({ changed, ...p }) => p), [
       { note: 'Book Club/Projects/Reading list', name: 'Reading list', leftOff: [] },
       { note: 'Projects/Scarf', name: 'Scarf', leftOff: ['Step: 12', 'Remember: switch to the blue yarn', 'buy buttons'] },
     ]);
@@ -89,9 +90,18 @@ test('finds the projects in progress anywhere in the vault, but not in the templ
   }
 });
 
+test('stalled: unchanged for more than the days given, the longest first', () => {
+  const now = new Date(2026, 11, 20, 10);
+  const ago = (d: number) => new Date(now.getTime() - d * 86_400_000);
+  const p = (name: string, days: number) => ({ note: `Projects/${name}`, name, leftOff: [], changed: ago(days) });
+  const stale = staleProjects([p('Fresh', 2), p('Edge', 30), p('Hat', 31), p('Scarf', 90)], now, 30);
+  assert.deepEqual(stale.map((s) => [s.name, s.days]), [['Scarf', 90], ['Hat', 31]]);
+});
+
 test('the agenda lists the projects after the tasks, each with where it was left off', () => {
   const base = { today: '2026-11-30', now: new Date(2026, 10, 30, 8), events: [], tasks: [], kept: [], warnings: [], language: 'en' as const };
-  const lines = renderAgenda({ ...base, projects: [{ note: 'Projects/Scarf', name: 'Scarf', leftOff: ['Step: 12', 'use *blue* yarn'] }] });
+  const changed = new Date(2026, 10, 29);
+  const lines = renderAgenda({ ...base, projects: [{ note: 'Projects/Scarf', name: 'Scarf', leftOff: ['Step: 12', 'use *blue* yarn'], changed }] });
   assert.deepEqual(lines.slice(-4), [
     '> [!example] 🧶 Projects in progress · 1',
     '> - [[Projects/Scarf|Scarf]]',
@@ -101,5 +111,5 @@ test('the agenda lists the projects after the tasks, each with where it was left
   assert.equal(lines.at(-5), '');
   // No projects: no callout.
   assert.ok(!renderAgenda(base).some((l) => l.includes('[!example]')));
-  assert.equal(renderAgenda({ ...base, language: 'pt', projects: [{ note: 'P', name: 'P', leftOff: [] }] }).at(-2), '> [!example] 🧶 Projetos em curso · 1');
+  assert.equal(renderAgenda({ ...base, language: 'pt', projects: [{ note: 'P', name: 'P', leftOff: [], changed }] }).at(-2), '> [!example] 🧶 Projetos em curso · 1');
 });

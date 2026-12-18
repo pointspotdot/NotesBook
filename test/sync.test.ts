@@ -766,6 +766,23 @@ test('on Sunday from 06:00 the review is made from its template and summarises t
   assert.ok(text.includes('### 🎬 Media da semana\n- [[Dune]]\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
 });
 
+test('the review lists the projects in progress whose note has not changed for more than 30 days', async () => {
+  await withReview();
+  await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
+  const old = path.join(vault, 'Projects', 'Scarf.md');
+  await fs.writeFile(old, '---\nstatus: in progress\n---\n');
+  await fs.writeFile(path.join(vault, 'Projects', 'Hat.md'), '---\nstatus: in progress\n---\n');
+  now = new Date(2026, 10, 29, 6, 0);
+  const longAgo = new Date(now.getTime() - 45 * 86_400_000);
+  await fs.utimes(old, longAgo, longAgo);
+  // Hat changed just now, from the test's real clock: the review's now is earlier, so it's 0 days (not stalled).
+  await fs.utimes(path.join(vault, 'Projects', 'Hat.md'), now, now);
+  await run();
+  const text = await fs.readFile(reviewFile('2026-W48'), 'utf8');
+  assert.ok(text.includes('### 🧶 Projetos parados · 1\n- [[Projects/Scarf|Scarf]] · 45 dias sem mudanças\n*Continuar, pausar'), text);
+  assert.ok(!text.includes('Hat'), text);
+});
+
 test("the review is refreshed during Sunday, the user's text is kept, and it's never made for a past week", async () => {
   await withReview();
   now = new Date(2026, 10, 29, 9, 0);

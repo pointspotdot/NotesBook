@@ -21,6 +21,7 @@ Paths are relative to the vault folder, with `/` between folders. The defaults, 
 | Habits note | `Habits.md` | Its properties are the habits' targets and level thresholds; it shows their heatmaps. |
 | Home note | `Home.md` | The vault's start page: **Open Home** on the tray icon and in the phone app opens it. |
 | Weekly review folder and template | `Reviews`, `Templates/Weekly review.md` | Each Sunday's review (empty folder: no review). |
+| Stalled projects after (days) | `30` | The review lists the projects in progress whose note hasn't changed for longer. |
 | Media folder, hub and template | `Media`, `Media/Media.md`, `Templates/Media.md` | Notes for films, books, series and games, and the hub that lists them. |
 | People folder | `People` | Used by the media notes, to show who you were with. |
 | Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. |

@@ -22,6 +22,8 @@ export interface Project {
   name: string;
   /** What "Where I left off" says: its lines with something in them, at most LEFT_OFF_LINES. */
   leftOff: string[];
+  /** When the note last changed (its file's modification time). */
+  changed: Date;
 }
 
 /** Whether a note's text is a project in progress (its status property). */
@@ -62,15 +64,28 @@ async function notes(vault: string, skip: Set<string>, rel = '', out: string[] =
   return out;
 }
 
+/**
+ * The projects that haven't moved: their note unchanged for more than `days` days, the longest-still first. Changing
+ * the note (Where I left off, say) is what counts as moving.
+ */
+export function staleProjects(projects: Project[], now: Date, days: number): (Project & { days: number })[] {
+  return projects
+    .map((p) => ({ ...p, days: Math.floor((now.getTime() - p.changed.getTime()) / 86_400_000) }))
+    .filter((p) => p.days > days)
+    .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+}
+
 /** The projects in progress, by name. The templates folder is skipped: a project template says "in progress" too. */
 export async function projectsInProgress(config: Pick<Config, 'vaultPath' | 'vault'>, io: Pick<VaultIO, 'read'>): Promise<Project[]> {
   const folder = (f: string) => f.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').normalize('NFC').toLowerCase();
   const skip = new Set([folder(config.vault.templatesFolder)].filter(Boolean));
   const projects: Project[] = [];
   for (const note of await notes(config.vaultPath, skip)) {
-    const text = await io.read(path.join(config.vaultPath, ...note.split('/')) + '.md');
+    const file = path.join(config.vaultPath, ...note.split('/')) + '.md';
+    const text = await io.read(file);
     if (text === null || !inProgress(text)) continue;
-    projects.push({ note: note.normalize('NFC'), name: note.split('/').at(-1)!.normalize('NFC'), leftOff: leftOffLines(text) });
+    const changed = (await fs.stat(file).catch(() => null))?.mtime ?? new Date();
+    projects.push({ note: note.normalize('NFC'), name: note.split('/').at(-1)!.normalize('NFC'), leftOff: leftOffLines(text), changed });
   }
   return projects.sort((a, b) => a.name.localeCompare(b.name) || a.note.localeCompare(b.note));
 }
