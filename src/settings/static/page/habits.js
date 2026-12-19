@@ -45,9 +45,9 @@ export function renderHabits() {
     el('input', { type: 'text', value: obj[key] ?? '', size, placeholder, 'data-field': path, on: { input: (e) => { obj[key] = e.target.value; changed(); } } });
   const number = (obj, key, path) =>
     el('input', { type: 'number', step: 'any', min: '0', value: obj[key] ?? '', 'data-field': path, class: 'narrow', on: { input: (e) => { obj[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
-  /** A threshold: the habits note's property, and the number used while it's missing there. */
-  const threshold = (t, path) => el('span', { class: 'inline' },
-    text(t, 'property', `${path}.property`, 'property in the habits note', 22), ' default ', number(t, 'default', `${path}.default`));
+  /** A threshold on one line: the habits note's property (as wide as there's room), and the number used while it's missing there. */
+  const threshold = (t, path, ...before) => el('div', { class: 'source-row fill', 'data-field': path }, ...before,
+    text(t, 'property', `${path}.property`, 'property in the habits note', 22), 'default', number(t, 'default', `${path}.default`));
 
   const sourceRow = (h, s, i, j) => {
     const path = `habits[${i}].sources[${j}]`;
@@ -77,9 +77,11 @@ export function renderHabits() {
     const t = l[side] ?? (l[side] = { property: '', default: undefined });
     const which = el('select', { 'data-field': path, on: { change: (e) => { const v = l[side]; delete l[side]; l[e.target.value] = v; redraw(); } } },
       el('option', { value: 'min', text: 'at or above', selected: side === 'min' }), el('option', { value: 'max', text: 'below', selected: side === 'max' }));
-    return el('div', { class: 'source-row' },
-      text(l, 'name', `${path}.name`, 'level name', 12), which, threshold(t, `${path}.${side}`),
-      el('button', { type: 'button', class: 'small secondary', text: 'Remove', on: { click: () => { h.levels.splice(k, 1); redraw(); } } }));
+    // Two lines: the level's name, which side, and Remove; then its threshold.
+    return el('div', { class: 'level' },
+      el('div', { class: 'source-row fill' }, text(l, 'name', `${path}.name`, 'level name', 12), which,
+        el('button', { type: 'button', class: 'small secondary', text: 'Remove', on: { click: () => { h.levels.splice(k, 1); redraw(); } } })),
+      threshold(t, `${path}.${side}`));
   };
 
   /** Who writes what, in a sentence. */
@@ -128,7 +130,7 @@ export function renderHabits() {
       else delete h.done.target;
       redraw();
     }, `${path}.done.when`), h.done.target ? 'The target is a property of the habits note; the number is used while it has none.' : undefined,
-    ...(h.done.target ? [el('div', { class: 'source-row', 'data-field': `${path}.done.target` }, 'Target: ', threshold(h.done.target, `${path}.done.target`))] : []));
+    ...(h.done.target ? [threshold(h.done.target, `${path}.done.target`, 'Target')] : []));
     box.append(done);
     if (isNumber) {
       const levels = block('Levels (optional, e.g. for a heatmap)', `${path}.levels`,

@@ -161,6 +161,13 @@ details.group > p.hint { margin-top: 8px; }
 .source-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 8px; }
 .inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 details.habit > .row { border-bottom: 0; padding: 8px 0 0; }
+/* A row that keeps to one line: its text box takes the room left, the rest keep their size. */
+.source-row.fill { flex-wrap: nowrap; }
+.source-row.fill > input[type=text] { flex: 1 1 6em; min-width: 0; width: auto; }
+.source-row.fill > :not(input[type=text]) { flex: none; }
+/* A habit's level: its two lines together, set apart from the next. */
+.level { border-left: 2px solid var(--line); padding-left: 10px; margin: 4px 0 10px; }
+.level > .source-row { margin: 4px 0; }
 details.habit > p.hint { margin-top: 8px; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; border: 1px solid currentColor; white-space: nowrap; }
 .pill.ok { color: var(--ok); }
