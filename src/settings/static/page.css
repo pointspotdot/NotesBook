@@ -164,9 +164,19 @@ pre.diff .del { color: var(--err, #d33); }
 pre.diff .ctx { color: var(--muted); }
 pre.diff .line, pre.diff .gap { color: var(--accent); font-size: 12px; }
 
-/* Calendars: title rules under a calendar's own rule. */
-.title-rules { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; }
-.title-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+/* Calendars: a line per calendar; its title rules, if any, in a box of their own under it, one sentence each. */
+button.link { background: none; border: 0; padding: 2px 4px; color: var(--accent); font-size: 13px; }
+button.link:hover { text-decoration: underline; }
+table.calendars td { vertical-align: middle; }
+table.calendars tr.calendar:has(+ tr.title-rules-row:not([hidden])) td { border-bottom: 0; }
+.notes-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.notes-line .rule { display: flex; flex-wrap: wrap; gap: 6px; }
+.title-rules { display: flex; flex-direction: column; gap: 6px; margin-left: 52px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.title-rules .hint { margin: 0; }
+.title-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.title-rule .rule-buttons { margin-left: auto; display: flex; gap: 4px; }
+.title-rule select, .title-rule input { padding: 3px 6px; font-size: 14px; }
+.title-rule input[aria-label="Template"] { flex: 1; min-width: 7em; }
 #calendars-preview { margin-top: 0.8rem; }
 
 /* Attention levels (Notifications screen, Overview): the tray dot's colours. */
