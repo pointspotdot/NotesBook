@@ -128,9 +128,15 @@ details.plugin summary { cursor: pointer; }
 details.plugin pre { max-height: 24em; overflow: auto; font-size: 13px; }
 .notice { border-left: 3px solid var(--warn); padding: 6px 10px; margin: 8px 0; background: var(--warnbg); }
 .release-notes { white-space: pre-wrap; max-height: 12em; overflow: auto; font-size: 0.9em; margin: 6px 0; }
-.check { display: grid; grid-template-columns: 26px 1fr; gap: 2px 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.check { display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 6px; padding: 5px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
 .check:last-child { border-bottom: 0; }
 .check .detail { grid-column: 2; color: var(--muted); font-size: 13px; }
+.check.warn .check-title { font-weight: 600; }
+/* Vault check: the totals; in each group what needs attention first, the fine ones folded under it. */
+.check-totals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.check-group h2 .muted { font-size: 13px; font-weight: normal; margin-left: 6px; }
+details.fine > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 6px 0; }
+details.fine[open] > summary { border-bottom: 1px solid var(--line); }
 .savebar { position: sticky; bottom: 0; z-index: 2; margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 -2px 8px var(--shadow); }
 .savebar[hidden] { display: none; }
 .banner { padding: 10px 14px; border-radius: 6px; margin: 0 0 12px; border: 1px solid var(--line); background: var(--card); }
@@ -152,7 +158,7 @@ details.plugin pre { max-height: 24em; overflow: auto; font-size: 13px; }
 .switch input:checked { background: var(--accent); }
 .switch input:checked::after { left: 16px; }
 
-button.fix { margin-left: 10px; }
+button.fix { margin-left: 10px; align-self: center; }
 dialog { max-width: 860px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); padding: 16px 20px; }
 dialog h2 { margin-top: 0; }
 dialog::backdrop { background: var(--backdrop); }
