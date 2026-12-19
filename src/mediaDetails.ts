@@ -30,9 +30,10 @@ const SYNOPSIS_MAX = 600;
 /**
  * The lookups' version, part of what's remembered for each note: when it changes, notes already looked up are looked
  * up once more for what's new (2: the synopsis; 3: a book's synopsis or cover from Google Books when Open Library has
- * none). Only empty properties are filled, so nothing written changes.
+ * none; 4: a book's synopsis from Wikipedia when neither has one). Only empty properties are filled, so nothing
+ * written changes.
  */
-const LOOKUP_VERSION = '3';
+const LOOKUP_VERSION = '4';
 
 /** The kinds with a card, in the order of the language's mediaTypes (book, film, series, game). */
 export type MediaKind = 'book' | 'film' | 'series' | 'game';
@@ -144,9 +145,45 @@ export async function lookUpGoogleBook(q: MediaQuery, language: Language, http: 
 /**
  * A book: on Open Library, or on Google Books when Open Library finds none or can't be reached (some networks block
  * it). When Open Library finds it without a synopsis or a cover (many of its works have no description), Google Books
- * fills those (only those) if it finds the same book. Fails only when neither can be reached.
+ * fills those (only those) if it finds the same book. Still without a synopsis, Wikipedia's summary of the book's
+ * article (wikipediaBook). Fails only when neither Open Library nor Google Books can be reached.
  */
 export async function lookUpBookAnywhere(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
+  const r = await lookUpBookSites(q, language, http);
+  if (!('found' in r) || r.found.synopsis) return r;
+  const about = await wikipediaBook(q.title, r.found.creator ?? q.creator, language, http).catch(() => undefined);
+  return about ? { found: { ...r.found, synopsis: about } } : r;
+}
+
+/** The words that say a Wikipedia article is about a book, in its short description. */
+const BOOK_WORDS = /\b(book|novel|novella|memoir|essay|essays|poetry|poems|collection|non-?fiction|livro|romance|novela|ensaio|poesia|poemas|contos|crónicas|memórias)\b/i;
+
+/**
+ * A book's summary on Wikipedia (the vault's language first, then English). Its search, for the title and the author's
+ * surname, gives the candidates; an article is taken when its name starts with the title ("The Long Road: New
+ * Paths" for The Long Road) and it's about that book: its short description or its summary names the author, or,
+ * with no author known, its short description says it's a book. Undefined when none is.
+ */
+export async function wikipediaBook(title: string, creator: string | undefined, language: Language, http: Http): Promise<string | undefined> {
+  const surname = norm((creator ?? '').split(',')[0].trim().split(/\s+/).at(-1) ?? '');
+  const want = norm(title);
+  for (const lang of language === 'pt' ? ['pt', 'en'] : ['en']) {
+    const params = new URLSearchParams({ action: 'query', list: 'search', srsearch: `"${title.replace(/"/g, ' ')}" ${surname}`.trim(), srlimit: '5', srprop: '', format: 'json' });
+    const found = await getJson(http, `https://${lang}.wikipedia.org/w/api.php?${params}`).catch(() => null);
+    const pages: string[] = (found?.query?.search ?? []).map((x: any) => String(x.title ?? '')).filter((t: string) => norm(t).startsWith(want));
+    for (const page of pages.slice(0, 3)) {
+      const s = await getJson(http, `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.replace(/ /g, '_'))}`).catch(() => null);
+      if (!s || s.type !== 'standard' || typeof s.extract !== 'string') continue;
+      const about = `${s.description ?? ''} ${s.extract}`;
+      const isIt = surname.length > 2 ? norm(about).includes(surname) : BOOK_WORDS.test(String(s.description ?? ''));
+      if (isIt) return synopsis(s.extract);
+    }
+  }
+  return undefined;
+}
+
+/** A book on Open Library or Google Books (lookUpBookAnywhere, before Wikipedia). */
+async function lookUpBookSites(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
   let open: Lookup | null = null;
   try {
     open = await lookUpBook(q, http);

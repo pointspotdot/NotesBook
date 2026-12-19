@@ -293,7 +293,9 @@ from, and under them what it's about.
 - **Looked up once,** by the note's name, a few notes each refresh:
   - books on [Open Library](https://openlibrary.org), or on [Google Books](https://books.google.com) when Open
     Library has nothing or can't be reached (some networks block it); neither needs a key. Many Open Library books
-    have no description: then the synopsis (and a missing cover) comes from Google Books. Google lists editions:
+    have no description: then the synopsis (and a missing cover) comes from Google Books, and failing that from the
+    book's article on [Wikipedia](https://www.wikipedia.org) (its summary, when the article names the author; in the
+    vault's language first, then English). Google lists editions:
     NotesBook takes the work whose editions have the note's title, with its earliest edition's year (the first
     publication Google knows of; a year you write is kept), and the rest from an edition in the vault's language
     when there is one;
