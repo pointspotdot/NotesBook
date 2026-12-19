@@ -100,7 +100,7 @@ test("the hub lists the media notes by status: now (any medium), wanted, finishe
   assert.ok(pt.byType.lines.includes('GROUP BY tipo'));
   // The template says what its properties take, and has a place for your own words above the days.
   const template = req('media-template').create!;
-  assert.match(template, /^---\ntipo: \ngenero: \nestado: quero\ninicio: \nfim: \navaliacao: \nlink: \n---\n# \{\{title\}\}\n\n%% tipo: livro, filme[^\n]*%%\n\n## O que achei\n\n## 📅 Dias\n/);
+  assert.match(template, /^---\ntipo: \ngenero: \nestado: quero\ninicio: \nfim: \navaliacao: \nlink: \n---\n# \{\{title\}\}\n%% vault-sync:start card %%\n%% vault-sync:end card %%\n\n%% tipo: livro, filme[^\n]*%%\n\n## O que achei\n\n## 📅 Dias\n/);
 });
 
 test('known type words become the fixed types; dd/mm/yyyy days become YYYY-MM-DD', () => {

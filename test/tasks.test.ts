@@ -122,6 +122,7 @@ beforeEach(async () => {
     seriesListDays: 56,
     tray: false,
     apps: [],
+    tmdbKey: '',
     notifications: { off: [], balloons: true },
     language: 'pt' as const,
     phoneStaleHours: 12,

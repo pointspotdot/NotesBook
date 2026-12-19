@@ -5,7 +5,8 @@
 // "event-template|section:evento", "habits-note|blocks", "habits-note|create"; and "broken-keys|rename", which renames
 // property names broken by a colon in the daily template and the daily notes; and "kits|update", which brings kits made
 // before "Where I left off" up to date; and "media|update", which brings media notes to the Media template's values;
-// and "projects|updates", which adds an Updates section to the projects in progress and the Project template.
+// and "projects|updates", which adds an Updates section to the projects in progress and the Project template; and
+// "media|card", which adds the card (mediaDetails.ts) to book, film and series notes.
 // Applying re-plans the fixes and refuses if any
 // file is not exactly as it was in the preview. Each file is copied to the backups folder (outside the
 // vault) before it's changed. Nothing in .obsidian (or any hidden folder) is ever touched.
@@ -15,8 +16,10 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.ts';
 import { texts } from '../i18n.ts';
-import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, isKitNote, kitEdits, mediaEdits, noteRequirements, plannedInsertions, projectUpdatesEdits } from './vaultRequirements.ts';
+import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, frontmatter, isKitNote, kitEdits, mediaEdits, noteRequirements, plannedInsertions, projectUpdatesEdits } from './vaultRequirements.ts';
 import { inProgress } from '../projects.ts';
+import { CARD, cardMarkers, mediaKind } from '../mediaDetails.ts';
+import { findSection } from '../vault/sections.ts';
 
 export const fixId = (req: NoteReq, part: 'create' | 'properties' | 'blocks' | `section:${string}`) => `${req.id}|${part}`;
 
@@ -94,6 +97,39 @@ export async function projectFiles(config: Config): Promise<{ path: string; text
     const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
     if (text === null || !(isTemplate || inProgress(text))) continue;
     const edits = projectUpdatesEdits(text, t);
+    if (edits.length) out.push({ path: rel, text, edits });
+  }
+  return out;
+}
+
+/** The fix that adds the card to the book, film and series notes that don't have it. */
+export const MEDIA_CARD_FIX = 'media|card';
+
+/** A media note's card markers, under its "# " title (or after its frontmatter, or at the top); none if it has them. */
+export function cardEdits(text: string): Insertion[] {
+  const fm = frontmatter(text);
+  if (fm === 'unclosed' || findSection(text, CARD)) return [];
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const from = fm ? fm.closeEnd : 0;
+  const title = /^# .*$/m.exec(text.slice(from));
+  const at = title ? from + title.index + title[0].length + (text.slice(from + title.index + title[0].length).startsWith(eol) ? eol.length : 0) : from;
+  const lineEnded = at === 0 || text[at - 1] === '\n';
+  return [{ at, text: (lineEnded ? '' : eol) + cardMarkers.join(eol) + eol }];
+}
+
+/** The book, film and series notes in the media folder (not its hub or template) without a card. */
+export async function mediaCardFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  if (!folder) return [];
+  const key = (p: string) => p.replace(/\\/g, '/').normalize('NFC').toLowerCase();
+  const skip = new Set([key(config.vault.mediaTemplate), key(config.vault.mediaHub)]);
+  const t = texts(config.language);
+  const out = [];
+  for (const rel of await vaultNotes(config.vaultPath, folder)) {
+    if (skip.has(key(rel))) continue;
+    const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
+    if (text === null || !mediaKind(text, t)) continue;
+    const edits = cardEdits(text);
     if (edits.length) out.push({ path: rel, text, edits });
   }
   return out;
@@ -184,6 +220,7 @@ async function plan(config: Config, ids: string[]): Promise<FilePlan[]> {
     [KITS_FIX, kitFiles, 'Kit from the old template'],
     [MEDIA_FIX, mediaFiles, 'Media note'],
     [PROJECTS_FIX, projectFiles, 'Project without Updates'],
+    [MEDIA_CARD_FIX, mediaCardFiles, 'Media note without a card'],
   ];
   for (const [fix, files, label] of extra) {
     if (!ids.includes(fix)) continue;

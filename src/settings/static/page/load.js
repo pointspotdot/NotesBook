@@ -20,6 +20,7 @@ export async function loadSettings() {
   state.settings = r.data.settings;
   state.versions = r.data.versions;
   state.clientSecretSet = r.data.clientSecretSet;
+  state.tmdbKeySet = r.data.tmdbKeySet;
   state.roles = r.data.roles;
   state.roleWarnings = r.data.roleWarnings ?? [];
   state.habits = r.data.habits ?? [];

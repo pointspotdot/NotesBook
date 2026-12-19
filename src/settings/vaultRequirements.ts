@@ -168,10 +168,11 @@ export function noteRequirements(config: Config): NoteReq[] {
         path: slash(config.vault.mediaTemplate),
         // Genre came after the template's first version: an older template gets it from the Fix.
         properties: props([[mediaKeys(t).genre, '']]),
-        sections: [],
+        // The card (mediaDetails.ts): a book's, film's or series' details, looked up when the note is made.
+        sections: [{ name: 'card', place: 'afterTitle' }],
         blocks: [m.days],
         blocksTitle: 'Media template lists the days a title appears',
-        create: build(props(t.mediaProperties), ['# {{title}}', '', t.mediaHint, '', t.mediaThoughts, ...m.days.lines]),
+        create: build(props(t.mediaProperties), ['# {{title}}', '%% vault-sync:start card %%', '%% vault-sync:end card %%', '', t.mediaHint, '', t.mediaThoughts, ...m.days.lines]),
       },
       {
         id: 'media-hub',
@@ -320,7 +321,7 @@ interface Frontmatter {
 }
 
 /** The frontmatter's closing line; null if there's no frontmatter; 'unclosed' if it never closes. */
-function frontmatter(text: string): Frontmatter | null | 'unclosed' {
+export function frontmatter(text: string): Frontmatter | null | 'unclosed' {
   const open = /^---\r?\n/.exec(text);
   if (!open) return null;
   let pos = open[0].length;

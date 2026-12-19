@@ -31,6 +31,7 @@ import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome } from './home.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
+import { updateMediaNotes } from './mediaDetails.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
@@ -100,6 +101,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   await createTodayNote(ctx, today);
   await updateHome(ctx, today);
   await updateApps(ctx);
+  try {
+    await updateMediaNotes(ctx);
+  } catch (e) {
+    log.warn(`Media notes not updated: ${(e as Error).stack ?? e}`);
+  }
   await createMonthlyNotes(ctx, today, warnings);
   await updateDerivedHabits(ctx, today, warnings);
   try {

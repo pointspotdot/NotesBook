@@ -13,7 +13,7 @@ import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_FIX, mediaFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, mediaCardFiles, mediaFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
 import { texts } from '../i18n.ts';
 import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
@@ -272,6 +272,18 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         title: "Media notes use the Media template's values",
         detail: `${where}: Fix sets known types to the fixed ones (Movie becomes film, TV Show series…), writes dd/mm/yyyy dates as YYYY-MM-DD so the media hub can read them, and adds to the template the line that lists the values. Nothing else changes.`,
         fix: MEDIA_FIX,
+      });
+    }
+    // Books, films and series without the card: optional; with it, each is looked up and shown at a glance.
+    const cardless = await mediaCardFiles(config);
+    if (cardless.length) {
+      const where = cardless.slice(0, 3).map((m) => m.path).join(', ') + (cardless.length > 3 ? ` and ${cardless.length - 3} more` : '');
+      items.push({
+        group: 'Notes and folders',
+        status: 'info',
+        title: 'Books, films and series have a card',
+        detail: `${where}: Fix adds the card under the title. Then each refresh looks a few of them up (books on Open Library; films and series on TMDB, with a key on the Apps screen), fills their empty properties (cover, author, year…, never one you wrote), and shows them in the card.`,
+        fix: MEDIA_CARD_FIX,
       });
     }
     const t = texts(config.language);
