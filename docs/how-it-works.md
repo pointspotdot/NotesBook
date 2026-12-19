@@ -283,7 +283,9 @@ from, and under them what it's about.
   gallery and the reviews show them like the others.
 - **The card shows the properties as they are,** so a value you correct shows there at the next refresh.
 - **No guessing:** when the name matches more than one title (two films called Dune) or none, the card says so.
-  Write the year (`year: 2021`, or the name `Dune (2021)`) or the author, and it's looked up again.
+  Write the year (`year: 2021`, or the name `Dune (2021)`) or who made it (`creator: Denis Villeneuve`), and it's
+  looked up again; the note gets the empty `creator` and `year` properties to write them in. A name that isn't the
+  title, or puts two languages' titles together, finds nothing: rename the note, or write the author.
 
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
 accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and

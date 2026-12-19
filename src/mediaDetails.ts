@@ -383,11 +383,13 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
   const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : 'tmdb');
   for (const rel of await mediaNotes(config)) {
     const file = vaultFile(config.vaultPath, rel);
-    let text = await io.read(file);
-    if (text === null || !findSection(text, CARD)) continue;
+    const read = await io.read(file);
+    if (read === null || !findSection(read, CARD)) continue;
+    let text: string = read;
     const kind = mediaKind(text, t);
     if (!kind) continue;
     const before = text;
+    let filled = false;
     const q = mediaQuery(rel, text, kind, t);
     const key = queryKey(q);
     const seen = lookups[rel];
@@ -402,6 +404,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
           : kind === 'game' ? await lookUpGame(q, config.igdbKey, state, http, now)
           : await lookUpScreen(q, config.tmdbKey, config.language, http);
         if ('found' in r) text = fillDetails(text, r.found, t) ?? text;
+        filled = text !== before;
         // Remembered as the note asks now: a year or an author just filled in isn't a new name to look up again.
         lookups[rel] = { query: queryKey(mediaQuery(rel, text, kind, t)), result: 'found' in r ? 'found' : 'ambiguous' in r ? 'ambiguous' : 'none', at: now.toISOString() };
         log.info(`Looked up ${rel}: ${lookups[rel].result}`);
@@ -412,11 +415,17 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
       }
     }
     const result = lookups[rel]?.query === queryKey(mediaQuery(rel, text, kind, t)) ? lookups[rel].result : undefined;
-    const message = hasCover || text !== before ? undefined
+    const who = t.mediaCard.who[KINDS.indexOf(kind)];
+    const message = hasCover || filled ? undefined
       : needsKey ? (kind === 'game' ? t.mediaCard.needsIgdb : t.mediaCard.needsKey)
-      : result === 'ambiguous' ? t.mediaCard.ambiguous(q.title)
-      : result === 'none' ? t.mediaCard.notFound(q.title)
+      : result === 'ambiguous' ? t.mediaCard.ambiguous(q.title, who)
+      : result === 'none' ? t.mediaCard.notFound(q.title, who)
       : undefined;
+    // The message asks for the author or the year: the note gets the empty properties to write them in.
+    if (result === 'ambiguous' || result === 'none') {
+      const keys = detailKeys(t);
+      text = setOrAddProperties(text, Object.fromEntries([keys.creator, keys.year].filter((k) => readProperty(text, k) === undefined).map((k) => [k, '']))) ?? text;
+    }
     const next = replaceSection(text, CARD, cardLines(text, kind, t, message)) ?? text;
     if (next !== before && (await io.update(file, before, next, 'card'))) log.info(`Updated ${rel}: its card`);
   }

@@ -124,7 +124,13 @@ test('a type word that says more than the type (Poetry) stays as the genre; the 
   // An older Media template: genre is a property it needs (the Fix adds it), and its values line isn't added twice.
   config.language = 'en';
   assert.deepEqual(analyse(req('media-template'), '---\ntype: \n---\n# {{title}}\n').missingProperties.map((p) => p.key), ['genre']);
-  assert.deepEqual(mediaEdits('---\ntype: \n---\n# {{title}}\n\n%% type: book, film or other %%\n', en, true), []);
+  assert.deepEqual(mediaEdits('---\ntype: \n---\n# {{title}}\n\n%% type: book, film or other %%\n', en, true), [], "a line of the user's own stays");
+  // NotesBook's own older line (no games, no TTRPGs) becomes the current one, in the template only.
+  const old = '%% type: book, film, series, game, music or other · genre: anything (poetry, horror…) · status: want %%';
+  assert.equal(fix(`---\r\ntype: \r\ngenre: \r\n---\r\n# {{title}}\r\n\r\n${old}\r\n\r\n## What I thought\r\n`, true),
+    `---\r\ntype: \r\ngenre: \r\n---\r\n# {{title}}\r\n\r\n${en.mediaHint}\r\n\r\n## What I thought\r\n`);
+  assert.deepEqual(mediaEdits(`---\ntype: \ngenre: \n---\n# {{title}}\n\n${en.mediaHint}\n`, en, true), [], 'the current one stays');
+  assert.deepEqual(mediaEdits(`---\ntype: book\ngenre: \n---\n# Dune\n\n${old}\n`, en), [], "a note's copy stays");
 });
 
 test('the media Fix sets known types and dates in the media notes, and the hint in the template; nothing else', async () => {

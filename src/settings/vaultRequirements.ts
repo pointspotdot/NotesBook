@@ -654,8 +654,9 @@ export function isoDay(value: string): string | null {
 
 /**
  * A media note (or the Media template) brought up to the template's values: its type as one of the fixed types, its
- * start and end as YYYY-MM-DD; the template also gets the line that says what each property takes. Each change
- * replaces one value in the properties; nothing else is touched. Types that aren't known are left (see unknownTypes).
+ * start and end as YYYY-MM-DD; the template also gets the line that says what each property takes, or its current
+ * wording when it has an older one (without games or TTRPGs, say). Each change replaces one value in the properties
+ * or that line; nothing else is touched. Types that aren't known are left (see unknownTypes).
  */
 export function mediaEdits(text: string, t: Texts, isTemplate = false): Insertion[] {
   const fm = frontmatter(text);
@@ -690,6 +691,11 @@ export function mediaEdits(text: string, t: Texts, isTemplate = false): Insertio
   }
   // The values line, in any language and any version of it: a "%% type:" (or "%% tipo:") line.
   const hinted = Object.values(TEXTS).some((x) => text.split(/\r?\n/).some((l) => l.startsWith(`%% ${mediaKeys(x).type}:`)));
+  // An older wording of the line, in the vault's language: NotesBook's own (it names the genre too), now out of date.
+  const older = new RegExp(`^%% ${k.type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:.* · ${k.genre}:.*%%\\r?$`, 'm').exec(text);
+  if (isTemplate && older && older[0].replace(/\r$/, '') !== t.mediaHint) {
+    out.push({ at: older.index, text: t.mediaHint, remove: older[0].replace(/\r$/, '').length });
+  }
   if (isTemplate && !hinted) {
     const title = /^# .*$/m.exec(text.slice(fm.closeEnd));
     if (title) {
