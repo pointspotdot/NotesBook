@@ -26,9 +26,33 @@ const looksDone = (url) => {
   }
 };
 
+/**
+ * The TMDB key, for films' and series' details on their notes' cards. Like the Google client secret, the page never
+ * gets it back: it only knows whether one is set, and sends a new one (or clears it) with the apps.
+ */
+function tmdbSection() {
+  const edit = state.tmdbEdit;
+  const set = state.tmdbKeySet && !edit.clear;
+  const input = el('input', { id: 'f-tmdb-key', type: 'password', value: edit.newKey, size: 40, autocomplete: 'new-password', 'aria-label': 'TMDB key',
+    placeholder: set ? 'Leave empty to keep the current one' : 'API key or read access token',
+    on: { input: (e) => { edit.newKey = e.target.value; edit.clear = false; markDirty('apps'); } } });
+  const remove = el('button', { type: 'button', class: 'small', text: 'Remove', title: 'Remove the stored key',
+    on: { click: () => { edit.clear = true; edit.newKey = ''; markDirty('apps'); $('#tmdb').replaceWith(tmdbSection()); } } });
+  return el('div', { id: 'tmdb' },
+    el('h2', { text: 'Details for books, films and series' }),
+    el('p', { class: 'muted' },
+      'A book, film or series note with a card (the Media template has one; the vault check adds it to older notes) gets its cover, author, year and more, ' +
+      'and shows them in the card. Books come from Open Library, with no key. Films and series come from TMDB, with a free key: make one on ',
+      el('a', { href: 'https://www.themoviedb.org/settings/api', target: '_blank', rel: 'noopener noreferrer', text: 'themoviedb.org ↗' }),
+      ' (Settings → API) and paste the API key, or the read access token, here.'),
+    el('div', {}, input, ' ', el('span', { class: `pill ${set ? 'ok' : 'warn'}`, text: set ? 'set' : 'not set' }), ' ', set ? remove : ''),
+  );
+}
+
 /** The apps as the page edits them: a copy of the stored ones. */
 export function renderApps() {
   const apps = (state.appsEdit = structuredClone(state.settings.apps ?? []));
+  state.tmdbEdit = { newKey: '', clear: false };
   const form = $('#apps-form');
   const changed = () => markDirty('apps');
   const draw = (focus) => {
@@ -66,6 +90,7 @@ export function renderApps() {
         ...known.map((k) => el('button', { type: 'button', class: 'small', text: k.name, title: `${state.appTypes[k.type]}: ${k.url}…`, on: { click: () => add(k) } })),
         el('button', { type: 'button', class: 'small', text: 'Another app…', on: { click: () => add({ name: '', type: 'books', url: '' }) } })),
       el('p', { class: 'hint', text: 'For a listed app, finish its address with your user name, then check it with Open ↗. https:// or http:// only.' }),
+      tmdbSection(),
     );
     if (focus !== undefined) {
       const i = form.querySelector(`#f-apps-${focus}-${apps[focus].name ? 'url' : 'name'}`);

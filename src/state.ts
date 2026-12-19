@@ -32,6 +32,8 @@ export interface State {
   habitWrites?: Record<string, Record<string, string>>;
   /** When Google was first found unreachable (ISO), while it still is; cleared once it answers again. */
   googleOfflineSince?: string;
+  /** Media notes looked up (mediaDetails.ts), by path: what was asked (name, year, author), and what came of it. */
+  mediaLookups?: Record<string, { query: string; result: 'found' | 'ambiguous' | 'none' | 'error'; at: string }>;
 }
 
 const stateFile = (dir: string) => path.join(dir, 'state.json');

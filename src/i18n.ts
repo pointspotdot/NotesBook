@@ -133,6 +133,18 @@ export interface Texts {
   /** The Media template's line saying what its properties take, and its heading for your own words. */
   mediaHint: string;
   mediaThoughts: string;
+  /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
+  mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string };
+  /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
+  mediaCard: {
+    title: [string, string, string];
+    creator: [string, string, string];
+    year: string; pages: string; runtime: string; seasons: string; genre: string;
+    minutes: (n: string) => string;
+    needsKey: string;
+    ambiguous: (title: string) => string;
+    notFound: (title: string) => string;
+  };
   columns: { media: string; days: string; day: string; withWhom: string; title: string; type: string; genre: string; status: string; since: string; rating: string; finished: string; link: string };
 
   // Warnings (the status line)
@@ -288,6 +300,16 @@ export const TEXTS: Record<Language, Texts> = {
     mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
     mediaHint: '%% tipo: livro, filme, série, jogo, música ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
     mediaThoughts: '## O que achei',
+    mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas' },
+    mediaCard: {
+      title: ['📖 Livro', '🎬 Filme', '📺 Série'],
+      creator: ['Autor', 'Realização', 'Criação'],
+      year: 'Ano', pages: 'Páginas', runtime: 'Duração', seasons: 'Temporadas', genre: 'Género',
+      minutes: (n) => `${n} min`,
+      needsKey: 'Para filmes e séries, põe uma chave do TMDB no ecrã Apps do NotesBook.',
+      ambiguous: (title) => `Há mais de um «${title}»: escreve o ano (ano) ou o autor (autor) e o NotesBook procura outra vez.`,
+      notFound: (title) => `Nada encontrado para «${title}»: confirma o nome da nota, ou escreve o ano.`,
+    },
     columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', genre: 'Género', status: 'Estado', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
 
     conflictCopy: (name) => `cópia de conflito do OneDrive: ${name}`,
@@ -438,6 +460,16 @@ export const TEXTS: Record<Language, Texts> = {
     mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
     mediaHint: '%% type: book, film, series, game, music or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
     mediaThoughts: '## What I thought',
+    mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons' },
+    mediaCard: {
+      title: ['📖 Book', '🎬 Film', '📺 Series'],
+      creator: ['Author', 'Director', 'Created by'],
+      year: 'Year', pages: 'Pages', runtime: 'Runtime', seasons: 'Seasons', genre: 'Genre',
+      minutes: (n) => `${n} min`,
+      needsKey: "For films and series, set a TMDB key on NotesBook's Apps screen.",
+      ambiguous: (title) => `More than one "${title}": write the year (year) or the creator (creator) and NotesBook looks again.`,
+      notFound: (title) => `Nothing found for "${title}": check the note's name, or write the year.`,
+    },
     columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', genre: 'Genre', status: 'Status', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },
 
     conflictCopy: (name) => `OneDrive conflict copy: ${name}`,

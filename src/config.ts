@@ -80,6 +80,8 @@ export interface Config {
   habits: HabitDef[];
   /** The user's accounts on media apps, written into the media hub (the Apps screen). */
   apps: AppLink[];
+  /** The TMDB key (a v3 API key or a v4 read access token) that films' and series' details come with; '' for none. */
+  tmdbKey: string;
   /** Calendar events starting within this many days get notes. */
   eventWindowDays: number;
   /** Series notes list the dates of this many days ahead ("Próximas datas"). */
@@ -294,6 +296,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     treinoLookbackDays: num(raw.treinoLookbackDays, 'treinoLookbackDays', 7),
     habits: raw.habits === undefined ? structuredClone(DEFAULT_HABITS) : validateHabits(raw.habits, err),
     apps: validateApps(raw.apps, err),
+    tmdbKey: raw.tmdbKey === undefined ? '' : typeof raw.tmdbKey === 'string' ? raw.tmdbKey.trim() : (err('tmdbKey', 'The TMDB key must be text.'), ''),
     vault: roles,
     eventWindowDays: num(raw.eventWindowDays, 'eventWindowDays', 14, 1),
     seriesListDays: num(raw.seriesListDays, 'seriesListDays', 56, 1),

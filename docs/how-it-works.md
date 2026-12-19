@@ -212,6 +212,33 @@ with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in t
 above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
 (poetry). A type it doesn't know is left for you, named in an ℹ️.
 
+### A title's card
+
+A book, film or series note can have a **card** under its title: its cover beside its author (or director, or
+creators), year, pages (or runtime, or seasons) and genre, with a link to where they came from.
+
+```markdown
+> [!info]+ 🎬 Film
+> <img src="https://image.tmdb.org/t/p/w342/…" alt="" width="110" align="left">**Director:** Denis Villeneuve
+> **Year:** 2021 · **Runtime:** 155 min
+> **Genre:** science fiction, adventure
+> [TMDB ↗](https://www.themoviedb.org/movie/438631)
+```
+
+- **Which notes:** the ones with the card's markers (`%% vault-sync:start card %%`). The Media template has them (the
+  vault check's Fix adds them to an older template), so a new note has them. For older notes, the vault check lists
+  the books, films and series without one, under **Books, films and series have a card** (an ℹ️), and its Fix adds it.
+- **Looked up once,** by the note's name: books on [Open Library](https://openlibrary.org) (no key needed), films and
+  series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or a read
+  access token; like the Google client secret, it never leaves the settings file, not even in an export). A few notes
+  each refresh.
+- **Only empty properties are filled:** `cover`, `creator`, `year`, `pages`, `runtime`, `seasons`, `genre` and `link`
+  (in Portuguese `capa`, `autor`, `ano`, `paginas`, `duracao`, `temporadas`, `genero`, `link`). A value you wrote is
+  never changed. The cover is an address; nothing is downloaded into the vault.
+- **The card shows the properties as they are,** so a value you correct shows there at the next refresh.
+- **No guessing:** when the name matches more than one title (two films called Dune) or none, the card says so.
+  Write the year (`year: 2021`, or the name `Dune (2021)`) or the author, and it's looked up again.
+
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
 accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and
 the hub's **▶️ Now**. These blocks need the Dataview plugin.
