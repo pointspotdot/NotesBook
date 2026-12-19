@@ -33,7 +33,7 @@ a tab.
   - **Sign in needed** (expired or revoked): **Sign in**.
 
   **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
-- **Calendars:** every calendar of each account: shown in the agenda or not, the name shown, and what its events do
+- **Calendars:** every calendar of each account: shown in the agenda or not, the name shown (NotesBook's own: the calendar keeps its name in Google), and what its events do
   in the vault (no notes, the inbox, or a folder; one note per series or per occurrence). **Title rules** send some
   events elsewhere, and **Preview the next 14 days** shows where each upcoming event would get its note. See [How
   NotesBook works](how-it-works.md).

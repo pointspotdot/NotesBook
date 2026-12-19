@@ -86,7 +86,7 @@ export function renderCalendars() {
         );
       };
       drawRules();
-      const name = el('input', { type: 'text', value: r.name, 'aria-label': 'Name', on: { input: (e) => { r.name = e.target.value; markDirty('calendars'); } } });
+      const name = el('input', { type: 'text', value: r.name, 'aria-label': 'Name', title: 'The name NotesBook shows. Google keeps its own.', on: { input: (e) => { r.name = e.target.value; markDirty('calendars'); } } });
       name.dataset.field = `cal:${r.account}:${r.id}:name`;
       tbody.append(el('tr', {},
         el('td', { class: 'center' }, el('input', { type: 'checkbox', checked: r.agenda, title: 'Show in the agenda', 'aria-label': 'Show in the agenda', on: { change: (e) => { r.agenda = e.target.checked; markDirty('calendars'); } } })),
