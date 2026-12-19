@@ -48,6 +48,10 @@ export interface Texts {
   nothingPlanned: string;
   habitsHeading: string;
   noHabits: string;
+  /** A number habit's average over the week: "avg 7940". */
+  average: (value: string) => string;
+  /** Days done in a row up to today. */
+  inARow: (n: number) => string;
   mediaHeading: string;
   nothingRecorded: string;
   /** The review's projects whose note hasn't changed for a while. */
@@ -170,6 +174,8 @@ export const TEXTS: Record<Language, Texts> = {
     nothingPlanned: 'Nada marcado',
     habitsHeading: '🎯 Hábitos',
     noHabits: 'Sem hábitos',
+    average: (v) => `média ${v}`,
+    inARow: (n) => `${n} dias seguidos`,
     mediaHeading: '🎬 Media da semana',
     nothingRecorded: 'Nada registado',
     staleProjects: (n) => `🧶 Projetos parados · ${n}`,
@@ -290,6 +296,8 @@ export const TEXTS: Record<Language, Texts> = {
     nothingPlanned: 'Nothing planned',
     habitsHeading: '🎯 Habits',
     noHabits: 'No habits',
+    average: (v) => `avg ${v}`,
+    inARow: (n) => `${n} days in a row`,
     mediaHeading: "🎬 This week's media",
     nothingRecorded: 'Nothing recorded',
     staleProjects: (n) => `🧶 Stalled projects · ${n}`,

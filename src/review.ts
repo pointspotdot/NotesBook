@@ -7,7 +7,8 @@
 //
 // The section sums up the week: the inboxes (the inbox folder and each calendar's notes folder) and how many notes
 // wait in each; overdue tasks; next week's events; the projects in progress that haven't moved for a while; each
-// habit's days done; the media of the week's daily notes.
+// habit's week at a glance (habitStats.ts: a strip of the 7 days, days done, average, streak); the media of the week's
+// daily notes.
 
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
@@ -17,10 +18,11 @@ import { promises as fs } from 'node:fs';
 import { addDays, ddmm, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { eventNotePath } from './eventNotes.ts';
 import { AuthError } from './google/errors.ts';
-import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
+import { type HabitDef, readThresholds } from './habits.ts';
+import { formatAverage, habitAverage, habitDays, habitStreak, habitStrip } from './habitStats.ts';
 import { folderSearch } from './home.ts';
 import type { RefreshContext } from './sync.ts';
-import { readListProperty, readProperty } from './vault/frontmatter.ts';
+import { readListProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
 import { join, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
@@ -55,7 +57,8 @@ export interface ReviewInput {
   nextWeek: { date: string; events: CalendarEvent[] }[];
   /** Projects in progress whose note hasn't changed for a while (the setting's days); left out when none. */
   stalled?: { note: string; name: string; days: number }[];
-  habits: { name: string; done: number; days: number }[];
+  /** Each habit's week: one character a day (habitStrip), days done, a number habit's average, the current streak. */
+  habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number }[];
   /** The media property's items in the week's daily notes, in order, without repeats. */
   media: string[];
 }
@@ -93,7 +96,13 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
 
   out.push('', `### ${t.habitsHeading}`);
   if (!r.habits.length) out.push(t.noHabits);
-  for (const h of r.habits) out.push(`- ${inlineText(h.name)} ${h.done}/${h.days}`);
+  for (const h of r.habits) {
+    const parts = [`- ${inlineText(h.name)}${h.strip ? ` \`${h.strip}\`` : ''} ${h.done}/${h.days}`];
+    if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
+    // A streak of one day says nothing the strip doesn't.
+    if (h.streak !== undefined && h.streak >= 2) parts.push(t.inARow(h.streak));
+    out.push(parts.join(' · '));
+  }
 
   out.push('', `### ${t.mediaHeading}`);
   if (!r.media.length) out.push(t.nothingRecorded);
@@ -129,16 +138,22 @@ async function countNotes(vaultPath: string, folder: string): Promise<number> {
   }
 }
 
-/** Habits' days done and the media, from the daily notes of the week Monday..Sunday. */
+/** Each habit's week and the media, from the daily notes of the week Monday..Sunday (null: no note that day). */
 export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): Pick<ReviewInput, 'habits' | 'media'> {
   const media: string[] = [];
   for (const n of notes) for (const m of n ? readListProperty(n, MEDIA_PROPERTY) : []) if (!media.includes(m)) media.push(m);
   return {
-    habits: habits.map((h) => ({
-      name: h.name,
-      done: notes.filter((n) => n !== null && isDone(h, parseValue(h.type, readProperty(n, h.property)), thresholds)).length,
-      days: notes.length,
-    })),
+    habits: habits.map((h) => {
+      const days = habitDays(h, notes, thresholds);
+      return {
+        name: h.name,
+        done: days.filter((d) => d.done).length,
+        days: days.length,
+        strip: habitStrip(h, days),
+        average: habitAverage(h, days),
+        streak: habitStreak(days),
+      };
+    }),
     media,
   };
 }

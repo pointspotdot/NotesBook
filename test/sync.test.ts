@@ -762,7 +762,7 @@ test('on Sunday from 06:00 the review is made from its template and summarises t
   assert.ok(text.startsWith('# Revisão 2026-W48 Revisão\n\n%% vault-sync:start review %%\n### 📥 Caixas de entrada · 2 notas\n'), text);
   assert.ok(text.includes('### ⏰ Tarefas atrasadas · 1\n- Renovar domínio · *Personal* · 27/11\n'), text);
   assert.ok(text.includes('### 📅 Próxima semana (30/11–06/12) · 1 evento\n- **seg 30/11** · 18:00–19:00 · Reunião · *Personal*\n'), text);
-  assert.ok(text.includes('- Ler 1/7\n- Água 1/7\n'), text);
+  assert.ok(text.includes('- Ler `·✓·····` 1/7\n- Água `·█····▁` 1/7 · média 1.5\n'), text);
   assert.ok(text.includes('### 🎬 Media da semana\n- [[Dune]]\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
 });
 
