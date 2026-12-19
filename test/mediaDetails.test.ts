@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A media note's details (Open Library, TMDB, IGDB) and its card, with a fake web: what's asked, what's filled, what's shown.
+// A media note's details (Google Books, Open Library, TMDB, IGDB) and its card, with a fake web: what's asked, what's filled, what's shown.
 
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { type Http, cardLines, fillDetails, lookUpBook, lookUpGame, lookUpScreen, mediaQuery, synopsis, updateMediaNotes } from '../src/mediaDetails.ts';
+import { type Http, cardLines, fillDetails, lookUpBook, lookUpBookAnywhere, lookUpGame, lookUpGoogleBook, lookUpScreen, mediaQuery, synopsis, updateMediaNotes } from '../src/mediaDetails.ts';
 import { applyFixes, cardEdits, previewFixes } from '../src/settings/fixes.ts';
 import { applyInsertions } from '../src/settings/vaultRequirements.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
@@ -163,7 +163,7 @@ test('a book note with a card is looked up once, filled, and its card drawn; you
   await fs.writeFile(file('No card.md'), '---\ntipo: livro\n---\n# No card\n');
   const web = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }]]);
   await run(web);
-  assert.equal(web.asked.length, 2, "only the note with a card: the search, and the work's description");
+  assert.equal(web.asked.length, 2, "only the note with a card: Open Library's search and the work's description");
   let text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.match(text, /^ano: 1968$/m);
   assert.match(text, /^capa: "https:\/\/covers\.openlibrary\.org\/b\/id\/8231432-M\.jpg"$/m);
@@ -316,4 +316,62 @@ test("a note looked up before synopses gets one at the next refresh, once; what'
   await run(web);
   await run(web);
   assert.equal(web.asked.filter((a) => a.url.includes('title=Old')).length, 1);
+});
+
+const ed = (over: Record<string, unknown>) => ({ volumeInfo: { title: 'Dune', authors: ['Frank Herbert'], ...over } });
+
+test('a book on Google Books: its editions as one work, the earliest year, an edition in the vault\'s language with a cover', async () => {
+  const web = fakeWeb([[/googleapis\.com\/books/, { items: [
+    ed({ publishedDate: '2015-03-01', language: 'en', pageCount: 600, imageLinks: { thumbnail: 'http://books.google.com/books/content?id=en1&zoom=1&edge=curl&source=gbs_api' }, description: 'English.', canonicalVolumeLink: 'https://books.google.com/books/about/Dune.html?id=en1' }),
+    ed({ publishedDate: '1965', language: 'en' }),
+    ed({ title: 'Duna', publishedDate: '2010', language: 'pt' }),
+    ed({ publishedDate: '2021-10-01', language: 'pt', pageCount: 712, imageLinks: { thumbnail: 'http://books.google.com/books/content?id=pt1&zoom=1&edge=curl' }, description: '<p>Paul Atreides.</p>', infoLink: 'http://books.google.pt/books?id=pt1' }),
+    ed({ title: 'Dune Messiah', publishedDate: '1969' }),
+  ] }]]);
+  assert.deepEqual(await lookUpGoogleBook({ kind: 'book', title: 'Dune' }, 'pt', web), {
+    found: {
+      cover: 'https://books.google.com/books/content?id=pt1&zoom=1', creator: 'Frank Herbert', year: '1965', pages: '712',
+      synopsis: 'Paul Atreides.', link: 'https://books.google.pt/books?id=pt1',
+    },
+  });
+  assert.equal(new URL(web.asked[0].url).searchParams.get('q'), 'intitle:"Dune"');
+  assert.equal((await lookUpGoogleBook({ kind: 'book', title: 'Dune' }, 'en', web) as any).found.synopsis, 'English.', 'in English, the English edition');
+
+  // Two authors with the same title, alike: ambiguous; the author or the year settles it.
+  const two = fakeWeb([[/googleapis/, { items: [ed({ publishedDate: '1965' }), ed({ authors: ['Someone Else'], publishedDate: '2001' })] }]]);
+  assert.deepEqual(await lookUpGoogleBook({ kind: 'book', title: 'Dune' }, 'en', two), { ambiguous: true });
+  assert.equal((await lookUpGoogleBook({ kind: 'book', title: 'Dune', year: '2001' }, 'en', two) as any).found.creator, 'Someone Else');
+  assert.equal((await lookUpGoogleBook({ kind: 'book', title: 'Dune', creator: 'Herbert' }, 'en', two) as any).found.creator, 'Frank Herbert');
+  assert.match(new URL(two.asked.at(-1)!.url).searchParams.get('q')!, /inauthor:"Herbert"/);
+  assert.deepEqual(await lookUpGoogleBook({ kind: 'book', title: 'Nope' }, 'en', two), { none: true });
+});
+
+test('a book anywhere: Open Library first; Google Books when Open Library finds nothing or is out of reach; neither, a failure', async () => {
+  const q = { kind: 'book' as const, title: 'A Wizard of Earthsea' };
+  const google = { items: [ed({ title: 'A Wizard of Earthsea', authors: ['Ursula K. Le Guin'], publishedDate: '1968', pageCount: 205 })] };
+  const blocked = fakeWeb([[/openlibrary/, new Error('fetch failed')], [/googleapis/, google]]);
+  assert.equal(((await lookUpBookAnywhere(q, 'en', blocked)) as any).found.pages, '205', 'Open Library out of reach: Google');
+  const openNone = fakeWeb([[/openlibrary\.org\/search/, { docs: [] }], [/googleapis/, google]]);
+  assert.equal(((await lookUpBookAnywhere(q, 'en', openNone)) as any).found.pages, '205', 'Open Library has nothing: Google');
+  const open = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }], [/googleapis/, google]]);
+  assert.equal(((await lookUpBookAnywhere(q, 'en', open)) as any).found.pages, '183');
+  assert.ok(!open.asked.some((a) => a.url.includes('googleapis')), 'Open Library found it: Google not asked');
+  const noneAnywhere = fakeWeb([[/openlibrary\.org\/search/, { docs: [] }], [/googleapis/, new Error('fetch failed')]]);
+  assert.deepEqual(await lookUpBookAnywhere(q, 'en', noneAnywhere), { none: true });
+  await assert.rejects(lookUpBookAnywhere(q, 'en', fakeWeb([[/./, new Error('fetch failed')]])), /fetch failed/);
+});
+
+test("a site out of reach holds back only its own lookups: the books wait, a film is still looked up", async () => {
+  config.tmdbKey = 'abc123';
+  await fs.writeFile(file('A Book.md'), `---\ntipo: livro\n---\n# A Book\n${CARD}`);
+  await fs.writeFile(file('Another Book.md'), `---\ntipo: livro\n---\n# Another Book\n${CARD}`);
+  await fs.writeFile(file('Arrival.md'), `---\ntipo: filme\n---\n# Arrival\n${CARD}`);
+  const web = fakeWeb([
+    [/googleapis|openlibrary/, new Error('fetch failed')],
+    [/search\/movie/, { results: [{ id: 329865, title: 'Arrival', release_date: '2016-11-10', vote_count: 9000 }] }],
+    [/movie\/329865/, { poster_path: '/a.jpg', release_date: '2016-11-10', overview: 'Linguistics.', credits: { crew: [] } }],
+  ]);
+  await run(web);
+  assert.equal(web.asked.filter((a) => /Another/.test(decodeURIComponent(a.url))).length, 0, 'the second book waits');
+  assert.match(await fs.readFile(file('Arrival.md'), 'utf8'), /^sinopse: Linguistics\.$/m);
 });

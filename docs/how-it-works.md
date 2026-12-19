@@ -257,7 +257,11 @@ from, and under them what it's about.
   vault check's Fix adds them to an older template), so a new note has them. For older notes, the vault check lists
   the ones without one, under **Books, films, series and games have a card** (an ℹ️), and its Fix adds it.
 - **Looked up once,** by the note's name, a few notes each refresh:
-  - books on [Open Library](https://openlibrary.org), no key needed;
+  - books on [Open Library](https://openlibrary.org), or on [Google Books](https://books.google.com) when Open
+    Library has nothing or can't be reached (some networks block it); neither needs a key. Google lists editions:
+    NotesBook takes the work whose editions have the note's title, with its earliest edition's year (the first
+    publication Google knows of; a year you write is kept), and the rest from an edition in the vault's language
+    when there is one;
   - films and series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or
     a read access token);
   - games on [IGDB](https://www.igdb.com), with a free Twitch app's **Client ID** and **Client Secret**, both set on
@@ -265,7 +269,9 @@ from, and under them what it's about.
     turned on in Twitch), **Register Your Application**: any name, OAuth Redirect URL `http://localhost`, category
     Application Integration, client type Confidential; then **New Secret**.
 
-  Like the Google client secret, the keys never leave the settings file, not even in an export.
+  Like the Google client secret, the keys never leave the settings file, not even in an export. A site that can't
+  be reached (no internet, or blocked by the network) holds back only its own notes, which are tried again hours
+  later; the **Log** screen says which.
 - **Only empty properties are filled:** `cover`, `creator`, `year`, `pages`, `runtime`, `seasons`, `platforms`,
   `genre`, `synopsis` and `link` (in Portuguese `capa`, `autor`, `ano`, `paginas`, `duracao`, `temporadas`,
   `plataformas`, `genero`, `sinopse`, `link`). A value you wrote is never changed. The cover is an address; nothing is
