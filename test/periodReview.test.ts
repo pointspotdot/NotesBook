@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
 
 import {
-  bestStreak, busiest, duePeriods, monthPeriod, periodHabits, periodNote, renderPeriodReview, yearPeriod, yearStrip,
+  bestStreak, busiest, duePeriods, monthPeriod, periodHabits, periodNote, periodTasks, renderPeriodReview, yearPeriod, yearStrip,
 } from '../src/periodReview.ts';
 import { noteRequirements, periodReviewTemplate } from '../src/settings/vaultRequirements.ts';
 import { ptHabits } from './helpers.ts';
@@ -55,6 +55,7 @@ test("the monthly review's section: habits, projects, media by type, calendar", 
   const habits = periodHabits(nov, ptHabits().filter((h) => ['Ler', 'Água'].includes(h.name)), notes, new Map());
   const lines = renderPeriodReview(nov, {
     habits,
+    tasks: null,
     projects: { started: [{ note: 'Projects/Hat', name: 'Hat' }], finished: [], inProgress: 2 },
     media: [{ type: 'livro', items: [{ note: 'Media/Dune', name: 'Dune' }, { note: 'Media/Emma', name: 'Emma' }] }, { type: 'filme', items: [{ note: 'Media/Arrival', name: 'Arrival' }] }],
     events: { count: 14, busiest: [{ date: '2026-11-03', count: 3 }] },
@@ -107,4 +108,24 @@ test("the vault check asks for each review's template, and Fix creates it with t
   assert.deepEqual(reqs.map((r) => `${r.id} ${r.path}`), ['review-template T/Week.md', 'year-review-template T/Year.md']);
   assert.ok(periodReviewTemplate('month', undefined).startsWith('# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n\n## O que correu bem'));
   assert.ok(reqs[1].create!.includes('## For next year'));
+});
+
+test('tasks done: those completed in the period, by list, most first; for a year, the month with the most', () => {
+  const done = [
+    { list: 'Work', date: '2026-11-02' }, { list: 'Home', date: '2026-11-03' }, { list: 'Work', date: '2026-11-30' },
+    { list: 'Home', date: '2026-10-31' }, { list: 'Books', date: '2026-11-15' }, { list: 'Home', date: '2026-03-04' }, { list: 'Home', date: '2026-03-09' },
+  ];
+  assert.deepEqual(periodTasks(monthPeriod('2026-11'), done), { lists: [{ name: 'Work', count: 2 }, { name: 'Books', count: 1 }, { name: 'Home', count: 1 }], busiestMonth: undefined });
+  assert.deepEqual(periodTasks(yearPeriod('2026'), done).busiestMonth, { month: '2026-11', count: 4 });
+});
+
+test("the tasks section: after the habits; none, unreadable, or no task sync at all", () => {
+  const base = { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [], events: { count: 0, busiest: [] } };
+  const year = renderPeriodReview(yearPeriod('2026'), { ...base, tasks: { lists: [{ name: 'Work', count: 30 }, { name: 'Home', count: 7 }], busiestMonth: { month: '2026-03', count: 9 } } }, 'en');
+  const at = year.indexOf('### ✅ Tasks done · 37');
+  assert.deepEqual(year.slice(at, at + 4), ['### ✅ Tasks done · 37', '- Work · 30', '- Home · 7', '- Most in · Mar (9)']);
+  assert.ok(at > year.indexOf('### 🎯 Habits') && at < year.indexOf('### 🧶 Projects'));
+  assert.deepEqual(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: { lists: [] } }).filter((l) => l.includes('Tarefas') || l === 'Nenhuma'), ['### ✅ Tarefas feitas · 0', 'Nenhuma']);
+  assert.ok(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: undefined }).includes('Não foi possível ler o Google Tasks.'));
+  assert.ok(!renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: null }).some((l) => l.includes('Tarefas')), 'no task sync: no section');
 });

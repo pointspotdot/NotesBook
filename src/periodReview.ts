@@ -9,8 +9,9 @@
 // markers is the service's; the rest of the note is the user's.
 //
 // The section sums up the period from what's already in the vault, and the calendars: each habit's days at a glance
-// (habitStats.ts) with its longest streak; the projects started and finished, and how many are in progress; the media
-// finished, by type; how many events, and the busiest days (months, for the year).
+// (habitStats.ts) with its longest streak; the tasks done, by list (from Google: those completed in the period); the
+// projects started and finished, and how many are in progress; the media finished, by type; how many events, and the
+// busiest days (months, for the year).
 
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
@@ -81,6 +82,11 @@ export interface PeriodInput {
   projects: { started: Link[]; finished: Link[]; inProgress: number };
   /** The media finished in the period, by type (the language's types first, in their order). */
   media: { type: string; items: Link[] }[];
+  /**
+   * Tasks completed in the period, by list (most first); null when no account syncs tasks (no section), undefined when
+   * Google couldn't be read.
+   */
+  tasks?: { lists: { name: string; count: number }[]; busiestMonth?: { month: string; count: number } } | null;
   /** Events in the agenda's calendars; undefined when they couldn't be read. */
   events?: { count: number; busiest: { date: string; count: number }[] };
 }
@@ -154,6 +160,15 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
     if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
     if (h.best >= 2) parts.push(t.bestStreak(h.best));
     out.push(parts.join(' · '));
+  }
+
+  if (r.tasks === undefined) out.push('', `### ${t.tasksDoneHeading}`, t.tasksUnreadable);
+  else if (r.tasks) {
+    out.push('', `### ${t.tasksDoneHeading} · ${r.tasks.lists.reduce((a, l) => a + l.count, 0)}`);
+    if (!r.tasks.lists.length) out.push(t.none);
+    for (const l of r.tasks.lists) out.push(`- ${inlineText(l.name)} · ${l.count}`);
+    const b = r.tasks.busiestMonth;
+    if (b) out.push(`- ${t.mostTasksMonth} · ${t.months[Number(b.month.slice(5, 7)) - 1]} (${b.count})`);
   }
 
   const links = (l: Link[]) => l.map((x) => noteLink(x.note, x.name)).join(', ');
@@ -252,6 +267,50 @@ async function periodEventStarts(ctx: RefreshContext, p: Period, authFailed: Set
   return starts;
 }
 
+/** A task Google says was completed: its list, and the day (YYYY-MM-DD, local) it was completed. */
+export interface DoneTask {
+  list: string;
+  date: string;
+}
+
+/**
+ * The tasks completed since `from` (YYYY-MM-DD), in every list of the accounts that sync tasks; null when none does,
+ * undefined when one couldn't be read. Read once per refresh, for all the reviews due.
+ */
+async function tasksDoneSince(ctx: RefreshContext, from: string, authFailed: Set<string>): Promise<DoneTask[] | null | undefined> {
+  const { config, google, log } = ctx;
+  const accounts = config.accounts.filter((a) => a.taskSync);
+  if (!accounts.length) return null;
+  const out: DoneTask[] = [];
+  for (const account of accounts) {
+    if (authFailed.has(account.key)) return undefined;
+    try {
+      for (const list of await google.taskLists(account.key)) {
+        for (const t of await google.tasks(account.key, list.id, startOfLocalDay(from))) {
+          if (t.status === 'completed' && t.completed && !t.deleted) out.push({ list: list.title, date: localDate(new Date(t.completed)) });
+        }
+      }
+    } catch (e) {
+      if (!(e instanceof AuthError)) log.warn(`Could not read the tasks done for "${account.key}": ${(e as Error).message}`);
+      return undefined;
+    }
+  }
+  return out;
+}
+
+/** The tasks done in the period, by list (most first, then by name); for a year, also the month with the most. */
+export function periodTasks(p: Period, done: DoneTask[]): NonNullable<PeriodInput['tasks']> {
+  const inside = done.filter((t) => t.date >= p.dates[0] && t.date <= p.dates.at(-1)!);
+  const count = (key: (t: DoneTask) => string) => {
+    const m = new Map<string, number>();
+    for (const t of inside) m.set(key(t), (m.get(key(t)) ?? 0) + 1);
+    return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  };
+  const lists = count((t) => t.list).map(([name, n]) => ({ name, count: n }));
+  const month = p.kind === 'year' ? count((t) => t.date.slice(0, 7))[0] : undefined;
+  return { lists, busiestMonth: month && { month: month[0], count: month[1] } };
+}
+
 // --- Making and filling --------------------------------------------------------------------------------------------
 
 /** The template of a kind of review, from the settings; empty: that kind is off. */
@@ -296,12 +355,14 @@ export async function makePeriodReviews(ctx: Pick<RefreshContext, 'config' | 'io
 /** Fills each review's section (from makePeriodReviews). */
 export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Period; rel: string }[], authFailed: Set<string>): Promise<void> {
   const { config, io, log } = ctx;
+  const done = due.length ? await tasksDoneSince(ctx, due.map((d) => d.period.dates[0]).sort()[0], authFailed) : null;
   for (const { period, rel } of due) {
     const notes = await Promise.all(period.dates.map((d) => io.read(dailyNotePath(config, d))));
     const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
     const starts = await periodEventStarts(ctx, period, authFailed);
     const lines = renderPeriodReview(period, {
       habits: periodHabits(period, config.habits, notes, thresholds),
+      tasks: done && periodTasks(period, done),
       projects: await periodProjects(period, config, io),
       media: await periodMedia(period, config, io),
       events: starts && { count: starts.filter((s) => s >= period.dates[0] && s <= period.dates.at(-1)!).length, busiest: busiest(period, starts) },

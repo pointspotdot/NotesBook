@@ -54,6 +54,8 @@ export interface Texts {
   inARow: (n: number) => string;
   /** The monthly and yearly reviews: a habit's longest run of days done. */
   bestStreak: (n: number) => string;
+  tasksDoneHeading: string;
+  mostTasksMonth: string;
   projectsHeading: string;
   projectsStarted: string;
   projectsFinished: string;
@@ -193,6 +195,8 @@ export const TEXTS: Record<Language, Texts> = {
     average: (v) => `média ${v}`,
     inARow: (n) => `${n} dias seguidos`,
     bestStreak: (n) => `no máximo ${n} dias seguidos`,
+    tasksDoneHeading: '✅ Tarefas feitas',
+    mostTasksMonth: 'Mês com mais',
     projectsHeading: '🧶 Projetos',
     projectsStarted: 'Começados',
     projectsFinished: 'Acabados',
@@ -329,6 +333,8 @@ export const TEXTS: Record<Language, Texts> = {
     average: (v) => `avg ${v}`,
     inARow: (n) => `${n} days in a row`,
     bestStreak: (n) => `best ${n} days in a row`,
+    tasksDoneHeading: '✅ Tasks done',
+    mostTasksMonth: 'Most in',
     projectsHeading: '🧶 Projects',
     projectsStarted: 'Started',
     projectsFinished: 'Finished',
