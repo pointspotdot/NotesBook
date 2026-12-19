@@ -43,12 +43,16 @@ a tab.
   from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
   lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
   doesn't change its tag or note.
-- **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
+- **Vault structure:** where things are in the vault, in groups that fold (each one's line says what's set, or Off;
+  a group with a warning opens and shows how many): see [Vault roles and habits](vault-roles-and-habits.md).
 - **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
   it. See [Vault roles and habits](vault-roles-and-habits.md).
-- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub.
+- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub: one line each,
+  with **Open ↗** to check the address. The usual apps (StoryGraph, Letterboxd, Serializd…) are a click away: finish
+  their address with your user name.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
-  app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.
+  app), grouped as broken (red), to do (amber) and ready (blue); a kind's own setting is in its row (the phone's two
+  thresholds, the daily update check). Below them, the tray's Windows notifications.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
   **Vault sync** and its **Sync now command** (how the vault reaches the phone: see [Phone app](phone-app.md)), the APK
   folder, and the Google OAuth client (the secret can be replaced, never shown). Below them, **Export settings** and
@@ -62,9 +66,12 @@ a tab.
   app**, which copies the one built on this PC to the APK folder).
 - **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
   bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
-  Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log file** opens the
-  whole file. See The log, below.
-- **Help:** these guides.
+  Each day starts with its own line, and each time the service started is marked START. Warnings and errors are
+  highlighted. **All**, **Warnings and errors** and **Errors** (each with how many) choose what shows, the search box
+  finds a word, the vault folder is shortened to ‹vault› (the whole line is in its tooltip), and **Open log file**
+  opens the whole file. See The log, below.
+- **Help:** these guides, with their sections beside them (**On this page**, on a wide enough window) and a search
+  through all of them: a result opens its guide at its section.
 
 ![The Habits screen](images/habits.png)
 

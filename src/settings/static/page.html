@@ -133,11 +133,11 @@
           </div>
           <div class="row"><button type="button" id="export-settings">Export settings…</button><button type="button" id="import-settings" class="secondary">Import settings…</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
         </div>
-        <div class="card">
-          <h2>Obsidian plugins <button id="obsidian-refresh" type="button" class="small">Read again</button></h2>
-          <p class="muted">What this vault's Obsidian has, read from its .obsidian folder. NotesBook never changes these. Values named like a password, token or key are hidden.</p>
+        <details class="card fold-card">
+          <summary><h2>Obsidian plugins</h2> <span id="obsidian-summary" class="muted"></span></summary>
+          <p class="muted">What this vault's Obsidian has, read from its .obsidian folder. NotesBook never changes these. Values named like a password, token or key are hidden. <button id="obsidian-refresh" type="button" class="small">Read again</button></p>
           <div id="obsidian-plugins"><p class="muted">Loading…</p></div>
-        </div>
+        </details>
       </section>
 
       <section class="screen" id="screen-vault" hidden>
@@ -156,7 +156,8 @@
         <h1>Log <button id="log-refresh" type="button" class="small">Read again</button></h1>
         <p class="muted">The end of the service's log, newest at the bottom. It reads again every 10 seconds while this screen is open.</p>
         <div class="row log-tools">
-          <label><input type="checkbox" id="log-warnings"> Warnings and errors only</label>
+          <div class="segmented" id="log-level" role="radiogroup" aria-label="Which entries"></div>
+          <input type="search" id="log-search" placeholder="Search the log" aria-label="Search the log">
           <button type="button" id="log-open" class="secondary">Open log file</button>
         </div>
         <div id="log-info"><p class="muted">Loading…</p></div>
@@ -164,8 +165,13 @@
 
       <section class="screen" id="screen-help" hidden>
         <h1>Help</h1>
+        <input type="search" id="help-search" class="help-search" placeholder="Search the guides" aria-label="Search the guides">
         <nav id="help-nav" class="tabs"></nav>
-        <article id="help-doc" class="doc"><p class="muted">Loading…</p></article>
+        <div id="help-results" class="help-results" hidden></div>
+        <div class="help-body">
+          <article id="help-doc" class="doc"><p class="muted">Loading…</p></article>
+          <nav id="help-contents" class="help-contents" aria-label="On this page"></nav>
+        </div>
       </section>
     </main>
     <aside id="guide" class="guide" aria-label="About this screen" hidden></aside>

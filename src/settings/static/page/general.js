@@ -15,7 +15,9 @@ export function renderGeneral() {
     input.dataset.field = path;
     const control = input.matches('input, select') ? input : input.querySelector('input, select');
     control.id = `f-${path}`;
-    return el('div', { class: 'field' }, el('label', { text: label, for: control.id }), input, hint ? el('div', { class: 'hint', text: hint }) : null);
+    return el('div', { class: 'field two-col' },
+      el('div', { class: 'field-label' }, el('label', { text: label, for: control.id }), hint ? el('div', { class: 'hint', text: hint }) : null),
+      el('div', { class: 'field-input' }, input));
   };
   const text = (key, value, type = 'text') =>
     el('input', { type, value: value ?? '', size: 60, on: { input: (e) => { g[key] = type === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value; markDirty('general'); } } });
@@ -42,16 +44,20 @@ export function renderGeneral() {
           ...Object.entries(LANGUAGE_NAMES).map(([v, label]) => el('option', { value: v, text: label, selected: (s.language ?? 'en') === v }))),
         "The agenda, event notes, the review and the warnings, from the next refresh. Notes already written keep their text, and the event notes' property names don't change.")),
     group('Service',
-      field('Refresh every (minutes)', 'refreshMinutes', text('refreshMinutes', s.refreshMinutes ?? 5, 'number')),
+      field('Refresh', 'refreshMinutes', el('span', { class: 'inline-number' }, 'Every ', (() => { const i = text('refreshMinutes', s.refreshMinutes ?? 5, 'number'); i.min = '1'; i.classList.add('narrow'); i.removeAttribute('size'); return i; })(), ' minutes'),
+        'How often the agenda, the calendars and the tasks are refreshed. The tray menu\'s Refresh now does it at once.'),
       field('Tray icon', 'tray', el('label', {}, tray, ' Show the tray icon'), 'Turning it off doesn\'t stop the service.')),
     group('Phone',
-      field('Vault sync', 'vaultSync', el('div', {}, sync, syncAbout)),
+      field('Vault sync', 'vaultSync', el('div', {}, sync, syncAbout), 'How the vault reaches the phone.'),
       field('Sync now command', 'syncCommand', command,
         'What the phone app\'s Open Home runs in Obsidian (with the Advanced URI plugin) to send its files to the PC: a command id, "plugin:command". Empty: the one shown, for the vault sync chosen.'),
       field('APK folder', 'apkFolder', text('apkFolder', s.apkFolder ?? ''), 'Where "Copy the app" puts the phone app. Outside the vault; empty: OneDrive\\NotesBook-os.')),
     group('Google',
-      field('Google OAuth client ID', 'oauth.clientId', text('clientId', s.oauth?.clientId)),
-      field('Google OAuth client secret', 'oauth.clientSecret', secret, 'Never shown here. Only to replace it.')),
+      el('p', { class: 'hint', text: 'Your own Google Cloud project\'s OAuth client, which every account signs in through (Getting started has the steps).' }),
+      field('Client ID', 'oauth.clientId', text('clientId', s.oauth?.clientId)),
+      field('Client secret', 'oauth.clientSecret',
+        el('div', {}, secret, ' ', el('span', { class: `pill ${state.clientSecretSet ? 'ok' : 'warn'}`, text: state.clientSecretSet ? 'set' : 'not set' })),
+        'Never shown here. Type one only to replace it.')),
   );
 }
 
@@ -120,6 +126,8 @@ export async function loadObsidianPlugins() {
   const o = r.data;
   if (!o) return box.replaceChildren(el('p', { class: 'muted', text: 'This vault has no .obsidian folder: open it in Obsidian once.' }));
   const json = (v) => el('pre', {}, el('code', { text: JSON.stringify(v, null, 2) }));
+  const on = o.plugins.filter((p) => p.enabled).length;
+  $('#obsidian-summary').textContent = `${o.plugins.length} community ${o.plugins.length === 1 ? 'plugin' : 'plugins'}, ${on} on · ${o.corePlugins.length} core plugins on`;
   box.replaceChildren(
     el('p', {}, el('strong', { text: 'Core plugins on: ' }), o.corePlugins.length ? o.corePlugins.join(', ') : 'none'),
     o.plugins.length ? null : el('p', { class: 'muted', text: 'No community plugins installed.' }),
