@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark, no action bar: the screen draws its own header. System bars are made transparent in code. -->
-    <style name="Theme.NotesBook" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <!-- Light or dark as the phone is (values-night), no action bar: the screen draws its own header, in the settings
+         page's colours (Palette.kt). System bars are made transparent in code. -->
+    <style name="Theme.NotesBook" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@color/nb_background</item>
         <item name="android:colorBackground">@color/nb_background</item>
         <item name="android:colorAccent">@color/nb_coral</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
-    <color name="nb_background">#17171B</color>
-    <color name="nb_coral">#E07A5F</color>
+    <color name="nb_background">#F6F2EA</color>
+    <color name="nb_coral">#A6472F</color>
 </resources>

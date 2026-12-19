@@ -15,6 +15,7 @@
   --on-accent: light-dark(#ffffff, #1b1b20);
   --active: light-dark(#f5ded5, #3f2d29);
   --ok: light-dark(#2e7d32, #6cc072);
+  --info: light-dark(#2a6cb8, #4a90e2);
   --warn: light-dark(#8a5a00, #e3a948);
   --warnbg: light-dark(#fbf0d9, #362c1c);
   --err: light-dark(#b0183d, #ff7a98);
@@ -275,7 +276,7 @@ table.calendars tr.calendar:has(+ tr.title-rules-row:not([hidden])) td { border-
 
 /* Attention levels (Notifications screen, Overview): the tray dot's colours. */
 .dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; vertical-align: baseline; }
-.dot-blue { background: var(--accent); }
+.dot-blue { background: var(--info); }
 .dot-amber { background: var(--warn); }
 .dot-red { background: var(--err); }
 /* Notifications: what needs attention, by level; each kind's own setting in its row; a kind that's off is dimmed. */

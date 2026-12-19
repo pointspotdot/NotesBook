@@ -90,8 +90,9 @@ Play Protect may say the app is unknown or ask to scan it, because it isn't from
    Background usage limits → **Never sleeping apps** → add NotesBook. Otherwise the phone may delay or skip the
    background runs.
 
-The app's screen shows when it last synced, with a dot: green when all is well, amber when it hasn't synced for a day
-or never has, red when the last sync failed. **Open Home** opens the vault's Home note in Obsidian.
+The app's screen shows when it last synced, with a pill as on the settings page: **synced** (green), **late** (amber:
+no sync for a day), **never synced**, or **failed** (red). It's light or dark as the phone is, in the settings page's
+colours. **Open Home** opens the vault's Home note in Obsidian.
 
 **Install the Advanced URI plugin in Obsidian on the phone.** The sync plugins don't notice files written from
 outside Obsidian, so the app's files wait on the phone until something makes them sync. With Advanced URI, **Open

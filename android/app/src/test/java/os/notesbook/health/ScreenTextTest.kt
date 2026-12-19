@@ -21,6 +21,13 @@ class ScreenTextTest {
         assertEquals("Today at 07:46", ScreenText.localTime(Instant.parse("2026-12-02T22:46:00Z"), now, tokyo))
     }
 
+    @Test fun pillText() {
+        assertEquals("synced", ScreenText.pillText(SyncLevel.OK, now))
+        assertEquals("late", ScreenText.pillText(SyncLevel.WARNING, now))
+        assertEquals("never synced", ScreenText.pillText(SyncLevel.WARNING, null))
+        assertEquals("failed", ScreenText.pillText(SyncLevel.ERROR, now))
+    }
+
     @Test fun relative() {
         assertEquals("Just now", ScreenText.relative(now.minusSeconds(20), now))
         assertEquals("49 min ago", ScreenText.relative(now.minusSeconds(49 * 60), now))

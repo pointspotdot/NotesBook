@@ -56,6 +56,13 @@ object ScreenText {
         else -> SyncLevel.OK
     }
 
+    /** The status pill's words, as the settings page's Phone screen says it: synced, late, never synced, failed. */
+    fun pillText(level: SyncLevel, lastRun: Instant?): String = when (level) {
+        SyncLevel.OK -> "synced"
+        SyncLevel.ERROR -> "failed"
+        SyncLevel.WARNING -> if (lastRun == null) "never synced" else "late"
+    }
+
     /** The result line without its "OK: " prefix (the dot already says it). */
     fun resultLine(lastResult: String?): String =
         lastResult?.removePrefix("OK: ") ?: "Tap Sync now to bring your health data into the vault."
