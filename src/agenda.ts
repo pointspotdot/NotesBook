@@ -364,21 +364,29 @@ export function projectLines(projects: Project[], t: Texts): string[] {
   return lines;
 }
 
-/** A cover, small: a web address as an image, a vault image as an embed; nothing for anything else. */
-function smallCover(cover: string | undefined): string {
+/**
+ * A cover beside its title: a web address as an image floated left (the title and its status read next to it, as in
+ * a title's card); a vault image as a small embed; nothing for anything else.
+ */
+function sideCover(cover: string | undefined): string {
   const c = (cover ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
-  if (/^https:\/\/[^\s()<>]+$/.test(c)) return `![|28](${c}) `;
+  if (/^https:\/\/[^\s()<>"]+$/.test(c)) return `<img src="${c}" alt="" width="40" align="left" style="margin: 0.15em 0.8em 0 0; border-radius: 4px"> `;
   const embed = /^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(c);
-  return embed ? `![[${embed[1]}|28]] ` : '';
+  return embed ? `![[${embed[1]}|40]] ` : '';
 }
 
-/** The media callout, after a blank line: each title with its cover, its status and how long since it started. */
+/**
+ * The media callout, after a blank line: a paragraph a title, its cover on the left and, beside it, its name and, under
+ * that, its status and how long since it started. Each clears the cover before the next.
+ */
 export function mediaLines(media: MediaNow | undefined, today: string, t: Texts): string[] {
   if (!media?.shown.length) return [];
   const lines = ['', `${MEDIA_CALLOUT}${t.mediaNowTitle} · ${media.total}`];
-  for (const m of media.shown) {
+  for (const [i, m] of media.shown.entries()) {
     const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
-    lines.push(q(`- ${smallCover(m.cover)}${noteLink(m.note, m.name)} · *${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`));
+    const cover = sideCover(m.cover);
+    if (i) lines.push('>');
+    lines.push(q(`${cover}**${noteLink(m.note, m.name)}**<br>*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}${cover.startsWith('<img') ? '<br clear="left">' : ''}`));
   }
   return lines;
 }

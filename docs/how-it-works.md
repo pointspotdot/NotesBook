@@ -50,8 +50,9 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 >   - Step: 12
 
 > [!quote] 🎬 Reading, watching, playing · 2
-> - ![|28](https://…/cover.jpg) [[Media/Films/Past Lives|Past Lives]] · *watching* · since today
-> - ![|28](https://…/cover.jpg) [[Media/Books/Piranesi|Piranesi]] · *reading* · 12 days
+> <img src="https://…/cover.jpg" alt="" width="40" align="left" …> **[[Media/Films/Past Lives|Past Lives]]**<br>*watching* · since today<br clear="left">
+>
+> <img src="https://…/cover.jpg" alt="" width="40" align="left" …> **[[Media/Books/Piranesi|Piranesi]]**<br>*reading* · 12 days<br clear="left">
 ```
 
 - **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
