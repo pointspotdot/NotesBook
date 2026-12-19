@@ -60,6 +60,10 @@ export interface Texts {
   projectsStarted: string;
   projectsFinished: string;
   projectsInProgress: string;
+  /** The monthly and yearly reviews' "what moved": the projects' updates in the period (projects.ts updates). */
+  movedHeading: string;
+  projectsCount: (n: number) => string;
+  updatesCount: (n: number) => string;
   mediaFinishedHeading: string;
   calendarHeading: string;
   calendarUnreadable: string;
@@ -233,6 +237,9 @@ export const TEXTS: Record<Language, Texts> = {
     projectsStarted: 'Começados',
     projectsFinished: 'Acabados',
     projectsInProgress: 'Em curso agora',
+    movedHeading: '🪡 O que avançou',
+    projectsCount: (n) => plural(n, 'projeto', 'projetos'),
+    updatesCount: (n) => plural(n, 'atualização', 'atualizações'),
     mediaFinishedHeading: '🎬 Media acabados',
     calendarHeading: '📅 Calendário',
     calendarUnreadable: 'Não foi possível ler os calendários.',
@@ -395,6 +402,9 @@ export const TEXTS: Record<Language, Texts> = {
     projectsStarted: 'Started',
     projectsFinished: 'Finished',
     projectsInProgress: 'In progress now',
+    movedHeading: '🪡 What moved',
+    projectsCount: (n) => plural(n, 'project', 'projects'),
+    updatesCount: (n) => plural(n, 'update', 'updates'),
     mediaFinishedHeading: '🎬 Media finished',
     calendarHeading: '📅 Calendar',
     calendarUnreadable: "The calendars couldn't be read.",

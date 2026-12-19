@@ -2,10 +2,16 @@
 // The monthly and yearly reviews: when they're due, their notes' names, what their section says, their settings.
 
 import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+import { DEFAULT_ROLES } from '../src/vault/roles.ts';
+import { VaultIO } from '../src/vault/io.ts';
 import { validateConfig } from '../src/config.ts';
 
 import {
+  periodProjects,
   bestStreak, busiest, duePeriods, monthPeriod, periodHabits, periodNote, periodTasks, renderPeriodReview, yearPeriod, yearStrip,
 } from '../src/periodReview.ts';
 import { noteRequirements, periodReviewTemplate } from '../src/settings/vaultRequirements.ts';
@@ -128,4 +134,47 @@ test("the tasks section: after the habits; none, unreadable, or no task sync at 
   assert.deepEqual(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: { lists: [] } }).filter((l) => l.includes('Tarefas') || l === 'Nenhuma'), ['### ✅ Tarefas feitas · 0', 'Nenhuma']);
   assert.ok(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: undefined }).includes('Não foi possível ler o Google Tasks.'));
   assert.ok(!renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: null }).some((l) => l.includes('Tarefas')), 'no task sync: no section');
+});
+
+test('what moved: a month lists each project\'s updates, newest first, the latest-moved project first; a year counts them', () => {
+  const base = { habits: [], media: [], events: { count: 0, busiest: [] } };
+  const moved = [
+    { note: 'Projects/Scarf', name: 'Scarf', updates: [{ date: '2026-11-19', text: 'Second ball of wool' }, { date: '2026-11-02', text: 'Row 40' }] },
+    { note: 'Projects/Course', name: 'Course', updates: [{ date: '2026-11-10', text: 'Module 3 done' }] },
+  ];
+  const month = renderPeriodReview(monthPeriod('2026-11'), { ...base, projects: { started: [], finished: [], inProgress: 2, moved } }, 'en');
+  const at = month.indexOf('### 🪡 What moved · 2 projects');
+  assert.ok(at > month.indexOf('- In progress now · 2'), month.join('\n'));
+  assert.deepEqual(month.slice(at + 1, at + 6), [
+    '- [[Projects/Scarf|Scarf]]', '  - 19 Nov · Second ball of wool', '  - 2 Nov · Row 40',
+    '- [[Projects/Course|Course]]', '  - 10 Nov · Module 3 done',
+  ]);
+  const year = renderPeriodReview(yearPeriod('2026'), { ...base, projects: { started: [], finished: [], inProgress: 2, moved: [moved[1], moved[0]] } }, 'pt');
+  const y = year.indexOf('### 🪡 O que avançou · 2 projetos');
+  assert.deepEqual(year.slice(y + 1, y + 3), ['- [[Projects/Scarf|Scarf]] · 2 atualizações', '- [[Projects/Course|Course]] · 1 atualização']);
+  const none = renderPeriodReview(monthPeriod('2026-11'), { ...base, projects: { started: [], finished: [], inProgress: 0, moved: [] } }, 'en');
+  assert.ok(!none.some((l) => l.includes('What moved')), 'only when there are some');
+});
+
+test("what moved, from the vault: any note's updates in the period, whatever its status; not the templates'", async () => {
+  const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-moved-'));
+  try {
+    const write = async (rel: string, text: string) => {
+      await fs.mkdir(path.dirname(path.join(vault, rel)), { recursive: true });
+      await fs.writeFile(path.join(vault, rel), text);
+    };
+    await write('Projects/Scarf.md', '---\nstatus: in progress\n---\n## Updates\n- 2026-12-01 · December\n- 2026-11-19 · Second ball\n- 2026-11-02 · Row 40\n- 2026-10-30 · October\n');
+    await write('Projects/Mug.md', '---\nstatus: finished\nfinished: 2026-11-25\n---\n## Atualizações\n- 2026-11-25 · Glazed\n');
+    await write('Projects/Hat.md', '---\nstatus: in progress\n---\n## Updates\n- 2026-10-01 · Cast on\n');
+    await write('Templates/Project.md', '---\nstatus: in progress\n---\n## Updates\n- 2026-11-05 · example\n');
+    const config = { vaultPath: vault, vault: { ...DEFAULT_ROLES, templatesFolder: 'Templates' } };
+    const r = await periodProjects(monthPeriod('2026-11'), config as any, new VaultIO(false, () => {}));
+    assert.deepEqual(r.moved, [
+      { note: 'Projects/Mug', name: 'Mug', updates: [{ date: '2026-11-25', text: 'Glazed' }] },
+      { note: 'Projects/Scarf', name: 'Scarf', updates: [{ date: '2026-11-19', text: 'Second ball' }, { date: '2026-11-02', text: 'Row 40' }] },
+    ]);
+    assert.deepEqual(r.finished, [{ note: 'Projects/Mug', name: 'Mug' }]);
+  } finally {
+    await fs.rm(vault, { recursive: true, force: true });
+  }
 });

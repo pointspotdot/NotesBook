@@ -40,16 +40,21 @@ export interface Update {
 
 /** The newest entry under the note's Updates heading (by its date, wherever it is), up to the next heading. */
 export function lastUpdate(text: string): Update | undefined {
+  return updates(text).reduce<Update | undefined>((last, u) => (!last || u.date > last.date ? u : last), undefined);
+}
+
+/** Every dated entry under the note's Updates heading, up to the next heading, in the order written. */
+export function updates(text: string): Update[] {
   const lines = text.split(/\r?\n/);
   const start = lines.findIndex((l) => UPDATES_HEADING.test(l.trim()));
-  if (start < 0) return undefined;
-  let last: Update | undefined;
+  if (start < 0) return [];
+  const out: Update[] = [];
   for (const raw of lines.slice(start + 1)) {
     if (/^#{1,6}\s/.test(raw)) break;
     const m = UPDATE_LINE.exec(raw.replace(/%%.*?%%/g, ''));
-    if (m && m[2] && (!last || m[1] > last.date)) last = { date: m[1], text: m[2] };
+    if (m && m[2]) out.push({ date: m[1], text: m[2] });
   }
-  return last;
+  return out;
 }
 
 /**
