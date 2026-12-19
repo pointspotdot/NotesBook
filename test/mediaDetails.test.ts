@@ -8,7 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { type Http, cardLines, fillDetails, lookUpBook, lookUpBookAnywhere, lookUpGame, lookUpGoogleBook, lookUpScreen, mediaQuery, synopsis, updateMediaNotes } from '../src/mediaDetails.ts';
+import { type Http, cardLines, fillDetails, lookUpBook, lookUpBookAnywhere, lookUpGame, lookUpGoogleBook, lookUpScreen, mediaQuery, synopsis, updateMediaNotes, wikipediaBook } from '../src/mediaDetails.ts';
 import { applyFixes, cardEdits, previewFixes } from '../src/settings/fixes.ts';
 import { applyInsertions } from '../src/settings/vaultRequirements.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
@@ -163,7 +163,7 @@ test('a book note with a card is looked up once, filled, and its card drawn; you
   await fs.writeFile(file('No card.md'), '---\ntipo: livro\n---\n# No card\n');
   const web = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }]]);
   await run(web);
-  assert.equal(web.asked.length, 3, "only the note with a card: Open Library's search, the work's description and, without one, Google Books");
+  assert.equal(web.asked.length, 5, "only the note with a card: Open Library's search, the work's description and, without one, Google Books and Wikipedia's search (Portuguese, then English)");
   let text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.match(text, /^ano: 1968$/m);
   assert.match(text, /^capa: "https:\/\/covers\.openlibrary\.org\/b\/id\/8231432-M\.jpg"$/m);
@@ -173,7 +173,7 @@ test('a book note with a card is looked up once, filled, and its card drawn; you
   // Corrected by hand: the card follows, and nothing is looked up again.
   await fs.writeFile(file('A Wizard of Earthsea.md'), text.replace('paginas: 183', 'paginas: 200'));
   await run(web);
-  assert.equal(web.asked.length, 3);
+  assert.equal(web.asked.length, 5);
   text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.ok(text.includes('**Páginas:** 200'), text);
 });
@@ -388,4 +388,36 @@ test("a site out of reach holds back only its own lookups: the books wait, a fil
   await run(web);
   assert.equal(web.asked.filter((a) => /Another/.test(decodeURIComponent(a.url))).length, 0, 'the second book waits');
   assert.match(await fs.readFile(file('Arrival.md'), 'utf8'), /^sinopse: Linguistics\.$/m);
+});
+
+test("a book's synopsis from Wikipedia: the article its search finds that starts with the title and names the author", async () => {
+  const search = { query: { search: [{ title: 'The Long Roads' }, { title: 'The Long Road: New Paths' }, { title: 'Someone (author)' }] } };
+  const web = fakeWeb([
+    [/en\.wikipedia\.org\/w\/api\.php/, search],
+    [/summary\/The_Long_Roads$/, { type: 'standard', description: '1990 film', extract: 'A film by someone else.' }],
+    [/summary\/The_Long_Road%3A_New_Paths$/, { type: 'standard', description: '2000 book by Jane Writer', extract: 'The Long Road: New Paths is a book by Jane Writer about roads.' }],
+  ]);
+  assert.equal(await wikipediaBook('The Long Road', 'Jane Writer', 'en', web), 'The Long Road: New Paths is a book by Jane Writer about roads.');
+  const q = new URL(web.asked[0].url).searchParams.get('srsearch');
+  assert.equal(q, '"The Long Road" writer');
+  assert.ok(!web.asked.some((a) => a.url.includes('Someone')), "an article whose name doesn't start with the title isn't read");
+  // Not the author's: nothing. Portuguese first, then English.
+  assert.equal(await wikipediaBook('The Long Road', 'Other Person', 'en', web), undefined);
+  const pt = fakeWeb([[/pt\.wikipedia\.org\/w\/api\.php/, { query: { search: [] } }], [/en\.wikipedia\.org\/w\/api\.php/, search], [/summary\/The_Long_Road%3A/, { type: 'standard', description: 'book', extract: 'By Jane Writer.' }]]);
+  assert.equal(await wikipediaBook('The Long Road', 'Jane Writer', 'pt', pt), 'By Jane Writer.');
+  assert.match(pt.asked[0].url, /pt\.wikipedia/);
+
+  // In the book lookup: only when Open Library and Google Books have no synopsis, and only the synopsis.
+  const book = { kind: 'book' as const, title: 'A Wizard of Earthsea' };
+  const wiki = fakeWeb([
+    [/openlibrary\.org\/search/, { docs: [EARTHSEA] }], [/openlibrary\.org\/works/, {}], [/googleapis/, new Error('429')],
+    [/en\.wikipedia\.org\/w\/api\.php/, { query: { search: [{ title: 'A Wizard of Earthsea' }] } }],
+    [/summary\/A_Wizard_of_Earthsea$/, { type: 'standard', description: '1968 novel by Ursula K. Le Guin', extract: 'A fantasy novel by Ursula K. Le Guin.' }],
+  ]);
+  const found = ((await lookUpBookAnywhere(book, 'en', wiki)) as any).found;
+  assert.equal(found.synopsis, 'A fantasy novel by Ursula K. Le Guin.');
+  assert.equal(found.pages, '183');
+  const withAbout = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }], [/openlibrary\.org\/works/, { description: 'From Open Library.' }]]);
+  await lookUpBookAnywhere(book, 'en', withAbout);
+  assert.ok(!withAbout.asked.some((a) => a.url.includes('wikipedia')), 'a synopsis already: Wikipedia not asked');
 });
