@@ -39,9 +39,9 @@ function tmdbSection() {
   const remove = el('button', { type: 'button', class: 'small', text: 'Remove', title: 'Remove the stored key',
     on: { click: () => { edit.clear = true; edit.newKey = ''; markDirty('apps'); $('#tmdb').replaceWith(tmdbSection()); } } });
   return el('div', { id: 'tmdb' },
-    el('h2', { text: 'Details for books, films and series' }),
+    el('h2', { text: 'Details for books, films, series and games' }),
     el('p', { class: 'muted' },
-      'A book, film or series note with a card (the Media template has one; the vault check adds it to older notes) gets its cover, author, year and more, ' +
+      'A book, film, series or game note with a card (the Media template has one; the vault check adds it to older notes) gets its cover, author or developer, year, synopsis and more, ' +
       'and shows them in the card. Books come from Open Library, with no key. Films and series come from TMDB, with a free key: make one on ',
       el('a', { href: 'https://www.themoviedb.org/settings/api', target: '_blank', rel: 'noopener noreferrer', text: 'themoviedb.org ↗' }),
       ' (Settings → API) and paste the API key, or the read access token, here.'),
@@ -49,10 +49,33 @@ function tmdbSection() {
   );
 }
 
+/**
+ * IGDB, for games' cards: a Twitch app's Client ID and Client Secret, stored together and, like the TMDB key, never
+ * sent back to the page. Both boxes are needed to set them.
+ */
+function igdbSection() {
+  const edit = state.igdbEdit;
+  const set = state.igdbKeySet && !edit.clear;
+  const box = (k, id, label, placeholder) => el('input', { id, type: k === 'secret' ? 'password' : 'text', value: edit[k], size: 34, autocomplete: 'off', 'aria-label': label,
+    placeholder: set ? 'Leave empty to keep the current one' : placeholder, spellcheck: 'false',
+    on: { input: (e) => { edit[k] = e.target.value; edit.clear = false; markDirty('apps'); } } });
+  const remove = el('button', { type: 'button', class: 'small', text: 'Remove', title: 'Remove the stored client ID and secret',
+    on: { click: () => { edit.clear = true; edit.id = ''; edit.secret = ''; markDirty('apps'); $('#igdb').replaceWith(igdbSection()); } } });
+  return el('div', { id: 'igdb', 'data-field': 'igdbKey' },
+    el('p', { class: 'muted' },
+      'Games come from IGDB, which needs a free Twitch app: on ',
+      el('a', { href: 'https://dev.twitch.tv/console/apps', target: '_blank', rel: 'noopener noreferrer', text: 'dev.twitch.tv ↗' }),
+      ' (with two-factor sign-in on), Register Your Application: any name, OAuth Redirect URL http://localhost, category Application Integration, client type Confidential. Then New Secret, and paste both here.'),
+    el('div', { class: 'inline-field' }, box('id', 'f-igdb-id', 'IGDB client ID', 'Client ID'), ' ', box('secret', 'f-igdb-secret', 'IGDB client secret', 'Client Secret'),
+      ' ', el('span', { class: `pill ${set ? 'ok' : 'warn'}`, text: set ? 'set' : 'not set' }), ' ', set ? remove : ''),
+  );
+}
+
 /** The apps as the page edits them: a copy of the stored ones. */
 export function renderApps() {
   const apps = (state.appsEdit = structuredClone(state.settings.apps ?? []));
   state.tmdbEdit = { newKey: '', clear: false };
+  state.igdbEdit = { id: '', secret: '', clear: false };
   const form = $('#apps-form');
   const changed = () => markDirty('apps');
   const draw = (focus) => {
@@ -91,6 +114,7 @@ export function renderApps() {
         el('button', { type: 'button', class: 'small', text: 'Another app…', on: { click: () => add({ name: '', type: 'books', url: '' }) } })),
       el('p', { class: 'hint', text: 'For a listed app, finish its address with your user name, then check it with Open ↗. https:// or http:// only.' }),
       tmdbSection(),
+      igdbSection(),
     );
     if (focus !== undefined) {
       const i = form.querySelector(`#f-apps-${focus}-${apps[focus].name ? 'url' : 'name'}`);

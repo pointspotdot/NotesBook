@@ -17,7 +17,7 @@ export const EXPORT_FORMAT = 1;
 
 /** Settings that belong to this PC: never exported, and an import keeps this PC's. */
 // The TMDB key is this PC's too: a secret, never written into an export file.
-export const LOCAL_FIELDS = ['vaultPath', 'apkFolder', 'stateDir', 'tmdbKey'] as const;
+export const LOCAL_FIELDS = ['vaultPath', 'apkFolder', 'stateDir', 'tmdbKey', 'igdbKey'] as const;
 
 /** What a value is replaced with when its name says it's a secret (a token, a password, a key). */
 export const HIDDEN = '(hidden)';

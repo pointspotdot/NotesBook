@@ -225,13 +225,13 @@ A title's own note, made from the Media template, has a few properties with fixe
 
 | Property | Values |
 | --- | --- |
-| `type` | book, film, series, game, music, other (the Apps screen's types) |
+| `type` | book, film, series, game (a video game), ttrpg (a tabletop roleplaying game), music, other |
 | `genre` | anything: poetry, horror, documentary… |
 | `status` | want; reading, watching, playing, listening (**▶️ Now**); read, watched, played, listened (**⭐ Finished this year**, with an `end`); dropped |
 | `rating` | 1 to 5 |
 | `start`, `end` | days, as YYYY-MM-DD |
 
-In Portuguese they're `tipo` (livro, filme, série, jogo, música, outro), `genero`, `estado` (quero; a ler, a ver,
+In Portuguese they're `tipo` (livro, filme, série, jogo, rpg, música, outro), `genero`, `estado` (quero; a ler, a ver,
 a jogar, a ouvir; lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` and `fim`. Media notes written before,
 with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as
 above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
@@ -239,27 +239,42 @@ above (days as day/month/year). A type word that says more, like Poetry, becomes
 
 ### A title's card
 
-A book, film or series note can have a **card** under its title: its cover beside its author (or director, or
-creators), year, pages (or runtime, or seasons) and genre, with a link to where they came from.
+A book, film, series or (video) game note can have a **card** under its title: its cover beside its author (or
+director, creators, developer), year, pages (or runtime, seasons, platforms) and genre, with a link to where they came
+from, and under them what it's about.
 
 ```markdown
 > [!info]+ 🎬 Film
-> <img src="https://image.tmdb.org/t/p/w342/…" alt="" width="110" align="left">**Director:** Denis Villeneuve
+> <img src="https://image.tmdb.org/t/p/w342/…" alt="" width="110" align="left" style="…">**Director:** Denis Villeneuve
 > **Year:** 2021 · **Runtime:** 155 min
 > **Genre:** science fiction, adventure
 > [TMDB ↗](https://www.themoviedb.org/movie/438631)
+>
+> Paul Atreides, a brilliant and gifted young man…
 ```
 
 - **Which notes:** the ones with the card's markers (`%% vault-sync:start card %%`). The Media template has them (the
   vault check's Fix adds them to an older template), so a new note has them. For older notes, the vault check lists
-  the books, films and series without one, under **Books, films and series have a card** (an ℹ️), and its Fix adds it.
-- **Looked up once,** by the note's name: books on [Open Library](https://openlibrary.org) (no key needed), films and
-  series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or a read
-  access token; like the Google client secret, it never leaves the settings file, not even in an export). A few notes
-  each refresh.
-- **Only empty properties are filled:** `cover`, `creator`, `year`, `pages`, `runtime`, `seasons`, `genre` and `link`
-  (in Portuguese `capa`, `autor`, `ano`, `paginas`, `duracao`, `temporadas`, `genero`, `link`). A value you wrote is
-  never changed. The cover is an address; nothing is downloaded into the vault.
+  the ones without one, under **Books, films, series and games have a card** (an ℹ️), and its Fix adds it.
+- **Looked up once,** by the note's name, a few notes each refresh:
+  - books on [Open Library](https://openlibrary.org), no key needed;
+  - films and series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or
+    a read access token);
+  - games on [IGDB](https://www.igdb.com), with a free Twitch app's **Client ID** and **Client Secret**, both set on
+    the **Apps** screen. To make one: on [dev.twitch.tv](https://dev.twitch.tv/console/apps) (with two-factor sign-in
+    turned on in Twitch), **Register Your Application**: any name, OAuth Redirect URL `http://localhost`, category
+    Application Integration, client type Confidential; then **New Secret**.
+
+  Like the Google client secret, the keys never leave the settings file, not even in an export.
+- **Only empty properties are filled:** `cover`, `creator`, `year`, `pages`, `runtime`, `seasons`, `platforms`,
+  `genre`, `synopsis` and `link` (in Portuguese `capa`, `autor`, `ano`, `paginas`, `duracao`, `temporadas`,
+  `plataformas`, `genero`, `sinopse`, `link`). A value you wrote is never changed. The cover is an address; nothing is
+  downloaded into the vault. The synopsis is cut at a sentence's end after about 600 characters; for films and series
+  it's in the vault's language when TMDB has one, in English otherwise. Cards made before synopses get one at the
+  next refresh, once.
+- **Tabletop roleplaying games** (`ttrpg`, in Portuguese `rpg`) have no lookup: the sites that list them don't offer
+  one an app like this may use. Write the `cover` (an image's address) and the rest yourself: the media hub, the
+  gallery and the reviews show them like the others.
 - **The card shows the properties as they are,** so a value you correct shows there at the next refresh.
 - **No guessing:** when the name matches more than one title (two films called Dune) or none, the card says so.
   Write the year (`year: 2021`, or the name `Dune (2021)`) or the author, and it's looked up again.

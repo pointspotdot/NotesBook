@@ -129,6 +129,7 @@ beforeEach(async () => {
     taskLists: [],
     apps: [],
     tmdbKey: '',
+    igdbKey: '',
     notifications: { off: [], balloons: true },
     language: 'pt' as const,
   };

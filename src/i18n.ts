@@ -145,14 +145,16 @@ export interface Texts {
   quickNote: string;
   phoneCapturesFile: string;
   /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
-  mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string };
+  mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string; platforms: string; synopsis: string };
   /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
   mediaCard: {
-    title: [string, string, string];
-    creator: [string, string, string];
-    year: string; pages: string; runtime: string; seasons: string; genre: string;
+    /** By kind: book, film, series, game (mediaDetails.ts KINDS). */
+    title: [string, string, string, string];
+    creator: [string, string, string, string];
+    year: string; pages: string; runtime: string; seasons: string; platforms: string; genre: string;
     minutes: (n: string) => string;
     needsKey: string;
+    needsIgdb: string;
     ambiguous: (title: string) => string;
     notFound: (title: string) => string;
   };
@@ -310,21 +312,22 @@ export const TEXTS: Record<Language, Texts> = {
     mediaWant: '## 📋 Quero',
     mediaFinished: '## ⭐ Acabados este ano',
     mediaByType: '## 🗂️ Por tipo',
-    mediaTypes: ['livro', 'filme', 'série', 'jogo', 'música', 'outro'],
-    mediaTypesPlural: ['livros', 'filmes', 'séries', 'jogos', 'músicas', 'outros'],
+    mediaTypes: ['livro', 'filme', 'série', 'jogo', 'rpg', 'música', 'outro'],
+    mediaTypesPlural: ['livros', 'filmes', 'séries', 'jogos', 'rpgs', 'músicas', 'outros'],
     mediaAll: '🗂️ Todos',
     mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
-    mediaHint: '%% tipo: livro, filme, série, jogo, música ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
+    mediaHint: '%% tipo: livro, filme, série, jogo (de vídeo), rpg (de mesa), música ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
     mediaThoughts: '## O que achei',
     quickNote: 'Nota rápida',
     phoneCapturesFile: 'Notas partilhadas (telemóvel).md',
-    mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas' },
+    mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas', platforms: 'plataformas', synopsis: 'sinopse' },
     mediaCard: {
-      title: ['📖 Livro', '🎬 Filme', '📺 Série'],
-      creator: ['Autor', 'Realização', 'Criação'],
-      year: 'Ano', pages: 'Páginas', runtime: 'Duração', seasons: 'Temporadas', genre: 'Género',
+      title: ['📖 Livro', '🎬 Filme', '📺 Série', '🎮 Jogo'],
+      creator: ['Autor', 'Realização', 'Criação', 'Estúdio'],
+      year: 'Ano', pages: 'Páginas', runtime: 'Duração', seasons: 'Temporadas', platforms: 'Plataformas', genre: 'Género',
       minutes: (n) => `${n} min`,
       needsKey: 'Para filmes e séries, põe uma chave do TMDB no ecrã Apps do NotesBook.',
+      needsIgdb: 'Para jogos, põe o Client ID e o Client Secret do IGDB (uma app da Twitch) no ecrã Apps do NotesBook.',
       ambiguous: (title) => `Há mais de um «${title}»: escreve o ano (ano) ou o autor (autor) e o NotesBook procura outra vez.`,
       notFound: (title) => `Nada encontrado para «${title}»: confirma o nome da nota, ou escreve o ano.`,
     },
@@ -477,21 +480,22 @@ export const TEXTS: Record<Language, Texts> = {
     mediaWant: '## 📋 Want',
     mediaFinished: '## ⭐ Finished this year',
     mediaByType: '## 🗂️ By type',
-    mediaTypes: ['book', 'film', 'series', 'game', 'music', 'other'],
-    mediaTypesPlural: ['books', 'films', 'series', 'games', 'music', 'other'],
+    mediaTypes: ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'other'],
+    mediaTypesPlural: ['books', 'films', 'series', 'games', 'ttrpgs', 'music', 'other'],
     mediaAll: '🗂️ All',
     mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
-    mediaHint: '%% type: book, film, series, game, music or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
+    mediaHint: '%% type: book, film, series, game (video game), ttrpg (tabletop roleplaying game), music or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
     mediaThoughts: '## What I thought',
     quickNote: 'Quick note',
     phoneCapturesFile: 'Shared notes (phone).md',
-    mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons' },
+    mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons', platforms: 'platforms', synopsis: 'synopsis' },
     mediaCard: {
-      title: ['📖 Book', '🎬 Film', '📺 Series'],
-      creator: ['Author', 'Director', 'Created by'],
-      year: 'Year', pages: 'Pages', runtime: 'Runtime', seasons: 'Seasons', genre: 'Genre',
+      title: ['📖 Book', '🎬 Film', '📺 Series', '🎮 Game'],
+      creator: ['Author', 'Director', 'Created by', 'Developer'],
+      year: 'Year', pages: 'Pages', runtime: 'Runtime', seasons: 'Seasons', platforms: 'Platforms', genre: 'Genre',
       minutes: (n) => `${n} min`,
       needsKey: "For films and series, set a TMDB key on NotesBook's Apps screen.",
+      needsIgdb: "For games, set IGDB's Client ID and Client Secret (a Twitch app) on NotesBook's Apps screen.",
       ambiguous: (title) => `More than one "${title}": write the year (year) or the creator (creator) and NotesBook looks again.`,
       notFound: (title) => `Nothing found for "${title}": check the note's name, or write the year.`,
     },

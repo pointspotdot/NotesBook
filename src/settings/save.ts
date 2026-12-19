@@ -42,6 +42,8 @@ export interface StoredSettings {
   clientSecretSet: boolean;
   /** Whether a TMDB key is stored (the key itself never leaves the file). */
   tmdbKeySet: boolean;
+  /** Whether IGDB's client ID and secret are stored (never sent to the page either). */
+  igdbKeySet: boolean;
   /** The vault roles in effect (the defaults for a file without a vault block), for Vault structure. */
   roles: VaultRoles;
   /** Folders and templates the roles name that aren't in the vault (they don't block saving). */
@@ -75,7 +77,7 @@ export function partOf(raw: any, part: Part): unknown {
   if (part === 'tasks') return { taskSync: accounts.map((a) => [a?.key, a?.taskSync, a?.syncNewLists]), taskLists: raw.taskLists ?? [] };
   if (part === 'structure') return raw.vault;
   if (part === 'habits') return raw.habits;
-  if (part === 'apps') return { apps: raw.apps, tmdb: hash(raw.tmdbKey) };
+  if (part === 'apps') return { apps: raw.apps, tmdb: hash(raw.tmdbKey), igdb: hash(raw.igdbKey) };
   if (part === 'notifications') return NOTIFICATION_FIELDS.map((k) => raw[k]);
   return { ...Object.fromEntries(GENERAL_FIELDS.map((k) => [k, raw[k]])), clientId: raw.oauth?.clientId, secret: hash(raw.oauth?.clientSecret) };
 }
@@ -86,9 +88,10 @@ export async function readSettings(file: string): Promise<StoredSettings> {
   const settings = structuredClone(raw);
   if (settings.oauth) delete settings.oauth.clientSecret;
   delete settings.tmdbKey;
+  delete settings.igdbKey;
   const roles = rolesOf(raw);
   return {
-    settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, tmdbKeySet: !!raw.tmdbKey, roles, roleWarnings: roleWarnings(raw.vaultPath, roles),
+    settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, tmdbKeySet: !!raw.tmdbKey, igdbKeySet: !!raw.igdbKey, roles, roleWarnings: roleWarnings(raw.vaultPath, roles),
     habits: habitsOf(raw), habitCatalog: HABIT_CATALOG, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
   };
 }
@@ -149,7 +152,7 @@ export async function editSettings(
   const errors = [...(r ?? []), ...validateConfig(next).errors, ...checkVaultPath(next.vaultPath)];
   if (errors.length) {
     // Never echo a secret back, even inside an error message.
-    const secrets = [next.oauth?.clientSecret, next.tmdbKey].filter((s) => typeof s === 'string' && s);
+    const secrets = [next.oauth?.clientSecret, next.tmdbKey, ...(typeof next.igdbKey === 'string' ? next.igdbKey.split(':') : [])].filter((s) => typeof s === 'string' && s);
     const hide = (m: string) => secrets.reduce((out, s) => out.split(s).join('…'), m);
     return { ok: false, errors: errors.map((e) => ({ ...e, message: hide(e.message) })) };
   }
@@ -186,7 +189,7 @@ export async function addTaskLists(file: string, lists: TaskListConfig[]): Promi
  */
 export async function saveSettings(
   file: string,
-  input: { part: Part; value: any; version: string; newClientSecret?: string; newTmdbKey?: string; clearTmdbKey?: boolean },
+  input: { part: Part; value: any; version: string; newClientSecret?: string; newTmdbKey?: string; clearTmdbKey?: boolean; newIgdbKey?: string; clearIgdbKey?: boolean },
 ): Promise<SaveResult> {
   if (!PARTS.includes(input.part)) return { ok: false, errors: [{ field: '', message: `Unknown part "${input.part}".` }] };
   const v = input.value ?? {};
@@ -211,6 +214,8 @@ export async function saveSettings(
       else delete raw.apps;
       if (input.clearTmdbKey) delete raw.tmdbKey;
       if (typeof input.newTmdbKey === 'string' && input.newTmdbKey.trim()) raw.tmdbKey = input.newTmdbKey.trim();
+      if (input.clearIgdbKey) delete raw.igdbKey;
+      if (typeof input.newIgdbKey === 'string' && input.newIgdbKey.trim()) raw.igdbKey = input.newIgdbKey.trim();
     } else if (input.part === 'notifications') {
       for (const k of NOTIFICATION_FIELDS) {
         if (v[k] === undefined || v[k] === '') delete raw[k];

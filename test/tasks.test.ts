@@ -123,6 +123,7 @@ beforeEach(async () => {
     tray: false,
     apps: [],
     tmdbKey: '',
+    igdbKey: '',
     notifications: { off: [], balloons: true },
     language: 'pt' as const,
     phoneStaleHours: 12,

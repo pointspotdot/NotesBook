@@ -625,9 +625,10 @@ const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
   [/^(books?|livros?|novels?|romances?|poetry|poems?|poesia|comics?|banda desenhada|manga|ebooks?|audiobooks?)$/, 0],
   [/^(films?|filmes?|movies?|cinema)$/, 1],
   [/^(series|série|séries|serie|tv|tv shows?|shows?|tv series|anime|documentary series)$/, 2],
-  [/^(games?|jogos?|video ?games?|videojogos?|board ?games?|jogos? de tabuleiro)$/, 3],
-  [/^(music|música|musica|albums?|álbuns|álbum|songs?|canç(ão|ões)|podcasts?)$/, 4],
-  [/^(other|outros?|outras?)$/, 5],
+  [/^(games?|jogos?|video ?games?|videojogos?|jogos? de v[íi]deo|board ?games?|jogos? de tabuleiro)$/, 3],
+  [/^(rpgs?|ttrpgs?|rpgs? de mesa|tabletop rpgs?|tabletop role-?playing games?|role-?playing games?|jogos? de rpg)$/, 4],
+  [/^(music|música|musica|albums?|álbuns|álbum|songs?|canç(ão|ões)|podcasts?)$/, 5],
+  [/^(other|outros?|outras?)$/, 6],
 ];
 
 /** Type words that say more than the type: kept as the note's genre when its type becomes the fixed one. */

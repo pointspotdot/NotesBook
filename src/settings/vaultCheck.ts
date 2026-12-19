@@ -281,7 +281,7 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
       items.push({
         group: 'Notes and folders',
         status: 'info',
-        title: 'Books, films and series have a card',
+        title: 'Books, films, series and games have a card',
         detail: `${where}: Fix adds the card under the title. Then each refresh looks a few of them up (books on Open Library; films and series on TMDB, with a key on the Apps screen), fills their empty properties (cover, author, year…, never one you wrote), and shows them in the card.`,
         fix: MEDIA_CARD_FIX,
       });
