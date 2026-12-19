@@ -353,7 +353,7 @@ function statusLine(warnings: string[]): string[] {
 }
 
 /** The projects callout, after a blank line; nothing without projects. */
-function projectLines(projects: Project[], t: Texts): string[] {
+export function projectLines(projects: Project[], t: Texts): string[] {
   if (!projects.length) return [];
   const lines = ['', `${PROJECTS_CALLOUT}${t.projectsTitle} · ${projects.length}`];
   for (const p of projects) {

@@ -5,14 +5,16 @@
 // you're on (the media hub's Now list). A note
 // can't link to "today" by itself, so that link is in a service-owned section (%% vault-sync:start home %%),
 // which each refresh keeps pointing at today's note. A Home without those markers is never written to.
-// A Home (made by the Fix or by hand) may also have a media section (%% vault-sync:start media %% … end media %%):
-// each refresh fills it with what you're reading, watching and playing, as the agenda shows it.
+// A Home (made by the Fix or by hand) may also have a media section (%% vault-sync:start media %% … end media %%)
+// and a projects section (… projects …): each refresh fills them with what you're reading, watching and playing, and
+// the projects in progress, as the agenda shows them.
 
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { linkAlias, type MediaNow, mediaLines } from './agenda.ts';
+import { linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
+import type { Project } from './projects.ts';
 import type { RefreshContext } from './sync.ts';
 import { dailyNote, noteName, vaultFile } from './vault/roles.ts';
 import { replaceSection } from './vault/sections.ts';
@@ -63,12 +65,18 @@ export function homeMediaLines(media: MediaNow | undefined, today: string, langu
   return mediaLines(media, today, texts(language ?? 'en')).slice(1);
 }
 
+/** The Home's projects section: the agenda's projects in progress callout; nothing when none is. */
+export function homeProjectLines(projects: Project[], language?: Language): string[] {
+  return projectLines(projects, texts(language ?? 'en')).slice(1);
+}
+
 /**
- * Keeps the Home's link to today's note current, and its media section filled, for the sections it has markers for.
- * `media` is asked for only when the Home has a media section.
+ * Keeps the Home's link to today's note current, and its media and projects sections filled, for the sections it has
+ * markers for. `media` and `projects` are asked for only when the Home has their section.
  */
 export async function updateHome(
   ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>, today: string, media?: () => Promise<MediaNow | undefined>,
+  projects?: () => Promise<Project[]>,
 ): Promise<void> {
   const { config, io, log } = ctx;
   const file = vaultFile(config.vaultPath, config.vault.homeNote);
@@ -77,6 +85,9 @@ export async function updateHome(
   let next = replaceSection(text, 'home', homeTodayLines(config, today)) ?? text;
   if (media && /%% vault-sync:start media %%/.test(next)) {
     next = replaceSection(next, 'media', homeMediaLines(await media(), today, config.language)) ?? next;
+  }
+  if (projects && /%% vault-sync:start projects %%/.test(next)) {
+    next = replaceSection(next, 'projects', homeProjectLines(await projects(), config.language)) ?? next;
   }
   if (next === text) return;
   if (await io.update(file, text, next, 'home')) log.info(`Updated ${config.vault.homeNote}`);
