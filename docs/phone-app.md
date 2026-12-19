@@ -111,8 +111,10 @@ you use Open Home, or once the PC has the files. Turning it on asks to allow not
 
 **The widget** (4×2): on the home screen, long-press → Widgets → NotesBook. It shows, light or dark as the phone is:
 
-- the last sync's pill (synced, late, never synced, failed), and a sync button: it syncs right there when Health
-  Connect lets the app read in the background, and otherwise opens the app, which syncs as it opens;
+- the last sync's pill (synced, late, never synced, failed), and two buttons: **Open Home**, which does what the
+  app's button does (Obsidian at Home, and with Advanced URI the vault sync, which sends the files to the PC), and
+  **sync**, which syncs right there when Health Connect lets the app read in the background and otherwise opens the
+  app, which syncs as it opens;
 - the path of your data: **Phone**, when it last synced, and **PC**, the last of those syncs the PC has. Its dot is
   green when the PC has the latest, grey while a newer one is on its way, and amber when it has none yet;
 - what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note.

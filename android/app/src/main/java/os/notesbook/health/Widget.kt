@@ -19,7 +19,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * The home screen widget (4×2): the last sync as the app's pill; the path of the data, the phone's last sync and the
+ * The home screen widget (4×2): the last sync as the app's pill, with Open Home and sync buttons; the path of the data, the phone's last sync and the
  * last one the PC has; and what needs attention on the PC (the app's "From the PC" card). Its colours are resources
  * (values and values-night, from Palette.kt), so it's light or dark as the phone is, even between updates.
  */
@@ -107,6 +107,7 @@ object Widget {
 
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, 1))
         v.setOnClickPendingIntent(R.id.widget_sync, syncTap(context, prefs.backgroundSync))
+        v.setOnClickPendingIntent(R.id.widget_open, openHome(context, prefs))
         v.setContentDescription(R.id.widget_sync, if (prefs.backgroundSync) "Sync now" else "Open the app and sync")
         return v
     }
@@ -136,6 +137,16 @@ object Widget {
         } else {
             openApp(context, 2)
         }
+
+    /**
+     * Open Home, as the app's button: Obsidian at the Home note, also running the vault sync's command when the phone's
+     * Obsidian has Advanced URI (so the app's files go to the PC).
+     */
+    private fun openHome(context: Context, prefs: Prefs): PendingIntent = PendingIntent.getActivity(
+        context, 3,
+        Intent(Intent.ACTION_VIEW, Uri.parse(Reminder.obsidianLink(context, prefs).link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     /** An item's line opens its note in Obsidian; the last line, when there are more, opens the app with the whole list. */
     private fun itemTap(context: Context, prefs: Prefs, item: PcAlert, index: Int, more: Boolean): PendingIntent {
