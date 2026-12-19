@@ -9,6 +9,12 @@
         <item name="android:windowLightNavigationBar">false</item>
     </style>
 
+    <style name="Theme.NotesBook.Capture" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:colorAccent">@color/nb_coral</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+
     <color name="nb_background">#1B1B20</color>
     <color name="nb_coral">#E8876D</color>
 </resources>

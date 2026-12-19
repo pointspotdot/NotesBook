@@ -27,6 +27,8 @@ data class PhoneLayout(
     val dataFiles: Map<DataType, String> = emptyMap(),
     /** The language the app writes its files in (NotesBook.json's "language"). */
     val language: FileLanguage = FileLanguage.PT,
+    /** What's shared to the app, for the PC's inbox (Captures.kt). An older NotesBook.json names none: the default. */
+    val capturesFile: String = DEFAULT_CAPTURES_FILE,
 ) {
 
     init {
@@ -35,6 +37,7 @@ data class PhoneLayout(
         }
         require(isFileName(logFile) && MONTH_TOKEN in logFile) { "the phone log file \"$logFile\" must be a .md name with YYYY-MM in it" }
         require(isFileName(statusFile) && MONTH_TOKEN !in statusFile) { "the phone status file \"$statusFile\" must be a .md name" }
+        require(isFileName(capturesFile) && MONTH_TOKEN !in capturesFile && nfc(capturesFile) != nfc(statusFile)) { "the phone captures file \"$capturesFile\" must be a .md name of its own" }
         for ((type, name) in dataFiles) {
             require(!type.inLog && isFileName(name) && MONTH_TOKEN in name) { "the ${type.key} file \"$name\" must be a .md name with YYYY-MM in it" }
         }
@@ -66,7 +69,7 @@ data class PhoneLayout(
     /** True only for the app's own files (compared in NFC, as file systems may differ). */
     fun isOwnedFileName(name: String): Boolean {
         val n = nfc(name)
-        if (n == nfc(statusFile)) return true
+        if (n == nfc(statusFile) || n == nfc(capturesFile)) return true
         return ownedNames.any { (pattern, regex) ->
             val m = regex.matchEntire(n) ?: return@any false
             val month = m.groupValues[2].toInt()
@@ -75,6 +78,8 @@ data class PhoneLayout(
     }
 
     companion object {
+        const val DEFAULT_CAPTURES_FILE = "Shared notes (phone).md"
+
         /** Used when the vault has no NotesBook.json: the service's default Vault structure. */
         val DEFAULT = PhoneLayout(listOf("Health", "Phone"), "YYYY-MM Phone log.md", "Phone app status.md")
 
@@ -166,13 +171,14 @@ data class PhoneLayout(
                 type to (v as? String ?: throw IllegalArgumentException("its ${type.key} file is not a name"))
             }.toMap()
             val language = FileLanguage.of((root as Map<*, *>)["language"] as? String)
-            return PhoneLayout(if (folder.isEmpty()) emptyList() else folder.split("/"), text("logFile"), text("statusFile"), types, files, language)
+            val captures = phone["capturesFile"] as? String ?: DEFAULT_CAPTURES_FILE
+            return PhoneLayout(if (folder.isEmpty()) emptyList() else folder.split("/"), text("logFile"), text("statusFile"), types, files, language, captures)
         }
     }
 }
 
 /** Just enough JSON for NotesBook.json: objects, arrays, strings, numbers, true, false, null. */
-private class Json(private val s: String) {
+internal class Json(private val s: String) {
     private var i = 0
 
     fun document(): Any? = value().also { space(); if (i != s.length) fail("extra text") }

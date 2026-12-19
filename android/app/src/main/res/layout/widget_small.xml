@@ -67,6 +67,14 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/widget_capture"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="10dp"
+            android:src="@drawable/widget_capture"
+            android:contentDescription="New note in the inbox" />
+
+        <ImageView
             android:id="@+id/widget_open"
             android:layout_width="40dp"
             android:layout_height="40dp"

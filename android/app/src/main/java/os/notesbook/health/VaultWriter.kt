@@ -19,7 +19,7 @@ const val ADVANCED_URI = "obsidian-advanced-uri"
 /**
  * Access to the vault folder chosen with Android's folder picker. It reads `NotesBook.json` at the
  * vault root (written by the NotesBook service on the PC) to know the app's folder and file names.
- * The only files it ever writes are the app's own monthly log, data and status files in that folder; it never
+ * The only files it ever writes are the app's own monthly log, data, status and captures files in that folder; it never
  * creates folders and never touches any other file.
  */
 class VaultWriter(private val context: Context, treeUri: Uri) {
@@ -121,6 +121,11 @@ class VaultWriter(private val context: Context, treeUri: Uri) {
 
     /** Writes a type's file for a month, creating it if needed. */
     fun writeData(type: DataType, month: YearMonth, content: String) = write(layout.dataFileName(type, month), content)
+
+    /** The app's captures file (what's shared to it, for the PC's inbox), or null if there's none yet. */
+    fun readCaptures(): String? = read(layout.capturesFile)
+
+    fun writeCaptures(content: String) = write(layout.capturesFile, content)
 
     /** Writes the app's status file (the settings page on the PC reads it). */
     fun writeStatus(content: String) = write(layout.statusFile, content)

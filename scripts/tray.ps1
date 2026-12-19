@@ -78,6 +78,75 @@ function Invoke-Service([string]$Method, [string]$Route, [int]$TimeoutSec = 5) {
   }
 }
 
+# A POST with a JSON body (UTF-8), for /capture. $null when the service doesn't answer, or answers with an error.
+function Invoke-ServiceJson([string]$Route, $Body, [int]$TimeoutSec = 10) {
+  try {
+    $c = Get-Content -LiteralPath $controlFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $Body -Compress))
+    return Invoke-RestMethod -Uri ('http://127.0.0.1:{0}{1}' -f $c.port, $Route) -Method POST -Body $bytes `
+      -ContentType 'application/json; charset=utf-8' -Headers @{ 'X-NotesBook-Token' = $c.token } -TimeoutSec $TimeoutSec -UseBasicParsing
+  } catch {
+    return $null
+  }
+}
+
+# Quick capture: a small window for a title and a text (a link on the clipboard is put in the text), then the
+# service makes the note in the inbox (capture.ts) and Obsidian opens it.
+function New-InboxNote {
+  $form = New-Object System.Windows.Forms.Form
+  $form.Text = 'New note in the inbox'
+  $form.StartPosition = 'CenterScreen'
+  $form.TopMost = $true
+  $form.ShowInTaskbar = $true
+  $form.MinimizeBox = $false
+  $form.MaximizeBox = $false
+  $form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::Dpi
+  $form.ClientSize = New-Object System.Drawing.Size 460, 280
+  $form.Font = New-Object System.Drawing.Font 'Segoe UI', 9
+  $titleLabel = New-Object System.Windows.Forms.Label
+  $titleLabel.Text = 'Title (optional)'
+  $titleLabel.SetBounds(12, 10, 436, 18)
+  $title = New-Object System.Windows.Forms.TextBox
+  $title.SetBounds(12, 30, 436, 24)
+  $textLabel = New-Object System.Windows.Forms.Label
+  $textLabel.Text = 'Text'
+  $textLabel.SetBounds(12, 62, 436, 18)
+  $text = New-Object System.Windows.Forms.TextBox
+  $text.Multiline = $true
+  $text.AcceptsReturn = $true
+  $text.ScrollBars = 'Vertical'
+  $text.SetBounds(12, 82, 436, 150)
+  $text.Anchor = 'Top, Bottom, Left, Right'
+  try {
+    $clip = [System.Windows.Forms.Clipboard]::GetText().Trim()
+    if ($clip -match '^https?://\S+$') { $text.Text = $clip }
+  } catch { }
+  $ok = New-Object System.Windows.Forms.Button
+  $ok.Text = 'Save and open'
+  $ok.SetBounds(232, 242, 120, 28)
+  $ok.Anchor = 'Bottom, Right'
+  $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+  $cancel = New-Object System.Windows.Forms.Button
+  $cancel.Text = 'Cancel'
+  $cancel.SetBounds(360, 242, 88, 28)
+  $cancel.Anchor = 'Bottom, Right'
+  $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+  $form.Controls.AddRange(@($titleLabel, $title, $textLabel, $text, $ok, $cancel))
+  $form.AcceptButton = $null   # Enter makes a new line in the text; Ctrl+Enter saves.
+  $form.CancelButton = $cancel
+  $form.KeyPreview = $true
+  $form.add_KeyDown({ param($s, $e) if ($e.Control -and $e.KeyCode -eq 'Return') { $form.DialogResult = [System.Windows.Forms.DialogResult]::OK; $form.Close() } })
+  $form.add_Shown({ $form.Activate(); $title.Focus() })
+  $answer = $form.ShowDialog()
+  $body = @{ title = $title.Text; text = $text.Text }
+  $form.Dispose()
+  if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
+  if (-not $body.title.Trim() -and -not $body.text.Trim()) { return }
+  $r = Invoke-ServiceJson '/capture' $body
+  if ($r -and $r.uri) { Start-Process $r.uri }
+  else { $tray.ShowBalloonTip(8000, 'NotesBook', 'The note could not be made. Is NotesBook running? See its log.', [System.Windows.Forms.ToolTipIcon]::Error) }
+}
+
 # Crisp icons at any display scale: ask for the real small-icon size instead of a 16 px one stretched.
 Add-Type -Namespace NotesBook -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
 [void][NotesBook.Dpi]::SetProcessDPIAware()
@@ -188,6 +257,8 @@ $itemRefresh = $menu.Items.Add('Refresh now')
 $itemRefresh.add_Click({ Invoke-Service 'POST' '/refresh' | Out-Null; Set-Tip 'NotesBook: refreshing...' })
 $itemNote = $menu.Items.Add("Open today's note")
 $itemNote.add_Click({ Open-TodayNote })
+$itemCapture = $menu.Items.Add('New note in the inbox...')
+$itemCapture.add_Click({ New-InboxNote })
 $itemLog = $menu.Items.Add('Open log')
 $itemLog.add_Click({ if (Test-Path -LiteralPath $logFile) { Start-Process $logFile } })
 # Only accounts that need something: "Sign in" (expired or revoked) or "Grant permission" (one is missing).
@@ -281,13 +352,13 @@ function Update-Tray {
     $script:status = $null
     $tray.Icon = $icons.red
     Set-Tip 'NotesBook: stopped'
-    foreach ($i in @($itemHome, $itemRefresh, $itemNote, $itemSignIn, $itemSettings)) { $i.Enabled = $false }
+    foreach ($i in @($itemHome, $itemRefresh, $itemNote, $itemCapture, $itemSignIn, $itemSettings)) { $i.Enabled = $false }
     foreach ($i in $attentionItems) { $i.Enabled = $false }
     return
   }
   if ($s.tray -eq $false) { Exit-Tray; return }   # turned off in the settings
   $script:status = $s
-  foreach ($i in @($itemHome, $itemRefresh, $itemNote, $itemSignIn, $itemSettings)) { $i.Enabled = $true }
+  foreach ($i in @($itemHome, $itemRefresh, $itemNote, $itemCapture, $itemSignIn, $itemSettings)) { $i.Enabled = $true }
   $itemRestart.Visible = ($s.filesChanged -eq $true)
   if ($s.filesChanged -eq $true -and -not $script:restartShown) {
     $script:restartShown = $true

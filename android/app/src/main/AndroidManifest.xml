@@ -57,6 +57,26 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Quick capture: a link or a text shared from another app (or the widget's +), for the PC's inbox. -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="NotesBook inbox"
+            android:theme="@style/Theme.NotesBook.Capture"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="os.notesbook.health.CAPTURE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- The home screen widget: the last sync, steps today, a tap to sync. -->
         <receiver
             android:name=".SyncWidget"

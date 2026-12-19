@@ -10,6 +10,7 @@ import { phoneStatusPath } from './layout.ts';
 import { TYPE_TOKEN, vaultFile } from './roles.ts';
 import { LOG_TYPES, PHONE_TYPES, phoneTypesInUse } from '../habits.ts';
 import { syncCommand } from '../vaultSync.ts';
+import { texts } from '../i18n.ts';
 
 export const NOTESBOOK_FILE = 'NotesBook.json';
 
@@ -20,6 +21,7 @@ export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<P
  * What NotesBook.json says for these settings. Kept in step with test/fixtures/notesbook.json.
  * `receivedSync`: the last sync the phone app's status file on this PC reports (its ultima_sincronizacao). The app
  * reads it back to know its files reached the PC, and then clears its "send to the PC" notification.
+ * `capturesFile`: the app's file, in its folder, for what's shared to it (capture.ts), named in the vault's language.
  * `language`: what the app writes its files in (left out of the settings: Portuguese).
  * `sync`: how the vault reaches the PC (`method`), and the command that sends the app's files (`command`, left out when
  * the method has none): the app's Open Home runs it through Advanced URI.
@@ -32,7 +34,8 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   const dataFiles = Object.fromEntries(
     dataTypes.filter((t) => !LOG_TYPES.includes(t)).map((t) => [t, dataFile.replaceAll(TYPE_TOKEN, PHONE_TYPES[t].label)]),
   );
-  const phone = { folder, logFile, statusFile, dataTypes, dataFiles, ...(receivedSync ? { receivedSync } : {}) };
+  const capturesFile = texts(c.language ?? 'en').phoneCapturesFile;
+  const phone = { folder, logFile, statusFile, capturesFile, dataTypes, dataFiles, ...(receivedSync ? { receivedSync } : {}) };
   const method = c.vaultSync ?? 'onedrive';
   const command = syncCommand(method, c.syncCommand);
   const sync = { method, ...(command ? { command } : {}) };

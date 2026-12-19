@@ -59,6 +59,8 @@ export interface ControlHandlers {
   quit(): void;
   /** Stops, and starts again with the files as they are now. Missing: no /restart. */
   restart?(): void;
+  /** A new note in the inbox (the tray's "New note in the inbox"): an Obsidian link to it. Missing: no /capture. */
+  capture?(input: { title?: string; text?: string }): Promise<{ uri: string } | { error: string }>;
 }
 
 export interface ControlInfo {
@@ -72,7 +74,9 @@ const HEADER = 'x-notesbook-token';
 
 /** Starts the control server and writes control.json. Returns a function that stops it and removes the file. */
 /** The control routes; every other path belongs to the settings page (its own rules: see settings/server.ts). */
-const CONTROL_ROUTES = new Set(['/status', '/refresh', '/signin', '/quit', '/restart', '/page-token']);
+const CONTROL_ROUTES = new Set(['/status', '/refresh', '/signin', '/quit', '/restart', '/page-token', '/capture']);
+/** The largest body /capture takes. */
+const MAX_BODY = 256 * 1024;
 
 export async function startControl(
   dir: string,
@@ -118,6 +122,30 @@ export async function startControl(
       send(202, { ok: true });
       const restart = handlers.restart;
       setImmediate(() => restart());
+      return;
+    }
+    if (req.method === 'POST' && url.pathname === '/capture' && handlers.capture) {
+      const capture = handlers.capture;
+      const chunks: Buffer[] = [];
+      let size = 0;
+      req.on('data', (c: Buffer) => {
+        size += c.length;
+        if (size > MAX_BODY) req.destroy();
+        else chunks.push(c);
+      });
+      req.on('end', () => {
+        let input: { title?: unknown; text?: unknown };
+        try {
+          input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        } catch {
+          return send(400, { error: 'not JSON' });
+        }
+        const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+        capture({ title: str(input?.title), text: str(input?.text) }).then(
+          (r) => send('uri' in r ? 200 : 500, r),
+          (e) => send(500, { error: (e as Error).message }),
+        );
+      });
       return;
     }
     // A single-use link to the settings page (asked for by the tray icon or npm run settings), and which settings
