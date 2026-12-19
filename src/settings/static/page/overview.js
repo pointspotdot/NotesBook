@@ -70,9 +70,15 @@ export async function renderOverview() {
   const u = s.updates;
   const latest = u?.result === 'ok' ? u.latest : null;
   const newer = latest && latest.setupUrl && versionCompare(latest.version, s.version) > 0;
+  // The phone app's version, when one is in use (its status reached this PC), and whether a newer one is out.
+  const ps = phone.data.status;
+  const phoneVersion = ps.found && ps.version ? ps.version : null;
+  const newerPhone = phoneVersion && latest?.apkVersion && versionCompare(latest.apkVersion, phoneVersion) > 0;
   const updatesCard = el('div', { class: 'card' },
     el('h2', { text: 'Version' }),
     el('p', { text: `This PC: NotesBook ${s.version}.` }),
+    phoneVersion ? el('p', { text: `Phone: NotesBook app ${phoneVersion}.` }) : null,
+    newerPhone ? el('p', { class: 'notice' }, `The phone app ${latest.apkVersion} is available: install it over the one on the phone. `, go('#/phone', 'Phone →')) : null,
     s.lastUpdate ? el('p', { class: s.lastUpdate.ok ? 'muted' : 'notice', text: `${fmtTime(s.lastUpdate.at)}: ${s.lastUpdate.message}` }) : null,
     !u ? el('p', { class: 'muted', text: state.settings.notifications?.updateChecks === false ? 'Update checks are off (Notifications).' : 'Not checked for updates yet.' })
       : u.result !== 'ok' ? el('p', { class: 'muted', text: `Update check ${fmtTime(u.checkedAt)}: ${u.message}` })
