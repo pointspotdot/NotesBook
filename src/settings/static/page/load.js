@@ -13,6 +13,7 @@ import { renderNotifications } from './notifications.js';
 import { renderStructure } from './structure.js';
 import { renderApps } from './apps.js';
 import { renderHabits } from './habits.js';
+import { logData, renderLog } from './log.js';
 
 export async function loadSettings() {
   const r = await api('GET', '/api/settings');
@@ -42,6 +43,8 @@ export async function loadAll() {
   renderAccounts();
   if (current === 'overview') renderOverview();
   if (current === 'welcome') renderWelcome();
+  // The log shortens the vault folder, which it knows from the settings: drawn before they came, it's drawn again.
+  if (current === 'log' && logData) renderLog(false);
   const google = await Promise.all(state.accounts.map((a) => api('GET', `/api/google?account=${encodeURIComponent(a.key)}`)));
   state.google = {};
   state.accounts.forEach((a, i) => (state.google[a.key] = google[i].data));

@@ -16,7 +16,7 @@ import { exportSettingsFile, importSettingsFile, loadObsidianPlugins } from './p
 import { save } from './page/save.js';
 import { loadVaultCheck, updateVaultCount } from './page/vault.js';
 import { loadPhone } from './page/phone.js';
-import { loadLog, openLogFile, renderLog } from './page/log.js';
+import { loadLog, logFilter, openLogFile, renderLog } from './page/log.js';
 
 document.querySelectorAll('.savebar').forEach((bar) => bar.querySelector('.save').addEventListener('click', () => save(bar.dataset.part)));
 document.querySelectorAll('[data-theme-choice]').forEach((b) => b.addEventListener('click', () => chooseTheme(b.dataset.themeChoice)));
@@ -33,7 +33,7 @@ $('#import-file').addEventListener('change', (e) => {
 });
 $('#phone-refresh').addEventListener('click', loadPhone);
 $('#log-refresh').addEventListener('click', () => loadLog(true));
-$('#log-warnings').addEventListener('change', () => renderLog());
+$('#log-search').addEventListener('input', (e) => { logFilter.search = e.target.value; renderLog(); });
 $('#log-open').addEventListener('click', openLogFile);
 window.addEventListener('hashchange', () => route().catch(() => {}));
 window.addEventListener('beforeunload', (e) => {

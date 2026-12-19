@@ -60,8 +60,10 @@ a tab.
   installed and latest version of the app, and **Copy the app to OneDrive**.
 - **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
   bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
-  Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log file** opens the
-  whole file. See The log, below.
+  Each day starts with its own line, and each time the service started is marked START. Warnings and errors are
+  highlighted. **All**, **Warnings and errors** and **Errors** (each with how many) choose what shows, the search box
+  finds a word, the vault folder is shortened to ‹vault› (the whole line is in its tooltip), and **Open log file**
+  opens the whole file. See The log, below.
 - **Help:** these guides.
 
 ![The Habits screen](images/habits.png)
