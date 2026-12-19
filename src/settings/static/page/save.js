@@ -39,7 +39,12 @@ export function buildPart(part) {
   if (part === 'structure') return { value: state.structure, where };
   if (part === 'habits') return { value: habitsToSave(), where };
   if (part === 'apps') {
-    const extra = { newTmdbKey: state.tmdbEdit?.newKey?.trim() || undefined, clearTmdbKey: state.tmdbEdit?.clear || undefined };
+    const ig = state.igdbEdit;
+    const newIgdbKey = ig?.id?.trim() && ig?.secret?.trim() ? `${ig.id.trim()}:${ig.secret.trim()}` : undefined;
+    const extra = {
+      newTmdbKey: state.tmdbEdit?.newKey?.trim() || undefined, clearTmdbKey: state.tmdbEdit?.clear || undefined,
+      newIgdbKey, clearIgdbKey: ig?.clear || undefined,
+    };
     return { value: state.appsEdit.map((a) => ({ name: a.name.trim(), type: a.type, url: a.url.trim() })), where, extra };
   }
   if (part === 'notifications') return { value: notificationsToSave(), where };
@@ -125,6 +130,8 @@ export async function save(part) {
     if (newClientSecret) state.clientSecretSet = true;
     if (extra?.clearTmdbKey) state.tmdbKeySet = false;
     if (extra?.newTmdbKey) state.tmdbKeySet = true;
+    if (extra?.clearIgdbKey) state.igdbKeySet = false;
+    if (extra?.newIgdbKey) state.igdbKeySet = true;
     if (part === 'general') renderGeneral();
     if (part === 'tasks') renderLists();
     if (part === 'habits') renderHabits();

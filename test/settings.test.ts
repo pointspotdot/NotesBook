@@ -230,6 +230,25 @@ test('the TMDB key is write-only: set and cleared from the Apps screen, never se
   });
 });
 
+test("IGDB's client ID and secret are write-only too, kept together, and never in an error or an export", async () => {
+  const KEY = 'fake-client-id-123:fake-client-secret-456';
+  await withPage(async (call) => {
+    let r = await call('GET', '/api/settings');
+    assert.equal(r.data.igdbKeySet, false);
+    assert.equal((await savePart(call, 'apps', () => {}, { newIgdbKey: KEY })).status, 200);
+    assert.equal((await file()).igdbKey, KEY);
+    r = await call('GET', '/api/settings');
+    assert.equal(r.data.igdbKeySet, true);
+    assert.ok(!JSON.stringify(r.data).includes('fake-client-secret'));
+    assert.ok(!JSON.stringify(await exportSettings(configPath)).includes('fake-client-secret'), 'not in an export');
+    await savePart(call, 'apps', () => {}, { clearIgdbKey: true });
+    assert.equal((await file()).igdbKey, undefined);
+  });
+  const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
+  assert.deepEqual(validateConfig({ ...base, igdbKey: 'only-one-part' }).errors.map((e) => e.field), ['igdbKey']);
+  assert.equal(validateConfig({ ...base, igdbKey: ' a1:b2 ' }).config!.igdbKey, 'a1:b2');
+});
+
 test('a new client secret can be set, write-only', async () => {
   await withPage(async (call) => {
     await savePart(call, 'general', () => {}, { newClientSecret: 'GOCSPX-new' });

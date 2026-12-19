@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A media note's details (Open Library, TMDB) and its card, with a fake web: what's asked, what's filled, what's shown.
+// A media note's details (Open Library, TMDB, IGDB) and its card, with a fake web: what's asked, what's filled, what's shown.
 
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { type Http, cardLines, fillDetails, lookUpBook, lookUpScreen, mediaQuery, updateMediaNotes } from '../src/mediaDetails.ts';
+import { type Http, cardLines, fillDetails, lookUpBook, lookUpGame, lookUpScreen, mediaQuery, synopsis, updateMediaNotes } from '../src/mediaDetails.ts';
 import { applyFixes, cardEdits, previewFixes } from '../src/settings/fixes.ts';
 import { applyInsertions } from '../src/settings/vaultRequirements.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
@@ -20,10 +20,10 @@ const pt = TEXTS.pt;
 const en = TEXTS.en;
 
 /** A fake web: each address answered by the first route whose pattern it matches; every address asked is kept. */
-function fakeWeb(routes: [RegExp, unknown][]): Http & { asked: { url: string; headers: Record<string, string> }[] } {
-  const asked: { url: string; headers: Record<string, string> }[] = [];
-  const http = (async (url: string, init?: { headers?: Record<string, string> }) => {
-    asked.push({ url, headers: init?.headers ?? {} });
+function fakeWeb(routes: [RegExp, unknown][]): Http & { asked: { url: string; method: string; headers: Record<string, string>; body?: string }[] } {
+  const asked: { url: string; method: string; headers: Record<string, string>; body?: string }[] = [];
+  const http = (async (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => {
+    asked.push({ url, method: init?.method ?? 'GET', headers: init?.headers ?? {}, ...(init?.body !== undefined ? { body: init.body } : {}) });
     const hit = routes.find(([re]) => re.test(url));
     if (!hit) return { ok: false, status: 404, json: async () => ({}) };
     if (hit[1] instanceof Error) throw hit[1];
@@ -36,9 +36,13 @@ function fakeWeb(routes: [RegExp, unknown][]): Http & { asked: { url: string; he
 const EARTHSEA = { key: '/works/OL59800W', title: 'A Wizard of Earthsea', author_name: ['Ursula K. Le Guin'], first_publish_year: 1968, cover_i: 8231432, number_of_pages_median: 183, edition_count: 120 };
 
 test('a book on Open Library: the one with that title; a far better-known one of two; two alike are ambiguous', async () => {
-  const one = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA, { ...EARTHSEA, title: 'The Earthsea Quartet', key: '/works/x' }] }]]);
+  const one = fakeWeb([
+    [/openlibrary\.org\/search/, { docs: [EARTHSEA, { ...EARTHSEA, title: 'The Earthsea Quartet', key: '/works/x' }] }],
+    [/openlibrary\.org\/works\/OL59800W\.json$/, { description: { type: '/type/text', value: 'Ged, a boy with a gift for [magic](https://x), goes to the school on Roke.\r\n\r\n----------\r\nContains:\r\n[1]: https://y' } }],
+  ]);
   assert.deepEqual(await lookUpBook({ kind: 'book', title: 'a wizard of earthsea' }, one), {
     found: {
+      synopsis: 'Ged, a boy with a gift for magic, goes to the school on Roke.',
       cover: 'https://covers.openlibrary.org/b/id/8231432-M.jpg', creator: 'Ursula K. Le Guin', year: '1968', pages: '183',
       link: 'https://openlibrary.org/works/OL59800W',
     },
@@ -59,14 +63,15 @@ test('a book on Open Library: the one with that title; a far better-known one of
 test('a film and a series on TMDB: poster, director or creators, year, runtime or seasons, genres; a key or a token', async () => {
   const film = fakeWeb([
     [/search\/movie/, { results: [{ id: 438631, title: 'Duna', original_title: 'Dune', release_date: '2021-09-15', vote_count: 12000 }, { id: 841, title: 'Duna', original_title: 'Dune', release_date: '1984-12-14', vote_count: 3000 }] }],
-    [/movie\/438631/, { poster_path: '/d5NXSklXo0qyIYkgV94XAgMIckC.jpg', release_date: '2021-09-15', runtime: 155, genres: [{ name: 'Ficção científica' }, { name: 'Aventura' }], credits: { crew: [{ job: 'Director', name: 'Denis Villeneuve' }, { job: 'Writer', name: 'X' }] } }],
+    [/movie\/438631\?.*language=en-US/, { overview: 'Paul Atreides travels to Arrakis.' }],
+    [/movie\/438631/, { overview: '', poster_path: '/d5NXSklXo0qyIYkgV94XAgMIckC.jpg', release_date: '2021-09-15', runtime: 155, genres: [{ name: 'Ficção científica' }, { name: 'Aventura' }], credits: { crew: [{ job: 'Director', name: 'Denis Villeneuve' }, { job: 'Writer', name: 'X' }] } }],
   ]);
   // Two Dunes, neither 10 times the other: ask for the year.
   assert.deepEqual(await lookUpScreen({ kind: 'film', title: 'Dune' }, 'abc123', 'pt', film), { ambiguous: true });
   assert.deepEqual(await lookUpScreen({ kind: 'film', title: 'Dune', year: '2021' }, 'abc123', 'pt', film), {
     found: {
       cover: 'https://image.tmdb.org/t/p/w342/d5NXSklXo0qyIYkgV94XAgMIckC.jpg', creator: 'Denis Villeneuve', year: '2021', runtime: '155',
-      seasons: undefined, genre: 'ficção científica, aventura', link: 'https://www.themoviedb.org/movie/438631',
+      seasons: undefined, genre: 'ficção científica, aventura', synopsis: 'Paul Atreides travels to Arrakis.', link: 'https://www.themoviedb.org/movie/438631',
     },
   });
   const search = new URL(film.asked[0].url);
@@ -105,10 +110,16 @@ test('the card: the cover beside the details, in the note\'s words; a message; n
   const note = '---\ntipo: filme\ncapa: "https://image.tmdb.org/t/p/w342/p.jpg"\nautor: Denis Villeneuve\nano: 2021\nduracao: 155\ngenero: ficção científica\nlink: "https://www.themoviedb.org/movie/438631"\n---\n';
   assert.deepEqual(cardLines(note, 'film', pt), [
     '> [!info]+ 🎬 Filme',
-    '> <img src="https://image.tmdb.org/t/p/w342/p.jpg" alt="" width="110" align="left">**Realização:** Denis Villeneuve',
+    '> <img src="https://image.tmdb.org/t/p/w342/p.jpg" alt="" width="110" align="left" style="margin: 0.2em 1em 0.6em 0; border-radius: 6px">**Realização:** Denis Villeneuve',
     '> **Ano:** 2021 · **Duração:** 155 min',
     '> **Género:** ficção científica',
     '> [TMDB ↗](https://www.themoviedb.org/movie/438631)',
+  ]);
+  // The synopsis, as its own paragraph after the details.
+  assert.deepEqual(cardLines(note.replace('---\n', '---\nsinopse: "Uma linguista: e uma nave."\n').replace(/^---\n/, '---\n'), 'film', pt).slice(-2), ['>', '> Uma linguista: e uma nave.']);
+  // A game: its developer and platforms, and IGDB's page.
+  assert.deepEqual(cardLines('---\ntype: game\ncreator: Supergiant Games\nyear: 2020\nplatforms: PC, Switch\nlink: "https://www.igdb.com/games/hades--1"\n---\n', 'game', en), [
+    '> [!info]+ 🎮 Game', '> **Developer:** Supergiant Games', '> **Year:** 2020 · **Platforms:** PC, Switch', '> [IGDB ↗](https://www.igdb.com/games/hades--1)',
   ]);
   assert.deepEqual(cardLines('---\ntype: book\n---\n', 'book', en), []);
   assert.deepEqual(cardLines('---\ntype: film\n---\n', 'film', en, en.mediaCard.needsKey), [
@@ -152,17 +163,17 @@ test('a book note with a card is looked up once, filled, and its card drawn; you
   await fs.writeFile(file('No card.md'), '---\ntipo: livro\n---\n# No card\n');
   const web = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }]]);
   await run(web);
-  assert.equal(web.asked.length, 1, 'only the note with a card');
+  assert.equal(web.asked.length, 2, "only the note with a card: the search, and the work's description");
   let text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.match(text, /^ano: 1968$/m);
   assert.match(text, /^capa: "https:\/\/covers\.openlibrary\.org\/b\/id\/8231432-M\.jpg"$/m);
-  assert.ok(text.includes('%% vault-sync:start card %%\n> [!info]+ 📖 Livro\n> <img src="https://covers.openlibrary.org/b/id/8231432-M.jpg" alt="" width="110" align="left">**Autor:** Ursula K. Le Guin\n> **Ano:** 1968 · **Páginas:** 183\n> [Open Library ↗](https://openlibrary.org/works/OL59800W)\n%% vault-sync:end card %%\n\n## O que achei\n'), text);
+  assert.ok(text.includes('%% vault-sync:start card %%\n> [!info]+ 📖 Livro\n> <img src="https://covers.openlibrary.org/b/id/8231432-M.jpg" alt="" width="110" align="left" style="margin: 0.2em 1em 0.6em 0; border-radius: 6px">**Autor:** Ursula K. Le Guin\n> **Ano:** 1968 · **Páginas:** 183\n> [Open Library ↗](https://openlibrary.org/works/OL59800W)\n%% vault-sync:end card %%\n\n## O que achei\n'), text);
   assert.equal(await fs.readFile(file('No card.md'), 'utf8'), '---\ntipo: livro\n---\n# No card\n');
 
   // Corrected by hand: the card follows, and nothing is looked up again.
   await fs.writeFile(file('A Wizard of Earthsea.md'), text.replace('paginas: 183', 'paginas: 200'));
   await run(web);
-  assert.equal(web.asked.length, 1);
+  assert.equal(web.asked.length, 2);
   text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.ok(text.includes('**Páginas:** 200'), text);
 });
@@ -202,16 +213,107 @@ test("a film: without a key the card says so; ambiguous, it asks for the year; a
   assert.equal(down.asked.length, 3);
 });
 
-test('the vault check offers the card to books, films and series without one; its Fix adds it', async () => {
+test('the vault check offers the card to books, films, series and games without one; its Fix adds it', async () => {
   await fs.writeFile(file('Dune.md'), '---\ntipo: livro\n---\n# Dune\n');
   await fs.writeFile(file('Hades.md'), '---\ntipo: jogo\n---\n# Hades\n');
   await fs.writeFile(file('Arrival.md'), `---\ntipo: filme\n---\n# Arrival\n${CARD}`);
   const item = (await checkVault(config)).find((i) => i.fix === 'media|card');
   assert.equal(item?.status, 'info');
   const preview = await previewFixes(config, ['media|card']);
-  assert.deepEqual(preview.map((p) => p.path), ['Media/Dune.md']);
+  assert.deepEqual(preview.map((p) => p.path), ['Media/Dune.md', 'Media/Hades.md']);
   const backups = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-backups-'));
   assert.equal((await applyFixes(config, ['media|card'], Object.fromEntries(preview.map((p) => [p.path, p.version])), backups)).ok, true);
   assert.equal(await fs.readFile(file('Dune.md'), 'utf8'), `---\ntipo: livro\n---\n# Dune\n${CARD}`);
   await fs.rm(backups, { recursive: true, force: true });
+});
+
+test('a synopsis: one paragraph without markup, cut at the end of a sentence', () => {
+  assert.equal(synopsis('  A <i>small</i>\n\n[town](https://x).  '), 'A small town.');
+  assert.equal(synopsis({ value: 'Text.' }), 'Text.');
+  assert.equal(synopsis(''), undefined);
+  assert.equal(synopsis(undefined), undefined);
+  const long = 'One sentence here. '.repeat(50);
+  const cut = synopsis(long)!;
+  assert.ok(cut.length <= 600 && cut.endsWith('here.'), cut);
+  assert.ok(synopsis('word '.repeat(200))!.endsWith('…'));
+});
+
+const HADES = {
+  id: 113112, name: 'Hades', summary: 'Defy the god of the dead.', first_release_date: 1600300800, cover: { image_id: 'co39vc' },
+  involved_companies: [{ developer: true, company: { name: 'Supergiant Games' } }, { developer: false, company: { name: 'Private Division' } }],
+  platforms: [{ abbreviation: 'PC', name: 'PC (Microsoft Windows)' }, { abbreviation: 'Switch', name: 'Nintendo Switch' }, { name: 'Xbox Series X|S' }],
+  genres: [{ name: 'Role-playing (RPG)' }, { name: 'Indie' }, { name: 'Adventure' }], url: 'https://www.igdb.com/games/hades--1', total_rating_count: 900,
+};
+
+test("a game on IGDB: a token from Twitch, kept until it's nearly expired; the search; the developer and platforms", async () => {
+  const web = fakeWeb([
+    [/id\.twitch\.tv\/oauth2\/token/, { access_token: 'tok-1', expires_in: 5_000_000, token_type: 'bearer' }],
+    [/api\.igdb\.com\/v4\/games/, [HADES, { ...HADES, name: 'Hades II', total_rating_count: 50 }, { ...HADES, name: 'Hades 2', alternative_names: [{ name: 'Hades' }], total_rating_count: 10 }]],
+  ]);
+  const store: { igdbToken?: { client: string; token: string; expires: string } } = {};
+  const now = new Date(2026, 11, 19, 10);
+  assert.deepEqual(await lookUpGame({ kind: 'game', title: 'hades' }, 'client-abc:secret-xyz', store, web, now), {
+    found: {
+      cover: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co39vc.jpg', creator: 'Supergiant Games', year: '2020',
+      platforms: 'PC, Switch, Xbox Series X|S', genre: 'role-playing (rpg), indie', synopsis: 'Defy the god of the dead.', link: 'https://www.igdb.com/games/hades--1',
+    },
+  }, 'Hades II is another name; "Hades 2" also answers to Hades but is far less known');
+  const [token, games] = web.asked;
+  assert.equal(token.method, 'POST');
+  const q = new URL(token.url).searchParams;
+  assert.deepEqual([q.get('client_id'), q.get('client_secret'), q.get('grant_type')], ['client-abc', 'secret-xyz', 'client_credentials']);
+  assert.equal(games.method, 'POST');
+  assert.equal(games.headers['Client-ID'], 'client-abc');
+  assert.equal(games.headers.Authorization, 'Bearer tok-1');
+  assert.match(games.body!, /^search "hades"; fields [^;]*cover\.image_id[^;]*; where version_parent = null; limit 50;$/);
+  assert.deepEqual(store.igdbToken, { client: 'client-abc', token: 'tok-1', expires: new Date(now.getTime() + 5_000_000_000).toISOString() });
+
+  // The token is kept: the next lookup asks IGDB only. Near its end, or for another client, a new one.
+  await lookUpGame({ kind: 'game', title: 'Hades' }, 'client-abc:secret-xyz', store, web, now);
+  assert.equal(web.asked.filter((a) => a.url.includes('twitch')).length, 1);
+  await lookUpGame({ kind: 'game', title: 'Hades' }, 'client-abc:secret-xyz', store, web, new Date(now.getTime() + 4_950_000_000));
+  assert.equal(web.asked.filter((a) => a.url.includes('twitch')).length, 2);
+
+  // A quote in the title doesn't break the query; the year and the developer narrow it; nothing is none.
+  const quoted = fakeWeb([[/twitch/, { access_token: 't', expires_in: 1e7 }], [/igdb/, []]]);
+  assert.deepEqual(await lookUpGame({ kind: 'game', title: 'The "Best" Game' }, 'a:b', {}, quoted, now), { none: true });
+  assert.ok(quoted.asked[1].body!.startsWith('search "The  Best  Game";'));
+  const two = fakeWeb([[/twitch/, { access_token: 't', expires_in: 1e7 }], [/igdb/, [{ ...HADES, total_rating_count: 100 }, { ...HADES, first_release_date: 1000000000, involved_companies: [{ developer: true, company: { name: 'Other' } }], total_rating_count: 90 }]]]);
+  assert.deepEqual(await lookUpGame({ kind: 'game', title: 'Hades' }, 'a:b', {}, two, now), { ambiguous: true });
+  assert.equal(('found' in (await lookUpGame({ kind: 'game', title: 'Hades', year: '2020' }, 'a:b', {}, two, now))), true);
+  assert.equal(('found' in (await lookUpGame({ kind: 'game', title: 'Hades', creator: 'supergiant' }, 'a:b', {}, two, now))), true);
+});
+
+test("a game note: without IGDB's ID and secret the card says so; with them, it's looked up and filled", async () => {
+  await fs.writeFile(file('Hades.md'), `---\ntipo: jogo\n---\n# Hades\n${CARD}`);
+  const web = fakeWeb([[/twitch/, { access_token: 'tok', expires_in: 5_000_000 }], [/igdb/, [HADES]]]);
+  await run(web);
+  assert.equal(web.asked.length, 0);
+  assert.ok((await fs.readFile(file('Hades.md'), 'utf8')).includes('> *Para jogos, põe o Client ID e o Client Secret do IGDB (uma app da Twitch) no ecrã Apps do NotesBook.*'));
+  (config as any).igdbKey = 'client-abc:secret-xyz';
+  await run(web);
+  const text = await fs.readFile(file('Hades.md'), 'utf8');
+  assert.match(text, /^autor: Supergiant Games$/m);
+  assert.match(text, /^plataformas: PC, Switch, Xbox Series X\|S$/m);
+  assert.match(text, /^sinopse: Defy the god of the dead\.$/m);
+  assert.ok(text.includes('> [!info]+ 🎮 Jogo') && text.includes('**Plataformas:** PC, Switch') && text.includes('> Defy the god of the dead.'), text);
+  assert.equal(state.igdbToken?.token, 'tok', "the token is kept in the service's state");
+});
+
+test("a note looked up before synopses gets one at the next refresh, once; what's written stays", async () => {
+  await fs.writeFile(file('A Wizard of Earthsea.md'), `---\ntipo: livro\ncapa: mine.jpg\nano: 1968\n---\n# A Wizard of Earthsea\n${CARD}`);
+  state.mediaLookups = { 'Media/A Wizard of Earthsea.md': { query: 'book|A Wizard of Earthsea|1968|', result: 'found', at: '2026-12-01T10:00:00.000Z' } };
+  const web = fakeWeb([[/search/, { docs: [EARTHSEA] }], [/works\/OL59800W\.json$/, { description: 'Ged goes to Roke.' }]]);
+  await run(web);
+  let text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
+  assert.match(text, /^sinopse: Ged goes to Roke\.$/m);
+  assert.match(text, /^capa: mine\.jpg$/m);
+  assert.equal(web.asked.length, 2);
+  await run(web);
+  assert.equal(web.asked.length, 2, 'not again');
+  // A note with a cover and no synopsis to be found isn't asked again either.
+  await fs.writeFile(file('Old.md'), `---\ntipo: livro\ncapa: mine.jpg\n---\n# Old\n${CARD}`);
+  await run(web);
+  await run(web);
+  assert.equal(web.asked.filter((a) => a.url.includes('title=Old')).length, 1);
 });
