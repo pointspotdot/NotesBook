@@ -263,6 +263,12 @@ with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in t
 above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
 (poetry). A type it doesn't know is left for you, named in an ℹ️.
 
+**The status follows the dates.** When a refresh finds an `end` you've just written, the status becomes the type's
+finished one (read, watched, played, listened), unless it's finished or dropped already. A `start` just written on a
+`want` note makes it the in-progress one (reading, watching, playing, listening). Only a change counts: a status you
+set by hand stays until a date changes again. For notes with dates from before, the vault check has an ℹ️ whose
+Fix does the same, once you confirm.
+
 ### A title's card
 
 A book, film, series or (video) game note can have a **card** under its title: its cover beside its author (or
