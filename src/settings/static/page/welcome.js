@@ -90,7 +90,7 @@ export async function renderWelcome() {
         qr)
     : p.apk?.built
       ? el('div', {}, el('p', { text: `Copy the app (version ${p.apk.version}) to OneDrive, then open it on the phone from the OneDrive app.` }),
-          el('button', { type: 'button', text: 'Copy the app to OneDrive', on: { click: copyApk } }))
+          el('button', { type: 'button', text: 'Copy the app', on: { click: copyApk } }))
       : el('p', { class: 'muted', text: 'The app’s download isn’t available here: see the Phone screen.' });
   const phoneStep = step(5, phoneDone, 'Set up the phone (optional)',
     el('p', { text: phoneDone ? `✅ The phone app has synced (version ${p.status.version ?? 'unknown'}).` : 'The NotesBook phone app (Android) writes your steps, workouts and sleep into the vault, for your habits.' }),

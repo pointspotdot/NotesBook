@@ -60,8 +60,10 @@ a tab.
   settings.
 - **Vault check:** ✅, ⚠️ and ℹ️ for Obsidian's plugins and settings and the notes and folders NotesBook needs. Each ⚠️
   says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
-- **Phone:** the phone app's last sync, whether its files are reaching this PC, whether Obsidian is running here, the
-  installed and latest version of the app, and **Copy the app to OneDrive**.
+- **Phone:** three cards, each with a pill saying how it is: the **phone app** (its last sync, whether its files are
+  reaching this PC, its version; until it has synced once, the steps to set it up), **Obsidian on this PC** (the
+  service's notes reach the phone only while it's open), and **the app** (the latest release's QR code, and **Copy the
+  app**, which copies the one built on this PC to the APK folder).
 - **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
   bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
   Each day starts with its own line, and each time the service started is marked START. Warnings and errors are

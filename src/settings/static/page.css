@@ -123,6 +123,14 @@ details.fold-card[open] > summary { margin-bottom: 8px; }
 .field.two-col .field-label .hint { margin-top: 2px; }
 .field.two-col .field-input > input[type=text], .field.two-col .field-input > input[type=password] { width: 100%; }
 .inline-number { display: inline-flex; align-items: center; gap: 6px; }
+/* Phone: three cards side by side; their heading's pill says how each is. */
+.phone-cards { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); align-items: start; }
+.phone-cards .card h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.phone-cards .card h2 .pill { font-weight: normal; }
+.phone-cards ol.steps { padding-left: 1.3em; margin: 6px 0; }
+.phone-cards ol.steps li { margin: 4px 0; }
+.get-app { display: flex; gap: 12px; align-items: center; }
+.get-app .qr img { display: block; width: 120px; height: 120px; image-rendering: pixelated; }
 .field { margin: 10px 0; }
 .field label { display: block; font-weight: 600; margin-bottom: 2px; }
 .field .hint, .hint { color: var(--muted); font-size: 13px; }
