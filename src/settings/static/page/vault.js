@@ -55,8 +55,8 @@ export async function loadVaultCheck() {
   );
 }
 
-/** Shows exactly what the fixes would add, file by file; applies them only when confirmed. */
-export async function previewFix(ids) {
+/** Shows exactly what the fixes would add, file by file; applies them only when confirmed, then calls `after`. */
+export async function previewFix(ids, after = null) {
   const r = await api('POST', '/api/fix/preview', { ids });
   const files = r.data;
   const dialog = $('#fix-dialog');
@@ -88,6 +88,7 @@ export async function previewFix(ids) {
     dialog.close();
     const a = await api('POST', '/api/fix/apply', { ids, versions });
     await loadVaultCheck();
+    after?.();
     if (a.status === 200) {
       showBanner(`Fixed: ${a.data.applied.join(', ')}.${a.data.backupDir ? ` The previous versions are in ${a.data.backupDir}.` : ''}`);
     } else {
