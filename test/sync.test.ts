@@ -814,3 +814,57 @@ test('a review template without the markers: the note is made, and the status li
   assert.equal(await fs.readFile(reviewFile('2026-W48'), 'utf8'), '# Revisão 2026-W48 Revisão\n');
   assert.match(await read('2026-11-29'), /⚠️ NotesBook: .*não tem os marcadores review/);
 });
+
+// --- The monthly and yearly reviews --------------------------------------------------------------------------
+
+test('in the first week of a month, the month before gets its review, from the vault; not after, nor when it is off', async () => {
+  await withReview();
+  // Off: no template for the monthly review.
+  now = new Date(2026, 11, 1, 9, 0);
+  await run();
+  assert.equal(await exists(path.join(vault, REVIEWS, '2026-11 Revisão.md')), false);
+
+  config.vault.monthReviewTemplate = '80 🧩 Templates/Revisão mensal.md';
+  await fs.writeFile(path.join(vault, config.vault.monthReviewTemplate), '# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n\n## O que correu bem\n');
+  await fs.mkdir(path.dirname(notePath('2026-11-24')), { recursive: true });
+  await fs.writeFile(notePath('2026-11-24'), '---\nler: true\n---\n');
+  await fs.writeFile(notePath('2026-11-25'), '---\nler: true\n---\n');
+  await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
+  await fs.writeFile(path.join(vault, 'Projects', 'Hat.md'), '---\nstatus: finished\nstarted: 2026-10-02\nfinished: 2026-11-20\n---\n');
+  await fs.writeFile(path.join(vault, 'Projects', 'Scarf.md'), '---\nstatus: in progress\nstarted: 2026-11-03\nfinished: \n---\n');
+  google.events_ = [
+    { title: 'A', allDay: false, start: new Date(2026, 10, 3, 9), end: new Date(2026, 10, 3, 10) },
+    { title: 'B', allDay: false, start: new Date(2026, 10, 3, 18), end: new Date(2026, 10, 3, 19) },
+    { title: 'C', allDay: true, startDate: '2026-11-20', endDate: '2026-11-21' },
+  ];
+  await run();
+  const file = path.join(vault, REVIEWS, '2026-11 Revisão.md');
+  const text = await fs.readFile(file, 'utf8');
+  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n### 🎯 Hábitos\n- Ler `'), text);
+  assert.ok(text.includes('` 2/30 · no máximo 2 dias seguidos\n'), text);
+  assert.ok(text.includes('- Começados · [[Projects/Scarf|Scarf]]\n- Acabados · [[Projects/Hat|Hat]]\n- Em curso agora · 1\n'), text);
+  assert.ok(text.includes('### 📅 Calendário · 3 eventos\n- Dias mais cheios · ter 03/11 (2)\n%% vault-sync:end review %%\n\n## O que correu bem\n'), text);
+  assert.equal(await exists(path.join(vault, REVIEWS, '2026 Revisão.md')), false, 'the year only in January');
+
+  // After the first week, a deleted review isn't made again.
+  await fs.rm(file);
+  now = new Date(2026, 11, 8, 9, 0);
+  await run();
+  assert.equal(await exists(file), false);
+});
+
+test('in January the year before gets its review too', async () => {
+  await withReview();
+  config.vault.monthReviewTemplate = '80 🧩 Templates/Revisão mensal.md';
+  config.vault.yearReviewTemplate = '80 🧩 Templates/Revisão anual.md';
+  for (const t of [config.vault.monthReviewTemplate, config.vault.yearReviewTemplate]) {
+    await fs.writeFile(path.join(vault, t), '# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n');
+  }
+  google.events_ = [];
+  now = new Date(2027, 0, 2, 9, 0);
+  await run();
+  assert.ok(await exists(path.join(vault, REVIEWS, '2026-12 Revisão.md')));
+  const year = await fs.readFile(path.join(vault, REVIEWS, '2026 Revisão.md'), 'utf8');
+  assert.ok(year.includes('- Ler `············` 0/365\n'), year);
+  assert.ok(year.includes('### 📅 Calendário · 0 eventos\n'), year);
+});

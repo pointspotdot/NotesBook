@@ -24,6 +24,8 @@ export const PT_LAYOUT: VaultRoles = {
   homeNote: '\u{1F3E0} Home.md',
   reviewsFolder: '',
   reviewTemplate: '',
+  monthReviewTemplate: '',
+  yearReviewTemplate: '',
   staleProjectDays: 30,
   mediaFolder: '',
   mediaHub: '',

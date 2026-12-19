@@ -32,6 +32,7 @@ import { updateHome } from './home.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { fillReview, makeReview } from './review.ts';
+import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { addNewTaskLists } from './tasks/newLists.ts';
 import { syncTasks } from './tasks/sync.ts';
@@ -130,12 +131,23 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   } catch (e) {
     log.warn(`Weekly review not made: ${(e as Error).stack ?? e}`);
   }
+  let periodReviews: Awaited<ReturnType<typeof makePeriodReviews>> = [];
+  try {
+    periodReviews = await makePeriodReviews(ctx, warnings);
+  } catch (e) {
+    log.warn(`Monthly or yearly review not made: ${(e as Error).stack ?? e}`);
+  }
 
   const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings);
   try {
     if (review) await fillReview(ctx, review, tasks, authFailed);
   } catch (e) {
     log.warn(`Weekly review not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    if (periodReviews.length) await fillPeriodReviews(ctx, periodReviews, authFailed);
+  } catch (e) {
+    log.warn(`Monthly or yearly review not updated: ${(e as Error).stack ?? e}`);
   }
 
   warnings.push(...attentionWarnings(authFailed, unsent, texts(ctx.config.language)));

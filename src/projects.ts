@@ -75,6 +75,13 @@ export function staleProjects(projects: Project[], now: Date, days: number): (Pr
     .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
 }
 
+/** The vault's notes (paths with "/", without .md), or those under `under`; hidden folders and the templates folder skipped. */
+export async function vaultNotes(config: Pick<Config, 'vaultPath' | 'vault'>, under = ''): Promise<string[]> {
+  const folder = (f: string) => f.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').normalize('NFC').toLowerCase();
+  const skip = new Set([folder(config.vault.templatesFolder)].filter(Boolean));
+  return (await notes(config.vaultPath, skip, under.replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''))).map((n) => n.normalize('NFC'));
+}
+
 /** The projects in progress, by name. The templates folder is skipped: a project template says "in progress" too. */
 export async function projectsInProgress(config: Pick<Config, 'vaultPath' | 'vault'>, io: Pick<VaultIO, 'read'>): Promise<Project[]> {
   const folder = (f: string) => f.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').normalize('NFC').toLowerCase();

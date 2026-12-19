@@ -20,7 +20,7 @@ export function habitDays(h: HabitDef, notes: (string | null)[], thresholds: Map
   });
 }
 
-const BARS = '▁▂▃▄▅▆▇█';
+export const BARS = '▁▂▃▄▅▆▇█';
 
 /**
  * One character a day. A number habit: a bar as high as the day's value against the highest of the days (· when it

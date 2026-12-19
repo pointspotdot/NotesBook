@@ -383,6 +383,11 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     if (v.reviewTemplate === undefined || v.reviewTemplate === '') err('vault.reviewTemplate', `"vault.reviewTemplate" is needed with a reviews folder: the template the review is made from, like "${D.reviewTemplate}".`);
     else reviewTemplate = inVault(v.reviewTemplate, 'vault.reviewTemplate', D.reviewTemplate, true);
   }
+  // The monthly and yearly reviews: with a reviews folder, each on when it has a template.
+  const periodTemplate = (key: 'monthReviewTemplate' | 'yearReviewTemplate') =>
+    !reviewsFolder || v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key], true);
+  const monthReviewTemplate = periodTemplate('monthReviewTemplate');
+  const yearReviewTemplate = periodTemplate('yearReviewTemplate');
   let staleProjectDays = D.staleProjectDays;
   if (v.staleProjectDays !== undefined) {
     if (Number.isInteger(v.staleProjectDays) && v.staleProjectDays >= 1) staleProjectDays = v.staleProjectDays;
@@ -440,6 +445,8 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     homeNote: note('homeNote'),
     reviewsFolder,
     reviewTemplate,
+    monthReviewTemplate,
+    yearReviewTemplate,
     staleProjectDays,
     mediaFolder,
     mediaHub: mediaNote('mediaHub'),

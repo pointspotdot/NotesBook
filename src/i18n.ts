@@ -52,6 +52,21 @@ export interface Texts {
   average: (value: string) => string;
   /** Days done in a row up to today. */
   inARow: (n: number) => string;
+  /** The monthly and yearly reviews: a habit's longest run of days done. */
+  bestStreak: (n: number) => string;
+  projectsHeading: string;
+  projectsStarted: string;
+  projectsFinished: string;
+  projectsInProgress: string;
+  mediaFinishedHeading: string;
+  calendarHeading: string;
+  calendarUnreadable: string;
+  busiestDays: string;
+  busiestMonths: string;
+  months: string[];
+  /** What the monthly and yearly review templates hold below the summary. */
+  monthReviewChecklist: string[];
+  yearReviewChecklist: string[];
   mediaHeading: string;
   nothingRecorded: string;
   /** The review's projects whose note hasn't changed for a while. */
@@ -116,6 +131,7 @@ export interface Texts {
   folderMissingNote: (folder: string, note: string) => string;
   templateMissingNote: (template: string, note: string) => string;
   reviewTemplateMissing: (template: string) => string;
+  periodTemplateMissing: (kind: 'month' | 'year', template: string) => string;
   reviewNoMarkers: (note: string, marker: string) => string;
   habitsNoteMissing: (note: string, goals: string) => string;
   habitValueMissing: (key: string, raw: string | null, note: string, used: number) => string;
@@ -176,6 +192,19 @@ export const TEXTS: Record<Language, Texts> = {
     noHabits: 'Sem hábitos',
     average: (v) => `média ${v}`,
     inARow: (n) => `${n} dias seguidos`,
+    bestStreak: (n) => `no máximo ${n} dias seguidos`,
+    projectsHeading: '🧶 Projetos',
+    projectsStarted: 'Começados',
+    projectsFinished: 'Acabados',
+    projectsInProgress: 'Em curso agora',
+    mediaFinishedHeading: '🎬 Media acabados',
+    calendarHeading: '📅 Calendário',
+    calendarUnreadable: 'Não foi possível ler os calendários.',
+    busiestDays: 'Dias mais cheios',
+    busiestMonths: 'Meses mais cheios',
+    months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+    monthReviewChecklist: ['## O que correu bem', '', '## O que mudar no próximo mês', ''],
+    yearReviewChecklist: ['## O ano em poucas palavras', '', '## O que correu bem', '', '## Para o próximo ano', ''],
     mediaHeading: '🎬 Media da semana',
     nothingRecorded: 'Nada registado',
     staleProjects: (n) => `🧶 Projetos parados · ${n}`,
@@ -241,6 +270,7 @@ export const TEXTS: Record<Language, Texts> = {
     folderMissingNote: (f, n) => `pasta "${f}" não encontrada; a nota "${n}" não foi criada`,
     templateMissingNote: (t, n) => `modelo "${t}" não encontrado; a nota "${n}" não foi criada`,
     reviewTemplateMissing: (t) => `modelo "${t}" não encontrado; a revisão da semana não foi criada`,
+    periodTemplateMissing: (k, t) => `modelo "${t}" não encontrado; a revisão ${k === 'month' ? 'do mês' : 'do ano'} não foi criada`,
     reviewNoMarkers: (n, m) => `a revisão "${n}" não tem os marcadores ${m}: o resumo da semana não foi escrito (o Fix da verificação do cofre acrescenta-os ao modelo)`,
     habitsNoteMissing: (n, g) => `${n} não encontrado; objetivos dos hábitos das definições (${g})`,
     habitValueMissing: (k, raw, n, used) => `${k} ${raw === null ? 'em falta' : `inválido ("${raw}")`} em ${n}; a usar ${used}`,
@@ -298,6 +328,19 @@ export const TEXTS: Record<Language, Texts> = {
     noHabits: 'No habits',
     average: (v) => `avg ${v}`,
     inARow: (n) => `${n} days in a row`,
+    bestStreak: (n) => `best ${n} days in a row`,
+    projectsHeading: '🧶 Projects',
+    projectsStarted: 'Started',
+    projectsFinished: 'Finished',
+    projectsInProgress: 'In progress now',
+    mediaFinishedHeading: '🎬 Media finished',
+    calendarHeading: '📅 Calendar',
+    calendarUnreadable: "The calendars couldn't be read.",
+    busiestDays: 'Busiest days',
+    busiestMonths: 'Busiest months',
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    monthReviewChecklist: ['## What went well', '', '## What to change next month', ''],
+    yearReviewChecklist: ['## The year in a few words', '', '## What went well', '', '## For next year', ''],
     mediaHeading: "🎬 This week's media",
     nothingRecorded: 'Nothing recorded',
     staleProjects: (n) => `🧶 Stalled projects · ${n}`,
@@ -363,6 +406,7 @@ export const TEXTS: Record<Language, Texts> = {
     folderMissingNote: (f, n) => `folder "${f}" not found; note "${n}" not made`,
     templateMissingNote: (t, n) => `template "${t}" not found; note "${n}" not made`,
     reviewTemplateMissing: (t) => `template "${t}" not found; the weekly review wasn't made`,
+    periodTemplateMissing: (k, t) => `template "${t}" not found; the ${k === 'month' ? 'monthly' : 'yearly'} review wasn't made`,
     reviewNoMarkers: (n, m) => `review "${n}" has no ${m} markers: the week's summary wasn't written (the vault check's Fix adds them to the template)`,
     habitsNoteMissing: (n, g) => `${n} not found; habit targets from the settings (${g})`,
     habitValueMissing: (k, raw, n, used) => `${k} ${raw === null ? 'missing' : `not valid ("${raw}")`} in ${n}; using ${used}`,

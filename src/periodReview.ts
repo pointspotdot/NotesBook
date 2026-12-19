@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The monthly and yearly reviews (vault roles reviewsFolder, monthReviewTemplate and yearReviewTemplate): in the first
+// days of a month the service makes the review of the month that ended, "2026-11 Revisão", and in January also the
+// year's, "2026 Revisão", each from its template, and keeps its "review" section current until REVIEW_DAYS have passed
+// (a phone sync or a late tick for the last day still gets in).
+//
+// Create-only, like the weekly review: a review that exists is never made again, and once those days are past a
+// period never gets one. A template left empty in the settings: no review of that kind. Only the section between the
+// markers is the service's; the rest of the note is the user's.
+//
+// The section sums up the period from what's already in the vault, and the calendars: each habit's days at a glance
+// (habitStats.ts) with its longest streak; the projects started and finished, and how many are in progress; the media
+// finished, by type; how many events, and the busiest days (months, for the year).
+
+import type { Language } from './config.ts';
+import { texts } from './i18n.ts';
+import { type CalendarEvent, inlineText, noteLink } from './agenda.ts';
+import { addDays, localDate, startOfLocalDay } from './dates.ts';
+import { AuthError } from './google/errors.ts';
+import { type HabitDef, readThresholds } from './habits.ts';
+import { BARS, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip } from './habitStats.ts';
+import { inProgress, vaultNotes } from './projects.ts';
+import { REVIEW } from './review.ts';
+import { mediaKeys } from './settings/vaultRequirements.ts';
+import type { RefreshContext } from './sync.ts';
+import { readProperty } from './vault/frontmatter.ts';
+import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
+import { join, vaultFile } from './vault/roles.ts';
+import { findSection, replaceSection } from './vault/sections.ts';
+import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
+import path from 'node:path';
+
+/** The days, from the 1st, in which the review of the month (and in January, the year) that ended is made and kept current. */
+export const REVIEW_DAYS = 7;
+
+export type PeriodKind = 'month' | 'year';
+
+export interface Period {
+  kind: PeriodKind;
+  /** "2026-11", "2026". */
+  key: string;
+  /** Its days, YYYY-MM-DD, in order. */
+  dates: string[];
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The month `YYYY-MM`. */
+export function monthPeriod(month: string): Period {
+  const [y, m] = month.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  return { kind: 'month', key: month, dates: Array.from({ length: days }, (_, i) => `${month}-${pad(i + 1)}`) };
+}
+
+/** The year `YYYY`. */
+export function yearPeriod(year: string): Period {
+  const dates: string[] = [];
+  for (let d = `${year}-01-01`; d.startsWith(year); d = addDays(d, 1)) dates.push(d);
+  return { kind: 'year', key: year, dates };
+}
+
+/** The periods whose review is made and kept current now: in the first REVIEW_DAYS days of a month, the month before (and in January, the year before). */
+export function duePeriods(now: Date): Period[] {
+  if (now.getDate() > REVIEW_DAYS) return [];
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const out = [monthPeriod(`${prev.getFullYear()}-${pad(prev.getMonth() + 1)}`)];
+  if (now.getMonth() === 0) out.push(yearPeriod(String(now.getFullYear() - 1)));
+  return out;
+}
+
+/** The review's note (path in the vault): "2026-11 Revisão.md", "2026 Review.md". */
+export function periodNote(reviewsFolder: string, p: Period, language: Language = 'pt'): string {
+  return join(reviewsFolder, `${p.key} ${texts(language).reviewName}.md`);
+}
+
+// --- What the section holds --------------------------------------------------------------------------------------
+
+export interface PeriodInput {
+  /** Each habit: a character a day (a month) or a month (a year), days done, a number habit's average, the longest streak. */
+  habits: { name: string; done: number; days: number; strip: string; average?: number; best: number }[];
+  projects: { started: Link[]; finished: Link[]; inProgress: number };
+  /** The media finished in the period, by type (the language's types first, in their order). */
+  media: { type: string; items: Link[] }[];
+  /** Events in the agenda's calendars; undefined when they couldn't be read. */
+  events?: { count: number; busiest: { date: string; count: number }[] };
+}
+
+export interface Link {
+  note: string;
+  name: string;
+}
+
+/** The longest run of days done. */
+export function bestStreak(days: HabitDay[]): number {
+  let best = 0;
+  let run = 0;
+  for (const d of days) {
+    run = d.done ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+/** A year's strip: a bar a month, as high as its share of days done (· for a month with no daily notes at all). */
+export function yearStrip(dates: string[], days: HabitDay[], notes: (string | null)[]): string {
+  let out = '';
+  for (let m = 1; m <= 12; m++) {
+    const idx = dates.map((d, i) => (Number(d.slice(5, 7)) === m ? i : -1)).filter((i) => i >= 0);
+    if (!idx.length) continue;
+    if (idx.every((i) => notes[i] === null)) {
+      out += '·';
+      continue;
+    }
+    const share = idx.filter((i) => days[i].done).length / idx.length;
+    out += BARS[Math.min(BARS.length - 1, Math.max(0, Math.ceil(share * BARS.length) - 1))];
+  }
+  return out;
+}
+
+/** Each habit over the period, from its daily notes (null: no note that day). */
+export function periodHabits(p: Period, habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): PeriodInput['habits'] {
+  return habits.map((h) => {
+    const days = habitDays(h, notes, thresholds);
+    return {
+      name: h.name,
+      done: days.filter((d) => d.done).length,
+      days: days.length,
+      strip: p.kind === 'year' ? yearStrip(p.dates, days, notes) : habitStrip(h, days),
+      average: habitAverage(h, days),
+      best: bestStreak(days),
+    };
+  });
+}
+
+/** The days (a month) or months (a year) with the most events, at most 3, with at least 2 events each. */
+export function busiest(p: Period, starts: string[]): { date: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const s of starts) {
+    if (s < p.dates[0] || s > p.dates.at(-1)!) continue;
+    const k = p.kind === 'year' ? s.slice(0, 7) : s;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return [...counts].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([date, count]) => ({ date, count }));
+}
+
+/** The review section's lines. */
+export function renderPeriodReview(p: Period, r: PeriodInput, language: Language = 'pt'): string[] {
+  const t = texts(language);
+  const out: string[] = [];
+  out.push(`### ${t.habitsHeading}`);
+  if (!r.habits.length) out.push(t.noHabits);
+  for (const h of r.habits) {
+    const parts = [`- ${inlineText(h.name)} \`${h.strip}\` ${h.done}/${h.days}`];
+    if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
+    if (h.best >= 2) parts.push(t.bestStreak(h.best));
+    out.push(parts.join(' · '));
+  }
+
+  const links = (l: Link[]) => l.map((x) => noteLink(x.note, x.name)).join(', ');
+  out.push('', `### ${t.projectsHeading}`);
+  out.push(`- ${t.projectsStarted} · ${r.projects.started.length ? links(r.projects.started) : '—'}`);
+  out.push(`- ${t.projectsFinished} · ${r.projects.finished.length ? links(r.projects.finished) : '—'}`);
+  out.push(`- ${t.projectsInProgress} · ${r.projects.inProgress}`);
+
+  const finished = r.media.reduce((a, m) => a + m.items.length, 0);
+  out.push('', `### ${t.mediaFinishedHeading} · ${finished}`);
+  if (!finished) out.push(t.nothingRecorded);
+  for (const m of r.media) out.push(`- **${inlineText(m.type)}** · ${links(m.items)}`);
+
+  if (!r.events) out.push('', `### ${t.calendarHeading}`, t.calendarUnreadable);
+  else {
+    out.push('', `### ${t.calendarHeading} · ${t.events(r.events.count)}`);
+    if (r.events.busiest.length) {
+      const label = (d: string) => (p.kind === 'year' ? t.months[Number(d.slice(5, 7)) - 1] : `${t.weekdays[new Date(`${d}T12:00`).getDay()]} ${t.dayMonth(d)}`);
+      out.push(`- ${p.kind === 'year' ? t.busiestMonths : t.busiestDays} · ${r.events.busiest.map((b) => `${label(b.date)} (${b.count})`).join(', ')}`);
+    }
+  }
+  return out;
+}
+
+// --- Reading the vault ---------------------------------------------------------------------------------------------
+
+const inPeriod = (p: Period, v: string | undefined) => {
+  const d = v?.trim().slice(0, 10);
+  return !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= p.dates[0] && d <= p.dates.at(-1)!;
+};
+const linkOf = (note: string): Link => ({ note, name: note.split('/').at(-1)! });
+
+/**
+ * The projects (notes with a `started` or `finished` date, as the Project template has) started and finished in the
+ * period, and how many are in progress now. The templates folder is skipped.
+ */
+export async function periodProjects(p: Period, config: Pick<RefreshContext['config'], 'vaultPath' | 'vault'>, io: Pick<RefreshContext['io'], 'read'>): Promise<PeriodInput['projects']> {
+  const out: PeriodInput['projects'] = { started: [], finished: [], inProgress: 0 };
+  for (const note of await vaultNotes(config)) {
+    const text = await io.read(path.join(config.vaultPath, ...note.split('/')) + '.md');
+    if (text === null) continue;
+    if (inProgress(text)) out.inProgress++;
+    if (inPeriod(p, readProperty(text, 'started'))) out.started.push(linkOf(note));
+    if (inPeriod(p, readProperty(text, 'finished'))) out.finished.push(linkOf(note));
+  }
+  const byName = (a: Link, b: Link) => a.name.localeCompare(b.name);
+  out.started.sort(byName);
+  out.finished.sort(byName);
+  return out;
+}
+
+/** The media notes whose status says finished and whose end date is in the period, by type. */
+export async function periodMedia(p: Period, config: Pick<RefreshContext['config'], 'vaultPath' | 'vault' | 'language'>, io: Pick<RefreshContext['io'], 'read'>): Promise<PeriodInput['media']> {
+  const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  if (!folder) return [];
+  const t = texts(config.language);
+  const k = mediaKeys(t);
+  const done = new Set(t.mediaStatus.done.map((s) => s.toLowerCase()));
+  const byType = new Map<string, Link[]>();
+  for (const note of await vaultNotes(config, folder)) {
+    const text = await io.read(path.join(config.vaultPath, ...note.split('/')) + '.md');
+    if (text === null) continue;
+    const status = readProperty(text, k.status)?.trim().toLowerCase();
+    if (!status || !done.has(status) || !inPeriod(p, readProperty(text, k.end))) continue;
+    const type = readProperty(text, k.type)?.trim() || t.mediaTypes.at(-1)!;
+    byType.set(type, [...(byType.get(type) ?? []), linkOf(note)]);
+  }
+  const order = (x: string) => {
+    const i = t.mediaTypes.indexOf(x.toLowerCase());
+    return i < 0 ? t.mediaTypes.length : i;
+  };
+  return [...byType]
+    .sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]))
+    .map(([type, items]) => ({ type, items: items.sort((a, b) => a.name.localeCompare(b.name)) }));
+}
+
+/** Where each of the period's events starts (YYYY-MM-DD), from the agenda's calendars; undefined if one couldn't be read. */
+async function periodEventStarts(ctx: RefreshContext, p: Period, authFailed: Set<string>): Promise<string[] | undefined> {
+  const { config, google, log } = ctx;
+  const from = startOfLocalDay(p.dates[0]);
+  const to = startOfLocalDay(addDays(p.dates.at(-1)!, 1));
+  const starts: string[] = [];
+  for (const account of config.accounts) {
+    if (authFailed.has(account.key)) return undefined;
+    try {
+      for (const cal of account.calendars.filter((c) => c.agenda)) {
+        for (const e of (await google.events(account.key, cal.id, from, to)) as Omit<CalendarEvent, 'calendar'>[]) {
+          starts.push(e.allDay ? e.startDate! : localDate(e.start!));
+        }
+      }
+    } catch (e) {
+      if (!(e instanceof AuthError)) log.warn(`Could not read the events of ${p.key} for "${account.key}": ${(e as Error).message}`);
+      return undefined;
+    }
+  }
+  return starts;
+}
+
+// --- Making and filling --------------------------------------------------------------------------------------------
+
+/** The template of a kind of review, from the settings; empty: that kind is off. */
+const templateOf = (config: RefreshContext['config'], kind: PeriodKind) => (kind === 'month' ? config.vault.monthReviewTemplate : config.vault.yearReviewTemplate);
+
+/**
+ * In the first days of a month: makes the reviews due that don't exist yet. Returns those whose section is to be
+ * filled (after the agenda: see fillPeriodReviews); problems go to `warnings`, for the agenda's status line.
+ */
+export async function makePeriodReviews(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>, warnings: string[]): Promise<{ period: Period; rel: string }[]> {
+  const { config, io, log } = ctx;
+  const { reviewsFolder } = config.vault;
+  if (!reviewsFolder) return [];
+  const t = texts(config.language);
+  const out: { period: Period; rel: string }[] = [];
+  for (const period of duePeriods(ctx.now)) {
+    const template = templateOf(config, period.kind);
+    if (!template) continue;
+    const rel = periodNote(reviewsFolder, period, config.language);
+    const file = vaultFile(config.vaultPath, rel);
+    let text = await io.read(file);
+    if (text === null) {
+      const body = await io.read(vaultFile(config.vaultPath, template));
+      if (body === null) {
+        warnings.push(t.periodTemplateMissing(period.kind, template));
+        continue;
+      }
+      const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
+      const title = rel.split('/').at(-1)!.replace(/\.md$/, '');
+      text = fillTemplate(body, { title, date: localDate(ctx.now), now: ctx.now, ...formats });
+      if (await io.create(file, text)) log.info(`Created ${rel}`);
+    }
+    if (!findSection(text, REVIEW)) {
+      warnings.push(t.reviewNoMarkers(rel, REVIEW));
+      continue;
+    }
+    out.push({ period, rel });
+  }
+  return out;
+}
+
+/** Fills each review's section (from makePeriodReviews). */
+export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Period; rel: string }[], authFailed: Set<string>): Promise<void> {
+  const { config, io, log } = ctx;
+  for (const { period, rel } of due) {
+    const notes = await Promise.all(period.dates.map((d) => io.read(dailyNotePath(config, d))));
+    const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
+    const starts = await periodEventStarts(ctx, period, authFailed);
+    const lines = renderPeriodReview(period, {
+      habits: periodHabits(period, config.habits, notes, thresholds),
+      projects: await periodProjects(period, config, io),
+      media: await periodMedia(period, config, io),
+      events: starts && { count: starts.filter((s) => s >= period.dates[0] && s <= period.dates.at(-1)!).length, busiest: busiest(period, starts) },
+    }, config.language);
+
+    const file = vaultFile(config.vaultPath, rel);
+    const text = await io.read(file);
+    const sec = text === null ? null : findSection(text, REVIEW);
+    if (text === null || !sec) continue;
+    if (lines.length === sec.lines.length && lines.every((l, i) => l === sec.lines[i])) continue;
+    const next = replaceSection(text, REVIEW, lines)!;
+    if (await io.update(file, text, next, `review (${lines.length} lines)`)) log.info(`Updated ${rel}: the ${period.kind}'s summary`);
+  }
+}

@@ -79,6 +79,8 @@ export function renderStructure() {
       el('p', { class: 'hint', text: 'On Sunday from 06:00, a note for the week is made in this folder (e.g. 2026-W49 Review), with a summary of the week that is kept current until the end of the day. Leave the folder empty for no review.' }),
       field('Folder', 'reviewsFolder', text(v, 'reviewsFolder')),
       field('Template', 'reviewTemplate', text(v, 'reviewTemplate'), 'The review is made from it. The summary goes where its review markers are; the vault check\'s Fix adds them.'),
+      field('Monthly review template', 'monthReviewTemplate', text(v, 'monthReviewTemplate'), 'In the first 7 days of a month, the review of the month that ended (e.g. 2026-11 Review) is made from it: each habit\'s month, projects started and finished, media finished, the busiest days. Leave it empty for none.'),
+      field('Yearly review template', 'yearReviewTemplate', text(v, 'yearReviewTemplate'), 'The same in January, for the year that ended (e.g. 2026 Review). Leave it empty for none.'),
       field('Stalled projects after (days)', 'staleProjectDays',
         el('input', { type: 'number', min: '1', step: '1', class: 'narrow', value: v.staleProjectDays ?? 30,
           on: { input: (e) => { v.staleProjectDays = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } }),
