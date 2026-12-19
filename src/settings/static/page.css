@@ -66,6 +66,7 @@ main { max-width: 1000px; width: 100%; padding: 20px 28px 40px; }
   #nav { flex-direction: row; flex-wrap: wrap; }
   .theme-switch { margin-top: 10px; }
   main { padding: 16px; }
+  .field.two-col { grid-template-columns: 1fr; }
 }
 
 h1 { font-size: 22px; margin: 0 0 12px; display: flex; align-items: center; gap: 12px; }
@@ -104,6 +105,29 @@ tr.disabled td { color: var(--muted); }
 .field-warning { color: var(--warn); font-size: 13px; margin-top: 2px; }
 fieldset.group { border: 1px solid var(--line, #8884); border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
 fieldset.group legend { font-weight: 600; padding: 0 4px; }
+/* Vault structure: groups that fold, with what's set on their line; label and hint left, value right. */
+#structure-form .group-tools { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 4px; }
+#structure-form .group-tools button { background: none; border: 0; padding: 2px 6px; color: var(--accent); font-size: 13px; }
+#structure-form .group-tools button:hover { text-decoration: underline; }
+details.group { border: 1px solid var(--line, #8884); border-radius: 6px; margin: 8px 0; }
+details.group > summary { cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 8px 12px; list-style: none; }
+details.group > summary::-webkit-details-marker { display: none; }
+details.group > summary::before { content: '▸'; color: var(--muted); font-size: 12px; width: 0.8em; flex: none; }
+details.group[open] > summary::before { content: '▾'; }
+details.group > summary strong { flex: none; min-width: 9.5em; }
+details.group > summary .group-summary { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+details.group > summary .group-warnings { margin-left: auto; color: var(--warn); font-size: 13px; font-weight: 600; flex: none; }
+details.group[open] > summary { border-bottom: 1px solid var(--line); }
+details.group > :not(summary) { margin-left: 12px; margin-right: 12px; }
+details.group > :last-child { margin-bottom: 10px; }
+.monthly > .field.two-col { margin: 0; }
+.monthly { padding-bottom: 8px; }
+.field.two-col { display: grid; grid-template-columns: minmax(12em, 2fr) 3fr; gap: 4px 20px; align-items: start; padding: 8px 0; margin: 0 12px; border-bottom: 1px solid var(--line); }
+details.group > .field.two-col:last-child, .monthly > .field.two-col:last-of-type { border-bottom: 0; }
+.field.two-col .field-label label { font-weight: 600; }
+.field.two-col .field-label .hint { margin-top: 2px; }
+.field.two-col .field-input input[type=text] { width: 100%; }
+details.group > p.hint { margin-top: 8px; }
 .has-error { border-color: var(--err) !important; background: var(--errbg) !important; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .row:last-child { border-bottom: 0; }
