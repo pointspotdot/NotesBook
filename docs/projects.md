@@ -20,6 +20,9 @@ Any note in the vault, outside the templates folder, with:
   - 2026-12-02 · Row 40, changed needles
   ```
 
+  Projects made before there was one: the vault check lists them, with the Project template, under **Projects have
+  an Updates section** (an ℹ️ item), and its Fix adds the empty section after **Where I left off**, or at the end.
+
 Change the status to `paused` or `finished` and it leaves the agenda at the next refresh. Nothing else is needed: a
 kit's index note ([Kits](kits.md)) is a project too.
 

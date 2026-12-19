@@ -18,6 +18,7 @@ import { localDate } from '../dates.ts';
 import { dailyProperties, type HabitDef, habitsNoteProperties } from '../habits.ts';
 import { homeNoteText } from '../home.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
+import { LEFT_OFF_HEADING, UPDATES_HEADING } from '../projects.ts';
 import { ACCOUNTS, ACCOUNTS_HEADINGS, accountsHeading } from '../apps.ts';
 import { inAnyLanguage, TEXTS, type Texts, texts } from '../i18n.ts';
 import { PT_PROPERTIES } from '../vault/propertyNames.ts';
@@ -520,6 +521,33 @@ export function kitEdits(text: string, isKitTemplate = false, t: Texts = TEXTS.p
     out.push(fm ? { at: fm.closeStart, text: status + eol } : { at: 0, text: ['---', status, '---', ''].join(eol) });
   }
   return out;
+}
+
+// --- Projects made before the updates log ---------------------------------------------------------------------
+
+/**
+ * A project (or the Project template) without an Updates section: one, empty but for the template's hint, right after
+ * its "Where I left off" section, or at the end of the note when it has none. Nothing else changes.
+ */
+export function projectUpdatesEdits(text: string, t: Texts = TEXTS.pt): Insertion[] {
+  if (frontmatter(text) === 'unclosed') return [];
+  const lines = text.split('\n');
+  if (lines.some((l) => UPDATES_HEADING.test(l.trim()))) return [];
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const at = t.projectTemplate.findIndex((l) => UPDATES_HEADING.test(l));
+  const section = t.projectTemplate.slice(at, at + 2);
+  // Line starts, as indexes in the text.
+  const starts: number[] = [];
+  let i = 0;
+  for (const l of lines) { starts.push(i); i += l.length + 1; }
+  const leftOff = lines.findIndex((l) => LEFT_OFF_HEADING.test(l.trim()));
+  const next = leftOff < 0 ? -1 : lines.findIndex((l, n) => n > leftOff && /^#{1,6}\s/.test(l));
+  if (next >= 0) {
+    const blankBefore = lines[next - 1].trim() === '';
+    return [{ at: starts[next], text: (blankBefore ? '' : eol) + [...section, ''].join(eol) + eol }];
+  }
+  const body = text.replace(/\s*$/, '');
+  return [{ at: body.length, text: eol + eol + section.join(eol) + (text.length > body.length ? '' : eol), remove: 0 }];
 }
 
 /** Whether a note is a kit's or one of its entries (by the properties the Kit and Entry templates give them). */

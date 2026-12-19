@@ -4,7 +4,8 @@
 // A fix ID names one note requirement and one part of it: "daily-template|properties",
 // "event-template|section:evento", "habits-note|blocks", "habits-note|create"; and "broken-keys|rename", which renames
 // property names broken by a colon in the daily template and the daily notes; and "kits|update", which brings kits made
-// before "Where I left off" up to date; and "media|update", which brings media notes to the Media template's values.
+// before "Where I left off" up to date; and "media|update", which brings media notes to the Media template's values;
+// and "projects|updates", which adds an Updates section to the projects in progress and the Project template.
 // Applying re-plans the fixes and refuses if any
 // file is not exactly as it was in the preview. Each file is copied to the backups folder (outside the
 // vault) before it's changed. Nothing in .obsidian (or any hidden folder) is ever touched.
@@ -14,7 +15,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.ts';
 import { texts } from '../i18n.ts';
-import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, isKitNote, kitEdits, mediaEdits, noteRequirements, plannedInsertions } from './vaultRequirements.ts';
+import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, isKitNote, kitEdits, mediaEdits, noteRequirements, plannedInsertions, projectUpdatesEdits } from './vaultRequirements.ts';
+import { inProgress } from '../projects.ts';
 
 export const fixId = (req: NoteReq, part: 'create' | 'properties' | 'blocks' | `section:${string}`) => `${req.id}|${part}`;
 
@@ -71,6 +73,27 @@ export async function kitFiles(config: Config): Promise<{ path: string; text: st
     const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
     if (text === null || !(isKitTemplate || name === entry || isKitNote(text))) continue;
     const edits = kitEdits(text, isKitTemplate, t);
+    if (edits.length) out.push({ path: rel, text, edits });
+  }
+  return out;
+}
+
+/** The fix that adds an Updates section to the projects in progress, and to the Project template. */
+export const PROJECTS_FIX = 'projects|updates';
+
+/** The Project template, and the projects in progress outside the templates folder, without an Updates section. */
+export async function projectFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  const templates = config.vault.templatesFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  const template = `${templates}/Project.md`.normalize('NFC').toLowerCase();
+  const t = texts(config.language);
+  const out = [];
+  for (const rel of await vaultNotes(config.vaultPath)) {
+    const name = rel.normalize('NFC').toLowerCase();
+    const isTemplate = name === template;
+    if (!isTemplate && templates && name.startsWith(templates.normalize('NFC').toLowerCase() + '/')) continue;
+    const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
+    if (text === null || !(isTemplate || inProgress(text))) continue;
+    const edits = projectUpdatesEdits(text, t);
     if (edits.length) out.push({ path: rel, text, edits });
   }
   return out;
@@ -160,6 +183,7 @@ async function plan(config: Config, ids: string[]): Promise<FilePlan[]> {
   const extra: [string, typeof kitFiles, string][] = [
     [KITS_FIX, kitFiles, 'Kit from the old template'],
     [MEDIA_FIX, mediaFiles, 'Media note'],
+    [PROJECTS_FIX, projectFiles, 'Project without Updates'],
   ];
   for (const [fix, files, label] of extra) {
     if (!ids.includes(fix)) continue;

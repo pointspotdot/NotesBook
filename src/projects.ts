@@ -11,9 +11,9 @@ import type { VaultIO } from './vault/io.ts';
 /** The status property's values that mean in progress (case aside). */
 const IN_PROGRESS = /^(in[ -]?progress|em curso)$/i;
 /** The headings whose lines are shown under the project. */
-const LEFT_OFF_HEADING = /^#{1,6}\s+(where i left off|onde parei|onde fiquei)\s*$/i;
+export const LEFT_OFF_HEADING = /^#{1,6}\s+(where i left off|onde parei|onde fiquei)\s*$/i;
 /** The headings of a project's updates log. */
-const UPDATES_HEADING = /^#{1,6}\s+(updates|atualiza[çc][õo]es)\s*$/i;
+export const UPDATES_HEADING = /^#{1,6}\s+(updates|atualiza[çc][õo]es)\s*$/i;
 /** An update: "- 2026-12-19 · what was done" (a dash or a colon also separate them). */
 const UPDATE_LINE = /^\s*[-*]\s+(\d{4}-\d{2}-\d{2})\s*(?:·|-|–|:)\s*(.*?)\s*$/;
 /** The most lines shown from a project's "Where I left off". */

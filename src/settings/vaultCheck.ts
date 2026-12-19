@@ -13,7 +13,7 @@ import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_FIX, mediaFiles } from './fixes.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_FIX, mediaFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
 import { texts } from '../i18n.ts';
 import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
@@ -244,6 +244,19 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
       title: 'Kits use "Where I left off"',
       detail: `${where}: "Where I stopped" isn't read by today's projects in progress. Fix renames the heading (and adds status: in progress to the Kit template). For a kit you're using now, set its own status to in progress.`,
       fix: KITS_FIX,
+    });
+  }
+
+  // Projects from before the updates log: optional, but it's what the weekly review's Update field writes to.
+  const projects = await projectFiles(config);
+  if (projects.length) {
+    const where = projects.slice(0, 3).map((p) => p.path).join(', ') + (projects.length > 3 ? ` and ${projects.length - 3} more` : '');
+    items.push({
+      group: 'Notes and folders',
+      status: 'info',
+      title: 'Projects have an Updates section',
+      detail: `${where}: a dated log of what you did, which the agenda and the weekly review show, and where the review's Update field writes. Fix adds the empty section after "Where I left off" (or at the end). Nothing else changes.`,
+      fix: PROJECTS_FIX,
     });
   }
 
