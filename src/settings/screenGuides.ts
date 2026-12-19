@@ -10,7 +10,13 @@ type Section = readonly [doc: string, heading: string];
 
 /** Each screen's line in settings.md ("- **Calendars:** ...") and its sections. Screens left out have no panel. */
 export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] }> = {
-  welcome: { label: 'Getting started', sections: [['troubleshooting', 'Google refuses to sign in a new account ("Access blocked")']] },
+  welcome: {
+    label: 'Getting started',
+    sections: [
+      ['getting-started', '3. Getting started'],
+      ['troubleshooting', 'Google refuses to sign in a new account ("Access blocked")'],
+    ],
+  },
   overview: {
     label: 'Overview',
     sections: [
@@ -28,15 +34,41 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
       ['troubleshooting', 'Every account must sign in again after going back to an older version'],
     ],
   },
-  calendars: { label: 'Calendars', sections: [['troubleshooting', "The settings page doesn't list my calendars"]] },
-  tasks: { label: 'Tasks', sections: [['troubleshooting', "An account's tasks aren't in the agenda"]] },
-  structure: { label: 'Vault structure', sections: [['vault-roles-and-habits', 'Vault roles']] },
+  calendars: {
+    label: 'Calendars',
+    sections: [
+      ['how-it-works', 'Calendar events create notes'],
+      ['troubleshooting', "The settings page doesn't list my calendars"],
+    ],
+  },
+  tasks: {
+    label: 'Tasks',
+    sections: [
+      ['how-it-works', 'Two-way task sync'],
+      ['troubleshooting', "An account's tasks aren't in the agenda"],
+    ],
+  },
+  structure: {
+    label: 'Vault structure',
+    sections: [
+      ['vault-roles-and-habits', 'Vault roles'],
+      ['how-it-works', 'The weekly review'],
+      ['how-it-works', 'Media'],
+    ],
+  },
   habits: { label: 'Habits', sections: [['vault-roles-and-habits', 'Habits']] },
-  apps: { label: 'Apps', sections: [] },
-  notifications: { label: 'Notifications', sections: [['troubleshooting', 'The tray icon is amber']] },
+  apps: { label: 'Apps', sections: [['how-it-works', 'Media']] },
+  notifications: {
+    label: 'Notifications',
+    sections: [
+      ['settings', 'The tray icon'],
+      ['troubleshooting', 'The tray icon is amber'],
+    ],
+  },
   general: {
     label: 'General',
     sections: [
+      ['phone-app', 'How the vault reaches the phone'],
       ['troubleshooting', 'The settings open in the browser, not in their own window'],
       ['troubleshooting', 'After a `git pull`, nothing changed'],
       ['settings', 'Moving to another PC'],
@@ -45,13 +77,17 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
   vault: {
     label: 'Vault check',
     sections: [
-      ['troubleshooting', 'The phone app says the vault has no NotesBook.json, or no folder'],
       ['settings', 'The vault check and Fix'],
+      ['obsidian-settings', 'Community plugins'],
+      ['obsidian-settings', 'Notes and folders NotesBook needs'],
+      ['troubleshooting', 'The phone app says the vault has no NotesBook.json, or no folder'],
     ],
   },
   phone: {
     label: 'Phone',
     sections: [
+      ['phone-app', 'Installing the app'],
+      ['phone-app', 'Setting up the app'],
       ['troubleshooting', "The phone app's files haven't reached the PC"],
       ['troubleshooting', "The phone app doesn't sync in the background"],
       ['troubleshooting', 'OneDrive conflict copies'],

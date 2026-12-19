@@ -66,7 +66,6 @@ main { max-width: 1000px; width: 100%; padding: 20px 28px 40px; }
   #nav { flex-direction: row; flex-wrap: wrap; }
   .theme-switch { margin-top: 10px; }
   main { padding: 16px; }
-  .field.two-col { grid-template-columns: 1fr; }
 }
 
 h1 { font-size: 22px; margin: 0 0 12px; display: flex; align-items: center; gap: 12px; }
@@ -123,6 +122,7 @@ details.fold-card[open] > summary { margin-bottom: 8px; }
 .field.two-col .field-label .hint { margin-top: 2px; }
 .field.two-col .field-input > input[type=text], .field.two-col .field-input > input[type=password] { width: 100%; }
 .inline-number { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 760px) { .field.two-col { grid-template-columns: 1fr; } }
 /* Phone: three cards side by side; their heading's pill says how each is. */
 .phone-cards { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); align-items: start; }
 .phone-cards .card h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -155,11 +155,8 @@ details.group > :not(summary) { margin-left: 12px; margin-right: 12px; }
 details.group > :last-child { margin-bottom: 10px; }
 .monthly > .field.two-col { margin: 0; }
 .monthly { padding-bottom: 8px; }
-.field.two-col { display: grid; grid-template-columns: minmax(12em, 2fr) 3fr; gap: 4px 20px; align-items: start; padding: 8px 0; margin: 0 12px; border-bottom: 1px solid var(--line); }
+details.group > .field.two-col { margin: 0 12px; }
 details.group > .field.two-col:last-child, .monthly > .field.two-col:last-of-type { border-bottom: 0; }
-.field.two-col .field-label label { font-weight: 600; }
-.field.two-col .field-label .hint { margin-top: 2px; }
-.field.two-col .field-input input[type=text] { width: 100%; }
 details.group > p.hint { margin-top: 8px; }
 .has-error { border-color: var(--err) !important; background: var(--errbg) !important; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
