@@ -71,8 +71,8 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
 - **Type:** checkbox, number or text.
 - **Where the value comes from**, one or more:
   - **Typed in the note**;
-  - **Phone (Health Connect)**: steps, exercise, sleep, hydration, weight, resting heart rate, distance or active
-    calories, with how to sum up the day (the total, the duration, the last value, the average, or whether there was
+  - **Phone (Health Connect)**: steps, exercise, sleep, hydration, weight, resting heart rate, distance, active
+    calories, mindfulness minutes, heart rate variability, body fat or floors climbed, with how to sum up the day (the total, the duration, the last value, the average, or whether there was
     any). Exercise can be filtered by the workout's name or the app that recorded it;
   - **The training log**: a day with an entry in the training log.
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).

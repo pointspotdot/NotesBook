@@ -415,10 +415,11 @@ class MainActivity : ComponentActivity() {
             refreshStatus()
             return
         }
-        val reader = HealthReader(this, HealthConnectClient.getOrCreate(this))
+        val client = HealthConnectClient.getOrCreate(this)
+        val reader = HealthReader(this, client)
         lifecycleScope.launch {
             // Only the data the habits on the PC use.
-            val permissions = HealthReader.permissionsFor(dataTypes()) +
+            val permissions = HealthReader.permissionsFor(client, dataTypes()) +
                 if (reader.backgroundReadAvailable()) setOf(HealthReader.BACKGROUND_PERMISSION) else emptySet()
             requestHealth.launch(permissions)
         }
@@ -479,7 +480,7 @@ class MainActivity : ComponentActivity() {
                 val client = HealthConnectClient.getOrCreate(this@MainActivity)
                 val granted = client.permissionController.getGrantedPermissions()
                 val reader = HealthReader(this@MainActivity, client)
-                healthValue.text = if (granted.containsAll(HealthReader.permissionsFor(dataTypes()))) "Granted" else "Not granted"
+                healthValue.text = if (granted.containsAll(HealthReader.permissionsFor(client, dataTypes()))) "Granted" else "Not granted"
                 backgroundValue.text = when {
                     !reader.backgroundReadAvailable() -> "When the app opens"
                     HealthReader.BACKGROUND_PERMISSION in granted -> "Every 3 hours"

@@ -43,6 +43,10 @@ class DataFileTest {
     fun `numbers with at most 2 decimals, the summaries in order, with the unit`() {
         assertEquals("- 2026-12-05 · last 61.2 kg · average 61.35 kg", renderDataLine(DataType.WEIGHT, DataDay(d("2026-12-05"), linkedMapOf("last" to 61.2, "average" to 61.35))))
         assertEquals("- 2026-12-05 · total 1.5 L", renderDataLine(DataType.HYDRATION, DataDay(d("2026-12-05"), mapOf("total" to 1.5000001))))
+        assertEquals("- 2026-12-05 · last 21.4 % · average 21.45 %", renderDataLine(DataType.BODY_FAT, DataDay(d("2026-12-05"), linkedMapOf("last" to 21.4, "average" to 21.45))))
+        assertEquals("- 2026-12-05 · total 12", renderDataLine(DataType.FLOORS_CLIMBED, DataDay(d("2026-12-05"), mapOf("total" to 12.0))))
+        assertEquals("- 2026-12-05 · total 15 min", renderDataLine(DataType.MINDFULNESS, DataDay(d("2026-12-05"), mapOf("total" to 15.0))))
+        assertEquals("- 2026-12-05 · last 48 ms · average 52.5 ms", renderDataLine(DataType.HEART_RATE_VARIABILITY, DataDay(d("2026-12-05"), linkedMapOf("last" to 48.0, "average" to 52.5))))
         assertEquals("54", formatAmount(54.0))
         assertEquals("0.33", formatAmount(1.0 / 3))
     }

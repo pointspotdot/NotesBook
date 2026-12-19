@@ -10,8 +10,9 @@ In the phone app's folder (`Health/Phone` by default; see [Vault roles and habit
 
 - `YYYY-MM Phone log.md`, one per month: steps and workouts per day;
 - one file per month for each other data type a habit uses (sleep, hydration, weight, resting heart rate, distance,
-  active calories), such as `2026-12 Sleep (phone).md`: one line per day, like `- 2026-12-05 · duration 7.42 h`, or
-  `no data` (never 0);
+  active calories, mindfulness minutes, heart rate variability, body fat, floors climbed), such as
+  `2026-12 Sleep (phone).md`: one line per day, like `- 2026-12-05 · duration 7.42 h`, or `no data` (never 0).
+  Mindfulness needs a phone whose Health Connect has it (Android 15 and later); on others it reads `no data`;
 - `Phone app status.md`: when it last synced, the result, its version and whether background sync is on. The
   settings page on the PC shows it.
 
@@ -107,6 +108,12 @@ sync on (its default). Without Advanced URI, run **Reload app without saving** f
 **Remind me to send files to the PC** (under Setup, off by default): after a background sync that changed the files,
 the app shows one silent notification; tapping it does what Open Home does. It goes away when you tap it, when
 you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
+
+**The widget:** on the home screen, long-press → Widgets → NotesBook. It shows the last sync's pill (synced, late,
+never synced, failed), steps today (when a habit uses steps) and when it last synced, light or dark as the phone is.
+Tapping it syncs right there when Health Connect lets the app read in the background; otherwise it opens the app,
+which syncs as it opens. It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late**
+without opening the app.
 
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
 PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when
