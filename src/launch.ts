@@ -6,6 +6,10 @@
 // It runs:  wscript.exe run-hidden.js <node.exe> src/cli.ts run --background
 // run-hidden.js starts it with no window at all. The Node path is the one saved at install time (startup.json),
 // so it works without node on the Windows PATH.
+//
+// With the login shortcut there, Explorer opens it instead: the service is then started by Windows' own shell, as at
+// login, and not by whatever ran this. A service started from a program's terminal (an editor, the Claude app) was
+// ended with that program when it closed or updated itself, without a word in the log.
 
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
@@ -49,6 +53,28 @@ export function findNode(explicit?: string): { node: string; version: string } {
   if (Number(version.split('.')[0]) < 24) throw new Error(`${node} is Node ${version}; NotesBook needs Node 24 or later.`);
   if (/fnm_multishells/i.test(node)) throw new Error(`${node} is a temporary fnm link. Pass --node with the real path.`);
   return { node, version: `v${version}` };
+}
+
+/** The folder Windows starts programs from at login. */
+export function startupFolder(): string {
+  // Testing hook, so the real Startup folder isn't touched.
+  if (process.env.NOTESBOOK_STARTUP_DIR) return process.env.NOTESBOOK_STARTUP_DIR;
+  return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "[Environment]::GetFolderPath('Startup')"], { encoding: 'utf8', windowsHide: true }).trim();
+}
+
+/** The login shortcut, named as the product: Task Manager's Startup apps lists it by this name. */
+export function shortcutPath(): string {
+  return path.join(startupFolder(), 'NotesBook.lnk');
+}
+
+export const explorer = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'explorer.exe');
+
+/**
+ * How the service is started: through Explorer and the login shortcut when there is one, so it's Windows' shell that
+ * starts it (as at login); otherwise wscript directly, with `node`.
+ */
+export function launchCommand(node: string, shortcut: string | null): { file: string; args: string[] } {
+  return shortcut ? { file: explorer, args: [shortcut] } : { file: wscript, args: launchArgs(node) };
 }
 
 /** wscript.exe's arguments that start the service hidden, with `node`. */
@@ -95,7 +121,12 @@ export async function startService(dir: string, waitMs = 20_000): Promise<StartR
   if (already) return { already: true, status: already };
   const saved = readStartupInfo()?.node;
   const node = saved && existsSync(saved) ? saved : findNode().node;
-  spawn(wscript, launchArgs(node), { cwd: appDir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  let shortcut: string | null = null;
+  try {
+    shortcut = shortcutPath();
+  } catch {}
+  const { file, args } = launchCommand(node, shortcut && existsSync(shortcut) ? shortcut : null);
+  spawn(file, args, { cwd: appDir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
   for (let waited = 0; waited < waitMs; waited += 500) {
     await new Promise((r) => setTimeout(r, 500));
     const s = await runningService(dir);

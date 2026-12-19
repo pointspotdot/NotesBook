@@ -6,19 +6,24 @@
 // no review is made). Only the section between the markers is the service's; the rest of the note is the user's.
 //
 // The section sums up the week: the inboxes (the inbox folder and each calendar's notes folder) and how many notes
-// wait in each; overdue tasks; next week's events; each habit's days done; the media of the week's daily notes.
+// wait in each; overdue tasks; next week's events; the projects in progress that haven't moved for a while (where they
+// left off and their last update, a field to add one, and boxes to pause or finish them: applyReviewActions); each
+// habit's week at a glance (habitStats.ts: a strip of the 7 days, days done, average, streak); the media of the week's
+// daily notes.
 
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
-import { type CalendarEvent, eventTitle, eventsForDay, inlineText } from './agenda.ts';
+import { type CalendarEvent, eventTitle, eventsForDay, inlineText, noteLink } from './agenda.ts';
+import { addUpdate, projectActions, projectAfter, projectsInProgress, staleProjects, type Update } from './projects.ts';
 import { promises as fs } from 'node:fs';
 import { addDays, ddmm, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { eventNotePath } from './eventNotes.ts';
 import { AuthError } from './google/errors.ts';
-import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
+import { type HabitDef, readThresholds } from './habits.ts';
+import { formatAverage, habitAverage, habitDays, habitStreak, habitStrip } from './habitStats.ts';
 import { folderSearch } from './home.ts';
 import type { RefreshContext } from './sync.ts';
-import { readListProperty, readProperty } from './vault/frontmatter.ts';
+import { readListProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
 import { join, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
@@ -51,7 +56,10 @@ export interface ReviewInput {
   overdue?: { title: string; list: string; due: string }[];
   /** Next week's days (Monday first), with the events of each. */
   nextWeek: { date: string; events: CalendarEvent[] }[];
-  habits: { name: string; done: number; days: number }[];
+  /** Projects in progress whose note hasn't changed for a while (the setting's days), with where they left off. */
+  stalled?: { note: string; name: string; days: number; leftOff?: string[]; lastUpdate?: Update }[];
+  /** Each habit's week: one character a day (habitStrip), days done, a number habit's average, the current streak. */
+  habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number }[];
   /** The media property's items in the week's daily notes, in order, without repeats. */
   media: string[];
 }
@@ -81,9 +89,26 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
   }
   if (!count) out.push(t.nothingPlanned);
 
+  if (r.stalled?.length) {
+    out.push('', `### ${t.staleProjects(r.stalled.length)}`);
+    out.push(`*${t.staleProjectsHint}*`);
+    for (const p of r.stalled) {
+      out.push(`- ${noteLink(p.note, p.name)} · ${t.daysUntouched(p.days)}`);
+      if (p.lastUpdate) out.push(`  - *${t.lastUpdate}:* ${t.dayMonth(p.lastUpdate.date)} · ${inlineText(p.lastUpdate.text)}`);
+      if (p.leftOff?.length) out.push(`  - *${t.leftOff}:* ${p.leftOff.map(inlineText).join(' · ')}`);
+      out.push(`  - ${t.updateField}: `, `  - [ ] ${t.pauseProject}`, `  - [ ] ${t.finishProject}`);
+    }
+  }
+
   out.push('', `### ${t.habitsHeading}`);
   if (!r.habits.length) out.push(t.noHabits);
-  for (const h of r.habits) out.push(`- ${inlineText(h.name)} ${h.done}/${h.days}`);
+  for (const h of r.habits) {
+    const parts = [`- ${inlineText(h.name)}${h.strip ? ` \`${h.strip}\`` : ''} ${h.done}/${h.days}`];
+    if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
+    // A streak of one day says nothing the strip doesn't.
+    if (h.streak !== undefined && h.streak >= 2) parts.push(t.inARow(h.streak));
+    out.push(parts.join(' · '));
+  }
 
   out.push('', `### ${t.mediaHeading}`);
   if (!r.media.length) out.push(t.nothingRecorded);
@@ -119,16 +144,22 @@ async function countNotes(vaultPath: string, folder: string): Promise<number> {
   }
 }
 
-/** Habits' days done and the media, from the daily notes of the week Monday..Sunday. */
+/** Each habit's week and the media, from the daily notes of the week Monday..Sunday (null: no note that day). */
 export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): Pick<ReviewInput, 'habits' | 'media'> {
   const media: string[] = [];
   for (const n of notes) for (const m of n ? readListProperty(n, MEDIA_PROPERTY) : []) if (!media.includes(m)) media.push(m);
   return {
-    habits: habits.map((h) => ({
-      name: h.name,
-      done: notes.filter((n) => n !== null && isDone(h, parseValue(h.type, readProperty(n, h.property)), thresholds)).length,
-      days: notes.length,
-    })),
+    habits: habits.map((h) => {
+      const days = habitDays(h, notes, thresholds);
+      return {
+        name: h.name,
+        done: days.filter((d) => d.done).length,
+        days: days.length,
+        strip: habitStrip(h, days),
+        average: habitAverage(h, days),
+        streak: habitStreak(days),
+      };
+    }),
     media,
   };
 }
@@ -174,6 +205,52 @@ export async function makeReview(ctx: Pick<RefreshContext, 'config' | 'io' | 'lo
   return rel;
 }
 
+/**
+ * Under the stalled projects of this week's and last week's reviews: a filled-in Update field goes to the project's
+ * updates log; a ticked Pause or Finish box sets its status. Then the line says what was done ("Paused · 19/12"), so
+ * it's done once. Runs before the
+ * review's section is refreshed on Sunday, which would otherwise drop the ticks.
+ */
+export async function applyReviewActions(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>): Promise<void> {
+  const { config, io, log } = ctx;
+  if (!config.vault.reviewsFolder) return;
+  const today = localDate(ctx.now);
+  const t = texts(config.language);
+  // The last two Sundays (today, if it's one).
+  const sunday = addDays(today, -ctx.now.getDay());
+  for (const week of [sunday, addDays(sunday, -7)]) {
+    const rel = reviewNote(config.vault.reviewsFolder, week, config.language);
+    const file = vaultFile(config.vaultPath, rel);
+    const text = await io.read(file);
+    if (text === null) continue;
+    const actions = projectActions(text);
+    if (!actions.length) continue;
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const lines = text.split(/\r?\n/);
+    for (const a of actions) {
+      const projectFile = vaultFile(config.vaultPath, `${a.note}.md`);
+      const before = await io.read(projectFile);
+      const indent = /^\s*/.exec(lines[a.line])![0];
+      if (a.action === 'update') {
+        // The update goes to the project's log; the field says it's there, and no longer reads as one to add.
+        if (before === null) continue;
+        const after = addUpdate(before, { date: today, text: a.text! }, t.updatesHeading);
+        if (await io.update(projectFile, before, after, 'update')) log.info(`Added an update to ${a.note}, from ${rel}`);
+        lines[a.line] = `${indent}- *${t.updated(t.dayMonth(today))}:* ${a.text}`;
+        continue;
+      }
+      const after = before === null ? null : projectAfter(before, a.action, today, { paused: t.statusPaused, finished: t.statusFinished });
+      if (before !== null && after !== null && (await io.update(projectFile, before, after, `status (${a.action})`))) {
+        log.info(`${a.action === 'pause' ? 'Paused' : 'Finished'} ${a.note}, from ${rel}`);
+      }
+      const done = a.action === 'pause' ? t.projectPaused(t.dayMonth(today)) : t.projectFinished(t.dayMonth(today));
+      lines[a.line] = `${indent}- [x] ${done}`;
+    }
+    const next = lines.join(eol);
+    if (next !== text && (await io.update(file, text, next, 'project actions'))) log.info(`Updated ${rel}: the stalled projects' boxes`);
+  }
+}
+
 /** Fills the review's section (`rel`, from makeReview). `tasks`: those the agenda read (undefined: Google couldn't be read). */
 export async function fillReview(ctx: RefreshContext, rel: string, tasks: ReviewTask[] | undefined, authFailed: Set<string>): Promise<void> {
   const { config, io, log, google } = ctx;
@@ -210,6 +287,9 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const notes = await Promise.all(weekDates.map((d) => io.read(dailyNotePath(config, d))));
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
+  const stalled = await projectsInProgress(config, io)
+    .then((all) => staleProjects(all, ctx.now, config.vault.staleProjectDays).map(({ note, name, days, leftOff, lastUpdate }) => ({ note, name, days, leftOff, lastUpdate })))
+    .catch((e) => (log.warn(`Could not list the projects for the review: ${(e as Error).message}`), []));
 
   const lines = renderReview({
     inboxes: await Promise.all(inboxFolders(config).map(async (i) => ({ label: i.label, search: folderSearch(config.vaultPath, i.folder), count: await countNotes(config.vaultPath, i.folder) }))),
@@ -218,6 +298,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
       .map((t) => ({ title: t.title, list: t.listTitle, due: taskDueDate(t.due!) }))
       .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title)),
     nextWeek,
+    stalled,
     ...weekFromNotes(config.habits, notes, thresholds),
   }, config.language);
 

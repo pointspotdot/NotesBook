@@ -351,6 +351,7 @@ function projectLines(projects: Project[], t: Texts): string[] {
   const lines = ['', `${PROJECTS_CALLOUT}${t.projectsTitle} · ${projects.length}`];
   for (const p of projects) {
     lines.push(q(`- ${noteLink(p.note, p.name)}`));
+    if (p.lastUpdate) lines.push(q(`  - *${t.lastUpdate}:* ${t.dayMonth(p.lastUpdate.date)} · ${inlineText(p.lastUpdate.text)}`));
     for (const l of p.leftOff) lines.push(q(`  - ${inlineText(l)}`));
   }
   return lines;
@@ -368,6 +369,6 @@ export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | '
 }
 
 /** A link to a note, [[path|name]], or its name as text when the path can't go in a wikilink. */
-function noteLink(note: string, name: string): string {
+export function noteLink(note: string, name: string): string {
   return UNLINKABLE.test(note) ? inlineText(name) : `[[${note}|${linkAlias(name)}]]`;
 }

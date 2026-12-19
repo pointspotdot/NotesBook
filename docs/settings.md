@@ -24,9 +24,11 @@ a tab.
 
 - **Getting started:** what's left to set up, in order (see [Getting started](getting-started.md)).
 - **Overview:** each account's state, the last refresh and anything that needs attention, the phone's last sync, the
-  vault check's count, and the version, with **Update now** when there's a new one. Each item links to the screen
+  vault check's count, and the version (this PC's, and the phone app's once it's in use), with **Update now** when
+  there's a new one, and a note when a newer phone app is out. Each item links to the screen
   where it's fixed.
-- **Accounts:** each Google account, with the one action that makes sense:
+- **Accounts:** a table of the Google accounts, one row each (its name and email, its state, when its sign-in
+  expires, and a link to its Tasks), with the one action that makes sense:
   - **Connected:** when its sign-in expires (while the Google app is in Testing), and **Disconnect** (revokes and
     deletes its sign-in, keeps its settings).
   - **Missing permission:** **Grant permission** signs in again to add it.
@@ -35,40 +37,56 @@ a tab.
   Below them, **Linear**: a personal API key, so your Linear issues are listed in the agenda (see [Linear](linear.md)).
 
   **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
-- **Calendars:** every calendar of each account: shown in the agenda or not, the name shown, and what its events do
-  in the vault (no notes, the inbox, or a folder; one note per series or per occurrence). **Title rules** send some
-  events elsewhere, and **Preview the next 14 days** shows where each upcoming event would get its note. See [How
+- **Calendars:** every calendar, under its account's heading (its email and a summary; click it to fold the account):
+  shown in the agenda or not, the name shown (NotesBook's own: the calendar keeps its name in Google), and what its events do
+  in the vault (no notes, the inbox, or a folder; one note per series or per occurrence). **Title rules**, written as sentences ("If the title contains *Book Club* → notes in *Clubs/Book Club*"), send some
+  events elsewhere: **+ Title rule** under a calendar adds one, and the first that matches wins; and **Preview the next 14 days** shows where each upcoming event would get its note. See [How
   NotesBook works](how-it-works.md).
-- **Tasks:** each account's **Tasks** switch, and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
+- **Tasks:** under each account's heading (which folds, as on Calendars), its **Tasks** switch and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
   and whether it repeats. With Tasks off, the account's tasks aren't in the agenda and nothing is sent to its lists.
   **Sync new lists** syncs the lists made in that account later, as they appear, each with a tag and a mirror note
   from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
   lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
   doesn't change its tag or note.
-- **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
+- **Vault structure:** where things are in the vault, in groups that fold (each one's line says what's set, or Off;
+  a group with a warning opens and shows how many): see [Vault roles and habits](vault-roles-and-habits.md).
 - **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
   it. See [Vault roles and habits](vault-roles-and-habits.md).
-- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub.
+- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub: one line each,
+  with **Open ↗** to check the address. The usual apps (StoryGraph, Letterboxd, Serializd…) are a click away: finish
+  their address with your user name.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
-  app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.
+  app), in groups that fold, as on Vault structure: broken (red), to do (amber) and ready (blue), each one's line saying
+  how many are shown. A kind's own setting is in its row (the phone's two thresholds, the daily update check). The last
+  group is the tray's Windows notifications and the morning summary.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
   **Vault sync** and its **Sync now command** (how the vault reaches the phone: see [Phone app](phone-app.md)), the APK
-  folder, and the Google OAuth client (the secret can be replaced, never shown). Below them, **Export settings** and
-  **Import settings** (see Moving to another PC, below), and the vault's Obsidian plugins with their
-  settings.
-- **Vault check:** ✅, ⚠️ and ℹ️ for Obsidian's plugins and settings and the notes and folders NotesBook needs. Each ⚠️
-  says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
-- **Phone:** the phone app's last sync, whether its files are reaching this PC, whether Obsidian is running here, the
-  installed and latest version of the app, and **Copy the app to OneDrive**.
+  folder, and the Google OAuth client (the secret shows **set** or **not set**; it can be replaced, never shown). Below
+  them, **Export settings** and **Import settings** (see Moving to another PC, below), and the vault's Obsidian
+  plugins with their settings, folded under a line that counts them.
+- **Vault check:** ✅, ⚠️ and ℹ️ for Obsidian's plugins and settings and the notes and folders NotesBook needs (see
+  [Obsidian settings](obsidian-settings.md)). The totals are at the top; in each group, what needs something comes
+  first and the checks that are fine are folded. Each ⚠️ says how to fix it, and **Fix** or **Fix all** handles what
+  can be done safely (see below).
+- **Phone:** three cards, each with a pill saying how it is: the **phone app** (its last sync, whether its files are
+  reaching this PC, its version; until it has synced once, the steps to set it up), **Obsidian on this PC** (the
+  service's notes reach the phone only while it's open), and **the app** (the latest release's QR code, and **Copy the
+  app**, which copies the one built on this PC to the APK folder).
 - **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
   bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
-  Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log file** opens the
-  whole file. See The log, below.
-- **Help:** these guides.
+  Each day starts with its own line, and each time the service started is marked START. Warnings and errors are
+  highlighted. **All**, **Warnings and errors** and **Errors** (each with how many) choose what shows, the search box
+  finds a word, the vault folder is shortened to ‹vault› (the whole line is in its tooltip), and **Open log file**
+  opens the whole file. See The log, below.
+- **Help:** these guides, with their sections beside them (**On this page**, on a wide enough window) and a search
+  through all of them: a result opens its guide at its section.
 
 ![The Habits screen](images/habits.png)
 
 **Theme:** at the bottom of the sidebar, **System** (follows Windows), **Light** or **Dark**.
+
+**The guide beside the screen:** in a wide window (maximized, say), each screen shows on its right what it does and
+the questions about it from these guides, like why calendars aren't listed on Calendars. Click a question to open it.
 
 **Saving:** each screen with settings has its own **Save**, for that screen only. Each problem is shown next to its
 field. The previous settings are kept as `config.json.bak`, and the service uses the new ones at its next refresh. If
@@ -113,6 +131,12 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
   which starts it again.
 
 Each amber or red item shows a Windows notification once.
+
+**The morning summary** (off unless you turn it on, under Notifications, with its time): once a day, a notification
+with the day: how many events are on today and the first one, the tasks due today and overdue, and how many things need
+attention. Clicking it opens today's note. It comes with the first refresh after its time, until noon (or for an hour,
+when the time is 11:00 or later), so a PC turned on at 10:00 still gets it; one that's off all morning gets none that
+day. It waits for a refresh that could read every account, so a sign-in problem doesn't make a busy day look empty.
 
 **Windows 11 puts new tray icons in the overflow menu** (the `^` next to the clock). To keep it visible: Settings →
 Personalisation → Taskbar → **Other system tray icons** → turn it on (it's listed under **Windows PowerShell**, as the

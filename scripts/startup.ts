@@ -6,7 +6,7 @@
 //                              also adds "NotesBook settings" to the Start menu (it starts NotesBook if needed)
 //   npm run startup:uninstall
 //   npm run startup:status
-//   npm run startup:start      start it now in the background, as at login
+//   npm run startup:start      start it now in the background, as at login (through Explorer and the shortcut)
 //   npm run startup:stop       stop the background instance (and its tray icon and settings window)
 //
 // The login shortcut runs:  wscript.exe run-hidden.js <node.exe> src/cli.ts run --background
@@ -19,7 +19,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { loadConfig } from '../src/config.ts';
 import { callService } from '../src/control.ts';
-import { appDir, closeSettingsWindow, findNode, launchArgs, readStartupInfo, settingsArgs, runningService as running, startService, startupInfoPath, wscript } from '../src/launch.ts';
+import { appDir, closeSettingsWindow, findNode, launchArgs, readStartupInfo, settingsArgs, runningService as running, shortcutPath, startService, startupFolder, startupInfoPath, wscript } from '../src/launch.ts';
 import { lockHolder, processExists } from '../src/lock.ts';
 import { logPath } from '../src/log.ts';
 import { defaultConfigPath, localDataDir } from '../src/paths.ts';
@@ -48,14 +48,6 @@ function powershell(script: string, env: Record<string, string> = {}): string {
   }).trim();
 }
 
-function startupFolder(): string {
-  // Testing hook, so the real Startup folder isn't touched.
-  return process.env.NOTESBOOK_STARTUP_DIR ?? powershell("[Environment]::GetFolderPath('Startup')");
-}
-/** The shortcut, named as the product: Task Manager's Startup apps lists it by this name. */
-function shortcutPath(): string {
-  return path.join(startupFolder(), 'NotesBook.lnk');
-}
 /** Start menu → NotesBook → NotesBook settings: the same entry as the installer's (installer/notesbook.iss). */
 function startMenuFolder(): string {
   // Testing hook, so the real Start menu isn't touched.
@@ -144,6 +136,10 @@ async function install(args: string[]): Promise<void> {
 async function uninstall(): Promise<void> {
   const removed = [shortcutPath(), oldShortcutPath(), startMenuShortcutPath(), infoPath, oldLauncher].filter((f) => existsSync(f));
   for (const f of removed) await fs.rm(f);
+  // The tray's app ID (its balloons' name and icon), registered by scripts/tray.ps1.
+  try {
+    execFileSync('reg.exe', ['delete', 'HKCU\\Software\\Classes\\AppUserModelId\\NotesBook.Tray', '/f'], { stdio: 'ignore', windowsHide: true });
+  } catch {}
   // The Start menu folder too, once empty (the installer's "Uninstall NotesBook" may still be in it).
   await fs.rmdir(startMenuFolder()).catch(() => {});
   console.log(removed.length ? `Removed:\n  ${removed.join('\n  ')}` : 'Nothing to remove: it was not installed.');

@@ -48,8 +48,50 @@ export interface Texts {
   nothingPlanned: string;
   habitsHeading: string;
   noHabits: string;
+  /** A number habit's average over the week: "avg 7940". */
+  average: (value: string) => string;
+  /** Days done in a row up to today. */
+  inARow: (n: number) => string;
+  /** The monthly and yearly reviews: a habit's longest run of days done. */
+  bestStreak: (n: number) => string;
+  tasksDoneHeading: string;
+  mostTasksMonth: string;
+  projectsHeading: string;
+  projectsStarted: string;
+  projectsFinished: string;
+  projectsInProgress: string;
+  mediaFinishedHeading: string;
+  calendarHeading: string;
+  calendarUnreadable: string;
+  busiestDays: string;
+  busiestMonths: string;
+  months: string[];
+  /** What the monthly and yearly review templates hold below the summary. */
+  monthReviewChecklist: string[];
+  yearReviewChecklist: string[];
   mediaHeading: string;
   nothingRecorded: string;
+  /** The review's projects whose note hasn't changed for a while. */
+  staleProjects: (n: number) => string;
+  daysUntouched: (days: number) => string;
+  staleProjectsHint: string;
+  /** Under a stalled project: what its "Where I left off" says. */
+  leftOff: string;
+  /** The boxes under a stalled project; ticking one sets its status (projects.ts, PROJECT_ACTIONS). */
+  pauseProject: string;
+  finishProject: string;
+  /** A project's updates log: its heading (without "## "), the last entry's label, the review's field to write one. */
+  updatesHeading: string;
+  lastUpdate: string;
+  updateField: string;
+  /** What the review's field becomes once its text is in the project, with the day. */
+  updated: (dayMonth: string) => string;
+  /** The status values Pause and Finish set, as the Project template says them. */
+  statusPaused: string;
+  statusFinished: string;
+  /** What a ticked box becomes once done, with the day. */
+  projectPaused: (dayMonth: string) => string;
+  projectFinished: (dayMonth: string) => string;
 
   // The Home, the media hub, mirror notes
   todayNote: string;
@@ -91,6 +133,18 @@ export interface Texts {
   /** The Media template's line saying what its properties take, and its heading for your own words. */
   mediaHint: string;
   mediaThoughts: string;
+  /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
+  mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string };
+  /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
+  mediaCard: {
+    title: [string, string, string];
+    creator: [string, string, string];
+    year: string; pages: string; runtime: string; seasons: string; genre: string;
+    minutes: (n: string) => string;
+    needsKey: string;
+    ambiguous: (title: string) => string;
+    notFound: (title: string) => string;
+  };
   columns: { media: string; days: string; day: string; withWhom: string; title: string; type: string; genre: string; status: string; since: string; rating: string; finished: string; link: string };
 
   // Warnings (the status line)
@@ -111,6 +165,7 @@ export interface Texts {
   folderMissingNote: (folder: string, note: string) => string;
   templateMissingNote: (template: string, note: string) => string;
   reviewTemplateMissing: (template: string) => string;
+  periodTemplateMissing: (kind: 'month' | 'year', template: string) => string;
   reviewNoMarkers: (note: string, marker: string) => string;
   habitsNoteMissing: (note: string, goals: string) => string;
   habitValueMissing: (key: string, raw: string | null, note: string, used: number) => string;
@@ -169,8 +224,39 @@ export const TEXTS: Record<Language, Texts> = {
     nothingPlanned: 'Nada marcado',
     habitsHeading: '🎯 Hábitos',
     noHabits: 'Sem hábitos',
+    average: (v) => `média ${v}`,
+    inARow: (n) => `${n} dias seguidos`,
+    bestStreak: (n) => `no máximo ${n} dias seguidos`,
+    tasksDoneHeading: '✅ Tarefas feitas',
+    mostTasksMonth: 'Mês com mais',
+    projectsHeading: '🧶 Projetos',
+    projectsStarted: 'Começados',
+    projectsFinished: 'Acabados',
+    projectsInProgress: 'Em curso agora',
+    mediaFinishedHeading: '🎬 Media acabados',
+    calendarHeading: '📅 Calendário',
+    calendarUnreadable: 'Não foi possível ler os calendários.',
+    busiestDays: 'Dias mais cheios',
+    busiestMonths: 'Meses mais cheios',
+    months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+    monthReviewChecklist: ['## O que correu bem', '', '## O que mudar no próximo mês', ''],
+    yearReviewChecklist: ['## O ano em poucas palavras', '', '## O que correu bem', '', '## Para o próximo ano', ''],
     mediaHeading: '🎬 Media da semana',
     nothingRecorded: 'Nada registado',
+    staleProjects: (n) => `🧶 Projetos parados · ${n}`,
+    daysUntouched: (days) => `${plural(days, 'dia', 'dias')} sem mudanças`,
+    staleProjectsHint: 'Escreve a seguir a Atualização e o NotesBook junta-a ao projeto; ou marca Pausar ou Terminar.',
+    leftOff: 'Onde parei',
+    updatesHeading: 'Atualizações',
+    lastUpdate: 'Última atualização',
+    updateField: 'Atualização',
+    updated: (d) => `Atualizado · ${d}`,
+    statusPaused: 'em pausa',
+    statusFinished: 'acabado',
+    pauseProject: 'Pausar',
+    finishProject: 'Terminar',
+    projectPaused: (d) => `Pausado · ${d}`,
+    projectFinished: (d) => `Terminado · ${d}`,
 
     todayNote: 'Nota de hoje',
     reviewsLink: 'Revisões',
@@ -200,6 +286,7 @@ export const TEXTS: Record<Language, Texts> = {
       '# {{title}}', '',
       '%% category: de que tipo (croché, marcenaria, um curso…) · status: em curso, em pausa ou acabado · started, finished: AAAA-MM-DD %%', '',
       '## Onde parei', 'Passo: ', 'Lembrar: ', '',
+      '## Atualizações', '%% - AAAA-MM-DD · o que fizeste: a mais recente em cima %%', '',
       '## Notas', '',
       '## Fotos', '',
     ],
@@ -216,6 +303,16 @@ export const TEXTS: Record<Language, Texts> = {
     mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
     mediaHint: '%% tipo: livro, filme, série, jogo, música ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
     mediaThoughts: '## O que achei',
+    mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas' },
+    mediaCard: {
+      title: ['📖 Livro', '🎬 Filme', '📺 Série'],
+      creator: ['Autor', 'Realização', 'Criação'],
+      year: 'Ano', pages: 'Páginas', runtime: 'Duração', seasons: 'Temporadas', genre: 'Género',
+      minutes: (n) => `${n} min`,
+      needsKey: 'Para filmes e séries, põe uma chave do TMDB no ecrã Apps do NotesBook.',
+      ambiguous: (title) => `Há mais de um «${title}»: escreve o ano (ano) ou o autor (autor) e o NotesBook procura outra vez.`,
+      notFound: (title) => `Nada encontrado para «${title}»: confirma o nome da nota, ou escreve o ano.`,
+    },
     columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', genre: 'Género', status: 'Estado', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
 
     conflictCopy: (name) => `cópia de conflito do OneDrive: ${name}`,
@@ -233,6 +330,7 @@ export const TEXTS: Record<Language, Texts> = {
     folderMissingNote: (f, n) => `pasta "${f}" não encontrada; a nota "${n}" não foi criada`,
     templateMissingNote: (t, n) => `modelo "${t}" não encontrado; a nota "${n}" não foi criada`,
     reviewTemplateMissing: (t) => `modelo "${t}" não encontrado; a revisão da semana não foi criada`,
+    periodTemplateMissing: (k, t) => `modelo "${t}" não encontrado; a revisão ${k === 'month' ? 'do mês' : 'do ano'} não foi criada`,
     reviewNoMarkers: (n, m) => `a revisão "${n}" não tem os marcadores ${m}: o resumo da semana não foi escrito (o Fix da verificação do cofre acrescenta-os ao modelo)`,
     habitsNoteMissing: (n, g) => `${n} não encontrado; objetivos dos hábitos das definições (${g})`,
     habitValueMissing: (k, raw, n, used) => `${k} ${raw === null ? 'em falta' : `inválido ("${raw}")`} em ${n}; a usar ${used}`,
@@ -288,8 +386,39 @@ export const TEXTS: Record<Language, Texts> = {
     nothingPlanned: 'Nothing planned',
     habitsHeading: '🎯 Habits',
     noHabits: 'No habits',
+    average: (v) => `avg ${v}`,
+    inARow: (n) => `${n} days in a row`,
+    bestStreak: (n) => `best ${n} days in a row`,
+    tasksDoneHeading: '✅ Tasks done',
+    mostTasksMonth: 'Most in',
+    projectsHeading: '🧶 Projects',
+    projectsStarted: 'Started',
+    projectsFinished: 'Finished',
+    projectsInProgress: 'In progress now',
+    mediaFinishedHeading: '🎬 Media finished',
+    calendarHeading: '📅 Calendar',
+    calendarUnreadable: "The calendars couldn't be read.",
+    busiestDays: 'Busiest days',
+    busiestMonths: 'Busiest months',
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    monthReviewChecklist: ['## What went well', '', '## What to change next month', ''],
+    yearReviewChecklist: ['## The year in a few words', '', '## What went well', '', '## For next year', ''],
     mediaHeading: "🎬 This week's media",
     nothingRecorded: 'Nothing recorded',
+    staleProjects: (n) => `🧶 Stalled projects · ${n}`,
+    daysUntouched: (days) => `${plural(days, 'day', 'days')} without changes`,
+    staleProjectsHint: 'Write after Update and NotesBook adds it to the project; or tick Pause or Finish.',
+    leftOff: 'Where I left off',
+    updatesHeading: 'Updates',
+    lastUpdate: 'Last update',
+    updateField: 'Update',
+    updated: (d) => `Updated · ${d}`,
+    statusPaused: 'paused',
+    statusFinished: 'finished',
+    pauseProject: 'Pause',
+    finishProject: 'Finish',
+    projectPaused: (d) => `Paused · ${d}`,
+    projectFinished: (d) => `Finished · ${d}`,
 
     todayNote: "Today's note",
     reviewsLink: 'Reviews',
@@ -319,6 +448,7 @@ export const TEXTS: Record<Language, Texts> = {
       '# {{title}}', '',
       '%% category: what kind (crochet, woodwork, a course…) · status: in progress, paused or finished · started, finished: YYYY-MM-DD %%', '',
       '## Where I left off', 'Step: ', 'Remember: ', '',
+      '## Updates', '%% - YYYY-MM-DD · what you did: the latest at the top %%', '',
       '## Notes', '',
       '## Photos', '',
     ],
@@ -335,6 +465,16 @@ export const TEXTS: Record<Language, Texts> = {
     mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
     mediaHint: '%% type: book, film, series, game, music or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
     mediaThoughts: '## What I thought',
+    mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons' },
+    mediaCard: {
+      title: ['📖 Book', '🎬 Film', '📺 Series'],
+      creator: ['Author', 'Director', 'Created by'],
+      year: 'Year', pages: 'Pages', runtime: 'Runtime', seasons: 'Seasons', genre: 'Genre',
+      minutes: (n) => `${n} min`,
+      needsKey: "For films and series, set a TMDB key on NotesBook's Apps screen.",
+      ambiguous: (title) => `More than one "${title}": write the year (year) or the creator (creator) and NotesBook looks again.`,
+      notFound: (title) => `Nothing found for "${title}": check the note's name, or write the year.`,
+    },
     columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', genre: 'Genre', status: 'Status', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },
 
     conflictCopy: (name) => `OneDrive conflict copy: ${name}`,
@@ -352,6 +492,7 @@ export const TEXTS: Record<Language, Texts> = {
     folderMissingNote: (f, n) => `folder "${f}" not found; note "${n}" not made`,
     templateMissingNote: (t, n) => `template "${t}" not found; note "${n}" not made`,
     reviewTemplateMissing: (t) => `template "${t}" not found; the weekly review wasn't made`,
+    periodTemplateMissing: (k, t) => `template "${t}" not found; the ${k === 'month' ? 'monthly' : 'yearly'} review wasn't made`,
     reviewNoMarkers: (n, m) => `review "${n}" has no ${m} markers: the week's summary wasn't written (the vault check's Fix adds them to the template)`,
     habitsNoteMissing: (n, g) => `${n} not found; habit targets from the settings (${g})`,
     habitValueMissing: (k, raw, n, used) => `${k} ${raw === null ? 'missing' : `not valid ("${raw}")`} in ${n}; using ${used}`,

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's colours, light: Palette.kt's (the settings page's). WidgetTest checks they match. -->
+<resources>
+    <color name="nb_widget_card">#FFFDF9</color>
+    <color name="nb_widget_line">#DCD3C1</color>
+    <color name="nb_widget_text">#2B2B31</color>
+    <color name="nb_widget_muted">#67626B</color>
+    <color name="nb_widget_ok">#2E7D32</color>
+    <color name="nb_widget_warn">#8A5A00</color>
+    <color name="nb_widget_err">#B0183D</color>
+    <color name="nb_widget_info">#2A6CB8</color>
+</resources>

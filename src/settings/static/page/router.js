@@ -18,6 +18,7 @@ import { loadVaultCheck } from './vault.js';
 import { loadPhone } from './phone.js';
 import { startLog, stopLog } from './log.js';
 import { showHelp } from './help.js';
+import { showGuide } from './guide.js';
 
 export let current = null;
 export let ignoreHash = false;
@@ -62,6 +63,7 @@ export async function route() {
   if (screen === 'phone') loadPhone();
   if (screen === 'log') startLog();
   if (screen === 'help') showHelp(sub);
+  showGuide(screen);
 }
 
 /** Leaving a screen without saving: back to the stored settings. */

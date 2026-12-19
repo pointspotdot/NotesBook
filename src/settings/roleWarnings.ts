@@ -30,6 +30,8 @@ export function roleWarnings(vaultPath: string, roles: VaultRoles, month = local
   note('homeNote', roles.homeNote, "Open Home in the tray menu and the phone app opens it. The vault check's Fix can create it.");
   folder('reviewsFolder', roles.reviewsFolder, 'the weekly reviews are created in it.');
   note('reviewTemplate', roles.reviewTemplate, "the weekly review is made from it. The vault check's Fix can create it.");
+  note('monthReviewTemplate', roles.monthReviewTemplate, "the monthly review is made from it. The vault check's Fix can create it.");
+  note('yearReviewTemplate', roles.yearReviewTemplate, "the yearly review is made from it. The vault check's Fix can create it.");
   folder('mediaFolder', roles.mediaFolder, "the media's notes go in it.");
   note('mediaHub', roles.mediaHub, "the media's start page. The vault check's Fix can create it.");
   note('mediaTemplate', roles.mediaTemplate, "a title's note is made from it. The vault check's Fix can create it.");

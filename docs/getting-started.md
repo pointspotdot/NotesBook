@@ -39,23 +39,28 @@ Three steps, on one page:
 
 ![The Getting started screen](images/getting-started.png)
 
-The settings window opens on **Getting started**: what's left to set up, in order. Each step links to its screen,
-and the list updates as you go. You can come back to it at any time from the sidebar.
+The settings window opens on **Getting started**: what's left to set up, in order. A bar at the top shows how many of
+the three steps you need are done. The step to do now is outlined and marked **next**; a finished step folds to one
+line (click it to open it again). Each step links to its screen at the right of its title, and the list updates as
+you go. You can come back to it at any time from the sidebar.
 
 1. **Sign in to Google.** NotesBook opens Google's sign-in in your browser. Choose your account and allow every
    permission it asks for. Google warns that the app isn't verified: that's expected, as it's your own project.
    Choose **Continue** (or **Advanced → Go to …**).
 2. **Choose your calendars.** Tick the calendars to show in the daily note's agenda, and choose what their events do
-   in the vault: nothing, a note in the inbox, or a note in a folder of your choice.
+   in the vault: nothing, a note in the inbox, or a note in a folder of your choice. Google lists them once the account
+   has signed in.
 3. **Choose your task lists** (optional). Each Google Tasks list you sync gets a note in the vault, and a tag
    (`#gtask/<tag>`) for tasks you write anywhere else.
 4. **Set up the vault.** Open the vault in Obsidian once, so it has its `.obsidian` folder. Then go to **Vault
    check**: it lists the plugins and Obsidian settings NotesBook expects, and the templates and notes it needs.
-   **Fix all** creates what's missing; it shows every change first and only adds, never removes. The plugins and
-   Obsidian's own settings you set in Obsidian: each item says where. See [Obsidian settings](obsidian-settings.md).
-5. **Set up the phone** (optional). Install the Android app from its QR code (or **Copy the app to OneDrive**), then
+   **Fix all** (on this step, or on Vault check) creates what's missing; it shows every change first and only adds,
+   never removes. The plugins and Obsidian's own settings you set in Obsidian: each item says where. See [Obsidian
+   settings](obsidian-settings.md).
+5. **Set up the phone** (optional). Install the Android app from its QR code (or **Copy the app**), then
    follow the steps on the screen. See [Phone app](phone-app.md).
-6. **Done.** NotesBook refreshes the vault every five minutes while the PC is on, and starts when you log in.
+6. **All set.** NotesBook refreshes the vault every few minutes while the PC is on (**Refresh**, under General), and
+   starts when you log in.
 
 ![The vault check, with everything set up](images/vault-check.png)
 

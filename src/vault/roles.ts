@@ -51,6 +51,14 @@ export interface VaultRoles {
   reviewsFolder: string;
   reviewTemplate: string;
   /**
+   * The monthly and yearly reviews, in the reviews folder (periodReview.ts): made from these templates. Empty: no review
+   * of that kind. Left out of a `vault` block, off.
+   */
+  monthReviewTemplate: string;
+  yearReviewTemplate: string;
+  /** The review lists the projects in progress whose note hasn't changed for more than this many days. */
+  staleProjectDays: number;
+  /**
    * Media (films, books, series, games): their notes' folder, the hub note, and the template of a title's note. The
    * daily notes' `media` property lists the titles of the day. Empty folder: none of it. Like the review, left out of
    * a `vault` block it's off.
@@ -84,6 +92,9 @@ export const DEFAULT_ROLES: VaultRoles = {
   homeNote: 'Home.md',
   reviewsFolder: 'Reviews',
   reviewTemplate: 'Templates/Weekly review.md',
+  monthReviewTemplate: 'Templates/Monthly review.md',
+  yearReviewTemplate: 'Templates/Yearly review.md',
+  staleProjectDays: 30,
   mediaFolder: 'Media',
   mediaHub: 'Media/Media.md',
   mediaTemplate: 'Templates/Media.md',

@@ -253,6 +253,32 @@ test('kits from the old templates: "Where I stopped" becomes "Where I left off";
   assert.ok(!(await checkVault(config)).some((i) => i.fix === 'kits|update'));
 });
 
+test('projects from before the updates log: an empty Updates section after "Where I left off", or at the end', async () => {
+  const HINT = '%% - AAAA-MM-DD · o que fizeste: a mais recente em cima %%';
+  // The Project template as the Fix used to make it (Portuguese, as the settings are).
+  const oldTemplate = '---\ncategory: \nstatus: em curso\n---\n# {{title}}\n\n## Onde parei\nPasso: \n\n## Notas\n';
+  await write('80 🧩 Templates/Project.md', oldTemplate);
+  // A project with its left-off section (CRLF, as on Windows), one without, one already with a log, one paused.
+  const scarf = '---\nstatus: em curso\n---\n# Scarf\n\n## Onde parei\nCarreira 40\n\n## Notas\nLã merino\n';
+  await write('Projetos/Scarf.md', scarf.replace(/\n/g, '\r\n'));
+  await write('Projetos/Mug.md', '---\nstatus: in progress\n---\nGlaze it');
+  await write('Projetos/Hat.md', '---\nstatus: em curso\n---\n## Updates\n- 2026-12-01 · Cast on\n');
+  await write('Projetos/Old.md', '---\nstatus: acabado\n---\n# Old\n');
+
+  const item = (await checkVault(config)).find((i) => i.fix === 'projects|updates')!;
+  assert.equal(item?.status, 'info', 'optional');
+  const preview = await previewFixes(config, ['projects|updates']);
+  assert.deepEqual(preview.map((p) => p.path).sort(), ['80 🧩 Templates/Project.md', 'Projetos/Mug.md', 'Projetos/Scarf.md']);
+  const r = await applyFixes(config, ['projects|updates'], Object.fromEntries(preview.map((p) => [p.path, p.version])), backups);
+  assert.equal(r.ok, true);
+
+  assert.equal(await read('80 🧩 Templates/Project.md'), oldTemplate.replace('## Notas', `## Atualizações\n${HINT}\n\n## Notas`));
+  assert.equal(await read('Projetos/Scarf.md'), scarf.replace('## Notas', `## Atualizações\n${HINT}\n\n## Notas`).replace(/\n/g, '\r\n'));
+  assert.equal(await read('Projetos/Mug.md'), `---\nstatus: in progress\n---\nGlaze it\n\n## Atualizações\n${HINT}\n`);
+  assert.equal(await read('Projetos/Old.md'), '---\nstatus: acabado\n---\n# Old\n');
+  assert.ok(!(await checkVault(config)).some((i) => i.fix === 'projects|updates'));
+});
+
 test('refused if a file changed since the preview: nothing is changed, nothing is backed up', async () => {
   await write(HABITS, '---\nobjetivo_ativo: 6100\n---\n');
   const preview = await previewFixes(config, ['habits-note|properties', 'event-template|create']);

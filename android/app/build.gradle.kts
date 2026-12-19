@@ -12,7 +12,7 @@ plugins {
 val signingFile = File(System.getenv("LOCALAPPDATA") ?: "", "notesbook-os/keys/release.properties")
 // Read as UTF-8 (passwords may have accents), ignoring the byte-order mark some editors add.
 val signing = Properties().apply {
-    if (signingFile.isFile) load(StringReader(signingFile.readText(Charsets.UTF_8).removePrefix("﻿")))
+    if (signingFile.isFile) load(StringReader(signingFile.readText(Charsets.UTF_8).removePrefix("\uFEFF")))
 }
 
 android {
@@ -23,8 +23,8 @@ android {
         applicationId = "os.notesbook.health"
         minSdk = 29
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.12.1"
+        versionCode = 15
+        versionName = "0.14.0"
     }
 
     signingConfigs {

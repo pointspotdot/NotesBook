@@ -23,6 +23,7 @@ import { AuthError } from '../google/errors.ts';
 import { accessToken, disconnect, tokenInfo } from '../google/oauth.ts';
 import { PageAccess, SESSION_COOKIE } from './access.ts';
 import { docTitle, renderMarkdown } from './markdown.ts';
+import { screenGuides } from './screenGuides.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
 import { editSettings, readSettings, saveSettings } from './save.ts';
 import { applyFixes, previewFixes } from './fixes.ts';
@@ -262,14 +263,19 @@ export class SettingsPage {
     return json(404, { error: 'not found' });
   }
 
-  private async helpDocs() {
+  /** The guides in docs/ (those in HELP_DOCS that are there), by name. */
+  private async helpSources(): Promise<Map<string, { md: string; title: string }>> {
     const dir = this.deps.docsDir ?? path.join(REPO, 'docs');
-    const docs = [];
+    const docs = new Map<string, { md: string; title: string }>();
     for (const name of HELP_DOCS) {
       const md = await fs.readFile(path.join(dir, `${name}.md`), 'utf8').catch(() => null);
-      if (md !== null) docs.push({ name, title: docTitle(md, name), html: renderMarkdown(md) });
+      if (md !== null) docs.set(name, { md, title: docTitle(md, name) });
     }
     return docs;
+  }
+
+  private async helpDocs() {
+    return [...(await this.helpSources())].map(([name, d]) => ({ name, title: d.title, html: renderMarkdown(d.md) }));
   }
 
   private async api(req: http.IncomingMessage, url: URL, json: (code: number, body: unknown) => void): Promise<void> {
@@ -482,6 +488,8 @@ export class SettingsPage {
       }
       case route === 'GET /api/help':
         return json(200, await this.helpDocs());
+      case route === 'GET /api/help/screens':
+        return json(200, screenGuides(await this.helpSources()));
       default:
         return json(404, { error: 'not found' });
     }

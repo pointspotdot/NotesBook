@@ -5,6 +5,7 @@ import { parsePropertyNames, propertiesFor } from './vault/propertyNames.ts';
 import { DEFAULT_HABITS, type HabitDef, validateHabits } from './habits.ts';
 import { type AppLink, validateApps } from './apps.ts';
 import { ATTENTION_KINDS, type AttentionKind, DEFAULT_NOTIFICATIONS, type NotificationSettings } from './attention.ts';
+import { minutesOf } from './morning.ts';
 import os from 'node:os';
 import path from 'node:path';
 import { localDataDir } from './paths.ts';
@@ -79,6 +80,8 @@ export interface Config {
   habits: HabitDef[];
   /** The user's accounts on media apps, written into the media hub (the Apps screen). */
   apps: AppLink[];
+  /** The TMDB key (a v3 API key or a v4 read access token) that films' and series' details come with; '' for none. */
+  tmdbKey: string;
   /** Calendar events starting within this many days get notes. */
   eventWindowDays: number;
   /** Series notes list the dates of this many days ahead ("Próximas datas"). */
@@ -293,6 +296,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     treinoLookbackDays: num(raw.treinoLookbackDays, 'treinoLookbackDays', 7),
     habits: raw.habits === undefined ? structuredClone(DEFAULT_HABITS) : validateHabits(raw.habits, err),
     apps: validateApps(raw.apps, err),
+    tmdbKey: raw.tmdbKey === undefined ? '' : typeof raw.tmdbKey === 'string' ? raw.tmdbKey.trim() : (err('tmdbKey', 'The TMDB key must be text.'), ''),
     vault: roles,
     eventWindowDays: num(raw.eventWindowDays, 'eventWindowDays', 14, 1),
     seriesListDays: num(raw.seriesListDays, 'seriesListDays', 56, 1),
@@ -328,7 +332,12 @@ function validateNotifications(raw: unknown, err: (field: string, message: strin
   }
   if (n.balloons !== undefined && typeof n.balloons !== 'boolean') err('notifications.balloons', '"notifications.balloons" must be true or false.');
   if (n.updateChecks !== undefined && typeof n.updateChecks !== 'boolean') err('notifications.updateChecks', '"notifications.updateChecks" must be true or false.');
-  return { off, balloons: n.balloons !== false, ...(n.updateChecks === false ? { updateChecks: false } : {}) };
+  let morning: string | undefined;
+  if (n.morning !== undefined && n.morning !== '') {
+    if (typeof n.morning === 'string' && minutesOf(n.morning) !== undefined) morning = n.morning;
+    else err('notifications.morning', 'The morning summary\'s time is a time of day, like 08:30.');
+  }
+  return { off, balloons: n.balloons !== false, ...(n.updateChecks === false ? { updateChecks: false } : {}), ...(morning ? { morning } : {}) };
 }
 
 export function loadConfig(file: string): Config {
@@ -383,6 +392,16 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     if (v.reviewTemplate === undefined || v.reviewTemplate === '') err('vault.reviewTemplate', `"vault.reviewTemplate" is needed with a reviews folder: the template the review is made from, like "${D.reviewTemplate}".`);
     else reviewTemplate = inVault(v.reviewTemplate, 'vault.reviewTemplate', D.reviewTemplate, true);
   }
+  // The monthly and yearly reviews: with a reviews folder, each on when it has a template.
+  const periodTemplate = (key: 'monthReviewTemplate' | 'yearReviewTemplate') =>
+    !reviewsFolder || v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key], true);
+  const monthReviewTemplate = periodTemplate('monthReviewTemplate');
+  const yearReviewTemplate = periodTemplate('yearReviewTemplate');
+  let staleProjectDays = D.staleProjectDays;
+  if (v.staleProjectDays !== undefined) {
+    if (Number.isInteger(v.staleProjectDays) && v.staleProjectDays >= 1) staleProjectDays = v.staleProjectDays;
+    else err('vault.staleProjectDays', '"vault.staleProjectDays" must be a whole number of days, at least 1.');
+  }
   // Media, the same way: off when left out; with a folder, the hub and the template are needed.
   const optional = (key: 'mediaFolder' | 'peopleFolder') => (v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key], false));
   const mediaFolder = optional('mediaFolder');
@@ -435,6 +454,9 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     homeNote: note('homeNote'),
     reviewsFolder,
     reviewTemplate,
+    monthReviewTemplate,
+    yearReviewTemplate,
+    staleProjectDays,
     mediaFolder,
     mediaHub: mediaNote('mediaHub'),
     mediaTemplate: mediaNote('mediaTemplate'),

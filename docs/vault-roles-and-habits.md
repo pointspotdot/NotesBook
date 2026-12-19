@@ -21,6 +21,8 @@ Paths are relative to the vault folder, with `/` between folders. The defaults, 
 | Habits note | `Habits.md` | Its properties are the habits' targets and level thresholds; it shows their heatmaps. |
 | Home note | `Home.md` | The vault's start page: **Open Home** on the tray icon and in the phone app opens it. |
 | Weekly review folder and template | `Reviews`, `Templates/Weekly review.md` | Each Sunday's review (empty folder: no review). |
+| Monthly and yearly review templates | `Templates/Monthly review.md`, `Templates/Yearly review.md` | The review of each month and year, in the reviews folder (empty: none of that kind). |
+| Stalled projects after (days) | `30` | The review lists the projects in progress whose note hasn't changed for longer. |
 | Media folder, hub and template | `Media`, `Media/Media.md`, `Templates/Media.md` | Notes for films, books, series and games, and the hub that lists them. |
 | People folder | `People` | Used by the media notes, to show who you were with. |
 | Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. |
@@ -69,8 +71,8 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
 - **Type:** checkbox, number or text.
 - **Where the value comes from**, one or more:
   - **Typed in the note**;
-  - **Phone (Health Connect)**: steps, exercise, sleep, hydration, weight, resting heart rate, distance or active
-    calories, with how to sum up the day (the total, the duration, the last value, the average, or whether there was
+  - **Phone (Health Connect)**: steps, exercise, sleep, hydration, weight, resting heart rate, distance, active
+    calories, mindfulness minutes, heart rate variability, body fat or floors climbed, with how to sum up the day (the total, the duration, the last value, the average, or whether there was
     any). Exercise can be filtered by the workout's name or the app that recorded it;
   - **The training log**: a day with an entry in the training log.
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).

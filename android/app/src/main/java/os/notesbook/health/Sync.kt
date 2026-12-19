@@ -55,6 +55,21 @@ class Prefs(context: Context) {
         get() = p.getStringSet("pcNotified", null)?.toSet() ?: emptySet()
         set(v) = p.edit().putStringSet("pcNotified", v).apply()
 
+    /** Whether Health Connect lets the app read in the background (and it may): the widget's button syncs right there. */
+    var backgroundSync: Boolean
+        get() = p.getBoolean("backgroundSync", false)
+        set(v) = p.edit().putBoolean("backgroundSync", v).apply()
+
+    /** When the widget's sync button asked for a sync (ISO instant): it shows "syncing" until the next sync, for a while. */
+    var widgetSyncAt: String?
+        get() = p.getString("widgetSyncAt", null)
+        set(v) = p.edit().putString("widgetSyncAt", v).apply()
+
+    /** Since when the phone has a sync the PC doesn't (ISO instant), for the widget; null when the PC has the latest. */
+    var widgetUnsentSince: String?
+        get() = p.getString("widgetUnsentSince", null)
+        set(v) = p.edit().putString("widgetUnsentSince", v).apply()
+
     /** The "install Advanced URI" hint is shown once. */
     var advancedUriHintShown: Boolean
         get() = p.getBoolean("advancedUriHintShown", false)
@@ -99,6 +114,7 @@ object Sync {
         } catch (e: Exception) {
             // So are the PC's notifications.
         }
+        Widget.update(context)
         return result
     }
 
@@ -118,6 +134,7 @@ object Sync {
                 background = HealthReader(context, client).backgroundReadAvailable() &&
                     HealthReader.BACKGROUND_PERMISSION in client.permissionController.getGrantedPermissions()
             }
+            prefs.backgroundSync = background
             vault.writeStatus(renderStatus(now, result, version, background, vault.language()))
         } catch (e: Exception) {
             // The status file is informational only.
@@ -136,7 +153,7 @@ object Sync {
         val types = vault.dataTypes()
         val client = HealthConnectClient.getOrCreate(context)
         val granted = client.permissionController.getGrantedPermissions()
-        if (!granted.containsAll(HealthReader.permissionsFor(types))) return "Failed: grant Health Connect access first."
+        if (!granted.containsAll(HealthReader.permissionsFor(client, types))) return "Failed: grant Health Connect access first."
 
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)

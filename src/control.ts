@@ -48,6 +48,8 @@ export interface ServiceStatus {
   version?: string;
   /** NotesBook's files changed since it started (a git pull, say): the tray offers Restart NotesBook. */
   filesChanged?: boolean;
+  /** The morning summary to show now (morning.ts): the tray shows it once, as a balloon that opens today's note. */
+  morning?: { id: string; text: string };
 }
 
 export interface ControlHandlers {

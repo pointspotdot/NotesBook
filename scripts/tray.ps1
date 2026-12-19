@@ -29,6 +29,24 @@ if (-not $created) {
   if (-not $owned) { exit 0 }
 }
 
+# The balloons show as NotesBook, with its logo, and not as "Windows PowerShell": the tray gets its own app ID, whose
+# name and icon are registered for the current user. The key is rewritten at each start, so a moved copy of NotesBook
+# keeps its icon; uninstalling removes it.
+$appId = 'NotesBook.Tray'
+try {
+  Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace NotesBook { public static class AppId {
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+} }
+'@
+  $appKey = "HKCU:\Software\Classes\AppUserModelId\$appId"
+  $null = New-Item -Path $appKey -Force
+  Set-ItemProperty -Path $appKey -Name DisplayName -Value 'NotesBook'
+  Set-ItemProperty -Path $appKey -Name IconUri -Value (Join-Path (Split-Path $PSScriptRoot -Parent) 'assets\logo\notesbook.ico')
+  $null = [NotesBook.AppId]::SetCurrentProcessExplicitAppUserModelID($appId)
+} catch { }
+
 $controlFile = Join-Path $StateDir 'control.json'
 $statusFile = Join-Path $StateDir 'status.json'
 $logFile = Join-Path $StateDir 'notesbook-os.log'
@@ -50,11 +68,11 @@ function Save-Notified {
   } catch { }
 }
 
-function Invoke-Service([string]$Method, [string]$Route) {
+function Invoke-Service([string]$Method, [string]$Route, [int]$TimeoutSec = 5) {
   try {
     $c = Get-Content -LiteralPath $controlFile -Raw -Encoding UTF8 | ConvertFrom-Json
     return Invoke-RestMethod -Uri ('http://127.0.0.1:{0}{1}' -f $c.port, $Route) -Method $Method `
-      -Headers @{ 'X-NotesBook-Token' = $c.token } -TimeoutSec 5 -UseBasicParsing
+      -Headers @{ 'X-NotesBook-Token' = $c.token } -TimeoutSec $TimeoutSec -UseBasicParsing
   } catch {
     return $null
   }
@@ -239,8 +257,21 @@ function Update-Accounts($states) {
 
 # --- Status ----------------------------------------------------------------------------------
 
+# The status is asked on the menu's own thread: a service that doesn't answer (stuck, not stopped: a stopped one
+# refuses at once) would keep the menu frozen, and Windows closes a tray that stays frozen. So a short timeout, and
+# after one, a pause before asking again.
+$script:quietUntil = [datetime]::MinValue
+
 function Update-Tray {
-  $s = Invoke-Service 'GET' '/status'
+  if ((Get-Date) -lt $script:quietUntil) { return }
+  $asked = Get-Date
+  $s = Invoke-Service 'GET' '/status' 2
+  if ($null -eq $s -and ((Get-Date) - $asked).TotalSeconds -ge 1.5) {
+    $script:quietUntil = (Get-Date).AddSeconds(30)
+    $tray.Icon = $icons.red
+    Set-Tip 'NotesBook: not answering'
+    return
+  }
   if ($null -eq $s) {
     # Stopped cleanly (Quit, startup:stop, Ctrl+C): close too. Stopped on its own: stay, red.
     try {
@@ -294,9 +325,25 @@ function Update-Tray {
     $msg = if ($new.Count -eq 1) { [string]$new[0].text + '.' } else { "$($new.Count) things need attention: " + [string]$new[0].text + '...' }
     $tray.ShowBalloonTip(10000, 'NotesBook', $msg + ' Right-click the tray icon to see them.', $icon)
   }
+  # The morning summary (Notifications screen): once a day, its own balloon, which opens today's note when clicked. It
+  # takes the place of an attention balloon shown at the same time (it counts them).
+  if ($s.morning -and -not $script:notified.ContainsKey([string]$s.morning.id)) {
+    $script:notified[[string]$s.morning.id] = $true
+    $changed = $true
+    $script:balloonOpensNote = $true
+    $tray.ShowBalloonTip(15000, 'NotesBook: good morning', [string]$s.morning.text + " Click to open today's note.", [System.Windows.Forms.ToolTipIcon]::Info)
+  } elseif ($new.Count -gt 0) {
+    $script:balloonOpensNote = $false
+  }
+  if ($s.morning) { $ids += [string]$s.morning.id }
   foreach ($id in @($script:notified.Keys)) { if ($ids -notcontains $id) { $script:notified.Remove($id); $changed = $true } }
   if ($changed) { Save-Notified }
 }
+
+# Clicking the morning summary's balloon opens today's note (other balloons say to right-click the icon).
+$script:balloonOpensNote = $false
+$tray.add_BalloonTipClicked({ if ($script:balloonOpensNote) { $script:balloonOpensNote = $false; Open-TodayNote } })
+$tray.add_BalloonTipClosed({ $script:balloonOpensNote = $false })
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000

@@ -10,7 +10,7 @@ import { type Config, loadConfig } from '../src/config.ts';
 import { type ServiceStatus, callService } from '../src/control.ts';
 import { lockPath } from '../src/lock.ts';
 import { SCOPES } from '../src/google/oauth.ts';
-import { type RunningService, type ServiceOptions, nextRefreshMinutes, obsidianUri, startService, statusPath } from '../src/service.ts';
+import { type RunningService, type ServiceOptions, nextRefreshMinutes, obsidianUri, previousRunNote, startService, statusPath } from '../src/service.ts';
 
 let dir: string;
 let configPath: string;
@@ -111,6 +111,39 @@ test('a lock left by a crash, or held by an unrelated program, does not block it
   assert.equal(await fs.readFile(lockPath(stateDir()), 'utf8'), String(process.pid));
 });
 
+test('a previous run ended from outside while Windows ran is logged as a warning at the next start', async () => {
+  await fs.mkdir(stateDir(), { recursive: true });
+  // As left by a process that was ended: no stoppedAt, written just now (after Windows started).
+  await fs.writeFile(statusPath(stateDir()), JSON.stringify({ pid: 999_999, startedAt: '2026-12-18T19:06:21.000Z', lastRefresh: '2026-12-18T19:40:00.000Z' }));
+  await start();
+  const warn = logs.find((l) => l.startsWith('WARN The previous run (pid 999999) ended without stopping'));
+  assert.ok(warn, logs.join('\n'));
+  assert.match(warn, /after a refresh\.$/);
+});
+
+test('how the previous run ended: a clean stop says nothing, Windows shutting down is information only', () => {
+  const boot = new Date('2026-12-18T18:41:38Z');
+  const after = new Date('2026-12-18T19:42:00Z');
+  const before = new Date('2026-12-17T22:40:00Z');
+  assert.equal(previousRunNote({ pid: 5, stoppedAt: '2026-12-18T19:06:19Z' }, after, boot, 9), null);
+  assert.equal(previousRunNote({ pid: 9 }, after, boot, 9), null); // its own status: nothing about a previous run
+  assert.equal(previousRunNote({}, after, boot, 9), null);
+  assert.deepEqual(previousRunNote({ pid: 5, lastRefresh: '2026-12-17T22:36:00Z' }, before, boot, 9),
+    { level: 'info', text: 'The previous run (pid 5) ended with Windows (a shutdown or restart).' });
+  const w = previousRunNote({ pid: 5, lastRefresh: null }, after, boot, 9)!;
+  assert.equal(w.level, 'warn');
+  assert.match(w.text, /last seen at 2026-12-18T19:42:00\.000Z, before its first refresh\.$/);
+});
+
+test('a clean stop leaves nothing to say at the next start', async () => {
+  const s = (await start())!;
+  await s.stop();
+  running.length = 0;
+  logs = [];
+  await start();
+  assert.equal(logs.filter((l) => l.includes('previous run')).length, 0, logs.join('\n'));
+});
+
 test('Refresh now wakes it up', async () => {
   const s = (await start())!;
   const next = s.refreshed();
@@ -196,4 +229,21 @@ test('after failed refreshes the next one comes sooner: 1, 2, 4… minutes, neve
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => nextRefreshMinutes(5, n)), [5, 1, 2, 4, 5, 5]);
   assert.equal(nextRefreshMinutes(60, 50), 60);
   assert.equal(nextRefreshMinutes(1, 1), 1);
+});
+
+test('the morning summary: in the status for the tray, from what the refresh read today, when its time is set', async () => {
+  await fs.writeFile(configPath, settings({ notifications: { morning: '08:30' } }));
+  const today = { date: '2026-12-19', events: 2, first: { time: '10:00', title: 'Dentist' }, due: 1, overdue: 0 };
+  let clock = new Date(2026, 11, 19, 8, 0);
+  const s = (await start({
+    now: () => clock,
+    vaultCheck: async () => [],
+    refresh: async () => (refreshes++, { warnings: [], needsSignIn: [], today }),
+  }))!;
+  assert.equal(s.status.morning, undefined, 'before its time');
+  clock = new Date(2026, 11, 19, 9, 15);
+  await callService(stateDir(), 'POST', '/refresh');
+  await s.refreshed();
+  const status = await callService<any>(stateDir(), 'GET', '/status');
+  assert.deepEqual(status.morning, { id: 'morning:2026-12-19', text: '2 events today, the first at 10:00: Dentist. 1 task due today.' });
 });

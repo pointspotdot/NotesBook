@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Mindfulness sessions are still marked experimental in Health Connect's library; only their minutes per day are read.
+@file:OptIn(ExperimentalMindfulnessSessionApi::class)
+
 package os.notesbook.health
 
 import os.notesbook.health.log.FileLanguage
@@ -6,12 +9,17 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
+import androidx.health.connect.client.feature.ExperimentalMindfulnessSessionApi
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.FloorsClimbedRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.MindfulnessSessionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
@@ -50,11 +58,23 @@ class HealthReader(private val context: Context, private val client: HealthConne
             DataType.RESTING_HEART_RATE to RestingHeartRateRecord::class,
             DataType.DISTANCE to DistanceRecord::class,
             DataType.ACTIVE_CALORIES to ActiveCaloriesBurnedRecord::class,
+            DataType.MINDFULNESS to MindfulnessSessionRecord::class,
+            DataType.HEART_RATE_VARIABILITY to HeartRateVariabilityRmssdRecord::class,
+            DataType.BODY_FAT to BodyFatRecord::class,
+            DataType.FLOORS_CLIMBED to FloorsClimbedRecord::class,
         )
 
-        /** The permissions for these types only: the app never asks for data the habits don't use. */
-        fun permissionsFor(types: Collection<DataType>): Set<String> =
-            types.mapNotNull { RECORDS[it] }.map { HealthPermission.getReadPermission(it) }.toSet()
+        /**
+         * Whether this phone's Health Connect has the type: mindfulness only where it has the feature (Android 15 and
+         * later, with a recent Health Connect). A type it doesn't have isn't asked for, and reads as "no data".
+         */
+        fun has(client: HealthConnectClient, type: DataType): Boolean =
+            type != DataType.MINDFULNESS ||
+                client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+
+        /** The permissions for these types only: the app never asks for data the habits don't use, or the phone doesn't have. */
+        fun permissionsFor(client: HealthConnectClient, types: Collection<DataType>): Set<String> =
+            types.filter { has(client, it) }.mapNotNull { RECORDS[it] }.map { HealthPermission.getReadPermission(it) }.toSet()
 
         const val BACKGROUND_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
         private const val HEVY_PACKAGE = "com.hevy"
@@ -98,6 +118,14 @@ class HealthReader(private val context: Context, private val client: HealthConne
                     lastAndAverage(readAll(WeightRecord::class, dayStart(from), dayStart(to.plusDays(1))).map { it.time to it.weight.inKilograms }, zone)
                 DataType.RESTING_HEART_RATE ->
                     lastAndAverage(readAll(RestingHeartRateRecord::class, dayStart(from), dayStart(to.plusDays(1))).map { it.time to it.beatsPerMinute.toDouble() }, zone)
+                DataType.MINDFULNESS ->
+                    if (!has(client, type)) emptyMap()
+                    else perDay(MindfulnessSessionRecord.MINDFULNESS_DURATION_TOTAL, from, to).mapValues { mapOf("total" to it.value.toMinutes().toDouble()) }
+                DataType.FLOORS_CLIMBED -> perDay(FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL, from, to).mapValues { mapOf("total" to it.value) }
+                DataType.HEART_RATE_VARIABILITY ->
+                    lastAndAverage(readAll(HeartRateVariabilityRmssdRecord::class, dayStart(from), dayStart(to.plusDays(1))).map { it.time to it.heartRateVariabilityMillis }, zone)
+                DataType.BODY_FAT ->
+                    lastAndAverage(readAll(BodyFatRecord::class, dayStart(from), dayStart(to.plusDays(1))).map { it.time to it.percentage.value }, zone)
                 DataType.STEPS, DataType.EXERCISE -> emptyMap()
             }
             // A day without readings is "no data" (null), never 0.

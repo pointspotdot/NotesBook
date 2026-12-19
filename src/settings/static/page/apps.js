@@ -1,31 +1,102 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// NotesBook settings page: the Apps screen.
+// NotesBook settings page: the Apps screen. One line per app (type, name, the profile's address, a link to check it),
+// and the usual apps to start from: a click adds the line with the app's name, type and the start of its address.
 
 import { $, el, markDirty, state } from './core.js';
+
+/** Well-known apps: the profile address up to the user name, which the user types after it. */
+const KNOWN_APPS = [
+  { name: 'StoryGraph', type: 'books', url: 'https://app.thestorygraph.com/profile/' },
+  { name: 'Goodreads', type: 'books', url: 'https://www.goodreads.com/user/show/' },
+  { name: 'Letterboxd', type: 'films', url: 'https://letterboxd.com/' },
+  { name: 'Serializd', type: 'series', url: 'https://www.serializd.com/user/' },
+  { name: 'Trakt', type: 'series', url: 'https://trakt.tv/users/' },
+  { name: 'Backloggd', type: 'games', url: 'https://www.backloggd.com/u/' },
+  { name: 'Last.fm', type: 'music', url: 'https://www.last.fm/user/' },
+];
+
+/** Whether an address looks complete: http(s), and something after the app's own part. */
+const looksDone = (url) => {
+  try {
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol)) return false;
+    return !KNOWN_APPS.some((k) => k.url === url.trim());
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The TMDB key, for films' and series' details on their notes' cards. Like the Google client secret, the page never
+ * gets it back: it only knows whether one is set, and sends a new one (or clears it) with the apps.
+ */
+function tmdbSection() {
+  const edit = state.tmdbEdit;
+  const set = state.tmdbKeySet && !edit.clear;
+  const input = el('input', { id: 'f-tmdb-key', type: 'password', value: edit.newKey, size: 40, autocomplete: 'new-password', 'aria-label': 'TMDB key',
+    placeholder: set ? 'Leave empty to keep the current one' : 'API key or read access token',
+    on: { input: (e) => { edit.newKey = e.target.value; edit.clear = false; markDirty('apps'); } } });
+  const remove = el('button', { type: 'button', class: 'small', text: 'Remove', title: 'Remove the stored key',
+    on: { click: () => { edit.clear = true; edit.newKey = ''; markDirty('apps'); $('#tmdb').replaceWith(tmdbSection()); } } });
+  return el('div', { id: 'tmdb' },
+    el('h2', { text: 'Details for books, films and series' }),
+    el('p', { class: 'muted' },
+      'A book, film or series note with a card (the Media template has one; the vault check adds it to older notes) gets its cover, author, year and more, ' +
+      'and shows them in the card. Books come from Open Library, with no key. Films and series come from TMDB, with a free key: make one on ',
+      el('a', { href: 'https://www.themoviedb.org/settings/api', target: '_blank', rel: 'noopener noreferrer', text: 'themoviedb.org ↗' }),
+      ' (Settings → API) and paste the API key, or the read access token, here.'),
+    el('div', {}, input, ' ', el('span', { class: `pill ${set ? 'ok' : 'warn'}`, text: set ? 'set' : 'not set' }), ' ', set ? remove : ''),
+  );
+}
 
 /** The apps as the page edits them: a copy of the stored ones. */
 export function renderApps() {
   const apps = (state.appsEdit = structuredClone(state.settings.apps ?? []));
+  state.tmdbEdit = { newKey: '', clear: false };
   const form = $('#apps-form');
   const changed = () => markDirty('apps');
-  const draw = () => {
+  const draw = (focus) => {
+    const mediaOff = !state.roles?.mediaFolder?.trim();
+    const rows = apps.map((a, i) => {
+      const id = (k) => `f-apps-${i}-${k}`;
+      const open = el('a', { class: 'small-link', href: a.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗', title: 'Open the address, to check it' });
+      const showOpen = () => (open.hidden = !looksDone(a.url ?? ''), open.href = a.url ?? '');
+      showOpen();
+      const input = (k, attrs) => el('input', { id: id(k), 'data-field': `apps[${i}].${k}`, value: a[k] ?? '', ...attrs,
+        on: { input: (e) => { a[k] = e.target.value; if (k === 'url') showOpen(); changed(); } } });
+      return el('tr', {},
+        el('td', {}, el('select', { id: id('type'), 'aria-label': 'Type', 'data-field': `apps[${i}].type`, on: { change: (e) => { a.type = e.target.value; changed(); } } },
+          ...Object.entries(state.appTypes).map(([v, label]) => el('option', { value: v, text: label, selected: a.type === v })))),
+        el('td', {}, input('name', { type: 'text', size: 14, placeholder: 'StoryGraph', 'aria-label': 'Name' })),
+        el('td', { class: 'grow' }, input('url', { type: 'url', placeholder: 'https://…/your-profile', 'aria-label': 'Your profile\'s address' })),
+        el('td', { class: 'open' }, open),
+        el('td', { class: 'remove' }, el('button', { type: 'button', class: 'small', text: '✕', title: 'Remove this app', 'aria-label': 'Remove this app', on: { click: () => { apps.splice(i, 1); draw(); changed(); } } })));
+    });
+    const add = (app) => {
+      apps.push({ ...app });
+      draw(apps.length - 1);
+      changed();
+    };
+    const known = KNOWN_APPS.filter((k) => !apps.some((a) => a.name.trim().toLowerCase() === k.name.toLowerCase()));
     form.replaceChildren(
-      ...apps.map((a, i) => {
-        const id = (k) => `f-apps-${i}-${k}`;
-        const input = (k, attrs) => el('input', { id: id(k), 'data-field': `apps[${i}].${k}`, value: a[k] ?? '', ...attrs, on: { input: (e) => { a[k] = e.target.value; changed(); } } });
-        return el('fieldset', { class: 'group' },
-          el('legend', { text: a.name.trim() || `App ${i + 1}` }),
-          el('div', { class: 'field' }, el('label', { text: 'Name', for: id('name') }), input('name', { type: 'text', size: 30, placeholder: 'StoryGraph' })),
-          el('div', { class: 'field' }, el('label', { text: 'Type', for: id('type') }),
-            el('select', { id: id('type'), 'data-field': `apps[${i}].type`, on: { change: (e) => { a.type = e.target.value; changed(); } } },
-              ...Object.entries(state.appTypes).map(([v, label]) => el('option', { value: v, text: label, selected: a.type === v })))),
-          el('div', { class: 'field' }, el('label', { text: 'Your profile\'s address', for: id('url') }), input('url', { type: 'url', size: 60, placeholder: 'https://app.thestorygraph.com/profile/…' }),
-            el('div', { class: 'hint', text: 'https:// or http:// only.' })),
-          el('button', { type: 'button', class: 'small', text: 'Remove this app', on: { click: () => { apps.splice(i, 1); draw(); changed(); } } }),
-        );
-      }),
-      el('button', { type: 'button', class: 'small', text: 'Add an app', on: { click: () => { apps.push({ name: '', type: 'books', url: '' }); draw(); changed(); } } }),
+      mediaOff ? el('p', { class: 'notice' }, 'Media is off, so these aren\'t shown anywhere yet: set a media folder on ', el('a', { href: '#/structure', text: 'Vault structure' }), '.') : '',
+      apps.length
+        ? el('table', { class: 'apps' },
+            el('thead', {}, el('tr', {}, ...['Type', 'Name', 'Your profile\'s address', '', ''].map((t) => el('th', { text: t })))),
+            el('tbody', {}, ...rows))
+        : el('p', { class: 'muted', text: 'No apps yet.' }),
+      el('div', { class: 'add-apps' },
+        el('span', { class: 'muted', text: 'Add:' }),
+        ...known.map((k) => el('button', { type: 'button', class: 'small', text: k.name, title: `${state.appTypes[k.type]}: ${k.url}…`, on: { click: () => add(k) } })),
+        el('button', { type: 'button', class: 'small', text: 'Another app…', on: { click: () => add({ name: '', type: 'books', url: '' }) } })),
+      el('p', { class: 'hint', text: 'For a listed app, finish its address with your user name, then check it with Open ↗. https:// or http:// only.' }),
+      tmdbSection(),
     );
+    if (focus !== undefined) {
+      const i = form.querySelector(`#f-apps-${focus}-${apps[focus].name ? 'url' : 'name'}`);
+      i?.focus();
+      i?.setSelectionRange?.(i.value.length, i.value.length);
+    }
   };
   draw();
 }

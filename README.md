@@ -22,7 +22,9 @@ Every few minutes while your PC is on:
   vault (`#gtask/home`). Tick, edit, add or delete on either side.
 - **Habits** as properties of the daily note: typed by you, or filled from the phone (steps, workouts, sleep,
   water…) through Health Connect, with targets and levels for heatmaps.
-- **A weekly review** every Sunday: your inboxes, overdue tasks, next week's events, the week's habits and media.
+- **A weekly review** every Sunday: your inboxes, overdue tasks, next week's events, the week's habits and media. And
+  a **monthly and yearly review**: each habit's month or year, the tasks done, the projects started and finished, the
+  media finished, the busiest days.
 - **Monthly notes** (health, training log) made at the start of each month.
 - **A settings window**, kept apart from your browser, a **tray icon** that shows when something needs you, and a **vault check**
   that sets up the templates and notes NotesBook needs, showing every change before it makes it.
@@ -61,7 +63,7 @@ Step by step, with screenshots: [Getting started](docs/getting-started.md).
 | [Phone app](docs/phone-app.md) | Installing and setting up the Android app, and how its data reaches the PC |
 | [The settings page](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
-| [How NotesBook works](docs/how-it-works.md) | The agenda, event notes, task sync, the weekly review, media |
+| [How NotesBook works](docs/how-it-works.md) | The agenda, event notes, task sync, the reviews, media |
 | [Obsidian settings](docs/obsidian-settings.md) | The plugins and settings NotesBook expects |
 | [Projects](docs/projects.md) | Notes you come back to, in today's agenda with where you left off |
 | [Kits](docs/kits.md) | A convention for games, courses and manuals that come with a PDF |

@@ -31,7 +31,10 @@ import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome } from './home.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
-import { fillReview, makeReview } from './review.ts';
+import { updateMediaNotes } from './mediaDetails.ts';
+import { applyReviewActions, fillReview, makeReview } from './review.ts';
+import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
+import { type DaySummary, daySummary } from './morning.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { addNewTaskLists } from './tasks/newLists.ts';
 import { syncTasks } from './tasks/sync.ts';
@@ -72,7 +75,7 @@ export interface RefreshContext {
    * Filled in by the refresh: what the tray icon and startup:status show. `offline`: Google couldn't be read for the
    * agenda (no internet, for example), so the service tries again sooner.
    */
-  report?: { warnings: string[]; needsSignIn: string[]; offline?: boolean };
+  report?: { warnings: string[]; needsSignIn: string[]; offline?: boolean; today?: DaySummary };
 }
 
 /** Runs one refresh. The caller saves the state afterwards (unless dry-run). */
@@ -101,6 +104,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   await createTodayNote(ctx, today);
   await updateHome(ctx, today);
   await updateApps(ctx);
+  try {
+    await updateMediaNotes(ctx);
+  } catch (e) {
+    log.warn(`Media notes not updated: ${(e as Error).stack ?? e}`);
+  }
   await createMonthlyNotes(ctx, today, warnings);
   await updateDerivedHabits(ctx, today, warnings);
   try {
@@ -128,11 +136,22 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`Tasks not synced: ${(e as Error).stack ?? e}`);
   }
 
+  try {
+    await applyReviewActions(ctx);
+  } catch (e) {
+    log.warn(`Stalled projects' boxes not applied: ${(e as Error).stack ?? e}`);
+  }
   let review: string | undefined;
   try {
     review = await makeReview(ctx, warnings);
   } catch (e) {
     log.warn(`Weekly review not made: ${(e as Error).stack ?? e}`);
+  }
+  let periodReviews: Awaited<ReturnType<typeof makePeriodReviews>> = [];
+  try {
+    periodReviews = await makePeriodReviews(ctx, warnings);
+  } catch (e) {
+    log.warn(`Monthly or yearly review not made: ${(e as Error).stack ?? e}`);
   }
 
   const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings, linear);
@@ -140,6 +159,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     if (review) await fillReview(ctx, review, tasks, authFailed);
   } catch (e) {
     log.warn(`Weekly review not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    if (periodReviews.length) await fillPeriodReviews(ctx, periodReviews, authFailed);
+  } catch (e) {
+    log.warn(`Monthly or yearly review not updated: ${(e as Error).stack ?? e}`);
   }
 
   warnings.push(...attentionWarnings(authFailed, unsent, texts(ctx.config.language), linear));
@@ -412,6 +436,9 @@ async function refreshAgenda(
     }
   }
   if (!io.dryRun) delete state.googleOfflineSince;
+  // For the morning summary: what's on today, as read now; only when every account could be read (one that needs to
+  // sign in would make a busy day look empty).
+  if (ctx.report && !config.accounts.some((a) => authFailed.has(a.key))) ctx.report.today = daySummary(today, events, tasks);
 
   // Linear's issues: a failure only leaves its lines as they are (Google's part of the agenda is still refreshed).
   let issues: LinearIssue[] = [];

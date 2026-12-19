@@ -42,32 +42,36 @@ export function pollAfterSignIn(account) {
   }, 4000);
 }
 
+/** One line per account: who it is, its state, its sign-in, its tasks, and what can be done. */
 export function renderAccounts() {
   const box = $('#accounts-list');
   if (!state.accounts.length) return box.replaceChildren(el('p', { class: 'muted', text: 'No accounts.' }));
-  box.replaceChildren(...state.accounts.map((a) => {
-    const note = [];
+  const rows = state.accounts.map((a) => {
+    const signin = [];
     let action = null;
     if (a.state === 'connected') {
-      if (a.expiresAt) note.push(`Sign-in expires ${a.estimated ? 'around' : 'on'} ${fmtDate(a.expiresAt)} (7 days after signing in, while the Google app is in Testing).`);
-      if (a.checkError) note.push(`Couldn't check with Google just now: ${a.checkError}`);
+      if (a.expiresAt) signin.push(el('div', { text: `Expires ${a.estimated ? 'around' : 'on'} ${fmtDate(a.expiresAt)}`, title: '7 days after signing in, while the Google app is in Testing.' }));
+      if (a.checkError) signin.push(el('div', { class: 'hint', text: `Couldn't check with Google just now: ${a.checkError}` }));
     } else if (a.state === 'permission') {
-      note.push(`Missing: ${(a.missingNames ?? []).join('; ')}.`);
-      action = el('button', { type: 'button', text: 'Grant permission', on: { click: () => signIn(a.key, 'grant') } });
+      signin.push(el('div', { text: `Missing: ${(a.missingNames ?? []).join('; ')}.` }));
+      action = el('button', { type: 'button', class: 'small', text: 'Grant permission', on: { click: () => signIn(a.key, 'grant') } });
     } else {
-      note.push('The sign-in expired or was revoked.');
-      action = el('button', { type: 'button', text: 'Sign in', on: { click: () => signIn(a.key, 'signin') } });
+      signin.push(el('div', { text: 'Expired or revoked.' }));
+      action = el('button', { type: 'button', class: 'small', text: 'Sign in', on: { click: () => signIn(a.key, 'signin') } });
     }
-    return el('div', { class: 'row' },
-      el('div', { class: 'grow' },
-        el('strong', { text: a.key }), a.email ? el('span', { class: 'muted', text: `  ${a.email}` }) : null,
-        el('div', { class: 'hint', text: note.join(' ') }),
-        el('div', { class: 'hint', text: `Tasks ${a.taskSync ? 'on' : 'off'} (see Tasks).` })),
-      pill(a.state),
-      action,
-      a.state !== 'signin' ? el('button', { type: 'button', class: 'secondary', text: 'Disconnect', on: { click: () => disconnectAccount(a.key) } }) : null,
-      el('button', { type: 'button', class: 'danger', text: 'Remove account', on: { click: () => removeAccount(a.key) } }));
-  }));
+    return el('tr', {},
+      el('td', {}, el('strong', { text: a.key }), a.email ? el('div', { class: 'muted', text: a.email }) : null),
+      el('td', {}, pill(a.state)),
+      el('td', {}, ...signin),
+      el('td', {}, el('a', { href: '#/tasks', text: a.taskSync ? 'On' : 'Off', title: 'Set on the Tasks screen' })),
+      el('td', { class: 'actions' },
+        action,
+        a.state !== 'signin' ? el('button', { type: 'button', class: 'small secondary', text: 'Disconnect', on: { click: () => disconnectAccount(a.key) } }) : null,
+        el('button', { type: 'button', class: 'small danger', text: 'Remove', title: 'Remove this account from NotesBook', on: { click: () => removeAccount(a.key) } })));
+  });
+  box.replaceChildren(el('table', { class: 'accounts' },
+    el('thead', {}, el('tr', {}, ...['Account', 'State', 'Sign-in', 'Tasks', ''].map((t) => el('th', { text: t })))),
+    el('tbody', {}, ...rows)));
 }
 
 export async function signIn(account, why) {

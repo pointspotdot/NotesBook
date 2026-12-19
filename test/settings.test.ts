@@ -17,6 +17,7 @@ import { SCOPES } from '../src/google/oauth.ts';
 import { PageAccess } from '../src/settings/access.ts';
 import { renderMarkdown } from '../src/settings/markdown.ts';
 import { addTaskLists } from '../src/settings/save.ts';
+import { exportSettings } from '../src/settings/transfer.ts';
 import { apkInfo, copyApk, parsePhoneStatus, phoneFilesLastChange, phoneFilesStuck } from '../src/settings/phone.ts';
 import { HELP_DOCS, SettingsPage } from '../src/settings/server.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
@@ -222,6 +223,25 @@ test('the client secret is never sent to the page, and is kept when saving', asy
     assert.equal((await file()).oauth.clientSecret, SECRET, 'kept');
     assert.equal(JSON.parse(await fs.readFile(configPath + '.bak', 'utf8')).refreshMinutes, undefined, 'previous version kept');
     assert.ok(!JSON.stringify(saved.data).includes(SECRET));
+  });
+});
+
+test('the TMDB key is write-only: set and cleared from the Apps screen, never sent to the page or exported', async () => {
+  const KEY = 'tmdb-fake-key-0123456789';
+  await withPage(async (call) => {
+    let r = await call('GET', '/api/settings');
+    assert.equal(r.data.tmdbKeySet, false);
+    assert.equal((await savePart(call, 'apps', () => {}, { newTmdbKey: `  ${KEY} ` })).status, 200);
+    assert.equal((await file()).tmdbKey, KEY);
+    r = await call('GET', '/api/settings');
+    assert.equal(r.data.tmdbKeySet, true);
+    assert.ok(!JSON.stringify(r.data).includes(KEY));
+    assert.ok(!JSON.stringify(await exportSettings(configPath)).includes(KEY), 'not in an export');
+    // Saving the apps without a new key keeps it; clearing removes it.
+    await savePart(call, 'apps', (v) => v.push({ name: 'Letterboxd', type: 'films', url: 'https://letterboxd.com/someone' }));
+    assert.equal((await file()).tmdbKey, KEY);
+    await savePart(call, 'apps', () => {}, { clearTmdbKey: true });
+    assert.equal((await file()).tmdbKey, undefined);
   });
 });
 
@@ -921,7 +941,7 @@ test('the Log screen: the end of the log, each line with its level; the text as 
 test('the Log screen shows the log as text, never as HTML', async () => {
   const js = await fs.readFile(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', 'page', 'log.js'), 'utf8');
   const render = js.slice(js.indexOf('function renderLog'), js.indexOf('async function openLogFile'));
-  assert.ok(render.includes("el('td', { class: 'log-text', text: e.text.join('\\n') })"));
+  assert.ok(render.includes("el('td', { class: 'log-text', text: shortPaths(full), title: full === shortPaths(full) ? undefined : full })"));
   assert.doesNotMatch(render, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
 

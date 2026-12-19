@@ -38,7 +38,10 @@ export function buildPart(part) {
   }
   if (part === 'structure') return { value: state.structure, where };
   if (part === 'habits') return { value: habitsToSave(), where };
-  if (part === 'apps') return { value: state.appsEdit.map((a) => ({ name: a.name.trim(), type: a.type, url: a.url.trim() })), where };
+  if (part === 'apps') {
+    const extra = { newTmdbKey: state.tmdbEdit?.newKey?.trim() || undefined, clearTmdbKey: state.tmdbEdit?.clear || undefined };
+    return { value: state.appsEdit.map((a) => ({ name: a.name.trim(), type: a.type, url: a.url.trim() })), where, extra };
+  }
   if (part === 'notifications') return { value: notificationsToSave(), where };
   const { newClientSecret, ...value } = state.general;
   return { value, where, newClientSecret };
@@ -108,11 +111,11 @@ export function showErrors(errors, where, part) {
 }
 
 export async function save(part) {
-  const { value, where, newClientSecret } = buildPart(part);
+  const { value, where, newClientSecret, extra } = buildPart(part);
   const bar = document.querySelector(`.savebar[data-part="${part}"]`);
   bar.querySelector('.save').disabled = true;
   bar.querySelector('.save-status').textContent = 'Saving…';
-  const r = await api('POST', '/api/settings', { part, value, version: state.versions[part], newClientSecret: newClientSecret || undefined });
+  const r = await api('POST', '/api/settings', { part, value, version: state.versions[part], newClientSecret: newClientSecret || undefined, ...extra });
   if (r.status === 200) {
     clearErrors();
     state.versions = r.data.versions;
@@ -120,6 +123,8 @@ export async function save(part) {
     state.roleWarnings = r.data.roleWarnings ?? [];
     storeSaved(part, value);
     if (newClientSecret) state.clientSecretSet = true;
+    if (extra?.clearTmdbKey) state.tmdbKeySet = false;
+    if (extra?.newTmdbKey) state.tmdbKeySet = true;
     if (part === 'general') renderGeneral();
     if (part === 'tasks') renderLists();
     if (part === 'habits') renderHabits();

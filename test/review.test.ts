@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
 
 import { isReviewTime, renderReview, reviewNote, weekFromNotes } from '../src/review.ts';
+import { addUpdate, lastUpdate, projectActions, projectAfter, staleProjects } from '../src/projects.ts';
 import { plannedInsertions, REVIEW_TEMPLATE } from '../src/settings/vaultRequirements.ts';
 import { readListProperty } from '../src/vault/frontmatter.ts';
 import { ptHabits } from './helpers.ts';
@@ -89,6 +90,41 @@ test('list properties: block, inline, a single value, empty', () => {
   assert.deepEqual(readListProperty('---\nler: true\n---\nmedia: [a]\n', 'media'), [], 'only in the frontmatter');
 });
 
+test('stalled projects go before the habits, longest first, with where they left off and boxes to pause or finish; none, no heading', () => {
+  const base = { inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] };
+  const stalled = [
+    { note: 'Projects/Scarf', name: 'Scarf', days: 45, leftOff: ['Second ball of wool', 'Row 40'], lastUpdate: { date: '2026-11-04', text: 'Changed needles' } },
+    { note: 'Projects/Hat', name: 'Hat', days: 31, leftOff: [] },
+  ];
+  const lines = renderReview({ ...base, stalled }, 'en');
+  const at = lines.indexOf('### 🧶 Stalled projects · 2');
+  assert.deepEqual(lines.slice(at, at + 12), [
+    '### 🧶 Stalled projects · 2',
+    '*Write after Update and NotesBook adds it to the project; or tick Pause or Finish.*',
+    '- [[Projects/Scarf|Scarf]] · 45 days without changes',
+    '  - *Last update:* 4 Nov · Changed needles',
+    '  - *Where I left off:* Second ball of wool · Row 40',
+    '  - Update: ',
+    '  - [ ] Pause',
+    '  - [ ] Finish',
+    '- [[Projects/Hat|Hat]] · 31 days without changes',
+    '  - Update: ',
+    '  - [ ] Pause',
+    '  - [ ] Finish',
+  ]);
+  assert.ok(at < lines.indexOf('### 🎯 Habits'));
+  assert.ok(!renderReview({ ...base, stalled: [] }, 'en').some((l) => l.includes('Stalled')));
+});
+
+test('stale project days: 30 when left out, a whole number of at least 1', () => {
+  const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
+  assert.equal(validateConfig({ ...base, vault: {} }).config!.vault.staleProjectDays, 30);
+  assert.equal(validateConfig({ ...base, vault: { staleProjectDays: 14 } }).config!.vault.staleProjectDays, 14);
+  for (const bad of [0, 1.5, '30', -3]) {
+    assert.deepEqual(validateConfig({ ...base, vault: { staleProjectDays: bad } }).errors.map((e) => e.field), ['vault.staleProjectDays'], String(bad));
+  }
+});
+
 test('the review roles: off when left out; a folder needs a template', () => {
   const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
   assert.equal(validateConfig({ ...base, vault: {} }).config!.vault.reviewsFolder, '');
@@ -109,4 +145,57 @@ test("the fix adds the review markers under the template's title, and nothing el
   assert.equal(apply('---\ntipo: revisão\n---\n# R\r\n'), '---\ntipo: revisão\n---\n# R\r\n\r\n%% vault-sync:start review %%\r\n%% vault-sync:end review %%\r\n');
   assert.equal(apply('Sem título\n'), '%% vault-sync:start review %%\n%% vault-sync:end review %%\nSem título\n', 'no title: at the top');
   assert.ok(REVIEW_TEMPLATE.includes('# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n'));
+});
+
+test("the review's ticked Pause and Finish boxes, each with the project above it, in either language", () => {
+  const text = [
+    '- [[Projects/Scarf|Scarf]] · 45 days without changes',
+    '  - *Where I left off:* Row 40',
+    '  - [x] Pause',
+    '  - [ ] Finish',
+    '- [[Projects/Hat|Hat]] · 31 dias sem mudanças',
+    '  - [ ] Pausar',
+    '  - [X] Terminar',
+    '- [[Projects/Done|Done]] · 40 days without changes',
+    '  - [x] Paused · 19/12',
+    '  - Update: ',
+    '  - *Updated · 19/12:* Row 50',
+    '- [x] Pause',
+    '- [[Projects/Mug|Mug]] · 33 dias sem mudanças',
+    '  - Atualização:  Glazed it ',
+  ].join('\n');
+  assert.deepEqual(projectActions(text), [
+    { line: 2, note: 'Projects/Scarf', action: 'pause' },
+    { line: 6, note: 'Projects/Hat', action: 'finish' },
+    { line: 13, note: 'Projects/Mug', action: 'update', text: 'Glazed it' },
+  ]);
+});
+
+test('pausing sets the status; finishing sets it and the day it finished; a project no longer in progress is left', () => {
+  const note = '---\nstatus: in progress\nstarted: 2026-10-01\n---\n# Scarf\n';
+  assert.equal(projectAfter(note, 'pause', '2026-12-19'), '---\nstatus: paused\nstarted: 2026-10-01\n---\n# Scarf\n');
+  assert.equal(projectAfter(note, 'finish', '2026-12-19'), '---\nstatus: finished\nstarted: 2026-10-01\nfinished: 2026-12-19\n---\n# Scarf\n');
+  assert.equal(projectAfter('---\nstatus: in progress\nfinished:\n---\n', 'finish', '2026-12-19'), '---\nstatus: finished\nfinished: 2026-12-19\n---\n');
+  assert.equal(projectAfter('---\nstatus: paused\n---\n', 'finish', '2026-12-19'), null);
+  assert.equal(projectAfter('---\nstatus: em curso\n---\n', 'pause', '2026-12-19', { paused: 'em pausa', finished: 'acabado' }), '---\nstatus: em pausa\n---\n');
+});
+
+test("a project's updates log: the newest entry, by date; a new one goes at the top, or in a new section", () => {
+  const note = '---\nstatus: in progress\n---\n## Where I left off\nStep: 3\n\n## Updates\n%% hint %%\n- 2026-11-02 · Cast on\n- 2026-12-01 · Row 40\n- not dated\n\n## Notes\n- 2027-01-01 · not an update\n';
+  assert.deepEqual(lastUpdate(note), { date: '2026-12-01', text: 'Row 40' });
+  assert.equal(lastUpdate('## Atualizações\n- 2026-12-05: Comecei\n')?.text, 'Comecei');
+  assert.equal(lastUpdate('# No log\n'), undefined);
+  assert.equal(
+    addUpdate(note, { date: '2026-12-19', text: 'Second ball' }, 'Updates'),
+    note.replace('%% hint %%\n', '%% hint %%\n- 2026-12-19 · Second ball\n'),
+  );
+  assert.equal(addUpdate('---\nstatus: em curso\n---\r\n# Taça\r\n\r\n', { date: '2026-12-19', text: 'Vidrado' }, 'Atualizações'),
+    '---\nstatus: em curso\n---\r\n# Taça\r\n\r\n## Atualizações\r\n- 2026-12-19 · Vidrado\r\n');
+});
+
+test('a project with an updates log is stalled from its last update, not from its file', () => {
+  const now = new Date(2026, 11, 19, 10);
+  const base = { note: 'P', name: 'P', leftOff: [], changed: now };
+  assert.deepEqual(staleProjects([{ ...base, lastUpdate: { date: '2026-11-01', text: 'x' } }], now, 30).map((p) => p.days), [48]);
+  assert.deepEqual(staleProjects([{ ...base }], now, 30), [], 'no log: the file just changed');
 });

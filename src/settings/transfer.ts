@@ -16,7 +16,8 @@ export const EXPORT_KIND = 'notesbook-settings';
 export const EXPORT_FORMAT = 1;
 
 /** Settings that belong to this PC: never exported, and an import keeps this PC's. */
-export const LOCAL_FIELDS = ['vaultPath', 'apkFolder', 'stateDir'] as const;
+// The TMDB key is this PC's too: a secret, never written into an export file.
+export const LOCAL_FIELDS = ['vaultPath', 'apkFolder', 'stateDir', 'tmdbKey'] as const;
 
 /** What a value is replaced with when its name says it's a secret (a token, a password, a key). */
 export const HIDDEN = '(hidden)';

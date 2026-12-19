@@ -152,11 +152,40 @@ week, kept current until Sunday ends:
 - **📥 Inboxes:** the inbox and each calendar's notes folder, with how many notes wait in each;
 - **⏰ Overdue tasks**, from every synced account;
 - **📅 Next week:** next week's events, by day, linked to their notes;
-- **🎯 Habits:** each habit's days done in the week, like "Read 5/7";
+- **🧶 Stalled projects:** the projects in progress whose note hasn't changed for more than 30 days (see
+  [Projects](projects.md)), the longest first, each with its last update and where you left off, a field to write an
+  update (NotesBook adds it to the project's log) and two boxes, **Pause** and **Finish**, that set its status. Only
+  when there are some;
+- **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
+  habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
+  like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
 - **🎬 This week's media:** the titles in the daily notes' `media` property.
 
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
+
+## The monthly and yearly reviews
+
+In the first 7 days of a month, NotesBook makes the review of the month that ended, `Reviews/2026-11 Review.md`, from
+the monthly review template; in January, also the year's, `Reviews/2026 Review.md`, from the yearly review template.
+Each goes in the reviews folder, and each is on when its template is set (Vault structure, under Weekly review). As in
+the weekly review, the template's own sections are yours, and between its `review` markers NotesBook writes a summary,
+kept current during those 7 days, so a late phone sync for the last day still gets in:
+
+- **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
+  a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
+  average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row";
+- **✅ Tasks done:** the tasks completed in the period, by list, from every account that syncs tasks (for a year, also
+  the month with the most). A task ticked in a note counts once it has been sent to Google; with no account syncing
+  tasks, there's no such part;
+- **🧶 Projects:** the notes whose `started` or `finished` date is in the period (as the Project template has, see
+  [Projects](projects.md)), and how many projects are in progress now;
+- **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it), by
+  type;
+- **📅 Calendar:** how many events the agenda's calendars had, and the busiest days (for a year, the busiest months).
+
+Like the weekly review, a review that exists is never made again, and once the first 7 days are past, a month that
+has none doesn't get one.
 
 ## Media
 
@@ -182,6 +211,33 @@ a jogar, a ouvir; lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` a
 with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as
 above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
 (poetry). A type it doesn't know is left for you, named in an ℹ️.
+
+### A title's card
+
+A book, film or series note can have a **card** under its title: its cover beside its author (or director, or
+creators), year, pages (or runtime, or seasons) and genre, with a link to where they came from.
+
+```markdown
+> [!info]+ 🎬 Film
+> <img src="https://image.tmdb.org/t/p/w342/…" alt="" width="110" align="left">**Director:** Denis Villeneuve
+> **Year:** 2021 · **Runtime:** 155 min
+> **Genre:** science fiction, adventure
+> [TMDB ↗](https://www.themoviedb.org/movie/438631)
+```
+
+- **Which notes:** the ones with the card's markers (`%% vault-sync:start card %%`). The Media template has them (the
+  vault check's Fix adds them to an older template), so a new note has them. For older notes, the vault check lists
+  the books, films and series without one, under **Books, films and series have a card** (an ℹ️), and its Fix adds it.
+- **Looked up once,** by the note's name: books on [Open Library](https://openlibrary.org) (no key needed), films and
+  series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or a read
+  access token; like the Google client secret, it never leaves the settings file, not even in an export). A few notes
+  each refresh.
+- **Only empty properties are filled:** `cover`, `creator`, `year`, `pages`, `runtime`, `seasons`, `genre` and `link`
+  (in Portuguese `capa`, `autor`, `ano`, `paginas`, `duracao`, `temporadas`, `genero`, `link`). A value you wrote is
+  never changed. The cover is an address; nothing is downloaded into the vault.
+- **The card shows the properties as they are,** so a value you correct shows there at the next refresh.
+- **No guessing:** when the name matches more than one title (two films called Dune) or none, the card says so.
+  Write the year (`year: 2021`, or the name `Dune (2021)`) or the author, and it's looked up again.
 
 Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
 accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and

@@ -40,6 +40,8 @@ export interface StoredSettings {
   /** Identifies each part's version in the file: a save based on another version is refused. */
   versions: Record<Part, string>;
   clientSecretSet: boolean;
+  /** Whether a TMDB key is stored (the key itself never leaves the file). */
+  tmdbKeySet: boolean;
   /** The vault roles in effect (the defaults for a file without a vault block), for Vault structure. */
   roles: VaultRoles;
   /** Folders and templates the roles name that aren't in the vault (they don't block saving). */
@@ -73,7 +75,7 @@ export function partOf(raw: any, part: Part): unknown {
   if (part === 'tasks') return { taskSync: accounts.map((a) => [a?.key, a?.taskSync, a?.syncNewLists]), taskLists: raw.taskLists ?? [] };
   if (part === 'structure') return raw.vault;
   if (part === 'habits') return raw.habits;
-  if (part === 'apps') return raw.apps;
+  if (part === 'apps') return { apps: raw.apps, tmdb: hash(raw.tmdbKey) };
   if (part === 'notifications') return NOTIFICATION_FIELDS.map((k) => raw[k]);
   return { ...Object.fromEntries(GENERAL_FIELDS.map((k) => [k, raw[k]])), clientId: raw.oauth?.clientId, secret: hash(raw.oauth?.clientSecret) };
 }
@@ -83,9 +85,10 @@ export async function readSettings(file: string): Promise<StoredSettings> {
   const raw = JSON.parse(await fs.readFile(file, 'utf8'));
   const settings = structuredClone(raw);
   if (settings.oauth) delete settings.oauth.clientSecret;
+  delete settings.tmdbKey;
   const roles = rolesOf(raw);
   return {
-    settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, roles, roleWarnings: roleWarnings(raw.vaultPath, roles),
+    settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, tmdbKeySet: !!raw.tmdbKey, roles, roleWarnings: roleWarnings(raw.vaultPath, roles),
     habits: habitsOf(raw), habitCatalog: HABIT_CATALOG, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
   };
 }
@@ -105,6 +108,8 @@ export function rolesOf(raw: any): VaultRoles {
     // Left out: the review is off (as validateConfig reads it).
     reviewsFolder: typeof v.reviewsFolder === 'string' ? v.reviewsFolder : '',
     reviewTemplate: typeof v.reviewTemplate === 'string' ? v.reviewTemplate : '',
+    monthReviewTemplate: typeof v.monthReviewTemplate === 'string' ? v.monthReviewTemplate : '',
+    yearReviewTemplate: typeof v.yearReviewTemplate === 'string' ? v.yearReviewTemplate : '',
     ...Object.fromEntries((['mediaFolder', 'mediaHub', 'mediaTemplate', 'peopleFolder'] as const).map((k) => [k, typeof v[k] === 'string' ? v[k] : ''])),
     trainingLog: { ...DEFAULT_ROLES.trainingLog, ...obj(v.trainingLog) },
     monthlyNotes: Array.isArray(v.monthlyNotes) ? v.monthlyNotes : structuredClone(DEFAULT_ROLES.monthlyNotes),
@@ -143,9 +148,10 @@ export async function editSettings(
   if (r === 'conflict') return { ok: false, conflict: true };
   const errors = [...(r ?? []), ...validateConfig(next).errors, ...checkVaultPath(next.vaultPath)];
   if (errors.length) {
-    // Never echo the secret back, even inside an error message.
-    const secret = next.oauth?.clientSecret || '\u0000';
-    return { ok: false, errors: errors.map((e) => ({ ...e, message: e.message.split(secret).join('…') })) };
+    // Never echo a secret back, even inside an error message.
+    const secrets = [next.oauth?.clientSecret, next.tmdbKey].filter((s) => typeof s === 'string' && s);
+    const hide = (m: string) => secrets.reduce((out, s) => out.split(s).join('…'), m);
+    return { ok: false, errors: errors.map((e) => ({ ...e, message: hide(e.message) })) };
   }
   const out = JSON.stringify(next, null, 2) + '\n';
   await fs.writeFile(file + '.bak', text);
@@ -173,14 +179,14 @@ export async function addTaskLists(file: string, lists: TaskListConfig[]): Promi
  *   tasks:     { taskSync: { [account key]: boolean }, syncNewLists: { [account key]: boolean }, taskLists: [...] }
  *   structure: the whole vault block (it replaces the settings from before it)
  *   habits:    the whole habits list (it replaces the step goals from before it)
- *   apps:      the whole apps list (empty: none)
+ *   apps:      the whole apps list (empty: none); and the TMDB key, kept unless a new one is given or it's cleared
  *   notifications: the NOTIFICATION_FIELDS (missing or empty: the default)
  *   general:   the GENERAL_FIELDS and clientId (missing or empty: the default)
  * The stored client secret is kept unless a new one is given.
  */
 export async function saveSettings(
   file: string,
-  input: { part: Part; value: any; version: string; newClientSecret?: string },
+  input: { part: Part; value: any; version: string; newClientSecret?: string; newTmdbKey?: string; clearTmdbKey?: boolean },
 ): Promise<SaveResult> {
   if (!PARTS.includes(input.part)) return { ok: false, errors: [{ field: '', message: `Unknown part "${input.part}".` }] };
   const v = input.value ?? {};
@@ -203,6 +209,8 @@ export async function saveSettings(
     } else if (input.part === 'apps') {
       if (Array.isArray(input.value) && input.value.length) raw.apps = input.value;
       else delete raw.apps;
+      if (input.clearTmdbKey) delete raw.tmdbKey;
+      if (typeof input.newTmdbKey === 'string' && input.newTmdbKey.trim()) raw.tmdbKey = input.newTmdbKey.trim();
     } else if (input.part === 'notifications') {
       for (const k of NOTIFICATION_FIELDS) {
         if (v[k] === undefined || v[k] === '') delete raw[k];

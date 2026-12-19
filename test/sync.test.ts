@@ -17,6 +17,7 @@ import type { Log } from '../src/log.ts';
 import { type State, emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
 import { type LinearApi, type LinearIssue, LinearAuthError, LinearError } from '../src/linear.ts';
+import type { DaySummary } from '../src/morning.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { dailyNotePath, dailyTemplatePath, habitsNotePath, phoneDataPath, phoneLogPath, trainingLogPath } from '../src/vault/layout.ts';
 
@@ -156,6 +157,7 @@ beforeEach(async () => {
     theme: 'system',
     taskLists: [],
     apps: [],
+    tmdbKey: '',
     notifications: { off: [], balloons: true },
     language: 'pt' as const,
   };
@@ -792,8 +794,86 @@ test('on Sunday from 06:00 the review is made from its template and summarises t
   assert.ok(text.startsWith('# Revisão 2026-W48 Revisão\n\n%% vault-sync:start review %%\n### 📥 Caixas de entrada · 2 notas\n'), text);
   assert.ok(text.includes('### ⏰ Tarefas atrasadas · 1\n- Renovar domínio · *Personal* · 27/11\n'), text);
   assert.ok(text.includes('### 📅 Próxima semana (30/11–06/12) · 1 evento\n- **seg 30/11** · 18:00–19:00 · Reunião · *Personal*\n'), text);
-  assert.ok(text.includes('- Ler 1/7\n- Água 1/7\n'), text);
+  assert.ok(text.includes('- Ler `·✓·····` 1/7\n- Água `·█····▁` 1/7 · média 1.5\n'), text);
   assert.ok(text.includes('### 🎬 Media da semana\n- [[Dune]]\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
+});
+
+test('the review lists the projects in progress whose note has not changed for more than 30 days', async () => {
+  await withReview();
+  await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
+  const old = path.join(vault, 'Projects', 'Scarf.md');
+  await fs.writeFile(old, '---\nstatus: in progress\n---\n');
+  await fs.writeFile(path.join(vault, 'Projects', 'Hat.md'), '---\nstatus: in progress\n---\n');
+  now = new Date(2026, 10, 29, 6, 0);
+  const longAgo = new Date(now.getTime() - 45 * 86_400_000);
+  await fs.utimes(old, longAgo, longAgo);
+  // Hat changed just now, from the test's real clock: the review's now is earlier, so it's 0 days (not stalled).
+  await fs.utimes(path.join(vault, 'Projects', 'Hat.md'), now, now);
+  await run();
+  const text = await fs.readFile(reviewFile('2026-W48'), 'utf8');
+  assert.ok(text.includes('### 🧶 Projetos parados · 1\n*Escreve a seguir a Atualização'), text);
+  assert.ok(text.includes('- [[Projects/Scarf|Scarf]] · 45 dias sem mudanças\n  - Atualização: \n  - [ ] Pausar\n  - [ ] Terminar\n'), text);
+  assert.ok(!text.includes('Hat'), text);
+});
+
+test("ticking Pause or Finish in the review sets the project's status, once; on Sunday, before the section is redone", async () => {
+  await withReview();
+  await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
+  const scarf = path.join(vault, 'Projects', 'Scarf.md');
+  const hat = path.join(vault, 'Projects', 'Hat.md');
+  await fs.writeFile(scarf, '---\nstatus: in progress\n---\n## Onde parei\n- Segundo novelo\n');
+  await fs.writeFile(hat, '---\nstatus: in progress\nfinished:\n---\n');
+  now = new Date(2026, 10, 29, 9, 0);
+  const longAgo = new Date(now.getTime() - 45 * 86_400_000);
+  await fs.utimes(scarf, longAgo, longAgo);
+  await fs.utimes(hat, longAgo, longAgo);
+  await run();
+  const file = reviewFile('2026-W48');
+  let text = await fs.readFile(file, 'utf8');
+  assert.ok(text.includes('- [[Projects/Scarf|Scarf]] · 45 dias sem mudanças\n  - *Onde parei:* Segundo novelo\n  - Atualização: \n  - [ ] Pausar\n'), text);
+
+  // Sunday: Scarf's Pause is ticked; the next refresh pauses it (as the Portuguese template says it), and the redone
+  // section leaves it out.
+  await fs.writeFile(file, text.replace('Segundo novelo\n  - Atualização: \n  - [ ] Pausar', 'Segundo novelo\n  - Atualização: \n  - [x] Pausar'));
+  now = new Date(2026, 10, 29, 10, 0);
+  await run();
+  assert.match(await fs.readFile(scarf, 'utf8'), /^status: em pausa$/m);
+  text = await fs.readFile(file, 'utf8');
+  assert.ok(!text.includes('Scarf'), text);
+  assert.ok(text.includes('### 🧶 Projetos parados · 1\n'), text);
+
+  // Tuesday: Hat's Finish is ticked; it's finished today, and the box says so, so it isn't done again.
+  await fs.writeFile(file, text.replace('  - [ ] Terminar', '  - [x] Terminar'));
+  now = new Date(2026, 11, 1, 9, 0);
+  await run();
+  const hatText = await fs.readFile(hat, 'utf8');
+  assert.match(hatText, /^status: acabado$/m);
+  assert.match(hatText, /^finished: 2026-12-01$/m);
+  assert.ok((await fs.readFile(file, 'utf8')).includes('  - [x] Terminado · 01/12\n'));
+  // Taken up again by hand: the done box doesn't finish it again.
+  await fs.writeFile(hat, '---\nstatus: in progress\nfinished: 2026-12-01\n---\n');
+  now = new Date(2026, 11, 1, 10, 0);
+  await run();
+  assert.match(await fs.readFile(hat, 'utf8'), /^status: in progress$/m);
+});
+
+test("an update written in the review goes to the project's log, and takes it off the list", async () => {
+  await withReview();
+  await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
+  const mug = path.join(vault, 'Projects', 'Mug.md');
+  await fs.writeFile(mug, '---\nstatus: em curso\n---\n# Mug\n\n## Atualizações\n- 2026-10-01 · Moldada\n');
+  now = new Date(2026, 10, 29, 9, 0);
+  await run();
+  const file = reviewFile('2026-W48');
+  const text = await fs.readFile(file, 'utf8');
+  // Stalled from its last update (59 days), shown with it.
+  assert.ok(text.includes('- [[Projects/Mug|Mug]] · 59 dias sem mudanças\n  - *Última atualização:* 01/10 · Moldada\n  - Atualização: \n'), text);
+
+  await fs.writeFile(file, text.replace('  - Atualização: \n', '  - Atualização: Vidrada e cozida\n'));
+  now = new Date(2026, 10, 29, 10, 0);
+  await run();
+  assert.ok((await fs.readFile(mug, 'utf8')).includes('## Atualizações\n- 2026-11-29 · Vidrada e cozida\n- 2026-10-01 · Moldada\n'));
+  assert.ok(!(await fs.readFile(file, 'utf8')).includes('Mug'), 'moved today: no longer stalled');
 });
 
 test("the review is refreshed during Sunday, the user's text is kept, and it's never made for a past week", async () => {
@@ -896,4 +976,76 @@ test("Linear: offline leaves its lines as they were; without a key, Linear's lin
   await run();
   text = await read();
   assert.ok(!text.includes('ENG-1'));
+});
+
+// --- The monthly and yearly reviews --------------------------------------------------------------------------
+
+test('in the first week of a month, the month before gets its review, from the vault; not after, nor when it is off', async () => {
+  await withReview();
+  // Off: no template for the monthly review.
+  now = new Date(2026, 11, 1, 9, 0);
+  await run();
+  assert.equal(await exists(path.join(vault, REVIEWS, '2026-11 Revisão.md')), false);
+
+  config.vault.monthReviewTemplate = '80 🧩 Templates/Revisão mensal.md';
+  await fs.writeFile(path.join(vault, config.vault.monthReviewTemplate), '# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n\n## O que correu bem\n');
+  await fs.mkdir(path.dirname(notePath('2026-11-24')), { recursive: true });
+  await fs.writeFile(notePath('2026-11-24'), '---\nler: true\n---\n');
+  await fs.writeFile(notePath('2026-11-25'), '---\nler: true\n---\n');
+  await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
+  await fs.writeFile(path.join(vault, 'Projects', 'Hat.md'), '---\nstatus: finished\nstarted: 2026-10-02\nfinished: 2026-11-20\n---\n');
+  await fs.writeFile(path.join(vault, 'Projects', 'Scarf.md'), '---\nstatus: in progress\nstarted: 2026-11-03\nfinished: \n---\n');
+  google.events_ = [
+    { title: 'A', allDay: false, start: new Date(2026, 10, 3, 9), end: new Date(2026, 10, 3, 10) },
+    { title: 'B', allDay: false, start: new Date(2026, 10, 3, 18), end: new Date(2026, 10, 3, 19) },
+    { title: 'C', allDay: true, startDate: '2026-11-20', endDate: '2026-11-21' },
+  ];
+  google.tasks_.push(
+    { id: 'd1', title: 'Feito em novembro', status: 'completed', completed: new Date(2026, 10, 12, 15).toISOString() },
+    { id: 'd2', title: 'Feito em outubro', status: 'completed', completed: new Date(2026, 9, 30, 15).toISOString() },
+  );
+  await run();
+  const file = path.join(vault, REVIEWS, '2026-11 Revisão.md');
+  const text = await fs.readFile(file, 'utf8');
+  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n### 🎯 Hábitos\n- Ler `'), text);
+  assert.ok(text.includes('` 2/30 · no máximo 2 dias seguidos\n'), text);
+  assert.ok(text.includes('### ✅ Tarefas feitas · 1\n- Personal · 1\n'), text);
+  assert.ok(text.includes('- Começados · [[Projects/Scarf|Scarf]]\n- Acabados · [[Projects/Hat|Hat]]\n- Em curso agora · 1\n'), text);
+  assert.ok(text.includes('### 📅 Calendário · 3 eventos\n- Dias mais cheios · ter 03/11 (2)\n%% vault-sync:end review %%\n\n## O que correu bem\n'), text);
+  assert.equal(await exists(path.join(vault, REVIEWS, '2026 Revisão.md')), false, 'the year only in January');
+
+  // After the first week, a deleted review isn't made again.
+  await fs.rm(file);
+  now = new Date(2026, 11, 8, 9, 0);
+  await run();
+  assert.equal(await exists(file), false);
+});
+
+test('in January the year before gets its review too', async () => {
+  await withReview();
+  config.vault.monthReviewTemplate = '80 🧩 Templates/Revisão mensal.md';
+  config.vault.yearReviewTemplate = '80 🧩 Templates/Revisão anual.md';
+  for (const t of [config.vault.monthReviewTemplate, config.vault.yearReviewTemplate]) {
+    await fs.writeFile(path.join(vault, t), '# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n');
+  }
+  google.events_ = [];
+  now = new Date(2027, 0, 2, 9, 0);
+  await run();
+  assert.ok(await exists(path.join(vault, REVIEWS, '2026-12 Revisão.md')));
+  const year = await fs.readFile(path.join(vault, REVIEWS, '2026 Revisão.md'), 'utf8');
+  assert.ok(year.includes('- Ler `············` 0/365\n'), year);
+  assert.ok(year.includes('### 📅 Calendário · 0 eventos\n'), year);
+});
+
+// --- The morning summary ---------------------------------------------------------------------------------------
+
+test("the refresh reports what's on today, for the morning summary; not when Google couldn't be read", async () => {
+  const report: { warnings: string[]; needsSignIn: string[]; today?: DaySummary } = { warnings: [], needsSignIn: [] };
+  await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report });
+  assert.deepEqual(report.today, { date: TODAY, events: 1, first: { time: '18:00', title: 'Reunião' }, due: 1, overdue: 1 });
+
+  google.signedOut = true;
+  const offline: typeof report = { warnings: [], needsSignIn: [] };
+  await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report: offline });
+  assert.equal(offline.today, undefined);
 });
