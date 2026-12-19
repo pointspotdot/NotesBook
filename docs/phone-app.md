@@ -55,10 +55,11 @@ daily note. Keep the side you want and delete the markers.
 ## Installing the app
 
 1. **Get the APK:**
-   - from the QR code on the settings page (**Getting started**, step 5): it opens the app's download
-     from the latest release on GitHub; or
-   - **Copy the app to OneDrive** (on Getting started or the **Phone** screen): it goes to your OneDrive (by default `OneDrive\NotesBook-os`),
-     as `NotesBook-<version>.apk`; on the phone, open it from the OneDrive app.
+   - from the QR code on the settings page (**Getting started**, step 5, or the **Phone** screen): it opens the
+     app's download from the latest release on GitHub; or
+   - **Copy the app** (on the same screens): it copies the one built on this PC to the APK folder (General; by
+     default `OneDrive\NotesBook-os`), as `NotesBook-<version>.apk`; on the phone, open it from there (the OneDrive
+     app, for the default).
 2. **Tap the APK.** Android asks to allow the browser (or the OneDrive app) to install apps: allow it, then
    **Install** (or **Update**).
 

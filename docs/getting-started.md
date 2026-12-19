@@ -53,7 +53,7 @@ and the list updates as you go. You can come back to it at any time from the sid
    check**: it lists the plugins and Obsidian settings NotesBook expects, and the templates and notes it needs.
    **Fix all** creates what's missing; it shows every change first and only adds, never removes. The plugins and
    Obsidian's own settings you set in Obsidian: each item says where. See [Obsidian settings](obsidian-settings.md).
-5. **Set up the phone** (optional). Install the Android app from its QR code (or **Copy the app to OneDrive**), then
+5. **Set up the phone** (optional). Install the Android app from its QR code (or **Copy the app**), then
    follow the steps on the screen. See [Phone app](phone-app.md).
 6. **Done.** NotesBook refreshes the vault every five minutes while the PC is on, and starts when you log in.
 
