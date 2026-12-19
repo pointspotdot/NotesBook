@@ -104,7 +104,7 @@ export interface MediaItem extends Link {
 }
 
 /** A cover's width in the review: a year's gallery is the bigger one. */
-const COVER_WIDTH: Record<PeriodKind, number> = { month: 50, year: 70 };
+export const COVER_WIDTH: Record<PeriodKind, number> = { month: 50, year: 70 };
 
 /**
  * A title in the review: its cover, linking to its note, or its name as a link when it has none. Markdown, so it
@@ -116,12 +116,20 @@ export function mediaItem(m: MediaItem, width: number): string {
 }
 
 /** "3 books · 1 film": the language's types by their plural; another type as it's written. */
-function mediaTotals(media: PeriodInput['media'], t: ReturnType<typeof texts>): string {
+export function mediaTotals(media: PeriodInput['media'], t: ReturnType<typeof texts>): string {
   return media.map((m) => {
     const i = t.mediaTypes.indexOf(m.type.toLowerCase());
     const n = m.items.length;
     return i < 0 ? `${n} ${inlineText(m.type)}` : `${n} ${n === 1 ? t.mediaTypes[i] : t.mediaTypesPlural[i]}`;
   }).join(' · ');
+}
+
+/** The media by type, a line a type: its covers, or its names as links when none has a cover. */
+export function mediaTypeLines(media: PeriodInput['media'], width: number): string[] {
+  return media.map((m) => {
+    const covers = m.items.some((x) => x.cover);
+    return `- **${inlineText(m.type)}** · ${m.items.map((x) => mediaItem(x, width)).join(covers ? ' ' : ', ')}`;
+  });
 }
 
 /** The longest run of days done. */
@@ -220,10 +228,7 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
   const finished = r.media.reduce((a, m) => a + m.items.length, 0);
   out.push('', `### ${t.mediaFinishedHeading} · ${finished ? mediaTotals(r.media, t) : 0}`);
   if (!finished) out.push(t.nothingRecorded);
-  for (const m of r.media) {
-    const covers = m.items.some((x) => x.cover);
-    out.push(`- **${inlineText(m.type)}** · ${m.items.map((x) => mediaItem(x, COVER_WIDTH[p.kind])).join(covers ? ' ' : ', ')}`);
-  }
+  out.push(...mediaTypeLines(r.media, COVER_WIDTH[p.kind]));
 
   if (!r.events) out.push('', `### ${t.calendarHeading}`, t.calendarUnreadable);
   else {
@@ -238,7 +243,7 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
 
 // --- Reading the vault ---------------------------------------------------------------------------------------------
 
-const inPeriod = (p: Period, v: string | undefined) => {
+const inPeriod = (p: Pick<Period, 'dates'>, v: string | undefined) => {
   const d = v?.trim().slice(0, 10);
   return !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= p.dates[0] && d <= p.dates.at(-1)!;
 };
@@ -267,8 +272,13 @@ export async function periodProjects(p: Period, config: Pick<RefreshContext['con
   return out;
 }
 
-/** The media notes whose status says finished and whose end date is in the period, by type. */
-export async function periodMedia(p: Period, config: Pick<RefreshContext['config'], 'vaultPath' | 'vault' | 'language'>, io: Pick<RefreshContext['io'], 'read'>): Promise<PeriodInput['media']> {
+/**
+ * The media notes whose status says finished and whose end date is in the period, by type; or, `started`, those whose
+ * start date is (whatever their status now).
+ */
+export async function periodMedia(
+  p: Pick<Period, 'dates'>, config: Pick<RefreshContext['config'], 'vaultPath' | 'vault' | 'language'>, io: Pick<RefreshContext['io'], 'read'>, which: 'finished' | 'started' = 'finished',
+): Promise<PeriodInput['media']> {
   const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
   if (!folder) return [];
   const t = texts(config.language);
@@ -280,8 +290,9 @@ export async function periodMedia(p: Period, config: Pick<RefreshContext['config
     const text = await io.read(path.join(config.vaultPath, ...note.split('/')) + '.md');
     if (text === null) continue;
     const status = readProperty(text, k.status)?.trim().toLowerCase();
-    const end = readProperty(text, k.end)?.trim().slice(0, 10) ?? '';
-    if (!status || !done.has(status) || !inPeriod(p, end)) continue;
+    const end = readProperty(text, which === 'started' ? k.start : k.end)?.trim().slice(0, 10) ?? '';
+    if (which === 'finished' && (!status || !done.has(status))) continue;
+    if (!inPeriod(p, end)) continue;
     const type = readProperty(text, k.type)?.trim() || t.mediaTypes.at(-1)!;
     const image = readProperty(text, cover)?.trim();
     byType.set(type, [...(byType.get(type) ?? []), { ...linkOf(note), ...(image ? { cover: image } : {}), end }]);

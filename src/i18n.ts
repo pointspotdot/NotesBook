@@ -74,6 +74,9 @@ export interface Texts {
   monthReviewChecklist: string[];
   yearReviewChecklist: string[];
   mediaHeading: string;
+  /** The weekly review's media finished and started that week (by their end and start). */
+  mediaFinishedWeek: string;
+  mediaStartedWeek: string;
   nothingRecorded: string;
   /** The review's projects whose note hasn't changed for a while. */
   staleProjects: (n: number) => string;
@@ -257,6 +260,8 @@ export const TEXTS: Record<Language, Texts> = {
     monthReviewChecklist: ['## O que correu bem', '', '## O que mudar no próximo mês', ''],
     yearReviewChecklist: ['## O ano em poucas palavras', '', '## O que correu bem', '', '## Para o próximo ano', ''],
     mediaHeading: '🎬 Media da semana',
+    mediaFinishedWeek: '🏁 Acabados esta semana',
+    mediaStartedWeek: '▶️ Começados esta semana',
     nothingRecorded: 'Nada registado',
     staleProjects: (n) => `🧶 Projetos parados · ${n}`,
     daysUntouched: (days) => `${plural(days, 'dia', 'dias')} sem mudanças`,
@@ -426,6 +431,8 @@ export const TEXTS: Record<Language, Texts> = {
     monthReviewChecklist: ['## What went well', '', '## What to change next month', ''],
     yearReviewChecklist: ['## The year in a few words', '', '## What went well', '', '## For next year', ''],
     mediaHeading: "🎬 This week's media",
+    mediaFinishedWeek: '🏁 Finished this week',
+    mediaStartedWeek: '▶️ Started this week',
     nothingRecorded: 'Nothing recorded',
     staleProjects: (n) => `🧶 Stalled projects · ${n}`,
     daysUntouched: (days) => `${plural(days, 'day', 'days')} without changes`,
