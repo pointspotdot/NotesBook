@@ -115,13 +115,15 @@ you use Open Home, or once the PC has the files. Turning it on asks to allow not
   app's button does (Obsidian at Home, and with Advanced URI the vault sync, which sends the files to the PC), and
   **sync**, which syncs right there when Health Connect lets the app read in the background and otherwise opens the
   app, which syncs as it opens;
-- the path of your data: **Phone**, when it last synced, and **PC**, the last of those syncs the PC has. Its dot is
-  green when the PC has the latest, grey while a newer one is on its way, and amber when it has none yet;
+- whether your data is on the PC: **Your data is on the PC** (green) when the PC has the phone's latest sync; **On
+  its way to the PC** (grey) for the first hour after a sync it doesn't have, while the vault sync carries it; then
+  **Not on the PC yet · tap ↗ to send it** (amber): Open Home reloads Obsidian, and the vault sync sends the files.
+  The PC tells the phone what it has through `NotesBook.json`, which comes back with the vault sync too;
 - what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note.
 
 It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late** without opening the app.
-Tapping anywhere else opens the app. Made shorter (4×1), it keeps the header and puts the rest on one line: the
-phone's and the PC's times, and how many things need attention on the PC.
+Tapping anywhere else opens the app. Made shorter (4×1), it keeps the header and puts the rest on one line: whether
+the data is on the PC, and how many things need attention on the PC.
 
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
 PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when

@@ -23,11 +23,16 @@ class WidgetTest {
         assertFalse(WidgetText.syncing(null, now.minusSeconds(3600), now))
     }
 
-    @Test fun `the PC row shows the latest, an older one while the newer is on its way, or none`() {
+    @Test fun `the status line says whether the data is on the PC, and what to do when it is not`() {
         val last = Instant.parse("2026-12-19T13:27:00Z")
-        assertEquals(WidgetText.PcLine("Today at 13:27 · the latest", "green"), WidgetText.pc(last, last, now, zone))
-        assertEquals(WidgetText.PcLine("Today at 11:02", "grey"), WidgetText.pc(Instant.parse("2026-12-19T11:02:00Z"), last, now, zone))
-        assertEquals(WidgetText.PcLine("Nothing received yet", "amber"), WidgetText.pc(null, last, now, zone))
+        val older = Instant.parse("2026-12-19T11:57:00Z")
+        assertEquals(WidgetText.PathLine("Your data is on the PC", "green"), WidgetText.path(last, last, null, now, false))
+        assertEquals(WidgetText.PathLine("On its way to the PC", "grey"), WidgetText.path(older, last, last, now, false))
+        assertEquals("an hour after the first sync it doesn't have",
+            WidgetText.PathLine("Not on the PC yet · tap ↗ to send it", "amber"), WidgetText.path(older, last, older.plusSeconds(60), now, false))
+        assertEquals(WidgetText.PathLine("Not on the PC · tap ↗", "amber"), WidgetText.path(null, last, older, now, true))
+        assertEquals(WidgetText.PathLine("On the PC", "green"), WidgetText.path(last, last, null, now, true))
+        assertEquals(WidgetText.PathLine("Nothing synced yet", "grey"), WidgetText.path(null, null, null, now, false))
     }
 
     @Test fun `the third row of the PC items says how many more when they do not fit`() {
@@ -37,24 +42,13 @@ class WidgetTest {
         assertEquals("3 more on the PC: open the app", WidgetText.itemText(item, 2, 5, 3))
     }
 
-    @Test fun `the compact layout keeps it short`() {
-        val last = Instant.parse("2026-12-19T13:27:00Z")
-        assertEquals("13:27", WidgetText.time(last, now, zone, compact = true))
-        assertEquals("Yesterday at 13:27", WidgetText.time(last.minusSeconds(86400), now, zone, compact = true))
-        assertEquals(WidgetText.PcLine("13:27", "green"), WidgetText.pc(last, last, now, zone, compact = true))
-        assertEquals(WidgetText.PcLine("None yet", "amber"), WidgetText.pc(null, last, now, zone, compact = true))
+    @Test fun `the compact layout counts the PC's items, with the most urgent's colour`() {
         assertEquals("1 on the PC", WidgetText.itemsCount(1))
         assertEquals("3 on the PC", WidgetText.itemsCount(3))
         val blue = PcAlert("a", "review", "blue", "Review", null)
         val red = PcAlert("b", "failed", "red", "Failed", null)
         assertEquals("red", WidgetText.mostUrgent(listOf(blue, red)))
         assertEquals("blue", WidgetText.mostUrgent(listOf(blue)))
-    }
-
-    @Test fun `the phone row's dot is the pill's colour`() {
-        assertEquals("green", WidgetText.levelColour(SyncLevel.OK))
-        assertEquals("amber", WidgetText.levelColour(SyncLevel.WARNING))
-        assertEquals("red", WidgetText.levelColour(SyncLevel.ERROR))
     }
 
     /** The widget's colour resources are Palette.kt's, light and dark. */

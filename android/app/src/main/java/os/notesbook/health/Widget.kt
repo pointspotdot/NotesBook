@@ -22,8 +22,8 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * The home screen widget (4×2): the last sync as the app's pill, with Open Home and sync buttons; the path of the data, the phone's last sync and the
- * last one the PC has; and what needs attention on the PC (the app's "From the PC" card). Its colours are resources
+ * The home screen widget (4×2): the last sync as the app's pill, with Open Home and sync buttons; whether the phone's
+ * data is on the PC; and what needs attention on the PC (the app's "From the PC" card). Its colours are resources
  * (values and values-night, from Palette.kt), so it's light or dark as the phone is, even between updates.
  */
 class SyncWidget : AppWidgetProvider() {
@@ -107,13 +107,12 @@ object Widget {
         }
         v.setViewVisibility(R.id.widget_pill_syncing, if (syncing) View.VISIBLE else View.GONE)
 
-        // The path: the phone's last sync, then the last one the PC has.
+        // Whether the phone's data is on the PC, and what to do when it isn't.
         val vault = prefs.vaultUri?.let { runCatching { VaultWriter(context, it) }.getOrNull() }
-        v.setImageViewResource(R.id.widget_phone_dot, dot(if (syncing) "blue" else WidgetText.levelColour(level)))
-        v.setTextViewText(R.id.widget_phone_text, if (syncing) "Syncing…" else WidgetText.time(lastRun, now, zone, compact))
-        val pc = WidgetText.pc(vault?.let { runCatching { it.receivedSync() }.getOrNull() }, lastRun, now, zone, compact)
-        v.setImageViewResource(R.id.widget_pc_dot, dot(pc.colour))
-        v.setTextViewText(R.id.widget_pc_text, pc.text)
+        val received = vault?.let { runCatching { it.receivedSync() }.getOrNull() }
+        val path = WidgetText.path(received, lastRun, unsentSince(prefs, received, lastRun), now, compact)
+        v.setImageViewResource(R.id.widget_path_dot, dot(path.colour))
+        v.setTextViewText(R.id.widget_path_text, path.text)
 
         // What needs attention on the PC: each line opens its note, as in the app.
         val items = vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty()
@@ -143,6 +142,21 @@ object Widget {
         v.setOnClickPendingIntent(R.id.widget_open, openHome(context, prefs))
         v.setContentDescription(R.id.widget_sync, if (prefs.backgroundSync) "Sync now" else "Open the app and sync")
         return v
+    }
+
+    /**
+     * Since when the phone has a sync the PC doesn't: the first sync the widget saw the PC without, kept until the PC has
+     * the latest. The widget is redrawn after each sync, so that's close to the first one that didn't get through.
+     */
+    private fun unsentSince(prefs: Prefs, received: Instant?, lastRun: Instant?): Instant? {
+        if (lastRun == null || (received != null && received >= lastRun)) {
+            prefs.widgetUnsentSince = null
+            return null
+        }
+        val since = prefs.widgetUnsentSince?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        if (since != null && (received == null || since > received)) return since
+        prefs.widgetUnsentSince = lastRun.toString()
+        return lastRun
     }
 
     private fun dot(colour: String) = when (colour) {
@@ -202,31 +216,22 @@ object WidgetText {
     fun syncing(requestedAt: Instant?, lastRun: Instant?, now: Instant): Boolean =
         requestedAt != null && (lastRun == null || requestedAt > lastRun) && Duration.between(requestedAt, now) < SYNC_TIMEOUT
 
-    /** The phone row's dot: the pill's colour. */
-    fun levelColour(level: SyncLevel) = when (level) {
-        SyncLevel.OK -> "green"
-        SyncLevel.WARNING -> "amber"
-        SyncLevel.ERROR -> "red"
-    }
+    /** After this long, a sync the PC doesn't have isn't "on its way" any more: the vault sync needs a nudge. */
+    val SEND_LATE: Duration = Duration.ofHours(1)
 
-    /** The PC row: its text and its dot's colour. */
-    data class PcLine(val text: String, val colour: String)
+    /** The status line: its text and its dot's colour. */
+    data class PathLine(val text: String, val colour: String)
 
     /**
-     * The last of the phone's syncs the PC has (NotesBook.json's receivedSync): green when it's the phone's last one;
-     * grey while a newer one is on its way (the vault sync carries it; the PC says so itself if it takes too long);
-     * amber when the PC has none yet.
+     * Whether the phone's data is on the PC, from the last of its syncs the PC has (NotesBook.json's receivedSync):
+     * green when it's the latest; grey for the first hour after a sync the PC doesn't have (the vault sync carries
+     * it); then amber, with what to do: Open Home (↗) reloads Obsidian, and the vault sync sends the files.
      */
-    fun pc(received: Instant?, lastRun: Instant?, now: Instant, zone: ZoneId, compact: Boolean = false): PcLine = when {
-        received == null -> PcLine(if (compact) "None yet" else "Nothing received yet", "amber")
-        lastRun == null || received >= lastRun -> PcLine(time(received, now, zone, compact) + if (compact) "" else " · the latest", "green")
-        else -> PcLine(time(received, now, zone, compact), "grey")
-    }
-
-    /** When: "Today at 13:38"; in the compact layout, only "13:38" for today ("Yesterday at 22:10" otherwise). */
-    fun time(at: Instant?, now: Instant, zone: ZoneId, compact: Boolean): String {
-        val text = ScreenText.localTime(at, now, zone)
-        return if (compact) text.removePrefix("Today at ") else text
+    fun path(received: Instant?, lastRun: Instant?, unsentSince: Instant?, now: Instant, compact: Boolean = false): PathLine = when {
+        lastRun == null -> PathLine("Nothing synced yet", "grey")
+        received != null && received >= lastRun -> PathLine(if (compact) "On the PC" else "Your data is on the PC", "green")
+        Duration.between(unsentSince ?: lastRun, now) < SEND_LATE -> PathLine(if (compact) "On its way to the PC" else "On its way to the PC", "grey")
+        else -> PathLine(if (compact) "Not on the PC · tap ↗" else "Not on the PC yet · tap ↗ to send it", "amber")
     }
 
     /** The compact layout's count of the PC's items. */

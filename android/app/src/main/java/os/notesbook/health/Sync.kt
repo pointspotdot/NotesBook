@@ -65,6 +65,11 @@ class Prefs(context: Context) {
         get() = p.getString("widgetSyncAt", null)
         set(v) = p.edit().putString("widgetSyncAt", v).apply()
 
+    /** Since when the phone has a sync the PC doesn't (ISO instant), for the widget; null when the PC has the latest. */
+    var widgetUnsentSince: String?
+        get() = p.getString("widgetUnsentSince", null)
+        set(v) = p.edit().putString("widgetUnsentSince", v).apply()
+
     /** The "install Advanced URI" hint is shown once. */
     var advancedUriHintShown: Boolean
         get() = p.getBoolean("advancedUriHintShown", false)
