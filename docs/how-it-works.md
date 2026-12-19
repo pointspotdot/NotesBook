@@ -18,7 +18,8 @@ habits](vault-roles-and-habits.md)).
 5. **Sends ticks to Google:** a task ticked or unticked in the agenda of any of the last 14 days' notes is completed or
    reopened in Google Tasks.
 6. **Syncs the task lists** both ways with their notes and with tagged tasks.
-7. **Fills today's agenda:** today's events, the tasks due today or overdue, and the projects in progress.
+7. **Fills today's agenda:** today's events, the tasks due today or overdue, the projects in progress, and what
+   you're reading, watching or playing.
 8. On Sundays, **makes the weekly review**.
 
 Past days' agendas are never rewritten, but ticks in them are still sent. The settings are read again before every
@@ -47,6 +48,10 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 > [!example] 🧶 Projects in progress · 1
 > - [[Projects/Scarf|Scarf]]
 >   - Step: 12
+
+> [!quote] 🎬 Reading, watching, playing · 2
+> - ![|28](https://…/cover.jpg) [[Media/Films/Past Lives|Past Lives]] · *watching* · since today
+> - ![|28](https://…/cover.jpg) [[Media/Books/Piranesi|Piranesi]] · *reading* · 12 days
 ```
 
 - **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
@@ -54,7 +59,7 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
   values typed over an automatic habit, no connection to Google. The same goes to the log and the tray icon.
 - **Without Google** (no internet, for example), the events and tasks stay as they were, ticks included, and the
   status line says since when; the projects are still brought up to date. NotesBook tries again sooner, after 1, 2,
-  4… minutes.
+  4… minutes. The media part is brought up to date too.
 - **Events** that are over are struck through, and the next one is marked ▶. The "now" line shows the time of the
   last start or end that has passed, not the clock, so the note only changes at those moments. An event with a note
   links to it.
@@ -64,6 +69,9 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
   in the templates folder, with up to three filled lines of its **Where I left off** section (or **Onde parei**).
   Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
   progress, no callout. See [Projects](projects.md), with a template to start from.
+- **Reading, watching, playing:** the media notes whose status is in progress (reading, watching, playing,
+  listening, or `a ler`, `a ver`…). The five most recently started are listed, each with its cover small (from its
+  card), its status and how long since its `start`. The heading counts them all. Nothing in progress, no callout.
 
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
@@ -108,6 +116,21 @@ A new note in the inbox, without opening Obsidian first:
 The note is named after its title; without one, after the text's first line, a link's site and page, or "Quick note"
 and the time. A name that's taken gets a number ("Gift ideas 2"). The weekly review counts it with the inbox's other
 notes.
+
+**A link to a book, film, series or game** makes a media note instead, when it's the capture's only link and there's
+at most a line of other text with it:
+
+- **The sites:**
+  - StoryGraph and Goodreads: a book;
+  - Letterboxd: a film;
+  - Trakt and TMDB: a film or a series;
+  - Backloggd and IGDB: a game.
+- **The name:** the capture's title, or the page's title (without the site's name), or the words in the address.
+  A year in brackets goes in `year`, and a book's "by …" goes in `creator`. A StoryGraph link with no title, and a
+  page out of reach, makes an inbox note as before.
+- **The note:** made from the Media template, next to the other notes of its type (Media/Films, say, when that's
+  where the films are), with `link` and the status `want`. Its card is filled at the refresh, as any media note's.
+- **A note with that name already:** no second one is made. It gets the link if it has none, and the tray opens it.
 
 ## Notes
 ```
@@ -174,6 +197,9 @@ week, kept current until Sunday ends:
   habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
 - **🎬 This week's media:** the titles in the daily notes' `media` property.
+- **🏁 Finished this week** and **▶️ Started this week:** the media notes whose `end` (with a finished status) or
+  `start` falls in the week, by type, as their covers linking to the notes, with the totals ("1 book · 1 film").
+  Neither, no part.
 
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
@@ -236,6 +262,12 @@ a jogar, a ouvir; lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` a
 with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as
 above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
 (poetry). A type it doesn't know is left for you, named in an ℹ️.
+
+**The status follows the dates.** When a refresh finds an `end` you've just written, the status becomes the type's
+finished one (read, watched, played, listened), unless it's finished or dropped already. A `start` just written on a
+`want` note makes it the in-progress one (reading, watching, playing, listening). Only a change counts: a status you
+set by hand stays until a date changes again. For notes with dates from before, the vault check has an ℹ️ whose
+Fix does the same, once you confirm.
 
 ### A title's card
 

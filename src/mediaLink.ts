@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A media note from a shared link: a link to a book, film, series or game on a site NotesBook knows (StoryGraph,
+// Goodreads, Letterboxd, Trakt, TMDB, Backloggd, IGDB), shared on the phone or captured from the tray, makes a media
+// note of that type (from the Media template, with the link and status "want") instead of an inbox note. Its name is
+// the capture's title, or the page's, or what the link's address says; its card is filled at the refresh, as any.
+
+import type { Config } from './config.ts';
+import { texts } from './i18n.ts';
+import { detailKeys, mediaNotes, yaml } from './mediaDetails.ts';
+import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
+import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
+import type { VaultIO } from './vault/io.ts';
+import { join, vaultFile } from './vault/roles.ts';
+import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
+
+/** A page fetch: its text. */
+export type PageHttp = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; text(): Promise<string> }>;
+
+/** The kinds a link can be, as indexes into the media types (book, film, series, game). */
+export const Kind = { Book: 0, Film: 1, Series: 2, Game: 3 } as const;
+export type Kind = (typeof Kind)[keyof typeof Kind];
+
+export interface MediaLink {
+  kind: Kind;
+  url: string;
+  /** A title read from the address itself, when it has one (Letterboxd's, Trakt's…). */
+  slug?: string;
+}
+
+/** Each site: its host, and what a path on it is. */
+const SITES: [RegExp, (parts: string[]) => MediaLink | Omit<MediaLink, 'url'> | null][] = [
+  [/(^|\.)thestorygraph\.com$/, (p) => (p[0] === 'books' && p[1] ? { kind: Kind.Book } : null)],
+  [/(^|\.)goodreads\.com$/, (p) => (p[0] === 'book' && p[1] === 'show' && p[2] ? { kind: Kind.Book, slug: p[2].replace(/^\d+[-.]?/, '') } : null)],
+  // A film's page, or a member's diary or review of it (/name/film/slug/).
+  [/(^|\.)letterboxd\.com$/, (p) => { const i = p.indexOf('film'); return i >= 0 && i <= 1 && p[i + 1] ? { kind: Kind.Film, slug: p[i + 1] } : null; }],
+  [/^boxd\.it$/, (p) => (p[0] ? { kind: Kind.Film } : null)],
+  [/(^|\.)trakt\.tv$/, (p) => (p[0] === 'movies' && p[1] ? { kind: Kind.Film, slug: p[1] } : p[0] === 'shows' && p[1] ? { kind: Kind.Series, slug: p[1] } : null)],
+  [/(^|\.)themoviedb\.org$/, (p) => (p[0] === 'movie' && p[1] ? { kind: Kind.Film, slug: p[1].replace(/^\d+-?/, '') } : p[0] === 'tv' && p[1] ? { kind: Kind.Series, slug: p[1].replace(/^\d+-?/, '') } : null)],
+  [/(^|\.)backloggd\.com$/, (p) => (p[0] === 'games' && p[1] ? { kind: Kind.Game, slug: p[1] } : null)],
+  [/(^|\.)igdb\.com$/, (p) => (p[0] === 'games' && p[1] ? { kind: Kind.Game, slug: p[1] } : null)],
+];
+
+const URL_IN_TEXT = /https?:\/\/[^\s<>"]+/gi;
+
+/**
+ * The media link a capture is: one address on a site NotesBook knows, with at most a line of other text (a share's
+ * "… on Letterboxd"). A capture with more to say, or two links, stays an inbox note.
+ */
+export function mediaLink(text: string | undefined): MediaLink | null {
+  const t = (text ?? '').trim();
+  const urls = t.match(URL_IN_TEXT) ?? [];
+  if (urls.length !== 1) return null;
+  const rest = t.replace(urls[0], '').trim();
+  if (rest.includes('\n') || rest.length > 200) return null;
+  let u: URL;
+  try {
+    u = new URL(urls[0].replace(/[).,;!?]+$/, ''));
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|app)\./, '');
+  const parts = u.pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  for (const [re, read] of SITES) {
+    if (!re.test(host)) continue;
+    const hit = read(parts);
+    if (!hit) return null;
+    u.hash = '';
+    return { ...hit, url: u.toString() };
+  }
+  return null;
+}
+
+/** A title and year from a slug ("love-lies-bleeding-2024", "All_About_Love"): words, capitalised; a year at the end. */
+export function slugTitle(slug: string): { title: string; year?: string } {
+  const words = slug.replace(/[-_+.]+/g, ' ').trim();
+  const m = /^(.*\S)\s+((?:19|20)\d{2})$/.exec(words);
+  const title = (m ? m[1] : words).replace(/(^|\s)(\p{Ll})/gu, (_, s, c) => s + c.toUpperCase());
+  return { title, year: m?.[2] };
+}
+
+/** What a page's title says: the title without the site's name; a year in brackets, and a book's author, apart. */
+export function cleanTitle(raw: string, kind: Kind): { title: string; year?: string; creator?: string } {
+  let s = decodeEntities(raw).replace(/\s+/g, ' ').trim()
+    .replace(/\s*(?:[|•–—-]|\bon)\s*(?:the storygraph|goodreads|letterboxd|backloggd|igdb(?:\.com)?|trakt(?:\.tv)?|tmdb|the movie database(?: \(tmdb\))?)\s*$/i, '')
+    .replace(/^(?:watch|play)\s+/i, '');
+  let year: string | undefined;
+  const y = /^(.*\S)\s*\(((?:19|20)\d{2})\)\s*$/.exec(s);
+  if (y) [s, year] = [y[1], y[2]];
+  let creator: string | undefined;
+  const by = kind === Kind.Book ? /^(.*\S)\s+by\s+([^,]+?)\s*$/i.exec(s) : null;
+  if (by) [s, creator] = [by[1], by[2]];
+  return { title: s, year, creator };
+}
+
+const decodeEntities = (s: string) => s
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+
+/** A page's title: its og:title, or its <title>; null when it can't be read. */
+export async function pageTitle(url: string, http: PageHttp): Promise<string | null> {
+  try {
+    const r = await http(url, { headers: { Accept: 'text/html', 'User-Agent': 'NotesBook' }, signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) return null;
+    const html = (await r.text()).slice(0, 300_000);
+    const meta = /<meta\b[^>]*\bproperty=["']og:title["'][^>]*>/i.exec(html)?.[0];
+    const og = meta && /\bcontent=["']([^"']*)["']/i.exec(meta)?.[1];
+    const title = og || /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1];
+    return title?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** The media folder where most notes of this kind are (Media/Books for books, say), or the media folder itself. */
+async function folderFor(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, kind: Kind, notes: string[]): Promise<string> {
+  const t = texts(config.language);
+  const k = mediaKeys(t);
+  const counts = new Map<string, number>();
+  for (const rel of notes) {
+    const text = await io.read(vaultFile(config.vaultPath, rel));
+    if (text === null || mediaType(readProperty(text, k.type) ?? '', t) !== t.mediaTypes[kind]) continue;
+    const dir = rel.split('/').slice(0, -1).join('/');
+    counts.set(dir, (counts.get(dir) ?? 0) + 1);
+  }
+  const best = [...counts].sort((a, b) => b[1] - a[1])[0];
+  return best ? best[0] : config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
+}
+
+export interface MediaNoteMade {
+  /** The note's path in the vault, with "/". */
+  rel: string;
+  /** It was there already: the link was added to it when it had none. */
+  existed: boolean;
+}
+
+/**
+ * The media note for a capture that is a media link: made from the Media template, or the one with that name already.
+ * Null when the capture isn't a media link or its title can't be told (the caller makes an inbox note).
+ */
+export async function createMediaNoteFromLink(
+  config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, c: { title?: string; text?: string }, now: Date, http: PageHttp,
+  safeName: (s: string) => string,
+): Promise<MediaNoteMade | null> {
+  const link = mediaLink(c.text);
+  if (!link || !config.vault.mediaFolder.trim()) return null;
+  const t = texts(config.language);
+  const k = mediaKeys(t);
+  const keys = detailKeys(t);
+  const given = c.title?.trim() ? cleanTitle(c.title, link.kind) : null;
+  const fetched = given ? null : await pageTitle(link.url, http);
+  const found = given ?? (fetched ? cleanTitle(fetched, link.kind) : link.slug ? slugTitle(link.slug) : null);
+  const name = found ? safeName(found.title) : '';
+  if (!name) return null;
+
+  const notes = await mediaNotes(config as Config);
+  const same = notes.find((rel) => rel.split('/').at(-1)!.slice(0, -3).normalize('NFC').toLowerCase() === name.normalize('NFC').toLowerCase());
+  if (same) {
+    const file = vaultFile(config.vaultPath, same);
+    const text = await io.read(file);
+    if (text !== null && !(readProperty(text, k.link) ?? '').trim()) {
+      const next = setOrAddProperties(text, { [k.link]: yaml(link.url) });
+      if (next && next !== text) await io.update(file, text, next, 'link');
+    }
+    return { rel: same, existed: true };
+  }
+
+  const folder = await folderFor(config, io, link.kind, notes);
+  const template = config.vault.mediaTemplate.trim() ? await io.read(vaultFile(config.vaultPath, config.vault.mediaTemplate)) : null;
+  const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  let text = template !== null
+    ? fillTemplate(template, { title: name, date: day, now, ...formats })
+    : `---\n${t.mediaProperties.map(([key, v]) => `${key}: ${v}`).join('\n')}\n---\n# ${name}\n`;
+  const values: Record<string, string> = { [k.type]: t.mediaTypes[link.kind], [k.link]: yaml(link.url) };
+  if (!(readProperty(text, k.status) ?? '').trim()) values[k.status] = t.mediaStatus.want;
+  if (found?.year) values[keys.year] = found.year;
+  const creator = (found as { creator?: string }).creator;
+  if (creator) values[keys.creator] = yaml(creator);
+  text = setOrAddProperties(text, values) ?? text;
+  const rel = join(folder, `${name}.md`);
+  return (await io.create(vaultFile(config.vaultPath, rel), text)) ? { rel, existed: false } : null;
+}
+

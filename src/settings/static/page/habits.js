@@ -30,18 +30,24 @@ export function renderHabits() {
   const changed = () => markDirty('habits');
   const redraw = () => { draw(); changed(); };
   const phoneNames = Object.fromEntries(Object.entries(cat.phoneTypes).map(([k, t]) => [k, t.label]));
-  const field = (label, path, input, hint) => {
+  /** A field as on the other screens: its label (and hint) on the left, what it takes on the right. */
+  const field = (label, path, input, hint, ...more) => {
     input.dataset.field ??= path;
     input.id = `f-${path}`;
-    return el('div', { class: 'field' }, el('label', { text: label, for: input.id }), input, hint ? el('div', { class: 'hint', text: hint }) : null);
+    return el('div', { class: 'field two-col' },
+      el('div', { class: 'field-label' }, el('label', { text: label, for: input.id }), hint ? el('div', { class: 'hint', text: hint }) : null),
+      el('div', { class: 'field-input' }, input, ...more));
   };
+  /** A field of several rows (the sources, the levels), as one. */
+  const block = (label, path, ...rows) => el('div', { class: 'field two-col', 'data-field': path },
+    el('div', { class: 'field-label' }, el('label', { text: label })), el('div', { class: 'field-input' }, ...rows));
   const text = (obj, key, path, placeholder = '', size = 30) =>
     el('input', { type: 'text', value: obj[key] ?? '', size, placeholder, 'data-field': path, on: { input: (e) => { obj[key] = e.target.value; changed(); } } });
   const number = (obj, key, path) =>
     el('input', { type: 'number', step: 'any', min: '0', value: obj[key] ?? '', 'data-field': path, class: 'narrow', on: { input: (e) => { obj[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
-  /** A threshold: the habits note's property, and the number used while it's missing there. */
-  const threshold = (t, path) => el('span', { class: 'inline' },
-    text(t, 'property', `${path}.property`, 'property in the habits note', 22), ' default ', number(t, 'default', `${path}.default`));
+  /** A threshold on one line: the habits note's property (as wide as there's room), and the number used while it's missing there. */
+  const threshold = (t, path, ...before) => el('div', { class: 'source-row fill', 'data-field': path }, ...before,
+    text(t, 'property', `${path}.property`, 'property in the habits note', 22), 'default', number(t, 'default', `${path}.default`));
 
   const sourceRow = (h, s, i, j) => {
     const path = `habits[${i}].sources[${j}]`;
@@ -71,9 +77,11 @@ export function renderHabits() {
     const t = l[side] ?? (l[side] = { property: '', default: undefined });
     const which = el('select', { 'data-field': path, on: { change: (e) => { const v = l[side]; delete l[side]; l[e.target.value] = v; redraw(); } } },
       el('option', { value: 'min', text: 'at or above', selected: side === 'min' }), el('option', { value: 'max', text: 'below', selected: side === 'max' }));
-    return el('div', { class: 'source-row' },
-      text(l, 'name', `${path}.name`, 'level name', 12), which, threshold(t, `${path}.${side}`),
-      el('button', { type: 'button', class: 'small secondary', text: 'Remove', on: { click: () => { h.levels.splice(k, 1); redraw(); } } }));
+    // Two lines: the level's name, which side, and Remove; then its threshold.
+    return el('div', { class: 'level' },
+      el('div', { class: 'source-row fill' }, text(l, 'name', `${path}.name`, 'level name', 12), which,
+        el('button', { type: 'button', class: 'small secondary', text: 'Remove', on: { click: () => { h.levels.splice(k, 1); redraw(); } } })),
+      threshold(t, `${path}.${side}`));
   };
 
   /** Who writes what, in a sentence. */
@@ -95,26 +103,24 @@ export function renderHabits() {
   const habitBox = (h, i) => {
     const path = `habits[${i}]`;
     const name = el('strong', { text: h.name || `Habit ${i + 1}` });
-    const line = el('span', { class: 'muted', text: about(h) });
-    const box = el('details', { class: 'habit', 'data-field': path, open: open.has(h),
+    const line = el('span', { class: 'group-summary muted', text: about(h) });
+    const box = el('details', { class: 'group habit', 'data-field': path, open: open.has(h),
       on: {
         toggle: (e) => (e.target.open ? open.add(h) : open.delete(h)),
         // The closed line follows what's typed (name, property) without a redraw.
         input: () => { name.textContent = h.name || `Habit ${i + 1}`; line.textContent = about(h); },
       } },
-    el('summary', {}, name, ' ', line));
+    el('summary', {}, name, line));
     const isNumber = h.type === 'number';
     // What "done" can mean for this type: a checkbox ticked, a text filled in, a number filled in or against a target.
     const fits = h.type === 'checkbox' ? ['ticked'] : h.type === 'text' ? ['filled'] : ['filled', ...NEEDS_TARGET];
     if (!fits.includes(h.done.when)) h.done = { when: fits[0] };
     const doneChoices = Object.fromEntries(fits.map((k) => [k, DONE_NAMES[k]]));
     box.append(
-      el('div', { class: 'row' },
-        field('Name', `${path}.name`, text(h, 'name', `${path}.name`, 'e.g. Sleep', 20)),
-        field('Property', `${path}.property`, text(h, 'property', `${path}.property`, 'e.g. sleep', 20)),
-        field('Type', `${path}.type`, choice(h, 'type', TYPE_NAMES, () => { if (h.type !== 'number') { delete h.levels; delete h.levelProperty; } redraw(); }, `${path}.type`)),
-      ),
-      el('div', { class: 'field', 'data-field': `${path}.sources` }, el('label', { text: 'Where the value comes from' }),
+      field('Name', `${path}.name`, text(h, 'name', `${path}.name`, 'e.g. Sleep', 20)),
+      field('Property', `${path}.property`, text(h, 'property', `${path}.property`, 'e.g. sleep', 20), 'In the daily note.'),
+      field('Type', `${path}.type`, choice(h, 'type', TYPE_NAMES, () => { if (h.type !== 'number') { delete h.levels; delete h.levelProperty; } redraw(); }, `${path}.type`)),
+      block('Where the value comes from', `${path}.sources`,
         ...h.sources.map((s, j) => sourceRow(h, s, i, j)),
         el('button', { type: 'button', class: 'small', text: 'Add a source', on: { click: () => { h.sources.push({ kind: 'manual' }); redraw(); } } })),
     );
@@ -123,11 +129,11 @@ export function renderHabits() {
       if (NEEDS_TARGET.includes(h.done.when)) h.done.target ??= { property: '', default: undefined };
       else delete h.done.target;
       redraw();
-    }, `${path}.done.when`));
-    if (h.done.target) done.append(el('div', { 'data-field': `${path}.done.target` }, 'Target: ', threshold(h.done.target, `${path}.done.target`)));
+    }, `${path}.done.when`), h.done.target ? 'The target is a property of the habits note; the number is used while it has none.' : undefined,
+    ...(h.done.target ? [threshold(h.done.target, `${path}.done.target`, 'Target')] : []));
     box.append(done);
     if (isNumber) {
-      const levels = el('div', { class: 'field', 'data-field': `${path}.levels` }, el('label', { text: 'Levels (optional, e.g. for a heatmap)' }),
+      const levels = block('Levels (optional, e.g. for a heatmap)', `${path}.levels`,
         ...(h.levels ?? []).map((l, k) => levelRow(h, l, i, k)),
         el('button', { type: 'button', class: 'small', text: 'Add a level', on: { click: () => { (h.levels ??= []).push({ name: '', min: { property: '', default: undefined } }); h.levelProperty ??= h.property ? `${h.property}_level` : ''; redraw(); } } }));
       box.append(levels);
@@ -149,8 +155,13 @@ export function renderHabits() {
   };
 
   function draw() {
+    const boxes = habits.map(habitBox);
+    const setAll = (o) => boxes.forEach((b) => (b.open = o));
     form.replaceChildren(
-      ...habits.map(habitBox),
+      el('div', { class: 'group-tools' },
+        el('button', { type: 'button', class: 'link', text: 'Open all', on: { click: () => setAll(true) } }),
+        el('button', { type: 'button', class: 'link', text: 'Fold all', on: { click: () => setAll(false) } })),
+      ...boxes,
       el('button', { type: 'button', text: 'Add a habit', on: { click: () => {
         const h = { name: '', property: '', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'highest', done: { when: 'ticked' } };
         habits.push(h);

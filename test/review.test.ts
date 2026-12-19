@@ -199,3 +199,18 @@ test('a project with an updates log is stalled from its last update, not from it
   assert.deepEqual(staleProjects([{ ...base, lastUpdate: { date: '2026-11-01', text: 'x' } }], now, 30).map((p) => p.days), [48]);
   assert.deepEqual(staleProjects([{ ...base }], now, 30), [], 'no log: the file just changed');
 });
+
+test("the week's media finished and started, with covers; neither, no part", () => {
+  const base = { inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] };
+  const lines = renderReview({
+    ...base,
+    finished: [{ type: 'book', items: [{ note: 'Media/Dune', name: 'Dune', cover: 'https://c.example.org/d.jpg' }] }, { type: 'film', items: [{ note: 'Media/Arrival', name: 'Arrival' }] }],
+    started: [{ type: 'game', items: [{ note: 'Media/Hades', name: 'Hades' }] }],
+  }, 'en');
+  const at = lines.indexOf('### 🏁 Finished this week · 1 book · 1 film');
+  assert.ok(at > lines.indexOf("### 🎬 This week's media"), lines.join('\n'));
+  assert.deepEqual(lines.slice(at + 1, at + 3), ['- **book** · [![Dune|50](https://c.example.org/d.jpg)](<Media/Dune.md>)', '- **film** · [[Media/Arrival|Arrival]]']);
+  assert.deepEqual(lines.slice(-3), ['', '### ▶️ Started this week · 1 game', '- **game** · [[Media/Hades|Hades]]']);
+  assert.ok(!renderReview({ ...base, finished: [], started: [] }, 'en').some((l) => /this week ·/.test(l)));
+  assert.ok(renderReview({ ...base, started: [{ type: 'livro', items: [{ note: 'L', name: 'L' }] }] }, 'pt').includes('### ▶️ Começados esta semana · 1 livro'));
+});

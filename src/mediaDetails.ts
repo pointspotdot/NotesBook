@@ -280,7 +280,7 @@ export function detailKeys(t: Texts): Record<keyof MediaDetails, string> {
 }
 
 /** A value as YAML can hold it: quoted when it has a colon, a # or quotes, or starts with a sign YAML reads. */
-const yaml = (v: string) => (/^[^\s\-?:,[\]{}#&*!|>'"%@`][^:#"]*$/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v));
+export const yaml = (v: string) => (/^[^\s\-?:,[\]{}#&*!|>'"%@`][^:#"]*$/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v));
 
 /** The note with what was found in its empty properties (missing ones added); null when nothing changes. */
 export function fillDetails(text: string, found: MediaDetails, t: Texts): string | null {

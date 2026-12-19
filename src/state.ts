@@ -35,6 +35,8 @@ export interface State {
   /** Media notes looked up (mediaDetails.ts), by path: what was asked (name, year, author), and what came of it. */
   /** The phone's captures made into inbox notes (capture.ts): id -> when (ISO); forgotten after 60 days. */
   captures?: Record<string, string>;
+  /** Each media note's start and end as last seen (mediaStatus.ts): a change makes its status follow. */
+  mediaDates?: Record<string, { start?: string; end?: string }>;
   mediaLookups?: Record<string, { query: string; result: 'found' | 'ambiguous' | 'none' | 'error'; at: string }>;
   /** IGDB's access token (from Twitch, for the client ID it was made for), until it expires (mediaDetails.ts). */
   igdbToken?: { client: string; token: string; expires: string };

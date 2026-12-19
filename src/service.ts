@@ -19,7 +19,7 @@ import { type Log, logPath } from './log.ts';
 import { type PageDeps, REPO, SettingsPage } from './settings/server.ts';
 import { checkVault } from './settings/vaultCheck.ts';
 import { VaultIO } from './vault/io.ts';
-import { createInboxNote } from './capture.ts';
+import { createCaptureNote } from './capture.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { dailyNotePath } from './vault/layout.ts';
 import { vaultFile } from './vault/roles.ts';
@@ -225,10 +225,12 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       quit: () => void stop().then(o.exit),
       ...(o.restart ? { restart: () => void stop().then(() => (o.log.info('Restarting.'), o.restart!(), o.exit())) } : {}),
       capture: async (input) => {
-        const rel = await createInboxNote(config, new VaultIO(false, (m) => o.log.info(m)), input, o.now ? o.now() : new Date());
-        if (rel === null) return { error: 'The note could not be made.' };
-        o.log.info(`Made ${rel}, from the tray`);
-        return { uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, rel)) };
+        const made = await createCaptureNote(config, new VaultIO(false, (m) => o.log.info(m)), input, o.now ? o.now() : new Date());
+        if (made === null) return { error: 'The note could not be made.' };
+        o.log.info(`${made.what === 'the media note there already' ? 'Opened' : 'Made'} ${made.rel} (${made.what}), from the tray`);
+        // A new media note gets its card at once, not at the next refresh.
+        if (made.what === 'a media note') wake();
+        return { uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, made.rel)) };
       },
     },
     page,

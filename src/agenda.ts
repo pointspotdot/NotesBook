@@ -186,6 +186,14 @@ export interface AgendaInput {
   language?: Language;
   /** Projects in progress (status: in progress), listed after the tasks; none, no callout. */
   projects?: Project[];
+  /** The media in progress (reading, watching…), after the projects; none, no callout. */
+  media?: MediaNow;
+}
+
+/** The media in progress: how many, and the most recently started few. */
+export interface MediaNow {
+  total: number;
+  shown: { note: string; name: string; status: string; cover?: string; start?: string }[];
 }
 
 // Characters that Obsidian would read as formatting, links, tags, math or HTML.
@@ -331,12 +339,13 @@ export function renderAgenda(a: AgendaInput): string[] {
   });
   if (!shown.length) lines.push(q(t.nothingToday));
 
-  lines.push(...projectLines(a.projects ?? [], t));
+  lines.push(...projectLines(a.projects ?? [], t), ...mediaLines(a.media, a.today, t));
   return lines;
 }
 
 const STATUS_PREFIX = '⚠️ NotesBook: ';
 const PROJECTS_CALLOUT = '> [!example] 🧶 ';
+const MEDIA_CALLOUT = '> [!quote] 🎬 ';
 
 /** The status line, when something needs attention. */
 function statusLine(warnings: string[]): string[] {
@@ -355,15 +364,35 @@ function projectLines(projects: Project[], t: Texts): string[] {
   return lines;
 }
 
+/** A cover, small: a web address as an image, a vault image as an embed; nothing for anything else. */
+function smallCover(cover: string | undefined): string {
+  const c = (cover ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
+  if (/^https:\/\/[^\s()<>]+$/.test(c)) return `![|28](${c}) `;
+  const embed = /^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(c);
+  return embed ? `![[${embed[1]}|28]] ` : '';
+}
+
+/** The media callout, after a blank line: each title with its cover, its status and how long since it started. */
+function mediaLines(media: MediaNow | undefined, today: string, t: Texts): string[] {
+  if (!media?.shown.length) return [];
+  const lines = ['', `${MEDIA_CALLOUT}${t.mediaNowTitle} · ${media.total}`];
+  for (const m of media.shown) {
+    const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
+    lines.push(q(`- ${smallCover(m.cover)}${noteLink(m.note, m.name)} · *${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`));
+  }
+  return lines;
+}
+
 /**
  * The agenda when Google can't be read (no internet, for example): its events and tasks stay as they were, with their
- * ticks, and only what doesn't come from Google is redone: the status line and the projects.
+ * ticks, and only what doesn't come from Google is redone: the status line, the projects and the media.
  */
-export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | 'projects' | 'language'>): string[] {
+export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | 'projects' | 'media' | 'language' | 'today'>): string[] {
   let body = lines[0]?.startsWith(STATUS_PREFIX) ? lines.slice(1) : [...lines];
-  const projects = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT));
-  if (projects >= 0) body = body.slice(0, projects > 0 && body[projects - 1] === '' ? projects - 1 : projects);
-  return [...statusLine(a.warnings), ...body, ...projectLines(a.projects ?? [], texts(a.language ?? 'en'))];
+  const tail = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT) || l.startsWith(MEDIA_CALLOUT));
+  if (tail >= 0) body = body.slice(0, tail > 0 && body[tail - 1] === '' ? tail - 1 : tail);
+  const t = texts(a.language ?? 'en');
+  return [...statusLine(a.warnings), ...body, ...projectLines(a.projects ?? [], t), ...mediaLines(a.media, a.today, t)];
 }
 
 /** A link to a note, [[path|name]], or its name as text when the path can't go in a wikilink. */

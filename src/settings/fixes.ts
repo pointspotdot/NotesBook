@@ -6,7 +6,8 @@
 // property names broken by a colon in the daily template and the daily notes; and "kits|update", which brings kits made
 // before "Where I left off" up to date; and "media|update", which brings media notes to the Media template's values;
 // and "projects|updates", which adds an Updates section to the projects in progress and the Project template; and
-// "media|card", which adds the card (mediaDetails.ts) to book, film and series notes.
+// "media|card", which adds the card (mediaDetails.ts) to book, film and series notes; and "media-status|update", which
+// sets the status media notes' dates call for (mediaStatus.ts).
 // Applying re-plans the fixes and refuses if any
 // file is not exactly as it was in the preview. Each file is copied to the backups folder (outside the
 // vault) before it's changed. Nothing in .obsidian (or any hidden folder) is ever touched.
@@ -21,6 +22,7 @@ import { inProgress } from '../projects.ts';
 import { CARD, cardMarkers, mediaKind } from '../mediaDetails.ts';
 import { findSection } from '../vault/sections.ts';
 import { readProperty } from '../vault/frontmatter.ts';
+import { statusEdits } from '../mediaStatus.ts';
 
 export const fixId = (req: NoteReq, part: 'create' | 'properties' | 'blocks' | `section:${string}`) => `${req.id}|${part}`;
 
@@ -160,6 +162,26 @@ export async function mediaFiles(config: Config): Promise<{ path: string; text: 
   return out;
 }
 
+/** The fix that sets media notes' status from their dates (an end: finished; a start on a "want": in progress). */
+export const MEDIA_STATUS_FIX = 'media-status|update';
+
+/** The media notes whose status doesn't follow their dates. */
+export async function mediaStatusFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  if (!folder) return [];
+  const key = (p: string) => p.replace(/\\/g, '/').normalize('NFC').toLowerCase();
+  const skip = new Set([key(config.vault.mediaTemplate), key(config.vault.mediaHub)]);
+  const t = texts(config.language);
+  const out = [];
+  for (const rel of await vaultNotes(config.vaultPath, folder)) {
+    if (skip.has(key(rel))) continue;
+    const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
+    const edits = text === null ? [] : statusEdits(text, t);
+    if (edits.length) out.push({ path: rel, text: text!, edits });
+  }
+  return out;
+}
+
 interface FilePlan {
   req: NoteReq;
   path: string;
@@ -224,6 +246,7 @@ async function plan(config: Config, ids: string[]): Promise<FilePlan[]> {
     [MEDIA_FIX, mediaFiles, 'Media note'],
     [PROJECTS_FIX, projectFiles, 'Project without Updates'],
     [MEDIA_CARD_FIX, mediaCardFiles, 'Media note without a card'],
+    [MEDIA_STATUS_FIX, mediaStatusFiles, "Media note whose status doesn't follow its dates"],
   ];
   for (const [fix, files, label] of extra) {
     if (!ids.includes(fix)) continue;

@@ -13,7 +13,7 @@ import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, mediaCardFiles, mediaFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, MEDIA_STATUS_FIX, mediaCardFiles, mediaFiles, mediaStatusFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
 import { texts } from '../i18n.ts';
 import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
@@ -284,6 +284,18 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         title: 'Books, films, series, games and TTRPGs have a card',
         detail: `${where}: Fix adds the card under the title. Then each refresh looks a few of them up (books on Open Library; films and series on TMDB, with a key on the Apps screen), fills their empty properties (cover, author, year…, never one you wrote), and shows them in the card. A TTRPG's card shows its sessions: the dated notes that link to it.`,
         fix: MEDIA_CARD_FIX,
+      });
+    }
+    // Older notes whose status doesn't follow their dates (new dates are followed at each refresh).
+    const behind = await mediaStatusFiles(config);
+    if (behind.length) {
+      const where = behind.slice(0, 3).map((m) => m.path).join(', ') + (behind.length > 3 ? ` and ${behind.length - 3} more` : '');
+      items.push({
+        group: 'Notes and folders',
+        status: 'info',
+        title: 'Media notes have the status their dates call for',
+        detail: `${where}: Fix sets the status of a note with an end to its type's finished one (read, watched, played, listened), unless it's dropped, and of a "want" note with a start to its in-progress one (reading, watching…). Each refresh does this for dates written from now on. Nothing else changes.`,
+        fix: MEDIA_STATUS_FIX,
       });
     }
     const t = texts(config.language);

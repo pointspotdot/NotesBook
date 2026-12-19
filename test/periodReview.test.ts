@@ -215,6 +215,13 @@ test('the media from the vault: finished in the period, by type, then by when ea
       { type: 'book', items: [{ note: 'Media/Emma', name: 'Emma' }, { note: 'Media/Dune', name: 'Dune', cover: 'https://c.example.org/d.jpg' }] },
       { type: 'film', items: [{ note: 'Media/Arrival', name: 'Arrival' }] },
     ]);
+    // Started in a week, whatever the status now (Hamlet is still being read; Emma was finished since).
+    await write('Hamlet', 'type: book\nstatus: reading\nstart: 2026-11-03');
+    await write('Emma', 'type: book\nstatus: read\nstart: 2026-11-02\nend: 2026-11-02');
+    const week = { dates: ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'] };
+    assert.deepEqual(await periodMedia(week, config as any, new VaultIO(false, () => {}), 'started'), [
+      { type: 'book', items: [{ note: 'Media/Emma', name: 'Emma' }, { note: 'Media/Hamlet', name: 'Hamlet' }] },
+    ]);
   } finally {
     await fs.rm(vault, { recursive: true, force: true });
   }
