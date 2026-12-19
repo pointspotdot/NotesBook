@@ -51,7 +51,8 @@ a tab.
   with **Open ↗** to check the address. The usual apps (StoryGraph, Letterboxd, Serializd…) are a click away: finish
   their address with your user name.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
-  app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.
+  app), grouped as broken (red), to do (amber) and ready (blue); a kind's own setting is in its row (the phone's two
+  thresholds, the daily update check). Below them, the tray's Windows notifications.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
   **Vault sync** and its **Sync now command** (how the vault reaches the phone: see [Phone app](phone-app.md)), the APK
   folder, and the Google OAuth client (the secret can be replaced, never shown). Below them, **Export settings** and

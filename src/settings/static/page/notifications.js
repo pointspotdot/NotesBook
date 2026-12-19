@@ -18,32 +18,45 @@ export function renderNotifications() {
     phoneFilesStaleHours: s.phoneFilesStaleHours,
   });
   const changed = () => markDirty('notifications');
-  const kinds = Object.entries(state.attentionKinds ?? {});
-  const rows = kinds.map(([k, info]) => {
-    const box = el('input', { type: 'checkbox', id: `f-notify-${k}`, checked: !n.off.includes(k), on: { change: (e) => {
-      n.off = e.target.checked ? n.off.filter((x) => x !== k) : [...n.off, k];
-      changed();
-    } } });
-    return el('div', { class: 'field' },
-      el('label', { for: box.id }, box, ' ', el('span', { class: `dot dot-${info.level}`, title: LEVEL_NAMES[info.level] }), ' ', info.label),
-      el('div', { class: 'hint', text: info.detail }));
-  });
   const hours = (key, def) =>
     el('input', { type: 'number', min: '1', id: `f-${key}`, 'data-field': key, value: s[key] ?? def, class: 'narrow', on: { input: (e) => { n[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
-  const balloons = el('input', { type: 'checkbox', id: 'f-notify-balloons', checked: n.balloons, on: { change: (e) => { n.balloons = e.target.checked; changed(); } } });
   const updates = el('input', { type: 'checkbox', id: 'f-notify-updateChecks', checked: n.updateChecks, on: { change: (e) => { n.updateChecks = e.target.checked; changed(); } } });
+  /** Each kind's own setting, shown in its row. */
+  const extra = {
+    phoneFiles: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneFilesStaleHours', text: 'After' }), hours('phoneFilesStaleHours', 6), ' hours'),
+    phoneSync: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneStaleHours', text: 'After' }), hours('phoneStaleHours', 12), ' hours'),
+    update: () => el('div', { class: 'kind-setting', 'data-field': 'notifications.updateChecks' },
+      el('label', { for: updates.id }, updates, ' Check for a new version once a day'),
+      el('div', { class: 'hint', text: 'NotesBook asks GitHub for its latest release, without signing in and without sending anything about you. Off: it never asks.' })),
+  };
+  const kinds = Object.entries(state.attentionKinds ?? {});
+  const row = ([k, info]) => {
+    const tr = el('tr', { class: 'kind' });
+    const box = el('input', { type: 'checkbox', id: `f-notify-${k}`, checked: !n.off.includes(k), on: { change: (e) => {
+      n.off = e.target.checked ? n.off.filter((x) => x !== k) : [...n.off, k];
+      tr.classList.toggle('off', !e.target.checked);
+      changed();
+    } } });
+    tr.classList.toggle('off', !box.checked);
+    tr.append(
+      el('td', { class: 'center' }, box),
+      el('td', {}, el('label', { for: box.id, class: 'kind-label', text: info.label }), el('div', { class: 'hint', text: info.detail }), extra[k]?.() ?? ''));
+    return tr;
+  };
+  const LEVELS = [['red', 'Broken', 'Nothing gets updated until it\'s fixed.'], ['amber', 'To do', 'Something for you to do.'], ['blue', 'Ready', 'Something new for you.']];
+  const balloons = el('input', { type: 'checkbox', id: 'f-notify-balloons', checked: n.balloons, on: { change: (e) => { n.balloons = e.target.checked; changed(); } } });
   $('#notifications-form').replaceChildren(
-    el('fieldset', { class: 'group', 'data-field': 'notifications.off' }, el('legend', { text: 'Show' }), ...rows),
+    el('table', { class: 'kinds', 'data-field': 'notifications.off' },
+      el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Show' }), el('th', { text: 'What needs attention' }))),
+      ...LEVELS.map(([level, name, what]) => {
+        const these = kinds.filter(([, info]) => info.level === level);
+        return these.length ? el('tbody', {},
+          el('tr', { class: 'level' }, el('td', { colspan: '2' }, el('span', { class: `dot dot-${level}` }), ' ', el('strong', { text: `${name} (${LEVEL_NAMES[level].toLowerCase()})` }), ' ', el('span', { class: 'muted', text: what }))),
+          ...these.map(row)) : '';
+      })),
     el('fieldset', { class: 'group' }, el('legend', { text: 'Windows notifications' }),
       el('div', { class: 'field', 'data-field': 'notifications.balloons' }, el('label', { for: balloons.id }, balloons, ' A notification for each new amber or red item'),
-        el('div', { class: 'hint', text: 'Once per item: it shows again only if the item goes away and comes back. Off: the tray dot and menu still show them.' }))),
-    el('fieldset', { class: 'group' }, el('legend', { text: 'Phone' }),
-      el('div', { class: 'field' }, el('label', { for: 'f-phoneFilesStaleHours', text: "The phone's files haven't reached this PC for more than (hours)" }), hours('phoneFilesStaleHours', 6),
-        el('div', { class: 'hint', text: 'With background sync on, the app rewrites its status file every few hours.' })),
-      el('div', { class: 'field' }, el('label', { for: 'f-phoneStaleHours', text: 'The phone app last synced more than (hours) ago' }), hours('phoneStaleHours', 12))),
-    el('fieldset', { class: 'group' }, el('legend', { text: 'Updates' }),
-      el('div', { class: 'field', 'data-field': 'notifications.updateChecks' }, el('label', { for: updates.id }, updates, ' Check for a new version once a day'),
-        el('div', { class: 'hint', text: "NotesBook asks GitHub for its latest release, without signing in and without sending anything about you. Off: it never asks." }))),
+        el('div', { class: 'hint', text: 'Once per item: it shows again only if the item goes away and comes back. Off: the tray dot and menu still show them. Blue items only show as the dot and in the menu.' }))),
   );
 }
 

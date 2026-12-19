@@ -229,6 +229,14 @@ table.calendars tr.calendar:has(+ tr.title-rules-row:not([hidden])) td { border-
 .dot-blue { background: var(--accent); }
 .dot-amber { background: var(--warn); }
 .dot-red { background: var(--err); }
+/* Notifications: what needs attention, by level; each kind's own setting in its row; a kind that's off is dimmed. */
+table.kinds { margin-bottom: 16px; }
+table.kinds th:first-child, table.kinds td:first-child { width: 3.5em; }
+table.kinds tr.level td { background: var(--card); padding-top: 10px; }
+table.kinds .kind-label { font-weight: 600; cursor: pointer; }
+table.kinds tr.off .kind-label, table.kinds tr.off .hint { opacity: 0.55; }
+table.kinds .kind-setting { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+table.kinds .kind-setting .hint { flex-basis: 100%; }
 ul.attention { list-style: none; padding-left: 0; }
 ul.attention li { margin: 2px 0; }
 
