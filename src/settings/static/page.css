@@ -164,7 +164,7 @@ pre.diff .del { color: var(--err, #d33); }
 pre.diff .ctx { color: var(--muted); }
 pre.diff .line, pre.diff .gap { color: var(--accent); font-size: 12px; }
 
-/* An account's part of a screen (Calendars): a heading with an icon, that folds. */
+/* An account's part of a screen (Calendars, Tasks): a heading with an icon, that folds. */
 details.account-section { margin: 18px 0 8px; }
 details.account-section > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 17px; padding: 4px 0; list-style: none; }
 details.account-section > summary::-webkit-details-marker { display: none; }
@@ -173,6 +173,7 @@ details.account-section[open] > summary::before { content: '▾'; }
 details.account-section > summary .account-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--active); color: var(--accent); flex: none; }
 details.account-section > summary .muted { font-size: 14px; }
 details.account-section > summary .account-summary { margin-left: auto; font-size: 13px; }
+.account-switch { margin: 4px 0 6px; }
 
 /* Calendars: a line per calendar; its title rules, if any, in a box of their own under it, one sentence each. */
 button.link { background: none; border: 0; padding: 2px 4px; color: var(--accent); font-size: 13px; }
