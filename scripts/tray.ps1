@@ -325,9 +325,25 @@ function Update-Tray {
     $msg = if ($new.Count -eq 1) { [string]$new[0].text + '.' } else { "$($new.Count) things need attention: " + [string]$new[0].text + '...' }
     $tray.ShowBalloonTip(10000, 'NotesBook', $msg + ' Right-click the tray icon to see them.', $icon)
   }
+  # The morning summary (Notifications screen): once a day, its own balloon, which opens today's note when clicked. It
+  # takes the place of an attention balloon shown at the same time (it counts them).
+  if ($s.morning -and -not $script:notified.ContainsKey([string]$s.morning.id)) {
+    $script:notified[[string]$s.morning.id] = $true
+    $changed = $true
+    $script:balloonOpensNote = $true
+    $tray.ShowBalloonTip(15000, 'NotesBook: good morning', [string]$s.morning.text + " Click to open today's note.", [System.Windows.Forms.ToolTipIcon]::Info)
+  } elseif ($new.Count -gt 0) {
+    $script:balloonOpensNote = $false
+  }
+  if ($s.morning) { $ids += [string]$s.morning.id }
   foreach ($id in @($script:notified.Keys)) { if ($ids -notcontains $id) { $script:notified.Remove($id); $changed = $true } }
   if ($changed) { Save-Notified }
 }
+
+# Clicking the morning summary's balloon opens today's note (other balloons say to right-click the icon).
+$script:balloonOpensNote = $false
+$tray.add_BalloonTipClicked({ if ($script:balloonOpensNote) { $script:balloonOpensNote = $false; Open-TodayNote } })
+$tray.add_BalloonTipClosed({ $script:balloonOpensNote = $false })
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000

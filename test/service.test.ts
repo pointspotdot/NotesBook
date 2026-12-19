@@ -230,3 +230,20 @@ test('after failed refreshes the next one comes sooner: 1, 2, 4… minutes, neve
   assert.equal(nextRefreshMinutes(60, 50), 60);
   assert.equal(nextRefreshMinutes(1, 1), 1);
 });
+
+test('the morning summary: in the status for the tray, from what the refresh read today, when its time is set', async () => {
+  await fs.writeFile(configPath, settings({ notifications: { morning: '08:30' } }));
+  const today = { date: '2026-12-19', events: 2, first: { time: '10:00', title: 'Dentist' }, due: 1, overdue: 0 };
+  let clock = new Date(2026, 11, 19, 8, 0);
+  const s = (await start({
+    now: () => clock,
+    vaultCheck: async () => [],
+    refresh: async () => (refreshes++, { warnings: [], needsSignIn: [], today }),
+  }))!;
+  assert.equal(s.status.morning, undefined, 'before its time');
+  clock = new Date(2026, 11, 19, 9, 15);
+  await callService(stateDir(), 'POST', '/refresh');
+  await s.refreshed();
+  const status = await callService<any>(stateDir(), 'GET', '/status');
+  assert.deepEqual(status.morning, { id: 'morning:2026-12-19', text: '2 events today, the first at 10:00: Dentist. 1 task due today.' });
+});

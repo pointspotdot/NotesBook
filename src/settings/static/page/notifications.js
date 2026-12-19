@@ -14,6 +14,7 @@ export function renderNotifications() {
     off: [...(s.notifications?.off ?? [])],
     balloons: s.notifications?.balloons !== false,
     updateChecks: s.notifications?.updateChecks !== false,
+    morning: s.notifications?.morning ?? '',
     phoneStaleHours: s.phoneStaleHours,
     phoneFilesStaleHours: s.phoneFilesStaleHours,
   });
@@ -45,6 +46,13 @@ export function renderNotifications() {
   };
   const LEVELS = [['red', 'Broken', 'Nothing gets updated until it\'s fixed.'], ['amber', 'To do', 'Something for you to do.'], ['blue', 'Ready', 'Something new for you.']];
   const balloons = el('input', { type: 'checkbox', id: 'f-notify-balloons', checked: n.balloons, on: { change: (e) => { n.balloons = e.target.checked; changed(); } } });
+  // The morning summary: a time turns it on; the box keeps the last time while it's off.
+  const time = el('input', { type: 'time', id: 'f-notify-morning-time', value: n.morning || '08:30', disabled: !n.morning, on: { input: (e) => { n.morning = e.target.value; changed(); } } });
+  const morning = el('input', { type: 'checkbox', id: 'f-notify-morning', checked: !!n.morning, on: { change: (e) => {
+    n.morning = e.target.checked ? time.value || '08:30' : '';
+    time.disabled = !e.target.checked;
+    changed();
+  } } });
   $('#notifications-form').replaceChildren(
     el('table', { class: 'kinds', 'data-field': 'notifications.off' },
       el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Show' }), el('th', { text: 'What needs attention' }))),
@@ -56,15 +64,18 @@ export function renderNotifications() {
       })),
     el('fieldset', { class: 'group' }, el('legend', { text: 'Windows notifications' }),
       el('div', { class: 'field', 'data-field': 'notifications.balloons' }, el('label', { for: balloons.id }, balloons, ' A notification for each new amber or red item'),
-        el('div', { class: 'hint', text: 'Once per item: it shows again only if the item goes away and comes back. Off: the tray dot and menu still show them. Blue items only show as the dot and in the menu.' }))),
+        el('div', { class: 'hint', text: 'Once per item: it shows again only if the item goes away and comes back. Off: the tray dot and menu still show them. Blue items only show as the dot and in the menu.' })),
+      el('div', { class: 'field', 'data-field': 'notifications.morning' },
+        el('div', { class: 'inline-field' }, el('label', { for: morning.id }, morning, ' A morning summary at'), time),
+        el('div', { class: 'hint', text: "Once a day: today's events, the tasks due today and overdue, and what needs attention. Clicking it opens today's note. It comes with the first refresh after this time, until noon; a PC that's off all morning gets none that day." }))),
   );
 }
 
 /** The notifications part to save: what's left at the default is left out of the file. */
 export function notificationsToSave() {
   const n = state.notificationsEdit;
-  const block = n.off.length || !n.balloons || !n.updateChecks
-    ? { ...(n.off.length ? { off: n.off } : {}), ...(n.balloons ? {} : { balloons: false }), ...(n.updateChecks ? {} : { updateChecks: false }) }
+  const block = n.off.length || !n.balloons || !n.updateChecks || n.morning
+    ? { ...(n.off.length ? { off: n.off } : {}), ...(n.balloons ? {} : { balloons: false }), ...(n.updateChecks ? {} : { updateChecks: false }), ...(n.morning ? { morning: n.morning } : {}) }
     : undefined;
   return { notifications: block, phoneStaleHours: n.phoneStaleHours, phoneFilesStaleHours: n.phoneFilesStaleHours };
 }

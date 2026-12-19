@@ -33,6 +33,7 @@ import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
+import { type DaySummary, daySummary } from './morning.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { addNewTaskLists } from './tasks/newLists.ts';
 import { syncTasks } from './tasks/sync.ts';
@@ -70,7 +71,7 @@ export interface RefreshContext {
    * Filled in by the refresh: what the tray icon and startup:status show. `offline`: Google couldn't be read for the
    * agenda (no internet, for example), so the service tries again sooner.
    */
-  report?: { warnings: string[]; needsSignIn: string[]; offline?: boolean };
+  report?: { warnings: string[]; needsSignIn: string[]; offline?: boolean; today?: DaySummary };
 }
 
 /** Runs one refresh. The caller saves the state afterwards (unless dry-run). */
@@ -379,6 +380,9 @@ async function refreshAgenda(
     }
   }
   if (!io.dryRun) delete state.googleOfflineSince;
+  // For the morning summary: what's on today, as read now; only when every account could be read (one that needs to
+  // sign in would make a busy day look empty).
+  if (ctx.report && !config.accounts.some((a) => authFailed.has(a.key))) ctx.report.today = daySummary(today, events, tasks);
 
   // Read the note again now (treino may have changed it, OneDrive may have brought a new copy).
   const text = await io.read(file);
