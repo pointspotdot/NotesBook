@@ -68,7 +68,8 @@ a tab.
   highlighted. **All**, **Warnings and errors** and **Errors** (each with how many) choose what shows, the search box
   finds a word, the vault folder is shortened to ‹vault› (the whole line is in its tooltip), and **Open log file**
   opens the whole file. See The log, below.
-- **Help:** these guides.
+- **Help:** these guides, with their sections beside them (**On this page**, on a wide enough window) and a search
+  through all of them: a result opens its guide at its section.
 
 ![The Habits screen](images/habits.png)
 
