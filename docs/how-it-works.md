@@ -109,6 +109,21 @@ The note is named after its title; without one, after the text's first line, a l
 and the time. A name that's taken gets a number ("Gift ideas 2"). The weekly review counts it with the inbox's other
 notes.
 
+**A link to a book, film, series or game** makes a media note instead, when it's the capture's only link and there's
+at most a line of other text with it:
+
+- **The sites:**
+  - StoryGraph and Goodreads: a book;
+  - Letterboxd: a film;
+  - Trakt and TMDB: a film or a series;
+  - Backloggd and IGDB: a game.
+- **The name:** the capture's title, or the page's title (without the site's name), or the words in the address.
+  A year in brackets goes in `year`, and a book's "by …" goes in `creator`. A StoryGraph link with no title, and a
+  page out of reach, makes an inbox note as before.
+- **The note:** made from the Media template, next to the other notes of its type (Media/Films, say, when that's
+  where the films are), with `link` and the status `want`. Its card is filled at the refresh, as any media note's.
+- **A note with that name already:** no second one is made. It gets the link if it has none, and the tray opens it.
+
 ## Notes
 ```
 

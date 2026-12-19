@@ -280,7 +280,7 @@ export function detailKeys(t: Texts): Record<keyof MediaDetails, string> {
 }
 
 /** A value as YAML can hold it: quoted when it has a colon, a # or quotes, or starts with a sign YAML reads. */
-const yaml = (v: string) => (/^[^\s\-?:,[\]{}#&*!|>'"%@`][^:#"]*$/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v));
+export const yaml = (v: string) => (/^[^\s\-?:,[\]{}#&*!|>'"%@`][^:#"]*$/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v));
 
 /** The note with what was found in its empty properties (missing ones added); null when nothing changes. */
 export function fillDetails(text: string, found: MediaDetails, t: Texts): string | null {
@@ -354,7 +354,7 @@ export function cardLines(text: string, kind: MediaKind, t: Texts, message?: str
 }
 
 /** The media folder's notes (paths in the vault, with "/"), but its hub and the template. */
-async function mediaNotes(config: RefreshContext['config']): Promise<string[]> {
+export async function mediaNotes(config: RefreshContext['config']): Promise<string[]> {
   const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
   const skip = new Set([config.vault.mediaHub, config.vault.mediaTemplate].map((p) => p.replace(/\\/g, '/').normalize('NFC').toLowerCase()));
   const entries = await fs.readdir(path.join(config.vaultPath, ...folder.split('/')), { recursive: true, withFileTypes: true }).catch(() => []);
