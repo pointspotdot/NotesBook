@@ -82,7 +82,7 @@ button.danger { background: transparent; color: var(--err); border-color: var(--
 button.danger.solid { background: var(--err); color: var(--on-accent); padding: 6px 14px; font-size: 15px; }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input[type=text], input[type=number], input[type=password], select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); max-width: 100%; }
+input[type=text], input[type=number], input[type=password], input[type=url], select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); max-width: 100%; }
 input:disabled, select:disabled { opacity: .55; }
 input[type=number] { width: 7em; }
 
@@ -90,6 +90,13 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; font-size: 13px; color: var(--muted); }
 td.center, th.center { text-align: center; }
+/* Apps: one line per app; the usual apps to add, as buttons. */
+table.apps td { vertical-align: middle; }
+table.apps td.grow { width: 100%; }
+table.apps td.grow input { width: 100%; }
+table.apps td.open, table.apps td.remove { white-space: nowrap; }
+.add-apps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 4px; }
+.small-link { font-size: 13px; }
 tr.disabled td { color: var(--muted); }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin: 12px 0; }

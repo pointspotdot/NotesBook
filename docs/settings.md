@@ -46,7 +46,9 @@ a tab.
 - **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
 - **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
   it. See [Vault roles and habits](vault-roles-and-habits.md).
-- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub.
+- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub: one line each,
+  with **Open ↗** to check the address. The usual apps (StoryGraph, Letterboxd, Serializd…) are a click away: finish
+  their address with your user name.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
   app), the tray's Windows notifications, the phone's two thresholds, and the daily update check.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
