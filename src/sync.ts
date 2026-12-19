@@ -104,7 +104,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`NotesBook.json not written: ${(e as Error).message}`);
   }
   await createTodayNote(ctx, today);
-  await updateHome(ctx, today, () => listMediaNow(ctx));
+  await updateHome(ctx, today, () => listMediaNow(ctx), () => listProjects(ctx));
   await updateApps(ctx);
   try {
     await importPhoneCaptures(ctx);

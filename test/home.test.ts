@@ -109,3 +109,18 @@ test("a hand-written Home's media section is filled from what you're on; nothing
   await updateHome({ config: c as any, io, log }, '2026-12-02', media);
   assert.equal(asked, 1);
 });
+
+test("a Home's projects section is filled with the projects in progress; emptied when none is", async () => {
+  const io = new VaultIO(false, () => {});
+  const c = { vaultPath: vault, vault: DEFAULT_ROLES, language: 'en' };
+  const mine = '# My home\n\n%% vault-sync:start projects %%\n%% vault-sync:end projects %%\n';
+  await fs.writeFile(home(), mine);
+  const projects = async () => [
+    { note: 'Crafts/Scarf', name: 'Scarf', leftOff: ['Row 12'], changed: new Date(), lastUpdate: { date: '2026-12-17', text: 'Started' } },
+  ];
+  await updateHome({ config: c as any, io, log }, '2026-12-19', undefined, projects as any);
+  const text = await fs.readFile(home(), 'utf8');
+  assert.match(text, /%% vault-sync:start projects %%\n> \[!\w+\][^\n]*Projects in progress · 1\n> - \[\[Crafts\/Scarf\|Scarf\]\]\n>   - \*Last update:\* 17 Dec · Started\n>   - Row 12\n%% vault-sync:end projects %%\n$/);
+  await updateHome({ config: c as any, io, log }, '2026-12-19', undefined, async () => []);
+  assert.equal(await fs.readFile(home(), 'utf8'), mine);
+});
