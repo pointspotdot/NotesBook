@@ -270,7 +270,7 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         group: 'Notes and folders',
         status: 'warn',
         title: "Media notes use the Media template's values",
-        detail: `${where}: Fix sets known types to the fixed ones (Movie becomes film, TV Show series…), writes dd/mm/yyyy dates as YYYY-MM-DD so the media hub can read them, and adds to the template the line that lists the values. Nothing else changes.`,
+        detail: `${where}: Fix sets known types to the fixed ones (Movie becomes film, TV Show series…), writes dd/mm/yyyy dates as YYYY-MM-DD so the media hub can read them, and adds to the template the line that lists the values, or brings an older one up to date. Nothing else changes.`,
         fix: MEDIA_FIX,
       });
     }

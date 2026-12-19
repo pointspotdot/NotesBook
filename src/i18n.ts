@@ -155,8 +155,10 @@ export interface Texts {
     minutes: (n: string) => string;
     needsKey: string;
     needsIgdb: string;
-    ambiguous: (title: string) => string;
-    notFound: (title: string) => string;
+    /** Who made it, by kind (book, film, series, game), as the card's messages say it. */
+    who: [string, string, string, string];
+    ambiguous: (title: string, who: string) => string;
+    notFound: (title: string, who: string) => string;
   };
   columns: { media: string; days: string; day: string; withWhom: string; title: string; type: string; genre: string; status: string; since: string; rating: string; finished: string; link: string };
 
@@ -328,8 +330,9 @@ export const TEXTS: Record<Language, Texts> = {
       minutes: (n) => `${n} min`,
       needsKey: 'Para filmes e séries, põe uma chave do TMDB no ecrã Apps do NotesBook.',
       needsIgdb: 'Para jogos, põe o Client ID e o Client Secret do IGDB (uma app da Twitch) no ecrã Apps do NotesBook.',
-      ambiguous: (title) => `Há mais de um «${title}»: escreve o ano (ano) ou o autor (autor) e o NotesBook procura outra vez.`,
-      notFound: (title) => `Nada encontrado para «${title}»: confirma o nome da nota, ou escreve o ano.`,
+      who: ['o autor', 'a realização', 'a criação', 'o estúdio'],
+      ambiguous: (title, who) => `Há mais de um «${title}»: escreve ${who} na propriedade «autor» ou o ano em «ano», e o NotesBook procura outra vez.`,
+      notFound: (title, who) => `Nada encontrado para «${title}»: confirma que o nome da nota é o título (numa só língua), ou escreve ${who} na propriedade «autor».`,
     },
     columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', genre: 'Género', status: 'Estado', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
 
@@ -496,8 +499,9 @@ export const TEXTS: Record<Language, Texts> = {
       minutes: (n) => `${n} min`,
       needsKey: "For films and series, set a TMDB key on NotesBook's Apps screen.",
       needsIgdb: "For games, set IGDB's Client ID and Client Secret (a Twitch app) on NotesBook's Apps screen.",
-      ambiguous: (title) => `More than one "${title}": write the year (year) or the creator (creator) and NotesBook looks again.`,
-      notFound: (title) => `Nothing found for "${title}": check the note's name, or write the year.`,
+      who: ['the author', 'the director', 'the creator', 'the developer'],
+      ambiguous: (title, who) => `More than one "${title}": write ${who} in the "creator" property or the year in "year", and NotesBook looks again.`,
+      notFound: (title, who) => `Nothing found for "${title}": check that the note's name is the title (in one language), or write ${who} in the "creator" property.`,
     },
     columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', genre: 'Genre', status: 'Status', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },
 

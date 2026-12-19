@@ -191,11 +191,13 @@ test("a film: without a key the card says so; ambiguous, it asks for the year; a
   config.tmdbKey = 'abc123';
   await run(web);
   let text = await fs.readFile(file('Dune.md'), 'utf8');
-  assert.ok(text.includes('> *Há mais de um «Dune»: escreve o ano (ano) ou o autor (autor) e o NotesBook procura outra vez.*'), text);
+  assert.ok(text.includes('> *Há mais de um «Dune»: escreve a realização na propriedade «autor» ou o ano em «ano», e o NotesBook procura outra vez.*'), text);
+  assert.match(text, /^autor: *$/m, 'the properties it asks for are there, empty');
+  assert.match(text, /^ano: *$/m);
   await run(web);
   assert.equal(web.asked.length, 1, 'not asked again for the same');
 
-  await fs.writeFile(file('Dune.md'), text.replace('tipo: filme\n', 'tipo: filme\nano: 2021\n'));
+  await fs.writeFile(file('Dune.md'), text.replace(/^ano: *$/m, 'ano: 2021'));
   await run(web);
   text = await fs.readFile(file('Dune.md'), 'utf8');
   assert.match(text, /^duracao: 155$/m);
