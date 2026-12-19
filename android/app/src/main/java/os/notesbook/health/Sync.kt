@@ -9,6 +9,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import os.notesbook.health.log.DataType
 import os.notesbook.health.log.mergeDataMonth
 import os.notesbook.health.log.mergeMonth
 import os.notesbook.health.log.renderStatus
@@ -55,6 +56,21 @@ class Prefs(context: Context) {
         get() = p.getStringSet("pcNotified", null)?.toSet() ?: emptySet()
         set(v) = p.edit().putStringSet("pcNotified", v).apply()
 
+    /** Steps today as the last sync read them, for the widget: "2026-12-19:7421"; null when the habits don't use steps. */
+    var stepsToday: String?
+        get() = p.getString("stepsToday", null)
+        set(v) = p.edit().putString("stepsToday", v).apply()
+
+    /** Whether Health Connect lets the app read in the background (and it may): the widget's tap syncs right there. */
+    var backgroundSync: Boolean
+        get() = p.getBoolean("backgroundSync", false)
+        set(v) = p.edit().putBoolean("backgroundSync", v).apply()
+
+    /** When the widget's tap asked for a sync (ISO instant): it shows "syncing" until the next sync, for a while. */
+    var widgetSyncAt: String?
+        get() = p.getString("widgetSyncAt", null)
+        set(v) = p.edit().putString("widgetSyncAt", v).apply()
+
     /** The "install Advanced URI" hint is shown once. */
     var advancedUriHintShown: Boolean
         get() = p.getBoolean("advancedUriHintShown", false)
@@ -99,6 +115,7 @@ object Sync {
         } catch (e: Exception) {
             // So are the PC's notifications.
         }
+        Widget.update(context)
         return result
     }
 
@@ -118,6 +135,7 @@ object Sync {
                 background = HealthReader(context, client).backgroundReadAvailable() &&
                     HealthReader.BACKGROUND_PERMISSION in client.permissionController.getGrantedPermissions()
             }
+            prefs.backgroundSync = background
             vault.writeStatus(renderStatus(now, result, version, background, vault.language()))
         } catch (e: Exception) {
             // The status file is informational only.
@@ -136,13 +154,14 @@ object Sync {
         val types = vault.dataTypes()
         val client = HealthConnectClient.getOrCreate(context)
         val granted = client.permissionController.getGrantedPermissions()
-        if (!granted.containsAll(HealthReader.permissionsFor(types))) return "Failed: grant Health Connect access first."
+        if (!granted.containsAll(HealthReader.permissionsFor(client, types))) return "Failed: grant Health Connect access first."
 
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val from = today.minusDays(WINDOW_DAYS - 1)
         val read = HealthReader(context, client).read(types, from, today, zone, vault.language())
         val months = listOf(YearMonth.from(from), YearMonth.from(today)).distinct()
+        prefs.stepsToday = if (DataType.STEPS in types) "$today:${read.log.lastOrNull()?.steps ?: 0}" else null
 
         val written = mutableListOf<String>()
         if (vault.usesLog()) {
