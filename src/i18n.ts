@@ -147,6 +147,11 @@ export interface Texts {
   /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
   mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string; platforms: string; synopsis: string };
   /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
+  /** A TTRPG note's card (ttrpg.ts): its sessions. */
+  ttrpgCard: { title: string; sessions: string; first: string; last: string; none: string; more: (n: number) => string };
+  /** The monthly and yearly reviews' TTRPG sessions, by game. */
+  sessionsHeading: string;
+  sessionsCount: (n: number) => string;
   mediaCard: {
     /** By kind: book, film, series, game (mediaDetails.ts KINDS). */
     title: [string, string, string, string];
@@ -323,6 +328,12 @@ export const TEXTS: Record<Language, Texts> = {
     quickNote: 'Nota rápida',
     phoneCapturesFile: 'Notas partilhadas (telemóvel).md',
     mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas', platforms: 'plataformas', synopsis: 'sinopse' },
+    ttrpgCard: {
+      title: '🎲 RPG de mesa', sessions: 'Sessões', first: 'Primeira', last: 'Última',
+      none: 'Ainda sem sessões: uma nota com data que tenha um link para esta conta como sessão.', more: (n) => `e mais ${n}`,
+    },
+    sessionsHeading: '🎲 Sessões jogadas',
+    sessionsCount: (n) => (n === 1 ? '1 sessão' : `${n} sessões`),
     mediaCard: {
       title: ['📖 Livro', '🎬 Filme', '📺 Série', '🎮 Jogo'],
       creator: ['Autor', 'Realização', 'Criação', 'Estúdio'],
@@ -492,6 +503,12 @@ export const TEXTS: Record<Language, Texts> = {
     quickNote: 'Quick note',
     phoneCapturesFile: 'Shared notes (phone).md',
     mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons', platforms: 'platforms', synopsis: 'synopsis' },
+    ttrpgCard: {
+      title: '🎲 TTRPG', sessions: 'Sessions', first: 'First', last: 'Last',
+      none: 'No sessions yet: a note with a date that links here counts as one.', more: (n) => `and ${n} more`,
+    },
+    sessionsHeading: '🎲 Sessions played',
+    sessionsCount: (n) => (n === 1 ? '1 session' : `${n} sessions`),
     mediaCard: {
       title: ['📖 Book', '🎬 Film', '📺 Series', '🎮 Game'],
       creator: ['Author', 'Director', 'Created by', 'Developer'],

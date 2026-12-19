@@ -354,7 +354,7 @@ export function cardLines(text: string, kind: MediaKind, t: Texts, message?: str
 }
 
 /** The media folder's notes (paths in the vault, with "/"), but its hub and the template. */
-async function mediaNotes(config: RefreshContext['config']): Promise<string[]> {
+export async function mediaNotes(config: RefreshContext['config']): Promise<string[]> {
   const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
   const skip = new Set([config.vault.mediaHub, config.vault.mediaTemplate].map((p) => p.replace(/\\/g, '/').normalize('NFC').toLowerCase()));
   const entries = await fs.readdir(path.join(config.vaultPath, ...folder.split('/')), { recursive: true, withFileTypes: true }).catch(() => []);

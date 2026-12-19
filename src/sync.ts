@@ -33,6 +33,7 @@ import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { updateMediaNotes } from './mediaDetails.ts';
 import { importPhoneCaptures } from './capture.ts';
+import { updateTtrpgCards } from './ttrpg.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
@@ -111,6 +112,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await updateMediaNotes(ctx);
   } catch (e) {
     log.warn(`Media notes not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await updateTtrpgCards(ctx);
+  } catch (e) {
+    log.warn(`TTRPG sessions not updated: ${(e as Error).stack ?? e}`);
   }
   await createMonthlyNotes(ctx, today, warnings);
   await updateDerivedHabits(ctx, today, warnings);
