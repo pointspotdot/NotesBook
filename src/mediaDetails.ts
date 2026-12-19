@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A media note's details and card. A book, film, series or (video) game note with the card's markers (the Media
-// template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Open
-// Library (no key), films and series on TMDB (with the key from the Apps screen), games on IGDB (with a Twitch app's
-// client ID and secret, from the Apps screen too). What's found fills the note's empty properties (cover, author or
+// template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Google
+// Books, or Open Library when Google has nothing or can't be reached (neither needs a key), films and series on TMDB
+// (with the key from the Apps screen), games on IGDB (with a Twitch app's client ID and secret, from the Apps screen
+// too). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
 // developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote. The card, between the markers, shows the
 // note's properties as they are, so a value you correct shows there at the next refresh. When the name matches more
 // than one title, or none, nothing is guessed: the card says so, and a year or an author written in the note tries
@@ -95,6 +96,69 @@ async function getJson(http: Http, url: string, headers: Record<string, string> 
   });
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return r.json();
+}
+
+/**
+ * A book on Google Books, which lists editions: those with the note's title, grouped by their first author (a work).
+ * One work, or one with far more editions than the next, is taken; its year is its earliest edition's (the first
+ * publication Google knows of), and the rest comes from one of its editions: in the vault's language when there is
+ * one, with a cover and a description when there is one.
+ */
+export async function lookUpGoogleBook(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
+  const terms = [`intitle:"${q.title.replace(/"/g, ' ')}"`, ...(q.creator ? [`inauthor:"${q.creator.replace(/"/g, ' ')}"`] : [])];
+  const params = new URLSearchParams({ q: terms.join(' '), maxResults: '40', printType: 'books' });
+  const data = await getJson(http, `https://www.googleapis.com/books/v1/volumes?${params}`);
+  const editions = (data.items ?? []).map((i: any) => i.volumeInfo ?? {}).filter((v: any) =>
+    v.title && v.authors?.length && [v.title, v.subtitle ? `${v.title} ${v.subtitle}` : ''].some((x: string) => x && norm(x) === norm(q.title)));
+  const yearOf = (v: any) => String(v.publishedDate ?? '').match(/^\d{4}/)?.[0] ?? '';
+  const works = new Map<string, any[]>();
+  for (const v of editions) {
+    const author = norm(v.authors[0]);
+    if (q.creator && !author.includes(norm(q.creator)) && !norm(q.creator).includes(author)) continue;
+    works.set(author, [...(works.get(author) ?? []), v]);
+  }
+  const first = (eds: any[]) => eds.map(yearOf).filter(Boolean).sort()[0] ?? '';
+  let found = [...works.values()];
+  if (q.year) found = found.filter((eds) => first(eds) === q.year);
+  if (!found.length) return { none: true };
+  const work = pick(found, (eds) => eds.length);
+  if (!work) return { ambiguous: true };
+  const lang = language === 'pt' ? 'pt' : 'en';
+  const score = (v: any) => (v.language === lang ? 4 : 0) + (v.imageLinks?.thumbnail ? 2 : 0) + (v.description ? 1 : 0);
+  const v = [...work].sort((a, b) => score(b) - score(a))[0];
+  const cover = typeof v.imageLinks?.thumbnail === 'string' ? v.imageLinks.thumbnail.replace(/^http:/, 'https:').replace(/&edge=curl/, '') : '';
+  const link = typeof v.canonicalVolumeLink === 'string' ? v.canonicalVolumeLink : typeof v.infoLink === 'string' ? v.infoLink : '';
+  return {
+    found: {
+      cover: cover.startsWith('https://') ? cover : undefined,
+      creator: v.authors.slice(0, 2).join(', '),
+      year: first(work) || undefined,
+      pages: v.pageCount ? String(v.pageCount) : undefined,
+      synopsis: synopsis(v.description),
+      link: link.replace(/^http:/, 'https:') || undefined,
+    },
+  };
+}
+
+/**
+ * A book: on Google Books, or on Open Library when Google finds none or can't be reached. Fails only when neither
+ * can be reached.
+ */
+export async function lookUpBookAnywhere(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
+  let google: Lookup | null = null;
+  try {
+    google = await lookUpGoogleBook(q, language, http);
+  } catch {
+    // Open Library next.
+  }
+  if (google && !('none' in google)) return google;
+  try {
+    const open = await lookUpBook(q, http);
+    return 'none' in open && google ? google : open;
+  } catch (e) {
+    if (google) return google;
+    throw e;
+  }
 }
 
 /** A book on Open Library: cover, author, first year, pages, and its page. */
@@ -274,7 +338,8 @@ export function cardLines(text: string, kind: MediaKind, t: Texts, message?: str
     get('genre') && `**${c.genre}:** ${get('genre')}`,
   ].filter(Boolean) as string[];
   const link = readProperty(text, keys.link) ?? '';
-  const site = /^https:\/\/openlibrary\.org\//.test(link) ? 'Open Library' : /^https:\/\/www\.themoviedb\.org\//.test(link) ? 'TMDB'
+  const site = /^https:\/\/openlibrary\.org\//.test(link) ? 'Open Library' : /^https:\/\/books\.google\.[a-z.]+\//.test(link) ? 'Google Books'
+    : /^https:\/\/www\.themoviedb\.org\//.test(link) ? 'TMDB'
     : /^https:\/\/www\.igdb\.com\//.test(link) ? 'IGDB' : '';
   if (site) facts.push(`[${site} ↗](${link})`);
   const about = get('synopsis');
@@ -313,7 +378,9 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
   const t = texts(config.language);
   const lookups = (state.mediaLookups ??= {});
   let budget = LOOKUPS_PER_REFRESH;
-  let offline = false;
+  // The sites that couldn't be reached in this refresh: their notes wait for the next one, the others go on.
+  const offline = new Set<string>();
+  const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : 'tmdb');
   for (const rel of await mediaNotes(config)) {
     const file = vaultFile(config.vaultPath, rel);
     let text = await io.read(file);
@@ -328,10 +395,10 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
     const hasCover = (readProperty(text, detailKeys(t).cover) ?? '') !== '';
     const hasSynopsis = (readProperty(text, detailKeys(t).synopsis) ?? '') !== '';
     const due = !(hasCover && hasSynopsis) && !needsKey && (!seen || seen.query !== key || (seen.result === 'error' && now.getTime() - Date.parse(seen.at) > RETRY_AFTER_MS));
-    if (due && budget > 0 && !offline) {
+    if (due && budget > 0 && !offline.has(siteOf(kind))) {
       budget--;
       try {
-        const r = kind === 'book' ? await lookUpBook(q, http)
+        const r = kind === 'book' ? await lookUpBookAnywhere(q, config.language, http)
           : kind === 'game' ? await lookUpGame(q, config.igdbKey, state, http, now)
           : await lookUpScreen(q, config.tmdbKey, config.language, http);
         if ('found' in r) text = fillDetails(text, r.found, t) ?? text;
@@ -339,7 +406,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
         lookups[rel] = { query: queryKey(mediaQuery(rel, text, kind, t)), result: 'found' in r ? 'found' : 'ambiguous' in r ? 'ambiguous' : 'none', at: now.toISOString() };
         log.info(`Looked up ${rel}: ${lookups[rel].result}`);
       } catch (e) {
-        offline = true;
+        offline.add(siteOf(kind));
         lookups[rel] = { query: key, result: 'error', at: now.toISOString() };
         log.warn(`Media details not looked up (${rel}): ${(e as Error).message}`);
       }
