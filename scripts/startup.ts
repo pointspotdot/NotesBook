@@ -136,6 +136,10 @@ async function install(args: string[]): Promise<void> {
 async function uninstall(): Promise<void> {
   const removed = [shortcutPath(), oldShortcutPath(), startMenuShortcutPath(), infoPath, oldLauncher].filter((f) => existsSync(f));
   for (const f of removed) await fs.rm(f);
+  // The tray's app ID (its balloons' name and icon), registered by scripts/tray.ps1.
+  try {
+    execFileSync('reg.exe', ['delete', 'HKCU\\Software\\Classes\\AppUserModelId\\NotesBook.Tray', '/f'], { stdio: 'ignore', windowsHide: true });
+  } catch {}
   // The Start menu folder too, once empty (the installer's "Uninstall NotesBook" may still be in it).
   await fs.rmdir(startMenuFolder()).catch(() => {});
   console.log(removed.length ? `Removed:\n  ${removed.join('\n  ')}` : 'Nothing to remove: it was not installed.');

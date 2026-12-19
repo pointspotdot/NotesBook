@@ -29,6 +29,24 @@ if (-not $created) {
   if (-not $owned) { exit 0 }
 }
 
+# The balloons show as NotesBook, with its logo, and not as "Windows PowerShell": the tray gets its own app ID, whose
+# name and icon are registered for the current user. The key is rewritten at each start, so a moved copy of NotesBook
+# keeps its icon; uninstalling removes it.
+$appId = 'NotesBook.Tray'
+try {
+  Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace NotesBook { public static class AppId {
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+} }
+'@
+  $appKey = "HKCU:\Software\Classes\AppUserModelId\$appId"
+  $null = New-Item -Path $appKey -Force
+  Set-ItemProperty -Path $appKey -Name DisplayName -Value 'NotesBook'
+  Set-ItemProperty -Path $appKey -Name IconUri -Value (Join-Path (Split-Path $PSScriptRoot -Parent) 'assets\logo\notesbook.ico')
+  $null = [NotesBook.AppId]::SetCurrentProcessExplicitAppUserModelID($appId)
+} catch { }
+
 $controlFile = Join-Path $StateDir 'control.json'
 $statusFile = Join-Path $StateDir 'status.json'
 $logFile = Join-Path $StateDir 'notesbook-os.log'
