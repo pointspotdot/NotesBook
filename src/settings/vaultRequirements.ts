@@ -184,6 +184,15 @@ export function noteRequirements(config: Config): NoteReq[] {
         blocksTitle: "Media hub shows what you're on, what you want, this week's and this month's media, this year's finished, and all of it by type",
         create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...[m.now, m.want, m.week, m.month, m.finished, m.byType].flatMap((b) => b.lines)].join('\n') + '\n',
       },
+      {
+        id: 'media-base',
+        label: 'Media gallery (Obsidian Bases)',
+        path: mediaBasePath(config.vault),
+        properties: [],
+        sections: [],
+        create: mediaBase(config.vault, t),
+        optional: `The covers in a grid, in Obsidian's Bases core plugin (Obsidian 1.9 or later, no Dataview needed): now, want, finished this year and all. Fix creates it next to the media hub; put ![[${mediaBasePath(config.vault).split('/').at(-1)}]] in the hub to show it there.`,
+      },
     );
   }
   // Each title rule's own template: notes are made from it, so it needs what the event template needs.
@@ -273,6 +282,58 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record
       `GROUP BY ${k.type}`, 'SORT key ASC',
     ]),
   };
+}
+
+/** The media gallery's file: next to the media hub, with its name ("Media/Media.base"). */
+export const mediaBasePath = (roles: Pick<Config['vault'], 'mediaHub'>) => slash(roles.mediaHub).replace(/\.md$/i, '') + '.base';
+
+/**
+ * The media gallery, a file for Obsidian Bases: the media folder's notes as cards with their cover (the card's
+ * `cover` property, mediaDetails.ts), in views like the hub's lists: now, want, finished this year and all. Each card
+ * shows the title, type and rating. The view keys (image, imageFit, imageAspectRatio, cardSize) are the ones Obsidian
+ * writes for a cards view; covers are portrait, so a card's image is 1.5 times as high as it is wide.
+ */
+export function mediaBase(roles: Pick<Config['vault'], 'mediaFolder'>, t: Texts = TEXTS.pt): string {
+  const k = mediaKeys(t);
+  const cover = t.mediaDetailKeys.cover;
+  const st = t.mediaStatus;
+  const c = t.columns;
+  const q = (s: string) => JSON.stringify(s);
+  const name = (heading: string) => q(heading.replace(/^#+ /, ''));
+  const anyOf = (values: string[], indent: string) => [`${indent}- or:`, ...values.map((v) => `${indent}    - 'note.${k.status} == ${q(v)}'`)];
+  const view = (title: string, filters: string[], sort: [string, 'ASC' | 'DESC'][]) => [
+    '  - type: cards',
+    `    name: ${title}`,
+    ...(filters.length ? ['    filters:', '      and:', ...filters] : []),
+    '    order:', '      - file.name', `      - note.${k.type}`, `      - note.${k.rating}`,
+    '    sort:', ...sort.flatMap(([p, d]) => [`      - property: ${p}`, `        direction: ${d}`]),
+    `    image: note.${cover}`,
+    '    imageFit: cover',
+    '    imageAspectRatio: 1.5',
+    '    cardSize: 160',
+  ];
+  return [
+    'filters:',
+    '  and:',
+    `    - file.inFolder(${q(slash(roles.mediaFolder).replace(/\/$/, ''))})`,
+    '    - file.ext == "md"',
+    'properties:',
+    '  file.name:',
+    `    displayName: ${q(c.title)}`,
+    `  note.${k.type}:`,
+    `    displayName: ${q(c.type)}`,
+    `  note.${k.rating}:`,
+    `    displayName: ${q(c.rating)}`,
+    'views:',
+    ...view(name(t.mediaNow), anyOf(st.now, '        '), [[`note.${k.start}`, 'ASC']]),
+    ...view(name(t.mediaWant), [`        - 'note.${k.status} == ${q(st.want)}'`], [['file.name', 'ASC']]),
+    ...view(name(t.mediaFinished), [
+      ...anyOf(st.done, '        '),
+      `        - 'note.${k.end}.isTruthy()'`,
+      `        - 'date(note.${k.end}).year == today().year'`,
+    ], [[`note.${k.end}`, 'DESC']]),
+    ...view(q(t.mediaAll), [], [[`note.${k.type}`, 'ASC'], ['file.name', 'ASC']]),
+  ].join('\n') + '\n';
 }
 
 /** A media note's property names, in the template's language. */

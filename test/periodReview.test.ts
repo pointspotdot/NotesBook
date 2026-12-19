@@ -11,7 +11,7 @@ import { VaultIO } from '../src/vault/io.ts';
 import { validateConfig } from '../src/config.ts';
 
 import {
-  periodProjects,
+  mediaItem, periodMedia, periodProjects,
   bestStreak, busiest, duePeriods, monthPeriod, periodHabits, periodNote, periodTasks, renderPeriodReview, yearPeriod, yearStrip,
 } from '../src/periodReview.ts';
 import { noteRequirements, periodReviewTemplate } from '../src/settings/vaultRequirements.ts';
@@ -76,7 +76,7 @@ test("the monthly review's section: habits, projects, media by type, calendar", 
     '- Acabados · —',
     '- Em curso agora · 2',
     '',
-    '### 🎬 Media acabados · 3',
+    '### 🎬 Media acabados · 2 livros · 1 filme',
     '- **livro** · [[Media/Dune|Dune]], [[Media/Emma|Emma]]',
     '- **filme** · [[Media/Arrival|Arrival]]',
     '',
@@ -174,6 +174,47 @@ test("what moved, from the vault: any note's updates in the period, whatever its
       { note: 'Projects/Scarf', name: 'Scarf', updates: [{ date: '2026-11-19', text: 'Second ball' }, { date: '2026-11-02', text: 'Row 40' }] },
     ]);
     assert.deepEqual(r.finished, [{ note: 'Projects/Mug', name: 'Mug' }]);
+  } finally {
+    await fs.rm(vault, { recursive: true, force: true });
+  }
+});
+
+test('the media in covers: each links to its note; without a cover (or an address that isn\'t https), its name', () => {
+  assert.equal(mediaItem({ note: 'Media/Dune', name: 'Dune', cover: 'https://covers.example.org/b/id/1-M.jpg' }, 70), '[![Dune|70](https://covers.example.org/b/id/1-M.jpg)](<Media/Dune.md>)');
+  assert.equal(mediaItem({ note: 'Media/A [b]', name: 'A [b]', cover: 'https://img.example.org/x.jpg' }, 50), '[![A b|50](https://img.example.org/x.jpg)](<Media/A [b].md>)');
+  assert.equal(mediaItem({ note: 'Media/Emma', name: 'Emma' }, 70), '[[Media/Emma|Emma]]');
+  assert.equal(mediaItem({ note: 'Media/Emma', name: 'Emma', cover: 'http://x.example.org/a b.jpg' }, 70), '[[Media/Emma|Emma]]');
+  const y = renderPeriodReview(yearPeriod('2026'), {
+    habits: [], projects: { started: [], finished: [], inProgress: 0 }, events: { count: 0, busiest: [] },
+    media: [
+      { type: 'book', items: [{ note: 'Media/Dune', name: 'Dune', cover: 'https://c.example.org/d.jpg' }, { note: 'Media/Emma', name: 'Emma' }] },
+      { type: 'film', items: [{ note: 'Media/Arrival', name: 'Arrival' }] },
+      { type: 'podcast', items: [{ note: 'Media/P', name: 'P' }, { note: 'Media/Q', name: 'Q' }] },
+    ],
+  }, 'en');
+  const at = y.indexOf('### 🎬 Media finished · 2 books · 1 film · 2 podcast');
+  assert.deepEqual(y.slice(at + 1, at + 4), [
+    '- **book** · [![Dune|70](https://c.example.org/d.jpg)](<Media/Dune.md>) [[Media/Emma|Emma]]',
+    '- **film** · [[Media/Arrival|Arrival]]',
+    '- **podcast** · [[Media/P|P]], [[Media/Q|Q]]',
+  ]);
+});
+
+test('the media from the vault: finished in the period, by type, then by when each ended, with its cover', async () => {
+  const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-covers-'));
+  try {
+    const write = (name: string, props: string) => fs.writeFile(path.join(vault, 'Media', `${name}.md`), `---\n${props}\n---\n`);
+    await fs.mkdir(path.join(vault, 'Media'), { recursive: true });
+    await write('Dune', 'type: book\nstatus: read\nend: 2026-11-20\ncover: https://c.example.org/d.jpg');
+    await write('Emma', 'type: book\nstatus: read\nend: 2026-11-02');
+    await write('Arrival', 'type: film\nstatus: watched\nend: 2026-11-10');
+    await write('Hamlet', 'type: book\nstatus: reading\nend: 2026-11-05');
+    await write('Old', 'type: book\nstatus: read\nend: 2026-10-30');
+    const config = { vaultPath: vault, language: 'en', vault: { ...DEFAULT_ROLES, mediaFolder: 'Media' } };
+    assert.deepEqual(await periodMedia(monthPeriod('2026-11'), config as any, new VaultIO(false, () => {})), [
+      { type: 'book', items: [{ note: 'Media/Emma', name: 'Emma' }, { note: 'Media/Dune', name: 'Dune', cover: 'https://c.example.org/d.jpg' }] },
+      { type: 'film', items: [{ note: 'Media/Arrival', name: 'Arrival' }] },
+    ]);
   } finally {
     await fs.rm(vault, { recursive: true, force: true });
   }
