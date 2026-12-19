@@ -163,7 +163,7 @@ test('a book note with a card is looked up once, filled, and its card drawn; you
   await fs.writeFile(file('No card.md'), '---\ntipo: livro\n---\n# No card\n');
   const web = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }]]);
   await run(web);
-  assert.equal(web.asked.length, 3, "only the note with a card: Google Books (nothing there), then Open Library's search and the work's description");
+  assert.equal(web.asked.length, 2, "only the note with a card: Open Library's search and the work's description");
   let text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.match(text, /^ano: 1968$/m);
   assert.match(text, /^capa: "https:\/\/covers\.openlibrary\.org\/b\/id\/8231432-M\.jpg"$/m);
@@ -173,7 +173,7 @@ test('a book note with a card is looked up once, filled, and its card drawn; you
   // Corrected by hand: the card follows, and nothing is looked up again.
   await fs.writeFile(file('A Wizard of Earthsea.md'), text.replace('paginas: 183', 'paginas: 200'));
   await run(web);
-  assert.equal(web.asked.length, 3);
+  assert.equal(web.asked.length, 2);
   text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.ok(text.includes('**Páginas:** 200'), text);
 });
@@ -308,9 +308,9 @@ test("a note looked up before synopses gets one at the next refresh, once; what'
   let text = await fs.readFile(file('A Wizard of Earthsea.md'), 'utf8');
   assert.match(text, /^sinopse: Ged goes to Roke\.$/m);
   assert.match(text, /^capa: mine\.jpg$/m);
-  assert.equal(web.asked.length, 3);
+  assert.equal(web.asked.length, 2);
   await run(web);
-  assert.equal(web.asked.length, 3, 'not again');
+  assert.equal(web.asked.length, 2, 'not again');
   // A note with a cover and no synopsis to be found isn't asked again either.
   await fs.writeFile(file('Old.md'), `---\ntipo: livro\ncapa: mine.jpg\n---\n# Old\n${CARD}`);
   await run(web);
@@ -346,16 +346,17 @@ test('a book on Google Books: its editions as one work, the earliest year, an ed
   assert.deepEqual(await lookUpGoogleBook({ kind: 'book', title: 'Nope' }, 'en', two), { none: true });
 });
 
-test('a book anywhere: Google Books first; Open Library when Google finds nothing or is out of reach; neither, a failure', async () => {
+test('a book anywhere: Open Library first; Google Books when Open Library finds nothing or is out of reach; neither, a failure', async () => {
   const q = { kind: 'book' as const, title: 'A Wizard of Earthsea' };
-  const openOnly = fakeWeb([[/googleapis/, new Error('fetch failed')], [/openlibrary\.org\/search/, { docs: [EARTHSEA] }]]);
-  assert.equal(((await lookUpBookAnywhere(q, 'en', openOnly)) as any).found.year, '1968');
-  const googleNone = fakeWeb([[/googleapis/, { items: [] }], [/openlibrary\.org\/search/, { docs: [EARTHSEA] }]]);
-  assert.equal(((await lookUpBookAnywhere(q, 'en', googleNone)) as any).found.year, '1968');
-  const both = fakeWeb([[/googleapis/, { items: [ed({ title: 'A Wizard of Earthsea', authors: ['Ursula K. Le Guin'], publishedDate: '1968' })] }], [/openlibrary/, new Error('fetch failed')]]);
-  assert.equal(((await lookUpBookAnywhere(q, 'en', both)) as any).found.creator, 'Ursula K. Le Guin');
-  assert.equal(both.asked.length, 1, 'Google found it: Open Library not asked');
-  const noneAnywhere = fakeWeb([[/googleapis/, { items: [] }], [/openlibrary/, new Error('fetch failed')]]);
+  const google = { items: [ed({ title: 'A Wizard of Earthsea', authors: ['Ursula K. Le Guin'], publishedDate: '1968', pageCount: 205 })] };
+  const blocked = fakeWeb([[/openlibrary/, new Error('fetch failed')], [/googleapis/, google]]);
+  assert.equal(((await lookUpBookAnywhere(q, 'en', blocked)) as any).found.pages, '205', 'Open Library out of reach: Google');
+  const openNone = fakeWeb([[/openlibrary\.org\/search/, { docs: [] }], [/googleapis/, google]]);
+  assert.equal(((await lookUpBookAnywhere(q, 'en', openNone)) as any).found.pages, '205', 'Open Library has nothing: Google');
+  const open = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }], [/googleapis/, google]]);
+  assert.equal(((await lookUpBookAnywhere(q, 'en', open)) as any).found.pages, '183');
+  assert.ok(!open.asked.some((a) => a.url.includes('googleapis')), 'Open Library found it: Google not asked');
+  const noneAnywhere = fakeWeb([[/openlibrary\.org\/search/, { docs: [] }], [/googleapis/, new Error('fetch failed')]]);
   assert.deepEqual(await lookUpBookAnywhere(q, 'en', noneAnywhere), { none: true });
   await assert.rejects(lookUpBookAnywhere(q, 'en', fakeWeb([[/./, new Error('fetch failed')]])), /fetch failed/);
 });

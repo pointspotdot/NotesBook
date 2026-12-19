@@ -257,10 +257,11 @@ from, and under them what it's about.
   vault check's Fix adds them to an older template), so a new note has them. For older notes, the vault check lists
   the ones without one, under **Books, films, series and games have a card** (an ℹ️), and its Fix adds it.
 - **Looked up once,** by the note's name, a few notes each refresh:
-  - books on [Google Books](https://books.google.com), or on [Open Library](https://openlibrary.org) when Google
-    has nothing or can't be reached; neither needs a key. Google lists editions: NotesBook takes the work whose
-    editions have the note's title, with its earliest edition's year (the first publication Google knows of; a year
-    you write is kept), and the rest from an edition in the vault's language when there is one;
+  - books on [Open Library](https://openlibrary.org), or on [Google Books](https://books.google.com) when Open
+    Library has nothing or can't be reached (some networks block it); neither needs a key. Google lists editions:
+    NotesBook takes the work whose editions have the note's title, with its earliest edition's year (the first
+    publication Google knows of; a year you write is kept), and the rest from an edition in the vault's language
+    when there is one;
   - films and series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or
     a read access token);
   - games on [IGDB](https://www.igdb.com), with a free Twitch app's **Client ID** and **Client Secret**, both set on

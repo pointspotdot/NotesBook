@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A media note's details and card. A book, film, series or (video) game note with the card's markers (the Media
-// template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Google
-// Books, or Open Library when Google has nothing or can't be reached (neither needs a key), films and series on TMDB
+// template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Open
+// Library, or Google Books when Open Library has nothing or can't be reached (neither needs a key), films and series on TMDB
 // (with the key from the Apps screen), games on IGDB (with a Twitch app's client ID and secret, from the Apps screen
 // too). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
 // developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote. The card, between the markers, shows the
@@ -141,22 +141,22 @@ export async function lookUpGoogleBook(q: MediaQuery, language: Language, http: 
 }
 
 /**
- * A book: on Google Books, or on Open Library when Google finds none or can't be reached. Fails only when neither
- * can be reached.
+ * A book: on Open Library, or on Google Books when Open Library finds none or can't be reached (some networks block
+ * it). Fails only when neither can be reached.
  */
 export async function lookUpBookAnywhere(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
-  let google: Lookup | null = null;
+  let open: Lookup | null = null;
   try {
-    google = await lookUpGoogleBook(q, language, http);
+    open = await lookUpBook(q, http);
   } catch {
-    // Open Library next.
+    // Google Books next.
   }
-  if (google && !('none' in google)) return google;
+  if (open && !('none' in open)) return open;
   try {
-    const open = await lookUpBook(q, http);
-    return 'none' in open && google ? google : open;
+    const google = await lookUpGoogleBook(q, language, http);
+    return 'none' in google && open ? open : google;
   } catch (e) {
-    if (google) return google;
+    if (open) return open;
     throw e;
   }
 }
