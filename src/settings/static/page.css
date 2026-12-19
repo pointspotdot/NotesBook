@@ -111,13 +111,6 @@ tr.disabled td { color: var(--muted); }
 .card h2 { margin-top: 0; font-size: 15px; }
 .card .go { font-size: 13px; }
 /* A card that folds: its summary is its heading and a line saying what's in it. */
-details.fold-card > summary { cursor: pointer; display: flex; align-items: baseline; gap: 12px; list-style: none; }
-details.fold-card > summary::-webkit-details-marker { display: none; }
-details.fold-card > summary::before { content: '▸'; color: var(--muted); font-size: 12px; }
-details.fold-card[open] > summary::before { content: '▾'; }
-details.fold-card > summary h2 { margin: 0; }
-details.fold-card > summary .muted { font-size: 13px; }
-details.fold-card[open] > summary { margin-bottom: 8px; }
 /* A field's label and hint on the left, its value on the right (stacked on a narrow window). */
 .field.two-col { display: grid; grid-template-columns: minmax(12em, 2fr) 3fr; gap: 4px 20px; align-items: start; padding: 8px 0; margin: 0; border-bottom: 1px solid var(--line); }
 .field.two-col:last-child { border-bottom: 0; }
@@ -142,9 +135,9 @@ details.fold-card[open] > summary { margin-bottom: 8px; }
 fieldset.group { border: 1px solid var(--line, #8884); border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
 fieldset.group legend { font-weight: 600; padding: 0 4px; }
 /* Vault structure: groups that fold, with what's set on their line; label and hint left, value right. */
-#structure-form .group-tools { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 4px; }
-#structure-form .group-tools button { background: none; border: 0; padding: 2px 6px; color: var(--accent); font-size: 13px; }
-#structure-form .group-tools button:hover { text-decoration: underline; }
+.group-tools { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 4px; }
+.group-tools button { background: none; border: 0; padding: 2px 6px; color: var(--accent); font-size: 13px; }
+.group-tools button:hover { text-decoration: underline; }
 details.group { border: 1px solid var(--line, #8884); border-radius: 6px; margin: 8px 0; }
 details.group > summary { cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 8px 12px; list-style: none; }
 details.group > summary::-webkit-details-marker { display: none; }
