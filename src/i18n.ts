@@ -80,6 +80,15 @@ export interface Texts {
   /** The boxes under a stalled project; ticking one sets its status (projects.ts, PROJECT_ACTIONS). */
   pauseProject: string;
   finishProject: string;
+  /** A project's updates log: its heading (without "## "), the last entry's label, the review's field to write one. */
+  updatesHeading: string;
+  lastUpdate: string;
+  updateField: string;
+  /** What the review's field becomes once its text is in the project, with the day. */
+  updated: (dayMonth: string) => string;
+  /** The status values Pause and Finish set, as the Project template says them. */
+  statusPaused: string;
+  statusFinished: string;
   /** What a ticked box becomes once done, with the day. */
   projectPaused: (dayMonth: string) => string;
   projectFinished: (dayMonth: string) => string;
@@ -221,8 +230,14 @@ export const TEXTS: Record<Language, Texts> = {
     nothingRecorded: 'Nada registado',
     staleProjects: (n) => `🧶 Projetos parados · ${n}`,
     daysUntouched: (days) => `${plural(days, 'dia', 'dias')} sem mudanças`,
-    staleProjectsHint: 'Marca Pausar ou Terminar e o NotesBook muda o `status` do projeto; ou deixa-o continuar.',
+    staleProjectsHint: 'Escreve a seguir a Atualização e o NotesBook junta-a ao projeto; ou marca Pausar ou Terminar.',
     leftOff: 'Onde parei',
+    updatesHeading: 'Atualizações',
+    lastUpdate: 'Última atualização',
+    updateField: 'Atualização',
+    updated: (d) => `Atualizado · ${d}`,
+    statusPaused: 'em pausa',
+    statusFinished: 'acabado',
     pauseProject: 'Pausar',
     finishProject: 'Terminar',
     projectPaused: (d) => `Pausado · ${d}`,
@@ -256,6 +271,7 @@ export const TEXTS: Record<Language, Texts> = {
       '# {{title}}', '',
       '%% category: de que tipo (croché, marcenaria, um curso…) · status: em curso, em pausa ou acabado · started, finished: AAAA-MM-DD %%', '',
       '## Onde parei', 'Passo: ', 'Lembrar: ', '',
+      '## Atualizações', '%% - AAAA-MM-DD · o que fizeste: a mais recente em cima %%', '',
       '## Notas', '',
       '## Fotos', '',
     ],
@@ -364,8 +380,14 @@ export const TEXTS: Record<Language, Texts> = {
     nothingRecorded: 'Nothing recorded',
     staleProjects: (n) => `🧶 Stalled projects · ${n}`,
     daysUntouched: (days) => `${plural(days, 'day', 'days')} without changes`,
-    staleProjectsHint: "Tick Pause or Finish and NotesBook sets the project's `status`; or leave it to carry on.",
+    staleProjectsHint: 'Write after Update and NotesBook adds it to the project; or tick Pause or Finish.',
     leftOff: 'Where I left off',
+    updatesHeading: 'Updates',
+    lastUpdate: 'Last update',
+    updateField: 'Update',
+    updated: (d) => `Updated · ${d}`,
+    statusPaused: 'paused',
+    statusFinished: 'finished',
     pauseProject: 'Pause',
     finishProject: 'Finish',
     projectPaused: (d) => `Paused · ${d}`,
@@ -399,6 +421,7 @@ export const TEXTS: Record<Language, Texts> = {
       '# {{title}}', '',
       '%% category: what kind (crochet, woodwork, a course…) · status: in progress, paused or finished · started, finished: YYYY-MM-DD %%', '',
       '## Where I left off', 'Step: ', 'Remember: ', '',
+      '## Updates', '%% - YYYY-MM-DD · what you did: the latest at the top %%', '',
       '## Notes', '',
       '## Photos', '',
     ],

@@ -10,33 +10,46 @@ Any note in the vault, outside the templates folder, with:
 
 - the property `status: in progress` (or `em curso`): while it's there, the note is in the agenda;
 - a **Where I left off** section (or **Onde parei**): its first three filled lines show under the project's name.
-  Labels with nothing after them (`Step:` left empty) and Obsidian comments are left out.
+  Labels with nothing after them (`Step:` left empty) and Obsidian comments are left out;
+- optionally, an **Updates** section (or **Atualizações**): a log of what you did, one dated line each, the latest at
+  the top. The agenda shows the latest one above where you left off:
+
+  ```markdown
+  ## Updates
+  - 2026-12-19 · Finished the second ball of wool
+  - 2026-12-02 · Row 40, changed needles
+  ```
 
 Change the status to `paused` or `finished` and it leaves the agenda at the next refresh. Nothing else is needed: a
 kit's index note ([Kits](kits.md)) is a project too.
 
 ## Stalled projects
 
-A project whose note hasn't changed for more than 30 days is listed in the weekly review, under **🧶 Stalled
-projects**, with how long it's been and where you left off, so none stays "in progress" forever without a decision:
+A project that hasn't moved for more than 30 days is listed in the weekly review, under **🧶 Stalled projects**, with
+how long it's been, its last update and where you left off, so none stays "in progress" forever without a decision:
 
 ```markdown
 - [[Projects/Scarf|Scarf]] · 45 days without changes
+  - *Last update:* 4 Nov · Changed needles
   - *Where I left off:* Second ball of wool · Row 40
+  - Update: 
   - [ ] Pause
   - [ ] Finish
 ```
 
-- **Pause:** tick it, and at the next refresh NotesBook sets the project's `status: paused`.
-- **Finish:** sets `status: finished` and `finished:` to today, so the month's review counts it as finished.
-- **Carry on:** leave both. Writing where you left off (or any change to the note) takes it off the list next week.
+- **Update:** write what you did after `Update:`. At the next refresh NotesBook adds it, dated today, at the top of the
+  project's **Updates** section (making one if it has none), and the project leaves the list.
+- **Pause:** tick it, and at the next refresh NotesBook sets the project's status to `paused` (`em pausa` in
+  Portuguese, as the template says it).
+- **Finish:** sets the status to `finished` (`acabado`) and `finished:` to today, so the month's review counts it.
+- **Carry on:** leave them all; it's listed again next week.
 
-Once done, the box says so (`Paused · 19/12`), and it's done only once: taking the project up again by hand isn't
-undone. The boxes work all week, in this week's review and last week's. They aren't part of the review's checklist: an
-unticked one doesn't keep the review in the tray's list.
+Once done, the line says so (`Updated · 19/12`, `Paused · 19/12`), and it's done only once: taking the project up
+again by hand isn't undone. This works all week, in this week's review and last week's. The boxes aren't part of the
+review's checklist: an unticked one doesn't keep the review in the tray's list.
 
-Any change to the note counts as moving, as Windows sees it (the file's last change). The days are set on the Vault
-structure screen, under Weekly review.
+**Moving** is the last update in its **Updates** section, when it has one. Without one, any change to the note counts,
+as Windows sees it (the file's last change). The days are set on the Vault structure screen, under Weekly review.
 
 ## The template
 
@@ -54,6 +67,9 @@ finished:
 ## Where I left off
 Step:
 Remember:
+
+## Updates
+%% - YYYY-MM-DD · what you did: the latest at the top %%
 
 ## Notes
 

@@ -153,8 +153,9 @@ week, kept current until Sunday ends:
 - **⏰ Overdue tasks**, from every synced account;
 - **📅 Next week:** next week's events, by day, linked to their notes;
 - **🧶 Stalled projects:** the projects in progress whose note hasn't changed for more than 30 days (see
-  [Projects](projects.md)), the longest first, each with where you left off and two boxes, **Pause** and **Finish**:
-  tick one and NotesBook sets the project's status. Only when there are some;
+  [Projects](projects.md)), the longest first, each with its last update and where you left off, a field to write an
+  update (NotesBook adds it to the project's log) and two boxes, **Pause** and **Finish**, that set its status. Only
+  when there are some;
 - **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
   habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
