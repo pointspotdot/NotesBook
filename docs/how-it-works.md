@@ -174,6 +174,9 @@ kept current during those 7 days, so a late phone sync for the last day still ge
 - **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
   a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
   average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row";
+- **✅ Tasks done:** the tasks completed in the period, by list, from every account that syncs tasks (for a year, also
+  the month with the most). A task ticked in a note counts once it has been sent to Google; with no account syncing
+  tasks, there's no such part;
 - **🧶 Projects:** the notes whose `started` or `finished` date is in the period (as the Project template has, see
   [Projects](projects.md)), and how many projects are in progress now;
 - **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it), by

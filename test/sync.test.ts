@@ -837,11 +837,16 @@ test('in the first week of a month, the month before gets its review, from the v
     { title: 'B', allDay: false, start: new Date(2026, 10, 3, 18), end: new Date(2026, 10, 3, 19) },
     { title: 'C', allDay: true, startDate: '2026-11-20', endDate: '2026-11-21' },
   ];
+  google.tasks_.push(
+    { id: 'd1', title: 'Feito em novembro', status: 'completed', completed: new Date(2026, 10, 12, 15).toISOString() },
+    { id: 'd2', title: 'Feito em outubro', status: 'completed', completed: new Date(2026, 9, 30, 15).toISOString() },
+  );
   await run();
   const file = path.join(vault, REVIEWS, '2026-11 Revisão.md');
   const text = await fs.readFile(file, 'utf8');
   assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n### 🎯 Hábitos\n- Ler `'), text);
   assert.ok(text.includes('` 2/30 · no máximo 2 dias seguidos\n'), text);
+  assert.ok(text.includes('### ✅ Tarefas feitas · 1\n- Personal · 1\n'), text);
   assert.ok(text.includes('- Começados · [[Projects/Scarf|Scarf]]\n- Acabados · [[Projects/Hat|Hat]]\n- Em curso agora · 1\n'), text);
   assert.ok(text.includes('### 📅 Calendário · 3 eventos\n- Dias mais cheios · ter 03/11 (2)\n%% vault-sync:end review %%\n\n## O que correu bem\n'), text);
   assert.equal(await exists(path.join(vault, REVIEWS, '2026 Revisão.md')), false, 'the year only in January');
