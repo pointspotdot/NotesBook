@@ -24,7 +24,8 @@ a tab.
 
 - **Getting started:** what's left to set up, in order (see [Getting started](getting-started.md)).
 - **Overview:** each account's state, the last refresh and anything that needs attention, the phone's last sync, the
-  vault check's count, and the version, with **Update now** when there's a new one. Each item links to the screen
+  vault check's count, and the version (this PC's, and the phone app's once it's in use), with **Update now** when
+  there's a new one, and a note when a newer phone app is out. Each item links to the screen
   where it's fixed.
 - **Accounts:** a table of the Google accounts, one row each (its name and email, its state, when its sign-in
   expires, and a link to its Tasks), with the one action that makes sense:
