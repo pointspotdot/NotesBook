@@ -18,7 +18,8 @@ habits](vault-roles-and-habits.md)).
 5. **Sends ticks to Google:** a task ticked or unticked in the agenda of any of the last 14 days' notes is completed or
    reopened in Google Tasks.
 6. **Syncs the task lists** both ways with their notes and with tagged tasks.
-7. **Fills today's agenda:** today's events, the tasks due today or overdue, and the projects in progress.
+7. **Fills today's agenda:** today's events, the tasks due today or overdue, the projects in progress, and what
+   you're reading, watching or playing.
 8. On Sundays, **makes the weekly review**.
 
 Past days' agendas are never rewritten, but ticks in them are still sent. The settings are read again before every
@@ -47,6 +48,10 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 > [!example] 🧶 Projects in progress · 1
 > - [[Projects/Scarf|Scarf]]
 >   - Step: 12
+
+> [!quote] 🎬 Reading, watching, playing · 2
+> - ![|28](https://…/cover.jpg) [[Media/Films/Past Lives|Past Lives]] · *watching* · since today
+> - ![|28](https://…/cover.jpg) [[Media/Books/Piranesi|Piranesi]] · *reading* · 12 days
 ```
 
 - **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
@@ -54,7 +59,7 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
   values typed over an automatic habit, no connection to Google. The same goes to the log and the tray icon.
 - **Without Google** (no internet, for example), the events and tasks stay as they were, ticks included, and the
   status line says since when; the projects are still brought up to date. NotesBook tries again sooner, after 1, 2,
-  4… minutes.
+  4… minutes. The media part is brought up to date too.
 - **Events** that are over are struck through, and the next one is marked ▶. The "now" line shows the time of the
   last start or end that has passed, not the clock, so the note only changes at those moments. An event with a note
   links to it.
@@ -64,6 +69,9 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
   in the templates folder, with up to three filled lines of its **Where I left off** section (or **Onde parei**).
   Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
   progress, no callout. See [Projects](projects.md), with a template to start from.
+- **Reading, watching, playing:** the media notes whose status is in progress (reading, watching, playing,
+  listening, or `a ler`, `a ver`…). The five most recently started are listed, each with its cover small (from its
+  card), its status and how long since its `start`. The heading counts them all. Nothing in progress, no callout.
 
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.

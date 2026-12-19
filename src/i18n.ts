@@ -24,6 +24,10 @@ export interface Texts {
   events: (n: number) => string;
   tasksTitle: string;
   projectsTitle: string;
+  /** The agenda's media callout: what you're reading, watching, playing or listening to. */
+  mediaNowTitle: string;
+  /** How long a title has been in progress, from its start. */
+  mediaSince: (days: number) => string;
   overdueCount: (n: number) => string;
   todayCount: (n: number) => string;
   overdueGroup: string;
@@ -214,6 +218,8 @@ export const TEXTS: Record<Language, Texts> = {
     events: (n) => plural(n, 'evento', 'eventos'),
     tasksTitle: 'Tarefas',
     projectsTitle: 'Projetos em curso',
+    mediaNowTitle: 'A ler, ver e jogar',
+    mediaSince: (n) => (n <= 0 ? 'desde hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`),
     overdueCount: (n) => plural(n, 'atrasada', 'atrasadas'),
     todayCount: (n) => `${n} hoje`,
     overdueGroup: 'Atrasadas',
@@ -383,6 +389,8 @@ export const TEXTS: Record<Language, Texts> = {
     events: (n) => plural(n, 'event', 'events'),
     tasksTitle: 'Tasks',
     projectsTitle: 'Projects in progress',
+    mediaNowTitle: 'Reading, watching, playing',
+    mediaSince: (n) => (n <= 0 ? 'since today' : n === 1 ? '1 day' : `${n} days`),
     overdueCount: (n) => `${n} overdue`,
     todayCount: (n) => `${n} today`,
     overdueGroup: 'Overdue',
