@@ -16,22 +16,43 @@ export async function loadVaultCheck() {
   state.vault = r.data;
   updateVaultCount();
   const icon = { ok: '✅', warn: '⚠️', info: 'ℹ️' };
-  const groups = [...new Set(r.data.map((i) => i.group))];
-  const fixable = r.data.filter((i) => i.fix).map((i) => i.fix);
-  box.replaceChildren(...groups.flatMap((g) => [
-    el('h2', { text: g }),
-    ...r.data.filter((i) => i.group === g).map((i) =>
-      el('div', { class: 'check' },
-        el('span', { text: icon[i.status] }),
-        el('span', {}, i.title, i.fix ? el('button', { type: 'button', class: 'small fix', text: 'Fix', on: { click: () => previewFix([i.fix]) } }) : null),
-        i.detail ? el('span', { class: 'detail', text: i.detail }) : null)),
-  ]));
+  const items = r.data;
+  const groups = [...new Set(items.map((i) => i.group))];
+  const fixable = items.filter((i) => i.fix).map((i) => i.fix);
+  const row = (i) =>
+    el('div', { class: `check ${i.status}` },
+      el('span', { text: icon[i.status] }),
+      el('span', { class: 'check-title', text: i.title }),
+      i.fix ? el('button', { type: 'button', class: 'small fix', text: 'Fix', on: { click: () => previewFix([i.fix]) } }) : el('span'),
+      i.detail ? el('span', { class: 'detail', text: i.detail }) : null);
+  const ORDER = { warn: 0, info: 1, ok: 2 };
+  const count = (list, status) => list.filter((i) => i.status === status).length;
   // Counted as on the Overview: the warnings, and those of them that Fix can do. Fix all also does the recommendations.
-  const warns = r.data.filter((i) => i.status === 'warn');
-  const fixableWarns = warns.filter((i) => i.fix).length;
-  box.prepend(el('p', {},
-    warns.length ? `${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to fix${fixableWarns ? `, ${fixableWarns} with Fix. ` : '. '}` : 'Everything looks right. ',
-    fixable.length > 1 ? el('button', { type: 'button', class: 'small', text: 'Fix all', on: { click: () => previewFix(fixable) } }) : null));
+  const warns = count(items, 'warn');
+  const fixableWarns = items.filter((i) => i.status === 'warn' && i.fix).length;
+  const infos = count(items, 'info');
+  const oks = count(items, 'ok');
+  box.replaceChildren(
+    el('div', { class: 'check-totals' },
+      el('span', { class: `pill ${warns ? 'warn' : 'ok'}`, text: warns ? `⚠️ ${warns} to fix${fixableWarns ? `, ${fixableWarns} with Fix` : ''}` : 'Everything looks right' }),
+      infos ? el('span', { class: 'pill off', text: `ℹ️ ${infos} ${infos === 1 ? 'suggestion' : 'suggestions'}` }) : null,
+      el('span', { class: 'pill off', text: `✅ ${oks} fine` }),
+      fixable.length > 1 ? el('button', { type: 'button', class: 'small', text: `Fix all (${fixable.length})`, on: { click: () => previewFix(fixable) } }) : null),
+    ...groups.map((g) => {
+      const these = items.filter((i) => i.group === g).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+      const attention = these.filter((i) => i.status !== 'ok');
+      const fine = these.filter((i) => i.status === 'ok');
+      const w = count(these, 'warn');
+      return el('section', { class: 'check-group' },
+        el('h2', {}, g, ' ', el('span', { class: 'muted', text: w ? `⚠️ ${w}` : attention.length ? '' : '✅ all fine' })),
+        ...attention.map(row),
+        fine.length
+          ? (attention.length
+              ? el('details', { class: 'fine' }, el('summary', { text: `✅ ${fine.length} more ${fine.length === 1 ? 'is' : 'are'} fine` }), ...fine.map(row))
+              : el('details', { class: 'fine' }, el('summary', { text: `Show the ${fine.length} checks` }), ...fine.map(row)))
+          : null);
+    }),
+  );
 }
 
 /** Shows exactly what the fixes would add, file by file; applies them only when confirmed. */
