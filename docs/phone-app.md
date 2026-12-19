@@ -136,8 +136,9 @@ this phone's files haven't reached the PC, and when this week's review is ready.
 **＋**. A small window takes a title (optional) and the text; **Save to the inbox** adds it to the app's shared-notes
 file. When that file reaches the PC with the vault sync, the next refresh makes a note of it in the inbox: named after
 the title, or the text's first line, or a link's site and page (`example.com – lemon cake`), or "Quick note" and the
-time. Each one is made once, even if you've moved the note out of the inbox since. Nothing is fetched: a link stays a
-link.
+time. Each one is made once, even if you've moved the note out of the inbox since. A link to a book, film, series or
+game (StoryGraph, Goodreads, Letterboxd, Trakt, TMDB, Backloggd, IGDB) makes a media note instead: see **Quick
+capture** in [How it works](how-it-works.md).
 
 ## When it syncs
 

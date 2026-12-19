@@ -2,12 +2,14 @@
 // Quick capture: a new note in the inbox, from the tray menu (the control server's /capture) or from the phone. The
 // phone app writes what's shared to it (Android's Share, or the widget's ＋) as lines in its own captures file, in its
 // folder; each refresh turns the lines it hasn't yet into inbox notes, once each (the state keeps their ids). The
-// phone drops lines older than a month, so the file stays small.
+// phone drops lines older than a month, so the file stays small. A link to a book, film, series or game on a site
+// NotesBook knows makes a media note instead (mediaLink.ts).
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
+import { type PageHttp, createMediaNoteFromLink } from './mediaLink.ts';
 import type { RefreshContext } from './sync.ts';
 import type { VaultIO } from './vault/io.ts';
 import { join, vaultFile } from './vault/roles.ts';
@@ -82,6 +84,23 @@ export async function createInboxNote(config: Pick<Config, 'vaultPath' | 'vault'
   return null;
 }
 
+export interface CaptureMade {
+  /** The note's path in the vault, with "/". */
+  rel: string;
+  /** What it is, for the log: "an inbox note", "a media note", "the media note there already". */
+  what: string;
+}
+
+/** A capture's note: a media note when it's a media link (or the one there already), otherwise an inbox note. */
+export async function createCaptureNote(
+  config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, c: Capture, now: Date, http: PageHttp = fetch as unknown as PageHttp,
+): Promise<CaptureMade | null> {
+  const media = await createMediaNoteFromLink(config, io, c, now, http, safeName).catch(() => null);
+  if (media) return { rel: media.rel, what: media.existed ? 'the media note there already' : 'a media note' };
+  const rel = await createInboxNote(config, io, c, now);
+  return rel === null ? null : { rel, what: 'an inbox note' };
+}
+
 /** The captures in the phone's file: one JSON object a line, after "- ". Lines that aren't one are skipped. */
 export function parseCaptures(text: string): Capture[] {
   const out: Capture[] = [];
@@ -98,8 +117,8 @@ export function parseCaptures(text: string): Capture[] {
   return out;
 }
 
-/** Each refresh: the phone's captures not made into notes yet become inbox notes. */
-export async function importPhoneCaptures(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now' | 'state'>): Promise<void> {
+/** Each refresh: the phone's captures not made into notes yet become inbox notes (or media notes). */
+export async function importPhoneCaptures(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now' | 'state'>, http?: PageHttp): Promise<void> {
   const { config, io, log, state, now } = ctx;
   const text = await io.read(vaultFile(config.vaultPath, phoneCapturesNote(config)));
   const done = (state.captures ??= {});
@@ -109,12 +128,12 @@ export async function importPhoneCaptures(ctx: Pick<RefreshContext, 'config' | '
   for (const c of parseCaptures(text)) {
     if (done[c.id!]) continue;
     const at = c.at && !Number.isNaN(Date.parse(c.at)) ? new Date(c.at) : now;
-    const rel = await createInboxNote(config, io, c, at);
-    if (rel === null) {
-      log.warn(`A note shared on the phone couldn't be made in the inbox (${c.id}).`);
+    const made = await createCaptureNote(config, io, c, at, http);
+    if (made === null) {
+      log.warn(`A note shared on the phone couldn't be made (${c.id}).`);
       continue;
     }
     done[c.id!] = now.toISOString();
-    log.info(`Made ${rel}, shared on the phone`);
+    log.info(`${made.what === 'the media note there already' ? 'Found' : 'Made'} ${made.rel} (${made.what}), shared on the phone`);
   }
 }
