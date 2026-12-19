@@ -294,6 +294,22 @@ main.setup { max-width: 760px; margin: 0 auto; }
 main.setup .brand { font-size: 20px; padding: 8px 0 14px; }
 .step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 14px; flex: none; }
 .step.done { background: var(--ok); }
+/* Getting started: how far along; each step's card, folded when done, the next one marked. */
+.progress-line { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
+.progress { flex: 1; max-width: 320px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar { height: 100%; background: var(--ok); }
+.progress-bar.w0 { width: 0; } .progress-bar.w33 { width: 33%; } .progress-bar.w67 { width: 67%; } .progress-bar.w100 { width: 100%; }
+.step-card > summary { list-style: none; cursor: pointer; }
+.step-card > summary::-webkit-details-marker { display: none; }
+.step-card h2 { display: flex; align-items: center; gap: 10px; margin: 0; }
+.step-card[open] h2, div.step-card h2 { margin-bottom: 10px; }
+.step-card .step-title { flex: none; }
+.step-card h2 .pill { font-weight: normal; font-size: 12px; }
+.step-card .step-done-line { font-weight: normal; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-card .step-link { margin-left: auto; font-weight: normal; font-size: 13px; }
+.step-card.done { padding-top: 10px; padding-bottom: 10px; }
+.step-card.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.step-card .qr img { display: block; width: 140px; height: 140px; image-rendering: pixelated; }
 input.wide { width: 100%; }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .choices button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
