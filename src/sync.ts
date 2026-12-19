@@ -33,6 +33,7 @@ import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { updateMediaNotes } from './mediaDetails.ts';
 import { importPhoneCaptures } from './capture.ts';
+import { followMediaDates } from './mediaStatus.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
@@ -106,6 +107,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await importPhoneCaptures(ctx);
   } catch (e) {
     log.warn(`Notes shared on the phone not made: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await followMediaDates(ctx);
+  } catch (e) {
+    log.warn(`Media statuses not updated: ${(e as Error).stack ?? e}`);
   }
   try {
     await updateMediaNotes(ctx);
