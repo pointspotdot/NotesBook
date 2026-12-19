@@ -90,6 +90,9 @@ test("this week's review: from Sunday 06:00 to the end of Monday, while a box is
   assert.equal(await pendingReview(c, new Date(2026, 11, 8, 9)), undefined, 'Tuesday');
   await fs.writeFile(note, '# 2026-W49 Revisão\n\n- [x] Inbox\n- [x] Tarefas\n');
   assert.equal(await pendingReview(c, sunday(10)), undefined, 'all ticked');
+  // A stalled project's boxes, in the service's section, aren't the checklist.
+  await fs.writeFile(note, '# 2026-W49 Revisão\n\n%% vault-sync:start review %%\n- [[P|P]]\n  - [ ] Pausar\n%% vault-sync:end review %%\n- [x] Inbox\n');
+  assert.equal(await pendingReview(c, sunday(10)), undefined, "the section's boxes");
   assert.equal(await pendingReview({ ...c, vault: { ...c.vault, reviewsFolder: '' } }, sunday(10)), undefined, 'review off');
 });
 

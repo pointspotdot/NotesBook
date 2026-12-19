@@ -13,9 +13,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, promises as fs } from 'node:fs';
 import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
-import { reviewNote, REVIEW_HOUR } from './review.ts';
+import { REVIEW, reviewNote, REVIEW_HOUR } from './review.ts';
 import { type PhoneFiles, type PhoneStatus, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './settings/phone.ts';
 import { vaultFile } from './vault/roles.ts';
+import { findSection } from './vault/sections.ts';
 
 export const ATTENTION_KINDS = ['refreshFailed', 'signIn', 'warnings', 'phoneFiles', 'phoneSync', 'review', 'vaultCheck', 'update'] as const;
 export type AttentionKind = (typeof ATTENTION_KINDS)[number];
@@ -125,7 +126,11 @@ export async function pendingReview(c: Pick<Config, 'vaultPath' | 'vault'> & { l
   if (day !== 0 && day !== 1) return undefined;
   const rel = reviewNote(c.vault.reviewsFolder, day === 0 ? today : addDays(today, -1), c.language);
   const text = await fs.readFile(vaultFile(c.vaultPath, rel), 'utf8').catch(() => null);
-  return text !== null && /^\s*(?:>\s*)*[-*] \[ \]/m.test(text) ? rel : undefined;
+  if (text === null) return undefined;
+  // The checklist is the user's: the boxes in the service's section (a stalled project's Pause and Finish) don't count.
+  const sec = findSection(text, REVIEW);
+  const own = sec ? text.slice(0, sec.innerStart) + text.slice(sec.innerEnd) : text;
+  return /^\s*(?:>\s*)*[-*] \[ \]/m.test(own) ? rel : undefined;
 }
 
 /** Everything attentionItems needs that the service doesn't keep itself: the phone, the review. */
