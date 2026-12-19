@@ -22,6 +22,7 @@ import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
 import { formatAverage, habitAverage, habitDays, habitStreak, habitStrip } from './habitStats.ts';
 import { folderSearch } from './home.ts';
+import { COVER_WIDTH, type PeriodInput, mediaTotals, mediaTypeLines, periodMedia } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
 import { readListProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
@@ -62,6 +63,9 @@ export interface ReviewInput {
   habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number }[];
   /** The media property's items in the week's daily notes, in order, without repeats. */
   media: string[];
+  /** The media notes finished (by their end) and started (by their start) in the week, by type; none, no part. */
+  finished?: PeriodInput['media'];
+  started?: PeriodInput['media'];
 }
 
 /** The review section's lines. */
@@ -114,6 +118,10 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
   if (!r.media.length) out.push(t.nothingRecorded);
   // A link stays a link; anything else is text.
   for (const m of r.media) out.push(`- ${/^\[\[[^\]]+\]\]$/.test(m) ? m : inlineText(m)}`);
+  for (const [heading, media] of [[t.mediaFinishedWeek, r.finished], [t.mediaStartedWeek, r.started]] as const) {
+    if (!media?.length) continue;
+    out.push('', `### ${heading} · ${mediaTotals(media, t)}`, ...mediaTypeLines(media, COVER_WIDTH.month));
+  }
   return out;
 }
 
@@ -291,6 +299,9 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
     .then((all) => staleProjects(all, ctx.now, config.vault.staleProjectDays).map(({ note, name, days, leftOff, lastUpdate }) => ({ note, name, days, leftOff, lastUpdate })))
     .catch((e) => (log.warn(`Could not list the projects for the review: ${(e as Error).message}`), []));
 
+  const week = { dates: weekDates };
+  const [finished, started] = await Promise.all((['finished', 'started'] as const).map((w) => periodMedia(week, config, io, w)
+    .catch((e) => (log.warn(`Could not list the week's media for the review: ${(e as Error).message}`), []))));
   const lines = renderReview({
     inboxes: await Promise.all(inboxFolders(config).map(async (i) => ({ label: i.label, search: folderSearch(config.vaultPath, i.folder), count: await countNotes(config.vaultPath, i.folder) }))),
     overdue: tasks
@@ -300,6 +311,8 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
     nextWeek,
     stalled,
     ...weekFromNotes(config.habits, notes, thresholds),
+    finished,
+    started,
   }, config.language);
 
   const text = await io.read(file);

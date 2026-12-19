@@ -197,6 +197,9 @@ week, kept current until Sunday ends:
   habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
 - **🎬 This week's media:** the titles in the daily notes' `media` property.
+- **🏁 Finished this week** and **▶️ Started this week:** the media notes whose `end` (with a finished status) or
+  `start` falls in the week, by type, as their covers linking to the notes, with the totals ("1 book · 1 film").
+  Neither, no part.
 
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
