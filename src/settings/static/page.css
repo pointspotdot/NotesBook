@@ -47,6 +47,19 @@ a:hover { text-decoration: underline; }
 .segmented button + button { border-left: 1px solid var(--line); }
 .segmented button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
 main { max-width: 1000px; width: 100%; padding: 20px 28px 40px; }
+/* The guide beside the screen: only when the window has room for it next to a full-width screen. */
+.guide { display: none; }
+@media (min-width: 1400px) {
+  .app.with-guide { grid-template-columns: 210px minmax(0, 1000px) minmax(340px, 1fr); }
+  .app.with-guide .guide { display: block; position: sticky; top: 0; height: 100vh; overflow: auto; max-width: 620px;
+    border-left: 1px solid var(--line); padding: 20px 24px 40px; font-size: 14px; color: var(--text); }
+  .guide h2 { font-size: 15px; margin: 4px 0 8px; color: var(--muted); }
+  .guide h2 + .doc, .guide .doc > :first-child { margin-top: 0; }
+  .guide details.guide-section { border-top: 1px solid var(--line); padding: 6px 0; }
+  .guide details.guide-section summary { cursor: pointer; font-weight: 600; }
+  .guide details.guide-section .doc { margin: 6px 0; }
+  .guide .small-link { font-size: 13px; }
+}
 @media (max-width: 760px) {
   .app { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }

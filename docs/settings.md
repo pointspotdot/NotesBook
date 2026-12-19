@@ -68,6 +68,9 @@ a tab.
 
 **Theme:** at the bottom of the sidebar, **System** (follows Windows), **Light** or **Dark**.
 
+**The guide beside the screen:** in a wide window (maximized, say), each screen shows on its right what it does and
+the questions about it from these guides, like why calendars aren't listed on Calendars. Click a question to open it.
+
 **Saving:** each screen with settings has its own **Save**, for that screen only. Each problem is shown next to its
 field. The previous settings are kept as `config.json.bak`, and the service uses the new ones at its next refresh. If
 the same settings were changed elsewhere since the page opened, saving is refused: reload the page. Leaving a screen
