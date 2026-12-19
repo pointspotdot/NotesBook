@@ -105,6 +105,8 @@ export function rolesOf(raw: any): VaultRoles {
     // Left out: the review is off (as validateConfig reads it).
     reviewsFolder: typeof v.reviewsFolder === 'string' ? v.reviewsFolder : '',
     reviewTemplate: typeof v.reviewTemplate === 'string' ? v.reviewTemplate : '',
+    monthReviewTemplate: typeof v.monthReviewTemplate === 'string' ? v.monthReviewTemplate : '',
+    yearReviewTemplate: typeof v.yearReviewTemplate === 'string' ? v.yearReviewTemplate : '',
     ...Object.fromEntries((['mediaFolder', 'mediaHub', 'mediaTemplate', 'peopleFolder'] as const).map((k) => [k, typeof v[k] === 'string' ? v[k] : ''])),
     trainingLog: { ...DEFAULT_ROLES.trainingLog, ...obj(v.trainingLog) },
     monthlyNotes: Array.isArray(v.monthlyNotes) ? v.monthlyNotes : structuredClone(DEFAULT_ROLES.monthlyNotes),

@@ -83,6 +83,9 @@ const slash = (p: string) => p.replace(/\\/g, '/');
 export const reviewTemplate = (t: Texts = TEXTS.pt) =>
   ['# {{title}}', '', '%% vault-sync:start review %%', '%% vault-sync:end review %%', '', ...t.reviewChecklist].join('\n') + '\n';
 export const REVIEW_TEMPLATE = reviewTemplate();
+/** The monthly and yearly reviews' templates, as a fix creates them. */
+export const periodReviewTemplate = (kind: 'month' | 'year', t: Texts = TEXTS.pt) =>
+  ['# {{title}}', '', '%% vault-sync:start review %%', '%% vault-sync:end review %%', '', ...(kind === 'month' ? t.monthReviewChecklist : t.yearReviewChecklist)].join('\n') + '\n';
 const props = (pairs: [string, string][]): PropertyReq[] => pairs.map(([key, value]) => ({ key, value }));
 
 /** Everything NotesBook needs in notes, for these settings. */
@@ -142,6 +145,17 @@ export function noteRequirements(config: Config): NoteReq[] {
       sections: [{ name: 'review', place: 'afterTitle' }],
       create: reviewTemplate(t),
     });
+    for (const [kind, rel] of [['month', config.vault.monthReviewTemplate], ['year', config.vault.yearReviewTemplate]] as const) {
+      if (!rel) continue;
+      reqs.push({
+        id: `${kind}-review-template`,
+        label: kind === 'month' ? 'Monthly review template' : 'Yearly review template',
+        path: slash(rel),
+        properties: [],
+        sections: [{ name: 'review', place: 'afterTitle' }],
+        create: periodReviewTemplate(kind, t),
+      });
+    }
   }
   if (config.vault.mediaFolder) {
     const m = mediaBlocks(config.vault, t);

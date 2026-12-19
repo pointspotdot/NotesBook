@@ -30,9 +30,9 @@ test("a settings file without a vault block gets a new user's layout", () => {
 });
 
 test('a vault block: what it sets, and neutral defaults for the rest', () => {
-  // The weekly review and media are the exception: left out, they're off. The event property names left out are the
+  // The reviews and media are the exception: left out, they're off. The event property names left out are the
   // language's.
-  assert.deepEqual(roles({ vault: {} }).config!.vault, { ...DEFAULT_ROLES, reviewsFolder: '', reviewTemplate: '', mediaFolder: '', mediaHub: '', mediaTemplate: '', peopleFolder: '' });
+  assert.deepEqual(roles({ vault: {} }).config!.vault, { ...DEFAULT_ROLES, reviewsFolder: '', reviewTemplate: '', monthReviewTemplate: '', yearReviewTemplate: '', mediaFolder: '', mediaHub: '', mediaTemplate: '', peopleFolder: '' });
   const c = roles({
     vault: { dailyFolder: 'Journal', dailyFormat: 'YYYY/YYYY-MM-DD', inboxFolder: 'Caixa', phone: { folder: 'Phone' } },
     accounts: [{ key: 'p', calendars: [{ id: 'a', name: 'A', notes: 'inbox' }] }],

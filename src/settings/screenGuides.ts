@@ -53,6 +53,7 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
     sections: [
       ['vault-roles-and-habits', 'Vault roles'],
       ['how-it-works', 'The weekly review'],
+      ['how-it-works', 'The monthly and yearly reviews'],
       ['how-it-works', 'Media'],
     ],
   },

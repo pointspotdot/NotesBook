@@ -50,6 +50,12 @@ export interface VaultRoles {
    */
   reviewsFolder: string;
   reviewTemplate: string;
+  /**
+   * The monthly and yearly reviews, in the reviews folder (periodReview.ts): made from these templates. Empty: no review
+   * of that kind. Left out of a `vault` block, off.
+   */
+  monthReviewTemplate: string;
+  yearReviewTemplate: string;
   /** The review lists the projects in progress whose note hasn't changed for more than this many days. */
   staleProjectDays: number;
   /**
@@ -86,6 +92,8 @@ export const DEFAULT_ROLES: VaultRoles = {
   homeNote: 'Home.md',
   reviewsFolder: 'Reviews',
   reviewTemplate: 'Templates/Weekly review.md',
+  monthReviewTemplate: 'Templates/Monthly review.md',
+  yearReviewTemplate: 'Templates/Yearly review.md',
   staleProjectDays: 30,
   mediaFolder: 'Media',
   mediaHub: 'Media/Media.md',

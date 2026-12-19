@@ -163,6 +163,26 @@ week, kept current until Sunday ends:
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
 
+## The monthly and yearly reviews
+
+In the first 7 days of a month, NotesBook makes the review of the month that ended, `Reviews/2026-11 Review.md`, from
+the monthly review template; in January, also the year's, `Reviews/2026 Review.md`, from the yearly review template.
+Each goes in the reviews folder, and each is on when its template is set (Vault structure, under Weekly review). As in
+the weekly review, the template's own sections are yours, and between its `review` markers NotesBook writes a summary,
+kept current during those 7 days, so a late phone sync for the last day still gets in:
+
+- **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
+  a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
+  average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row";
+- **🧶 Projects:** the notes whose `started` or `finished` date is in the period (as the Project template has, see
+  [Projects](projects.md)), and how many projects are in progress now;
+- **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it), by
+  type;
+- **📅 Calendar:** how many events the agenda's calendars had, and the busiest days (for a year, the busiest months).
+
+Like the weekly review, a review that exists is never made again, and once the first 7 days are past, a month that
+has none doesn't get one.
+
 ## Media
 
 List the day's films, books, series and games in the daily note's `media` property, as links (`[[Dune]]`). NotesBook
