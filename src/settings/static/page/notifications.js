@@ -17,6 +17,8 @@ export function renderNotifications() {
     balloons: s.notifications?.balloons !== false,
     updateChecks: s.notifications?.updateChecks !== false,
     morning: s.notifications?.morning ?? '',
+    streakFrom: s.notifications?.streakFrom ?? '19:00',
+    streakDays: s.notifications?.streakDays ?? 3,
     phoneStaleHours: s.phoneStaleHours,
     phoneFilesStaleHours: s.phoneFilesStaleHours,
   });
@@ -42,6 +44,13 @@ export function renderNotifications() {
   const extra = {
     phoneFiles: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneFilesStaleHours', text: 'After' }), hours('phoneFilesStaleHours', 6), ' hours'),
     phoneSync: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneStaleHours', text: 'After' }), hours('phoneStaleHours', 12), ' hours'),
+    streak: () => el('div', { class: 'kind-setting' },
+      el('span', { 'data-field': 'notifications.streakDays' }, el('label', { for: 'f-notify-streakDays', text: 'A streak of' }), ' ',
+        el('input', { type: 'number', min: '1', max: '365', id: 'f-notify-streakDays', value: n.streakDays, class: 'narrow', on: { input: (e) => { n.streakDays = e.target.value === '' ? 3 : Number(e.target.value); changed(); } } }),
+        ' days or more, '),
+      el('span', { 'data-field': 'notifications.streakFrom' }, el('label', { for: 'f-notify-streakFrom', text: 'from' }), ' ',
+        el('input', { type: 'time', id: 'f-notify-streakFrom', value: n.streakFrom, on: { input: (e) => { n.streakFrom = e.target.value || '19:00'; changed(); } } }),
+        ' until midnight')),
     update: () => el('div', { class: 'kind-setting', 'data-field': 'notifications.updateChecks' },
       el('label', { for: updates.id }, updates, ' Check for a new version once a day'),
       el('div', { class: 'hint', text: 'NotesBook asks GitHub for its latest release, without signing in and without sending anything about you. Off: it never asks.' })),
@@ -108,8 +117,9 @@ export function renderNotifications() {
 /** The notifications part to save: what's left at the default is left out of the file. */
 export function notificationsToSave() {
   const n = state.notificationsEdit;
-  const block = n.off.length || !n.balloons || !n.updateChecks || n.morning
-    ? { ...(n.off.length ? { off: n.off } : {}), ...(n.balloons ? {} : { balloons: false }), ...(n.updateChecks ? {} : { updateChecks: false }), ...(n.morning ? { morning: n.morning } : {}) }
+  const streak = { ...(n.streakFrom !== '19:00' ? { streakFrom: n.streakFrom } : {}), ...(n.streakDays !== 3 ? { streakDays: n.streakDays } : {}) };
+  const block = n.off.length || !n.balloons || !n.updateChecks || n.morning || Object.keys(streak).length
+    ? { ...(n.off.length ? { off: n.off } : {}), ...(n.balloons ? {} : { balloons: false }), ...(n.updateChecks ? {} : { updateChecks: false }), ...(n.morning ? { morning: n.morning } : {}), ...streak }
     : undefined;
   return { notifications: block, phoneStaleHours: n.phoneStaleHours, phoneFilesStaleHours: n.phoneFilesStaleHours };
 }

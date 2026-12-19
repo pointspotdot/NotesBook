@@ -337,7 +337,20 @@ function validateNotifications(raw: unknown, err: (field: string, message: strin
     if (typeof n.morning === 'string' && minutesOf(n.morning) !== undefined) morning = n.morning;
     else err('notifications.morning', 'The morning summary\'s time is a time of day, like 08:30.');
   }
-  return { off, balloons: n.balloons !== false, ...(n.updateChecks === false ? { updateChecks: false } : {}), ...(morning ? { morning } : {}) };
+  let streakFrom: string | undefined;
+  if (n.streakFrom !== undefined && n.streakFrom !== '') {
+    if (typeof n.streakFrom === 'string' && minutesOf(n.streakFrom) !== undefined) streakFrom = n.streakFrom;
+    else err('notifications.streakFrom', 'When a streak at risk is shown: a time of day, like 19:00.');
+  }
+  let streakDays: number | undefined;
+  if (n.streakDays !== undefined) {
+    if (typeof n.streakDays === 'number' && Number.isInteger(n.streakDays) && n.streakDays >= 1 && n.streakDays <= 365) streakDays = n.streakDays;
+    else err('notifications.streakDays', 'The shortest streak shown at risk: a whole number of days, from 1 to 365.');
+  }
+  return {
+    off, balloons: n.balloons !== false, ...(n.updateChecks === false ? { updateChecks: false } : {}), ...(morning ? { morning } : {}),
+    ...(streakFrom ? { streakFrom } : {}), ...(streakDays !== undefined ? { streakDays } : {}),
+  };
 }
 
 export function loadConfig(file: string): Config {
