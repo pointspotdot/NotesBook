@@ -5,6 +5,7 @@ import { parsePropertyNames, propertiesFor } from './vault/propertyNames.ts';
 import { DEFAULT_HABITS, type HabitDef, validateHabits } from './habits.ts';
 import { type AppLink, validateApps } from './apps.ts';
 import { ATTENTION_KINDS, type AttentionKind, DEFAULT_NOTIFICATIONS, type NotificationSettings } from './attention.ts';
+import { minutesOf } from './morning.ts';
 import os from 'node:os';
 import path from 'node:path';
 import { localDataDir } from './paths.ts';
@@ -328,7 +329,12 @@ function validateNotifications(raw: unknown, err: (field: string, message: strin
   }
   if (n.balloons !== undefined && typeof n.balloons !== 'boolean') err('notifications.balloons', '"notifications.balloons" must be true or false.');
   if (n.updateChecks !== undefined && typeof n.updateChecks !== 'boolean') err('notifications.updateChecks', '"notifications.updateChecks" must be true or false.');
-  return { off, balloons: n.balloons !== false, ...(n.updateChecks === false ? { updateChecks: false } : {}) };
+  let morning: string | undefined;
+  if (n.morning !== undefined && n.morning !== '') {
+    if (typeof n.morning === 'string' && minutesOf(n.morning) !== undefined) morning = n.morning;
+    else err('notifications.morning', 'The morning summary\'s time is a time of day, like 08:30.');
+  }
+  return { off, balloons: n.balloons !== false, ...(n.updateChecks === false ? { updateChecks: false } : {}), ...(morning ? { morning } : {}) };
 }
 
 export function loadConfig(file: string): Config {

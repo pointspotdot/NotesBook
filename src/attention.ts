@@ -53,6 +53,8 @@ export interface NotificationSettings {
   balloons: boolean;
   /** Ask GitHub once a day for a new version (updates.ts). Left out: on. */
   updateChecks?: boolean;
+  /** The morning summary's time, "HH:MM" (morning.ts). Left out: no morning summary. */
+  morning?: string;
 }
 
 export const DEFAULT_NOTIFICATIONS: NotificationSettings = { off: [], balloons: true };

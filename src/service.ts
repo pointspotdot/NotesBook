@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { accountState } from './accounts.ts';
 import { attentionItems, attentionLevel, phoneAttention, readAttentionInputs } from './attention.ts';
+import { type DaySummary, morningSummary } from './morning.ts';
 import { type Config, reloadConfig } from './config.ts';
 import { type ServiceStatus, serviceAnswers, startControl } from './control.ts';
 import { localDate } from './dates.ts';
@@ -27,6 +28,8 @@ export interface RefreshResult {
   needsSignIn: string[];
   /** Google couldn't be read (no internet, for example): the next refresh comes sooner. */
   offline?: boolean;
+  /** What's on today, as the refresh read it (for the morning summary); left out when Google couldn't be read. */
+  today?: DaySummary;
 }
 
 /**
@@ -166,6 +169,8 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       }),
     );
   };
+  /** What's on today, from the last refresh that could read Google. */
+  let dayRead: DaySummary | undefined;
   // The vault check reads every note: once an hour is plenty (and again when the settings change).
   let vaultChecked: { at: number; settings: string; problems: string[] } | null = null;
   const now = o.now ?? (() => new Date());
@@ -255,6 +260,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
         const r = await o.refresh(config, reloaded.warning ? [reloaded.warning] : []);
         status.warnings = r.warnings;
         status.needsSignIn = r.needsSignIn;
+        if (r.today) dayRead = r.today;
         status.lastError = null;
         failures = r.offline ? failures + 1 : 0;
       } catch (e) {
@@ -264,6 +270,9 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       }
       await updateAccountStates();
       await updateAttention().catch((e) => o.log.warn(`Attention items: ${(e as Error).message}`));
+      // The morning summary, for the tray: shown once a day (it keeps the ids it showed).
+      const attention = status.attention.filter((i) => i.level !== 'blue').length;
+      status.morning = morningSummary(config.notifications.morning, now(), dayRead, attention);
       status.lastRefresh = new Date().toISOString();
       if (!stopped) await writeStatus();
       refreshWaiters.splice(0).forEach((r) => r());

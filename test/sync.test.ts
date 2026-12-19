@@ -16,6 +16,7 @@ import { AuthError, GoogleError } from '../src/google/errors.ts';
 import type { Log } from '../src/log.ts';
 import { type State, emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
+import type { DaySummary } from '../src/morning.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { dailyNotePath, dailyTemplatePath, habitsNotePath, phoneDataPath, phoneLogPath, trainingLogPath } from '../src/vault/layout.ts';
 
@@ -872,4 +873,17 @@ test('in January the year before gets its review too', async () => {
   const year = await fs.readFile(path.join(vault, REVIEWS, '2026 Revisão.md'), 'utf8');
   assert.ok(year.includes('- Ler `············` 0/365\n'), year);
   assert.ok(year.includes('### 📅 Calendário · 0 eventos\n'), year);
+});
+
+// --- The morning summary ---------------------------------------------------------------------------------------
+
+test("the refresh reports what's on today, for the morning summary; not when Google couldn't be read", async () => {
+  const report: { warnings: string[]; needsSignIn: string[]; today?: DaySummary } = { warnings: [], needsSignIn: [] };
+  await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report });
+  assert.deepEqual(report.today, { date: TODAY, events: 1, first: { time: '18:00', title: 'Reunião' }, due: 1, overdue: 1 });
+
+  google.signedOut = true;
+  const offline: typeof report = { warnings: [], needsSignIn: [] };
+  await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report: offline });
+  assert.equal(offline.today, undefined);
 });

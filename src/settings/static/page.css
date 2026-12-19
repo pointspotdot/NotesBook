@@ -341,3 +341,6 @@ table.log td.log-text { font-family: ui-monospace, Consolas, monospace; font-siz
 .log-badge.err { color: var(--err); border-color: var(--err); }
 table.log tr.log-warn td { background: var(--warnbg); }
 table.log tr.log-err td { background: var(--errbg); }
+
+/* A checkbox's label with an input after it, on one line (the morning summary's time). */
+.inline-field { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

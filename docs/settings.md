@@ -55,7 +55,7 @@ a tab.
   their address with your user name.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
   app), grouped as broken (red), to do (amber) and ready (blue); a kind's own setting is in its row (the phone's two
-  thresholds, the daily update check). Below them, the tray's Windows notifications.
+  thresholds, the daily update check). Below them, the tray's Windows notifications, and the morning summary.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
   **Vault sync** and its **Sync now command** (how the vault reaches the phone: see [Phone app](phone-app.md)), the APK
   folder, and the Google OAuth client (the secret shows **set** or **not set**; it can be replaced, never shown). Below
@@ -128,6 +128,12 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
   which starts it again.
 
 Each amber or red item shows a Windows notification once.
+
+**The morning summary** (off unless you turn it on, under Notifications, with its time): once a day, a notification
+with the day: how many events are on today and the first one, the tasks due today and overdue, and how many things need
+attention. Clicking it opens today's note. It comes with the first refresh after its time, until noon (or for an hour,
+when the time is 11:00 or later), so a PC turned on at 10:00 still gets it; one that's off all morning gets none that
+day. It waits for a refresh that could read every account, so a sign-in problem doesn't make a busy day look empty.
 
 **Windows 11 puts new tray icons in the overflow menu** (the `^` next to the clock). To keep it visible: Settings →
 Personalisation → Taskbar → **Other system tray icons** → turn it on (it's listed under **Windows PowerShell**, as the
