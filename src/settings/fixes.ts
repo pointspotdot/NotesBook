@@ -17,10 +17,11 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.ts';
 import { texts } from '../i18n.ts';
-import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, frontmatter, isKitNote, kitEdits, mediaEdits, noteRequirements, plannedInsertions, projectUpdatesEdits } from './vaultRequirements.ts';
+import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, frontmatter, isKitNote, kitEdits, mediaEdits, mediaKeys, mediaType, noteRequirements, plannedInsertions, projectUpdatesEdits } from './vaultRequirements.ts';
 import { inProgress } from '../projects.ts';
 import { CARD, cardMarkers, mediaKind } from '../mediaDetails.ts';
 import { findSection } from '../vault/sections.ts';
+import { readProperty } from '../vault/frontmatter.ts';
 import { statusEdits } from '../mediaStatus.ts';
 
 export const fixId = (req: NoteReq, part: 'create' | 'properties' | 'blocks' | `section:${string}`) => `${req.id}|${part}`;
@@ -130,7 +131,9 @@ export async function mediaCardFiles(config: Config): Promise<{ path: string; te
   for (const rel of await vaultNotes(config.vaultPath, folder)) {
     if (skip.has(key(rel))) continue;
     const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
-    if (text === null || !mediaKind(text, t)) continue;
+    // A TTRPG's card shows its sessions (ttrpg.ts).
+    const ttrpg = text !== null && mediaType(readProperty(text, mediaKeys(t).type) ?? '', t) === t.mediaTypes[4];
+    if (text === null || (!mediaKind(text, t) && !ttrpg)) continue;
     const edits = cardEdits(text);
     if (edits.length) out.push({ path: rel, text, edits });
   }

@@ -35,6 +35,7 @@ import { detailKeys, mediaNotes, updateMediaNotes } from './mediaDetails.ts';
 import type { MediaNow } from './agenda.ts';
 import { mediaKeys } from './settings/vaultRequirements.ts';
 import { importPhoneCaptures } from './capture.ts';
+import { updateTtrpgCards } from './ttrpg.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
@@ -119,6 +120,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await updateMediaNotes(ctx);
   } catch (e) {
     log.warn(`Media notes not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await updateTtrpgCards(ctx);
+  } catch (e) {
+    log.warn(`TTRPG sessions not updated: ${(e as Error).stack ?? e}`);
   }
   await createMonthlyNotes(ctx, today, warnings);
   await updateDerivedHabits(ctx, today, warnings);

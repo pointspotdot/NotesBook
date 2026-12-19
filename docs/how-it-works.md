@@ -313,6 +313,11 @@ from, and under them what it's about.
 - **Tabletop roleplaying games** (`ttrpg`, in Portuguese `rpg`) have no lookup: the sites that list them don't offer
   one an app like this may use. Write the `cover` (an image's address) and the rest yourself: the media hub, the
   gallery and the reviews show them like the others.
+  - **Its sessions:** the notes that link to the TTRPG note and have a date, in their name (`2026-12-12 Session 4`)
+    or a `date` property. A daily note whose `media` names the game counts too. Each day counts once, its own note
+    before the daily one, and links in NotesBook's own sections (the agenda, the reviews) don't count.
+  - **The card** shows the genre, how many sessions, the first and the last, and the latest ten.
+  - **The monthly and yearly reviews** count the sessions played in the period, by game (**🎲 Sessions played**).
 - **The card shows the properties as they are,** so a value you correct shows there at the next refresh.
 - **No guessing:** when the name matches more than one title (two films called Dune) or none, the card says so.
   Write the year (`year: 2021`, or the name `Dune (2021)`) or who made it (`creator: Denis Villeneuve`), and it's

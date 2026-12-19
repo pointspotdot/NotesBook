@@ -22,6 +22,7 @@ import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
 import { BARS, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip } from './habitStats.ts';
 import { inProgress, type Update, updates, vaultNotes } from './projects.ts';
+import { periodSessions } from './ttrpg.ts';
 import { REVIEW } from './review.ts';
 import { mediaKeys } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
@@ -84,6 +85,8 @@ export interface PeriodInput {
   projects: { started: Link[]; finished: Link[]; inProgress: number; moved?: (Link & { updates: Update[] })[] };
   /** The media finished in the period, by type (the language's types first, in their order), each by when it ended. */
   media: { type: string; items: MediaItem[] }[];
+  /** TTRPG sessions played in the period, by game (most first); none, no part. */
+  sessions?: { note: string; name: string; count: number }[];
   /**
    * Tasks completed in the period, by list (most first); null when no account syncs tasks (no section), undefined when
    * Google couldn't be read.
@@ -229,6 +232,11 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
   out.push('', `### ${t.mediaFinishedHeading} · ${finished ? mediaTotals(r.media, t) : 0}`);
   if (!finished) out.push(t.nothingRecorded);
   out.push(...mediaTypeLines(r.media, COVER_WIDTH[p.kind]));
+
+  if (r.sessions?.length) {
+    out.push('', `### ${t.sessionsHeading} · ${t.sessionsCount(r.sessions.reduce((a, s) => a + s.count, 0))}`);
+    for (const s of r.sessions) out.push(`- ${noteLink(s.note, s.name)} · ${t.sessionsCount(s.count)}`);
+  }
 
   if (!r.events) out.push('', `### ${t.calendarHeading}`, t.calendarUnreadable);
   else {
@@ -429,6 +437,7 @@ export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Peri
       tasks: done && periodTasks(period, done),
       projects: await periodProjects(period, config, io),
       media: await periodMedia(period, config, io),
+      sessions: await periodSessions(period.dates, config, io).catch((e) => (log.warn(`Could not count the TTRPG sessions: ${(e as Error).message}`), [])),
       events: starts && { count: starts.filter((s) => s >= period.dates[0] && s <= period.dates.at(-1)!).length, busiest: busiest(period, starts) },
     }, config.language);
 
