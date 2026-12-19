@@ -163,8 +163,13 @@
 
       <section class="screen" id="screen-help" hidden>
         <h1>Help</h1>
+        <input type="search" id="help-search" class="help-search" placeholder="Search the guides" aria-label="Search the guides">
         <nav id="help-nav" class="tabs"></nav>
-        <article id="help-doc" class="doc"><p class="muted">Loading…</p></article>
+        <div id="help-results" class="help-results" hidden></div>
+        <div class="help-body">
+          <article id="help-doc" class="doc"><p class="muted">Loading…</p></article>
+          <nav id="help-contents" class="help-contents" aria-label="On this page"></nav>
+        </div>
       </section>
     </main>
     <aside id="guide" class="guide" aria-label="About this screen" hidden></aside>

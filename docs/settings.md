@@ -62,7 +62,8 @@ a tab.
   bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
   Warnings and errors are highlighted; **Warnings and errors only** hides the rest, and **Open log file** opens the
   whole file. See The log, below.
-- **Help:** these guides.
+- **Help:** these guides, with their sections beside them (**On this page**, on a wide enough window) and a search
+  through all of them: a result opens its guide at its section.
 
 ![The Habits screen](images/habits.png)
 

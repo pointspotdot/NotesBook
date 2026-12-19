@@ -141,6 +141,29 @@ details.plugin pre { max-height: 24em; overflow: auto; font-size: 13px; }
 .tabs a.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .doc h2 { font-size: 18px; } .doc h3 { font-size: 16px; } .doc h4 { font-size: 15px; } .doc h5 { font-size: 14px; }
 .doc table { margin: 8px 0; }
+/* Help: the guide at a width easy to read, its sections beside it; the search's results in its place. */
+.help-search { width: 100%; max-width: 32em; margin: 2px 0 6px; font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+.help-body { display: grid; grid-template-columns: minmax(0, 46em) 15em; gap: 32px; align-items: start; }
+.help-body .doc { min-width: 0; }
+.help-contents { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; border-left: 2px solid var(--line); padding-left: 10px; max-height: calc(100vh - 40px); overflow: auto; }
+.help-contents:empty { display: none; }
+.help-contents-title { font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
+.help-contents a { color: var(--muted); padding: 2px 0; text-decoration: none; }
+.help-contents a.sub { padding-left: 10px; }
+.help-contents a:hover { color: var(--text); }
+.help-contents a.active { color: var(--accent); font-weight: 600; }
+.help-results { max-width: 46em; }
+.help-result { display: block; padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.help-result:hover { background: var(--card); }
+.help-result .hint { margin-top: 2px; }
+.help-result mark, .help-results mark { background: var(--warnbg); color: inherit; padding: 0 1px; border-radius: 2px; }
+.help-body .doc :is(h2, h3, h4) { scroll-margin-top: 12px; }
+.doc .flash { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: var(--warnbg); } to { background: transparent; } }
+@media (max-width: 1100px) {
+  .help-body { grid-template-columns: minmax(0, 1fr); }
+  .help-contents { display: none; }
+}
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
 .add-account { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
 .add-account .field { margin: 0; }
