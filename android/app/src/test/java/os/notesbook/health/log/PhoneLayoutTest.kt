@@ -15,7 +15,7 @@ class PhoneLayoutTest {
         // Gradle runs unit tests in android/app, so the repo root is two levels up.
         val layout = PhoneLayout.parse(File("../../test/fixtures/notesbook.json").readText())
         assertEquals(
-            PhoneLayout(listOf("40 💪 Saúde", "Treino", "Diário"), "YYYY-MM Treinos (telemóvel).md", "Estado da app (telemóvel).md"),
+            PhoneLayout(listOf("40 💪 Saúde", "Treino", "Diário"), "YYYY-MM Treinos (telemóvel).md", "Estado da app (telemóvel).md", capturesFile = "Notas partilhadas (telemóvel).md"),
             layout,
         )
         assertEquals("40 💪 Saúde/Treino/Diário", layout.folderPath)

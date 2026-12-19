@@ -14,7 +14,9 @@ In the phone app's folder (`Health/Phone` by default; see [Vault roles and habit
   `2026-12 Sleep (phone).md`: one line per day, like `- 2026-12-05 · duration 7.42 h`, or `no data` (never 0).
   Mindfulness needs a phone whose Health Connect has it (Android 15 and later); on others it reads `no data`;
 - `Phone app status.md`: when it last synced, the result, its version and whether background sync is on. The
-  settings page on the PC shows it.
+  settings page on the PC shows it;
+- `Shared notes (phone).md` (named in NotesBook's language): what you shared to the app, a line
+  each, for the PC to put in the inbox (see **Quick capture** below). The app keeps a month of them.
 
 Don't edit these files: the app rewrites them.
 
@@ -111,7 +113,8 @@ you use Open Home, or once the PC has the files. Turning it on asks to allow not
 
 **The widget** (4×2): on the home screen, long-press → Widgets → NotesBook. It shows, light or dark as the phone is:
 
-- the last sync's pill (synced, late, never synced, failed), and two buttons: **Open Home**, which does what the
+- the last sync's pill (synced, late, never synced, failed), and three buttons: **＋**, a new note for the PC's inbox
+  (see **Quick capture** below); **Open Home**, which does what the
   app's button does (Obsidian at Home, and with Advanced URI the vault sync, which sends the files to the PC), and
   **sync**, which syncs right there when Health Connect lets the app read in the background and otherwise opens the
   app, which syncs as it opens;
@@ -128,6 +131,13 @@ the data is on the PC, and how many things need attention on the PC.
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
 PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when
 this phone's files haven't reached the PC, and when this week's review is ready.
+
+**Quick capture:** share a link or a text from any app to **NotesBook inbox** (Android's Share), or tap the widget's
+**＋**. A small window takes a title (optional) and the text; **Save to the inbox** adds it to the app's shared-notes
+file. When that file reaches the PC with the vault sync, the next refresh makes a note of it in the inbox: named after
+the title, or the text's first line, or a link's site and page (`example.com – lemon cake`), or "Quick note" and the
+time. Each one is made once, even if you've moved the note out of the inbox since. Nothing is fetched: a link stays a
+link.
 
 ## When it syncs
 

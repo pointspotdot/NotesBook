@@ -10,6 +10,13 @@
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
+    <!-- Quick capture (ShareActivity): a small window over the app it was shared from. -->
+    <style name="Theme.NotesBook.Capture" parent="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar">
+        <item name="android:colorAccent">@color/nb_coral</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+
     <!-- The widget's status pill (layout/widget.xml). -->
     <style name="NotesBookWidgetPill">
         <item name="android:layout_width">wrap_content</item>

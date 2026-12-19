@@ -133,7 +133,7 @@ test('neutral layout: daily note, habits, training log, phone log and monthly no
   const yesterday = await fs.readFile(path.join(vault, 'Daily/2026-12-01.md'), 'utf8').catch(() => null);
   assert.equal(yesterday, null, 'only today is created');
   const { folder, logFile, statusFile } = DEFAULT_ROLES.phone;
-  assert.deepEqual(JSON.parse(await read('NotesBook.json')).phone, { folder, logFile, statusFile, dataTypes: ['steps', 'exercise', 'hydration'], dataFiles: { hydration: 'YYYY-MM Hydration (phone).md' } });
+  assert.deepEqual(JSON.parse(await read('NotesBook.json')).phone, { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise', 'hydration'], dataFiles: { hydration: 'YYYY-MM Hydration (phone).md' } });
   // Nothing anywhere with the old layout's names.
   const all = (await fs.readdir(vault, { recursive: true })).map(String);
   assert.ok(!all.some((p) => /Diário|Saúde|Inbox|Tarefas|Templates[\\/]Diário/.test(p)), all.join('\n'));
@@ -160,7 +160,7 @@ test('NotesBook.json is written when missing or different, and otherwise left al
   const c = { vaultPath: vault, vault: DEFAULT_ROLES, habits: ptHabits(), language: 'en' as const };
   assert.equal(await writeNotesbookFile(c, io), true);
   const { folder, logFile, statusFile } = DEFAULT_ROLES.phone;
-  assert.deepEqual(JSON.parse(await read('NotesBook.json')), { version: 1, language: 'en', phone: { folder, logFile, statusFile, dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', sync: { method: 'onedrive', command: 'onedrive-sync:sync-now' } });
+  assert.deepEqual(JSON.parse(await read('NotesBook.json')), { version: 1, language: 'en', phone: { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', sync: { method: 'onedrive', command: 'onedrive-sync:sync-now' } });
   const { mtimeMs } = await fs.stat(path.join(vault, 'NotesBook.json'));
   assert.equal(await writeNotesbookFile(c, io), false);
   assert.equal((await fs.stat(path.join(vault, 'NotesBook.json'))).mtimeMs, mtimeMs);

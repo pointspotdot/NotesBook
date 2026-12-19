@@ -133,6 +133,9 @@ export interface Texts {
   /** The Media template's line saying what its properties take, and its heading for your own words. */
   mediaHint: string;
   mediaThoughts: string;
+  /** Quick capture (capture.ts): a note's name when it has no title, before the time; the phone app's captures file. */
+  quickNote: string;
+  phoneCapturesFile: string;
   /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
   mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string };
   /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
@@ -300,6 +303,8 @@ export const TEXTS: Record<Language, Texts> = {
     mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
     mediaHint: '%% tipo: livro, filme, série, jogo, música ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
     mediaThoughts: '## O que achei',
+    quickNote: 'Nota rápida',
+    phoneCapturesFile: 'Notas partilhadas (telemóvel).md',
     mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas' },
     mediaCard: {
       title: ['📖 Livro', '🎬 Filme', '📺 Série'],
@@ -460,6 +465,8 @@ export const TEXTS: Record<Language, Texts> = {
     mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
     mediaHint: '%% type: book, film, series, game, music or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
     mediaThoughts: '## What I thought',
+    quickNote: 'Quick note',
+    phoneCapturesFile: 'Shared notes (phone).md',
     mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons' },
     mediaCard: {
       title: ['📖 Book', '🎬 Film', '📺 Series'],

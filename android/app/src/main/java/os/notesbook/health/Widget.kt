@@ -140,6 +140,7 @@ object Widget {
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, 1))
         v.setOnClickPendingIntent(R.id.widget_sync, syncTap(context, prefs.backgroundSync))
         v.setOnClickPendingIntent(R.id.widget_open, openHome(context, prefs))
+        v.setOnClickPendingIntent(R.id.widget_capture, capture(context))
         v.setContentDescription(R.id.widget_sync, if (prefs.backgroundSync) "Sync now" else "Open the app and sync")
         return v
     }
@@ -166,6 +167,13 @@ object Widget {
         "grey" -> R.drawable.widget_dot_muted
         else -> R.drawable.widget_dot_warn
     }
+
+    /** Quick capture: the small window for a new inbox note (ShareActivity). */
+    private fun capture(context: Context): PendingIntent = PendingIntent.getActivity(
+        context, 4,
+        Intent(context, ShareActivity::class.java).setAction(ShareActivity.ACTION_CAPTURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     /** The app, which syncs as it opens. */
     private fun openApp(context: Context, request: Int): PendingIntent = PendingIntent.getActivity(

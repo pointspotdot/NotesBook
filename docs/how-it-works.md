@@ -95,6 +95,20 @@ The event's description, as plain text.
 (For a series: "### Next dates", the dates of the next 8 weeks, with moved and cancelled ones marked.)
 %% vault-sync:end evento %%
 
+## Quick capture
+
+A new note in the inbox, without opening Obsidian first:
+
+- **On the PC:** the tray icon's menu → **New note in the inbox…**. A small window takes a title (optional) and a
+  text: a link on the clipboard is put there for you. **Save and open** (or Ctrl+Enter) makes the note in the inbox
+  and opens it in Obsidian. Enter makes a new line.
+- **On the phone:** share a link or a text to **NotesBook inbox**, or tap the widget's **＋**: see
+  [The phone app](phone-app.md). It's made into a note at the PC's next refresh after it arrives.
+
+The note is named after its title; without one, after the text's first line, a link's site and page, or "Quick note"
+and the time. A name that's taken gets a number ("Gift ideas 2"). The weekly review counts it with the inbox's other
+notes.
+
 ## Notes
 ```
 

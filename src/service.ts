@@ -19,6 +19,7 @@ import { type Log, logPath } from './log.ts';
 import { type PageDeps, REPO, SettingsPage } from './settings/server.ts';
 import { checkVault } from './settings/vaultCheck.ts';
 import { VaultIO } from './vault/io.ts';
+import { createInboxNote } from './capture.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { dailyNotePath } from './vault/layout.ts';
 import { vaultFile } from './vault/roles.ts';
@@ -223,6 +224,12 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       signIn,
       quit: () => void stop().then(o.exit),
       ...(o.restart ? { restart: () => void stop().then(() => (o.log.info('Restarting.'), o.restart!(), o.exit())) } : {}),
+      capture: async (input) => {
+        const rel = await createInboxNote(config, new VaultIO(false, (m) => o.log.info(m)), input, o.now ? o.now() : new Date());
+        if (rel === null) return { error: 'The note could not be made.' };
+        o.log.info(`Made ${rel}, from the tray`);
+        return { uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, rel)) };
+      },
     },
     page,
   );

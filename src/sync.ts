@@ -32,6 +32,7 @@ import { updateHome } from './home.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { updateMediaNotes } from './mediaDetails.ts';
+import { importPhoneCaptures } from './capture.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
@@ -101,6 +102,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   await createTodayNote(ctx, today);
   await updateHome(ctx, today);
   await updateApps(ctx);
+  try {
+    await importPhoneCaptures(ctx);
+  } catch (e) {
+    log.warn(`Notes shared on the phone not made: ${(e as Error).stack ?? e}`);
+  }
   try {
     await updateMediaNotes(ctx);
   } catch (e) {

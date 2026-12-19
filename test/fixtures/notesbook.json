@@ -5,6 +5,7 @@
     "folder": "40 💪 Saúde/Treino/Diário",
     "logFile": "YYYY-MM Treinos (telemóvel).md",
     "statusFile": "Estado da app (telemóvel).md",
+    "capturesFile": "Notas partilhadas (telemóvel).md",
     "dataTypes": [
       "steps",
       "exercise"
