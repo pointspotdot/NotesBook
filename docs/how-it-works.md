@@ -198,7 +198,9 @@ kept current during those 7 days, so a late phone sync for the last day still ge
   first; for a year, how many each project had. Any project counts, in progress or not, so one finished that month
   shows its last steps too. Only when there are some;
 - **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it), by
-  type;
+  type, with how many of each in the heading ("3 books · 2 films"). Each title shows as its cover (from its card, see
+  [A title's card](#a-titles-card)), which opens its note when clicked; a title without one shows its name. A year's
+  covers are bigger than a month's;
 - **📅 Calendar:** how many events the agenda's calendars had, and the busiest days (for a year, the busiest months).
 
 Like the weekly review, a review that exists is never made again, and once the first 7 days are past, a month that
@@ -212,6 +214,12 @@ only reads it. The vault check's **Fix** adds:
 - to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
 - to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month**, **⭐ Finished this year** and
   **🗂️ By type**: every title with a type, grouped by it, the ones you're on first, then the ones you want.
+
+**The covers in a grid:** the vault check also offers a **Media gallery** next to the hub (`Media/Media.base`), for
+Obsidian's **Bases** core plugin (Obsidian 1.9 or later; no Dataview needed). Its views are like the hub's lists,
+**▶️ Now**, **📋 Want**, **⭐ Finished this year** and **🗂️ All**, as cards with each title's cover, type and rating.
+It's optional: its **Fix** creates it. Open it as a note, or show it in the hub by adding `![[Media.base]]` there. A
+view's settings (card size, which properties show) can be changed in Obsidian, which saves them in the file.
 
 A title's own note, made from the Media template, has a few properties with fixed values, which the hub's lists read:
 

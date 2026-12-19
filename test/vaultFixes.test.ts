@@ -11,7 +11,8 @@ import { type Config, validateConfig } from '../src/config.ts';
 
 import { applyFixes, previewFixes } from '../src/settings/fixes.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
-import { type NoteReq, analyse, applyInsertions, noteRequirements, plannedInsertions } from '../src/settings/vaultRequirements.ts';
+import { type NoteReq, analyse, applyInsertions, mediaBase, noteRequirements, plannedInsertions } from '../src/settings/vaultRequirements.ts';
+import { texts } from '../src/i18n.ts';
 import { PT_SETTINGS, PT_SLEEP_HABIT } from './helpers.ts';
 
 let dir: string;
@@ -337,4 +338,18 @@ test('the vault check offers Fix for what it can fix, and after Fix all there is
   const after = await checkVault(config);
   assert.deepEqual(after.filter((i) => i.fix), []);
   assert.deepEqual(after.filter((i) => i.group === 'Notes and folders' && i.status === 'warn'), []);
+});
+
+test('the media gallery: an ℹ️ with Fix, which makes the .base file next to the hub; then all is well', async () => {
+  config = { ...config, vault: { ...config.vault, mediaFolder: 'Media', mediaHub: 'Media/Media.md', mediaTemplate: `${config.vault.templatesFolder}/Media.md` } };
+  const item = (await checkVault(config)).find((i) => i.title.startsWith('Media gallery'))!;
+  assert.equal(item.status, 'info');
+  assert.equal(item.fix, 'media-base|create');
+  assert.match(item.detail!, /!\[\[Media\.base\]\]/);
+  const preview = await previewFixes(config, [item.fix!]);
+  assert.deepEqual(preview.map((p) => p.path), ['Media/Media.base']);
+  assert.equal((await applyFixes(config, [item.fix!], { 'Media/Media.base': preview[0].version }, backups)).ok, true);
+  assert.equal(await fs.readFile(path.join(vault, 'Media', 'Media.base'), 'utf8'), mediaBase(config.vault, texts(config.language)));
+  const after = (await checkVault(config)).find((i) => i.title.startsWith('Media gallery'))!;
+  assert.equal(after.status, 'ok');
 });

@@ -11,7 +11,7 @@
 // The section sums up the period from what's already in the vault, and the calendars: each habit's days at a glance
 // (habitStats.ts) with its longest streak; the tasks done, by list (from Google: those completed in the period); the
 // projects started and finished, how many are in progress, and what moved (their Updates lines in the period); the
-// media finished, by type; how many events, and the
+// media finished, by type, as their covers (from the card); how many events, and the
 // busiest days (months, for the year).
 
 import type { Language } from './config.ts';
@@ -82,8 +82,8 @@ export interface PeriodInput {
   habits: { name: string; done: number; days: number; strip: string; average?: number; best: number }[];
   /** `moved`: each project with updates in the period (its Updates section), newest first, the latest-moved project first. */
   projects: { started: Link[]; finished: Link[]; inProgress: number; moved?: (Link & { updates: Update[] })[] };
-  /** The media finished in the period, by type (the language's types first, in their order). */
-  media: { type: string; items: Link[] }[];
+  /** The media finished in the period, by type (the language's types first, in their order), each by when it ended. */
+  media: { type: string; items: MediaItem[] }[];
   /**
    * Tasks completed in the period, by list (most first); null when no account syncs tasks (no section), undefined when
    * Google couldn't be read.
@@ -96,6 +96,32 @@ export interface PeriodInput {
 export interface Link {
   note: string;
   name: string;
+}
+
+/** A title finished in the period: its cover (an https address, from its card) when it has one. */
+export interface MediaItem extends Link {
+  cover?: string;
+}
+
+/** A cover's width in the review: a year's gallery is the bigger one. */
+const COVER_WIDTH: Record<PeriodKind, number> = { month: 50, year: 70 };
+
+/**
+ * A title in the review: its cover, linking to its note, or its name as a link when it has none. Markdown, so it
+ * shows in Obsidian on the PC and the phone: [![Dune|70](https://…)](<Media/Dune.md>).
+ */
+export function mediaItem(m: MediaItem, width: number): string {
+  if (!m.cover || !/^https:\/\/[^\s()<>[\]]+$/.test(m.cover)) return noteLink(m.note, m.name);
+  return `[![${m.name.replace(/[[\]|]/g, '')}|${width}](${m.cover})](<${m.note}.md>)`;
+}
+
+/** "3 books · 1 film": the language's types by their plural; another type as it's written. */
+function mediaTotals(media: PeriodInput['media'], t: ReturnType<typeof texts>): string {
+  return media.map((m) => {
+    const i = t.mediaTypes.indexOf(m.type.toLowerCase());
+    const n = m.items.length;
+    return i < 0 ? `${n} ${inlineText(m.type)}` : `${n} ${n === 1 ? t.mediaTypes[i] : t.mediaTypesPlural[i]}`;
+  }).join(' · ');
 }
 
 /** The longest run of days done. */
@@ -190,10 +216,14 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
     }
   }
 
+  // Media: the covers, a line a type; a type with no covers keeps its list of names.
   const finished = r.media.reduce((a, m) => a + m.items.length, 0);
-  out.push('', `### ${t.mediaFinishedHeading} · ${finished}`);
+  out.push('', `### ${t.mediaFinishedHeading} · ${finished ? mediaTotals(r.media, t) : 0}`);
   if (!finished) out.push(t.nothingRecorded);
-  for (const m of r.media) out.push(`- **${inlineText(m.type)}** · ${links(m.items)}`);
+  for (const m of r.media) {
+    const covers = m.items.some((x) => x.cover);
+    out.push(`- **${inlineText(m.type)}** · ${m.items.map((x) => mediaItem(x, COVER_WIDTH[p.kind])).join(covers ? ' ' : ', ')}`);
+  }
 
   if (!r.events) out.push('', `### ${t.calendarHeading}`, t.calendarUnreadable);
   else {
@@ -244,14 +274,17 @@ export async function periodMedia(p: Period, config: Pick<RefreshContext['config
   const t = texts(config.language);
   const k = mediaKeys(t);
   const done = new Set(t.mediaStatus.done.map((s) => s.toLowerCase()));
-  const byType = new Map<string, Link[]>();
+  const cover = t.mediaDetailKeys.cover;
+  const byType = new Map<string, (MediaItem & { end: string })[]>();
   for (const note of await vaultNotes(config, folder)) {
     const text = await io.read(path.join(config.vaultPath, ...note.split('/')) + '.md');
     if (text === null) continue;
     const status = readProperty(text, k.status)?.trim().toLowerCase();
-    if (!status || !done.has(status) || !inPeriod(p, readProperty(text, k.end))) continue;
+    const end = readProperty(text, k.end)?.trim().slice(0, 10) ?? '';
+    if (!status || !done.has(status) || !inPeriod(p, end)) continue;
     const type = readProperty(text, k.type)?.trim() || t.mediaTypes.at(-1)!;
-    byType.set(type, [...(byType.get(type) ?? []), linkOf(note)]);
+    const image = readProperty(text, cover)?.trim();
+    byType.set(type, [...(byType.get(type) ?? []), { ...linkOf(note), ...(image ? { cover: image } : {}), end }]);
   }
   const order = (x: string) => {
     const i = t.mediaTypes.indexOf(x.toLowerCase());
@@ -259,7 +292,10 @@ export async function periodMedia(p: Period, config: Pick<RefreshContext['config
   };
   return [...byType]
     .sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]))
-    .map(([type, items]) => ({ type, items: items.sort((a, b) => a.name.localeCompare(b.name)) }));
+    .map(([type, items]) => ({
+      type,
+      items: items.sort((a, b) => a.end.localeCompare(b.end) || a.name.localeCompare(b.name)).map(({ end: _, ...m }) => m),
+    }));
 }
 
 /** Where each of the period's events starts (YYYY-MM-DD), from the agenda's calendars; undefined if one couldn't be read. */
