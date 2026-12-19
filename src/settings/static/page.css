@@ -66,6 +66,7 @@ main { max-width: 1000px; width: 100%; padding: 20px 28px 40px; }
   #nav { flex-direction: row; flex-wrap: wrap; }
   .theme-switch { margin-top: 10px; }
   main { padding: 16px; }
+  .field.two-col { grid-template-columns: 1fr; }
 }
 
 h1 { font-size: 22px; margin: 0 0 12px; display: flex; align-items: center; gap: 12px; }
@@ -97,6 +98,21 @@ tr.disabled td { color: var(--muted); }
 .cards .card { margin: 0; }
 .card h2 { margin-top: 0; font-size: 15px; }
 .card .go { font-size: 13px; }
+/* A card that folds: its summary is its heading and a line saying what's in it. */
+details.fold-card > summary { cursor: pointer; display: flex; align-items: baseline; gap: 12px; list-style: none; }
+details.fold-card > summary::-webkit-details-marker { display: none; }
+details.fold-card > summary::before { content: '▸'; color: var(--muted); font-size: 12px; }
+details.fold-card[open] > summary::before { content: '▾'; }
+details.fold-card > summary h2 { margin: 0; }
+details.fold-card > summary .muted { font-size: 13px; }
+details.fold-card[open] > summary { margin-bottom: 8px; }
+/* A field's label and hint on the left, its value on the right (stacked on a narrow window). */
+.field.two-col { display: grid; grid-template-columns: minmax(12em, 2fr) 3fr; gap: 4px 20px; align-items: start; padding: 8px 0; margin: 0; border-bottom: 1px solid var(--line); }
+.field.two-col:last-child { border-bottom: 0; }
+.field.two-col .field-label label { font-weight: 600; }
+.field.two-col .field-label .hint { margin-top: 2px; }
+.field.two-col .field-input > input[type=text], .field.two-col .field-input > input[type=password] { width: 100%; }
+.inline-number { display: inline-flex; align-items: center; gap: 6px; }
 .field { margin: 10px 0; }
 .field label { display: block; font-weight: 600; margin-bottom: 2px; }
 .field .hint, .hint { color: var(--muted); font-size: 13px; }
