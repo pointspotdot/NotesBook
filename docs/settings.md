@@ -55,7 +55,8 @@ a tab.
   their address with your user name.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
   app), in groups that fold, as on Vault structure: broken (red), to do (amber) and ready (blue), each one's line saying
-  how many are shown. A kind's own setting is in its row (the phone's two thresholds, the daily update check). The last
+  how many are shown. A kind's own setting is in its row (the phone's two thresholds, a streak at risk's days and
+  time, the daily update check). The last
   group is the tray's Windows notifications and the morning summary.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
   **Vault sync** and its **Sync now command** (how the vault reaches the phone: see [Phone app](phone-app.md)), the APK
@@ -135,6 +136,13 @@ with the day: how many events are on today and the first one, the tasks due toda
 attention. Clicking it opens today's note. It comes with the first refresh after its time, until noon (or for an hour,
 when the time is 11:00 or later), so a PC turned on at 10:00 still gets it; one that's off all morning gets none that
 day. It waits for a refresh that could read every account, so a sign-in problem doesn't make a busy day look empty.
+
+**A streak at risk** (amber, on unless you turn it off, under Notifications): late in the day, a habit you've done
+some days in a row and not yet today shows in the tray, like "Read: 12 days in a row, today is left", with a
+notification; clicking it opens today's note. It's shown from 19:00 until midnight for streaks of 3 days or more (both
+set in its row), once a day for each habit. The streak is the weekly review's, and "done" is the habit's own rule, from
+the daily notes. A habit whose data only comes from the phone (steps, say) waits until the phone has synced that day,
+so it isn't counted as not done just because today's data hasn't arrived.
 
 **Windows 11 puts new tray icons in the overflow menu** (the `^` next to the clock). To keep it visible: Settings →
 Personalisation → Taskbar → **Other system tray icons** → turn it on (it's listed under **Windows PowerShell**, as the

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A habit's streak at risk (attention kind "streak"): late in the day, a habit done for some days in a row and not yet
+// today. From notifications.streakFrom (19:00) until midnight, for streaks of notifications.streakDays (3) or more.
+//
+// The streak is the weekly review's (habitStats.ts habitStreak): the days done in a row before today, by the habit's
+// own "done when" rule, from the daily notes. A habit whose every source is the phone waits for the phone's sync of
+// today: until then its value for today is just not there yet.
+
+import type { Config } from './config.ts';
+import { addDays, localDate } from './dates.ts';
+import { type HabitDef, readThresholds } from './habits.ts';
+import { habitDays } from './habitStats.ts';
+import { minutesOf } from './morning.ts';
+import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
+import { dailyNote } from './vault/roles.ts';
+
+export const STREAK_FROM = '19:00';
+export const STREAK_DAYS = 3;
+/** How far back a streak is counted. */
+const MAX_DAYS = 400;
+
+export interface StreakAtRisk {
+  name: string;
+  /** Days done in a row, up to yesterday. */
+  days: number;
+  /** Today's daily note, its path in the vault. */
+  note: string;
+}
+
+export const phoneOnly = (h: HabitDef) => h.sources.length > 0 && h.sources.every((s) => s.kind === 'phone');
+
+/** Whether `now` is in the warning's window: from `from` until midnight. */
+export function streakWindow(now: Date, from: string): boolean {
+  const m = minutesOf(from);
+  return m !== undefined && now.getHours() * 60 + now.getMinutes() >= m;
+}
+
+/**
+ * The habits whose streak is at risk now, longest streak first. `read` gives a file's text or null; `phoneToday` says
+ * whether the phone has synced today.
+ */
+export async function streaksAtRisk(
+  c: Pick<Config, 'vaultPath' | 'vault' | 'habits'> & { notifications: Pick<Config['notifications'], 'streakFrom' | 'streakDays'> },
+  now: Date,
+  read: (file: string) => Promise<string | null>,
+  phoneToday: boolean,
+): Promise<StreakAtRisk[]> {
+  if (!streakWindow(now, c.notifications.streakFrom ?? STREAK_FROM)) return [];
+  const min = c.notifications.streakDays ?? STREAK_DAYS;
+  const habits = c.habits.filter((h) => phoneToday || !phoneOnly(h));
+  if (!habits.length) return [];
+  const today = localDate(now);
+  const { values: thresholds } = readThresholds(c.habits, await read(habitsNotePath(c)), '');
+  const notes = new Map<string, Promise<string | null>>();
+  const note = (date: string) => {
+    if (!notes.has(date)) notes.set(date, read(dailyNotePath(c, date)));
+    return notes.get(date)!;
+  };
+  const done = async (h: HabitDef, date: string) => habitDays(h, [await note(date)], thresholds)[0].done;
+  const out: StreakAtRisk[] = [];
+  for (const h of habits) {
+    if (await done(h, today)) continue;
+    let days = 0;
+    while (days < MAX_DAYS && (await done(h, addDays(today, -(days + 1))))) days++;
+    if (days >= min) out.push({ name: h.name, days, note: dailyNote(c.vault, today) });
+  }
+  return out.sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+}
