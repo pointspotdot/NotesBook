@@ -6,6 +6,8 @@ import { save } from './save.js';
 
 export const NOTIFICATIONS = ['notifications', 'phoneStaleHours', 'phoneFilesStaleHours'];
 export const LEVEL_NAMES = { red: 'Red', amber: 'Amber', blue: 'Blue' };
+/** The groups left open, by title: kept while the page is open, as on Vault structure. */
+const opened = new Set();
 
 /** The kinds (on unless in `off`), the balloons and the phone's hours, as the page edits them. */
 export function renderNotifications() {
@@ -18,7 +20,21 @@ export function renderNotifications() {
     phoneStaleHours: s.phoneStaleHours,
     phoneFilesStaleHours: s.phoneFilesStaleHours,
   });
-  const changed = () => markDirty('notifications');
+  /** Each group's summary line and how to write it, redone when a value changes. */
+  const summaries = [];
+  const changed = () => {
+    markDirty('notifications');
+    for (const [span, text] of summaries) span.textContent = text();
+  };
+  /** A group that folds, as on Vault structure; `summary` says what's set, on its line. */
+  const group = (title, summary, ...children) => {
+    const line = el('span', { class: 'group-summary muted', text: summary() });
+    summaries.push([line, summary]);
+    const d = el('details', { class: 'group', open: opened.has(title), 'data-title': title },
+      el('summary', {}, el('strong', { text: title }), line), ...children);
+    d.addEventListener('toggle', () => (d.open ? opened.add(title) : opened.delete(title)));
+    return d;
+  };
   const hours = (key, def) =>
     el('input', { type: 'number', min: '1', id: `f-${key}`, 'data-field': key, value: s[key] ?? def, class: 'narrow', on: { input: (e) => { n[key] = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } });
   const updates = el('input', { type: 'checkbox', id: 'f-notify-updateChecks', checked: n.updateChecks, on: { change: (e) => { n.updateChecks = e.target.checked; changed(); } } });
@@ -53,21 +69,39 @@ export function renderNotifications() {
     time.disabled = !e.target.checked;
     changed();
   } } });
-  $('#notifications-form').replaceChildren(
-    el('table', { class: 'kinds', 'data-field': 'notifications.off' },
-      el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Show' }), el('th', { text: 'What needs attention' }))),
-      ...LEVELS.map(([level, name, what]) => {
-        const these = kinds.filter(([, info]) => info.level === level);
-        return these.length ? el('tbody', {},
-          el('tr', { class: 'level' }, el('td', { colspan: '2' }, el('span', { class: `dot dot-${level}` }), ' ', el('strong', { text: `${name} (${LEVEL_NAMES[level].toLowerCase()})` }), ' ', el('span', { class: 'muted', text: what }))),
-          ...these.map(row)) : '';
-      })),
-    el('fieldset', { class: 'group' }, el('legend', { text: 'Windows notifications' }),
+  // One group per level, then the Windows notifications: each folds, its line says what's on.
+  const shown = (these) => () => {
+    const on = these.filter(([k]) => !n.off.includes(k)).length;
+    return on === these.length ? (on === 1 ? 'Shown' : `All ${on} shown`) : on === 0 ? 'Off' : `${on} of ${these.length} shown`;
+  };
+  const levelGroups = LEVELS.map(([level, name, what]) => {
+    const these = kinds.filter(([, info]) => info.level === level);
+    if (!these.length) return null;
+    const g = group(`${name} (${LEVEL_NAMES[level].toLowerCase()})`, shown(these),
+      el('p', { class: 'hint', text: what }),
+      el('table', { class: 'kinds', 'data-field': 'notifications.off' },
+        el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Show' }), el('th', { text: 'What needs attention' }))),
+        el('tbody', {}, ...these.map(row))));
+    // The level's dot before its name, as on the tray icon.
+    g.querySelector('summary strong').prepend(el('span', { class: `dot dot-${level}` }), ' ');
+    return g;
+  }).filter(Boolean);
+  const windowsLine = () => [n.balloons ? 'For amber and red items' : 'Off', n.morning ? `morning summary at ${n.morning}` : 'no morning summary'].join(' · ');
+  const groups = [
+    ...levelGroups,
+    group('Windows notifications', windowsLine,
       el('div', { class: 'field', 'data-field': 'notifications.balloons' }, el('label', { for: balloons.id }, balloons, ' A notification for each new amber or red item'),
         el('div', { class: 'hint', text: 'Once per item: it shows again only if the item goes away and comes back. Off: the tray dot and menu still show them. Blue items only show as the dot and in the menu.' })),
       el('div', { class: 'field', 'data-field': 'notifications.morning' },
         el('div', { class: 'inline-field' }, el('label', { for: morning.id }, morning, ' A morning summary at'), time),
         el('div', { class: 'hint', text: "Once a day: today's events, the tasks due today and overdue, and what needs attention. Clicking it opens today's note. It comes with the first refresh after this time, until noon; a PC that's off all morning gets none that day." }))),
+  ];
+  const setAll = (open) => groups.forEach((g) => (g.open = open));
+  $('#notifications-form').replaceChildren(
+    el('div', { class: 'group-tools' },
+      el('button', { type: 'button', class: 'link', text: 'Open all', on: { click: () => setAll(true) } }),
+      el('button', { type: 'button', class: 'link', text: 'Fold all', on: { click: () => setAll(false) } })),
+    ...groups,
   );
 }
 
