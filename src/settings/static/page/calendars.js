@@ -25,14 +25,34 @@ export function accountNotice(key, what) {
   return null;
 }
 
+/** The accounts folded on this screen (kept while the page is open, across redraws). */
+const folded = new Set();
+
+const PERSON_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+/** An account's part of a screen: a heading with its icon, key, email and a summary, that folds. */
+export function accountSection(key, summary, foldedSet) {
+  const email = state.accounts.find((x) => x.key === key)?.email;
+  const icon = el('span', { class: 'account-icon' });
+  icon.innerHTML = PERSON_ICON; // a fixed string
+  const sec = el('details', { class: 'account-section', open: !foldedSet.has(key) },
+    el('summary', {}, icon, el('strong', { text: key }), email ? el('span', { class: 'muted', text: email }) : null,
+      summary ? el('span', { class: 'muted account-summary', text: summary }) : null));
+  sec.addEventListener('toggle', () => (sec.open ? foldedSet.delete(key) : foldedSet.add(key)));
+  return sec;
+}
+
 export function renderCalendars() {
   const box = $('#calendars-list');
   box.replaceChildren();
   for (const a of state.settings.accounts ?? []) {
-    box.append(el('h2', { text: a.key }), accountNotice(a.key, 'calendars') ?? '');
     const rows = state.calendarRows.filter((r) => r.account === a.key);
+    const shown = rows.filter((r) => r.agenda).length;
+    const sec = accountSection(a.key, rows.length ? `${rows.length} calendar${rows.length === 1 ? '' : 's'}, ${shown} in the agenda` : '', folded);
+    box.append(sec);
+    sec.append(accountNotice(a.key, 'calendars') ?? '');
     if (!rows.length) {
-      box.append(el('p', { class: 'muted', text: 'No calendars.' }));
+      sec.append(el('p', { class: 'muted', text: 'No calendars.' }));
       continue;
     }
     const tbody = el('tbody');
@@ -106,7 +126,7 @@ export function renderCalendars() {
           el('td', {}, el('div', { class: 'notes-line' }, rule, addRule))),
         rulesRow);
     }
-    box.append(el('table', { class: 'calendars' }, el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Agenda' }), el('th', { text: 'Name' }), el('th', { text: 'Notes for its events' }))), tbody));
+    sec.append(el('table', { class: 'calendars' }, el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Agenda' }), el('th', { text: 'Name' }), el('th', { text: 'Notes for its events' }))), tbody));
   }
   // With no calendar listed there's nothing to set, save or preview yet (an account still to sign in, say).
   const any = state.calendarRows.length > 0;
