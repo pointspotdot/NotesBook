@@ -82,3 +82,30 @@ test('a Home without the markers, or no Home, is never written', async () => {
   assert.equal(await fs.readFile(home('🏠 Home.md'), 'utf8'), '# 🏠 Home\n\n[[50 📔 Diário/2026/12/2026-12-01]]\n');
   assert.deepEqual(logged, []);
 });
+
+test("a hand-written Home's media section is filled from what you're on; nothing else changes; emptied when you're on nothing", async () => {
+  const io = new VaultIO(false, () => {});
+  const c = { vaultPath: vault, vault: DEFAULT_ROLES, language: 'en' };
+  const mine = '# My home\n\n> [!tip] Today\n\n%% vault-sync:start media %%\n%% vault-sync:end media %%\n\nwritten by me\n';
+  await fs.writeFile(home(), mine);
+  let asked = 0;
+  const media = async () => (asked++, { total: 2, shown: [
+    { note: 'Media/Dune', name: 'Dune', status: 'reading', cover: 'https://example.com/dune.jpg', start: '2026-11-25' },
+    { note: 'Media/Hades', name: 'Hades', status: 'playing' },
+  ] });
+  await updateHome({ config: c as any, io, log }, '2026-12-02', media);
+  assert.equal(await fs.readFile(home(), 'utf8'), [
+    '# My home', '', '> [!tip] Today', '',
+    '%% vault-sync:start media %%',
+    '> [!quote] 🎬 Reading, watching, playing · 2',
+    '> - ![|28](https://example.com/dune.jpg) [[Media/Dune|Dune]] · *reading* · 7 days',
+    '> - [[Media/Hades|Hades]] · *playing*',
+    '%% vault-sync:end media %%', '', 'written by me', '',
+  ].join('\n'));
+  await updateHome({ config: c as any, io, log }, '2026-12-02', async () => ({ total: 0, shown: [] }));
+  assert.equal(await fs.readFile(home(), 'utf8'), mine);
+  // A Home without the media section isn't asked about media.
+  await fs.writeFile(home(), '# Plain\n');
+  await updateHome({ config: c as any, io, log }, '2026-12-02', media);
+  assert.equal(asked, 1);
+});

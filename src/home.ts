@@ -5,12 +5,14 @@
 // you're on (the media hub's Now list). A note
 // can't link to "today" by itself, so that link is in a service-owned section (%% vault-sync:start home %%),
 // which each refresh keeps pointing at today's note. A Home without those markers is never written to.
+// A Home (made by the Fix or by hand) may also have a media section (%% vault-sync:start media %% … end media %%):
+// each refresh fills it with what you're reading, watching and playing, as the agenda shows it.
 
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { linkAlias } from './agenda.ts';
+import { linkAlias, type MediaNow, mediaLines } from './agenda.ts';
 import type { RefreshContext } from './sync.ts';
 import { dailyNote, noteName, vaultFile } from './vault/roles.ts';
 import { replaceSection } from './vault/sections.ts';
@@ -56,13 +58,26 @@ export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { lan
   ].join('\n') + '\n';
 }
 
-/** Keeps the Home's link to today's note current, if the Home has the service's markers. */
-export async function updateHome(ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>, today: string): Promise<void> {
+/** The Home's media section: the agenda's "Reading, watching, playing" callout; nothing when you're on nothing. */
+export function homeMediaLines(media: MediaNow | undefined, today: string, language?: Language): string[] {
+  return mediaLines(media, today, texts(language ?? 'en')).slice(1);
+}
+
+/**
+ * Keeps the Home's link to today's note current, and its media section filled, for the sections it has markers for.
+ * `media` is asked for only when the Home has a media section.
+ */
+export async function updateHome(
+  ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>, today: string, media?: () => Promise<MediaNow | undefined>,
+): Promise<void> {
   const { config, io, log } = ctx;
   const file = vaultFile(config.vaultPath, config.vault.homeNote);
   const text = await io.read(file);
   if (text === null) return;
-  const next = replaceSection(text, 'home', homeTodayLines(config, today));
-  if (next === null || next === text) return;
-  if (await io.update(file, text, next, "today's note link")) log.info(`Updated ${config.vault.homeNote}: today's note link`);
+  let next = replaceSection(text, 'home', homeTodayLines(config, today)) ?? text;
+  if (media && /%% vault-sync:start media %%/.test(next)) {
+    next = replaceSection(next, 'media', homeMediaLines(await media(), today, config.language)) ?? next;
+  }
+  if (next === text) return;
+  if (await io.update(file, text, next, 'home')) log.info(`Updated ${config.vault.homeNote}`);
 }
