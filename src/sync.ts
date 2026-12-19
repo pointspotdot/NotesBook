@@ -31,7 +31,7 @@ import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome } from './home.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
-import { fillReview, makeReview } from './review.ts';
+import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
@@ -126,6 +126,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`Tasks not synced: ${(e as Error).stack ?? e}`);
   }
 
+  try {
+    await applyReviewActions(ctx);
+  } catch (e) {
+    log.warn(`Stalled projects' boxes not applied: ${(e as Error).stack ?? e}`);
+  }
   let review: string | undefined;
   try {
     review = await makeReview(ctx, warnings);

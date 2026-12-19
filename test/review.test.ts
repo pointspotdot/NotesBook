@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
 
 import { isReviewTime, renderReview, reviewNote, weekFromNotes } from '../src/review.ts';
+import { projectActions, projectAfter } from '../src/projects.ts';
 import { plannedInsertions, REVIEW_TEMPLATE } from '../src/settings/vaultRequirements.ts';
 import { readListProperty } from '../src/vault/frontmatter.ts';
 import { ptHabits } from './helpers.ts';
@@ -89,15 +90,24 @@ test('list properties: block, inline, a single value, empty', () => {
   assert.deepEqual(readListProperty('---\nler: true\n---\nmedia: [a]\n', 'media'), [], 'only in the frontmatter');
 });
 
-test('stalled projects go before the habits, longest first; none, no heading', () => {
+test('stalled projects go before the habits, longest first, with where they left off and boxes to pause or finish; none, no heading', () => {
   const base = { inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] };
-  const lines = renderReview({ ...base, stalled: [{ note: 'Projects/Scarf', name: 'Scarf', days: 45 }, { note: 'Projects/Hat', name: 'Hat', days: 31 }] }, 'en');
+  const stalled = [
+    { note: 'Projects/Scarf', name: 'Scarf', days: 45, leftOff: ['Second ball of wool', 'Row 40'] },
+    { note: 'Projects/Hat', name: 'Hat', days: 31, leftOff: [] },
+  ];
+  const lines = renderReview({ ...base, stalled }, 'en');
   const at = lines.indexOf('### 🧶 Stalled projects · 2');
-  assert.deepEqual(lines.slice(at, at + 4), [
+  assert.deepEqual(lines.slice(at, at + 9), [
     '### 🧶 Stalled projects · 2',
+    "*Tick Pause or Finish and NotesBook sets the project's `status`; or leave it to carry on.*",
     '- [[Projects/Scarf|Scarf]] · 45 days without changes',
+    '  - *Where I left off:* Second ball of wool · Row 40',
+    '  - [ ] Pause',
+    '  - [ ] Finish',
     '- [[Projects/Hat|Hat]] · 31 days without changes',
-    '*Carry on, pause (`status: paused`) or finish (`status: finished`)?*',
+    '  - [ ] Pause',
+    '  - [ ] Finish',
   ]);
   assert.ok(at < lines.indexOf('### 🎯 Habits'));
   assert.ok(!renderReview({ ...base, stalled: [] }, 'en').some((l) => l.includes('Stalled')));
@@ -132,4 +142,31 @@ test("the fix adds the review markers under the template's title, and nothing el
   assert.equal(apply('---\ntipo: revisão\n---\n# R\r\n'), '---\ntipo: revisão\n---\n# R\r\n\r\n%% vault-sync:start review %%\r\n%% vault-sync:end review %%\r\n');
   assert.equal(apply('Sem título\n'), '%% vault-sync:start review %%\n%% vault-sync:end review %%\nSem título\n', 'no title: at the top');
   assert.ok(REVIEW_TEMPLATE.includes('# {{title}}\n\n%% vault-sync:start review %%\n%% vault-sync:end review %%\n'));
+});
+
+test("the review's ticked Pause and Finish boxes, each with the project above it, in either language", () => {
+  const text = [
+    '- [[Projects/Scarf|Scarf]] · 45 days without changes',
+    '  - *Where I left off:* Row 40',
+    '  - [x] Pause',
+    '  - [ ] Finish',
+    '- [[Projects/Hat|Hat]] · 31 dias sem mudanças',
+    '  - [ ] Pausar',
+    '  - [X] Terminar',
+    '- [[Projects/Done|Done]] · 40 days without changes',
+    '  - [x] Paused · 19/12',
+    '- [x] Pause',
+  ].join('\n');
+  assert.deepEqual(projectActions(text), [
+    { line: 2, note: 'Projects/Scarf', action: 'pause' },
+    { line: 6, note: 'Projects/Hat', action: 'finish' },
+  ]);
+});
+
+test('pausing sets the status; finishing sets it and the day it finished; a project no longer in progress is left', () => {
+  const note = '---\nstatus: in progress\nstarted: 2026-10-01\n---\n# Scarf\n';
+  assert.equal(projectAfter(note, 'pause', '2026-12-19'), '---\nstatus: paused\nstarted: 2026-10-01\n---\n# Scarf\n');
+  assert.equal(projectAfter(note, 'finish', '2026-12-19'), '---\nstatus: finished\nstarted: 2026-10-01\nfinished: 2026-12-19\n---\n# Scarf\n');
+  assert.equal(projectAfter('---\nstatus: in progress\nfinished:\n---\n', 'finish', '2026-12-19'), '---\nstatus: finished\nfinished: 2026-12-19\n---\n');
+  assert.equal(projectAfter('---\nstatus: paused\n---\n', 'finish', '2026-12-19'), null);
 });

@@ -5,7 +5,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { readProperty } from './vault/frontmatter.ts';
+import { readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
 import type { VaultIO } from './vault/io.ts';
 
 /** The status property's values that mean in progress (case aside). */
@@ -73,6 +73,49 @@ export function staleProjects(projects: Project[], now: Date, days: number): (Pr
     .map((p) => ({ ...p, days: Math.floor((now.getTime() - p.changed.getTime()) / 86_400_000) }))
     .filter((p) => p.days > days)
     .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+}
+
+// --- Pause or finish, from the weekly review ----------------------------------------------------------------------
+
+/**
+ * The boxes under a stalled project in the review, in either language (the language may have changed since):
+ * ticking one pauses or finishes the project. Once done, the line says so ("Paused · 19/12") and no longer matches.
+ */
+const PROJECT_ACTIONS: Record<string, 'pause' | 'finish'> = { pause: 'pause', pausar: 'pause', finish: 'finish', terminar: 'finish' };
+const ACTION_LINE = /^(\s+)[-*] \[[xX]\] (\S+)\s*$/;
+const PROJECT_LINE = /^[-*] \[\[([^\]|]+)(?:\|[^\]]*)?\]\]/;
+
+export interface ProjectAction {
+  /** The ticked box's line (0-based) in the note. */
+  line: number;
+  /** The project's note (path in the vault, without .md). */
+  note: string;
+  action: 'pause' | 'finish';
+}
+
+/** The ticked Pause and Finish boxes in a review's text, each with the project it's under (the line above it that links one). */
+export function projectActions(text: string): ProjectAction[] {
+  const lines = text.split(/\r?\n/);
+  const out: ProjectAction[] = [];
+  let project: string | undefined;
+  lines.forEach((l, i) => {
+    const p = PROJECT_LINE.exec(l);
+    if (p) project = p[1];
+    else if (!/^\s/.test(l)) project = undefined;
+    const a = ACTION_LINE.exec(l);
+    const action = a && PROJECT_ACTIONS[a[2].toLowerCase()];
+    if (action && project) out.push({ line: i, note: project, action });
+  });
+  return out;
+}
+
+/**
+ * A project note's new text for the action: status "paused", or "finished" with the day it finished (the property the
+ * monthly review reads). Null when the note isn't in progress any more (changed by hand since), or has no frontmatter.
+ */
+export function projectAfter(text: string, action: 'pause' | 'finish', today: string): string | null {
+  if (!inProgress(text)) return null;
+  return action === 'pause' ? setProperties(text, { status: 'paused' }) : setOrAddProperties(text, { status: 'finished', finished: today });
 }
 
 /** The vault's notes (paths with "/", without .md), or those under `under`; hidden folders and the templates folder skipped. */

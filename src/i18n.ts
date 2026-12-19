@@ -75,6 +75,14 @@ export interface Texts {
   staleProjects: (n: number) => string;
   daysUntouched: (days: number) => string;
   staleProjectsHint: string;
+  /** Under a stalled project: what its "Where I left off" says. */
+  leftOff: string;
+  /** The boxes under a stalled project; ticking one sets its status (projects.ts, PROJECT_ACTIONS). */
+  pauseProject: string;
+  finishProject: string;
+  /** What a ticked box becomes once done, with the day. */
+  projectPaused: (dayMonth: string) => string;
+  projectFinished: (dayMonth: string) => string;
 
   // The Home, the media hub, mirror notes
   todayNote: string;
@@ -213,7 +221,12 @@ export const TEXTS: Record<Language, Texts> = {
     nothingRecorded: 'Nada registado',
     staleProjects: (n) => `🧶 Projetos parados · ${n}`,
     daysUntouched: (days) => `${plural(days, 'dia', 'dias')} sem mudanças`,
-    staleProjectsHint: 'Continuar, pausar (`status: paused`) ou terminar (`status: finished`)?',
+    staleProjectsHint: 'Marca Pausar ou Terminar e o NotesBook muda o `status` do projeto; ou deixa-o continuar.',
+    leftOff: 'Onde parei',
+    pauseProject: 'Pausar',
+    finishProject: 'Terminar',
+    projectPaused: (d) => `Pausado · ${d}`,
+    projectFinished: (d) => `Terminado · ${d}`,
 
     todayNote: 'Nota de hoje',
     reviewsLink: 'Revisões',
@@ -351,7 +364,12 @@ export const TEXTS: Record<Language, Texts> = {
     nothingRecorded: 'Nothing recorded',
     staleProjects: (n) => `🧶 Stalled projects · ${n}`,
     daysUntouched: (days) => `${plural(days, 'day', 'days')} without changes`,
-    staleProjectsHint: 'Carry on, pause (`status: paused`) or finish (`status: finished`)?',
+    staleProjectsHint: "Tick Pause or Finish and NotesBook sets the project's `status`; or leave it to carry on.",
+    leftOff: 'Where I left off',
+    pauseProject: 'Pause',
+    finishProject: 'Finish',
+    projectPaused: (d) => `Paused · ${d}`,
+    projectFinished: (d) => `Finished · ${d}`,
 
     todayNote: "Today's note",
     reviewsLink: 'Reviews',

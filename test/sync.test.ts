@@ -780,8 +780,49 @@ test('the review lists the projects in progress whose note has not changed for m
   await fs.utimes(path.join(vault, 'Projects', 'Hat.md'), now, now);
   await run();
   const text = await fs.readFile(reviewFile('2026-W48'), 'utf8');
-  assert.ok(text.includes('### 🧶 Projetos parados · 1\n- [[Projects/Scarf|Scarf]] · 45 dias sem mudanças\n*Continuar, pausar'), text);
+  assert.ok(text.includes('### 🧶 Projetos parados · 1\n*Marca Pausar ou Terminar'), text);
+  assert.ok(text.includes('- [[Projects/Scarf|Scarf]] · 45 dias sem mudanças\n  - [ ] Pausar\n  - [ ] Terminar\n'), text);
   assert.ok(!text.includes('Hat'), text);
+});
+
+test("ticking Pause or Finish in the review sets the project's status, once; on Sunday, before the section is redone", async () => {
+  await withReview();
+  await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
+  const scarf = path.join(vault, 'Projects', 'Scarf.md');
+  const hat = path.join(vault, 'Projects', 'Hat.md');
+  await fs.writeFile(scarf, '---\nstatus: in progress\n---\n## Onde parei\n- Segundo novelo\n');
+  await fs.writeFile(hat, '---\nstatus: in progress\nfinished:\n---\n');
+  now = new Date(2026, 10, 29, 9, 0);
+  const longAgo = new Date(now.getTime() - 45 * 86_400_000);
+  await fs.utimes(scarf, longAgo, longAgo);
+  await fs.utimes(hat, longAgo, longAgo);
+  await run();
+  const file = reviewFile('2026-W48');
+  let text = await fs.readFile(file, 'utf8');
+  assert.ok(text.includes('- [[Projects/Scarf|Scarf]] · 45 dias sem mudanças\n  - *Onde parei:* Segundo novelo\n  - [ ] Pausar\n'), text);
+
+  // Sunday: Scarf's Pause is ticked; the next refresh pauses it, and the redone section leaves it out.
+  await fs.writeFile(file, text.replace('Scarf]] · 45 dias sem mudanças\n  - *Onde parei:* Segundo novelo\n  - [ ] Pausar', 'Scarf]] · 45 dias sem mudanças\n  - *Onde parei:* Segundo novelo\n  - [x] Pausar'));
+  now = new Date(2026, 10, 29, 10, 0);
+  await run();
+  assert.match(await fs.readFile(scarf, 'utf8'), /^status: paused$/m);
+  text = await fs.readFile(file, 'utf8');
+  assert.ok(!text.includes('Scarf'), text);
+  assert.ok(text.includes('### 🧶 Projetos parados · 1\n'), text);
+
+  // Tuesday: Hat's Finish is ticked; it's finished today, and the box says so, so it isn't done again.
+  await fs.writeFile(file, text.replace('  - [ ] Terminar', '  - [x] Terminar'));
+  now = new Date(2026, 11, 1, 9, 0);
+  await run();
+  const hatText = await fs.readFile(hat, 'utf8');
+  assert.match(hatText, /^status: finished$/m);
+  assert.match(hatText, /^finished: 2026-12-01$/m);
+  assert.ok((await fs.readFile(file, 'utf8')).includes('  - [x] Terminado · 01/12\n'));
+  // Taken up again by hand: the done box doesn't finish it again.
+  await fs.writeFile(hat, '---\nstatus: in progress\nfinished: 2026-12-01\n---\n');
+  now = new Date(2026, 11, 1, 10, 0);
+  await run();
+  assert.match(await fs.readFile(hat, 'utf8'), /^status: in progress$/m);
 });
 
 test("the review is refreshed during Sunday, the user's text is kept, and it's never made for a past week", async () => {

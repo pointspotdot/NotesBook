@@ -18,9 +18,25 @@ kit's index note ([Kits](kits.md)) is a project too.
 ## Stalled projects
 
 A project whose note hasn't changed for more than 30 days is listed in the weekly review, under **🧶 Stalled
-projects**, with how long it's been, so none stays "in progress" forever without a decision: write where you left off
-to carry on, or set its status to `paused` or `finished`. Any change to the note counts, as Windows sees it (the file's
-last change). The days are set on the Vault structure screen, under Weekly review.
+projects**, with how long it's been and where you left off, so none stays "in progress" forever without a decision:
+
+```markdown
+- [[Projects/Scarf|Scarf]] · 45 days without changes
+  - *Where I left off:* Second ball of wool · Row 40
+  - [ ] Pause
+  - [ ] Finish
+```
+
+- **Pause:** tick it, and at the next refresh NotesBook sets the project's `status: paused`.
+- **Finish:** sets `status: finished` and `finished:` to today, so the month's review counts it as finished.
+- **Carry on:** leave both. Writing where you left off (or any change to the note) takes it off the list next week.
+
+Once done, the box says so (`Paused · 19/12`), and it's done only once: taking the project up again by hand isn't
+undone. The boxes work all week, in this week's review and last week's. They aren't part of the review's checklist: an
+unticked one doesn't keep the review in the tray's list.
+
+Any change to the note counts as moving, as Windows sees it (the file's last change). The days are set on the Vault
+structure screen, under Weekly review.
 
 ## The template
 
