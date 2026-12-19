@@ -155,7 +155,9 @@ week, kept current until Sunday ends:
 - **🧶 Stalled projects:** the projects in progress whose note hasn't changed for more than 30 days (see
   [Projects](projects.md)), the longest first, asking whether to carry on, pause or finish them. Only when there are
   some;
-- **🎯 Habits:** each habit's days done in the week, like "Read 5/7";
+- **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
+  habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
+  like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
 - **🎬 This week's media:** the titles in the daily notes' `media` property.
 
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
