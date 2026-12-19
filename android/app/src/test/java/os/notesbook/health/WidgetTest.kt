@@ -37,6 +37,20 @@ class WidgetTest {
         assertEquals("3 more on the PC: open the app", WidgetText.itemText(item, 2, 5, 3))
     }
 
+    @Test fun `the compact layout keeps it short`() {
+        val last = Instant.parse("2026-12-19T13:27:00Z")
+        assertEquals("13:27", WidgetText.time(last, now, zone, compact = true))
+        assertEquals("Yesterday at 13:27", WidgetText.time(last.minusSeconds(86400), now, zone, compact = true))
+        assertEquals(WidgetText.PcLine("13:27", "green"), WidgetText.pc(last, last, now, zone, compact = true))
+        assertEquals(WidgetText.PcLine("None yet", "amber"), WidgetText.pc(null, last, now, zone, compact = true))
+        assertEquals("1 on the PC", WidgetText.itemsCount(1))
+        assertEquals("3 on the PC", WidgetText.itemsCount(3))
+        val blue = PcAlert("a", "review", "blue", "Review", null)
+        val red = PcAlert("b", "failed", "red", "Failed", null)
+        assertEquals("red", WidgetText.mostUrgent(listOf(blue, red)))
+        assertEquals("blue", WidgetText.mostUrgent(listOf(blue)))
+    }
+
     @Test fun `the phone row's dot is the pill's colour`() {
         assertEquals("green", WidgetText.levelColour(SyncLevel.OK))
         assertEquals("amber", WidgetText.levelColour(SyncLevel.WARNING))

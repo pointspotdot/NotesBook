@@ -120,7 +120,8 @@ you use Open Home, or once the PC has the files. Turning it on asks to allow not
 - what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note.
 
 It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late** without opening the app.
-Tapping anywhere else opens the app.
+Tapping anywhere else opens the app. Made shorter (4×1), it keeps the header and puts the rest on one line: the
+phone's and the PC's times, and how many things need attention on the PC.
 
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
 PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when

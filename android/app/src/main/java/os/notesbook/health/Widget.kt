@@ -8,6 +8,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.work.ExistingWorkPolicy
@@ -28,6 +31,9 @@ class SyncWidget : AppWidgetProvider() {
     // NotesBook.json is read from the vault: off the main thread.
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = inBackground { Widget.update(context) }
 
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        inBackground { Widget.update(context) }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == Widget.ACTION_SYNC) inBackground { Widget.syncInBackground(context) }
@@ -43,6 +49,9 @@ object Widget {
     const val ACTION_SYNC = "os.notesbook.health.WIDGET_SYNC"
     private const val WORK_NAME = "widget-sync"
 
+    /** From this height (dp) up, the full layout; below it, the compact one (4×1). */
+    private const val FULL_HEIGHT = 150f
+
     /** The rows for the PC's items: at most this many show. */
     private val ITEM_ROWS = listOf(
         Triple(R.id.widget_item1, R.id.widget_item1_dot, R.id.widget_item1_text),
@@ -56,7 +65,21 @@ object Widget {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, SyncWidget::class.java))
             if (ids.isEmpty()) return
-            manager.updateAppWidget(ids, views(context, Prefs(context), Instant.now(), ZoneId.systemDefault()))
+            val prefs = Prefs(context)
+            val now = Instant.now()
+            val zone = ZoneId.systemDefault()
+            val full = views(context, prefs, now, zone, R.layout.widget)
+            val small = views(context, prefs, now, zone, R.layout.widget_small)
+            for (id in ids) {
+                // Android 12 and later pick the layout that fits as the widget is resized; older ones are told its size.
+                val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    RemoteViews(mapOf(SizeF(100f, 40f) to small, SizeF(100f, FULL_HEIGHT) to full))
+                } else {
+                    val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+                    if (height in 1 until FULL_HEIGHT.toInt()) small else full
+                }
+                manager.updateAppWidget(id, v)
+            }
         } catch (e: Exception) {
             // Nothing to do: the app shows the same.
         }
@@ -69,8 +92,9 @@ object Widget {
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SyncWorker>().build())
     }
 
-    private fun views(context: Context, prefs: Prefs, now: Instant, zone: ZoneId): RemoteViews {
-        val v = RemoteViews(context.packageName, R.layout.widget)
+    private fun views(context: Context, prefs: Prefs, now: Instant, zone: ZoneId, layout: Int): RemoteViews {
+        val v = RemoteViews(context.packageName, layout)
+        val compact = layout == R.layout.widget_small
         val lastRun = prefs.lastRun?.let { runCatching { Instant.parse(it) }.getOrNull() }
         val level = ScreenText.level(prefs.lastResult, lastRun, now)
         val syncing = WidgetText.syncing(prefs.widgetSyncAt?.let { runCatching { Instant.parse(it) }.getOrNull() }, lastRun, now)
@@ -86,14 +110,23 @@ object Widget {
         // The path: the phone's last sync, then the last one the PC has.
         val vault = prefs.vaultUri?.let { runCatching { VaultWriter(context, it) }.getOrNull() }
         v.setImageViewResource(R.id.widget_phone_dot, dot(if (syncing) "blue" else WidgetText.levelColour(level)))
-        v.setTextViewText(R.id.widget_phone_text, if (syncing) "Syncing…" else ScreenText.localTime(lastRun, now, zone))
-        val pc = WidgetText.pc(vault?.let { runCatching { it.receivedSync() }.getOrNull() }, lastRun, now, zone)
+        v.setTextViewText(R.id.widget_phone_text, if (syncing) "Syncing…" else WidgetText.time(lastRun, now, zone, compact))
+        val pc = WidgetText.pc(vault?.let { runCatching { it.receivedSync() }.getOrNull() }, lastRun, now, zone, compact)
         v.setImageViewResource(R.id.widget_pc_dot, dot(pc.colour))
         v.setTextViewText(R.id.widget_pc_text, pc.text)
 
         // What needs attention on the PC: each line opens its note, as in the app.
         val items = vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty()
+        if (compact) {
+            // One line: how many, with the most urgent's colour; it opens the app, which lists them.
+            v.setViewVisibility(R.id.widget_items, if (items.isEmpty()) View.GONE else View.VISIBLE)
+            if (items.isNotEmpty()) {
+                v.setImageViewResource(R.id.widget_items_dot, dot(WidgetText.mostUrgent(items)))
+                v.setTextViewText(R.id.widget_items_text, WidgetText.itemsCount(items.size))
+            }
+        }
         for ((i, row) in ITEM_ROWS.withIndex()) {
+            if (compact) break
             val (rowId, dotId, textId) = row
             val item = items.getOrNull(i)
             v.setViewVisibility(rowId, if (item == null) View.GONE else View.VISIBLE)
@@ -103,7 +136,7 @@ object Widget {
             v.setTextViewText(textId, WidgetText.itemText(item, i, items.size, ITEM_ROWS.size))
             v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, i, more))
         }
-        v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty()) View.VISIBLE else View.GONE)
+        if (!compact) v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty()) View.VISIBLE else View.GONE)
 
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, 1))
         v.setOnClickPendingIntent(R.id.widget_sync, syncTap(context, prefs.backgroundSync))
@@ -184,11 +217,23 @@ object WidgetText {
      * grey while a newer one is on its way (the vault sync carries it; the PC says so itself if it takes too long);
      * amber when the PC has none yet.
      */
-    fun pc(received: Instant?, lastRun: Instant?, now: Instant, zone: ZoneId): PcLine = when {
-        received == null -> PcLine("Nothing received yet", "amber")
-        lastRun == null || received >= lastRun -> PcLine(ScreenText.localTime(received, now, zone) + " · the latest", "green")
-        else -> PcLine(ScreenText.localTime(received, now, zone), "grey")
+    fun pc(received: Instant?, lastRun: Instant?, now: Instant, zone: ZoneId, compact: Boolean = false): PcLine = when {
+        received == null -> PcLine(if (compact) "None yet" else "Nothing received yet", "amber")
+        lastRun == null || received >= lastRun -> PcLine(time(received, now, zone, compact) + if (compact) "" else " · the latest", "green")
+        else -> PcLine(time(received, now, zone, compact), "grey")
     }
+
+    /** When: "Today at 13:38"; in the compact layout, only "13:38" for today ("Yesterday at 22:10" otherwise). */
+    fun time(at: Instant?, now: Instant, zone: ZoneId, compact: Boolean): String {
+        val text = ScreenText.localTime(at, now, zone)
+        return if (compact) text.removePrefix("Today at ") else text
+    }
+
+    /** The compact layout's count of the PC's items. */
+    fun itemsCount(count: Int) = if (count == 1) "1 on the PC" else "$count on the PC"
+
+    /** The most urgent item's colour: red, then amber, then blue. */
+    fun mostUrgent(items: List<PcAlert>): String = listOf("red", "amber", "blue").firstOrNull { l -> items.any { it.level == l } } ?: "amber"
 
     /** An item's line; the last row, when there are more items than rows, says how many more (the app lists them). */
     fun itemText(item: PcAlert, index: Int, count: Int, rows: Int): String =
