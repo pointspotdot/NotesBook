@@ -364,30 +364,32 @@ export function projectLines(projects: Project[], t: Texts): string[] {
   return lines;
 }
 
-/**
- * A cover beside its title: a web address as an image floated left (the title and its status read next to it, as in
- * a title's card); a vault image as a small embed; nothing for anything else.
- */
-function sideCover(cover: string | undefined): string {
+/** A cover for a table cell: a web address as an image, a vault image as an embed (80 wide); nothing for anything else. */
+function cellCover(cover: string | undefined): string {
   const c = (cover ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
-  if (/^https:\/\/[^\s()<>"]+$/.test(c)) return `<img src="${c}" alt="" width="40" align="left" style="margin: 0.15em 0.8em 0 0; border-radius: 4px"> `;
+  if (/^https:\/\/[^\s()<>|]+$/.test(c)) return `![\\|80](${c})`;
   const embed = /^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(c);
-  return embed ? `![[${embed[1]}|40]] ` : '';
+  return embed ? `![[${embed[1]}\\|80]]` : '';
 }
 
 /**
- * The media callout, after a blank line: a paragraph a title, its cover on the left and, beside it, its name and, under
- * that, its status and how long since it started. Each clears the cover before the next.
+ * The media callout, after a blank line: the titles side by side, like small cards, a table whose header row is their
+ * covers and whose row under it is each name over its status and how long since it started. With no cover at all, a
+ * line each.
  */
 export function mediaLines(media: MediaNow | undefined, today: string, t: Texts): string[] {
   if (!media?.shown.length) return [];
   const lines = ['', `${MEDIA_CALLOUT}${t.mediaNowTitle} · ${media.total}`];
-  for (const [i, m] of media.shown.entries()) {
+  const about = media.shown.map((m) => {
     const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
-    const cover = sideCover(m.cover);
-    if (i) lines.push('>');
-    lines.push(q(`${cover}**${noteLink(m.note, m.name)}**<br>*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}${cover.startsWith('<img') ? '<br clear="left">' : ''}`));
-  }
+    return { name: `**${noteLink(m.note, m.name)}**`, more: `*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}` };
+  });
+  const covers = media.shown.map((m) => cellCover(m.cover));
+  if (!covers.some(Boolean)) return [...lines, ...about.map((a) => q(`- ${a.name} · ${a.more}`))];
+  // In a table a "|" ends the cell: the links' and the statuses' are escaped.
+  const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
+  lines.push(q(`| ${covers.join(' | ')} |`), q(`|${':-:|'.repeat(covers.length)}`));
+  lines.push(q(`| ${about.map((a) => cell(`${a.name}<br>${a.more}`)).join(' | ')} |`));
   return lines;
 }
 

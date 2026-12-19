@@ -22,25 +22,23 @@ test('the media callout: after the projects, each title with its cover, status a
   ] };
   const changed = new Date(2026, 11, 1);
   const lines = renderAgenda({ ...base, projects: [{ note: 'P', name: 'P', leftOff: [], changed }], media });
-  // Each title a paragraph: the cover on the left, the name over its status beside it.
-  assert.deepEqual(lines.slice(-7), [
+  // Side by side, like small cards: the covers on top, each name over its status under it; "|" escaped in the table.
+  assert.deepEqual(lines.slice(-5), [
     '',
     '> [!quote] 🎬 Reading, watching, playing · 3',
-    '> <img src="https://image.tmdb.org/t/p/w342/a.jpg" alt="" width="40" align="left" style="margin: 0.15em 0.8em 0 0; border-radius: 4px"> **[[Media/Films/Past Lives|Past Lives]]**<br>*watching* · since today<br clear="left">',
-    '>',
-    '> ![[piranesi.jpg|40]] **[[Media/Books/Piranesi|Piranesi]]**<br>*reading* · 12 days',
-    '>',
-    '> **[[Media/Games/Hades|Hades]]**<br>*playing*',
+    '> | ![\\|80](https://image.tmdb.org/t/p/w342/a.jpg) | ![[piranesi.jpg\\|80]] |  |',
+    '> |:-:|:-:|:-:|',
+    '> | **[[Media/Films/Past Lives\\|Past Lives]]**<br>*watching* · since today | **[[Media/Books/Piranesi\\|Piranesi]]**<br>*reading* · 12 days | **[[Media/Games/Hades\\|Hades]]**<br>*playing* |',
   ]);
   assert.ok(lines.indexOf('> [!quote] 🎬 Reading, watching, playing · 3') > lines.indexOf('> [!example] 🧶 Projects in progress · 1'));
   assert.ok(!renderAgenda({ ...base, media: { total: 0, shown: [] } }).some((l) => l.includes('[!quote]')), 'none: no callout');
-  assert.equal(renderAgenda({ ...base, language: 'pt', media: { total: 1, shown: [{ note: 'H', name: 'H', status: 'a jogar', start: '2026-12-18' }] } }).at(-1), '> **[[H|H]]**<br>*a jogar* · há 1 dia');
+  assert.equal(renderAgenda({ ...base, language: 'pt', media: { total: 1, shown: [{ note: 'H', name: 'H', status: 'a jogar', start: '2026-12-18' }] } }).at(-1), '> - **[[H|H]]** · *a jogar* · há 1 dia', 'no cover at all: a line each');
 
   // Offline: the events and tasks stay; the projects and the media are redone.
   const offline = patchAgenda(lines, { warnings: ['Google out of reach'], projects: [], media: { total: 1, shown: [media.shown[2]] }, language: 'en', today: '2026-12-19' });
   assert.equal(offline.filter((l) => l.startsWith('> [!quote]')).length, 1);
   assert.ok(!offline.some((l) => l.includes('[!example]')));
-  assert.equal(offline.at(-1), '> **[[Media/Games/Hades|Hades]]**<br>*playing*');
+  assert.equal(offline.at(-1), '> - **[[Media/Games/Hades|Hades]]** · *playing*');
 });
 
 test('the media in progress, from the media notes: the most recently started first, five at most', async () => {
