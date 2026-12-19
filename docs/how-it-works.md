@@ -152,6 +152,9 @@ week, kept current until Sunday ends:
 - **📥 Inboxes:** the inbox and each calendar's notes folder, with how many notes wait in each;
 - **⏰ Overdue tasks**, from every synced account;
 - **📅 Next week:** next week's events, by day, linked to their notes;
+- **🧶 Stalled projects:** the projects in progress whose note hasn't changed for more than 30 days (see
+  [Projects](projects.md)), the longest first, asking whether to carry on, pause or finish them. Only when there are
+  some;
 - **🎯 Habits:** each habit's days done in the week, like "Read 5/7";
 - **🎬 This week's media:** the titles in the daily notes' `media` property.
 

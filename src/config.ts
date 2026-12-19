@@ -383,6 +383,11 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     if (v.reviewTemplate === undefined || v.reviewTemplate === '') err('vault.reviewTemplate', `"vault.reviewTemplate" is needed with a reviews folder: the template the review is made from, like "${D.reviewTemplate}".`);
     else reviewTemplate = inVault(v.reviewTemplate, 'vault.reviewTemplate', D.reviewTemplate, true);
   }
+  let staleProjectDays = D.staleProjectDays;
+  if (v.staleProjectDays !== undefined) {
+    if (Number.isInteger(v.staleProjectDays) && v.staleProjectDays >= 1) staleProjectDays = v.staleProjectDays;
+    else err('vault.staleProjectDays', '"vault.staleProjectDays" must be a whole number of days, at least 1.');
+  }
   // Media, the same way: off when left out; with a folder, the hub and the template are needed.
   const optional = (key: 'mediaFolder' | 'peopleFolder') => (v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key], false));
   const mediaFolder = optional('mediaFolder');
@@ -435,6 +440,7 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     homeNote: note('homeNote'),
     reviewsFolder,
     reviewTemplate,
+    staleProjectDays,
     mediaFolder,
     mediaHub: mediaNote('mediaHub'),
     mediaTemplate: mediaNote('mediaTemplate'),

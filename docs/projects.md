@@ -15,6 +15,13 @@ Any note in the vault, outside the templates folder, with:
 Change the status to `paused` or `finished` and it leaves the agenda at the next refresh. Nothing else is needed: a
 kit's index note ([Kits](kits.md)) is a project too.
 
+## Stalled projects
+
+A project whose note hasn't changed for more than 30 days is listed in the weekly review, under **🧶 Stalled
+projects**, with how long it's been, so none stays "in progress" forever without a decision: write where you left off
+to carry on, or set its status to `paused` or `finished`. Any change to the note counts, as Windows sees it (the file's
+last change). The days are set on the Vault structure screen, under Weekly review.
+
 ## The template
 
 The vault check offers to create a **Project** template in the templates folder (as an ℹ️ item: it's optional):

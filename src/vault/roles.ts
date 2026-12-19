@@ -50,6 +50,8 @@ export interface VaultRoles {
    */
   reviewsFolder: string;
   reviewTemplate: string;
+  /** The review lists the projects in progress whose note hasn't changed for more than this many days. */
+  staleProjectDays: number;
   /**
    * Media (films, books, series, games): their notes' folder, the hub note, and the template of a title's note. The
    * daily notes' `media` property lists the titles of the day. Empty folder: none of it. Like the review, left out of
@@ -84,6 +86,7 @@ export const DEFAULT_ROLES: VaultRoles = {
   homeNote: 'Home.md',
   reviewsFolder: 'Reviews',
   reviewTemplate: 'Templates/Weekly review.md',
+  staleProjectDays: 30,
   mediaFolder: 'Media',
   mediaHub: 'Media/Media.md',
   mediaTemplate: 'Templates/Media.md',

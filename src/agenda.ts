@@ -366,6 +366,6 @@ export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | '
 }
 
 /** A link to a note, [[path|name]], or its name as text when the path can't go in a wikilink. */
-function noteLink(note: string, name: string): string {
+export function noteLink(note: string, name: string): string {
   return UNLINKABLE.test(note) ? inlineText(name) : `[[${note}|${linkAlias(name)}]]`;
 }
