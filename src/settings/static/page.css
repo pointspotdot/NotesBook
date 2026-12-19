@@ -66,6 +66,7 @@ main { max-width: 1000px; width: 100%; padding: 20px 28px 40px; }
   #nav { flex-direction: row; flex-wrap: wrap; }
   .theme-switch { margin-top: 10px; }
   main { padding: 16px; }
+  .field.two-col { grid-template-columns: 1fr; }
 }
 
 h1 { font-size: 22px; margin: 0 0 12px; display: flex; align-items: center; gap: 12px; }
@@ -90,6 +91,9 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; font-size: 13px; color: var(--muted); }
 td.center, th.center { text-align: center; }
+table.accounts td { vertical-align: middle; }
+table.accounts td.actions { text-align: right; white-space: nowrap; }
+table.accounts td.actions button + button { margin-left: 6px; }
 /* Apps: one line per app; the usual apps to add, as buttons. */
 table.apps td { vertical-align: middle; }
 table.apps td.grow { width: 100%; }
@@ -111,6 +115,29 @@ tr.disabled td { color: var(--muted); }
 .field-warning { color: var(--warn); font-size: 13px; margin-top: 2px; }
 fieldset.group { border: 1px solid var(--line, #8884); border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
 fieldset.group legend { font-weight: 600; padding: 0 4px; }
+/* Vault structure: groups that fold, with what's set on their line; label and hint left, value right. */
+#structure-form .group-tools { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 4px; }
+#structure-form .group-tools button { background: none; border: 0; padding: 2px 6px; color: var(--accent); font-size: 13px; }
+#structure-form .group-tools button:hover { text-decoration: underline; }
+details.group { border: 1px solid var(--line, #8884); border-radius: 6px; margin: 8px 0; }
+details.group > summary { cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 8px 12px; list-style: none; }
+details.group > summary::-webkit-details-marker { display: none; }
+details.group > summary::before { content: '▸'; color: var(--muted); font-size: 12px; width: 0.8em; flex: none; }
+details.group[open] > summary::before { content: '▾'; }
+details.group > summary strong { flex: none; min-width: 9.5em; }
+details.group > summary .group-summary { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+details.group > summary .group-warnings { margin-left: auto; color: var(--warn); font-size: 13px; font-weight: 600; flex: none; }
+details.group[open] > summary { border-bottom: 1px solid var(--line); }
+details.group > :not(summary) { margin-left: 12px; margin-right: 12px; }
+details.group > :last-child { margin-bottom: 10px; }
+.monthly > .field.two-col { margin: 0; }
+.monthly { padding-bottom: 8px; }
+.field.two-col { display: grid; grid-template-columns: minmax(12em, 2fr) 3fr; gap: 4px 20px; align-items: start; padding: 8px 0; margin: 0 12px; border-bottom: 1px solid var(--line); }
+details.group > .field.two-col:last-child, .monthly > .field.two-col:last-of-type { border-bottom: 0; }
+.field.two-col .field-label label { font-weight: 600; }
+.field.two-col .field-label .hint { margin-top: 2px; }
+.field.two-col .field-input input[type=text] { width: 100%; }
+details.group > p.hint { margin-top: 8px; }
 .has-error { border-color: var(--err) !important; background: var(--errbg) !important; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .row:last-child { border-bottom: 0; }
@@ -171,9 +198,30 @@ pre.diff .del { color: var(--err, #d33); }
 pre.diff .ctx { color: var(--muted); }
 pre.diff .line, pre.diff .gap { color: var(--accent); font-size: 12px; }
 
-/* Calendars: title rules under a calendar's own rule. */
-.title-rules { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; }
-.title-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+/* An account's part of a screen (Calendars, Tasks): a heading with an icon, that folds. */
+details.account-section { margin: 18px 0 8px; }
+details.account-section > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 17px; padding: 4px 0; list-style: none; }
+details.account-section > summary::-webkit-details-marker { display: none; }
+details.account-section > summary::before { content: '▸'; color: var(--muted); font-size: 13px; width: 1em; }
+details.account-section[open] > summary::before { content: '▾'; }
+details.account-section > summary .account-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--active); color: var(--accent); flex: none; }
+details.account-section > summary .muted { font-size: 14px; }
+details.account-section > summary .account-summary { margin-left: auto; font-size: 13px; }
+.account-switch { margin: 4px 0 6px; }
+
+/* Calendars: a line per calendar; its title rules, if any, in a box of their own under it, one sentence each. */
+button.link { background: none; border: 0; padding: 2px 4px; color: var(--accent); font-size: 13px; }
+button.link:hover { text-decoration: underline; }
+table.calendars td { vertical-align: middle; }
+table.calendars tr.calendar:has(+ tr.title-rules-row:not([hidden])) td { border-bottom: 0; }
+.notes-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.notes-line .rule { display: flex; flex-wrap: wrap; gap: 6px; }
+.title-rules { display: flex; flex-direction: column; gap: 6px; margin-left: 52px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.title-rules .hint { margin: 0; }
+.title-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.title-rule .rule-buttons { margin-left: auto; display: flex; gap: 4px; }
+.title-rule select, .title-rule input { padding: 3px 6px; font-size: 14px; }
+.title-rule input[aria-label="Template"] { flex: 1; min-width: 7em; }
 #calendars-preview { margin-top: 0.8rem; }
 
 /* Attention levels (Notifications screen, Overview): the tray dot's colours. */

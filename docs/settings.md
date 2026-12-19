@@ -43,7 +43,8 @@ a tab.
   from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
   lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
   doesn't change its tag or note.
-- **Vault structure:** where things are in the vault: see [Vault roles and habits](vault-roles-and-habits.md).
+- **Vault structure:** where things are in the vault, in groups that fold (each one's line says what's set, or Off;
+  a group with a warning opens and shows how many): see [Vault roles and habits](vault-roles-and-habits.md).
 - **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
   it. See [Vault roles and habits](vault-roles-and-habits.md).
 - **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub: one line each,

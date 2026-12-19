@@ -2,7 +2,10 @@
 // NotesBook settings page: the Tasks screen.
 
 import { $, confirmDialog, el, markDirty, state } from './core.js';
-import { accountNotice } from './calendars.js';
+import { accountNotice, accountSection } from './calendars.js';
+
+/** The accounts folded on this screen (kept while the page is open, across redraws). */
+const folded = new Set();
 
 export async function toggleTasks(key, on, input) {
   if (!on) {
@@ -32,13 +35,16 @@ export function renderLists() {
   for (const a of state.settings.accounts ?? []) {
     const on = state.taskSync[a.key];
     const sw = el('input', { type: 'checkbox', role: 'switch', checked: on, on: { change: (e) => toggleTasks(a.key, e.target.checked, e.target) } });
-    box.append(el('h2', {}, a.key, el('label', { class: 'switch' }, sw, el('span', { text: 'Tasks' }))));
-    if (!on) box.append(el('p', { class: 'muted', text: 'Tasks are off: this account\'s lists aren\'t in the daily agenda and can\'t be synced. Turning them on doesn\'t sync any list by itself.' }));
-    else box.append(newListsOption(a.key));
-    box.append(accountNotice(a.key, 'task lists') ?? '');
     const rows = state.listRows.filter((r) => r.account === a.key);
+    const synced = rows.filter((r) => r.synced).length;
+    const sec = accountSection(a.key, !on ? 'Tasks off' : rows.length ? `${synced} of ${rows.length} list${rows.length === 1 ? '' : 's'} synced` : 'Tasks on', folded);
+    box.append(sec);
+    sec.append(el('div', { class: 'account-switch' }, el('label', { class: 'switch' }, sw, el('span', { text: 'Tasks' }))));
+    if (!on) sec.append(el('p', { class: 'muted', text: 'Tasks are off: this account\'s lists aren\'t in the daily agenda and can\'t be synced. Turning them on doesn\'t sync any list by itself.' }));
+    else sec.append(newListsOption(a.key));
+    sec.append(accountNotice(a.key, 'task lists') ?? '');
     if (!rows.length) {
-      box.append(el('p', { class: 'muted', text: 'No task lists.' }));
+      sec.append(el('p', { class: 'muted', text: 'No task lists.' }));
       continue;
     }
     const tbody = el('tbody');
@@ -67,7 +73,7 @@ export function renderLists() {
         el('td', {}, input('note', 'mirror note')),
         el('td', { class: 'center' }, rec)));
     }
-    box.append(el('table', {}, el('thead', {}, el('tr', {},
+    sec.append(el('table', {}, el('thead', {}, el('tr', {},
       el('th', { class: 'center', text: 'Synced' }), el('th', { text: 'List in Google' }), el('th', { text: 'Tag' }), el('th', { text: 'Mirror note' }), el('th', { class: 'center', text: 'Recurring' }))), tbody));
   }
 }
