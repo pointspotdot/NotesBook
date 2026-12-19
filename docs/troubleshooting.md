@@ -14,8 +14,10 @@ says whether NotesBook runs, and `npm run startup:start` starts it.
 
 If NotesBook had stopped without you quitting it, its next start says so in the log (the **Log** screen): "The
 previous run ... ended without stopping", with when it was last seen. Something ended the process from outside, where
-it couldn't log why; a Windows shutdown or restart is only noted, not warned about. If it keeps happening, open an
-issue with those lines.
+it couldn't log why; a Windows shutdown or restart is only noted, not warned about. A common cause: NotesBook was
+started from a terminal inside another program (an editor, an AI app), and that program ended it when it closed or
+updated itself. `npm run startup:start` avoids this: with the login shortcut installed, it has Explorer open the
+shortcut, so Windows starts NotesBook as at login. If it keeps happening, open an issue with those lines.
 
 ## The tray icon is red and says "not answering"
 
