@@ -10,7 +10,8 @@
 //
 // The section sums up the period from what's already in the vault, and the calendars: each habit's days at a glance
 // (habitStats.ts) with its longest streak; the tasks done, by list (from Google: those completed in the period); the
-// projects started and finished, and how many are in progress; the media finished, by type; how many events, and the
+// projects started and finished, how many are in progress, and what moved (their Updates lines in the period); the
+// media finished, by type; how many events, and the
 // busiest days (months, for the year).
 
 import type { Language } from './config.ts';
@@ -20,7 +21,7 @@ import { addDays, localDate, startOfLocalDay } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
 import { BARS, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip } from './habitStats.ts';
-import { inProgress, vaultNotes } from './projects.ts';
+import { inProgress, type Update, updates, vaultNotes } from './projects.ts';
 import { REVIEW } from './review.ts';
 import { mediaKeys } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
@@ -79,7 +80,8 @@ export function periodNote(reviewsFolder: string, p: Period, language: Language 
 export interface PeriodInput {
   /** Each habit: a character a day (a month) or a month (a year), days done, a number habit's average, the longest streak. */
   habits: { name: string; done: number; days: number; strip: string; average?: number; best: number }[];
-  projects: { started: Link[]; finished: Link[]; inProgress: number };
+  /** `moved`: each project with updates in the period (its Updates section), newest first, the latest-moved project first. */
+  projects: { started: Link[]; finished: Link[]; inProgress: number; moved?: (Link & { updates: Update[] })[] };
   /** The media finished in the period, by type (the language's types first, in their order). */
   media: { type: string; items: Link[] }[];
   /**
@@ -177,6 +179,17 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
   out.push(`- ${t.projectsFinished} · ${r.projects.finished.length ? links(r.projects.finished) : '—'}`);
   out.push(`- ${t.projectsInProgress} · ${r.projects.inProgress}`);
 
+  // What moved: a month's lines, by project; a year's count by project. Only when there are some.
+  const moved = r.projects.moved ?? [];
+  if (moved.length) {
+    out.push('', `### ${t.movedHeading} · ${t.projectsCount(moved.length)}`);
+    const list = p.kind === 'year' ? [...moved].sort((a, b) => b.updates.length - a.updates.length || a.name.localeCompare(b.name)) : moved;
+    for (const m of list) {
+      if (p.kind === 'year') out.push(`- ${noteLink(m.note, m.name)} · ${t.updatesCount(m.updates.length)}`);
+      else out.push(`- ${noteLink(m.note, m.name)}`, ...m.updates.map((u) => `  - ${t.dayMonth(u.date)} · ${inlineText(u.text)}`));
+    }
+  }
+
   const finished = r.media.reduce((a, m) => a + m.items.length, 0);
   out.push('', `### ${t.mediaFinishedHeading} · ${finished}`);
   if (!finished) out.push(t.nothingRecorded);
@@ -206,17 +219,21 @@ const linkOf = (note: string): Link => ({ note, name: note.split('/').at(-1)! })
  * period, and how many are in progress now. The templates folder is skipped.
  */
 export async function periodProjects(p: Period, config: Pick<RefreshContext['config'], 'vaultPath' | 'vault'>, io: Pick<RefreshContext['io'], 'read'>): Promise<PeriodInput['projects']> {
-  const out: PeriodInput['projects'] = { started: [], finished: [], inProgress: 0 };
+  const out: PeriodInput['projects'] = { started: [], finished: [], inProgress: 0, moved: [] };
   for (const note of await vaultNotes(config)) {
     const text = await io.read(path.join(config.vaultPath, ...note.split('/')) + '.md');
     if (text === null) continue;
     if (inProgress(text)) out.inProgress++;
     if (inPeriod(p, readProperty(text, 'started'))) out.started.push(linkOf(note));
     if (inPeriod(p, readProperty(text, 'finished'))) out.finished.push(linkOf(note));
+    // Any note with updates in the period, whatever its status: a project finished in it shows its last steps too.
+    const these = updates(text).filter((u) => inPeriod(p, u.date)).sort((a, b) => b.date.localeCompare(a.date));
+    if (these.length) out.moved!.push({ ...linkOf(note), updates: these });
   }
   const byName = (a: Link, b: Link) => a.name.localeCompare(b.name);
   out.started.sort(byName);
   out.finished.sort(byName);
+  out.moved!.sort((a, b) => b.updates[0].date.localeCompare(a.updates[0].date) || byName(a, b));
   return out;
 }
 

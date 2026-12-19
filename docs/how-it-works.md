@@ -194,6 +194,9 @@ kept current during those 7 days, so a late phone sync for the last day still ge
   tasks, there's no such part;
 - **🧶 Projects:** the notes whose `started` or `finished` date is in the period (as the Project template has, see
   [Projects](projects.md)), and how many projects are in progress now;
+- **🪡 What moved:** the lines of every project's **Updates** section dated in the period, by project, the newest
+  first; for a year, how many each project had. Any project counts, in progress or not, so one finished that month
+  shows its last steps too. Only when there are some;
 - **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it), by
   type;
 - **📅 Calendar:** how many events the agenda's calendars had, and the busiest days (for a year, the busiest months).
