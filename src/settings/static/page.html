@@ -133,11 +133,11 @@
           </div>
           <div class="row"><button type="button" id="export-settings">Export settings…</button><button type="button" id="import-settings" class="secondary">Import settings…</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
         </div>
-        <div class="card">
-          <h2>Obsidian plugins <button id="obsidian-refresh" type="button" class="small">Read again</button></h2>
-          <p class="muted">What this vault's Obsidian has, read from its .obsidian folder. NotesBook never changes these. Values named like a password, token or key are hidden.</p>
+        <details class="card fold-card">
+          <summary><h2>Obsidian plugins</h2> <span id="obsidian-summary" class="muted"></span></summary>
+          <p class="muted">What this vault's Obsidian has, read from its .obsidian folder. NotesBook never changes these. Values named like a password, token or key are hidden. <button id="obsidian-refresh" type="button" class="small">Read again</button></p>
           <div id="obsidian-plugins"><p class="muted">Loading…</p></div>
-        </div>
+        </details>
       </section>
 
       <section class="screen" id="screen-vault" hidden>
