@@ -50,9 +50,9 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 >   - Step: 12
 
 > [!quote] 🎬 Reading, watching, playing · 2
-> <img src="https://…/cover.jpg" alt="" width="40" align="left" …> **[[Media/Films/Past Lives|Past Lives]]**<br>*watching* · since today<br clear="left">
->
-> <img src="https://…/cover.jpg" alt="" width="40" align="left" …> **[[Media/Books/Piranesi|Piranesi]]**<br>*reading* · 12 days<br clear="left">
+> | ![\|80](https://…/a.jpg) | ![\|80](https://…/b.jpg) |
+> |:-:|:-:|
+> | **[[Media/Films/Past Lives\|Past Lives]]**<br>*watching* · since today | **[[Media/Books/Piranesi\|Piranesi]]**<br>*reading* · 12 days |
 ```
 
 - **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
@@ -71,8 +71,9 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
   Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
   progress, no callout. See [Projects](projects.md), with a template to start from.
 - **Reading, watching, playing:** the media notes whose status is in progress (reading, watching, playing,
-  listening, or `a ler`, `a ver`…). The five most recently started are listed, each with its cover small (from its
-  card), its status and how long since its `start`. The heading counts them all. Nothing in progress, no callout.
+  listening, or `a ler`, `a ver`…). The five most recently started are shown side by side, like small cards: its cover
+  (from its card) on top, and under it its name, status and how long since its `start`. With no cover at all, a line
+  each. The heading counts them all. Nothing in progress, no callout.
 
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.

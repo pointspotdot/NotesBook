@@ -98,9 +98,9 @@ test("a hand-written Home's media section is filled from what you're on; nothing
     '# My home', '', '> [!tip] Today', '',
     '%% vault-sync:start media %%',
     '> [!quote] 🎬 Reading, watching, playing · 2',
-    '> <img src="https://example.com/dune.jpg" alt="" width="40" align="left" style="margin: 0.15em 0.8em 0 0; border-radius: 4px"> **[[Media/Dune|Dune]]**<br>*reading* · 7 days<br clear="left">',
-    '>',
-    '> **[[Media/Hades|Hades]]**<br>*playing*',
+    '> | ![\\|80](https://example.com/dune.jpg) |  |',
+    '> |:-:|:-:|',
+    '> | **[[Media/Dune\\|Dune]]**<br>*reading* · 7 days | **[[Media/Hades\\|Hades]]**<br>*playing* |',
     '%% vault-sync:end media %%', '', 'written by me', '',
   ].join('\n'));
   await updateHome({ config: c as any, io, log }, '2026-12-02', async () => ({ total: 0, shown: [] }));
