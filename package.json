@@ -1,6 +1,6 @@
 {
   "name": "notesbook-os",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "license": "GPL-3.0-or-later",
   "private": true,
   "description": "Connects the NotesBook Obsidian vault to Google Calendar and Google Tasks.",
