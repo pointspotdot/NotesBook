@@ -373,7 +373,7 @@ function smallCover(cover: string | undefined): string {
 }
 
 /** The media callout, after a blank line: each title with its cover, its status and how long since it started. */
-function mediaLines(media: MediaNow | undefined, today: string, t: Texts): string[] {
+export function mediaLines(media: MediaNow | undefined, today: string, t: Texts): string[] {
   if (!media?.shown.length) return [];
   const lines = ['', `${MEDIA_CALLOUT}${t.mediaNowTitle} · ${media.total}`];
   for (const m of media.shown) {

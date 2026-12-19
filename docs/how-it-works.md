@@ -328,6 +328,15 @@ Your profiles on media apps are set on the **Apps** screen; each refresh lists t
 accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and
 the hub's **▶️ Now**. These blocks need the Dataview plugin.
 
+**The agenda's 🎬 Reading, watching, playing in the Home:** put these two lines where you want it, in any Home (one
+you wrote included), and each refresh fills the space between them, with the covers and since when. Nothing else in
+the Home is ever changed.
+
+```
+%% vault-sync:start media %%
+%% vault-sync:end media %%
+```
+
 ## Kits
 
 A convention for games, courses and manuals that come with a PDF: see [Kits](kits.md).
