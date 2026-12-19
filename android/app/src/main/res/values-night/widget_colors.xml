@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The widget's colours, dark: Palette.kt's (the settings page's). WidgetColorsTest checks they match. -->
+<!-- The widget's colours, dark: Palette.kt's (the settings page's). WidgetTest checks they match. -->
 <resources>
     <color name="nb_widget_card">#28282F</color>
+    <color name="nb_widget_line">#3E3E48</color>
     <color name="nb_widget_text">#ECE6DA</color>
     <color name="nb_widget_muted">#A8A2A6</color>
     <color name="nb_widget_ok">#6CC072</color>

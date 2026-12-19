@@ -9,7 +9,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import os.notesbook.health.log.DataType
 import os.notesbook.health.log.mergeDataMonth
 import os.notesbook.health.log.mergeMonth
 import os.notesbook.health.log.renderStatus
@@ -56,17 +55,12 @@ class Prefs(context: Context) {
         get() = p.getStringSet("pcNotified", null)?.toSet() ?: emptySet()
         set(v) = p.edit().putStringSet("pcNotified", v).apply()
 
-    /** Steps today as the last sync read them, for the widget: "2026-12-19:7421"; null when the habits don't use steps. */
-    var stepsToday: String?
-        get() = p.getString("stepsToday", null)
-        set(v) = p.edit().putString("stepsToday", v).apply()
-
-    /** Whether Health Connect lets the app read in the background (and it may): the widget's tap syncs right there. */
+    /** Whether Health Connect lets the app read in the background (and it may): the widget's button syncs right there. */
     var backgroundSync: Boolean
         get() = p.getBoolean("backgroundSync", false)
         set(v) = p.edit().putBoolean("backgroundSync", v).apply()
 
-    /** When the widget's tap asked for a sync (ISO instant): it shows "syncing" until the next sync, for a while. */
+    /** When the widget's sync button asked for a sync (ISO instant): it shows "syncing" until the next sync, for a while. */
     var widgetSyncAt: String?
         get() = p.getString("widgetSyncAt", null)
         set(v) = p.edit().putString("widgetSyncAt", v).apply()
@@ -161,7 +155,6 @@ object Sync {
         val from = today.minusDays(WINDOW_DAYS - 1)
         val read = HealthReader(context, client).read(types, from, today, zone, vault.language())
         val months = listOf(YearMonth.from(from), YearMonth.from(today)).distinct()
-        prefs.stepsToday = if (DataType.STEPS in types) "$today:${read.log.lastOrNull()?.steps ?: 0}" else null
 
         val written = mutableListOf<String>()
         if (vault.usesLog()) {

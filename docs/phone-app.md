@@ -109,11 +109,16 @@ sync on (its default). Without Advanced URI, run **Reload app without saving** f
 the app shows one silent notification; tapping it does what Open Home does. It goes away when you tap it, when
 you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
 
-**The widget:** on the home screen, long-press → Widgets → NotesBook. It shows the last sync's pill (synced, late,
-never synced, failed), steps today (when a habit uses steps) and when it last synced, light or dark as the phone is.
-Tapping it syncs right there when Health Connect lets the app read in the background; otherwise it opens the app,
-which syncs as it opens. It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late**
-without opening the app.
+**The widget** (4×2): on the home screen, long-press → Widgets → NotesBook. It shows, light or dark as the phone is:
+
+- the last sync's pill (synced, late, never synced, failed), and a sync button: it syncs right there when Health
+  Connect lets the app read in the background, and otherwise opens the app, which syncs as it opens;
+- the path of your data: **Phone**, when it last synced, and **PC**, the last of those syncs the PC has. Its dot is
+  green when the PC has the latest, grey while a newer one is on its way, and amber when it has none yet;
+- what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note.
+
+It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late** without opening the app.
+Tapping anywhere else opens the app.
 
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
 PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when

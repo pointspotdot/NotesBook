@@ -7,33 +7,48 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import os.notesbook.health.log.PcAlert
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * The home screen widget: the last sync as the app's pill, steps today, and a tap to sync. Its colours are resources
+ * The home screen widget (4×2): the last sync as the app's pill; the path of the data, the phone's last sync and the
+ * last one the PC has; and what needs attention on the PC (the app's "From the PC" card). Its colours are resources
  * (values and values-night, from Palette.kt), so it's light or dark as the phone is, even between updates.
  */
 class SyncWidget : AppWidgetProvider() {
 
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widget.update(context)
+    // NotesBook.json is read from the vault: off the main thread.
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = inBackground { Widget.update(context) }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == Widget.ACTION_SYNC) Widget.syncInBackground(context)
+        if (intent.action == Widget.ACTION_SYNC) inBackground { Widget.syncInBackground(context) }
+    }
+
+    private fun inBackground(work: () -> Unit) {
+        val pending = goAsync()
+        Thread { try { work() } finally { pending.finish() } }.start()
     }
 }
 
 object Widget {
     const val ACTION_SYNC = "os.notesbook.health.WIDGET_SYNC"
     private const val WORK_NAME = "widget-sync"
+
+    /** The rows for the PC's items: at most this many show. */
+    private val ITEM_ROWS = listOf(
+        Triple(R.id.widget_item1, R.id.widget_item1_dot, R.id.widget_item1_text),
+        Triple(R.id.widget_item2, R.id.widget_item2_dot, R.id.widget_item2_text),
+        Triple(R.id.widget_item3, R.id.widget_item3_dot, R.id.widget_item3_text),
+    )
 
     /** Redraws every NotesBook widget from what the last sync recorded. Never fails: the widget is a convenience. */
     fun update(context: Context) {
@@ -47,7 +62,7 @@ object Widget {
         }
     }
 
-    /** From the widget's tap, when Health Connect lets the app read in the background: a sync without opening it. */
+    /** From the sync button, when Health Connect lets the app read in the background: a sync without opening it. */
     fun syncInBackground(context: Context) {
         Prefs(context).widgetSyncAt = Instant.now().toString()
         update(context)
@@ -68,61 +83,103 @@ object Widget {
         }
         v.setViewVisibility(R.id.widget_pill_syncing, if (syncing) View.VISIBLE else View.GONE)
 
-        val steps = WidgetText.steps(prefs.stepsToday, LocalDate.now(zone))
-        v.setViewVisibility(R.id.widget_steps, if (steps == null) View.GONE else View.VISIBLE)
-        v.setViewVisibility(R.id.widget_steps_label, if (steps == null) View.GONE else View.VISIBLE)
-        v.setTextViewText(R.id.widget_steps, steps ?: "")
-        v.setTextViewText(R.id.widget_when, ScreenText.localTime(lastRun, now, zone))
-        v.setTextViewText(R.id.widget_hint, WidgetText.hint(syncing, prefs.backgroundSync))
+        // The path: the phone's last sync, then the last one the PC has.
+        val vault = prefs.vaultUri?.let { runCatching { VaultWriter(context, it) }.getOrNull() }
+        v.setImageViewResource(R.id.widget_phone_dot, dot(if (syncing) "blue" else WidgetText.levelColour(level)))
+        v.setTextViewText(R.id.widget_phone_text, if (syncing) "Syncing…" else ScreenText.localTime(lastRun, now, zone))
+        val pc = WidgetText.pc(vault?.let { runCatching { it.receivedSync() }.getOrNull() }, lastRun, now, zone)
+        v.setImageViewResource(R.id.widget_pc_dot, dot(pc.colour))
+        v.setTextViewText(R.id.widget_pc_text, pc.text)
 
-        v.setOnClickPendingIntent(android.R.id.background, tap(context, prefs.backgroundSync))
+        // What needs attention on the PC: each line opens its note, as in the app.
+        val items = vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty()
+        for ((i, row) in ITEM_ROWS.withIndex()) {
+            val (rowId, dotId, textId) = row
+            val item = items.getOrNull(i)
+            v.setViewVisibility(rowId, if (item == null) View.GONE else View.VISIBLE)
+            if (item == null) continue
+            val more = i == ITEM_ROWS.size - 1 && items.size > ITEM_ROWS.size
+            v.setImageViewResource(dotId, dot(if (more) "grey" else item.level))
+            v.setTextViewText(textId, WidgetText.itemText(item, i, items.size, ITEM_ROWS.size))
+            v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, i, more))
+        }
+        v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty()) View.VISIBLE else View.GONE)
+
+        v.setOnClickPendingIntent(android.R.id.background, openApp(context, 1))
+        v.setOnClickPendingIntent(R.id.widget_sync, syncTap(context, prefs.backgroundSync))
+        v.setContentDescription(R.id.widget_sync, if (prefs.backgroundSync) "Sync now" else "Open the app and sync")
         return v
     }
 
+    private fun dot(colour: String) = when (colour) {
+        "green" -> R.drawable.widget_dot_ok
+        "red" -> R.drawable.widget_dot_err
+        "blue" -> R.drawable.widget_dot_info
+        "grey" -> R.drawable.widget_dot_muted
+        else -> R.drawable.widget_dot_warn
+    }
+
+    /** The app, which syncs as it opens. */
+    private fun openApp(context: Context, request: Int): PendingIntent = PendingIntent.getActivity(
+        context, request,
+        Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     /**
      * With background reading: a sync right there. Without it, Health Connect only lets the app read while it's open,
-     * so the tap opens the app, which syncs as it opens.
+     * so the button opens the app, which syncs as it opens.
      */
-    private fun tap(context: Context, background: Boolean): PendingIntent =
+    private fun syncTap(context: Context, background: Boolean): PendingIntent =
         if (background) {
-            PendingIntent.getBroadcast(
-                context, 0,
-                Intent(context, SyncWidget::class.java).setAction(ACTION_SYNC),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            PendingIntent.getBroadcast(context, 0, Intent(context, SyncWidget::class.java).setAction(ACTION_SYNC), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         } else {
-            PendingIntent.getActivity(
-                context, 1,
-                Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            openApp(context, 2)
         }
+
+    /** An item's line opens its note in Obsidian; the last line, when there are more, opens the app with the whole list. */
+    private fun itemTap(context: Context, prefs: Prefs, item: PcAlert, index: Int, more: Boolean): PendingIntent {
+        val link = if (more) null else PcAlerts.link(context, prefs, item)
+        if (link == null) return openApp(context, 10 + index)
+        return PendingIntent.getActivity(
+            context, 10 + index,
+            Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
 }
 
-/** The widget's texts, apart from the views so they can be tested. */
+/** The widget's texts and states, apart from the views so they can be tested. */
 object WidgetText {
     /** How long a tap's "syncing" shows at most, should the sync never come back. */
     val SYNC_TIMEOUT: Duration = Duration.ofMinutes(2)
-
-    /**
-     * Steps today, from what the last sync stored ("2026-12-19:7421"): "7,421". "0" for a day without steps yet; null
-     * when the habits don't use steps, or the last sync was on another day.
-     */
-    fun steps(stored: String?, today: LocalDate): String? {
-        val (day, count) = stored?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return null
-        if (day != today.toString()) return null
-        return count.toLongOrNull()?.let { "%,d".format(java.util.Locale.ENGLISH, it) }
-    }
 
     /** Whether a tap's sync is still on: asked for after the last sync, and not too long ago. */
     fun syncing(requestedAt: Instant?, lastRun: Instant?, now: Instant): Boolean =
         requestedAt != null && (lastRun == null || requestedAt > lastRun) && Duration.between(requestedAt, now) < SYNC_TIMEOUT
 
-    /** The last line, under when it last synced: what a tap does, or that it's on. */
-    fun hint(syncing: Boolean, background: Boolean): String = when {
-        syncing -> "Syncing…"
-        background -> "Tap to sync"
-        else -> "Tap to open and sync"
+    /** The phone row's dot: the pill's colour. */
+    fun levelColour(level: SyncLevel) = when (level) {
+        SyncLevel.OK -> "green"
+        SyncLevel.WARNING -> "amber"
+        SyncLevel.ERROR -> "red"
     }
+
+    /** The PC row: its text and its dot's colour. */
+    data class PcLine(val text: String, val colour: String)
+
+    /**
+     * The last of the phone's syncs the PC has (NotesBook.json's receivedSync): green when it's the phone's last one;
+     * grey while a newer one is on its way (the vault sync carries it; the PC says so itself if it takes too long);
+     * amber when the PC has none yet.
+     */
+    fun pc(received: Instant?, lastRun: Instant?, now: Instant, zone: ZoneId): PcLine = when {
+        received == null -> PcLine("Nothing received yet", "amber")
+        lastRun == null || received >= lastRun -> PcLine(ScreenText.localTime(received, now, zone) + " · the latest", "green")
+        else -> PcLine(ScreenText.localTime(received, now, zone), "grey")
+    }
+
+    /** An item's line; the last row, when there are more items than rows, says how many more (the app lists them). */
+    fun itemText(item: PcAlert, index: Int, count: Int, rows: Int): String =
+        if (index == rows - 1 && count > rows) "${count - rows + 1} more on the PC: open the app" else item.text
 }
