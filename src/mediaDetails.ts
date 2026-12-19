@@ -29,9 +29,10 @@ const USER_AGENT = 'NotesBook (https://github.com/pointspotdot/NotesBook)';
 const SYNOPSIS_MAX = 600;
 /**
  * The lookups' version, part of what's remembered for each note: when it changes, notes already looked up are looked
- * up once more for what's new (2: the synopsis). Only empty properties are filled, so nothing written changes.
+ * up once more for what's new (2: the synopsis; 3: a book's synopsis or cover from Google Books when Open Library has
+ * none). Only empty properties are filled, so nothing written changes.
  */
-const LOOKUP_VERSION = '2';
+const LOOKUP_VERSION = '3';
 
 /** The kinds with a card, in the order of the language's mediaTypes (book, film, series, game). */
 export type MediaKind = 'book' | 'film' | 'series' | 'game';
@@ -142,7 +143,8 @@ export async function lookUpGoogleBook(q: MediaQuery, language: Language, http: 
 
 /**
  * A book: on Open Library, or on Google Books when Open Library finds none or can't be reached (some networks block
- * it). Fails only when neither can be reached.
+ * it). When Open Library finds it without a synopsis or a cover (many of its works have no description), Google Books
+ * fills those (only those) if it finds the same book. Fails only when neither can be reached.
  */
 export async function lookUpBookAnywhere(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
   let open: Lookup | null = null;
@@ -150,6 +152,14 @@ export async function lookUpBookAnywhere(q: MediaQuery, language: Language, http
     open = await lookUpBook(q, http);
   } catch {
     // Google Books next.
+  }
+  if (open && 'found' in open && (!open.found.synopsis || !open.found.cover)) {
+    const f = open.found;
+    const google = await lookUpGoogleBook({ ...q, creator: q.creator || f.creator?.split(',')[0] }, language, http).catch(() => null);
+    if (google && 'found' in google) {
+      return { found: { ...f, synopsis: f.synopsis ?? google.found.synopsis, cover: f.cover ?? google.found.cover } };
+    }
+    return open;
   }
   if (open && !('none' in open)) return open;
   try {
