@@ -72,9 +72,10 @@ object Widget {
         v.setViewVisibility(R.id.widget_steps, if (steps == null) View.GONE else View.VISIBLE)
         v.setViewVisibility(R.id.widget_steps_label, if (steps == null) View.GONE else View.VISIBLE)
         v.setTextViewText(R.id.widget_steps, steps ?: "")
-        v.setTextViewText(R.id.widget_when, WidgetText.footer(lastRun, now, zone, syncing, prefs.backgroundSync))
+        v.setTextViewText(R.id.widget_when, ScreenText.localTime(lastRun, now, zone))
+        v.setTextViewText(R.id.widget_hint, WidgetText.hint(syncing, prefs.backgroundSync))
 
-        v.setOnClickPendingIntent(R.id.widget_root, tap(context, prefs.backgroundSync))
+        v.setOnClickPendingIntent(android.R.id.background, tap(context, prefs.backgroundSync))
         return v
     }
 
@@ -118,9 +119,10 @@ object WidgetText {
     fun syncing(requestedAt: Instant?, lastRun: Instant?, now: Instant): Boolean =
         requestedAt != null && (lastRun == null || requestedAt > lastRun) && Duration.between(requestedAt, now) < SYNC_TIMEOUT
 
-    /** The line at the bottom: when it last synced, and what a tap does. */
-    fun footer(lastRun: Instant?, now: Instant, zone: ZoneId, syncing: Boolean, background: Boolean): String = when {
+    /** The last line, under when it last synced: what a tap does, or that it's on. */
+    fun hint(syncing: Boolean, background: Boolean): String = when {
         syncing -> "Syncing…"
-        else -> ScreenText.localTime(lastRun, now, zone) + " · " + if (background) "tap to sync" else "tap to open and sync"
+        background -> "Tap to sync"
+        else -> "Tap to open and sync"
     }
 }

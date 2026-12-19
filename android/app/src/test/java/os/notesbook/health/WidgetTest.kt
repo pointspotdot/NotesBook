@@ -33,12 +33,10 @@ class WidgetTest {
         assertFalse(WidgetText.syncing(null, now.minusSeconds(3600), now))
     }
 
-    @Test fun `the footer says when, and what a tap does`() {
-        val last = Instant.parse("2026-12-19T09:12:00Z")
-        assertEquals("Today at 09:12 · tap to sync", WidgetText.footer(last, now, zone, syncing = false, background = true))
-        assertEquals("Today at 09:12 · tap to open and sync", WidgetText.footer(last, now, zone, syncing = false, background = false))
-        assertEquals("Never · tap to sync", WidgetText.footer(null, now, zone, syncing = false, background = true))
-        assertEquals("Syncing…", WidgetText.footer(last, now, zone, syncing = true, background = true))
+    @Test fun `the last line says what a tap does`() {
+        assertEquals("Tap to sync", WidgetText.hint(syncing = false, background = true))
+        assertEquals("Tap to open and sync", WidgetText.hint(syncing = false, background = false))
+        assertEquals("Syncing…", WidgetText.hint(syncing = true, background = true))
     }
 
     /** The widget's colour resources are Palette.kt's, light and dark. */
@@ -49,7 +47,7 @@ class WidgetTest {
         fun hex(c: Int) = "%06X".format(c and 0xFFFFFF)
         for ((dir, p) in listOf("values" to Palette.LIGHT, "values-night" to Palette.DARK)) {
             val expected = mapOf(
-                "card" to p.card, "line" to p.line, "text" to p.text, "muted" to p.muted,
+                "card" to p.card, "text" to p.text, "muted" to p.muted,
                 "ok" to p.ok, "warn" to p.warn, "err" to p.err, "info" to p.info,
             ).mapValues { hex(it.value) }
             assertEquals(dir, expected, colours(dir))
