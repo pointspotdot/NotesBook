@@ -31,7 +31,9 @@ import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome } from './home.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
-import { updateMediaNotes } from './mediaDetails.ts';
+import { detailKeys, mediaNotes, updateMediaNotes } from './mediaDetails.ts';
+import type { MediaNow } from './agenda.ts';
+import { mediaKeys } from './settings/vaultRequirements.ts';
 import { importPhoneCaptures } from './capture.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
@@ -440,7 +442,8 @@ async function refreshAgenda(
   const status = [...warnings, ...attentionWarnings(authFailed, unsent, texts(config.language))];
 
   const projects = await listProjects(ctx);
-  const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects });
+  const media = await listMediaNow(ctx);
+  const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects, media });
   // Unsent ticks keep their old value, so they stay pending.
   await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) || !shown.has(id) ? (base?.ticks[id] ?? checked) : checked));
   return tasks;
@@ -453,6 +456,36 @@ async function listProjects(ctx: RefreshContext): Promise<Project[]> {
   } catch (e) {
     ctx.log.warn(`Could not list the projects in progress: ${(e as Error).message}`);
     return [];
+  }
+}
+
+/** How many media in progress the agenda shows (the most recently started). */
+const MEDIA_SHOWN = 5;
+
+/** The media notes in progress (reading, watching, playing, listening): a failure never holds up the agenda. */
+export async function listMediaNow(ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>): Promise<MediaNow | undefined> {
+  const { config, io } = ctx;
+  if (!config.vault.mediaFolder?.trim()) return undefined;
+  try {
+    const t = texts(config.language);
+    const k = mediaKeys(t);
+    const cover = detailKeys(t).cover;
+    const now = new Set(t.mediaStatus.now.map((s) => s.toLowerCase()));
+    const found: MediaNow['shown'] = [];
+    for (const rel of await mediaNotes(config)) {
+      const text = await io.read(path.join(config.vaultPath, ...rel.split('/')));
+      if (text === null) continue;
+      const status = (readProperty(text, k.status) ?? '').trim();
+      if (!now.has(status.toLowerCase())) continue;
+      const start = /^\d{4}-\d{2}-\d{2}/.exec((readProperty(text, k.start) ?? '').trim())?.[0];
+      found.push({ note: rel.replace(/\.md$/i, ''), name: rel.split('/').at(-1)!.replace(/\.md$/i, ''), status, cover: readProperty(text, cover), start });
+    }
+    // The most recently started first; those without a start after them.
+    found.sort((a, b) => (b.start ?? '').localeCompare(a.start ?? '') || a.name.localeCompare(b.name));
+    return { total: found.length, shown: found.slice(0, MEDIA_SHOWN) };
+  } catch (e) {
+    ctx.log.warn(`Could not list the media in progress: ${(e as Error).message}`);
+    return undefined;
   }
 }
 
@@ -503,7 +536,7 @@ async function agendaWithoutGoogle(ctx: RefreshContext, today: string, file: str
   const base = baseline(ns, sec.lines);
   const pending = new Set(userChanges(ns, sec.lines).map((c) => c.id));
   const status = [...warnings, ...attentionWarnings(authFailed, unsent, t)];
-  const lines = patchAgenda(sec.lines, { warnings: status, projects: await listProjects(ctx), language: config.language });
+  const lines = patchAgenda(sec.lines, { warnings: status, projects: await listProjects(ctx), media: await listMediaNow(ctx), language: config.language, today });
   // The tasks are the ones already there: a tick not sent yet keeps its old value, so it stays pending.
   await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) ? (base?.ticks[id] ?? checked) : checked));
 }
