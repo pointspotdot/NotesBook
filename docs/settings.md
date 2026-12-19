@@ -26,18 +26,20 @@ a tab.
 - **Overview:** each account's state, the last refresh and anything that needs attention, the phone's last sync, the
   vault check's count, and the version, with **Update now** when there's a new one. Each item links to the screen
   where it's fixed.
-- **Accounts:** each Google account, with the one action that makes sense:
+- **Accounts:** a table of the Google accounts, one row each (its name and email, its state, when its sign-in
+  expires, and a link to its Tasks), with the one action that makes sense:
   - **Connected:** when its sign-in expires (while the Google app is in Testing), and **Disconnect** (revokes and
     deletes its sign-in, keeps its settings).
   - **Missing permission:** **Grant permission** signs in again to add it.
   - **Sign in needed** (expired or revoked): **Sign in**.
 
   **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
-- **Calendars:** every calendar of each account: shown in the agenda or not, the name shown (NotesBook's own: the calendar keeps its name in Google), and what its events do
-  in the vault (no notes, the inbox, or a folder; one note per series or per occurrence). **Title rules** send some
-  events elsewhere, and **Preview the next 14 days** shows where each upcoming event would get its note. See [How
+- **Calendars:** every calendar, under its account's heading (its email and a summary; click it to fold the account):
+  shown in the agenda or not, the name shown (NotesBook's own: the calendar keeps its name in Google), and what its events do
+  in the vault (no notes, the inbox, or a folder; one note per series or per occurrence). **Title rules**, written as sentences ("If the title contains *Book Club* → notes in *Clubs/Book Club*"), send some
+  events elsewhere: **+ Title rule** under a calendar adds one, and the first that matches wins; and **Preview the next 14 days** shows where each upcoming event would get its note. See [How
   NotesBook works](how-it-works.md).
-- **Tasks:** each account's **Tasks** switch, and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
+- **Tasks:** under each account's heading (which folds, as on Calendars), its **Tasks** switch and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
   and whether it repeats. With Tasks off, the account's tasks aren't in the agenda and nothing is sent to its lists.
   **Sync new lists** syncs the lists made in that account later, as they appear, each with a tag and a mirror note
   from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
@@ -55,11 +57,13 @@ a tab.
   thresholds, the daily update check). Below them, the tray's Windows notifications.
 - **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
   **Vault sync** and its **Sync now command** (how the vault reaches the phone: see [Phone app](phone-app.md)), the APK
-  folder, and the Google OAuth client (the secret can be replaced, never shown). Below them, **Export settings** and
-  **Import settings** (see Moving to another PC, below), and the vault's Obsidian plugins with their
-  settings.
-- **Vault check:** ✅, ⚠️ and ℹ️ for Obsidian's plugins and settings and the notes and folders NotesBook needs. Each ⚠️
-  says how to fix it, and **Fix** or **Fix all** handles what can be done safely (see below).
+  folder, and the Google OAuth client (the secret shows **set** or **not set**; it can be replaced, never shown). Below
+  them, **Export settings** and **Import settings** (see Moving to another PC, below), and the vault's Obsidian
+  plugins with their settings, folded under a line that counts them.
+- **Vault check:** ✅, ⚠️ and ℹ️ for Obsidian's plugins and settings and the notes and folders NotesBook needs (see
+  [Obsidian settings](obsidian-settings.md)). The totals are at the top; in each group, what needs something comes
+  first and the checks that are fine are folded. Each ⚠️ says how to fix it, and **Fix** or **Fix all** handles what
+  can be done safely (see below).
 - **Phone:** three cards, each with a pill saying how it is: the **phone app** (its last sync, whether its files are
   reaching this PC, its version; until it has synced once, the steps to set it up), **Obsidian on this PC** (the
   service's notes reach the phone only while it's open), and **the app** (the latest release's QR code, and **Copy the
