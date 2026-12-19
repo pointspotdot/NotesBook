@@ -33,6 +33,10 @@ export const PHONE_TYPES = {
   restingHeartRate: { label: 'Resting heart rate', summaries: ['last', 'average', 'exists'], unit: 'bpm' },
   distance: { label: 'Distance', summaries: ['total', 'exists'], unit: 'km' },
   activeCalories: { label: 'Active calories', summaries: ['total', 'exists'], unit: 'kcal' },
+  mindfulness: { label: 'Mindfulness', summaries: ['total', 'exists'], unit: 'min' },
+  heartRateVariability: { label: 'Heart rate variability', summaries: ['last', 'average', 'exists'], unit: 'ms' },
+  bodyFat: { label: 'Body fat', summaries: ['last', 'average', 'exists'], unit: '%' },
+  floorsClimbed: { label: 'Floors climbed', summaries: ['total', 'exists'], unit: '' },
 } as const satisfies Record<string, { label: string; summaries: readonly Summary[]; unit: string }>;
 export type PhoneType = keyof typeof PHONE_TYPES;
 /** The types that go in the monthly log rather than a file of their own. */

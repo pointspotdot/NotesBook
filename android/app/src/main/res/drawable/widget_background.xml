@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's card: the card colour, with the launcher's corner radius (values-v31) so its clip doesn't cut it. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/nb_widget_card" />
+    <corners android:radius="@dimen/nb_widget_radius" />
+</shape>

@@ -10,6 +10,19 @@
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
+    <!-- The widget's status pill (layout/widget.xml). -->
+    <style name="NotesBookWidgetPill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
     <color name="nb_background">#F6F2EA</color>
     <color name="nb_coral">#A6472F</color>
 </resources>

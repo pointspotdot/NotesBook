@@ -25,7 +25,12 @@ enum class DataType(val key: String, val label: String, val unit: String) {
     WEIGHT("weight", "Weight", "kg"),
     RESTING_HEART_RATE("restingHeartRate", "Resting heart rate", "bpm"),
     DISTANCE("distance", "Distance", "km"),
-    ACTIVE_CALORIES("activeCalories", "Active calories", "kcal");
+    ACTIVE_CALORIES("activeCalories", "Active calories", "kcal"),
+    /** Minutes of mindfulness sessions (meditation, breathing...): only where Health Connect has them (Android 15 and later). */
+    MINDFULNESS("mindfulness", "Mindfulness", "min"),
+    HEART_RATE_VARIABILITY("heartRateVariability", "Heart rate variability", "ms"),
+    BODY_FAT("bodyFat", "Body fat", "%"),
+    FLOORS_CLIMBED("floorsClimbed", "Floors climbed", "");
 
     /** Steps and exercise go in the monthly log; the others in a file of their own. */
     val inLog: Boolean get() = this == STEPS || this == EXERCISE
@@ -102,7 +107,10 @@ fun sleepByDay(sessions: List<Pair<Instant, Instant>>, zone: ZoneId): Map<LocalD
         .mapValues { (_, list) -> list.maxOf { it.asleep.toMinutes() } / 60.0 }
 }
 
-/** The last reading and the average of a day's readings (weight, resting heart rate), by the day they were taken. */
+/**
+ * The last reading and the average of a day's readings (weight, resting heart rate, heart rate variability, body fat),
+ * by the day they were taken.
+ */
 fun lastAndAverage(samples: List<Pair<Instant, Double>>, zone: ZoneId): Map<LocalDate, Map<String, Double>> =
     samples.groupBy { it.first.atZone(zone).toLocalDate() }.mapValues { (_, list) ->
         linkedMapOf("last" to list.maxBy { it.first }.second, "average" to list.sumOf { it.second } / list.size)
