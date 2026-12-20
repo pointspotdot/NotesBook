@@ -22,7 +22,7 @@
         android:paddingStart="16dp"
         android:paddingEnd="10dp"
         android:paddingTop="6dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -80,91 +80,107 @@
             <ImageView
                 android:id="@+id/widget_capture"
                 android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:padding="10dp"
+                android:layout_height="32dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:src="@drawable/widget_capture"
                 android:contentDescription="New note in the inbox" />
 
             <ImageView
                 android:id="@+id/widget_open"
                 android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:padding="10dp"
+                android:layout_height="32dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:src="@drawable/widget_open"
                 android:contentDescription="Open Home in Obsidian" />
 
             <ImageView
                 android:id="@+id/widget_sync"
                 android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:padding="10dp"
+                android:layout_height="32dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:src="@drawable/widget_sync"
                 android:contentDescription="Sync now" />
         </LinearLayout>
 
+        <!-- The status line and the item share the height under the header, centred in it: at the smallest height
+             that picks this layout (Widget.kt's MEDIUM_HEIGHT, 90dp) they still fit, with nothing cut off below. -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
             android:gravity="center_vertical">
 
-            <ImageView
-                android:id="@+id/widget_path_dot"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:layout_marginEnd="8dp"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/widget_path_text"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="@color/nb_widget_text"
-                android:textSize="14sp"
-                android:maxLines="1"
-                android:ellipsize="end" />
-        </LinearLayout>
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-        <LinearLayout
-            android:id="@+id/widget_item1"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:visibility="gone">
+                <ImageView
+                    android:id="@+id/widget_path_dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@null" />
 
-            <ImageView
-                android:id="@+id/widget_item1_dot"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:layout_marginEnd="8dp"
-                android:contentDescription="@null" />
+                <TextView
+                    android:id="@+id/widget_path_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/nb_widget_text"
+                    android:textSize="14sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
 
-            <TextView
-                android:id="@+id/widget_item1_text"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:id="@+id/widget_item1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="@color/nb_widget_text"
-                android:textSize="14sp"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/widget_item1_more"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="6dp"
-                android:textColor="@color/nb_widget_muted"
-                android:textSize="13sp"
-                android:maxLines="1"
-                android:visibility="gone" />
+                <ImageView
+                    android:id="@+id/widget_item1_dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/widget_item1_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/nb_widget_text"
+                    android:textSize="14sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/widget_item1_more"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/nb_widget_muted"
+                    android:textSize="13sp"
+                    android:maxLines="1"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
