@@ -16,7 +16,7 @@
 import type { Config } from '../config.ts';
 import { dailyProperties, type HabitDef, habitsNoteProperties } from '../habits.ts';
 import { homeNoteText } from '../home.ts';
-import { MEDIA_PROPERTY } from '../review.ts';
+import { ALL_DAY_MEDIA, DAILY_MEDIA_FIELDS } from '../dailyMedia.ts';
 import { LEFT_OFF_HEADING, UPDATES_HEADING } from '../projects.ts';
 import { ACCOUNTS, ACCOUNTS_HEADINGS, accountsHeading } from '../apps.ts';
 import { inAnyLanguage, TEXTS, type Texts, texts } from '../i18n.ts';
@@ -93,8 +93,8 @@ export function noteRequirements(config: Config): NoteReq[] {
   const t = texts(config.language);
   const n = config.vault.propertyNames ?? PT_PROPERTIES;
   // The habits' properties: each one's value, and what the service writes for it (level, _manual).
-  // The media of the day: a list the user fills (the service only reads it).
-  const daily = props([...dailyProperties(config.habits), ...(config.vault.mediaFolder ? [[MEDIA_PROPERTY, '[]'] as [string, string]] : [])]);
+  // The media of the day: lists the user fills, by what you did (the service only reads them).
+  const daily = props([...dailyProperties(config.habits), ...(config.vault.mediaFolder ? DAILY_MEDIA_FIELDS.map((f) => [f, '[]'] as [string, string]) : [])]);
   const event = props([n.eventDate, n.eventTime, n.eventPlace, n.eventCalendar, n.eventId, n.eventStatus].map((k) => [k, ''] as [string, string]));
   const eventBody = ['%% vault-sync:start evento %%', '%% vault-sync:end evento %%', '', t.notesHeading];
   // Their targets and thresholds, with the default values; and a heatmap for each.
@@ -254,7 +254,7 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record
   const daily = slash(roles.dailyFolder);
   const people = roles.peopleFolder ? slash(roles.peopleFolder).replace(/\/$/, '') + '/' : '';
   // Who was there: the day's links to people's notes (without a people folder, the day's other links).
-  const who = people ? `filter(file.outlinks, (l) => startswith(meta(l).path, "${people}"))` : 'filter(file.outlinks, (l) => !contains(media, l))';
+  const who = people ? `filter(file.outlinks, (l) => startswith(meta(l).path, "${people}"))` : `filter(file.outlinks, (l) => !contains(${ALL_DAY_MEDIA}, l))`;
   const block = (pick: (x: Texts) => string, query: string[]): BlockReq => {
     const heading = pick(t);
     return { property: heading.replace(/^#+ /, ''), marker: heading, markerAliases: inAnyLanguage(pick), lines: ['', heading, '```dataview', ...query, '```'] };
@@ -264,9 +264,9 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record
   const st = t.mediaStatus;
   const from = `FROM "${slash(roles.mediaFolder).replace(/\/$/, '')}"`;
   const anyOf = (values: string[]) => `list(${values.map((v) => `"${v}"`).join(', ')})`;
-  const grouped = (where: string) => [`TABLE WITHOUT ID key AS "${c.media}", rows.file.link AS "${c.days}"`, `FROM "${daily}"`, `WHERE media AND ${where}`, 'FLATTEN media AS m', 'GROUP BY m'];
+  const grouped = (where: string) => [`TABLE WITHOUT ID key AS "${c.media}", rows.file.link AS "${c.days}"`, `FROM "${daily}"`, `WHERE length(${ALL_DAY_MEDIA}) > 0 AND ${where}`, `FLATTEN ${ALL_DAY_MEDIA} AS m`, 'GROUP BY m'];
   return {
-    days: block((x) => x.mediaDays, [`TABLE WITHOUT ID file.link AS "${c.day}", ${who} AS "${c.withWhom}"`, `FROM "${daily}"`, 'WHERE contains(media, this.file.link)', 'SORT file.day ASC']),
+    days: block((x) => x.mediaDays, [`TABLE WITHOUT ID file.link AS "${c.day}", ${who} AS "${c.withWhom}"`, `FROM "${daily}"`, `WHERE contains(${ALL_DAY_MEDIA}, this.file.link)`, 'SORT file.day ASC']),
     week: block((x) => x.mediaWeek, grouped('file.day >= date(today) - dur(6 days)')),
     month: block((x) => x.mediaMonth, grouped('file.day.year = date(today).year AND file.day.month = date(today).month')),
     now: block((x) => x.mediaNow, [`TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.start} AS "${c.since}"`, from, `WHERE contains(${anyOf(st.now)}, ${k.status})`, `SORT ${k.start} ASC`]),

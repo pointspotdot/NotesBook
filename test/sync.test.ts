@@ -963,7 +963,7 @@ test("the refresh reports what's on today, for the morning summary; not when Goo
   assert.equal(offline.today, undefined);
 });
 
-test("a habit that follows media: a book in the day's media ticks it; a film doesn't; a link by path counts", async () => {
+test("a habit that follows media: a book in the day's reading or media ticks it; a film doesn't; a link by path counts", async () => {
   config.habits = ptHabits().map((h) => (h.property === 'ler' ? { ...h, sources: [{ kind: 'manual' as const }, { kind: 'media' as const, mediaType: 'book' as const }] } : h));
   config.vault = { ...config.vault, mediaFolder: 'Media' };
   await fs.mkdir(path.join(vault, 'Media', 'Livros'), { recursive: true });
@@ -980,4 +980,12 @@ test("a habit that follows media: a book in the day's media ticks it; a film doe
   await fs.writeFile(notePath(), (await read()).replace(/^media: .*$/m, 'media: ["[[Chegada]]", "[[Media/Livros/Duna|Duna]]"]'));
   await run();
   assert.match(await read(), /^ler: true$/m, 'a book, linked by its path');
+  // The lists by what you did: anything in reading is a book, with a note or not; watching isn't.
+  await fs.writeFile(notePath(), (await read()).replace(/^media: .*$/m, 'watching: [a show]').replace(/^ler: true$/m, 'ler: false'));
+  delete state.habitWrites;
+  await run();
+  assert.match(await read(), /^ler: false$/m, 'watching is not reading');
+  await fs.writeFile(notePath(), (await read()).replace(/^watching: .*$/m, 'reading: [a book with no note]'));
+  await run();
+  assert.match(await read(), /^ler: true$/m, 'reading, without a note');
 });

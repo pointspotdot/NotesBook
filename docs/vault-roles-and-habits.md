@@ -75,9 +75,10 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
     calories, mindfulness minutes, heart rate variability, body fat or floors climbed, with how to sum up the day (the total, the duration, the last value, the average, or whether there was
     any). Exercise can be filtered by the workout's name or the app that recorded it;
   - **The training log**: a day with an entry in the training log.
-  - **Media in the day's note**: a day whose note's `media` property links a media note of a type you pick (a book,
-    a film, a game…). With **Read** following books and typed in the note, its box is ticked on a day you put a book
-    in `media`, and a tick of your own still counts.
+  - **Media in the day's note**: a day with something in the note's list for a type you pick: a book in `reading`, a
+    film or a series in `watching`, a game or a TTRPG in `playing`, music in `listening` (with a note or not); in the
+    older `media` list, a link to a note of that type. With **Read** following books and typed in the note, its box is
+    ticked on a day you put a book in `reading`, and a tick of your own still counts.
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).
 - **Done when:** ticked, filled in, at least a target, at most a target, or equal to a target. Used by the weekly
   review ("Read 5/7") and the heatmaps.

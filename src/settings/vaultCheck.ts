@@ -10,10 +10,10 @@ import { localDate } from '../dates.ts';
 import { habitsNoteProperties, parseNumber } from '../habits.ts';
 import { monthlyNotes } from '../monthlyNotes.ts';
 import { readListProperty, readProperty } from '../vault/frontmatter.ts';
-import { MEDIA_PROPERTY } from '../review.ts';
+import { dayMediaItems } from '../dailyMedia.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { syncCommand, VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, MEDIA_STATUS_FIX, mediaCardFiles, mediaFiles, mediaStatusFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, MEDIA_STATUS_FIX, DAILY_MEDIA_FIX, dailyMediaFiles, mediaCardFiles, mediaFiles, mediaStatusFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
 import { texts } from '../i18n.ts';
 import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
@@ -292,6 +292,18 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         fix: MEDIA_CARD_FIX,
       });
     }
+    // Daily notes with the older `media` list, and media queries that read only it: the lists by what you did.
+    const older = await dailyMediaFiles(config);
+    if (older.length) {
+      const where = older.slice(0, 3).map((m) => m.path).join(', ') + (older.length > 3 ? ` and ${older.length - 3} more` : '');
+      items.push({
+        group: 'Notes and folders',
+        status: 'info',
+        title: "The day's media are in reading, watching, playing and listening",
+        detail: `${where}: Fix moves each link in a daily note's media to the list its note's type goes in (a book to reading, a film or a series to watching, a game or a TTRPG to playing, music to listening), and keeps in media what has no note; an empty media is removed. The media notes' and the hub's days, week and month read every list. Nothing else changes.`,
+        fix: DAILY_MEDIA_FIX,
+      });
+    }
     // Older notes whose status doesn't follow their dates (new dates are followed at each refresh).
     const behind = await mediaStatusFiles(config);
     if (behind.length) {
@@ -379,7 +391,7 @@ async function allNotes(vault: string, rel = '', out: string[] = []): Promise<st
   return out;
 }
 
-/** Media links in the daily notes' media property whose note doesn't exist: an ℹ️ (a note per title is optional). */
+/** Media links in the daily notes' media lists whose note doesn't exist: an ℹ️ (a note per title is optional). */
 async function mediaWithoutNotes(config: Config): Promise<CheckItem> {
   const notes = await allNotes(config.vaultPath);
   const names = new Set(notes.map((n) => n.split('/').at(-1)!.toLowerCase()));
@@ -388,7 +400,7 @@ async function mediaWithoutNotes(config: Config): Promise<CheckItem> {
   const missing: string[] = [];
   for (const n of notes.filter((x) => !daily || x.startsWith(daily + '/'))) {
     const text = await readText(vaultFile(config.vaultPath, n + '.md'));
-    for (const item of text ? readListProperty(text, MEDIA_PROPERTY) : []) {
+    for (const item of text ? dayMediaItems(text) : []) {
       const m = /^\[\[([^\]|#]+)/.exec(item);
       if (!m) continue;
       const target = m[1].trim().normalize('NFC').replace(/\.md$/i, '');

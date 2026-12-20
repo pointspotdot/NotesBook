@@ -198,7 +198,7 @@ week, kept current until Sunday ends:
 - **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
   habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
-- **🎬 This week's media:** the titles in the daily notes' `media` property.
+- **🎬 This week's media:** the titles in the daily notes' `reading`, `watching`, `playing` and `listening` (and the older `media`).
 - **🏁 Finished this week** and **▶️ Started this week:** the media notes whose `end` (with a finished status) or
   `start` falls in the week, by type, as their covers linking to the notes, with the totals ("1 book · 1 film").
   Neither, no part.
@@ -236,8 +236,16 @@ has none doesn't get one.
 
 ## Media
 
-List the day's films, books, series and games in the daily note's `media` property, as links (`[[Dune]]`). NotesBook
-only reads it. The vault check's **Fix** adds:
+List the day's media in the daily note, by what you did: `reading` (books), `watching` (films and series), `playing`
+(games and TTRPGs) and `listening` (music). Each is a list, of links (`[[Dune]]`) or of plain text for a title without
+a note: the list says what it is. NotesBook only reads them.
+
+Daily notes from before have a single `media` list, still read. The vault check's ℹ️ **The day's media are in
+reading, watching, playing and listening** has a Fix: each link in `media` goes to its note's type's list, and what
+has no note stays in `media` (an empty one is removed, as in the daily template). It also brings the Days, This week
+and This month blocks up to date, to read every list.
+
+The vault check's **Fix** adds:
 
 - to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
 - to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month**, **⭐ Finished this year** and
@@ -319,7 +327,7 @@ from, and under them what it's about.
   one an app like this may use. Write the `cover` (an image's address) and the rest yourself: the media hub, the
   gallery and the reviews show them like the others.
   - **Its sessions:** the notes that link to the TTRPG note and have a date, in their name (`2026-12-12 Session 4`)
-    or a `date` property. A daily note whose `media` names the game counts too. Each day counts once, its own note
+    or a `date` property. A daily note whose `playing` (or older `media`) names the game counts too. Each day counts once, its own note
     before the daily one, and links in NotesBook's own sections (the agenda, the reviews) don't count.
   - **The card** shows the genre, how many sessions, the first and the last, and the latest ten.
   - **The monthly and yearly reviews** count the sessions played in the period, by game (**🎲 Sessions played**).
