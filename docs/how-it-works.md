@@ -198,6 +198,8 @@ week, kept current until Sunday ends:
 - **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
   habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
+- **🧶 This week's projects:** the projects in the daily notes' `making` list, with the days on each ("Scarf · 3
+  days"). None, no part;
 - **🎬 This week's media:** the titles in the daily notes' `reading`, `watching`, `playing` and `listening` (and the older `media`).
 - **🏁 Finished this week** and **▶️ Started this week:** the media notes whose `end` (with a finished status) or
   `start` falls in the week, by type, as their covers linking to the notes, with the totals ("1 book · 1 film").
@@ -225,6 +227,8 @@ kept current during those 7 days, so a late phone sync for the last day still ge
 - **🪡 What moved:** the lines of every project's **Updates** section dated in the period, by project, the newest
   first; for a year, how many each project had. Any project counts, in progress or not, so one finished that month
   shows its last steps too. Only when there are some;
+- **🧶 Days on projects:** the projects in the daily notes' `making` list in the period, with the days on each, the
+  most first. Only when there are some;
 - **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it), by
   type, with how many of each in the heading ("3 books · 2 films"). Each title shows as its cover (from its card, see
   [A title's card](#a-titles-card)), which opens its note when clicked; a title without one shows its name. A year's

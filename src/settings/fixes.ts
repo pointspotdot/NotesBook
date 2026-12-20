@@ -6,6 +6,7 @@
 // property names broken by a colon in the daily template and the daily notes; and "kits|update", which brings kits made
 // before "Where I left off" up to date; and "media|update", which brings media notes to the Media template's values;
 // and "projects|updates", which adds an Updates section to the projects in progress and the Project template; and
+// "projects|days", which adds their days (the daily notes whose making list links them); and
 // "media|card", which adds the card (mediaDetails.ts) to book, film and series notes; and "media-status|update", which
 // sets the status media notes' dates call for (mediaStatus.ts).
 // Applying re-plans the fixes and refuses if any
@@ -17,7 +18,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.ts';
 import { texts } from '../i18n.ts';
-import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, frontmatter, isKitNote, kitEdits, mediaEdits, mediaKeys, mediaType, noteRequirements, plannedInsertions, projectUpdatesEdits } from './vaultRequirements.ts';
+import { type FixParts, type Insertion, type NoteReq, applyInsertions, brokenKeyEdits, describeInsertions, frontmatter, isKitNote, kitEdits, mediaEdits, mediaKeys, mediaType, noteRequirements, plannedInsertions, projectDaysEdits, projectUpdatesEdits } from './vaultRequirements.ts';
 import { inProgress } from '../projects.ts';
 import { CARD, cardMarkers, mediaKind } from '../mediaDetails.ts';
 import { findSection } from '../vault/sections.ts';
@@ -90,6 +91,19 @@ export const PROJECTS_FIX = 'projects|updates';
 
 /** The Project template, and the projects in progress outside the templates folder, without an Updates section. */
 export async function projectFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  return projectNotes(config, (text, t) => projectUpdatesEdits(text, t));
+}
+
+/** The fix that adds the days block (the daily notes whose making list links it) to the projects and the template. */
+export const PROJECT_DAYS_FIX = 'projects|days';
+
+/** The Project template, and the projects in progress outside the templates folder, without their days. */
+export async function projectDaysFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  return projectNotes(config, (text, t) => projectDaysEdits(text, config.vault.dailyFolder, t));
+}
+
+/** The Project template and the projects in progress outside the templates folder, with the edits each needs. */
+async function projectNotes(config: Config, edit: (text: string, t: ReturnType<typeof texts>) => Insertion[]): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
   const templates = config.vault.templatesFolder.replace(/\\/g, '/').replace(/\/$/, '');
   const template = `${templates}/Project.md`.normalize('NFC').toLowerCase();
   const t = texts(config.language);
@@ -100,7 +114,7 @@ export async function projectFiles(config: Config): Promise<{ path: string; text
     if (!isTemplate && templates && name.startsWith(templates.normalize('NFC').toLowerCase() + '/')) continue;
     const text = await fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
     if (text === null || !(isTemplate || inProgress(text))) continue;
-    const edits = projectUpdatesEdits(text, t);
+    const edits = edit(text, t);
     if (edits.length) out.push({ path: rel, text, edits });
   }
   return out;
@@ -286,6 +300,7 @@ async function plan(config: Config, ids: string[]): Promise<FilePlan[]> {
     [KITS_FIX, kitFiles, 'Kit from the old template'],
     [MEDIA_FIX, mediaFiles, 'Media note'],
     [PROJECTS_FIX, projectFiles, 'Project without Updates'],
+    [PROJECT_DAYS_FIX, projectDaysFiles, 'Project without its days'],
     [MEDIA_CARD_FIX, mediaCardFiles, 'Media note without a card'],
     [MEDIA_STATUS_FIX, mediaStatusFiles, "Media note whose status doesn't follow its dates"],
     [DAILY_MEDIA_FIX, dailyMediaFiles, "The day's media in their lists"],

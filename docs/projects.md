@@ -26,6 +26,27 @@ Any note in the vault, outside the templates folder, with:
 Change the status to `paused` or `finished` and it leaves the agenda at the next refresh. Nothing else is needed: a
 kit's index note ([Kits](kits.md)) is a project too.
 
+## The days you worked on it
+
+The daily note has a `making` list for the projects you worked on that day, as links (`[[Scarf]]`) or plain text:
+
+```yaml
+making:
+  - "[[Scarf]]"
+  - "[[Woodworking course]]"
+```
+
+- **The project's days:** the Project template ends with a **📅 Days** block (it needs Dataview) that lists the daily
+  notes whose `making` links the project. Projects made before it: the vault check lists them, with the template,
+  under **Projects list the days you worked on them** (an ℹ️ item), and its Fix adds the block at the end.
+- **Moving:** a day that links the project counts as it moving, so it doesn't show as stalled (below).
+- **A habit:** a habit can follow the list (**Projects in the day's note**, on the Habits screen): it's ticked on a
+  day with anything in it. See [Vault roles and habits](vault-roles-and-habits.md).
+- **The reviews:** the weekly review lists the week's projects with their days (**🧶 This week's projects**), and the
+  monthly and yearly reviews the days on each in the period (**🧶 Days on projects**).
+
+The daily template gets the empty list from the vault check's Fix for the daily template, like any of its properties.
+
 ## Stalled projects
 
 A project that hasn't moved for more than 30 days is listed in the weekly review, under **🧶 Stalled projects**, with
@@ -52,13 +73,13 @@ again by hand isn't undone. This works all week, in this week's review and last 
 review's checklist: an unticked one doesn't keep the review in the tray's list.
 
 **Moving** is the last update in its **Updates** section, when it has one. Without one, any change to the note counts,
-as Windows sees it (the file's last change). The days are set on the Vault structure screen, under Weekly review.
+as Windows sees it (the file's last change). A later day whose `making` list links the project counts too. The days are set on the Vault structure screen, under Weekly review.
 
 ## The template
 
 The vault check offers to create a **Project** template in the templates folder (as an ℹ️ item: it's optional):
 
-```markdown
+````markdown
 ---
 category:
 status: in progress
@@ -77,7 +98,15 @@ Remember:
 ## Notes
 
 ## Photos
+
+## 📅 Days
+```dataview
+TABLE WITHOUT ID file.link AS "Day"
+FROM "Daily"
+WHERE contains(making, this.file.link)
+SORT file.day ASC
 ```
+````
 
 - `category` says what kind of project it is (crochet, woodwork, a course), so one folder can hold every kind and
   a Dataview block can group them.

@@ -79,6 +79,8 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
     film or a series in `watching`, a game or a TTRPG in `playing`, music in `listening` (with a note or not); in the
     older `media` list, a link to a note of that type. With **Read** following books and typed in the note, its box is
     ticked on a day you put a book in `reading`, and a tick of your own still counts.
+  - **Projects in the day's note**: a day with a project in the note's `making` list (see
+    [Projects](projects.md#the-days-you-worked-on-it)): a **Craft** habit is ticked on a day you worked on the scarf.
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).
 - **Done when:** ticked, filled in, at least a target, at most a target, or equal to a target. Used by the weekly
   review ("Read 5/7") and the heatmaps.

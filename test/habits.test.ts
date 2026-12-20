@@ -15,7 +15,7 @@ const DAILY = note({ ler: 'false', agua: '0', treino: 'false', passos: '"0"', ni
 
 /** A source reader from plain values: phone data by type, and whether the training log has the day. */
 const reader = (phone: Partial<Record<string, HabitValue>>, inTrainingLog = false) => (s: Exclude<HabitSource, { kind: 'manual' }>) =>
-  s.kind === 'vault' ? inTrainingLog : s.kind === 'media' ? undefined : phone[`${s.dataType}:${s.summary}`];
+  s.kind === 'vault' ? inTrainingLog : s.kind === 'media' || s.kind === 'making' ? undefined : phone[`${s.dataType}:${s.summary}`];
 
 // --- The Portuguese example habits ----------------------------------------
 

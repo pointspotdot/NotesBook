@@ -70,11 +70,11 @@ const MIRROR = '05 ✅ Tarefas/Casa.md';
 test('Diário template: missing properties are added at the end of the properties, with their defaults', () => {
   const text = '---\nler: false\ntreino: true\n# a comment\npassos: 0\n---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\n\n## O que fiz\n';
   const out = applyInsertions(text, fixAll('daily-template', text)!);
-  assert.equal(out, '---\nler: false\ntreino: true\n# a comment\npassos: 0\nagua: \nnivel_atividade: \nhumor: \n---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\n\n## O que fiz\n');
+  assert.equal(out, '---\nler: false\ntreino: true\n# a comment\npassos: 0\nagua: \nnivel_atividade: \nhumor: \nmaking: []\n---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\n\n## O que fiz\n');
 });
 
 test('Diário template: missing agenda markers are added right after the properties', () => {
-  const text = '---\nler: false\nagua: 0\ntreino: false\npassos: 0\nnivel_atividade: 0\nhumor: \n---\n## O que fiz\nescrevi aqui\n';
+  const text = '---\nler: false\nagua: 0\ntreino: false\npassos: 0\nnivel_atividade: 0\nhumor: \nmaking: []\n---\n## O que fiz\nescrevi aqui\n';
   const out = applyInsertions(text, fixAll('daily-template', text)!);
   assert.equal(out, text.replace('---\n## O que fiz', '---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\n## O que fiz'));
 });
@@ -100,7 +100,7 @@ test('a note without properties gets a properties block at the very top', () => 
   const noProps = 'texto meu\n';
   assert.equal(
     applyInsertions(noProps, fixAll('daily-template', noProps)!),
-    '---\nler: false\nagua: \ntreino: false\npassos: \nnivel_atividade: \nhumor: \n---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\ntexto meu\n',
+    '---\nler: false\nagua: \ntreino: false\npassos: \nnivel_atividade: \nhumor: \nmaking: []\n---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\ntexto meu\n',
   );
 });
 
@@ -158,7 +158,7 @@ test('not fixable safely: an unclosed properties block, or broken markers', () =
   const unclosed = '---\nler: false\n## O que fiz\n';
   assert.equal(analyse(req('daily-template'), unclosed).frontmatterUnclosed, true);
   assert.equal(fixAll('daily-template', unclosed), null);
-  const broken = '---\nler: false\nagua: 0\ntreino: false\npassos: 0\nnivel_atividade: 0\nhumor: \n---\n%% vault-sync:start agenda %%\nsem fim\n';
+  const broken = '---\nler: false\nagua: 0\ntreino: false\npassos: 0\nnivel_atividade: 0\nhumor: \nmaking: []\n---\n%% vault-sync:start agenda %%\nsem fim\n';
   assert.deepEqual(analyse(req('daily-template'), broken).brokenSections, ['agenda']);
   assert.equal(fixAll('daily-template', broken), null, 'markers are not added next to broken ones');
 });
@@ -171,13 +171,13 @@ test('preview, then apply: exactly what was previewed, with a backup of each fil
   const ids = ['daily-template|properties', 'event-template|create'];
   const preview = await previewFixes(config, ids);
   assert.deepEqual(preview.map((p) => [p.path, p.action]), [[DAILY, 'add'], [EVENT, 'create']]);
-  assert.deepEqual(preview[0].changes, [{ line: 3, before: 'ler: false', added: ['agua: ', 'treino: false', 'passos: ', 'nivel_atividade: ', 'humor: '], after: '---' }]);
+  assert.deepEqual(preview[0].changes, [{ line: 3, before: 'ler: false', added: ['agua: ', 'treino: false', 'passos: ', 'nivel_atividade: ', 'humor: ', 'making: []'], after: '---' }]);
   const versions = Object.fromEntries(preview.map((p) => [p.path, p.version]));
 
   const r = await applyFixes(config, ids, versions, backups, new Date('2026-12-01T22:00:00Z'));
   assert.equal(r.ok, true);
   assert.ok(r.ok && r.backupDir);
-  assert.equal(await read(DAILY), before.replace('ler: false\n', 'ler: false\nagua: \ntreino: false\npassos: \nnivel_atividade: \nhumor: \n'));
+  assert.equal(await read(DAILY), before.replace('ler: false\n', 'ler: false\nagua: \ntreino: false\npassos: \nnivel_atividade: \nhumor: \nmaking: []\n'));
   assert.equal(await read(EVENT), req('event-template').create);
   // The backup: the file as it was, outside the vault; nothing to back up for a new note.
   assert.equal(await fs.readFile(path.join(backups, '2026-12-01T22-00-00-000Z', ...DAILY.split('/')), 'utf8'), before);
@@ -188,7 +188,7 @@ test('preview, then apply: exactly what was previewed, with a backup of each fil
 
 test('the habits decide the daily properties and the habits note: adding sono needs sono, sono_manual, sono_nivel and its thresholds', () => {
   config = { ...config, habits: [...config.habits, PT_SLEEP_HABIT] };
-  const daily = '---\nler: false\nagua: \ntreino: false\npassos: \nnivel_atividade: \nhumor: \n---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\n';
+  const daily = '---\nler: false\nagua: \ntreino: false\npassos: \nnivel_atividade: \nhumor: \nmaking: []\n---\n%% vault-sync:start agenda %%\n%% vault-sync:end agenda %%\n';
   assert.deepEqual(analyse(req('daily-template'), daily).missingProperties.map((p) => p.key), ['sono', 'sono_manual', 'sono_nivel']);
   const habits = '---\nobjetivo_ativo: 6100\nobjetivo_power: 8400\n---\n';
   assert.deepEqual(analyse(req('habits-note'), habits).missingProperties, [{ key: 'sono_pouco', value: '6' }, { key: 'sono_bom', value: '7' }]);
