@@ -597,12 +597,12 @@ test('the lists from Google and the vault folders', async () => {
 
 async function goodVault() {
   const o = path.join(vault, '.obsidian');
-  await fs.writeFile(path.join(o, 'community-plugins.json'), JSON.stringify(['onedrive-sync', 'homepage', 'dataview', 'heatmap-tracker']));
-  for (const id of ['onedrive-sync', 'homepage', 'dataview', 'heatmap-tracker']) {
+  await fs.writeFile(path.join(o, 'community-plugins.json'), JSON.stringify(['remotely-save', 'homepage', 'dataview', 'heatmap-tracker']));
+  for (const id of ['remotely-save', 'homepage', 'dataview', 'heatmap-tracker']) {
     await fs.mkdir(path.join(o, 'plugins', id), { recursive: true });
     await fs.writeFile(path.join(o, 'plugins', id, 'manifest.json'), '{}');
   }
-  await fs.writeFile(path.join(o, 'plugins', 'onedrive-sync', 'data.json'), '{"refresh_token":"never read"}');
+  await fs.writeFile(path.join(o, 'plugins', 'remotely-save', 'data.json'), '{"refresh_token":"never read"}');
   await fs.writeFile(path.join(o, 'core-plugins.json'), JSON.stringify({ 'daily-notes': true, templates: true, graph: false }));
   await fs.writeFile(path.join(o, 'templates.json'), JSON.stringify({ folder: '80 🧩 Templates' }));
   await fs.writeFile(path.join(o, 'daily-notes.json'), JSON.stringify({ format: 'YYYY/MM/YYYY-MM-DD', folder: '50 📔 Diário', template: '80 🧩 Templates/Diário.md' }));
@@ -629,9 +629,9 @@ test('a vault set up right: all ✅, Advanced URI and Meld Encrypt as ℹ️', a
   const items = await checkVault(config());
   assert.deepEqual(items.filter((i) => i.status === 'warn'), []);
   const info = items.filter((i) => i.status === 'info');
-  assert.deepEqual(info.map((i) => i.title), ['Advanced URI (recommended) is not installed', 'Meld Encrypt (optional) is not installed', 'Attachments go next to their note']);
+  assert.deepEqual(info.map((i) => i.title), ['Advanced URI (recommended) is not installed', 'Meld Encrypt (optional) is not installed', 'Vault sync: Syncthing', 'Attachments go next to their note']);
   assert.match(info[0].detail!, /sync plugin's command/);
-  assert.ok(items.some((i) => i.status === 'ok' && i.title === 'OneDrive Sync plugin installed and enabled'), 'vault sync left out: OneDrive');
+  assert.ok(items.some((i) => i.status === 'info' && i.title === 'Vault sync: Syncthing'), 'vault sync left out: Syncthing');
 });
 
 test('the vault check follows Vault sync: its plugin, and for Git a repository', async () => {
@@ -642,7 +642,7 @@ test('the vault check follows Vault sync: its plugin, and for Git a repository',
   const plugin = git.find((i) => i.title.startsWith('Git plugin'))!;
   assert.equal(plugin.status, 'info');
   assert.equal(plugin.title, 'Git plugin is not installed');
-  assert.ok(!git.some((i) => /OneDrive/.test(i.title)), 'nothing about OneDrive');
+  assert.ok(!git.some((i) => /Syncthing/.test(i.title)), 'nothing about Syncthing');
 
   await fs.mkdir(path.join(vault, '.git'));
   const o = path.join(vault, '.obsidian');
@@ -653,9 +653,9 @@ test('the vault check follows Vault sync: its plugin, and for Git a repository',
   assert.deepEqual(ready.filter((i) => i.status === 'warn'), []);
   assert.ok(ready.some((i) => i.status === 'ok' && i.title === 'Git plugin installed and enabled'));
 
-  const drive = await checkVault(withSync('google-drive'));
-  assert.deepEqual(drive.filter((i) => i.status === 'warn'), []);
-  assert.ok(drive.some((i) => i.status === 'info' && i.title === 'Vault sync: Google Drive'));
+  const other = await checkVault(withSync('other'));
+  assert.deepEqual(other.filter((i) => i.status === 'warn'), []);
+  assert.ok(other.some((i) => i.status === 'info' && i.title === 'Vault sync: Something else'));
 });
 
 test('Advanced URI installed and enabled: ✅', async () => {
@@ -663,7 +663,7 @@ test('Advanced URI installed and enabled: ✅', async () => {
   const o = path.join(vault, '.obsidian');
   await fs.mkdir(path.join(o, 'plugins', 'obsidian-advanced-uri'), { recursive: true });
   await fs.writeFile(path.join(o, 'plugins', 'obsidian-advanced-uri', 'manifest.json'), '{}');
-  await fs.writeFile(path.join(o, 'community-plugins.json'), JSON.stringify(['onedrive-sync', 'homepage', 'dataview', 'heatmap-tracker', 'obsidian-advanced-uri']));
+  await fs.writeFile(path.join(o, 'community-plugins.json'), JSON.stringify(['remotely-save', 'homepage', 'dataview', 'heatmap-tracker', 'obsidian-advanced-uri']));
   const items = await checkVault(config());
   assert.ok(items.some((i) => i.status === 'ok' && i.title === 'Advanced URI installed and enabled'));
 });
@@ -852,7 +852,7 @@ test('the APK: none built (the build command), then built (its version), then co
   await fs.writeFile(path.join(out, 'output-metadata.json'), JSON.stringify({ elements: [{ versionCode: 2, versionName: '0.2.0', outputFile: 'app-release.apk' }] }));
   const info = await apkInfo(dir);
   assert.equal(info.version, '0.2.0');
-  const { copiedTo } = await copyApk(dir, path.join(dir, 'OneDrive', 'NotesBook-os'));
+  const { copiedTo } = await copyApk(dir, path.join(dir, 'Cloud', 'NotesBook-os'));
   assert.equal(path.basename(copiedTo), 'NotesBook-0.2.0.apk');
   assert.equal(await fs.readFile(copiedTo, 'utf8'), 'APK');
 });
@@ -1068,9 +1068,10 @@ test("the page's scripts parse: a syntax error would leave every screen blank", 
 
 // --- Vault sync --------------------------------------------------------------------------------------
 
-test('vault sync: left out it is OneDrive; an unknown method or a malformed command is refused', () => {
+test('vault sync: left out it is Syncthing; the cloud methods it replaced are "other"; an unknown method or a malformed command is refused', () => {
   const v = (extra: object) => validateConfig({ ...settings(), ...extra });
-  assert.equal(v({}).config!.vaultSync, 'onedrive');
+  assert.equal(v({}).config!.vaultSync, 'syncthing');
+  for (const former of ['onedrive', 'google-drive']) assert.equal(v({ vaultSync: former }).config!.vaultSync, 'other', former);
   assert.equal(v({}).config!.syncCommand, '');
   assert.equal(v({ vaultSync: 'git', syncCommand: ' obsidian-git:pull ' }).config!.syncCommand, 'obsidian-git:pull');
   assert.deepEqual(v({ vaultSync: 'dropbox' }).errors.map((e) => e.field), ['vaultSync']);

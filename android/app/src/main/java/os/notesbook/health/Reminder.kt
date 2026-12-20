@@ -17,7 +17,7 @@ import java.time.Instant
 
 /**
  * The optional "send to the PC" reminder. Android doesn't let the app open Obsidian from a background sync, and the
- * vault's sync plugin (OneDrive Sync, Git...) doesn't notice files written from outside Obsidian, so after a background
+ * vault's sync plugin (Git...) doesn't notice files written from outside Obsidian, so after a background
  * sync that changed files the app posts one silent notification: tapping it opens Obsidian and runs the sync's command.
  *
  * There is only ever one (a new one replaces it). It goes away when tapped, when Open Home opens Obsidian, or once

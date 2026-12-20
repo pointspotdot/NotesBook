@@ -40,7 +40,7 @@ test("the release's APK digest is read with its link", () => {
 });
 
 test('the new phone app is downloaded into the APK folder, checked, and then not again', async () => {
-  const folder = path.join(dir, 'OneDrive', 'NotesBook-os');
+  const folder = path.join(dir, 'Cloud', 'NotesBook-os');
   const { f, calls } = serving(APK);
   const apk = await ensurePhoneApk(release, folder, f);
   assert.deepEqual(apk, { file: path.join(folder, 'NotesBook-0.13.0.apk'), version: '0.13.0' });
@@ -51,7 +51,7 @@ test('the new phone app is downloaded into the APK folder, checked, and then not
   assert.equal(calls.length, 1, 'already there: not downloaded again');
   assert.equal(
     phoneApkText(apk!),
-    'The phone app 0.13.0 is available: on the phone, open NotesBook-0.13.0.apk in the NotesBook-os folder of the OneDrive app',
+    'The phone app 0.13.0 is available: on the phone, open NotesBook-0.13.0.apk in the NotesBook-os folder',
   );
 });
 

@@ -185,7 +185,7 @@ Once a day NotesBook asks GitHub, anonymously, whether there's a new version (tu
 screen). A new version shows as a blue dot on the tray icon and on the Overview, with its notes and **Update now**: it
 keeps the version you have, installs the new one and restarts, and puts the old one back if the new one doesn't start
 within a minute. A new phone app version shows in the app itself: NotesBook downloads it into the APK folder, checked
-against the release's SHA-256, and the app says which file to open from the OneDrive app.
+against the release's SHA-256, and the app says which file to open.
 
 To check without waiting for the day's check, click **Check now** on the Overview's Version card (it's hidden while
 update checks are off).

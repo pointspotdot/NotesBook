@@ -358,7 +358,7 @@ export const TEXTS: Record<Language, Texts> = {
     },
     columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', genre: 'Género', status: 'Estado', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
 
-    conflictCopy: (name) => `cópia de conflito do OneDrive: ${name}`,
+    conflictCopy: (name) => `cópia de conflito: ${name}`,
     gitConflict: (name) => `conflito do Git por resolver em ${name}`,
     needsSignIn: (a) => `conta "${a}" precisa de iniciar sessão (npm run auth -- ${a})`,
     unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
@@ -537,7 +537,7 @@ export const TEXTS: Record<Language, Texts> = {
     },
     columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', genre: 'Genre', status: 'Status', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },
 
-    conflictCopy: (name) => `OneDrive conflict copy: ${name}`,
+    conflictCopy: (name) => `Conflict copy: ${name}`,
     gitConflict: (name) => `unresolved Git conflict in ${name}`,
     needsSignIn: (a) => `account "${a}" needs to sign in (npm run auth -- ${a})`,
     unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,

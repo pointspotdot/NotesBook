@@ -123,7 +123,7 @@ beforeEach(async () => {
     phoneStaleHours: 12,
     phoneFilesStaleHours: 6,
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
-    vaultSync: 'onedrive',
+    vaultSync: 'syncthing',
     syncCommand: '',
     theme: 'system',
     taskLists: [],
@@ -257,7 +257,7 @@ test('a tick from the phone arriving after a refresh is still sent', async () =>
   const phoneCopy = (await read()).replace('- [ ] Comprar fio', '- [x] Comprar fio');
   google.tasks_.push({ id: 'd', title: 'Nova', status: 'needsAction', due: '2026-11-30T00:00:00.000Z' });
   await run(); // the PC refreshes first (adds "Nova")
-  await fs.writeFile(notePath(), phoneCopy); // then OneDrive brings the phone's older copy, with the tick
+  await fs.writeFile(notePath(), phoneCopy); // then the vault's sync brings the phone's older copy, with the tick
   await run();
   assert.deepEqual(google.sent, ['a:true']);
   const text = await read();
@@ -265,7 +265,7 @@ test('a tick from the phone arriving after a refresh is still sent', async () =>
   assert.ok(text.includes('- [ ] Nova'));
 });
 
-test('an older copy from OneDrive does not reopen a task completed in Google', async () => {
+test('an older copy from the vault sync does not reopen a task completed in Google', async () => {
   await run();
   const old = await read();
   google.tasks_[0].status = 'completed';
@@ -562,13 +562,25 @@ test('without Google, the projects in progress are still brought up to date', as
   assert.ok(!(await read()).includes('Projetos em curso'));
 });
 
-test('OneDrive conflict copies are reported and left alone', async () => {
+test('conflict copies are reported and left alone', async () => {
   await run();
   const copy = path.join(path.dirname(notePath()), `${TODAY}-DESKTOP-PC.md`);
   await fs.writeFile(copy, 'cópia');
   await run();
-  assert.match(await read(), /⚠️ NotesBook: cópia de conflito do OneDrive: 2026-11-30-DESKTOP-PC\.md/);
+  assert.match(await read(), /⚠️ NotesBook: cópia de conflito: 2026-11-30-DESKTOP-PC\.md/);
   assert.equal(await fs.readFile(copy, 'utf8'), 'cópia');
+});
+
+test("Syncthing's conflict copies are reported too; other notes named after the day aren't", async () => {
+  await run();
+  const dir = path.dirname(notePath());
+  await fs.writeFile(path.join(dir, `${TODAY}.sync-conflict-20261130-142501-ABCDEFG.md`), 'cópia');
+  await fs.writeFile(path.join(dir, `${TODAY} Dentista.md`), 'nota');
+  await fs.writeFile(path.join(dir, `${TODAY}.sync-conflict-ontem.md`), 'nota');
+  await run();
+  const text = await read();
+  assert.match(text, /⚠️ NotesBook: cópia de conflito: 2026-11-30\.sync-conflict-20261130-142501-ABCDEFG\.md/);
+  assert.ok(!text.includes('Dentista') && !text.includes('ontem'));
 });
 
 test('with Git, a daily note left with conflict markers is reported (and not with another vault sync)', async () => {
@@ -576,7 +588,7 @@ test('with Git, a daily note left with conflict markers is reported (and not wit
   await fs.mkdir(path.dirname(notePath(yesterday)), { recursive: true });
   await fs.writeFile(notePath(yesterday), '---\nler: false\n---\n<<<<<<< HEAD\nno PC\n=======\nno telemóvel\n>>>>>>> origin/main\n');
   await run();
-  assert.ok(!(await read()).includes('conflito do Git'), 'OneDrive: not looked for');
+  assert.ok(!(await read()).includes('conflito do Git'), 'Syncthing: not looked for');
   config.vaultSync = 'git';
   await run();
   assert.match(await read(), /⚠️ NotesBook: conflito do Git por resolver em 2026-11-29\.md/);

@@ -14,7 +14,7 @@ import type { Project } from './projects.ts';
 // A tick in the note that differs from what the service wrote is the user's: it is sent
 // to Google and never overwritten until it has been sent.
 //
-// OneDrive can bring back an older copy of the note (e.g. edited on the phone before the
+// The vault's sync can bring back an older copy of the note (e.g. edited on the phone before the
 // latest refresh arrived there). Its ticks then match an older render, not the latest one,
 // so the baseline is the render that the note's section is closest to.
 // ---------------------------------------------------------------------------

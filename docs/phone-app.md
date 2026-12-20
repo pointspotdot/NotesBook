@@ -36,17 +36,71 @@ NotesBook doesn't sync the vault itself: something else carries it between the P
 
 | Vault sync | On the PC | On the phone | Open Home runs (with Advanced URI) |
 |---|---|---|---|
-| **OneDrive** (the default) | The vault in your OneDrive folder, and the **OneDrive Sync** plugin | The OneDrive Sync plugin | Obsidian's **Reload app without saving**, after which OneDrive Sync syncs |
+| **Syncthing** (the default) | **Syncthing**, sharing the vault folder with the phone | **Syncthing-Fork**, with the same folder | Nothing: Syncthing sends the files by itself, as they change |
 | **Git** | The vault is a Git repository (a private one, on GitHub or any Git host), with the **Git** plugin | The Git plugin, with the same repository | The Git plugin's **Commit-and-sync** (commit, pull, push) |
-| **Google Drive** | The vault in a Google Drive folder (Google Drive for desktop) | An app or plugin that syncs that folder | Nothing of its own: set **Sync now command** if yours has one |
-| **Something else** | Obsidian Sync, Syncthing, Dropbox… | The same | Nothing of its own: set **Sync now command** if yours has one |
+| **Something else** | Obsidian Sync, Syncthing… | The same | Nothing of its own: set **Sync now command** if yours has one |
 
 **Sync now command** (General screen): the Obsidian command Open Home runs, as `plugin-id:command-id` (for example
-`onedrive-sync:sync-now` or `obsidian-git:push`; OneDrive Sync's becomes the reload, as in the table). Empty, it's
-the one in the table. An Obsidian command's id is
+`obsidian-git:push`). Empty, it's the one in the table. An Obsidian command's id is
 in its plugin's code; the Advanced URI plugin's own **Copy URI for command** shows it too.
 
-The Obsidian plugins sync **only while Obsidian is open**:
+### Setting up Syncthing
+
+Syncthing runs on the PC and on the phone, and syncs the vault folder directly between them: no account, no cloud.
+The names below are the ones in [Syncthing's documentation](https://docs.syncthing.net/intro/getting-started.html).
+
+**On the PC**
+
+1. Install Syncthing so that it starts at login. Syncthing has no official Windows installer;
+   [Syncthing Windows Setup](https://github.com/Bill-Stewart/SyncthingWindowsSetup) installs it and starts it at
+   logon (**Start Syncthing automatically when logging on**, on by default).
+2. Open its page at `http://localhost:8384`. **Actions** → **Show ID** shows this PC's device ID.
+
+**On the phone**
+
+3. Install **Syncthing-Fork** from [F-Droid](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/) (the
+   official Android app was discontinued; this one carries on).
+4. Let it run in the background: on most phones, Settings → Apps → Syncthing-Fork → Battery → **Unrestricted**.
+   Battery savers are the most common reason a sync doesn't run; [dontkillmyapp.com](https://dontkillmyapp.com) has
+   the steps for each brand.
+5. In the app, add the PC as a device, with its device ID (the app can scan it as a QR code). On the PC, accept the
+   phone when Syncthing asks.
+
+**The vault folder**
+
+6. On the PC: **Add Folder**. **Folder Label**: the vault's name. **Folder Path**: the vault folder. Share it with the
+   phone, then **Save**.
+7. On the phone, accept the folder when the app offers it, and give it a new, empty folder (for example
+   `Documents/NotesBook`). Empty, the first sync only copies, with no conflicts.
+8. Leave out Obsidian's open tabs, which it rewrites all the time on each side: in the folder's ignore patterns (the
+   `.stignore` file at the folder's root, which Syncthing never syncs: add it on both devices), add
+
+   ```
+   /.obsidian/workspace.json
+   /.obsidian/workspace-mobile.json
+   ```
+
+9. Once the folder is **Up to Date** on the phone, open it as a vault in Obsidian, and choose it as the vault folder in
+   the NotesBook app.
+
+**The vault is already on the phone?** Start with an empty folder anyway, and delete the old copy once the new one is
+up to date.
+
+**Versioning (optional):** with **Trash Can File Versioning** on a device, Syncthing keeps there the old version of a
+file another device changed or deleted, in a `.stversions` folder. It's set per folder, on each device; off by default.
+
+What to expect:
+
+- Syncthing sends a change within seconds, but only while **both devices are on** and running it: what changes with
+  the PC off waits until it's on again.
+- On different networks the devices still connect, through relays if they must. Connections are always encrypted end
+  to end: relays can't see the files. To sync only at home, in the phone app's Syncthing options turn off **NAT
+  traversal**, **Global Discovery** and **Relaying**, and leave **Local discovery** on.
+- On Windows, a network set to **Public** can force the relays: set your home network to **Private**.
+- Syncthing keeps its own `.stfolder` (and `.stversions`) in the folder; Obsidian skips names that start with a dot.
+
+Syncthing runs whether Obsidian is open or not, on either side. The Obsidian plugins sync **only while Obsidian is
+open**:
 
 - what NotesBook writes on the PC reaches the phone while Obsidian runs on the PC;
 - the app's files reach the PC after you open Obsidian on the phone, and while Obsidian runs on the PC.
@@ -62,9 +116,9 @@ daily note. Keep the side you want and delete the markers.
    - from the QR code on the settings page (**Getting started**, step 5, or the **Phone** screen): it opens the
      app's download from the latest release on GitHub; or
    - **Copy the app** (on the same screens): it copies the one built on this PC to the APK folder (General; by
-     default `OneDrive\NotesBook-os`), as `NotesBook-<version>.apk`; on the phone, open it from there (the OneDrive
-     app, for the default).
-2. **Tap the APK.** Android asks to allow the browser (or the OneDrive app) to install apps: allow it, then
+     default a `NotesBook-os` folder next to the vault), as `NotesBook-<version>.apk`; on the phone, open it from
+     there (with Syncthing, share that folder with the phone too).
+2. **Tap the APK.** Android asks to allow the browser (or the file manager) to install apps: allow it, then
    **Install** (or **Update**).
 
 ### Samsung Auto Blocker
@@ -107,10 +161,8 @@ outside Obsidian, so the app's files wait on the phone until something makes the
 Home** also runs the vault sync's command (the Git plugin's **Commit-and-sync**, for example). Without it, Open Home
 only opens Obsidian, and you run it yourself from the command palette.
 
-With OneDrive Sync, Open Home reloads Obsidian instead of running **Sync now**: on Android, Obsidian often misses
-files another app rewrote, and OneDrive Sync only sends what Obsidian has seen change, so Sync now alone sends
-nothing. The reload reads the vault again, and OneDrive Sync syncs as Obsidian starts. Keep OneDrive Sync's startup
-sync on (its default). Without Advanced URI, run **Reload app without saving** from the command palette yourself.
+With Syncthing there's no command to run: Open Home only opens Obsidian, and Syncthing sends the app's files as they
+change, while the PC is on.
 
 **Remind me to send files to the PC** (Settings → Notifications, off by default): after a background sync that
 changed the files, the app shows one silent notification; tapping it does what Open Home does. It goes away when you
@@ -168,8 +220,8 @@ stay as they are.
 ## Updates
 
 When a new version of the app is released, the PC downloads it from GitHub and puts it in the APK folder
-(`OneDrive\NotesBook-os` unless you changed it on the General screen), keeping it only if it matches the release's
-SHA-256. The app then says which file to open: open it from the OneDrive app. Android offers **Update**, and the app
+(`NotesBook-os` next to the vault unless you changed it on the General screen), keeping it only if it matches the
+release's SHA-256. The app then says which file to open: open it from the phone's file manager. Android offers **Update**, and the app
 keeps its folder and permissions.
 
 The app itself never downloads anything: it has no internet access. If the PC can't put the file there (no APK

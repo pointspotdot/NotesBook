@@ -50,14 +50,13 @@ async function checkVault() {
   const { data } = await api('POST', '/api/setup/vault', { path: p });
   if (p !== $('#vault-path').value.trim()) return; // typed on meanwhile
   const sync = $('#vault-sync').value;
-  const oneDrive = sync === 'onedrive' && !data.inOneDrive ? ' It is not in OneDrive: with OneDrive, the phone gets the vault only from a folder in it.'
-    : sync === 'git' && data.exists && !data.git ? ' It is not a Git repository yet: clone yours into it, or set one up with the Git plugin.'
+  const syncHint = sync === 'git' && data.exists && !data.git ? ' It is not a Git repository yet: clone yours into it, or set one up with the Git plugin.'
     : '';
   info.className = data.problem ? 'hint error' : 'hint';
   info.textContent = data.problem
-    ?? (!data.exists ? `A new, empty vault: NotesBook makes this folder.${oneDrive}`
-      : data.obsidian ? `An Obsidian vault with ${data.notes >= 1000 ? 'over 1000' : data.notes} ${data.notes === 1 ? 'note' : 'notes'}.${oneDrive}`
-      : `A folder with ${data.notes} ${data.notes === 1 ? 'note' : 'notes'}, not opened in Obsidian yet (that's fine).${oneDrive}`);
+    ?? (!data.exists ? `A new, empty vault: NotesBook makes this folder.${syncHint}`
+      : data.obsidian ? `An Obsidian vault with ${data.notes >= 1000 ? 'over 1000' : data.notes} ${data.notes === 1 ? 'note' : 'notes'}.${syncHint}`
+      : `A folder with ${data.notes} ${data.notes === 1 ? 'note' : 'notes'}, not opened in Obsidian yet (that's fine).${syncHint}`);
 }
 $('#vault-sync').addEventListener('change', () => checkVault().catch(() => {}));
 $('#vault-path').addEventListener('input', () => {

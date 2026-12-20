@@ -128,24 +128,15 @@ data class PhoneLayout(
 
         /**
          * The command that sends this app's files to the PC (NotesBook.json's "sync.command", "plugin:command", as the
-         * PC's Vault sync setting says), which Open Home runs through Advanced URI. Null when the vault's sync has none.
-         * Written by an older service (no "sync"): the OneDrive Sync plugin's Sync now, as before.
+         * PC's Vault sync setting says), which Open Home runs through Advanced URI. Null when the vault's sync has none,
+         * or the file says none.
          */
         fun parseSyncCommand(json: String): String? {
-            val root = runCatching { Json(json).document() }.getOrNull() as? Map<*, *> ?: return ONEDRIVE_SYNC_NOW
-            val sync = root["sync"] as? Map<*, *> ?: return ONEDRIVE_SYNC_NOW
+            val root = runCatching { Json(json).document() }.getOrNull() as? Map<*, *> ?: return null
+            val sync = root["sync"] as? Map<*, *> ?: return null
             return (sync["command"] as? String)?.takeIf { COMMAND_ID.matches(it) }
         }
 
-        /** The OneDrive Sync plugin's "Sync now" command (plugin id : command id). */
-        const val ONEDRIVE_SYNC_NOW = "onedrive-sync:sync-now"
-
-        /**
-         * Obsidian's "Reload app without saving", which Open Home runs in place of OneDrive Sync's Sync now: on
-         * Android, Obsidian often misses this app's writes, and OneDrive Sync only sends what Obsidian has seen change.
-         * A reload reads the vault again, and OneDrive Sync syncs as Obsidian starts (its startup sync, on by default).
-         */
-        const val OBSIDIAN_RELOAD = "app:reload"
         private val COMMAND_ID = Regex("^[a-z0-9][a-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._-]*$")
 
         /** Whether Obsidian's community-plugins.json (a list of plugin ids) has this plugin turned on. */

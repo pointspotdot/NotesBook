@@ -16,7 +16,8 @@ export async function loadPhone() {
   const [{ data }, status] = await Promise.all([api('GET', '/api/phone'), api('GET', '/api/status')]);
   const s = data.status;
   const f = data.files;
-  const syncName = state.vaultSyncMethods?.[state.settings?.vaultSync ?? 'onedrive']?.label ?? 'the vault sync';
+  const syncMethod = state.vaultSyncMethods?.[state.settings?.vaultSync ?? 'syncthing'];
+  const syncName = syncMethod?.label ?? 'the vault sync';
 
   // The phone app: when it last synced, and whether its files reach this PC.
   const appPill = !s.found ? pill('off', 'not seen yet')
@@ -25,7 +26,7 @@ export async function loadPhone() {
     : s.stale ? pill('warn', `no sync for ${ago(s.hoursAgo)?.replace(' ago', '')}`)
     : pill('ok', `synced ${ago(s.hoursAgo)}`);
   const notice = f?.stuck
-    ? el('p', { class: 'notice' }, `⚠️ None of the phone app's files has reached this PC for more than ${count(data.filesStaleHours, 'hour', 'hours')} (last change ${fmtTime(f.lastChange)}). On the phone, tap Open Home in the NotesBook app${state.settings?.vaultSync === 'onedrive' || !state.settings?.vaultSync ? '; the OneDrive Sync plugin there must be version 2.1.1 or newer' : ''}. If nothing changes within a few minutes, see `, el('a', { href: '#/help/troubleshooting', text: 'Troubleshooting' }), '.')
+    ? el('p', { class: 'notice' }, `⚠️ None of the phone app's files has reached this PC for more than ${count(data.filesStaleHours, 'hour', 'hours')} (last change ${fmtTime(f.lastChange)}). On the phone, tap Open Home in the NotesBook app${(state.settings?.vaultSync ?? 'syncthing') === 'syncthing' ? ', and check in Syncthing, on the phone and here, that the two are connected' : ''}. If nothing changes within a few minutes, see `, el('a', { href: '#/help/troubleshooting', text: 'Troubleshooting' }), '.')
     : s.found && s.stale
       ? el('p', { class: 'notice' }, `⚠️ The phone app last synced more than ${count(data.staleHours, 'hour', 'hours')} ago. Open the app to check its screen, or see `, el('a', { href: '#/help/troubleshooting', text: 'Troubleshooting' }), '.')
       : null;
@@ -47,9 +48,9 @@ export async function loadPhone() {
           el('li', {}, el('strong', { text: 'Open Home' }), ' in the app, once: its files go to this PC, and this card shows it.')),
         el('p', { class: 'muted' }, 'All of it in ', help('Setting up the app', 'Phone app'), '.'));
 
-  // Obsidian on this PC: the service's notes reach the phone only while it's open (with a sync plugin).
+  // Obsidian on this PC: with a sync plugin, the service's notes reach the phone only while it's open.
   const obsidianCard = card('Obsidian on this PC', data.obsidianRunning ? pill('ok', 'running') : pill('off', 'not running'),
-    el('p', { class: 'muted', text: data.obsidianRunning
+    el('p', { class: 'muted', text: data.obsidianRunning || !syncMethod?.plugin
       ? `Notes NotesBook writes reach the phone through ${syncName}.`
       : `Notes NotesBook writes reach the phone once Obsidian is open here: sync plugins only sync while it is. Vault sync: ${syncName} (General).` }));
 

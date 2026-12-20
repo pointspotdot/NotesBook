@@ -210,7 +210,7 @@ async function createTodayNote(ctx: RefreshContext, today: string): Promise<void
   // An empty note (made by Obsidian before the template could be read, for example) is filled; any other is left alone.
   if (existing !== null && existing.trim() !== '') return;
   if (existing === null && (await conflictCopies(config, today)).length) {
-    log.warn(`Today's note was not created: OneDrive conflict copies of it exist (${file})`);
+    log.warn(`Today's note was not created: conflict copies of it exist (${file})`);
     return;
   }
   const template = await io.read(dailyTemplatePath(config));
@@ -415,7 +415,7 @@ async function refreshAgenda(
   // sign in would make a busy day look empty).
   if (ctx.report && !config.accounts.some((a) => authFailed.has(a.key))) ctx.report.today = daySummary(today, events, tasks);
 
-  // Read the note again now (treino may have changed it, OneDrive may have brought a new copy).
+  // Read the note again now (treino may have changed it, the vault's sync may have brought a new copy).
   const text = await io.read(file);
   const sec = text === null ? null : findSection(text, AGENDA);
   if (text === null || !sec) return tasks;

@@ -28,10 +28,9 @@ export interface SetupInput {
   account?: unknown;
 }
 
-/** Where the vault goes by default: in OneDrive (so the phone gets it), or in Documents. */
+/** Where the vault goes by default: in Documents (for the phone, choose a folder your cloud service syncs). */
 export function defaultVaultPath(env = process.env): string {
-  const base = env.OneDrive || env.OneDriveConsumer || path.join(env.USERPROFILE || os.homedir(), 'Documents');
-  return path.join(base, 'NotesBook');
+  return path.join(env.USERPROFILE || os.homedir(), 'Documents', 'NotesBook');
 }
 
 /** Obsidian's own list of vaults on this PC (%APPDATA%\obsidian\obsidian.json), the ones whose folder is there. */
@@ -55,24 +54,21 @@ export interface VaultFolderInfo {
   obsidian: boolean;
   /** Notes in it (counted up to 1000). */
   notes: number;
-  inOneDrive: boolean;
   /** A Git repository (has .git). */
   git: boolean;
 }
 
 /** What's at the folder chosen for the vault. */
 export async function inspectVaultFolder(p: unknown, env = process.env): Promise<VaultFolderInfo> {
-  const none = { exists: false, obsidian: false, notes: 0, inOneDrive: false, git: false };
+  const none = { exists: false, obsidian: false, notes: 0, git: false };
   if (typeof p !== 'string' || !p.trim()) return { ...none, problem: 'Choose a folder.' };
   const dir = p.trim();
-  if (!path.win32.isAbsolute(dir) || !/^[A-Za-z]:\\/.test(dir.replace(/\//g, '\\'))) return { ...none, problem: 'Give the full path, starting with the drive, like C:\\Users\\you\\OneDrive\\NotesBook.' };
+  if (!path.win32.isAbsolute(dir) || !/^[A-Za-z]:\\/.test(dir.replace(/\//g, '\\'))) return { ...none, problem: 'Give the full path, starting with the drive, like C:\\Users\\you\\Documents\\NotesBook.' };
   const resolved = path.resolve(dir);
   if (path.parse(resolved).root === resolved) return { ...none, problem: "A drive's root can't be the vault: choose a folder." };
-  const oneDrives = [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial].filter((x): x is string => !!x).map((x) => path.resolve(x).toLowerCase());
-  const inOneDrive = oneDrives.some((o) => resolved.toLowerCase().startsWith(o + path.sep));
   const stat = await fs.stat(resolved).catch(() => null);
-  if (!stat) return { ...none, inOneDrive };
-  if (!stat.isDirectory()) return { ...none, exists: true, inOneDrive, problem: 'That is a file, not a folder.' };
+  if (!stat) return none;
+  if (!stat.isDirectory()) return { ...none, exists: true, problem: 'That is a file, not a folder.' };
   let notes = 0;
   const walk = async (d: string, depth: number): Promise<void> => {
     if (depth > 6 || notes >= 1000) return;
@@ -83,7 +79,7 @@ export async function inspectVaultFolder(p: unknown, env = process.env): Promise
     }
   };
   await walk(resolved, 0);
-  return { exists: true, obsidian: existsSync(path.join(resolved, '.obsidian')), notes, inOneDrive, git: existsSync(path.join(resolved, '.git')) };
+  return { exists: true, obsidian: existsSync(path.join(resolved, '.obsidian')), notes, git: existsSync(path.join(resolved, '.git')) };
 }
 
 /** The first settings, from the setup steps: everything a new install needs, written out (no legacy defaults). */
@@ -100,7 +96,7 @@ export function setupConfig(input: SetupInput): { config?: Record<string, unknow
   const raw = {
     language,
     vaultPath: path.resolve(text(input.vaultPath) || '.'),
-    vaultSync: VAULT_SYNC_METHODS.includes(input.vaultSync as VaultSyncMethod) ? input.vaultSync : 'onedrive',
+    vaultSync: VAULT_SYNC_METHODS.includes(input.vaultSync as VaultSyncMethod) ? input.vaultSync : 'syncthing',
     oauth: { clientId, clientSecret },
     accounts: [{ key: account, taskSync: true, calendars: [] }],
     taskLists: [],

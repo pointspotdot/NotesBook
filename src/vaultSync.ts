@@ -4,7 +4,7 @@
 // itself: something else does, and what NotesBook says and checks follows it. The setup page's advice, the vault
 // check's plugin line, which conflicts are looked for, and the command the phone app runs to send its files to the PC.
 
-export const VAULT_SYNC_METHODS = ['onedrive', 'git', 'google-drive', 'other'] as const;
+export const VAULT_SYNC_METHODS = ['syncthing', 'git', 'other'] as const;
 export type VaultSyncMethod = (typeof VAULT_SYNC_METHODS)[number];
 
 export interface VaultSyncInfo {
@@ -22,11 +22,9 @@ export interface VaultSyncInfo {
 }
 
 export const VAULT_SYNC: Record<VaultSyncMethod, VaultSyncInfo> = {
-  onedrive: {
-    label: 'OneDrive (the OneDrive Sync plugin)',
-    plugin: { id: 'onedrive-sync', name: 'OneDrive Sync' },
-    command: 'onedrive-sync:sync-now',
-    about: 'The vault is in OneDrive, and the OneDrive Sync plugin syncs it with the phone while Obsidian is open.',
+  syncthing: {
+    label: 'Syncthing',
+    about: 'Syncthing, on the PC and on the phone, syncs the vault folder directly between them, with no account, whenever both are on (Obsidian need not be open).',
   },
   git: {
     label: 'A Git repository (the Git plugin)',
@@ -35,13 +33,9 @@ export const VAULT_SYNC: Record<VaultSyncMethod, VaultSyncInfo> = {
     command: 'obsidian-git:push',
     about: 'The vault is a Git repository (a private one on GitHub, say), and the Git plugin commits, pulls and pushes it on each side.',
   },
-  'google-drive': {
-    label: 'Google Drive',
-    about: 'The vault is in a Google Drive folder (Google Drive for desktop on the PC), and an app or plugin on the phone syncs it.',
-  },
   other: {
     label: 'Something else',
-    about: 'Another service or app keeps the vault in step between the PC and the phone (Obsidian Sync, Syncthing, Dropbox…).',
+    about: 'Another service or app keeps the vault in step between the PC and the phone (Obsidian Sync, a cloud service…).',
   },
 };
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook.json, at the vault root: the settings other NotesBook apps need, written by the service.
 // The phone app reads it to know where its files go, and which note "Open Home" opens. It is visible (not a dot-file) so that the
-// vault's sync (OneDrive, Git, Google Drive: see vaultSync.ts) carries it to the phone like any other file.
+// vault's sync (Syncthing, Git...: see vaultSync.ts) carries it to the phone like any other file.
 
 import { readStatusProperty } from './phoneLog.ts';
 import type { Config } from '../config.ts';
@@ -36,7 +36,7 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   );
   const capturesFile = texts(c.language ?? 'en').phoneCapturesFile;
   const phone = { folder, logFile, statusFile, capturesFile, dataTypes, dataFiles, ...(receivedSync ? { receivedSync } : {}) };
-  const method = c.vaultSync ?? 'onedrive';
+  const method = c.vaultSync ?? 'syncthing';
   const command = syncCommand(method, c.syncCommand);
   const sync = { method, ...(command ? { command } : {}) };
   return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';

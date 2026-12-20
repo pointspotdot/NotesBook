@@ -41,9 +41,15 @@ export function habitsNotePath(c: Where): string {
   return vaultFile(c.vaultPath, c.vault.habitsNote);
 }
 
+/** What follows the note's name in a conflict copy: Syncthing's, or a cloud service's. */
+const CONFLICT_SUFFIX = /^(?:\.sync-conflict-\d{8}-\d{6}-[A-Z0-9]{7}|-[A-Za-z0-9_-]+)\.md$/i;
+
 /**
- * OneDrive conflict copies of a daily note, e.g. `2026-11-30-DESKTOP-PC.md` next to `2026-11-30.md`: the name, a
- * hyphen and a computer name (no spaces). Other notes named after the day, like `2026-11-30 Dentist.md`, aren't.
+ * Conflict copies of a daily note, next to `2026-11-30.md`:
+ * - Syncthing's, `2026-11-30.sync-conflict-20261130-142501-ABCDEFG.md` (the date and time, and the start of the ID of
+ *   the device whose change lost);
+ * - a cloud service's, `2026-11-30-DESKTOP-PC.md` (a hyphen and a computer name, no spaces).
+ * Other notes named after the day, like `2026-11-30 Dentist.md`, aren't.
  */
 export async function conflictCopies(c: Where, date: string): Promise<string[]> {
   const file = dailyNotePath(c, date);
@@ -56,5 +62,5 @@ export async function conflictCopies(c: Where, date: string): Promise<string[]> 
   }
   return names
     .map((n) => n.normalize('NFC'))
-    .filter((n) => n.startsWith(base) && /^-[A-Za-z0-9_-]+\.md$/i.test(n.slice(base.length)));
+    .filter((n) => n.startsWith(base) && CONFLICT_SUFFIX.test(n.slice(base.length)));
 }

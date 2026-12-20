@@ -108,7 +108,7 @@ export async function renderWelcome() {
       ? el('div', {}, el('p', { text: `Copy the app (version ${p.apk.version}) to ${p.apkFolder}, then open it on the phone from there.` }),
           el('button', { type: 'button', text: 'Copy the app', on: { click: copyApk } }))
       : el('p', { class: 'muted', text: 'The app’s download isn’t available here: see the Phone screen.' });
-  const syncName = state.vaultSyncMethods?.[state.settings.vaultSync ?? 'onedrive']?.label ?? 'the vault sync';
+  const syncName = state.vaultSyncMethods?.[state.settings.vaultSync ?? 'syncthing']?.label ?? 'the vault sync';
   const phoneStep = step(5, phoneDone, 'Set up the phone', { doneLine: `the phone app has synced (version ${p.status?.version ?? 'unknown'})`, link: go('#/phone', 'Phone →'), optional: true },
     el('p', { text: phoneDone ? `✅ The phone app has synced (version ${p.status.version ?? 'unknown'}).` : 'The NotesBook phone app (Android) writes your steps, workouts and sleep into the vault, for your habits.' }),
     phoneDone ? null : getApp,

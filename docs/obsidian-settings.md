@@ -12,14 +12,14 @@ Settings → **Community plugins** → turn off Restricted mode if asked → **B
 - **Dataview**: used by the hub notes, the media notes and the kits.
 - **Heatmap Tracker**: the habit heatmaps in the habits note.
 - **Advanced URI** (recommended, especially on the phone): lets the phone app's **Open Home** also run the vault
-  sync's command, such as the OneDrive Sync plugin's **Sync now** or the Git plugin's **Commit-and-sync**.
+  sync's command, such as the Git plugin's **Commit-and-sync**.
 - **Meld Encrypt** (optional): to encrypt private parts of notes.
 
 ### The vault's sync
 
 For the phone app, the vault syncs between the PC and the phone with whatever **Vault sync** says (General screen):
-the **OneDrive Sync** plugin, the **Git** plugin, or something else. The plugins sync **only while Obsidian is open**,
-on each side: see [Phone app](phone-app.md), "How the vault reaches the phone", and [Troubleshooting](troubleshooting.md).
+**Syncthing** on the PC and the phone, the **Git** plugin, or something else. Syncthing syncs in the background; the
+plugins sync **only while Obsidian is open**, on each side: see [Phone app](phone-app.md), "How the vault reaches the phone", and [Troubleshooting](troubleshooting.md).
 
 ## Core plugins and settings
 
