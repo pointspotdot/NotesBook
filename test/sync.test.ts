@@ -962,3 +962,22 @@ test("the refresh reports what's on today, for the morning summary; not when Goo
   await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report: offline });
   assert.equal(offline.today, undefined);
 });
+
+test("a habit that follows media: a book in the day's media ticks it; a film doesn't; a link by path counts", async () => {
+  config.habits = ptHabits().map((h) => (h.property === 'ler' ? { ...h, sources: [{ kind: 'manual' as const }, { kind: 'media' as const, mediaType: 'book' as const }] } : h));
+  config.vault = { ...config.vault, mediaFolder: 'Media' };
+  await fs.mkdir(path.join(vault, 'Media', 'Livros'), { recursive: true });
+  await fs.writeFile(path.join(vault, 'Media', 'Livros', 'Duna.md'), '---\ntipo: livro\n---\n');
+  await fs.writeFile(path.join(vault, 'Media', 'Chegada.md'), '---\ntipo: filme\n---\n');
+  await run();
+  const withMedia = async (date: string, media: string) => {
+    await run();
+    await fs.writeFile(notePath(date), (await read(date)).replace(/^---\n/, `---\nmedia: ${media}\n`));
+  };
+  await withMedia(TODAY, '["[[Chegada]]"]');
+  await run();
+  assert.match(await read(), /^ler: false$/m, 'a film is not reading');
+  await fs.writeFile(notePath(), (await read()).replace(/^media: .*$/m, 'media: ["[[Chegada]]", "[[Media/Livros/Duna|Duna]]"]'));
+  await run();
+  assert.match(await read(), /^ler: true$/m, 'a book, linked by its path');
+});

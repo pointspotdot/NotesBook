@@ -25,7 +25,7 @@ import { AuthError, GoogleError } from './google/errors.ts';
 import type { Log } from './log.ts';
 import { type State, findShortId, pruneState, shortId } from './state.ts';
 import type { VaultIO } from './vault/io.ts';
-import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
+import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, MEDIA_SOURCE_TYPES, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome } from './home.ts';
@@ -33,7 +33,7 @@ import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { detailKeys, mediaNotes, updateMediaNotes } from './mediaDetails.ts';
 import type { MediaNow } from './agenda.ts';
-import { mediaKeys } from './settings/vaultRequirements.ts';
+import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { importPhoneCaptures } from './capture.ts';
 import { updateTtrpgCards } from './ttrpg.ts';
 import { followMediaDates } from './mediaStatus.ts';
@@ -45,7 +45,8 @@ import { addNewTaskLists } from './tasks/newLists.ts';
 import { syncTasks } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
-import { readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
+import { readListProperty, readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
+import { MEDIA_PROPERTY } from './review.ts';
 import {
   conflictCopies,
   dailyNotePath,
@@ -58,6 +59,7 @@ import {
 import { type DataDay, type PhoneDay, parseDataFile, parsePhoneLog } from './vault/phoneLog.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
 import { trainingDates } from './vault/treino.ts';
+import { vaultFile } from './vault/roles.ts';
 
 const AGENDA = 'agenda';
 const RENDERS_KEPT = 10;
@@ -258,13 +260,28 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
     return m;
   };
 
+  // The media notes' types, by name and by path, read once: only when a habit follows media.
+  let mediaIndex: Map<string, number> | undefined;
+  const mediaTypesOf = async (text: string): Promise<Set<number>> => {
+    if (!habits.some((h) => h.sources.some((s) => s.kind === 'media'))) return new Set();
+    mediaIndex ??= await mediaTypeIndex(ctx);
+    const types = new Set<number>();
+    for (const item of readListProperty(text, MEDIA_PROPERTY)) {
+      const link = /\[\[([^\]|#^]+)/.exec(item)?.[1] ?? item;
+      const type = mediaIndex.get(mediaKey(link));
+      if (type !== undefined) types.add(type);
+    }
+    return types;
+  };
+
   for (const date of daysBack(today, config.treinoLookbackDays)) {
     const file = dailyNotePath(config, date);
     const text = await io.read(file);
     if (text === null) continue;
     const inputs = await monthInputs(date.slice(0, 7));
     const written = state.habitWrites?.[date] ?? {};
-    const day = habitDay(habits, text, date, (s) => sourceValue(s, date, inputs), thresholds, written, texts(ctx.config.language));
+    const media = await mediaTypesOf(text);
+    const day = habitDay(habits, text, date, (s) => sourceValue(s, date, inputs, media), thresholds, written, texts(ctx.config.language));
     warnings.push(...day.warnings);
     // Values go only into properties the note has (as always); a value typed over one, kept as "<property>_manual",
     // may add that property, so it's never lost.
@@ -295,8 +312,30 @@ interface MonthInputs {
 }
 
 /** What one automatic source says about a day; undefined when it has no data. */
-function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, m: MonthInputs): HabitValue | undefined {
+/** A media note's name or path as a link gives it: no .md, "/" for "\\", NFC, lowercase. */
+const mediaKey = (s: string) => s.trim().replace(/\\/g, '/').replace(/\.md$/i, '').normalize('NFC').toLowerCase();
+
+/** Each media note's type (its index in the language's media types), by its name and by its path. */
+async function mediaTypeIndex(ctx: Pick<RefreshContext, 'config' | 'io'>): Promise<Map<string, number>> {
+  const { config, io } = ctx;
+  const out = new Map<string, number>();
+  if (!config.vault.mediaFolder?.trim()) return out;
+  const t = texts(config.language);
+  const k = mediaKeys(t);
+  for (const rel of await mediaNotes(config)) {
+    const text = await io.read(vaultFile(config.vaultPath, rel));
+    const type = text === null ? null : mediaType(readProperty(text, k.type) ?? '', t);
+    if (type === null) continue;
+    const i = t.mediaTypes.indexOf(type);
+    out.set(mediaKey(rel), i);
+    out.set(mediaKey(rel.split('/').at(-1)!), i);
+  }
+  return out;
+}
+
+function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, m: MonthInputs, media: Set<number>): HabitValue | undefined {
   if (s.kind === 'vault') return m.training.has(date);
+  if (s.kind === 'media') return media.has(MEDIA_SOURCE_TYPES.indexOf(s.mediaType));
   const day = m.phone.get(date);
   if (s.dataType === 'steps') {
     if (s.summary === 'exists') return (day?.steps ?? 0) > 0;

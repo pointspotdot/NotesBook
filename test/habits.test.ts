@@ -15,7 +15,7 @@ const DAILY = note({ ler: 'false', agua: '0', treino: 'false', passos: '"0"', ni
 
 /** A source reader from plain values: phone data by type, and whether the training log has the day. */
 const reader = (phone: Partial<Record<string, HabitValue>>, inTrainingLog = false) => (s: Exclude<HabitSource, { kind: 'manual' }>) =>
-  s.kind === 'vault' ? inTrainingLog : phone[`${s.dataType}:${s.summary}`];
+  s.kind === 'vault' ? inTrainingLog : s.kind === 'media' ? undefined : phone[`${s.dataType}:${s.summary}`];
 
 // --- The Portuguese example habits ----------------------------------------
 
@@ -265,4 +265,14 @@ test('reads the shared example of a data file: summaries per day, and "no data"'
   assert.deepEqual([...parseDataFile('- 2026-12-05 · last 61.2 kg · average 61.35 kg\n- 2026-12-04 · total muito\nlixo\n')], [
     ['2026-12-05', { last: 61.2, average: 61.35 }],
   ]);
+});
+
+test('a media source: one of the media types', () => {
+  const errs: string[] = [];
+  const habit = (mediaType: string) => [{ name: 'Read', property: 'read', type: 'checkbox', sources: [{ kind: 'manual' }, { kind: 'media', mediaType }], combine: 'any', done: { when: 'ticked' } }];
+  assert.deepEqual(validateHabits(habit('book'), (f, m) => errs.push(`${f}: ${m}`))[0].sources, [{ kind: 'manual' }, { kind: 'media', mediaType: 'book' }]);
+  assert.deepEqual(errs, []);
+  const bad: string[] = [];
+  validateHabits(habit('podcast'), (f) => bad.push(f));
+  assert.deepEqual(bad, ['habits[0].sources[1].mediaType']);
 });

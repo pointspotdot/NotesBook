@@ -47,7 +47,13 @@ export type HabitSource =
   /** From the phone app. Exercise can be filtered by the workout's name or the app that recorded it (e.g. Hevy). */
   | { kind: 'phone'; dataType: PhoneType; summary: Summary; filter?: { name?: string; app?: string } }
   /** Derived from other notes: a day with an entry in the training log. */
-  | { kind: 'vault'; from: 'trainingLog' };
+  | { kind: 'vault'; from: 'trainingLog' }
+  /** A day whose note's `media` links a media note of this type (a book in it: read that day). */
+  | { kind: 'media'; mediaType: MediaSourceType };
+
+/** The media types a habit can follow, in the order of the language's media types (English names). */
+export const MEDIA_SOURCE_TYPES = ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'other'] as const;
+export type MediaSourceType = (typeof MEDIA_SOURCE_TYPES)[number];
 
 export const COMBINE = ['highest', 'sum', 'any'] as const;
 export type Combine = (typeof COMBINE)[number];
@@ -156,6 +162,9 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
       else if (s.kind === 'vault') {
         if (s.from !== 'trainingLog') err(`${sf}.from`, `"${sf}.from" must be "trainingLog".`);
         sources.push({ kind: 'vault', from: 'trainingLog' });
+      } else if (s.kind === 'media') {
+        if (!MEDIA_SOURCE_TYPES.includes(s.mediaType)) return err(`${sf}.mediaType`, `"${sf}.mediaType" must be one of ${MEDIA_SOURCE_TYPES.join(', ')}.`);
+        sources.push({ kind: 'media', mediaType: s.mediaType });
       } else if (s.kind === 'phone') {
         const info = PHONE_TYPES[s.dataType as PhoneType];
         if (!info) return err(`${sf}.dataType`, `"${sf}.dataType" must be one of ${Object.keys(PHONE_TYPES).join(', ')}.`);
