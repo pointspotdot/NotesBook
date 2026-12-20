@@ -111,7 +111,8 @@ sync on (its default). Without Advanced URI, run **Reload app without saving** f
 the app shows one silent notification; tapping it does what Open Home does. It goes away when you tap it, when
 you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
 
-**The widget** (4×2): on the home screen, long-press → Widgets → NotesBook. It shows, light or dark as the phone is:
+**The widget** (4×2, or resized from 4×1 to taller): on the home screen, long-press → Widgets → NotesBook. It shows,
+light or dark as the phone is:
 
 - the last sync's pill (synced, late, never synced, failed), and three buttons: **＋**, a new note for the PC's inbox
   (see **Quick capture** below); **Open Home**, which does what the
@@ -122,11 +123,20 @@ you use Open Home, or once the PC has the files. Turning it on asks to allow not
   its way to the PC** (grey) for the first hour after a sync it doesn't have, while the vault sync carries it; then
   **Not on the PC yet · tap ↗ to send it** (amber): Open Home reloads Obsidian, and the vault sync sends the files.
   The PC tells the phone what it has through `NotesBook.json`, which comes back with the vault sync too;
-- what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note.
+- what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note. The PC saying the
+  phone's files haven't reached it is left out, since the line above already says so.
 
 It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late** without opening the app.
-Tapping anywhere else opens the app. Made shorter (4×1), it keeps the header and puts the rest on one line: whether
-the data is on the PC, and how many things need attention on the PC.
+Tapping anywhere else opens the app. Its layout follows its height:
+
+- **taller (3 rows or more):** the status and each item as cards that share the height, each with a bar in its
+  colour, as a calendar widget marks its events;
+- **4×2:** the status line, then the most urgent item, with **+2** when there are more;
+- **4×1:** one line: the pill, whether the data is on the PC, how many things need attention on the PC, and the
+  buttons.
+
+**Widget look** (under Setup, or the widget's own settings from a long press on Android 12 and later) sets how
+see-through its background and its cards are; the widget changes as the sliders move.
 
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
 PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when

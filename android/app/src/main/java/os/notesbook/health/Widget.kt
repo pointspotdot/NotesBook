@@ -22,7 +22,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * The home screen widget (4×2): the last sync as the app's pill, with Open Home and sync buttons; whether the phone's
+ * The home screen widget (4×1, 4×2 or taller, by its height):the last sync as the app's pill, with Open Home and sync buttons; whether the phone's
  * data is on the PC; and what needs attention on the PC (the app's "From the PC" card). Its colours are resources
  * (values and values-night, from Palette.kt), so it's light or dark as the phone is, even between updates.
  */
@@ -49,8 +49,11 @@ object Widget {
     const val ACTION_SYNC = "os.notesbook.health.WIDGET_SYNC"
     private const val WORK_NAME = "widget-sync"
 
-    /** From this height (dp) up, the full layout; below it, the compact one (4×1). */
-    private const val FULL_HEIGHT = 150f
+    /** From this height (dp) up, the medium layout (one of the PC's items); below it, the single line (4×1). */
+    private const val MEDIUM_HEIGHT = 90f
+
+    /** From this height (dp) up, the full layout (three of the PC's items). */
+    private const val FULL_HEIGHT = 160f
 
     /** The rows for the PC's items: at most this many show. */
     private val ITEM_ROWS = listOf(
@@ -58,6 +61,9 @@ object Widget {
         Triple(R.id.widget_item2, R.id.widget_item2_dot, R.id.widget_item2_text),
         Triple(R.id.widget_item3, R.id.widget_item3_dot, R.id.widget_item3_text),
     )
+
+    /** The tall layout's card backgrounds, whose opacity the widget's settings set. */
+    private val CARD_BACKGROUNDS = listOf(R.id.widget_card0_bg, R.id.widget_card1_bg, R.id.widget_card2_bg, R.id.widget_card3_bg, R.id.widget_card4_bg)
 
     /** Redraws every NotesBook widget from what the last sync recorded. Never fails: the widget is a convenience. */
     fun update(context: Context) {
@@ -69,14 +75,19 @@ object Widget {
             val now = Instant.now()
             val zone = ZoneId.systemDefault()
             val full = views(context, prefs, now, zone, R.layout.widget)
+            val medium = views(context, prefs, now, zone, R.layout.widget_medium)
             val small = views(context, prefs, now, zone, R.layout.widget_small)
             for (id in ids) {
                 // Android 12 and later pick the layout that fits as the widget is resized; older ones are told its size.
                 val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    RemoteViews(mapOf(SizeF(100f, 40f) to small, SizeF(100f, FULL_HEIGHT) to full))
+                    RemoteViews(mapOf(SizeF(100f, 40f) to small, SizeF(100f, MEDIUM_HEIGHT) to medium, SizeF(100f, FULL_HEIGHT) to full))
                 } else {
                     val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-                    if (height in 1 until FULL_HEIGHT.toInt()) small else full
+                    when {
+                        height in 1 until MEDIUM_HEIGHT.toInt() -> small
+                        height in 1 until FULL_HEIGHT.toInt() -> medium
+                        else -> full
+                    }
                 }
                 manager.updateAppWidget(id, v)
             }
@@ -95,6 +106,10 @@ object Widget {
     private fun views(context: Context, prefs: Prefs, now: Instant, zone: ZoneId, layout: Int): RemoteViews {
         val v = RemoteViews(context.packageName, layout)
         val compact = layout == R.layout.widget_small
+        val medium = layout == R.layout.widget_medium
+        val full = !compact && !medium
+        // The tall layout marks its cards with a bar, as the calendar widget marks its events; the others with a dot.
+        val mark = if (full) ::bar else ::dot
         val lastRun = prefs.lastRun?.let { runCatching { Instant.parse(it) }.getOrNull() }
         val level = ScreenText.level(prefs.lastResult, lastRun, now)
         val syncing = WidgetText.syncing(prefs.widgetSyncAt?.let { runCatching { Instant.parse(it) }.getOrNull() }, lastRun, now)
@@ -111,31 +126,52 @@ object Widget {
         val vault = prefs.vaultUri?.let { runCatching { VaultWriter(context, it) }.getOrNull() }
         val received = vault?.let { runCatching { it.receivedSync() }.getOrNull() }
         val path = WidgetText.path(received, lastRun, unsentSince(prefs, received, lastRun), now, compact)
-        v.setImageViewResource(R.id.widget_path_dot, dot(path.colour))
+        v.setImageViewResource(R.id.widget_path_dot, mark(path.colour))
         v.setTextViewText(R.id.widget_path_text, path.text)
 
         // What needs attention on the PC: each line opens its note, as in the app.
-        val items = vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty()
+        val items = WidgetText.items(vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty())
         if (compact) {
-            // One line: how many, with the most urgent's colour; it opens the app, which lists them.
+            // How many, with the most urgent's colour; the line opens the app, which lists them.
             v.setViewVisibility(R.id.widget_items, if (items.isEmpty()) View.GONE else View.VISIBLE)
             if (items.isNotEmpty()) {
                 v.setImageViewResource(R.id.widget_items_dot, dot(WidgetText.mostUrgent(items)))
-                v.setTextViewText(R.id.widget_items_text, WidgetText.itemsCount(items.size))
+                v.setTextViewText(R.id.widget_items_text, items.size.toString())
+                v.setContentDescription(R.id.widget_items, WidgetText.itemsCount(items.size))
+            }
+        }
+        if (medium) {
+            // The most urgent item, and how many more ("+2"): the line opens its note, or the app when there are more.
+            val (rowId, dotId, textId) = ITEM_ROWS[0]
+            val item = items.firstOrNull()
+            v.setViewVisibility(rowId, if (item == null) View.GONE else View.VISIBLE)
+            if (item != null) {
+                v.setImageViewResource(dotId, dot(item.level))
+                v.setTextViewText(textId, item.text)
+                v.setViewVisibility(R.id.widget_item1_more, if (items.size > 1) View.VISIBLE else View.GONE)
+                v.setTextViewText(R.id.widget_item1_more, "+${items.size - 1}")
+                v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, 0, items.size > 1))
             }
         }
         for ((i, row) in ITEM_ROWS.withIndex()) {
-            if (compact) break
+            if (compact || medium) break
             val (rowId, dotId, textId) = row
             val item = items.getOrNull(i)
             v.setViewVisibility(rowId, if (item == null) View.GONE else View.VISIBLE)
             if (item == null) continue
             val more = i == ITEM_ROWS.size - 1 && items.size > ITEM_ROWS.size
-            v.setImageViewResource(dotId, dot(if (more) "grey" else item.level))
+            v.setImageViewResource(dotId, mark(if (more) "grey" else item.level))
             v.setTextViewText(textId, WidgetText.itemText(item, i, items.size, ITEM_ROWS.size))
+            // With a single item the cards have the room for two lines, so a long one isn't cut short.
+            v.setInt(textId, "setMaxLines", if (items.size <= 1) 2 else 1)
             v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, i, more))
         }
-        if (!compact) v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty()) View.VISIBLE else View.GONE)
+        if (full) {
+            v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty()) View.VISIBLE else View.GONE)
+            v.setInt(R.id.widget_path_text, "setMaxLines", if (items.size <= 1) 2 else 1)
+            for (card in CARD_BACKGROUNDS) v.setInt(card, "setImageAlpha", WidgetText.alpha(prefs.widgetCardOpacity))
+        }
+        v.setInt(R.id.widget_bg, "setImageAlpha", WidgetText.alpha(prefs.widgetBackgroundOpacity))
 
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, 1))
         v.setOnClickPendingIntent(R.id.widget_sync, syncTap(context, prefs.backgroundSync))
@@ -166,6 +202,14 @@ object Widget {
         "blue" -> R.drawable.widget_dot_info
         "grey" -> R.drawable.widget_dot_muted
         else -> R.drawable.widget_dot_warn
+    }
+
+    private fun bar(colour: String) = when (colour) {
+        "green" -> R.drawable.widget_bar_ok
+        "red" -> R.drawable.widget_bar_err
+        "blue" -> R.drawable.widget_bar_info
+        "grey" -> R.drawable.widget_bar_muted
+        else -> R.drawable.widget_bar_warn
     }
 
     /** Quick capture: the small window for a new inbox note (ShareActivity). */
@@ -238,12 +282,21 @@ object WidgetText {
     fun path(received: Instant?, lastRun: Instant?, unsentSince: Instant?, now: Instant, compact: Boolean = false): PathLine = when {
         lastRun == null -> PathLine("Nothing synced yet", "grey")
         received != null && received >= lastRun -> PathLine(if (compact) "On the PC" else "Your data is on the PC", "green")
-        Duration.between(unsentSince ?: lastRun, now) < SEND_LATE -> PathLine(if (compact) "On its way to the PC" else "On its way to the PC", "grey")
-        else -> PathLine(if (compact) "Not on the PC · tap ↗" else "Not on the PC yet · tap ↗ to send it", "amber")
+        Duration.between(unsentSince ?: lastRun, now) < SEND_LATE -> PathLine(if (compact) "On its way" else "On its way to the PC", "grey")
+        else -> PathLine(if (compact) "Not on the PC" else "Not on the PC yet · tap ↗ to send it", "amber")
     }
 
-    /** The compact layout's count of the PC's items. */
-    fun itemsCount(count: Int) = if (count == 1) "1 on the PC" else "$count on the PC"
+    /**
+     * The PC's items the widget shows: all but the PC saying the phone's files haven't reached it, which the status
+     * line already says, with what to do.
+     */
+    fun items(all: List<PcAlert>): List<PcAlert> = all.filter { it.kind != "phoneFiles" }
+
+    /** The single-line layout's count of the PC's items, read out for its number. */
+    fun itemsCount(count: Int) = if (count == 1) "1 thing needs attention on the PC" else "$count things need attention on the PC"
+
+    /** An opacity in percent as an image alpha (0–255). */
+    fun alpha(percent: Int): Int = (percent.coerceIn(0, 100) * 255 + 50) / 100
 
     /** The most urgent item's colour: red, then amber, then blue. */
     fun mostUrgent(items: List<PcAlert>): String = listOf("red", "amber", "blue").firstOrNull { l -> items.any { it.level == l } } ?: "amber"

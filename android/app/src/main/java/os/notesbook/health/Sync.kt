@@ -70,6 +70,16 @@ class Prefs(context: Context) {
         get() = p.getString("widgetUnsentSince", null)
         set(v) = p.edit().putString("widgetUnsentSince", v).apply()
 
+    /** How opaque the widget's background is, in percent (its settings window); 100 is solid. */
+    var widgetBackgroundOpacity: Int
+        get() = p.getInt("widgetBackgroundOpacity", 100)
+        set(v) = p.edit().putInt("widgetBackgroundOpacity", v.coerceIn(0, 100)).apply()
+
+    /** How opaque the tall widget's cards are, in percent; 100 is solid. */
+    var widgetCardOpacity: Int
+        get() = p.getInt("widgetCardOpacity", 100)
+        set(v) = p.edit().putInt("widgetCardOpacity", v.coerceIn(0, 100)).apply()
+
     /** The "install Advanced URI" hint is shown once. */
     var advancedUriHintShown: Boolean
         get() = p.getBoolean("advancedUriHintShown", false)

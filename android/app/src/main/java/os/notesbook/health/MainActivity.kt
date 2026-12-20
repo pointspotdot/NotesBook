@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
         content.addView(text("Setup", 17f, C.text, bold = true), spaced(28))
         content.addView(outlinedButton("Change vault folder") { pickFolder.launch(null) }, spaced(10))
         content.addView(outlinedButton("Health Connect permissions") { askHealthPermissions() }, spaced(10))
+        content.addView(outlinedButton("Widget look") { startActivity(Intent(this, WidgetSettingsActivity::class.java)) }, spaced(10))
         content.addView(reminderRow(), spaced(16))
         content.addView(pcRow(), spaced(8))
         // What the app does: also the explanation Health Connect shows from its permission screens.

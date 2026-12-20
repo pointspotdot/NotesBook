@@ -77,6 +77,19 @@
             </intent-filter>
         </activity>
 
+        <!-- The widget's settings (how see-through it is): from its long press, and from the app's Setup. -->
+        <activity
+            android:name=".WidgetSettingsActivity"
+            android:exported="true"
+            android:label="NotesBook widget"
+            android:theme="@style/Theme.NotesBook.Capture"
+            android:excludeFromRecents="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- The home screen widget: the last sync, steps today, a tap to sync. -->
         <receiver
             android:name=".SyncWidget"
