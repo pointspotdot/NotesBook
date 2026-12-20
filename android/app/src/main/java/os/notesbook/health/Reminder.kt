@@ -22,7 +22,7 @@ import java.time.Instant
  *
  * There is only ever one (a new one replaces it). It goes away when tapped, when Open Home opens Obsidian, or once
  * NotesBook.json says the PC received a sync at least as recent as the one it's about. Never with Syncthing, which
- * sends the files by itself.
+ * sends the files by itself, nor with the widget on the home screen, whose status line says the same.
  */
 object Reminder {
     private const val CHANNEL = "send_to_pc"
@@ -55,6 +55,7 @@ object Reminder {
     /** After a background sync that changed files: post (or replace) the reminder, if it's turned on. */
     fun post(context: Context, prefs: Prefs, syncedAt: Instant) {
         if (!prefs.remindAfterBackground || !canNotify(context)) return
+        if (Widget.placed(context)) return // the widget's status line says it, with its ↗ to send them
         val vault = prefs.vaultUri?.let { VaultWriter(context, it) }
         if (vault != null && runCatching { vault.syncsByItself() }.getOrDefault(false)) return
         val manager = context.getSystemService(NotificationManager::class.java)

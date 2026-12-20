@@ -29,13 +29,15 @@ object PcAlerts {
         val manager = NotificationManagerCompat.from(context)
         for (gone in before - remember) manager.cancel(gone, ID)
         prefs.pcNotified = remember
-        if (fresh.isEmpty() || !prefs.notifyPc || !Reminder.canNotify(context)) return
+        // With the widget on the home screen, its status line says what the phone's sync needs: no notification for that.
+        val notify = if (Widget.placed(context)) fresh.filter { it.kind !in WidgetText.STATUS_KINDS } else fresh
+        if (notify.isEmpty() || !prefs.notifyPc || !Reminder.canNotify(context)) return
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "From the PC", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "When the PC says the phone's files haven't reached it, or that this week's review is ready."
             },
         )
-        for (item in fresh) {
+        for (item in notify) {
             val open = link(context, prefs, item)?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) } ?: Intent(context, MainActivity::class.java)
             val tap = PendingIntent.getActivity(
                 context, item.id.hashCode(), open,

@@ -437,7 +437,7 @@ class MainActivity : ComponentActivity() {
     private fun reminderRow(): LinearLayout {
         val (row, switch) = switchRow(
             "Remind me to send files to the PC",
-            "After a background sync that changed them: a notification that opens Obsidian to send them.",
+            "After a background sync that changed them: a notification that opens Obsidian to send them. Not while the widget is on the home screen: its status line says it.",
             prefs.remindAfterBackground && Reminder.canNotify(this),
         ) { setReminder(it) }
         reminderSwitch = switch
@@ -448,7 +448,7 @@ class MainActivity : ComponentActivity() {
     private fun pcRow(): LinearLayout {
         val (row, switch) = switchRow(
             "Notifications from the PC",
-            "When the PC says this phone's files haven't reached it, or that this week's review is ready.",
+            "When this week's review is ready, or the PC says this phone's files haven't reached it (that one not while the widget is on the home screen: its status line says it).",
             prefs.notifyPc && Reminder.canNotify(this),
         ) { setPcNotifications(it) }
         pcSwitch = switch
@@ -666,7 +666,7 @@ class MainActivity : ComponentActivity() {
                 val received = vault?.let { runCatching { it.receivedSync() }.getOrNull() }
                 received to (vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty())
             }
-            val path = WidgetText.path(received, lastRun, Widget.unsentSince(prefs, received, lastRun), now, openHome = "Open Home")
+            val path = WidgetText.path(received, lastRun, Widget.unsentSince(prefs, received, lastRun), now, openHome = "Open Home", syncNow = "Sync now")
             pathText.text = path.text
             setBar(pathBar, path.colour)
             showPcAlerts(items)
