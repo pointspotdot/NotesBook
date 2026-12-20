@@ -3,7 +3,9 @@
 
 import { $, confirmDialog, el, markDirty, state } from './core.js';
 
-export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health Connect)', vault: 'Training log' };
+export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health Connect)', vault: 'Training log', media: "Media in the day's note" };
+/** The media types a habit can follow (habits.ts MEDIA_SOURCE_TYPES). */
+const MEDIA_TYPE_NAMES = { book: 'a book', film: 'a film', series: 'a series', game: 'a game', ttrpg: 'a TTRPG', music: 'music', other: 'other media' };
 export const SUMMARY_NAMES = { total: 'Total of the day', duration: 'Duration', last: 'Last reading', average: 'Average of the day', exists: 'Any data (yes/no)' };
 export const COMBINE_NAMES = { highest: 'The highest value', sum: 'The sum', any: 'Any: ticked if any source is (or the first value)' };
 export const DONE_NAMES = { ticked: 'Ticked', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
@@ -52,12 +54,14 @@ export function renderHabits() {
   const sourceRow = (h, s, i, j) => {
     const path = `habits[${i}].sources[${j}]`;
     const kind = choice(s, 'kind', SOURCE_KINDS, () => {
-      for (const k of ['dataType', 'summary', 'filter', 'from']) delete s[k];
+      for (const k of ['dataType', 'summary', 'filter', 'from', 'mediaType']) delete s[k];
       if (s.kind === 'phone') Object.assign(s, { dataType: 'steps', summary: 'total' });
       if (s.kind === 'vault') s.from = 'trainingLog';
+      if (s.kind === 'media') s.mediaType = 'book';
       redraw();
     }, `${path}.kind`);
     const parts = [kind];
+    if (s.kind === 'media') parts.push(choice(s, 'mediaType', MEDIA_TYPE_NAMES, changed, `${path}.mediaType`));
     if (s.kind === 'phone') {
       const type = cat.phoneTypes[s.dataType];
       parts.push(choice(s, 'dataType', phoneNames, () => { s.summary = cat.phoneTypes[s.dataType].summaries[0]; delete s.filter; redraw(); }, `${path}.dataType`));
@@ -96,7 +100,7 @@ export function renderHabits() {
   };
 
   /** A closed habit's line: its type, where its value comes from and when it's done. */
-  const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : 'typed in the note');
+  const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : s.kind === 'media' ? `${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : 'typed in the note');
   const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`]
     .filter(Boolean).join(' · ');
 
@@ -177,6 +181,7 @@ export function renderHabits() {
 export function habitsToSave() {
   return state.habitsEdit.map((h) => {
     const out = { name: h.name.trim(), property: h.property.trim(), type: h.type, sources: h.sources.map((s) => {
+      if (s.kind === 'media') return { kind: 'media', mediaType: s.mediaType };
       if (s.kind !== 'phone') return s.kind === 'vault' ? { kind: 'vault', from: 'trainingLog' } : { kind: 'manual' };
       const filter = Object.fromEntries(Object.entries(s.filter ?? {}).filter(([, v]) => v?.trim()).map(([k, v]) => [k, v.trim()]));
       return { kind: 'phone', dataType: s.dataType, summary: s.summary, ...(Object.keys(filter).length ? { filter } : {}) };
