@@ -103,7 +103,9 @@
                 android:contentDescription="Sync now" />
         </LinearLayout>
 
+        <!-- The status card: only when there's something to do, or to say all is well (Widget.kt). -->
         <FrameLayout
+            android:id="@+id/widget_path_row"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"

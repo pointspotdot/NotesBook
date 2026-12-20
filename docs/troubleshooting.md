@@ -103,7 +103,8 @@ outside Obsidian, as the NotesBook app's are: Git sends them only when it runs. 
   (**Vault sync** on the General screen says how).
 - With Git or another sync that needs Obsidian open, turn on **Remind me to send files to the PC** in the app: after
   a background sync that changed the files, a notification does the same as Open Home when you tap it. With Syncthing
-  the app hides it: there's nothing to send by hand.
+  the app hides it: there's nothing to send by hand. With the NotesBook widget on the home screen, its status line
+  says it instead (**Not on the PC yet · tap ↗ to send it**).
 
 See [Phone app](phone-app.md).
 

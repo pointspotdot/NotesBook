@@ -66,6 +66,9 @@ object Widget {
         Triple(R.id.widget_item3, R.id.widget_item3_dot, R.id.widget_item3_text),
     )
 
+    /** The two-row layout's "+2" on each of its item rows. */
+    private val MEDIUM_MORE = listOf(R.id.widget_item1_more, R.id.widget_item2_more)
+
     /** The tall layout's card backgrounds, whose opacity the widget's settings set. */
     private val CARD_BACKGROUNDS = listOf(R.id.widget_card0_bg, R.id.widget_card1_bg, R.id.widget_card2_bg, R.id.widget_card3_bg, R.id.widget_card4_bg)
 
@@ -100,6 +103,11 @@ object Widget {
         }
     }
 
+    /** Whether a NotesBook widget is on the home screen: its status line then stands in for the sync notifications. */
+    fun placed(context: Context): Boolean = runCatching {
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, SyncWidget::class.java)).isNotEmpty()
+    }.getOrDefault(false)
+
     /** From the sync button, when Health Connect lets the app read in the background: a sync without opening it. */
     fun syncInBackground(context: Context) {
         Prefs(context).widgetSyncAt = Instant.now().toString()
@@ -130,11 +138,13 @@ object Widget {
         val vault = prefs.vaultUri?.let { runCatching { VaultWriter(context, it) }.getOrNull() }
         val received = vault?.let { runCatching { it.receivedSync() }.getOrNull() }
         val path = WidgetText.path(received, lastRun, unsentSince(prefs, received, lastRun), now, compact)
-        v.setImageViewResource(R.id.widget_path_dot, mark(path.colour))
-        v.setTextViewText(R.id.widget_path_text, path.text)
-
         // What needs attention on the PC: each line opens its note, as in the app.
         val items = WidgetText.items(vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty())
+        // The single line always has it; the others only when there's something to do, or to say that all is well.
+        val showPath = compact || WidgetText.showsPath(path, items.size)
+        v.setImageViewResource(R.id.widget_path_dot, mark(path.colour))
+        v.setTextViewText(R.id.widget_path_text, if (!compact && path.colour == "green") WidgetText.ALL_GOOD else path.text)
+        if (!compact) v.setViewVisibility(R.id.widget_path_row, if (showPath) View.VISIBLE else View.GONE)
         if (compact) {
             // How many, with the most urgent's colour; the line opens the app, which lists them.
             v.setViewVisibility(R.id.widget_items, if (items.isEmpty()) View.GONE else View.VISIBLE)
@@ -145,16 +155,21 @@ object Widget {
             }
         }
         if (medium) {
-            // The most urgent item, and how many more ("+2"): the line opens its note, or the app when there are more.
-            val (rowId, dotId, textId) = ITEM_ROWS[0]
-            val item = items.firstOrNull()
-            v.setViewVisibility(rowId, if (item == null) View.GONE else View.VISIBLE)
-            if (item != null) {
+            // The most urgent items, one under the status line or two without it, the last with how many more ("+2"):
+            // a line opens its note, or the app when there are more.
+            val rows = if (showPath) 1 else 2
+            for (i in 0 until 2) {
+                val (rowId, dotId, textId) = ITEM_ROWS[i]
+                val moreId = MEDIUM_MORE[i]
+                val item = if (i < rows) items.getOrNull(i) else null
+                v.setViewVisibility(rowId, if (item == null) View.GONE else View.VISIBLE)
+                if (item == null) continue
+                val more = if (i == rows - 1) items.size - rows else 0
                 v.setImageViewResource(dotId, mark(item.level))
                 v.setTextViewText(textId, item.text)
-                v.setViewVisibility(R.id.widget_item1_more, if (items.size > 1) View.VISIBLE else View.GONE)
-                v.setTextViewText(R.id.widget_item1_more, "+${items.size - 1}")
-                v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, 0, items.size > 1))
+                v.setViewVisibility(moreId, if (more > 0) View.VISIBLE else View.GONE)
+                v.setTextViewText(moreId, "+$more")
+                v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, i, more > 0))
             }
         }
         for ((i, row) in ITEM_ROWS.withIndex()) {
@@ -171,7 +186,8 @@ object Widget {
             v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, i, more))
         }
         if (full) {
-            v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty()) View.VISIBLE else View.GONE)
+            // "Nothing needs attention" under a status line with something to do; when all is well, the line says so.
+            v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty() && path.colour != "green") View.VISIBLE else View.GONE)
             v.setInt(R.id.widget_path_text, "setMaxLines", if (items.size <= 1) 2 else 1)
             for (card in CARD_BACKGROUNDS) v.setInt(card, "setImageAlpha", WidgetText.alpha(prefs.widgetCardOpacity))
         }
@@ -279,25 +295,41 @@ object WidgetText {
     data class PathLine(val text: String, val colour: String)
 
     /**
+     * The PC's items the status line says already, with what to do: the phone's files not reaching the PC, and the
+     * phone not having synced for a while. With the widget on the home screen the phone doesn't notify for them either.
+     */
+    val STATUS_KINDS = setOf("phoneFiles", "phoneSync")
+
+    /** In the two-row and tall layouts, the line when all is on the PC and nothing needs attention there. */
+    const val ALL_GOOD = "All on the PC · nothing to do"
+
+    /**
+     * Whether the two-row and tall layouts show the status line: only when there's something to do (it isn't green),
+     * or as the one line saying all is well when the PC has nothing either. When green, the pill says it already.
+     */
+    fun showsPath(path: PathLine, items: Int): Boolean = path.colour != "green" || items == 0
+
+    /**
      * Whether the phone's data is on the PC, from the last of its syncs the PC has (NotesBook.json's receivedSync):
-     * green when it's the latest; grey for the first hour after a sync the PC doesn't have (the vault sync carries
-     * it); then amber, with what to do: Open Home (↗) reloads Obsidian, and the vault sync sends the files. The app's
-     * main screen shows the same line, naming its button ([openHome] "Open Home") where the widget has its ↗.
+     * amber, with the sync button (⟳), when the phone itself hasn't synced for a day (ScreenText.STALE); green when the
+     * PC has the latest; grey for the first hour after a sync the PC doesn't have (the vault sync carries it); then
+     * amber, with what to do: Open Home (↗) reloads Obsidian, and the vault sync sends the files. The app's main screen
+     * shows the same line, naming its buttons ([openHome] "Open Home", [syncNow] "Sync now") where the widget has icons.
      */
     fun path(
         received: Instant?, lastRun: Instant?, unsentSince: Instant?, now: Instant, compact: Boolean = false, openHome: String = "↗",
+        syncNow: String = "⟳",
     ): PathLine = when {
         lastRun == null -> PathLine("Nothing synced yet", "grey")
+        Duration.between(lastRun, now) > ScreenText.STALE ->
+            PathLine(if (compact) "Not synced" else "Last synced ${ScreenText.relative(lastRun, now)} · tap $syncNow to sync", "amber")
         received != null && received >= lastRun -> PathLine(if (compact) "On the PC" else "Your data is on the PC", "green")
         Duration.between(unsentSince ?: lastRun, now) < SEND_LATE -> PathLine(if (compact) "On its way" else "On its way to the PC", "grey")
         else -> PathLine(if (compact) "Not on the PC" else "Not on the PC yet · tap $openHome to send it", "amber")
     }
 
-    /**
-     * The PC's items the widget shows: all but the PC saying the phone's files haven't reached it, which the status
-     * line already says, with what to do.
-     */
-    fun items(all: List<PcAlert>): List<PcAlert> = all.filter { it.kind != "phoneFiles" }
+    /** The PC's items the widget shows: all but those the status line already says, with what to do ([STATUS_KINDS]). */
+    fun items(all: List<PcAlert>): List<PcAlert> = all.filter { it.kind !in STATUS_KINDS }
 
     /** The single-line layout's count of the PC's items, read out for its number. */
     fun itemsCount(count: Int) = if (count == 1) "1 thing needs attention on the PC" else "$count things need attention on the PC"

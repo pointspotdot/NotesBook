@@ -55,10 +55,30 @@ class WidgetTest {
         assertEquals("blue", WidgetText.mostUrgent(listOf(blue)))
     }
 
-    @Test fun `the PC saying the phone's files are late is left to the status line`() {
+    @Test fun `the PC saying the phone's files are late, or that it hasn't synced, is left to the status line`() {
         val files = PcAlert("phone-files", "phoneFiles", "amber", "The phone's files haven't reached this PC", null)
+        val sync = PcAlert("phone-sync", "phoneSync", "amber", "The phone app hasn't synced for over 2 days", null)
         val review = PcAlert("review", "review", "blue", "This week's review is ready", null)
-        assertEquals(listOf(review), WidgetText.items(listOf(files, review)))
+        assertEquals(listOf(review), WidgetText.items(listOf(files, sync, review)))
+    }
+
+    @Test fun `the status line says when the phone hasn't synced for a day, before anything else`() {
+        val old = Instant.parse("2026-12-17T10:00:00Z")
+        assertEquals(WidgetText.PathLine("Last synced 2 days ago · tap ⟳ to sync", "amber"), WidgetText.path(old, old, null, now, false))
+        assertEquals(WidgetText.PathLine("Not synced", "amber"), WidgetText.path(null, old, old, now, true))
+        assertEquals("the app names its button",
+            WidgetText.PathLine("Last synced 2 days ago · tap Sync now to sync", "amber"), WidgetText.path(old, old, null, now, syncNow = "Sync now"))
+        val day = now.minus(java.time.Duration.ofHours(23))
+        assertEquals("not before a day", "green", WidgetText.path(day, day, null, now).colour)
+    }
+
+    @Test fun `the status line shows only with something to do, or to say all is well`() {
+        val green = WidgetText.PathLine("Your data is on the PC", "green")
+        val amber = WidgetText.PathLine("Not on the PC", "amber")
+        assertFalse("the items take its place", WidgetText.showsPath(green, 1))
+        assertTrue("all is well, said once", WidgetText.showsPath(green, 0))
+        assertTrue(WidgetText.showsPath(amber, 2))
+        assertTrue(WidgetText.showsPath(amber, 0))
     }
 
     @Test fun `the settings' opacity in percent becomes an image alpha`() {

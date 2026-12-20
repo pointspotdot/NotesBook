@@ -150,8 +150,8 @@ Play Protect may say the app is unknown or ask to scan it, because it isn't from
 
 The app's main screen shows when it last synced, with a pill as on the settings page: **synced** (green), **late**
 (amber: no sync for a day), **never synced**, or **failed** (red). It's light or dark as the phone is, in the settings
-page's colours. Below it, as on the widget, whether your data is on the PC (with **tap Open Home to send it** when
-it isn't), then what the sync read as tiles (steps today, workouts, the days with each other type) and what it
+page's colours. Below it, as on the widget's status line, whether your data is on the PC (with **tap Open Home to send it** when
+it isn't, and **tap Sync now to sync** after a day without a sync), then what the sync read as tiles (steps today, workouts, the days with each other type) and what it
 changed. **Open Home** opens the vault's Home note in Obsidian. Until the vault folder and Health Connect are set up,
 a line under the sync says what's missing and opens **Settings** (the gear at the top): the connection, where each
 row opens what changes it, the widget's look, the notifications and what the app does.
@@ -167,7 +167,8 @@ sends the app's files as they change, while the PC is on.
 **Remind me to send files to the PC** (Settings → Notifications, off by default): after a background sync that
 changed the files, the app shows one silent notification; tapping it does what Open Home does. It goes away when you
 tap it, when you use Open Home, or once the PC has the files. Turning it on asks to allow notifications. With
-Syncthing the files go by themselves, so the app hides this setting and never shows the notification.
+Syncthing the files go by themselves, so the app hides this setting and never shows the notification. With the
+widget on the home screen there's no notification either: the widget's status line says the same, with its ↗.
 
 **The widget** (4×2, or resized from 4×1 to taller): on the home screen, long-press → Widgets → NotesBook. It shows,
 light or dark as the phone is:
@@ -177,19 +178,22 @@ light or dark as the phone is:
   app's button does (Obsidian at Home, and with Advanced URI the vault sync, which sends the files to the PC), and
   **sync**, which syncs right there when Health Connect lets the app read in the background and otherwise opens the
   app, which syncs as it opens;
-- whether your data is on the PC: **Your data is on the PC** (green) when the PC has the phone's latest sync; **On
-  its way to the PC** (grey) for the first hour after a sync it doesn't have, while the vault sync carries it; then
-  **Not on the PC yet · tap ↗ to send it** (amber): Open Home reloads Obsidian, and the vault sync sends the files.
-  The PC tells the phone what it has through `NotesBook.json`, which comes back with the vault sync too;
+- a status line, when there's something to do: **Last synced 2 days ago · tap ⟳ to sync** (amber) after a day
+  without a sync; **On its way to the PC** (grey) for the first hour after a sync the PC doesn't have, while the
+  vault sync carries it; then **Not on the PC yet · tap ↗ to send it** (amber): Open Home reloads Obsidian, and the
+  vault sync sends the files. When the PC has the phone's latest sync the pill already says **synced**, so the line
+  makes room for the PC's items, or says **All on the PC · nothing to do** when there are none. The PC tells the
+  phone what it has through `NotesBook.json`, which comes back with the vault sync too;
 - what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note. The PC saying the
-  phone's files haven't reached it is left out, since the line above already says so.
+  phone's files haven't reached it, or that the phone hasn't synced, is left out, since the status line says so.
 
 It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late** without opening the app.
 Tapping anywhere else opens the app. Its layout follows its height:
 
 - **taller (3 rows or more):** the status and each item as cards that share the height, each with a bar in its
   colour, as a calendar widget marks its events;
-- **4×2:** the status line, then the most urgent item, with **+2** when there are more;
+- **4×2:** the status line and the most urgent item, or the two most urgent items when there's nothing to do,
+  with **+2** when there are more;
 - **4×1:** one line: the pill, whether the data is on the PC, how many things need attention on the PC, and the
   buttons.
 
@@ -199,7 +203,8 @@ see-through its background and its cards are; the widget changes as the sliders 
 **From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) under **From
 the PC**, as the widget's cards; tapping one opens its note in Obsidian. As on the widget, the PC saying the phone's
 files haven't reached it is left to the status line above. **Notifications from the PC** (Settings → Notifications)
-notifies once when this phone's files haven't reached the PC, and when this week's review is ready.
+notifies once when this week's review is ready, and when this phone's files haven't reached the PC; that one not with
+the widget on the home screen, whose status line says it.
 
 **Quick capture:** share a link or a text from any app to **NotesBook inbox** (Android's Share), or tap the widget's
 **＋**. A small window takes a title (optional) and the text; **Save to the inbox** adds it to the app's shared-notes
