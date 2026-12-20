@@ -13,7 +13,7 @@ import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { dayMediaItems } from '../dailyMedia.ts';
 import { vaultFile } from '../vault/roles.ts';
 import { syncCommand, VAULT_SYNC } from '../vaultSync.ts';
-import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, MEDIA_STATUS_FIX, DAILY_MEDIA_FIX, dailyMediaFiles, mediaCardFiles, mediaFiles, mediaStatusFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
+import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, MEDIA_STATUS_FIX, DAILY_MEDIA_FIX, dailyMediaFiles, mediaCardFiles, mediaFiles, mediaStatusFiles, PROJECTS_FIX, projectFiles, PROJECT_DAYS_FIX, projectDaysFiles } from './fixes.ts';
 import { texts } from '../i18n.ts';
 import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
@@ -263,6 +263,18 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
       title: 'Projects have an Updates section',
       detail: `${where}: a dated log of what you did, which the agenda and the weekly review show, and where the review's Update field writes. Fix adds the empty section after "Where I left off" (or at the end). Nothing else changes.`,
       fix: PROJECTS_FIX,
+    });
+  }
+  // Projects from before the daily notes' making list: optional, the days you worked on each.
+  const dayless = await projectDaysFiles(config);
+  if (dayless.length) {
+    const where = dayless.slice(0, 3).map((p) => p.path).join(', ') + (dayless.length > 3 ? ` and ${dayless.length - 3} more` : '');
+    items.push({
+      group: 'Notes and folders',
+      status: 'info',
+      title: 'Projects list the days you worked on them',
+      detail: `${where}: Fix adds a Days block at the end (Dataview), which lists the daily notes whose making list links the project. Nothing else changes.`,
+      fix: PROJECT_DAYS_FIX,
     });
   }
 

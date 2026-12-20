@@ -46,6 +46,7 @@ import { syncTasks } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 import { readListProperty, readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
+import { dayMaking } from './making.ts';
 import { type DailyMediaField, dayMediaFields, FIELD_OF_TYPE, linkTarget, MEDIA_PROPERTY, mediaKey, mediaTypeIndex } from './dailyMedia.ts';
 import {
   conflictCopies,
@@ -265,7 +266,8 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
   let mediaIndex: Map<string, number> | undefined;
   const followsMedia = habits.some((h) => h.sources.some((s) => s.kind === 'media'));
   const dayMedia = async (text: string): Promise<DayMedia> => {
-    if (!followsMedia) return { fields: new Set(), types: new Set() };
+    const making = dayMaking(text).length > 0;
+    if (!followsMedia) return { fields: new Set(), types: new Set(), making };
     mediaIndex ??= await mediaTypeIndex(config, io);
     const types = new Set<number>();
     for (const item of readListProperty(text, MEDIA_PROPERTY)) {
@@ -273,7 +275,7 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
       const type = target === null ? undefined : mediaIndex.get(mediaKey(target));
       if (type !== undefined) types.add(type);
     }
-    return { fields: dayMediaFields(text, mediaIndex), types };
+    return { fields: dayMediaFields(text, mediaIndex), types, making };
   };
 
   for (const date of daysBack(today, config.treinoLookbackDays)) {
@@ -318,10 +320,13 @@ interface MonthInputs {
 interface DayMedia {
   fields: Set<DailyMediaField>;
   types: Set<number>;
+  /** Whether the day's making list has a project in it. */
+  making: boolean;
 }
 
 function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, m: MonthInputs, media: DayMedia): HabitValue | undefined {
   if (s.kind === 'vault') return m.training.has(date);
+  if (s.kind === 'making') return media.making;
   if (s.kind === 'media') {
     const type = MEDIA_SOURCE_TYPES.indexOf(s.mediaType);
     const field = FIELD_OF_TYPE[type];

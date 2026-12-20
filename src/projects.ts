@@ -30,6 +30,8 @@ export interface Project {
   changed: Date;
   /** The newest entry of its updates log, if it has one. */
   lastUpdate?: Update;
+  /** The latest day (YYYY-MM-DD) whose daily note's making list links it (making.ts), if one is known. */
+  lastMade?: string;
 }
 
 export interface Update {
@@ -117,13 +119,18 @@ async function notes(vault: string, skip: Set<string>, rel = '', out: string[] =
 
 /**
  * The projects that haven't moved for more than `days` days, the longest-still first. Moving is the last update in its
- * log, when it has one; otherwise any change to the note (its file's last change).
+ * log, when it has one, otherwise any change to the note (its file's last change); or a day whose note's making list
+ * links it, when that's later.
  */
 export function staleProjects(projects: Project[], now: Date, days: number): (Project & { days: number })[] {
-  const moved = (p: Project) => {
-    if (!p.lastUpdate) return p.changed;
-    const [y, m, d] = p.lastUpdate.date.split('-').map(Number);
+  const day = (date: string) => {
+    const [y, m, d] = date.split('-').map(Number);
     return new Date(y, m - 1, d);
+  };
+  const moved = (p: Project) => {
+    const logged = p.lastUpdate ? day(p.lastUpdate.date) : p.changed;
+    const made = p.lastMade ? day(p.lastMade) : undefined;
+    return made && made > logged ? made : logged;
   };
   return projects
     .map((p) => ({ ...p, days: Math.floor((now.getTime() - moved(p).getTime()) / 86_400_000) }))

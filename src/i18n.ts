@@ -68,6 +68,10 @@ export interface Texts {
   movedHeading: string;
   projectsCount: (n: number) => string;
   updatesCount: (n: number) => string;
+  /** The reviews' projects worked on (the daily notes' making list, making.ts), and a count of days. */
+  makingWeekHeading: string;
+  makingPeriodHeading: string;
+  daysCount: (n: number) => string;
   mediaFinishedHeading: string;
   calendarHeading: string;
   calendarUnreadable: string;
@@ -262,6 +266,9 @@ export const TEXTS: Record<Language, Texts> = {
     movedHeading: '🪡 O que avançou',
     projectsCount: (n) => plural(n, 'projeto', 'projetos'),
     updatesCount: (n) => plural(n, 'atualização', 'atualizações'),
+    makingWeekHeading: '🧶 Projetos da semana',
+    makingPeriodHeading: '🧶 Dias em projetos',
+    daysCount: (n) => plural(n, 'dia', 'dias'),
     mediaFinishedHeading: '🎬 Media acabados',
     calendarHeading: '📅 Calendário',
     calendarUnreadable: 'Não foi possível ler os calendários.',
@@ -441,6 +448,9 @@ export const TEXTS: Record<Language, Texts> = {
     movedHeading: '🪡 What moved',
     projectsCount: (n) => plural(n, 'project', 'projects'),
     updatesCount: (n) => plural(n, 'update', 'updates'),
+    makingWeekHeading: "🧶 This week's projects",
+    makingPeriodHeading: '🧶 Days on projects',
+    daysCount: (n) => plural(n, 'day', 'days'),
     mediaFinishedHeading: '🎬 Media finished',
     calendarHeading: '📅 Calendar',
     calendarUnreadable: "The calendars couldn't be read.",

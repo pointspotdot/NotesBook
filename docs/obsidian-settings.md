@@ -52,7 +52,8 @@ only that after you confirm, and keeps a backup of each file first (in `%LOCALAP
 only add; they never change or remove what's there.
 
 - **The daily note template** (`Templates/Daily.md`): a property for each habit (and its level and `_manual`
-  properties), the `reading`, `watching`, `playing` and `listening` lists, then the two lines `%% vault-sync:start agenda %%` and
+  properties), the `reading`, `watching`, `playing` and `listening` lists, the `making` list (the projects you worked
+  on), then the two lines `%% vault-sync:start agenda %%` and
   `%% vault-sync:end agenda %%`. NotesBook only fills properties that are already in a note.
 - **The calendar event template** (`Templates/Calendar event.md`), with its properties (`date`, `time`, `location`,
   `calendar`, `event_id`, `event_status`) and the `evento` markers.

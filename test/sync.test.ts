@@ -989,3 +989,14 @@ test("a habit that follows media: a book in the day's reading or media ticks it;
   await run();
   assert.match(await read(), /^ler: true$/m, 'reading, without a note');
 });
+
+test("a habit that follows the making list: a project in the day's list ticks it; an empty list doesn't", async () => {
+  config.habits = ptHabits().map((h) => (h.property === 'treino' ? { ...h, sources: [{ kind: 'manual' as const }, { kind: 'making' as const }] } : h));
+  await run();
+  await fs.writeFile(notePath(), (await read()).replace(/^---\n/, '---\nmaking: []\n'));
+  await run();
+  assert.match(await read(), /^treino: false$/m, 'nothing made');
+  await fs.writeFile(notePath(), (await read()).replace(/^making: .*$/m, 'making: ["[[Scarf]]"]'));
+  await run();
+  assert.match(await read(), /^treino: true$/m, 'a project made');
+});

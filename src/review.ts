@@ -25,12 +25,15 @@ import { folderSearch } from './home.ts';
 import { COVER_WIDTH, type PeriodInput, mediaTotals, mediaTypeLines, periodMedia } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
 import { dayMediaItems } from './dailyMedia.ts';
+import { lastMade, type Made, madeIn } from './making.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
 import { join, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
 import { fillTemplate, formatMoment, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 export const REVIEW = 'review';
+/** How far back the daily notes' making lists are read for the stalled projects. */
+const MADE_LOOKBACK = 366;
 /** The hour on Sunday from which the review is made. */
 export const REVIEW_HOUR = 6;
 /** The daily notes' older property with the media of the day (dailyMedia.ts has the lists that replace it). */
@@ -63,6 +66,8 @@ export interface ReviewInput {
   habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number }[];
   /** The day's media lists' items in the week's daily notes (dailyMedia.ts), in order, without repeats. */
   media: string[];
+  /** The projects worked on in the week (the daily notes' making list), in order, with their days. */
+  making?: Made[];
   /** The media notes finished (by their end) and started (by their start) in the week, by type; none, no part. */
   finished?: PeriodInput['media'];
   started?: PeriodInput['media'];
@@ -114,16 +119,23 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
     out.push(parts.join(' · '));
   }
 
+  if (r.making?.length) {
+    out.push('', `### ${t.makingWeekHeading}`);
+    for (const m of r.making) out.push(`- ${itemText(m.item)} · ${t.daysCount(m.days)}`);
+  }
+
   out.push('', `### ${t.mediaHeading}`);
   if (!r.media.length) out.push(t.nothingRecorded);
-  // A link stays a link; anything else is text.
-  for (const m of r.media) out.push(`- ${/^\[\[[^\]]+\]\]$/.test(m) ? m : inlineText(m)}`);
+  for (const m of r.media) out.push(`- ${itemText(m)}`);
   for (const [heading, media] of [[t.mediaFinishedWeek, r.finished], [t.mediaStartedWeek, r.started]] as const) {
     if (!media?.length) continue;
     out.push('', `### ${heading} · ${mediaTotals(media, t)}`, ...mediaTypeLines(media, COVER_WIDTH.month));
   }
   return out;
 }
+
+/** A list item from a daily note: a link stays a link; anything else is text. */
+const itemText = (m: string) => (/^\[\[[^\]]+\]\]$/.test(m) ? m : inlineText(m));
 
 /** The inbox folder, then each calendar's notes folder (once each), with a label for each. */
 export function inboxFolders(config: RefreshContext['config']): { label: string; folder: string }[] {
@@ -152,8 +164,11 @@ async function countNotes(vaultPath: string, folder: string): Promise<number> {
   }
 }
 
-/** Each habit's week and the media, from the daily notes of the week Monday..Sunday (null: no note that day). */
-export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): Pick<ReviewInput, 'habits' | 'media'> {
+/**
+ * Each habit's week, the media and the projects worked on, from the daily notes of the week Monday..Sunday (null: no
+ * note that day; `dates`, their days).
+ */
+export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>, dates: string[] = []): Pick<ReviewInput, 'habits' | 'media' | 'making'> {
   const media: string[] = [];
   for (const n of notes) for (const m of n ? dayMediaItems(n) : []) if (!media.includes(m)) media.push(m);
   return {
@@ -169,6 +184,7 @@ export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thre
       };
     }),
     media,
+    making: madeIn(dates, notes),
   };
 }
 
@@ -295,7 +311,16 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const notes = await Promise.all(weekDates.map((d) => io.read(dailyNotePath(config, d))));
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
+  // A day that links a project moves it: the year's daily notes, read only when there are projects.
+  const made = async () => {
+    const dates = Array.from({ length: MADE_LOOKBACK }, (_, i) => addDays(today, -i));
+    return madeIn(dates, await Promise.all(dates.map((d) => io.read(dailyNotePath(config, d)))));
+  };
   const stalled = await projectsInProgress(config, io)
+    .then(async (all) => {
+      const days = all.length ? await made() : [];
+      return all.map((p) => ({ ...p, lastMade: lastMade(p, days) }));
+    })
     .then((all) => staleProjects(all, ctx.now, config.vault.staleProjectDays).map(({ note, name, days, leftOff, lastUpdate }) => ({ note, name, days, leftOff, lastUpdate })))
     .catch((e) => (log.warn(`Could not list the projects for the review: ${(e as Error).message}`), []));
 
@@ -310,7 +335,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
       .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title)),
     nextWeek,
     stalled,
-    ...weekFromNotes(config.habits, notes, thresholds),
+    ...weekFromNotes(config.habits, notes, thresholds, weekDates),
     finished,
     started,
   }, config.language);

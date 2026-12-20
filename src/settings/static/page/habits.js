@@ -3,7 +3,7 @@
 
 import { $, confirmDialog, el, markDirty, state } from './core.js';
 
-export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health Connect)', vault: 'Training log', media: "Media in the day's note" };
+export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health Connect)', vault: 'Training log', media: "Media in the day's note", making: "Projects in the day's note" };
 /** The media types a habit can follow (habits.ts MEDIA_SOURCE_TYPES). */
 const MEDIA_TYPE_NAMES = { book: 'a book', film: 'a film', series: 'a series', game: 'a game', ttrpg: 'a TTRPG', music: 'music', other: 'other media' };
 export const SUMMARY_NAMES = { total: 'Total of the day', duration: 'Duration', last: 'Last reading', average: 'Average of the day', exists: 'Any data (yes/no)' };
@@ -100,7 +100,7 @@ export function renderHabits() {
   };
 
   /** A closed habit's line: its type, where its value comes from and when it's done. */
-  const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : s.kind === 'media' ? `${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : 'typed in the note');
+  const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : s.kind === 'media' ? `${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : s.kind === 'making' ? 'a project in making' : 'typed in the note');
   const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`]
     .filter(Boolean).join(' · ');
 
@@ -182,6 +182,7 @@ export function habitsToSave() {
   return state.habitsEdit.map((h) => {
     const out = { name: h.name.trim(), property: h.property.trim(), type: h.type, sources: h.sources.map((s) => {
       if (s.kind === 'media') return { kind: 'media', mediaType: s.mediaType };
+      if (s.kind === 'making') return { kind: 'making' };
       if (s.kind !== 'phone') return s.kind === 'vault' ? { kind: 'vault', from: 'trainingLog' } : { kind: 'manual' };
       const filter = Object.fromEntries(Object.entries(s.filter ?? {}).filter(([, v]) => v?.trim()).map(([k, v]) => [k, v.trim()]));
       return { kind: 'phone', dataType: s.dataType, summary: s.summary, ...(Object.keys(filter).length ? { filter } : {}) };

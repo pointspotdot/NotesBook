@@ -49,7 +49,9 @@ export type HabitSource =
   /** Derived from other notes: a day with an entry in the training log. */
   | { kind: 'vault'; from: 'trainingLog' }
   /** A day whose note's `media` links a media note of this type (a book in it: read that day). */
-  | { kind: 'media'; mediaType: MediaSourceType };
+  | { kind: 'media'; mediaType: MediaSourceType }
+  /** A day whose note's making list has a project in it (making.ts). */
+  | { kind: 'making' };
 
 /** The media types a habit can follow, in the order of the language's media types (English names). */
 export const MEDIA_SOURCE_TYPES = ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'other'] as const;
@@ -165,14 +167,15 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
       } else if (s.kind === 'media') {
         if (!MEDIA_SOURCE_TYPES.includes(s.mediaType)) return err(`${sf}.mediaType`, `"${sf}.mediaType" must be one of ${MEDIA_SOURCE_TYPES.join(', ')}.`);
         sources.push({ kind: 'media', mediaType: s.mediaType });
-      } else if (s.kind === 'phone') {
+      } else if (s.kind === 'making') sources.push({ kind: 'making' });
+      else if (s.kind === 'phone') {
         const info = PHONE_TYPES[s.dataType as PhoneType];
         if (!info) return err(`${sf}.dataType`, `"${sf}.dataType" must be one of ${Object.keys(PHONE_TYPES).join(', ')}.`);
         if (!(info.summaries as readonly string[]).includes(s.summary)) return err(`${sf}.summary`, `${info.label} can be summarised as ${info.summaries.join(', ')}.`);
         const filter = isObj(s.filter) ? { ...(typeof s.filter.name === 'string' && s.filter.name.trim() ? { name: s.filter.name.trim() } : {}), ...(typeof s.filter.app === 'string' && s.filter.app.trim() ? { app: s.filter.app.trim() } : {}) } : undefined;
         if (filter && Object.keys(filter).length && s.dataType !== 'exercise') err(`${sf}.filter`, 'Only exercise can be filtered (by workout name or app).');
         sources.push({ kind: 'phone', dataType: s.dataType, summary: s.summary, ...(filter && Object.keys(filter).length ? { filter } : {}) });
-      } else err(`${sf}.kind`, `"${sf}.kind" must be "manual", "phone" or "vault".`);
+      } else err(`${sf}.kind`, `"${sf}.kind" must be "manual", "phone", "vault", "media" or "making".`);
     });
     const combineHow = h.combine === undefined ? 'highest' : COMBINE.includes(h.combine) ? (h.combine as Combine) : (err(`${f}.combine`, `"${f}.combine" must be ${COMBINE.join(', ')}.`), 'highest');
     const doneRaw = isObj(h.done) ? h.done : {};

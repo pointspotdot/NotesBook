@@ -17,6 +17,7 @@ import type { Config } from '../config.ts';
 import { dailyProperties, type HabitDef, habitsNoteProperties } from '../habits.ts';
 import { homeNoteText } from '../home.ts';
 import { ALL_DAY_MEDIA, DAILY_MEDIA_FIELDS } from '../dailyMedia.ts';
+import { MAKING_PROPERTY, projectDaysBlock } from '../making.ts';
 import { LEFT_OFF_HEADING, UPDATES_HEADING } from '../projects.ts';
 import { ACCOUNTS, ACCOUNTS_HEADINGS, accountsHeading } from '../apps.ts';
 import { inAnyLanguage, TEXTS, type Texts, texts } from '../i18n.ts';
@@ -93,8 +94,9 @@ export function noteRequirements(config: Config): NoteReq[] {
   const t = texts(config.language);
   const n = config.vault.propertyNames ?? PT_PROPERTIES;
   // The habits' properties: each one's value, and what the service writes for it (level, _manual).
-  // The media of the day: lists the user fills, by what you did (the service only reads them).
-  const daily = props([...dailyProperties(config.habits), ...(config.vault.mediaFolder ? DAILY_MEDIA_FIELDS.map((f) => [f, '[]'] as [string, string]) : [])]);
+  // The media of the day: lists the user fills, by what you did (the service only reads them); and the projects
+  // worked on (making.ts).
+  const daily = props([...dailyProperties(config.habits), ...(config.vault.mediaFolder ? DAILY_MEDIA_FIELDS.map((f) => [f, '[]'] as [string, string]) : []), [MAKING_PROPERTY, '[]']]);
   const event = props([n.eventDate, n.eventTime, n.eventPlace, n.eventCalendar, n.eventId, n.eventStatus].map((k) => [k, ''] as [string, string]));
   const eventBody = ['%% vault-sync:start evento %%', '%% vault-sync:end evento %%', '', t.notesHeading];
   // Their targets and thresholds, with the default values; and a heatmap for each.
@@ -218,7 +220,7 @@ export function noteRequirements(config: Config): NoteReq[] {
     { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: kitTemplate(t), optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
     { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: entryTemplate(t), optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
     // Projects (docs/projects.md): an optional template for anything you come back to.
-    { id: 'project-template', label: 'Project template', path: `${templates}/Project.md`, properties: [], sections: [], create: projectTemplate(t), optional: 'For a project you come back to (a scarf, a course, a repair), shown in the agenda while in progress: see Help → Projects. Fix creates it.' },
+    { id: 'project-template', label: 'Project template', path: `${templates}/Project.md`, properties: [], sections: [], create: projectTemplate(t, config.vault.dailyFolder), optional: 'For a project you come back to (a scarf, a course, a repair), shown in the agenda while in progress: see Help → Projects. Fix creates it.' },
   );
   for (const l of config.taskLists) {
     reqs.push({
@@ -239,8 +241,12 @@ export function noteRequirements(config: Config): NoteReq[] {
 /** A kit's index note (docs/kits.md): a project in progress, so today's agenda shows where you left off. */
 export const kitTemplate = (t: Texts = TEXTS.pt) => t.kitTemplate.join('\n');
 
-/** A project (docs/projects.md): in progress, it's in today's agenda with where you left off. */
-export const projectTemplate = (t: Texts = TEXTS.pt) => t.projectTemplate.join('\n');
+/**
+ * A project (docs/projects.md): in progress, it's in today's agenda with where you left off. With the daily folder, it
+ * ends with its days (the daily notes whose making list links it).
+ */
+export const projectTemplate = (t: Texts = TEXTS.pt, dailyFolder?: string) =>
+  [...t.projectTemplate, ...(dailyFolder ? [...projectDaysBlock(dailyFolder, t).slice(1), ''] : [])].join('\n');
 
 /** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
 export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n');
@@ -609,6 +615,19 @@ export function projectUpdatesEdits(text: string, t: Texts = TEXTS.pt): Insertio
   }
   const body = text.replace(/\s*$/, '');
   return [{ at: body.length, text: eol + eol + section.join(eol) + (text.length > body.length ? '' : eol), remove: 0 }];
+}
+
+/**
+ * A project (or the Project template) without its days: the block (making.ts projectDaysBlock) at the end of the
+ * note. A note with the heading already (in any language) is left as it is.
+ */
+export function projectDaysEdits(text: string, dailyFolder: string, t: Texts = TEXTS.pt): Insertion[] {
+  if (frontmatter(text) === 'unclosed') return [];
+  const headings = inAnyLanguage((x) => x.mediaDays);
+  if (text.split(/\r?\n/).some((l) => headings.includes(l.trim()))) return [];
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const body = text.replace(/\s*$/, '');
+  return [{ at: body.length, text: eol + projectDaysBlock(dailyFolder, t).join(eol) + eol, remove: text.length - body.length }];
 }
 
 /** Whether a note is a kit's or one of its entries (by the properties the Kit and Entry templates give them). */

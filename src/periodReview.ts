@@ -22,6 +22,7 @@ import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
 import { BARS, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip } from './habitStats.ts';
 import { inProgress, type Update, updates, vaultNotes } from './projects.ts';
+import { type Made, madeIn } from './making.ts';
 import { periodSessions } from './ttrpg.ts';
 import { REVIEW } from './review.ts';
 import { mediaKeys } from './settings/vaultRequirements.ts';
@@ -85,6 +86,8 @@ export interface PeriodInput {
   projects: { started: Link[]; finished: Link[]; inProgress: number; moved?: (Link & { updates: Update[] })[] };
   /** The media finished in the period, by type (the language's types first, in their order), each by when it ended. */
   media: { type: string; items: MediaItem[] }[];
+  /** The projects worked on in the period (the daily notes' making list), most days first; none, no part. */
+  making?: Made[];
   /** TTRPG sessions played in the period, by game (most first); none, no part. */
   sessions?: { note: string; name: string; count: number }[];
   /**
@@ -225,6 +228,12 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
       if (p.kind === 'year') out.push(`- ${noteLink(m.note, m.name)} · ${t.updatesCount(m.updates.length)}`);
       else out.push(`- ${noteLink(m.note, m.name)}`, ...m.updates.map((u) => `  - ${t.dayMonth(u.date)} · ${inlineText(u.text)}`));
     }
+  }
+
+  if (r.making?.length) {
+    out.push('', `### ${t.makingPeriodHeading} · ${t.projectsCount(r.making.length)}`);
+    const list = [...r.making].sort((a, b) => b.days - a.days || a.item.localeCompare(b.item));
+    for (const m of list) out.push(`- ${/^\[\[[^\]]+\]\]$/.test(m.item) ? m.item : inlineText(m.item)} · ${t.daysCount(m.days)}`);
   }
 
   // Media: the covers, a line a type; a type with no covers keeps its list of names.
@@ -436,6 +445,7 @@ export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Peri
       habits: periodHabits(period, config.habits, notes, thresholds),
       tasks: done && periodTasks(period, done),
       projects: await periodProjects(period, config, io),
+      making: madeIn(period.dates, notes),
       media: await periodMedia(period, config, io),
       sessions: await periodSessions(period.dates, config, io).catch((e) => (log.warn(`Could not count the TTRPG sessions: ${(e as Error).message}`), [])),
       events: starts && { count: starts.filter((s) => s >= period.dates[0] && s <= period.dates.at(-1)!).length, busiest: busiest(period, starts) },
