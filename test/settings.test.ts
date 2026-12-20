@@ -624,14 +624,23 @@ async function goodVault() {
 }
 const config = (): Config => validateConfig(settings()).config!;
 
-test('a vault set up right: all ✅, Advanced URI and Meld Encrypt as ℹ️', async () => {
+test('a vault set up right: all ✅, Meld Encrypt as ℹ️; with Syncthing, nothing about Advanced URI', async () => {
   await goodVault();
   const items = await checkVault(config());
   assert.deepEqual(items.filter((i) => i.status === 'warn'), []);
   const info = items.filter((i) => i.status === 'info');
-  assert.deepEqual(info.map((i) => i.title), ['Advanced URI (recommended) is not installed', 'Meld Encrypt (optional) is not installed', 'Vault sync: Syncthing', 'Attachments go next to their note']);
-  assert.match(info[0].detail!, /sync plugin's command/);
-  assert.ok(items.some((i) => i.status === 'info' && i.title === 'Vault sync: Syncthing'), 'vault sync left out: Syncthing');
+  assert.deepEqual(info.map((i) => i.title), ['Meld Encrypt (optional) is not installed', 'Vault sync: Syncthing', 'Attachments go next to their note']);
+  assert.ok(!items.some((i) => i.title.startsWith('Advanced URI')), 'Syncthing has no command for it to run');
+});
+
+test('Advanced URI is recommended when the vault sync has a command: Git\'s, or one of your own', async () => {
+  await goodVault();
+  const advanced = async (extra: object) => (await checkVault(validateConfig({ ...settings(), ...extra }).config!)).find((i) => i.title.startsWith('Advanced URI'));
+  const git = await advanced({ vaultSync: 'git' });
+  assert.equal(git?.title, 'Advanced URI (recommended) is not installed');
+  assert.match(git!.detail!, /sync plugin's command/);
+  assert.equal(await advanced({ vaultSync: 'other' }), undefined, 'no command');
+  assert.ok(await advanced({ vaultSync: 'other', syncCommand: 'remotely-save:start-sync' }), 'a command of your own');
 });
 
 test('the vault check follows Vault sync: its plugin, and for Git a repository', async () => {
@@ -664,7 +673,7 @@ test('Advanced URI installed and enabled: ✅', async () => {
   await fs.mkdir(path.join(o, 'plugins', 'obsidian-advanced-uri'), { recursive: true });
   await fs.writeFile(path.join(o, 'plugins', 'obsidian-advanced-uri', 'manifest.json'), '{}');
   await fs.writeFile(path.join(o, 'community-plugins.json'), JSON.stringify(['remotely-save', 'homepage', 'dataview', 'heatmap-tracker', 'obsidian-advanced-uri']));
-  const items = await checkVault(config());
+  const items = await checkVault(validateConfig({ ...settings(), vaultSync: 'git' }).config!);
   assert.ok(items.some((i) => i.status === 'ok' && i.title === 'Advanced URI installed and enabled'));
 });
 

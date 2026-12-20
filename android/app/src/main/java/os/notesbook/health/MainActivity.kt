@@ -86,6 +86,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var healthValue: TextView
     private lateinit var backgroundValue: TextView
     private lateinit var reminderSwitch: Switch
+    /** The reminder's row and the line under it: hidden when the vault's sync sends the files by itself. */
+    private val reminderViews = mutableListOf<View>()
     private lateinit var pcSwitch: Switch
     private lateinit var pcCard: LinearLayout
     private lateinit var pcList: LinearLayout
@@ -138,6 +140,9 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching { Reminder.clearIfReceived(this@MainActivity, prefs, VaultWriter(this@MainActivity, vaultUri)) }
             runCatching { PcAlerts.update(this@MainActivity, prefs, VaultWriter(this@MainActivity, vaultUri)) }
+            // With Syncthing the files go by themselves: no reminder to offer.
+            val byItself = runCatching { VaultWriter(this@MainActivity, vaultUri).syncsByItself() }.getOrDefault(false)
+            withContext(Dispatchers.Main) { reminderViews.forEach { it.visibility = if (byItself) View.GONE else View.VISIBLE } }
         }
     }
 
@@ -187,8 +192,11 @@ class MainActivity : ComponentActivity() {
         content.addView(heading("Notifications"), spaced(28))
         content.addView(card().apply {
             setPadding(dp(16), dp(6), dp(16), dp(6))
-            addView(reminderRow())
-            addView(View(this@MainActivity).apply { setBackgroundColor(C.line) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { setMargins(0, dp(6), 0, dp(6)) })
+            val line = View(this@MainActivity).apply { setBackgroundColor(C.line) }
+            reminderViews += reminderRow()
+            reminderViews += line
+            addView(reminderViews[0])
+            addView(line, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { setMargins(0, dp(6), 0, dp(6)) })
             addView(pcRow())
         }, spaced(10))
         content.addView(heading("About"), spaced(28))

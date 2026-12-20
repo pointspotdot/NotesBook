@@ -21,7 +21,8 @@ import java.time.Instant
  * sync that changed files the app posts one silent notification: tapping it opens Obsidian and runs the sync's command.
  *
  * There is only ever one (a new one replaces it). It goes away when tapped, when Open Home opens Obsidian, or once
- * NotesBook.json says the PC received a sync at least as recent as the one it's about.
+ * NotesBook.json says the PC received a sync at least as recent as the one it's about. Never with Syncthing, which
+ * sends the files by itself.
  */
 object Reminder {
     private const val CHANNEL = "send_to_pc"
@@ -54,6 +55,8 @@ object Reminder {
     /** After a background sync that changed files: post (or replace) the reminder, if it's turned on. */
     fun post(context: Context, prefs: Prefs, syncedAt: Instant) {
         if (!prefs.remindAfterBackground || !canNotify(context)) return
+        val vault = prefs.vaultUri?.let { VaultWriter(context, it) }
+        if (vault != null && runCatching { vault.syncsByItself() }.getOrDefault(false)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Send files to the PC", NotificationManager.IMPORTANCE_LOW).apply {

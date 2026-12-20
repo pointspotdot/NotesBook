@@ -156,17 +156,18 @@ changed. **Open Home** opens the vault's Home note in Obsidian. Until the vault 
 a line under the sync says what's missing and opens **Settings** (the gear at the top): the connection, where each
 row opens what changes it, the widget's look, the notifications and what the app does.
 
-**Install the Advanced URI plugin in Obsidian on the phone.** The sync plugins don't notice files written from
+**With a sync plugin (Git, for example), install the Advanced URI plugin in Obsidian on the phone.** The sync plugins don't notice files written from
 outside Obsidian, so the app's files wait on the phone until something makes them sync. With Advanced URI, **Open
 Home** also runs the vault sync's command (the Git plugin's **Commit-and-sync**, for example). Without it, Open Home
 only opens Obsidian, and you run it yourself from the command palette.
 
-With Syncthing there's no command to run: Open Home only opens Obsidian, and Syncthing sends the app's files as they
-change, while the PC is on.
+With Syncthing there's no command to run, and no need for Advanced URI: Open Home only opens Obsidian, and Syncthing
+sends the app's files as they change, while the PC is on.
 
 **Remind me to send files to the PC** (Settings → Notifications, off by default): after a background sync that
 changed the files, the app shows one silent notification; tapping it does what Open Home does. It goes away when you
-tap it, when you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
+tap it, when you use Open Home, or once the PC has the files. Turning it on asks to allow notifications. With
+Syncthing the files go by themselves, so the app hides this setting and never shows the notification.
 
 **The widget** (4×2, or resized from 4×1 to taller): on the home screen, long-press → Widgets → NotesBook. It shows,
 light or dark as the phone is:

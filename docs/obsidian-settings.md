@@ -11,8 +11,9 @@ Settings → **Community plugins** → turn off Restricted mode if asked → **B
 - **Homepage**: set its homepage to your Home note (`Home`).
 - **Dataview**: used by the hub notes, the media notes and the kits.
 - **Heatmap Tracker**: the habit heatmaps in the habits note.
-- **Advanced URI** (recommended, especially on the phone): lets the phone app's **Open Home** also run the vault
-  sync's command, such as the Git plugin's **Commit-and-sync**.
+- **Advanced URI** (recommended when the vault sync has a command, such as Git; not needed with Syncthing): lets the
+  phone app's **Open Home** also run that command, such as the Git plugin's **Commit-and-sync**. The vault check lists
+  it only then.
 - **Meld Encrypt** (optional): to encrypt private parts of notes.
 
 ### The vault's sync

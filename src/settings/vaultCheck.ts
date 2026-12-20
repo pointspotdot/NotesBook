@@ -12,7 +12,7 @@ import { monthlyNotes } from '../monthlyNotes.ts';
 import { readListProperty, readProperty } from '../vault/frontmatter.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
 import { vaultFile } from '../vault/roles.ts';
-import { VAULT_SYNC } from '../vaultSync.ts';
+import { syncCommand, VAULT_SYNC } from '../vaultSync.ts';
 import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, MEDIA_STATUS_FIX, mediaCardFiles, mediaFiles, mediaStatusFiles, PROJECTS_FIX, projectFiles } from './fixes.ts';
 import { texts } from '../i18n.ts';
 import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
@@ -27,8 +27,11 @@ export interface CheckItem {
   fix?: string;
 }
 
-/** Plugins the vault uses. An optional one that is missing is only ℹ️, with `why` it's worth having. */
-const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recommended'; why?: string }[] = [
+/**
+ * Plugins the vault uses. An optional one that is missing is only ℹ️, with `why` it's worth having. `forCommand`: only
+ * listed when the vault sync has a command for it to run (not with Syncthing, which needs none).
+ */
+const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recommended'; why?: string; forCommand?: true }[] = [
   { id: 'homepage', name: 'Homepage', optional: false },
   { id: 'dataview', name: 'Dataview', optional: false },
   { id: 'heatmap-tracker', name: 'Heatmap Tracker', optional: false },
@@ -36,6 +39,7 @@ const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recom
     id: 'obsidian-advanced-uri',
     name: 'Advanced URI',
     optional: 'recommended',
+    forCommand: true,
     why: 'On the phone, Open Home in the NotesBook app then also runs the sync plugin\'s command (Vault sync, on the General screen), which otherwise may not notice the files the app writes. Install it in Obsidian on the phone too: this check reads only this PC\'s settings.',
   },
   { id: 'meld-encrypt', name: 'Meld Encrypt', optional: 'optional', why: 'Only needed to encrypt private parts of notes.' },
@@ -99,7 +103,9 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
 
   // Community plugins: installed (has a manifest) and enabled (in community-plugins.json).
   const enabled: string[] = (await readJson(path.join(obs, 'community-plugins.json'))) ?? [];
+  const command = syncCommand(config.vaultSync ?? 'syncthing', config.syncCommand);
   for (const p of PLUGINS) {
+    if (p.forCommand && !command) continue;
     const installed = existsSync(path.join(obs, 'plugins', p.id, 'manifest.json'));
     const on = installed && enabled.includes(p.id);
     if (p.optional && !on) {

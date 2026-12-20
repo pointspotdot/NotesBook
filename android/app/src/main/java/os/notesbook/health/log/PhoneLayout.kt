@@ -137,6 +137,19 @@ data class PhoneLayout(
             return (sync["command"] as? String)?.takeIf { COMMAND_ID.matches(it) }
         }
 
+        /**
+         * Whether the vault's sync sends this app's files by itself, with Obsidian closed (NotesBook.json's
+         * "sync.method" is Syncthing): then there's nothing to remind about. False when the file says otherwise or nothing.
+         */
+        fun parseSyncsByItself(json: String): Boolean {
+            val root = runCatching { Json(json).document() }.getOrNull() as? Map<*, *> ?: return false
+            val sync = root["sync"] as? Map<*, *> ?: return false
+            return sync["method"] == SYNCTHING
+        }
+
+        /** NotesBook.json's sync.method for Syncthing. */
+        const val SYNCTHING = "syncthing"
+
         private val COMMAND_ID = Regex("^[a-z0-9][a-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._-]*$")
 
         /** Whether Obsidian's community-plugins.json (a list of plugin ids) has this plugin turned on. */
