@@ -108,8 +108,8 @@ object Widget {
         val compact = layout == R.layout.widget_small
         val medium = layout == R.layout.widget_medium
         val full = !compact && !medium
-        // The tall layout marks its cards with a bar, as the calendar widget marks its events; the others with a dot.
-        val mark = if (full) ::bar else ::dot
+        // Lines are marked with a colour bar, as the calendar widget marks its events; the single line with a dot.
+        val mark = if (compact) ::dot else ::bar
         val lastRun = prefs.lastRun?.let { runCatching { Instant.parse(it) }.getOrNull() }
         val level = ScreenText.level(prefs.lastResult, lastRun, now)
         val syncing = WidgetText.syncing(prefs.widgetSyncAt?.let { runCatching { Instant.parse(it) }.getOrNull() }, lastRun, now)
@@ -146,7 +146,7 @@ object Widget {
             val item = items.firstOrNull()
             v.setViewVisibility(rowId, if (item == null) View.GONE else View.VISIBLE)
             if (item != null) {
-                v.setImageViewResource(dotId, dot(item.level))
+                v.setImageViewResource(dotId, mark(item.level))
                 v.setTextViewText(textId, item.text)
                 v.setViewVisibility(R.id.widget_item1_more, if (items.size > 1) View.VISIBLE else View.GONE)
                 v.setTextViewText(R.id.widget_item1_more, "+${items.size - 1}")

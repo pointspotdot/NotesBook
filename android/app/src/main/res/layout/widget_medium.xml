@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The widget at 4×2 on most phones (Widget.kt picks it by size): the large one's header and status line, then the
-     most urgent thing on the PC, with how many more there are. -->
+     most urgent thing on the PC, with how many more there are; each line with its colour bar, as the tall layout. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -126,13 +126,6 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
-                <ImageView
-                    android:id="@+id/widget_path_dot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:contentDescription="@null" />
-
                 <TextView
                     android:id="@+id/widget_path_text"
                     android:layout_width="0dp"
@@ -142,6 +135,15 @@
                     android:textSize="14sp"
                     android:maxLines="1"
                     android:ellipsize="end" />
+
+                <!-- The colour bar, as the tall layout's cards and the app mark their lines. -->
+                <ImageView
+                    android:id="@+id/widget_path_dot"
+                    android:layout_width="4dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <LinearLayout
@@ -152,13 +154,6 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:visibility="gone">
-
-                <ImageView
-                    android:id="@+id/widget_item1_dot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/widget_item1_text"
@@ -175,11 +170,19 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginEnd="6dp"
                     android:textColor="@color/nb_widget_muted"
                     android:textSize="13sp"
                     android:maxLines="1"
                     android:visibility="gone" />
+
+                <!-- The colour bar, as the tall layout's cards and the app mark their lines. -->
+                <ImageView
+                    android:id="@+id/widget_item1_dot"
+                    android:layout_width="4dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
