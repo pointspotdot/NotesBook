@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A card's colour bar in the tall widget (layout/widget.xml), as the calendar widget marks its events. -->
+<!-- A line's colour bar in the widget (layout/widget.xml and widget_medium.xml), as the calendar widget marks its events. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/nb_widget_warn" />
     <corners android:radius="2dp" />

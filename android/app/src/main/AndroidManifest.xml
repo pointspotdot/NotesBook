@@ -90,12 +90,16 @@
             </intent-filter>
         </activity>
 
-        <!-- The home screen widget: the last sync, steps today, a tap to sync. -->
+        <!-- The home screen widget: the last sync, steps today, a tap to sync. Redrawn when the app is updated as well,
+             since the launcher otherwise keeps showing its initial layout until the next sync. -->
         <receiver
             android:name=".SyncWidget"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
