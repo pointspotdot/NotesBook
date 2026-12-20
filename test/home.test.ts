@@ -24,14 +24,14 @@ afterEach(async () => {
 const home = (rel = 'Home.md') => path.join(vault, rel);
 
 test("the Home the Fix creates: today's note, the inbox (an Obsidian search: folders can't be linked), the habits note, the review, media, on this day", () => {
-  const text = homeNoteText({ vaultPath: 'C:/x/My Vault', vault: DEFAULT_ROLES, language: 'en' }, '2026-12-02');
+  const text = homeNoteText({ vaultPath: 'C:/x/My Vault', vault: DEFAULT_ROLES, language: 'en' });
   assert.equal(
     text,
     [
       '# Home',
       '',
       '%% vault-sync:start home %%',
-      "- [[Daily/2026-12-02|Today's note]]",
+      "- [Today's note](obsidian://daily?vault=My%20Vault)",
       '%% vault-sync:end home %%',
       '- [Inbox](obsidian://search?vault=My%20Vault&query=path%3A%22Inbox%22)',
       '- [[Habits|Habits]]',
@@ -53,19 +53,22 @@ test("the Home the Fix creates: today's note, the inbox (an Obsidian search: fol
     ].join('\n'),
   );
   // Without the review and media (off in the example layout): neither is linked. In Portuguese.
-  const mine = homeNoteText({ vaultPath: 'C:/x/NotesBook', vault: PT_LAYOUT, language: 'pt' }, '2026-12-02');
+  // A vault name with parentheses is encoded, so the Markdown link doesn't end early.
+  const mine = homeNoteText({ vaultPath: 'C:/x/Notes (mine)', vault: PT_LAYOUT, language: 'pt' });
   assert.match(mine, /^# 🏠 Home\n/);
-  assert.match(mine, /\n- \[\[50 📔 Diário\/2026\/12\/2026-12-02\|Nota de hoje\]\]\n/);
+  assert.match(mine, /\n- \[Nota de hoje\]\(obsidian:\/\/daily\?vault=Notes%20%28mine%29\)\n/);
   assert.match(mine, /\n- \[\[50 📔 Diário\/📉 Hábitos\|📉 Hábitos\]\]\n\n## Neste dia\n```dataview\nLIST FROM "50 📔 Diário"\n/);
 });
 
-test("each refresh moves the Home's link to today's note; the rest is left as written", async () => {
+test("an older Home's link to the day's note becomes Obsidian's daily action (made from the template on the phone too); the rest is left as written", async () => {
   const io = new VaultIO(false, () => {});
   const c = { vaultPath: vault, vault: DEFAULT_ROLES };
-  await fs.writeFile(home(), homeNoteText(c, '2026-12-01') + 'escrito por mim\n');
+  const older = "# Home\n\n%% vault-sync:start home %%\n- [[Daily/2026-12-01|Today's note]]\n%% vault-sync:end home %%\nescrito por mim\n";
+  await fs.writeFile(home(), older);
   await updateHome({ config: c as any, io, log }, '2026-12-02');
   const text = await fs.readFile(home(), 'utf8');
-  assert.equal(text, homeNoteText(c, '2026-12-02') + 'escrito por mim\n');
+  const name = encodeURIComponent(path.basename(vault));
+  assert.equal(text, `# Home\n\n%% vault-sync:start home %%\n- [Today's note](obsidian://daily?vault=${name})\n%% vault-sync:end home %%\nescrito por mim\n`);
   const { mtimeMs } = await fs.stat(home());
   await updateHome({ config: c as any, io, log }, '2026-12-02');
   assert.equal((await fs.stat(home())).mtimeMs, mtimeMs, 'unchanged: not written');

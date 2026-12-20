@@ -14,7 +14,6 @@
 // old "Where I stopped" heading of kits (kitEdits).
 
 import type { Config } from '../config.ts';
-import { localDate } from '../dates.ts';
 import { dailyProperties, type HabitDef, habitsNoteProperties } from '../habits.ts';
 import { homeNoteText } from '../home.ts';
 import { MEDIA_PROPERTY } from '../review.ts';
@@ -134,7 +133,7 @@ export function noteRequirements(config: Config): NoteReq[] {
       path: slash(config.vault.homeNote),
       properties: [],
       sections: [],
-      create: homeNoteText(config, localDate(new Date())),
+      create: homeNoteText(config),
     },
   ];
   if (config.vault.reviewsFolder) {
