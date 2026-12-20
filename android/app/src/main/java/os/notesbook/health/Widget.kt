@@ -36,7 +36,11 @@ class SyncWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == Widget.ACTION_SYNC) inBackground { Widget.syncInBackground(context) }
+        when (intent.action) {
+            Widget.ACTION_SYNC -> inBackground { Widget.syncInBackground(context) }
+            // After an update of the app the launcher shows the widget's initial layout until it's drawn again.
+            Intent.ACTION_MY_PACKAGE_REPLACED -> inBackground { Widget.update(context) }
+        }
     }
 
     private fun inBackground(work: () -> Unit) {
