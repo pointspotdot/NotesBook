@@ -2,9 +2,8 @@
 // The Home note (a vault role): the vault's start page, opened by "Open Home" in the tray and the phone app.
 //
 // A Home made by the vault check's Fix has links to today's note, the inbox and the habits note, and the media
-// you're on (the media hub's Now list). A note
-// can't link to "today" by itself, so that link is in a service-owned section (%% vault-sync:start home %%),
-// which each refresh keeps pointing at today's note. A Home without those markers is never written to.
+// you're on (the media hub's Now list). The link to today's note is in a service-owned section
+// (%% vault-sync:start home %%), which each refresh keeps current. A Home without those markers is never written to.
 // A Home (made by the Fix or by hand) may also have a media section (%% vault-sync:start media %% … end media %%)
 // and a projects section (… projects …): each refresh fills them with what you're reading, watching and playing, and
 // the projects in progress, as the agenda shows them.
@@ -16,24 +15,30 @@ import type { Config } from './config.ts';
 import { linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
 import type { Project } from './projects.ts';
 import type { RefreshContext } from './sync.ts';
-import { dailyNote, noteName, vaultFile } from './vault/roles.ts';
+import { noteName, vaultFile } from './vault/roles.ts';
 import { replaceSection } from './vault/sections.ts';
 
 const withoutMd = (rel: string) => rel.replace(/\\/g, '/').replace(/\.md$/i, '');
 
-/** The lines of the Home's "home" section: a link to today's note. */
-export function homeTodayLines(config: Pick<Config, 'vault'> & { language?: Language }, today: string): string[] {
-  return [`- [[${withoutMd(dailyNote(config.vault, today))}|${texts(config.language ?? 'en').todayNote}]]`];
+// Encoded for a Markdown link's URL: parentheses too, or the link would end at the first ")".
+const enc = (s: string) => encodeURIComponent(s).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+/**
+ * The lines of the Home's "home" section: a link to today's note. It's Obsidian's "daily" action, not a link to the
+ * note itself: on the phone, before the PC's note has synced over, a link to the note would make an empty note there,
+ * while the action makes it from the Daily notes template (which the vault check keeps on the daily template).
+ */
+export function homeTodayLines(config: Pick<Config, 'vault' | 'vaultPath'> & { language?: Language }): string[] {
+  return [`- [${texts(config.language ?? 'en').todayNote}](obsidian://daily?vault=${enc(path.basename(config.vaultPath))})`];
 }
 
 /** An Obsidian search for the notes in a folder (Obsidian can't link to a folder itself). */
 export function folderSearch(vaultPath: string, folder: string): string {
-  const enc = (s: string) => encodeURIComponent(s).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `obsidian://search?vault=${enc(path.basename(vaultPath))}&query=${enc(`path:"${folder}"`)}`;
 }
 
 /** The Home note the vault check's Fix creates. */
-export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { language?: Language }, today: string): string {
+export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { language?: Language }): string {
   const r = config.vault;
   const t = texts(config.language ?? 'en');
   const inbox = r.inboxFolder.split('/').at(-1) || r.inboxFolder;
@@ -41,7 +46,7 @@ export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { lan
     `# ${noteName(r.homeNote)}`,
     '',
     '%% vault-sync:start home %%',
-    ...homeTodayLines(config, today),
+    ...homeTodayLines(config),
     '%% vault-sync:end home %%',
     `- [${linkAlias(inbox)}](${folderSearch(config.vaultPath, r.inboxFolder)})`,
     `- [[${withoutMd(r.habitsNote)}|${linkAlias(noteName(r.habitsNote))}]]`,
@@ -82,7 +87,8 @@ export async function updateHome(
   const file = vaultFile(config.vaultPath, config.vault.homeNote);
   const text = await io.read(file);
   if (text === null) return;
-  let next = replaceSection(text, 'home', homeTodayLines(config, today)) ?? text;
+  // Also turns an older Home's link to the day's note into the "daily" action.
+  let next = replaceSection(text, 'home', homeTodayLines(config)) ?? text;
   if (media && /%% vault-sync:start media %%/.test(next)) {
     next = replaceSection(next, 'media', homeMediaLines(await media(), today, config.language)) ?? next;
   }
