@@ -34,6 +34,9 @@ class WidgetTest {
         assertEquals(WidgetText.PathLine("On its way", "grey"), WidgetText.path(older, last, last, now, true))
         assertEquals(WidgetText.PathLine("On the PC", "green"), WidgetText.path(last, last, null, now, true))
         assertEquals(WidgetText.PathLine("Nothing synced yet", "grey"), WidgetText.path(null, null, null, now, false))
+        assertEquals("the app names its button",
+            WidgetText.PathLine("Not on the PC yet · tap Open Home to send it", "amber"),
+            WidgetText.path(older, last, older.plusSeconds(60), now, openHome = "Open Home"))
     }
 
     @Test fun `the third row of the PC items says how many more when they do not fit`() {

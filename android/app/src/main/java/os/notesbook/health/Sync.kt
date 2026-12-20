@@ -65,6 +65,11 @@ class Prefs(context: Context) {
         get() = p.getString("widgetSyncAt", null)
         set(v) = p.edit().putString("widgetSyncAt", v).apply()
 
+    /** The last successful sync's numbers, for the main screen's tiles (ScreenText.encodeTiles); null before one. */
+    var lastTiles: String?
+        get() = p.getString("lastTiles", null)
+        set(v) = p.edit().putString("lastTiles", v).apply()
+
     /** Since when the phone has a sync the PC doesn't (ISO instant), for the widget; null when the PC has the latest. */
     var widgetUnsentSince: String?
         get() = p.getString("widgetUnsentSince", null)
@@ -195,6 +200,7 @@ object Sync {
                 }
             }
         }
+        prefs.lastTiles = ScreenText.encodeTiles(ScreenText.syncTiles(types, read.log, read.data))
         return ScreenText.syncSummary(types, read.log, read.data, written)
     }
 }

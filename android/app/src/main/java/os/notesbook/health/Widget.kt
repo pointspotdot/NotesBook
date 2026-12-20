@@ -185,7 +185,7 @@ object Widget {
      * Since when the phone has a sync the PC doesn't: the first sync the widget saw the PC without, kept until the PC has
      * the latest. The widget is redrawn after each sync, so that's close to the first one that didn't get through.
      */
-    private fun unsentSince(prefs: Prefs, received: Instant?, lastRun: Instant?): Instant? {
+    fun unsentSince(prefs: Prefs, received: Instant?, lastRun: Instant?): Instant? {
         if (lastRun == null || (received != null && received >= lastRun)) {
             prefs.widgetUnsentSince = null
             return null
@@ -277,13 +277,16 @@ object WidgetText {
     /**
      * Whether the phone's data is on the PC, from the last of its syncs the PC has (NotesBook.json's receivedSync):
      * green when it's the latest; grey for the first hour after a sync the PC doesn't have (the vault sync carries
-     * it); then amber, with what to do: Open Home (↗) reloads Obsidian, and the vault sync sends the files.
+     * it); then amber, with what to do: Open Home (↗) reloads Obsidian, and the vault sync sends the files. The app's
+     * main screen shows the same line, naming its button ([openHome] "Open Home") where the widget has its ↗.
      */
-    fun path(received: Instant?, lastRun: Instant?, unsentSince: Instant?, now: Instant, compact: Boolean = false): PathLine = when {
+    fun path(
+        received: Instant?, lastRun: Instant?, unsentSince: Instant?, now: Instant, compact: Boolean = false, openHome: String = "↗",
+    ): PathLine = when {
         lastRun == null -> PathLine("Nothing synced yet", "grey")
         received != null && received >= lastRun -> PathLine(if (compact) "On the PC" else "Your data is on the PC", "green")
         Duration.between(unsentSince ?: lastRun, now) < SEND_LATE -> PathLine(if (compact) "On its way" else "On its way to the PC", "grey")
-        else -> PathLine(if (compact) "Not on the PC" else "Not on the PC yet · tap ↗ to send it", "amber")
+        else -> PathLine(if (compact) "Not on the PC" else "Not on the PC yet · tap $openHome to send it", "amber")
     }
 
     /**
