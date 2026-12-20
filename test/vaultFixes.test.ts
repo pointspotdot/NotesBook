@@ -303,9 +303,9 @@ test('refused if a note to be created appeared meanwhile, or if what is fixed di
 });
 
 test('never anything in .obsidian (or any hidden folder)', async () => {
-  const evil = { ...config, vault: { ...config.vault, habitsNote: '.obsidian/plugins/onedrive-sync/data.json.md' } };
+  const evil = { ...config, vault: { ...config.vault, habitsNote: '.obsidian/plugins/remotely-save/data.json.md' } };
   await assert.rejects(previewFixes(evil, ['habits-note|create']), /Refusing to touch/);
-  await assert.rejects(applyFixes(evil, ['habits-note|create'], { '.obsidian/plugins/onedrive-sync/data.json.md': 'missing' }, backups), /Refusing to touch/);
+  await assert.rejects(applyFixes(evil, ['habits-note|create'], { '.obsidian/plugins/remotely-save/data.json.md': 'missing' }, backups), /Refusing to touch/);
   assert.deepEqual(await fs.readdir(path.join(vault, '.obsidian')), []);
 });
 

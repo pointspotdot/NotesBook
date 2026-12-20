@@ -75,7 +75,7 @@ async function acquireLock(dir: string): Promise<Release> {
 
 /** One refresh. `configPath`: the settings file, where new task lists of accounts with "sync new lists" on are added. */
 async function refreshOnce(config: Config, configPath: string, dryRun: boolean, warnings: string[] = []): Promise<RefreshResult> {
-  // Never write into a vault folder that isn't there (e.g. OneDrive not available yet).
+  // Never write into a vault folder that isn't there (e.g. its cloud folder not available yet).
   if (!existsSync(config.vaultPath)) throw new Error(`Vault folder not found: ${config.vaultPath}`);
   // A dry run only prints: the io prints what would change, and nothing goes to the log file.
   const log: Log = dryRun ? { info() {}, warn: (m) => console.warn(`[dry-run] ${m}`) } : fileLog(config.stateDir);

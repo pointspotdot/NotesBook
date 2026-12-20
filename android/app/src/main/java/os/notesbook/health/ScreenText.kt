@@ -135,16 +135,14 @@ object ScreenText {
     /**
      * The link that opens Obsidian: the vault (or Obsidian itself, with no vault chosen), at the Home note
      * (path without ".md") if there is one. With the Advanced URI plugin and a sync command (the vault sync's, from
-     * NotesBook.json: OneDrive Sync's "Sync now", the Git plugin's "Commit-and-sync"...), the link also runs it, as
-     * the sync plugins don't notice the files this app writes. OneDrive Sync's becomes a reload of Obsidian
-     * (PhoneLayout.OBSIDIAN_RELOAD), after which it syncs by itself, having seen the files.
+     * NotesBook.json: the Git plugin's "Commit-and-sync"...), the link also runs it, as the sync plugins don't notice
+     * the files this app writes.
      */
     fun obsidianLink(vaultName: String?, home: String?, advancedUri: Boolean, syncCommand: String?): String {
         if (vaultName == null) return "obsidian://open"
         val vault = "vault=${encode(vaultName)}"
         if (!advancedUri || syncCommand == null) return "obsidian://open?$vault" + (home?.let { "&file=${encode(it)}" } ?: "")
-        val command = if (syncCommand == PhoneLayout.ONEDRIVE_SYNC_NOW) PhoneLayout.OBSIDIAN_RELOAD else syncCommand
-        return "obsidian://adv-uri?$vault" + (home?.let { "&filepath=${encode(it)}" } ?: "") + "&commandid=${encode(command)}"
+        return "obsidian://adv-uri?$vault" + (home?.let { "&filepath=${encode(it)}" } ?: "") + "&commandid=${encode(syncCommand)}"
     }
 
     /** The link that opens a note (its path in the vault, with or without ".md") in Obsidian. */

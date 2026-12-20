@@ -28,8 +28,11 @@ stays for more than a few minutes, sign out of Windows and in again: NotesBook s
 
 ## When notes reach the phone, and the phone's files reach the PC
 
-With OneDrive (the default **Vault sync**; the Git plugin is the same), the vault syncs between the PC and the phone
-through an Obsidian plugin, which works **only while Obsidian is open**:
+With Syncthing (the default **Vault sync**), the vault syncs directly between the PC and the phone, whether Obsidian
+is open or not, within seconds of a change, but only while both are on and connected. If something hasn't arrived,
+check that Syncthing runs on both, and that each lists the other as connected.
+
+With the Git plugin, the vault syncs through an Obsidian plugin, which works **only while Obsidian is open**:
 
 - Notes NotesBook writes on the PC (today's note and its agenda, event notes, mirror notes, habits) reach the
   phone only **while Obsidian is running on the PC**. The settings page's Phone section says whether it is.
@@ -51,7 +54,7 @@ today's note: the line at the top of its agenda lists the warnings. The most com
 - **No connection to Google since a given time:** no internet, or Google failing. The agenda keeps the events and
   tasks it had (ticking still works: the ticks wait), and the projects stay up to date. NotesBook tries again after
   1, 2, 4… minutes, up to the usual interval, and the line goes once Google answers.
-- **An OneDrive conflict copy** (see below).
+- **A conflict copy** (see below).
 - **A template, folder or target is missing:** open **Settings** → **Vault check**, which says how to fix each.
 - **The last refresh failed:** the log says why (right-click the icon → **Open log**).
 
@@ -65,40 +68,38 @@ structure on the PC.
 
 ## Empty folders don't appear on the phone
 
-OneDrive syncs files, not empty folders, so a new empty folder on the PC may not exist on the phone yet. This matters
+Some syncs carry files, not empty folders, so a new empty folder on the PC may not exist on the phone yet. This matters
 for folders the phone needs, like the phone app's folder (`Health/Phone` by default): the phone app refuses a vault
-without it. Put a note in the folder on the PC (or create the folder in Obsidian on the phone), and let Obsidian sync on both sides.
+without it. Put a note in the folder on the PC (or create the folder in Obsidian on the phone), and let it sync on both sides.
 
-## OneDrive conflict copies
+## Conflict copies
 
-When a note changes on both sides before they sync, OneDrive keeps both: the second as a copy with the device's name,
-like `2026-12-01-DESKTOP-ABC123.md`. NotesBook never deletes them; it lists them in the agenda's status line, and
+When a note changes on both sides before they sync, the sync keeps both: the second as a copy, like
+`2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) or `2026-12-01-DESKTOP-ABC123.md` (some cloud
+services). NotesBook never deletes them; it lists them in the agenda's status line, and
 doesn't create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`,
 aren't copies.
 
-To fix: open both, copy anything you want from the copy into the note, then delete the copy. Fewer conflicts: keep
-Obsidian open on only one side at a time when you can, and let it sync before switching.
+To fix: open both, copy anything you want from the copy into the note, then delete the copy. Fewer conflicts: edit
+on one side at a time when you can, and let it sync before switching.
 
 ## The phone app's files haven't reached the PC
 
 The phone app rewrites its status file every time it runs, and with background sync on it runs every few hours. So
 when none of its files in the vault on the PC has changed for more than 6 hours (adjustable under Notifications), the
 settings page's Phone section warns: the files are most likely still on the phone. To fix: in the NotesBook app on
-the phone, tap **Open Home**. With the Advanced URI plugin, it reloads Obsidian (OneDrive Sync) or runs
-**Commit-and-sync** (Git). Without it, in Obsidian on the phone run **Reload app without saving** from the command
-palette (OneDrive Sync then syncs as Obsidian starts), or **Commit-and-sync** (Git).
+the phone, tap **Open Home**, and check in Syncthing, on the phone and on the PC, that the two are connected. With Git and the Advanced URI plugin,
+Open Home runs **Commit-and-sync**; without it, run **Commit-and-sync** from the command palette.
 
-The files take a few minutes to arrive, and only while Obsidian runs on the PC; then click **Check again**. If
+The files take a few minutes to arrive (with Git, only while Obsidian runs on the PC); then click **Check again**. If
 nothing changes, the app itself didn't run: open it on the phone, and see the next section.
 
-Why it happens: the sync plugins on the phone don't notice files written from outside Obsidian, as the NotesBook
-app's are. Git sends them only when it runs. OneDrive Sync before version 2.1.1 sends only what Obsidian has seen
-change, and on Android Obsidian often misses another app's writes until it reloads: that's why **Sync now** alone can
-leave the warning. **Update OneDrive Sync on the phone to 2.1.1 or newer** (Settings → Community plugins → Check for
-updates): it also looks for files changed outside Obsidian at every sync. Each device has its own copy of the
-plugins, so updating it on the PC doesn't update the phone. So that you don't have to remember:
+Why it happens: Syncthing sends them only while both devices are on, and only when Android lets it run in the
+background: set Syncthing-Fork's battery use to **Unrestricted**, and check whether it's set to run only on Wi-Fi or
+while charging. The sync plugins on the phone don't notice files written from
+outside Obsidian, as the NotesBook app's are: Git sends them only when it runs. So that you don't have to remember:
 
-- Install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also sends the files
+- With Git, install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also sends the files
   (**Vault sync** on the General screen says how).
 - In the app, turn on **Remind me to send files to the PC**: after a background sync that changed the files, a
   notification does the same as Open Home when you tap it.

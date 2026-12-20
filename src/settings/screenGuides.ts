@@ -91,7 +91,7 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
       ['phone-app', 'Setting up the app'],
       ['troubleshooting', "The phone app's files haven't reached the PC"],
       ['troubleshooting', "The phone app doesn't sync in the background"],
-      ['troubleshooting', 'OneDrive conflict copies'],
+      ['troubleshooting', 'Conflict copies'],
       ['troubleshooting', "When notes reach the phone, and the phone's files reach the PC"],
     ],
   },

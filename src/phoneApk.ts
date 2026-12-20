@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // phoneApk.ts
 // A new phone app, put where the phone can open it: when the update check finds a newer phone app than the one on the
-// phone, the PC downloads it from the GitHub release into the APK folder (OneDrive\NotesBook-os by default), which
+// phone, the PC downloads it from the GitHub release into the APK folder (NotesBook-os next to the vault by default), which
 // syncs to the phone. The phone app has no internet access of its own, and the phone's browser can leave a download
 // pending forever; this way the phone opens a file that's already there.
 //
@@ -21,7 +21,7 @@ export interface PhoneApk {
 
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 
-/** The APK file name for a version (the one "Copy the app to OneDrive" uses too). */
+/** The APK file name for a version (the one "Copy the app" uses too). */
 export const apkFileName = (version: string) => `NotesBook-${version}.apk`;
 
 /**
@@ -55,9 +55,7 @@ export async function ensurePhoneApk(
   }
 }
 
-/** The line the phone shows: which file to open, and where (the OneDrive app, when the folder is in OneDrive). */
+/** The line the phone shows: which file to open, and in which folder. */
 export function phoneApkText(apk: PhoneApk): string {
-  const folder = path.dirname(apk.file);
-  const inOneDrive = folder.split(path.sep).some((p) => /^OneDrive\b/i.test(p));
-  return `The phone app ${apk.version} is available: on the phone, open ${path.basename(apk.file)} in the ${path.basename(folder)} folder${inOneDrive ? ' of the OneDrive app' : ''}`;
+  return `The phone app ${apk.version} is available: on the phone, open ${path.basename(apk.file)} in the ${path.basename(path.dirname(apk.file))} folder`;
 }

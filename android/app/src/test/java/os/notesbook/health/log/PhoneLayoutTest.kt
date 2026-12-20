@@ -35,20 +35,20 @@ class PhoneLayoutTest {
 
     @Test
     fun `whether a plugin is on, from Obsidian's community-plugins json`() {
-        val plugins = """["onedrive-sync","homepage","obsidian-advanced-uri"]"""
+        val plugins = """["obsidian-git","homepage","obsidian-advanced-uri"]"""
         assertTrue(PhoneLayout.pluginEnabled(plugins, "obsidian-advanced-uri"))
-        assertFalse(PhoneLayout.pluginEnabled("""["onedrive-sync"]""", "obsidian-advanced-uri"))
+        assertFalse(PhoneLayout.pluginEnabled("""["obsidian-git"]""", "obsidian-advanced-uri"))
         assertFalse(PhoneLayout.pluginEnabled("{}", "obsidian-advanced-uri"))
         assertFalse(PhoneLayout.pluginEnabled("", "obsidian-advanced-uri"))
     }
 
     @Test
-    fun `the sync command from the shared NotesBook json, OneDrive's from an older file, none when the sync has none`() {
-        assertEquals("onedrive-sync:sync-now", PhoneLayout.parseSyncCommand(File("../../test/fixtures/notesbook.json").readText()))
+    fun `the sync command from the shared NotesBook json, none when the sync has none`() {
+        assertEquals("Syncthing has none", null, PhoneLayout.parseSyncCommand(File("../../test/fixtures/notesbook.json").readText()))
         assertEquals("obsidian-git:push", PhoneLayout.parseSyncCommand("""{"sync":{"method":"git","command":"obsidian-git:push"}}"""))
-        assertEquals(null, PhoneLayout.parseSyncCommand("""{"sync":{"method":"google-drive"}}"""))
+        assertEquals(null, PhoneLayout.parseSyncCommand("""{"sync":{"method":"other"}}"""))
         assertEquals("not a command id", null, PhoneLayout.parseSyncCommand("""{"sync":{"command":"rm -rf; x"}}"""))
-        assertEquals("written before sync could be chosen", "onedrive-sync:sync-now", PhoneLayout.parseSyncCommand("""{"version":1,"phone":{}}"""))
+        assertEquals("written before sync could be chosen", null, PhoneLayout.parseSyncCommand("""{"version":1,"phone":{}}"""))
     }
 
     @Test

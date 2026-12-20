@@ -191,7 +191,7 @@ test('without anything written before, there are no user changes', () => {
   assert.deepEqual(userChanges(undefined, lines(true, true)), []);
 });
 
-test('an older copy brought back by OneDrive is not mistaken for unticks', () => {
+test('an older copy brought back by the vault sync is not mistaken for unticks', () => {
   // The service wrote t7 unticked, then t7 ticked (completed in Google).
   const ns: NoteState = { renders: [render(false, false), render(true, false)] };
   // The phone's older copy (t7 unticked) comes back: nothing to send.

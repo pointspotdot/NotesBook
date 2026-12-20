@@ -15,7 +15,7 @@ const status = (): ServiceStatus => ({
   startedAt: '2026-12-01T10:00:00.000Z',
   lastRefresh: null,
   lastError: null,
-  warnings: ['cópia de conflito do OneDrive: x.md'],
+  warnings: ['cópia de conflito: x.md'],
   needsSignIn: [],
   accounts: ['personal', 'work'],
   accountStates: [],

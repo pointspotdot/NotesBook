@@ -35,12 +35,12 @@ export function renderGeneral() {
   const syncAbout = el('div', { class: 'hint' });
   const command = text('syncCommand', s.syncCommand ?? '');
   const showSync = () => {
-    const m = methods[g.vaultSync ?? 'onedrive'] ?? {};
+    const m = methods[g.vaultSync ?? 'syncthing'] ?? {};
     syncAbout.textContent = `${m.about ?? ''} Changeable any time: NotesBook.json tells the phone app at the next refresh.`;
     command.placeholder = m.command ?? 'None: Open Home only opens Obsidian';
   };
   const sync = el('select', { on: { change: (e) => { g.vaultSync = e.target.value; showSync(); changed(); } } },
-    ...Object.entries(methods).map(([v, m]) => el('option', { value: v, text: m.label, selected: (s.vaultSync ?? 'onedrive') === v })));
+    ...Object.entries(methods).map(([v, m]) => el('option', { value: v, text: m.label, selected: (s.vaultSync ?? 'syncthing') === v })));
   showSync();
   const secret = el('input', { type: 'password', value: '', size: 40, autocomplete: 'new-password', placeholder: state.clientSecretSet ? 'Leave empty to keep the current one' : 'Required', on: { input: (e) => { g.newClientSecret = e.target.value; changed(); } } });
   /** A group that folds; `summary` says what's set, on its line (as on Vault structure and Notifications). */
@@ -64,11 +64,11 @@ export function renderGeneral() {
       field('Refresh', 'refreshMinutes', el('span', { class: 'inline-number' }, 'Every ', (() => { const i = text('refreshMinutes', s.refreshMinutes ?? 5, 'number'); i.min = '1'; i.classList.add('narrow'); i.removeAttribute('size'); return i; })(), ' minutes'),
         'How often the agenda, the calendars and the tasks are refreshed. The tray menu\'s Refresh now does it at once.'),
       field('Tray icon', 'tray', el('label', {}, tray, ' Show the tray icon'), 'Turning it off doesn\'t stop the service.')),
-    group('Phone', () => `${methods[g.vaultSync ?? 'onedrive']?.label ?? g.vaultSync} · APK to ${g.apkFolder?.trim() || 'OneDrive\\NotesBook-os'}`,
+    group('Phone', () => `${methods[g.vaultSync ?? 'syncthing']?.label ?? g.vaultSync} · APK to ${g.apkFolder?.trim() || 'NotesBook-os, next to the vault'}`,
       field('Vault sync', 'vaultSync', el('div', {}, sync, syncAbout), 'How the vault reaches the phone.'),
       field('Sync now command', 'syncCommand', command,
         'What the phone app\'s Open Home runs in Obsidian (with the Advanced URI plugin) to send its files to the PC: a command id, "plugin:command". Empty: the one shown, for the vault sync chosen.'),
-      field('APK folder', 'apkFolder', text('apkFolder', s.apkFolder ?? ''), 'Where "Copy the app" puts the phone app. Outside the vault; empty: OneDrive\\NotesBook-os.')),
+      field('APK folder', 'apkFolder', text('apkFolder', s.apkFolder ?? ''), 'Where "Copy the app" puts the phone app. Outside the vault; empty: a NotesBook-os folder next to the vault.')),
     group('Google', () => `Client ID ${setOrNot(g.clientId?.trim())} · client secret ${setOrNot(state.clientSecretSet || g.newClientSecret)}`,
       el('p', { class: 'hint', text: 'Your own Google Cloud project\'s OAuth client, which every account signs in through (Getting started has the steps).' }),
       field('Client ID', 'oauth.clientId', text('clientId', s.oauth?.clientId)),

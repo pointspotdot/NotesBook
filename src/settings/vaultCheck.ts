@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The vault check on the settings page. Read-only: it never writes in the vault or in .obsidian,
-// and never reads plugins' data.json (the OneDrive Sync plugin keeps its tokens there).
+// and never reads plugins' data.json (sync plugins keep their tokens there).
 // It checks the PC's vault only.
 
 import { existsSync, promises as fs } from 'node:fs';
@@ -43,7 +43,7 @@ const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recom
 
 /** The vault sync's line(s): its plugin, and for Git, that the vault is a repository. */
 async function syncItems(config: Config, enabled: string[]): Promise<CheckItem[]> {
-  const method = config.vaultSync ?? 'onedrive';
+  const method = config.vaultSync ?? 'syncthing';
   const info = VAULT_SYNC[method];
   const obs = path.join(config.vaultPath, '.obsidian');
   const items: CheckItem[] = [];

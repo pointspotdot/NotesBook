@@ -23,7 +23,7 @@ afterEach(async () => {
 const client = { clientId: '123-abc.apps.googleusercontent.com', clientSecret: 'shh' };
 
 test('the first settings: everything written out, in the language chosen', () => {
-  const en = setupConfig({ ...client, vaultPath: 'C:\\Users\\me\\OneDrive\\NotesBook', account: 'personal' });
+  const en = setupConfig({ ...client, vaultPath: 'C:\\Users\\me\\Documents\\NotesBook', account: 'personal' });
   assert.deepEqual(en.errors, []);
   const c = en.config as any;
   assert.equal(c.language, 'en');
@@ -32,26 +32,25 @@ test('the first settings: everything written out, in the language chosen', () =>
   assert.deepEqual(c.habits, DEFAULT_HABITS);
   assert.deepEqual((setupConfig({ ...client, vaultPath: 'C:\\v', language: 'pt' }).config as any).vault.propertyNames, PT_PROPERTIES);
   assert.equal((setupConfig({ ...client, vaultPath: 'C:\\v' }).config as any).accounts[0].key, 'personal', 'a name by default');
-  assert.equal(c.vaultSync, 'onedrive', 'not chosen: OneDrive');
+  assert.equal(c.vaultSync, 'syncthing', 'not chosen: Syncthing');
   assert.equal((setupConfig({ ...client, vaultPath: 'C:\\v', vaultSync: 'git' }).config as any).vaultSync, 'git');
-  assert.equal((setupConfig({ ...client, vaultPath: 'C:\\v', vaultSync: 'ftp' }).config as any).vaultSync, 'onedrive', 'unknown: OneDrive');
+  assert.equal((setupConfig({ ...client, vaultPath: 'C:\\v', vaultSync: 'ftp' }).config as any).vaultSync, 'syncthing', 'unknown: Syncthing');
   const bad = setupConfig({ clientId: 'nope', clientSecret: '', account: 'my account', vaultPath: 'C:\\v' });
   assert.deepEqual(bad.errors.map((e) => e.field).sort(), ['account', 'clientId', 'clientSecret']);
 });
 
 test('the vault folder: a new one, an existing vault, and what cannot be one', async () => {
-  const env = { OneDrive: dir, USERPROFILE: 'C:\\Users\\me' };
-  assert.equal(defaultVaultPath(env), path.join(dir, 'NotesBook'));
-  assert.equal(defaultVaultPath({ USERPROFILE: 'C:\\Users\\me' }), path.join('C:\\Users\\me', 'Documents', 'NotesBook'));
+  const env = { USERPROFILE: 'C:\\Users\\me' };
+  assert.equal(defaultVaultPath(env), path.join('C:\\Users\\me', 'Documents', 'NotesBook'));
   const fresh = await inspectVaultFolder(path.join(dir, 'NotesBook'), env);
-  assert.deepEqual(fresh, { exists: false, obsidian: false, notes: 0, inOneDrive: true, git: false });
+  assert.deepEqual(fresh, { exists: false, obsidian: false, notes: 0, git: false });
   const vault = path.join(dir, 'Vault');
   await fs.mkdir(path.join(vault, '.obsidian'), { recursive: true });
   await fs.mkdir(path.join(vault, 'Daily'));
   await fs.writeFile(path.join(vault, 'Home.md'), '');
   await fs.writeFile(path.join(vault, 'Daily', '2026-12-06.md'), '');
   await fs.writeFile(path.join(vault, '.obsidian', 'x.md'), '');
-  assert.deepEqual(await inspectVaultFolder(vault, {}), { exists: true, obsidian: true, notes: 2, inOneDrive: false, git: false });
+  assert.deepEqual(await inspectVaultFolder(vault, {}), { exists: true, obsidian: true, notes: 2, git: false });
   await fs.mkdir(path.join(vault, '.git'));
   assert.equal((await inspectVaultFolder(vault, {})).git, true, 'a Git repository');
   assert.match((await inspectVaultFolder('Vault', env)).problem!, /full path/);
@@ -62,7 +61,7 @@ test('the vault folder: a new one, an existing vault, and what cannot be one', a
 test('setup mode: the setup page, then the settings are saved and the service carries on', async () => {
   const configPath = path.join(dir, 'roaming', 'config.json');
   const state = path.join(dir, 'local');
-  const vault = path.join(dir, 'OneDrive', 'NotesBook');
+  const vault = path.join(dir, 'home', 'Documents', 'NotesBook');
   let page: SettingsPage | undefined;
   const trays: string[] = [];
   const opened: string[] = [];
@@ -73,7 +72,7 @@ test('setup mode: the setup page, then the settings are saved and the service ca
     log: { info() {}, warn() {} },
     startTray: (c) => trays.push(c.stateDir),
     openBrowser: (u) => opened.push(u),
-    env: { OneDrive: path.join(dir, 'OneDrive'), APPDATA: path.join(dir, 'roaming') },
+    env: { USERPROFILE: path.join(dir, 'home'), APPDATA: path.join(dir, 'roaming') },
     started: (p) => (page = p),
   });
   while (!page) await new Promise((r) => setTimeout(r, 20));
@@ -96,7 +95,7 @@ test('setup mode: the setup page, then the settings are saved and the service ca
   assert.equal(defaults.vaultPath, vault);
   const post = (route: string, body: unknown) =>
     fetch(`${base}${route}`, { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  assert.equal(((await (await post("/api/setup/vault", { path: vault })).json()) as any).inOneDrive, true);
+  assert.equal(((await (await post("/api/setup/vault", { path: vault })).json()) as any).problem, undefined);
   const refused = await post('/api/setup/save', { vaultPath: vault, clientId: 'x' });
   assert.equal(refused.status, 400);
   assert.equal(existsSync(configPath), false);

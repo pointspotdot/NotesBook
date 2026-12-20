@@ -142,8 +142,8 @@ test('valid settings: defaults filled in, no errors', () => {
   assert.equal(config!.accounts[0].taskSync, true);
   assert.equal(config!.accounts[1].taskSync, false);
   assert.equal(config!.phoneStaleHours, 12);
-  assert.equal(config!.apkFolder, defaultApkFolder());
-  assert.match(config!.apkFolder, /OneDrive[\\/]NotesBook-os$/);
+  assert.equal(config!.apkFolder, defaultApkFolder(config!.vaultPath));
+  assert.equal(config!.apkFolder, path.join(path.dirname(path.resolve(config!.vaultPath)), 'NotesBook-os'), 'next to the vault');
 });
 
 test('every problem is reported, each with its field', () => {
@@ -190,7 +190,7 @@ test("an account closed to task sync (work) can't have synced lists", () => {
 
 test('the APK folder: a full path, outside the vault', () => {
   for (const [apkFolder, ok] of [
-    ['C:\\Users\\me\\OneDrive\\NotesBook-os', true],
+    ['C:\\Users\\me\\Documents\\NotesBook-os', true],
     ['NotesBook-os', false],
     ['C:\\vault\\apk', false],
   ] as const) {

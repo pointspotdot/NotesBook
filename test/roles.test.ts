@@ -148,10 +148,10 @@ test('NotesBook.json says what test/fixtures/notesbook.json says (the phone app 
 
 test('NotesBook.json says how the vault syncs, and the command that sends the phone app\'s files', () => {
   const sync = (o: { vaultSync?: any; syncCommand?: string }) => JSON.parse(notesbookFileContent({ vault: DEFAULT_ROLES, habits: DEFAULT_HABITS, ...o })).sync;
-  assert.deepEqual(sync({}), { method: 'onedrive', command: 'onedrive-sync:sync-now' }, 'left out: OneDrive, as before');
+  assert.deepEqual(sync({}), { method: 'syncthing' }, 'left out: Syncthing, which has no command');
   assert.deepEqual(sync({ vaultSync: 'git' }), { method: 'git', command: 'obsidian-git:push' });
-  assert.deepEqual(sync({ vaultSync: 'google-drive' }), { method: 'google-drive' }, 'no command of its own');
-  assert.deepEqual(sync({ vaultSync: 'google-drive', syncCommand: 'remotely-save:start-sync' }), { method: 'google-drive', command: 'remotely-save:start-sync' });
+  assert.deepEqual(sync({ vaultSync: 'other' }), { method: 'other' }, 'no command of its own');
+  assert.deepEqual(sync({ vaultSync: 'other', syncCommand: 'remotely-save:start-sync' }), { method: 'other', command: 'remotely-save:start-sync' });
   assert.deepEqual(sync({ vaultSync: 'git', syncCommand: '  ' }), { method: 'git', command: 'obsidian-git:push' }, 'blank: the method\'s own');
 });
 
@@ -160,7 +160,7 @@ test('NotesBook.json is written when missing or different, and otherwise left al
   const c = { vaultPath: vault, vault: DEFAULT_ROLES, habits: ptHabits(), language: 'en' as const };
   assert.equal(await writeNotesbookFile(c, io), true);
   const { folder, logFile, statusFile } = DEFAULT_ROLES.phone;
-  assert.deepEqual(JSON.parse(await read('NotesBook.json')), { version: 1, language: 'en', phone: { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', sync: { method: 'onedrive', command: 'onedrive-sync:sync-now' } });
+  assert.deepEqual(JSON.parse(await read('NotesBook.json')), { version: 1, language: 'en', phone: { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', sync: { method: 'syncthing' } });
   const { mtimeMs } = await fs.stat(path.join(vault, 'NotesBook.json'));
   assert.equal(await writeNotesbookFile(c, io), false);
   assert.equal((await fs.stat(path.join(vault, 'NotesBook.json'))).mtimeMs, mtimeMs);

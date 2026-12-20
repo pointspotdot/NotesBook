@@ -7,8 +7,8 @@ habits](vault-roles-and-habits.md)).
 ## What a refresh does
 
 1. **Creates today's daily note** from its template, if it doesn't exist yet, or fills it if it's there but empty
-   (Obsidian can make an empty one when it can't read the template yet). Never for other days. If an OneDrive conflict
-   copy of today's note exists, it waits.
+   (Obsidian can make an empty one when it can't read the template yet). Never for other days. If a conflict copy of
+   today's note exists, it waits.
 2. **Creates this month's monthly notes** (the training log, the health note) from their templates, if they don't
    exist, or fills them if they're there but empty (Obsidian makes an empty one when you follow a link to it first).
    Only the current month; a note with anything in it is never touched, and folders are never created.
@@ -55,7 +55,7 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 > | **[[Media/Films/Past Lives\|Past Lives]]**<br>*watching* · since today | **[[Media/Books/Piranesi\|Piranesi]]**<br>*reading* · 12 days |
 ```
 
-- **The status line** at the top appears only when something needs attention: OneDrive conflict copies, ticks not yet
+- **The status line** at the top appears only when something needs attention: conflict copies, ticks not yet
   sent, accounts that must sign in again, missing templates or folders, habit targets missing from the habits note,
   values typed over an automatic habit, no connection to Google. The same goes to the log and the tray icon.
 - **Without Google** (no internet, for example), the events and tasks stay as they were, ticks included, and the
@@ -141,8 +141,8 @@ at most a line of other text with it:
   section between the markers, updated when the event changes in Google. **Yours:** everything else, never changed.
 - **`event_status`:** `scheduled`; `cancelled` when the event is cancelled or deleted; `ended` when a series ends.
   Notes are never deleted or renamed.
-- **Move and rename freely:** notes are found by `event_id`. If the vault uses OneDrive files on demand, set it to
-  "Always keep on this device", so finding a moved note doesn't download every note.
+- **Move and rename freely:** notes are found by `event_id`. If the vault's cloud folder keeps files online only, set
+  the vault folder to always stay on this device, so finding a moved note doesn't download every note.
 - **Delete a note** and it's never created again. Once an event has passed, its note is no longer updated.
 
 ## Two-way task sync
@@ -350,9 +350,10 @@ changed.
 
 A convention for games, courses and manuals that come with a PDF: see [Kits](kits.md).
 
-## OneDrive conflict copies
+## Conflict copies
 
-When a note changes on two devices before they sync, OneDrive keeps both: the second as a copy with the device's name,
-like `2026-12-01-DESKTOP-ABC123.md`. NotesBook never deletes them; it lists them in the status line, and doesn't
+When a note changes on two devices before they sync, the sync keeps both: the second as a copy, like
+`2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) or `2026-12-01-DESKTOP-ABC123.md` (some cloud
+services). NotesBook never deletes them; it lists them in the status line, and doesn't
 create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
 copies. See [Troubleshooting](troubleshooting.md).

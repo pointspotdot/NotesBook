@@ -100,7 +100,7 @@ export interface Config {
   phoneFilesStaleHours: number;
   /** Where the settings page copies the phone app's APK (outside the vault). */
   apkFolder: string;
-  /** How the vault travels between this PC and the phone (see vaultSync.ts). Left out: OneDrive, as before it could be chosen. */
+  /** How the vault travels between this PC and the phone (see vaultSync.ts). Left out: Syncthing. */
   vaultSync: VaultSyncMethod;
   /** The command the phone app runs to send its files to the PC ("plugin:command"); empty: the method's own. */
   syncCommand: string;
@@ -138,10 +138,13 @@ export interface FieldError {
   message: string;
 }
 
-/** The default folder for the phone app's APK copies: OneDrive\NotesBook-os, outside the vault. */
-export function defaultApkFolder(): string {
-  return path.join(process.env.OneDrive ?? path.join(os.homedir(), 'OneDrive'), 'NotesBook-os');
+/** The default folder for the phone app's APK copies: NotesBook-os next to the vault (outside it, in the same synced folder). */
+export function defaultApkFolder(vaultPath: string): string {
+  return vaultPath ? path.join(path.dirname(path.resolve(vaultPath)), 'NotesBook-os') : '';
 }
+
+/** Methods earlier versions offered (a cloud service's sync), now read as "other". */
+const FORMER_SYNC_METHODS = ['onedrive', 'google-drive'];
 
 const isInside = (child: string, parent: string) => {
   const rel = path.relative(path.resolve(parent), path.resolve(child));
@@ -271,19 +274,20 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
   }
 
   const vaultPath = str(raw.vaultPath, 'vaultPath');
-  const apkFolder = raw.apkFolder === undefined ? defaultApkFolder() : str(raw.apkFolder, 'apkFolder');
+  const apkFolder = raw.apkFolder === undefined ? defaultApkFolder(vaultPath) : str(raw.apkFolder, 'apkFolder');
   if (raw.apkFolder !== undefined && apkFolder) {
-    if (!path.isAbsolute(apkFolder)) err('apkFolder', 'The APK folder must be a full path, like C:\\Users\\you\\OneDrive\\NotesBook-os.');
+    if (!path.isAbsolute(apkFolder)) err('apkFolder', 'The APK folder must be a full path, like C:\\Users\\you\\Documents\\NotesBook-os.');
     else if (vaultPath && isInside(apkFolder, vaultPath)) err('apkFolder', 'The APK folder must be outside the vault.');
   }
 
   const vaultSync: VaultSyncMethod =
-    raw.vaultSync === undefined ? 'onedrive'
+    raw.vaultSync === undefined ? 'syncthing'
+    : FORMER_SYNC_METHODS.includes(raw.vaultSync) ? 'other'
     : VAULT_SYNC_METHODS.includes(raw.vaultSync) ? raw.vaultSync
-    : (err('vaultSync', `"vaultSync" must be one of ${VAULT_SYNC_METHODS.map((m) => `"${m}"`).join(', ')}.`), 'onedrive');
+    : (err('vaultSync', `"vaultSync" must be one of ${VAULT_SYNC_METHODS.map((m) => `"${m}"`).join(', ')}.`), 'syncthing');
   const syncCommand = typeof raw.syncCommand === 'string' ? raw.syncCommand.trim() : '';
   if (raw.syncCommand !== undefined && typeof raw.syncCommand !== 'string') err('syncCommand', '"syncCommand" must be text.');
-  if (syncCommand && !COMMAND_ID.test(syncCommand)) err('syncCommand', `The sync command must be an Obsidian command id, like ${VAULT_SYNC.onedrive.command} (got "${syncCommand}").`);
+  if (syncCommand && !COMMAND_ID.test(syncCommand)) err('syncCommand', `The sync command must be an Obsidian command id, like ${VAULT_SYNC.git.command} (got "${syncCommand}").`);
 
   const config: Config = {
     vaultPath,
