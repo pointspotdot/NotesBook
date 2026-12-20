@@ -22,7 +22,8 @@ Don't edit these files: the app rewrites them.
 
 **Only what your habits use.** The habits are set on the PC (settings page → **Habits**). The service writes the
 data types they use into **`NotesBook.json`** at the vault root, and the app asks Health Connect for those only.
-After adding a habit with a new data type, open the app once and tap **Health Connect permissions** to allow it.
+After adding a habit with a new data type, open the app's **Settings** (the gear) and tap **Health Connect
+permissions** to allow it.
 Sleep counts on the day you wake up: the night, not naps.
 
 `NotesBook.json` also tells the app its folder and file names, so **it must reach the phone** with the rest of the
@@ -83,19 +84,23 @@ Play Protect may say the app is unknown or ask to scan it, because it isn't from
 
 1. **Sources:** in the apps that record your data (Samsung Health, Google Fit, your workout app…), allow them to
    write to Health Connect: steps, exercise, and whatever else your habits use.
-2. **Vault folder:** in the app, under **Setup**, tap **Change vault folder** and pick the folder Obsidian uses for
-   the vault on the phone (for example Internal storage → Documents → your vault). The app only accepts a folder with
-   `.obsidian` and its phone folder (from `NotesBook.json`).
-3. **Health Connect permissions:** tap **Health Connect permissions** and allow what it asks for and, if offered,
-   **access in the background**. To check later: Settings → Security and privacy → Privacy → **Health Connect** → App
-   permissions → NotesBook.
+2. **Vault folder:** in the app, open **Settings** (the gear), tap **Change vault folder** and pick the folder
+   Obsidian uses for the vault on the phone (for example Internal storage → Documents → your vault). The app only
+   accepts a folder with `.obsidian` and its phone folder (from `NotesBook.json`).
+3. **Health Connect permissions:** in the app's Settings, tap **Health Connect permissions** and allow what it asks
+   for and, if offered, **access in the background**. To check later: Settings → Security and privacy → Privacy →
+   **Health Connect** → App permissions → NotesBook.
 4. **Battery:** Settings → Apps → NotesBook → Battery → **Unrestricted**. On Samsung, also Settings → Battery →
    Background usage limits → **Never sleeping apps** → add NotesBook. Otherwise the phone may delay or skip the
    background runs.
 
-The app's screen shows when it last synced, with a pill as on the settings page: **synced** (green), **late** (amber:
-no sync for a day), **never synced**, or **failed** (red). It's light or dark as the phone is, in the settings page's
-colours. **Open Home** opens the vault's Home note in Obsidian.
+The app's main screen shows when it last synced, with a pill as on the settings page: **synced** (green), **late**
+(amber: no sync for a day), **never synced**, or **failed** (red). It's light or dark as the phone is, in the settings
+page's colours. Below it, as on the widget, whether your data is on the PC (with **tap Open Home to send it** when
+it isn't), then what the sync read as tiles (steps today, workouts, the days with each other type) and what it
+changed. **Open Home** opens the vault's Home note in Obsidian. Until the vault folder and Health Connect are set up,
+a line under the sync says what's missing and opens **Settings** (the gear at the top): the connection, where each
+row opens what changes it, the widget's look, the notifications and what the app does.
 
 **Install the Advanced URI plugin in Obsidian on the phone.** The sync plugins don't notice files written from
 outside Obsidian, so the app's files wait on the phone until something makes them sync. With Advanced URI, **Open
@@ -107,11 +112,12 @@ files another app rewrote, and OneDrive Sync only sends what Obsidian has seen c
 nothing. The reload reads the vault again, and OneDrive Sync syncs as Obsidian starts. Keep OneDrive Sync's startup
 sync on (its default). Without Advanced URI, run **Reload app without saving** from the command palette yourself.
 
-**Remind me to send files to the PC** (under Setup, off by default): after a background sync that changed the files,
-the app shows one silent notification; tapping it does what Open Home does. It goes away when you tap it, when
-you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
+**Remind me to send files to the PC** (Settings → Notifications, off by default): after a background sync that
+changed the files, the app shows one silent notification; tapping it does what Open Home does. It goes away when you
+tap it, when you use Open Home, or once the PC has the files. Turning it on asks to allow notifications.
 
-**The widget** (4×2): on the home screen, long-press → Widgets → NotesBook. It shows, light or dark as the phone is:
+**The widget** (4×2, or resized from 4×1 to taller): on the home screen, long-press → Widgets → NotesBook. It shows,
+light or dark as the phone is:
 
 - the last sync's pill (synced, late, never synced, failed), and three buttons: **＋**, a new note for the PC's inbox
   (see **Quick capture** below); **Open Home**, which does what the
@@ -122,15 +128,25 @@ you use Open Home, or once the PC has the files. Turning it on asks to allow not
   its way to the PC** (grey) for the first hour after a sync it doesn't have, while the vault sync carries it; then
   **Not on the PC yet · tap ↗ to send it** (amber): Open Home reloads Obsidian, and the vault sync sends the files.
   The PC tells the phone what it has through `NotesBook.json`, which comes back with the vault sync too;
-- what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note.
+- what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note. The PC saying the
+  phone's files haven't reached it is left out, since the line above already says so.
 
 It's redrawn after each sync and every 30 minutes, so a sync that stopped shows as **late** without opening the app.
-Tapping anywhere else opens the app. Made shorter (4×1), it keeps the header and puts the rest on one line: whether
-the data is on the PC, and how many things need attention on the PC.
+Tapping anywhere else opens the app. Its layout follows its height:
 
-**From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) in a **From the
-PC** card; tapping a line opens its note in Obsidian. **Notifications from the PC** (under Setup) notifies once when
-this phone's files haven't reached the PC, and when this week's review is ready.
+- **taller (3 rows or more):** the status and each item as cards that share the height, each with a bar in its
+  colour, as a calendar widget marks its events;
+- **4×2:** the status line, then the most urgent item, with **+2** when there are more;
+- **4×1:** one line: the pill, whether the data is on the PC, how many things need attention on the PC, and the
+  buttons.
+
+**Widget look** (in Settings, or the widget's own settings from a long press on Android 12 and later) sets how
+see-through its background and its cards are; the widget changes as the sliders move.
+
+**From the PC:** the app shows what needs attention on the PC (the same list as the tray icon's menu) under **From
+the PC**, as the widget's cards; tapping one opens its note in Obsidian. As on the widget, the PC saying the phone's
+files haven't reached it is left to the status line above. **Notifications from the PC** (Settings → Notifications)
+notifies once when this phone's files haven't reached the PC, and when this week's review is ready.
 
 **Quick capture:** share a link or a text from any app to **NotesBook inbox** (Android's Share), or tap the widget's
 **＋**. A small window takes a title (optional) and the text; **Save to the inbox** adds it to the app's shared-notes

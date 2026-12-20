@@ -83,6 +83,41 @@ object ScreenText {
         return "OK: $read " + if (written.isEmpty()) "Nothing changed." else "Updated ${written.joinToString()}."
     }
 
+    /** One of the main screen's numbers: "7,421" over "steps today". */
+    data class Tile(val value: String, val label: String)
+
+    /** The numbers of a sync, one tile per type the habits use, in the summary's order. */
+    fun syncTiles(types: List<DataType>, log: List<DayLog>, data: Map<DataType, List<DataDay>>): List<Tile> {
+        val tiles = mutableListOf<Tile>()
+        if (DataType.STEPS in types) tiles += Tile(log.lastOrNull()?.steps?.let { "%,d".format(Locale.ENGLISH, it) } ?: "0", "steps today")
+        if (DataType.EXERCISE in types) tiles += Tile("${log.sumOf { it.workouts.size }}", "workouts in ${log.size} days")
+        for (type in types.filter { !it.inLog }) {
+            val days = data[type].orEmpty()
+            tiles += Tile("${days.count { it.values != null }}/${days.size}", "days with ${type.label.lowercase(Locale.ENGLISH)}")
+        }
+        return tiles
+    }
+
+    /** Tiles as saved in the preferences: one per line, the value and the label split by a tab. */
+    fun encodeTiles(tiles: List<Tile>): String = tiles.joinToString("\n") { "${it.value}\t${it.label}" }
+
+    fun decodeTiles(saved: String?): List<Tile> =
+        saved.orEmpty().lines().mapNotNull { line -> line.split('\t').takeIf { it.size == 2 }?.let { Tile(it[0], it[1]) } }
+
+    /** What a successful sync changed, for under the tiles ("Nothing changed.", "Updated 2026-12."); null otherwise. */
+    fun changes(lastResult: String?): String? {
+        if (lastResult == null || !lastResult.startsWith("OK: ")) return null
+        val at = listOf("Nothing changed.", "Updated ").map { lastResult.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: return null
+        return lastResult.substring(at)
+    }
+
+    /** The main screen's line when setup isn't done, pointing to Settings; null when it is. */
+    fun setupHint(vaultChosen: Boolean, healthGranted: Boolean): String? = when {
+        !vaultChosen -> "Choose the vault folder in Settings"
+        !healthGranted -> "Allow Health Connect in Settings"
+        else -> null
+    }
+
     /**
      * The vault folder as people know it, from a folder tree URI's last path segment:
      * "primary:Documents/NotesBook" → "Documents/NotesBook".

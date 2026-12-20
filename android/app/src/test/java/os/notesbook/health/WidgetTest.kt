@@ -30,9 +30,13 @@ class WidgetTest {
         assertEquals(WidgetText.PathLine("On its way to the PC", "grey"), WidgetText.path(older, last, last, now, false))
         assertEquals("an hour after the first sync it doesn't have",
             WidgetText.PathLine("Not on the PC yet · tap ↗ to send it", "amber"), WidgetText.path(older, last, older.plusSeconds(60), now, false))
-        assertEquals(WidgetText.PathLine("Not on the PC · tap ↗", "amber"), WidgetText.path(null, last, older, now, true))
+        assertEquals(WidgetText.PathLine("Not on the PC", "amber"), WidgetText.path(null, last, older, now, true))
+        assertEquals(WidgetText.PathLine("On its way", "grey"), WidgetText.path(older, last, last, now, true))
         assertEquals(WidgetText.PathLine("On the PC", "green"), WidgetText.path(last, last, null, now, true))
         assertEquals(WidgetText.PathLine("Nothing synced yet", "grey"), WidgetText.path(null, null, null, now, false))
+        assertEquals("the app names its button",
+            WidgetText.PathLine("Not on the PC yet · tap Open Home to send it", "amber"),
+            WidgetText.path(older, last, older.plusSeconds(60), now, openHome = "Open Home"))
     }
 
     @Test fun `the third row of the PC items says how many more when they do not fit`() {
@@ -43,12 +47,25 @@ class WidgetTest {
     }
 
     @Test fun `the compact layout counts the PC's items, with the most urgent's colour`() {
-        assertEquals("1 on the PC", WidgetText.itemsCount(1))
-        assertEquals("3 on the PC", WidgetText.itemsCount(3))
+        assertEquals("1 thing needs attention on the PC", WidgetText.itemsCount(1))
+        assertEquals("3 things need attention on the PC", WidgetText.itemsCount(3))
         val blue = PcAlert("a", "review", "blue", "Review", null)
         val red = PcAlert("b", "failed", "red", "Failed", null)
         assertEquals("red", WidgetText.mostUrgent(listOf(blue, red)))
         assertEquals("blue", WidgetText.mostUrgent(listOf(blue)))
+    }
+
+    @Test fun `the PC saying the phone's files are late is left to the status line`() {
+        val files = PcAlert("phone-files", "phoneFiles", "amber", "The phone's files haven't reached this PC", null)
+        val review = PcAlert("review", "review", "blue", "This week's review is ready", null)
+        assertEquals(listOf(review), WidgetText.items(listOf(files, review)))
+    }
+
+    @Test fun `the settings' opacity in percent becomes an image alpha`() {
+        assertEquals(255, WidgetText.alpha(100))
+        assertEquals(0, WidgetText.alpha(0))
+        assertEquals(128, WidgetText.alpha(50))
+        assertEquals("out of range is clamped", 255, WidgetText.alpha(140))
     }
 
     /** The widget's colour resources are Palette.kt's, light and dark. */

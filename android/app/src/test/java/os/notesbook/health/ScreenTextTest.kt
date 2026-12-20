@@ -58,6 +58,12 @@ class ScreenTextTest {
         assertNull(ScreenText.vaultName(null))
     }
 
+    @Test fun `the main screen points to Settings until the vault and Health Connect are set up`() {
+        assertEquals("Choose the vault folder in Settings", ScreenText.setupHint(vaultChosen = false, healthGranted = false))
+        assertEquals("Allow Health Connect in Settings", ScreenText.setupHint(vaultChosen = true, healthGranted = false))
+        assertNull(ScreenText.setupHint(vaultChosen = true, healthGranted = true))
+    }
+
     @Test fun obsidianLinkWithAdvancedUriRunsTheSyncCommand() {
         // OneDrive Sync: a reload of Obsidian, which reads the vault again (the app's writes) and syncs as it starts.
         assertEquals(
@@ -100,6 +106,30 @@ class ScreenTextTest {
             ScreenText.syncSummary(types, log, mapOf(os.notesbook.health.log.DataType.SLEEP to sleep), listOf("Sleep 2026-12")),
         )
         assertEquals("OK: No health data in use. Nothing changed.", ScreenText.syncSummary(emptyList(), log, emptyMap(), emptyList()))
+    }
+
+    @Test fun `a sync's numbers become tiles, saved and read back`() {
+        val day = { s: String, steps: Long? -> os.notesbook.health.log.DayLog(java.time.LocalDate.parse(s), steps, emptyList()) }
+        val log = listOf(day("2026-12-04", 5000), day("2026-12-05", 7421))
+        val sleep = listOf(
+            os.notesbook.health.log.DataDay(java.time.LocalDate.parse("2026-12-04"), mapOf("duration" to 7.0)),
+            os.notesbook.health.log.DataDay(java.time.LocalDate.parse("2026-12-05"), null),
+        )
+        val types = os.notesbook.health.log.DataType.LOG + os.notesbook.health.log.DataType.SLEEP
+        val tiles = ScreenText.syncTiles(types, log, mapOf(os.notesbook.health.log.DataType.SLEEP to sleep))
+        assertEquals(
+            listOf(ScreenText.Tile("7,421", "steps today"), ScreenText.Tile("0", "workouts in 2 days"), ScreenText.Tile("1/2", "days with sleep")),
+            tiles,
+        )
+        assertEquals(tiles, ScreenText.decodeTiles(ScreenText.encodeTiles(tiles)))
+        assertEquals(emptyList<ScreenText.Tile>(), ScreenText.decodeTiles(null))
+    }
+
+    @Test fun `under the tiles, only what the sync changed`() {
+        assertEquals("Nothing changed.", ScreenText.changes("OK: 2 workouts in 7 days, 133 steps today. Nothing changed."))
+        assertEquals("Updated 2026-12, Sleep 2026-12.", ScreenText.changes("OK: 7421 steps today. Updated 2026-12, Sleep 2026-12."))
+        assertNull(ScreenText.changes("Failed: grant Health Connect access first."))
+        assertNull(ScreenText.changes(null))
     }
 
     @Test fun encodeKeepsOnlyUnreservedCharacters() {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4×2, or 4×1 with a compact layout (Widget.kt picks by size). Redrawn after each sync; every 30 minutes as well,
-     so "synced" turns "late" on time. -->
+<!-- 4×2, 4×1 or taller (Widget.kt picks the layout by size). Redrawn after each sync; every 30 minutes as well, so
+     "synced" turns "late" on time. Its settings (WidgetSettingsActivity) open from a long press; placing it skips them. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
     android:minHeight="110dp"
@@ -13,4 +13,6 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget"
     android:previewLayout="@layout/widget"
-    android:description="@string/widget_description" />
+    android:description="@string/widget_description"
+    android:configure="os.notesbook.health.WidgetSettingsActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional" />
