@@ -58,6 +58,9 @@ class VaultWriter(private val context: Context, treeUri: Uri) {
      */
     fun syncCommand(): String? = settingsText?.let(PhoneLayout::parseSyncCommand)
 
+    /** Whether the vault's sync sends this app's files by itself (Syncthing), so the reminder has nothing to do. */
+    fun syncsByItself(): Boolean = settingsText?.let(PhoneLayout::parseSyncsByItself) ?: false
+
     /** What needs attention, as the PC listed it in NotesBook.json (empty when nothing, or no file). */
     fun attention(): List<PcAlert> = settingsText?.let(PhoneLayout::parseAttention).orEmpty()
 

@@ -34,6 +34,15 @@ class PhoneLayoutTest {
     }
 
     @Test
+    fun `only Syncthing sends the files by itself`() {
+        assertTrue(PhoneLayout.parseSyncsByItself(File("../../test/fixtures/notesbook.json").readText()))
+        assertFalse(PhoneLayout.parseSyncsByItself("""{"sync":{"method":"git","command":"obsidian-git:push"}}"""))
+        assertFalse(PhoneLayout.parseSyncsByItself("""{"sync":{"method":"other"}}"""))
+        assertFalse("written before sync could be chosen", PhoneLayout.parseSyncsByItself("""{"version":1,"phone":{}}"""))
+        assertFalse(PhoneLayout.parseSyncsByItself("not json"))
+    }
+
+    @Test
     fun `whether a plugin is on, from Obsidian's community-plugins json`() {
         val plugins = """["obsidian-git","homepage","obsidian-advanced-uri"]"""
         assertTrue(PhoneLayout.pluginEnabled(plugins, "obsidian-advanced-uri"))

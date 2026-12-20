@@ -101,8 +101,9 @@ outside Obsidian, as the NotesBook app's are: Git sends them only when it runs. 
 
 - With Git, install the **Advanced URI** plugin in Obsidian on the phone: the app's **Open Home** then also sends the files
   (**Vault sync** on the General screen says how).
-- In the app, turn on **Remind me to send files to the PC**: after a background sync that changed the files, a
-  notification does the same as Open Home when you tap it.
+- With Git or another sync that needs Obsidian open, turn on **Remind me to send files to the PC** in the app: after
+  a background sync that changed the files, a notification does the same as Open Home when you tap it. With Syncthing
+  the app hides it: there's nothing to send by hand.
 
 See [Phone app](phone-app.md).
 
