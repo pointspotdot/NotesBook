@@ -55,11 +55,12 @@
             android:textColor="@color/nb_widget_info"
             android:text="syncing" />
 
+        <!-- A colour bar, as the other layouts mark their lines; only when there's something to do (Widget.kt). -->
         <ImageView
             android:id="@+id/widget_path_dot"
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:layout_marginStart="6dp"
+            android:layout_width="3dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="8dp"
             android:layout_marginEnd="6dp"
             android:contentDescription="@null" />
 
@@ -84,9 +85,9 @@
 
             <ImageView
                 android:id="@+id/widget_items_dot"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:layout_marginEnd="4dp"
+                android:layout_width="3dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="5dp"
                 android:contentDescription="@null" />
 
             <TextView
