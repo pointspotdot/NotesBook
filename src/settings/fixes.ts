@@ -23,6 +23,7 @@ import { CARD, cardMarkers, mediaKind } from '../mediaDetails.ts';
 import { findSection } from '../vault/sections.ts';
 import { readProperty } from '../vault/frontmatter.ts';
 import { statusEdits } from '../mediaStatus.ts';
+import { convertDailyMedia, mediaTypeIndex, updateMediaQueries } from '../dailyMedia.ts';
 
 export const fixId = (req: NoteReq, part: 'create' | 'properties' | 'blocks' | `section:${string}`) => `${req.id}|${part}`;
 
@@ -182,6 +183,46 @@ export async function mediaStatusFiles(config: Config): Promise<{ path: string; 
   return out;
 }
 
+/** The fix that moves the daily notes' older `media` list to reading, watching, playing and listening. */
+export const DAILY_MEDIA_FIX = 'daily-media|lists';
+
+/** One change in place of a whole new text: only the part that differs (so the preview shows just that). */
+function textEdit(before: string, after: string): Insertion[] {
+  let start = 0;
+  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  let end = 0;
+  while (end < before.length - start && end < after.length - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end++;
+  return [{ at: start, text: after.slice(start, after.length - end), remove: before.length - end - start }];
+}
+
+/**
+ * The daily notes and the daily template with the older `media` list (dailyMedia.ts convertDailyMedia), and the media
+ * notes, the hub and the Media template whose queries read only it (updateMediaQueries).
+ */
+export async function dailyMediaFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
+  const media = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  if (!media) return [];
+  const daily = config.vault.dailyFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  const read = (rel: string) => fs.readFile(safePath(config.vaultPath, rel), 'utf8').catch(() => null);
+  const index = await mediaTypeIndex(config, { read: (file: string) => fs.readFile(file, 'utf8').catch(() => null) });
+  const out: { path: string; text: string; edits: Insertion[] }[] = [];
+  const seen = new Set<string>();
+  const add = async (rel: string, change: (text: string) => string | null) => {
+    if (seen.has(rel.toLowerCase())) return;
+    seen.add(rel.toLowerCase());
+    const text = await read(rel);
+    const next = text === null ? null : change(text);
+    if (text !== null && next !== null) out.push({ path: rel, text, edits: textEdit(text, next) });
+  };
+  for (const rel of [config.vault.dailyTemplate.replace(/\\/g, '/'), ...(daily ? await vaultNotes(config.vaultPath, daily) : [])]) {
+    await add(rel, (text) => convertDailyMedia(text, index));
+  }
+  for (const rel of [config.vault.mediaTemplate.replace(/\\/g, '/'), config.vault.mediaHub.replace(/\\/g, '/'), ...(await vaultNotes(config.vaultPath, media))]) {
+    if (rel) await add(rel, updateMediaQueries);
+  }
+  return out;
+}
+
 interface FilePlan {
   req: NoteReq;
   path: string;
@@ -247,6 +288,7 @@ async function plan(config: Config, ids: string[]): Promise<FilePlan[]> {
     [PROJECTS_FIX, projectFiles, 'Project without Updates'],
     [MEDIA_CARD_FIX, mediaCardFiles, 'Media note without a card'],
     [MEDIA_STATUS_FIX, mediaStatusFiles, "Media note whose status doesn't follow its dates"],
+    [DAILY_MEDIA_FIX, dailyMediaFiles, "The day's media in their lists"],
   ];
   for (const [fix, files, label] of extra) {
     if (!ids.includes(fix)) continue;

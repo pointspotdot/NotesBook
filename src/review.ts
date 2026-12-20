@@ -24,7 +24,7 @@ import { formatAverage, habitAverage, habitDays, habitStreak, habitStrip } from 
 import { folderSearch } from './home.ts';
 import { COVER_WIDTH, type PeriodInput, mediaTotals, mediaTypeLines, periodMedia } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
-import { readListProperty } from './vault/frontmatter.ts';
+import { dayMediaItems } from './dailyMedia.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
 import { join, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
@@ -33,8 +33,8 @@ import { fillTemplate, formatMoment, templateFormats, templatesJsonPath } from '
 export const REVIEW = 'review';
 /** The hour on Sunday from which the review is made. */
 export const REVIEW_HOUR = 6;
-/** The daily notes' property with the media of the day (the user's: the service only reads it). */
-export const MEDIA_PROPERTY = 'media';
+/** The daily notes' older property with the media of the day (dailyMedia.ts has the lists that replace it). */
+export { MEDIA_PROPERTY } from './dailyMedia.ts';
 
 const dateOf = (date: string) => {
   const [y, m, d] = date.split('-').map(Number);
@@ -61,7 +61,7 @@ export interface ReviewInput {
   stalled?: { note: string; name: string; days: number; leftOff?: string[]; lastUpdate?: Update }[];
   /** Each habit's week: one character a day (habitStrip), days done, a number habit's average, the current streak. */
   habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number }[];
-  /** The media property's items in the week's daily notes, in order, without repeats. */
+  /** The day's media lists' items in the week's daily notes (dailyMedia.ts), in order, without repeats. */
   media: string[];
   /** The media notes finished (by their end) and started (by their start) in the week, by type; none, no part. */
   finished?: PeriodInput['media'];
@@ -155,7 +155,7 @@ async function countNotes(vaultPath: string, folder: string): Promise<number> {
 /** Each habit's week and the media, from the daily notes of the week Monday..Sunday (null: no note that day). */
 export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): Pick<ReviewInput, 'habits' | 'media'> {
   const media: string[] = [];
-  for (const n of notes) for (const m of n ? readListProperty(n, MEDIA_PROPERTY) : []) if (!media.includes(m)) media.push(m);
+  for (const n of notes) for (const m of n ? dayMediaItems(n) : []) if (!media.includes(m)) media.push(m);
   return {
     habits: habits.map((h) => {
       const days = habitDays(h, notes, thresholds);

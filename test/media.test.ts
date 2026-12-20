@@ -42,10 +42,11 @@ test('the media roles: off when left out; a folder needs the hub and the templat
   assert.deepEqual(validateConfig({ ...base, vault: { mediaFolder: 'Media' } }).errors.map((e) => e.field), ['vault.mediaHub', 'vault.mediaTemplate']);
 });
 
-test('with media on, the daily template needs a media list property, and nothing about media without it', () => {
-  assert.ok(req('daily-template').properties.some((p) => p.key === 'media' && p.value === '[]'));
+test("with media on, the daily template needs the day's media lists (reading, watching, playing, listening), and nothing about media without them", () => {
+  for (const key of ['reading', 'watching', 'playing', 'listening']) assert.ok(req('daily-template').properties.some((p) => p.key === key && p.value === '[]'), key);
+  assert.ok(!req('daily-template').properties.some((p) => p.key === 'media'), 'the older list is no longer asked for');
   config.vault.mediaFolder = '';
-  assert.ok(!req('daily-template').properties.some((p) => p.key === 'media'));
+  assert.ok(!req('daily-template').properties.some((p) => ['media', 'reading', 'watching'].includes(p.key)));
   assert.equal(noteRequirements(config).find((r) => r.id.startsWith('media')), undefined);
 });
 
@@ -57,13 +58,13 @@ test("a title's note lists its days and the people linked on them; the hub, this
     '```dataview',
     'TABLE WITHOUT ID file.link AS "Dia", filter(file.outlinks, (l) => startswith(meta(l).path, "60 👥 Pessoas/")) AS "Com quem"',
     'FROM "50 📔 Diário"',
-    'WHERE contains(media, this.file.link)',
+    'WHERE contains(filter(flat(list(media, reading, watching, playing, listening)), (x) => x), this.file.link)',
     'SORT file.day ASC',
     '```',
   ]);
-  assert.ok(week.lines.includes('WHERE media AND file.day >= date(today) - dur(6 days)'));
-  assert.ok(month.lines.includes('WHERE media AND file.day.year = date(today).year AND file.day.month = date(today).month'));
-  assert.match(mediaBlocks({ ...config.vault, peopleFolder: '' }).days.lines[3], /filter\(file\.outlinks, \(l\) => !contains\(media, l\)\) AS "Com quem"/, 'no people folder: the other links');
+  assert.ok(week.lines.includes('WHERE length(filter(flat(list(media, reading, watching, playing, listening)), (x) => x)) > 0 AND file.day >= date(today) - dur(6 days)'));
+  assert.ok(month.lines.includes('WHERE length(filter(flat(list(media, reading, watching, playing, listening)), (x) => x)) > 0 AND file.day.year = date(today).year AND file.day.month = date(today).month'));
+  assert.match(mediaBlocks({ ...config.vault, peopleFolder: '' }).days.lines[3], /filter\(file\.outlinks, \(l\) => !contains\(filter\(flat\(list\(media, reading, watching, playing, listening\)\), \(x\) => x\), l\)\) AS "Com quem"/, 'no people folder: the other links');
 });
 
 test("the fix adds the block at the end of the user's Media template, once", () => {

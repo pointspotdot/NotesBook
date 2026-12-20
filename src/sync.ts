@@ -46,7 +46,7 @@ import { syncTasks } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 import { readListProperty, readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
-import { MEDIA_PROPERTY } from './review.ts';
+import { type DailyMediaField, dayMediaFields, FIELD_OF_TYPE, linkTarget, MEDIA_PROPERTY, mediaKey, mediaTypeIndex } from './dailyMedia.ts';
 import {
   conflictCopies,
   dailyNotePath,
@@ -260,18 +260,20 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
     return m;
   };
 
-  // The media notes' types, by name and by path, read once: only when a habit follows media.
+  // The day's media: the lists with something in them, and the older media's links by their note's type. The media
+  // notes' types are read once, only when a habit follows media.
   let mediaIndex: Map<string, number> | undefined;
-  const mediaTypesOf = async (text: string): Promise<Set<number>> => {
-    if (!habits.some((h) => h.sources.some((s) => s.kind === 'media'))) return new Set();
-    mediaIndex ??= await mediaTypeIndex(ctx);
+  const followsMedia = habits.some((h) => h.sources.some((s) => s.kind === 'media'));
+  const dayMedia = async (text: string): Promise<DayMedia> => {
+    if (!followsMedia) return { fields: new Set(), types: new Set() };
+    mediaIndex ??= await mediaTypeIndex(config, io);
     const types = new Set<number>();
     for (const item of readListProperty(text, MEDIA_PROPERTY)) {
-      const link = /\[\[([^\]|#^]+)/.exec(item)?.[1] ?? item;
-      const type = mediaIndex.get(mediaKey(link));
+      const target = linkTarget(item);
+      const type = target === null ? undefined : mediaIndex.get(mediaKey(target));
       if (type !== undefined) types.add(type);
     }
-    return types;
+    return { fields: dayMediaFields(text, mediaIndex), types };
   };
 
   for (const date of daysBack(today, config.treinoLookbackDays)) {
@@ -280,7 +282,7 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
     if (text === null) continue;
     const inputs = await monthInputs(date.slice(0, 7));
     const written = state.habitWrites?.[date] ?? {};
-    const media = await mediaTypesOf(text);
+    const media = await dayMedia(text);
     const day = habitDay(habits, text, date, (s) => sourceValue(s, date, inputs, media), thresholds, written, texts(ctx.config.language));
     warnings.push(...day.warnings);
     // Values go only into properties the note has (as always); a value typed over one, kept as "<property>_manual",
@@ -312,30 +314,19 @@ interface MonthInputs {
 }
 
 /** What one automatic source says about a day; undefined when it has no data. */
-/** A media note's name or path as a link gives it: no .md, "/" for "\\", NFC, lowercase. */
-const mediaKey = (s: string) => s.trim().replace(/\\/g, '/').replace(/\.md$/i, '').normalize('NFC').toLowerCase();
-
-/** Each media note's type (its index in the language's media types), by its name and by its path. */
-async function mediaTypeIndex(ctx: Pick<RefreshContext, 'config' | 'io'>): Promise<Map<string, number>> {
-  const { config, io } = ctx;
-  const out = new Map<string, number>();
-  if (!config.vault.mediaFolder?.trim()) return out;
-  const t = texts(config.language);
-  const k = mediaKeys(t);
-  for (const rel of await mediaNotes(config)) {
-    const text = await io.read(vaultFile(config.vaultPath, rel));
-    const type = text === null ? null : mediaType(readProperty(text, k.type) ?? '', t);
-    if (type === null) continue;
-    const i = t.mediaTypes.indexOf(type);
-    out.set(mediaKey(rel), i);
-    out.set(mediaKey(rel.split('/').at(-1)!), i);
-  }
-  return out;
+/** The day's media for a habit: the lists with an item, and the types of the older media list's notes. */
+interface DayMedia {
+  fields: Set<DailyMediaField>;
+  types: Set<number>;
 }
 
-function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, m: MonthInputs, media: Set<number>): HabitValue | undefined {
+function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, m: MonthInputs, media: DayMedia): HabitValue | undefined {
   if (s.kind === 'vault') return m.training.has(date);
-  if (s.kind === 'media') return media.has(MEDIA_SOURCE_TYPES.indexOf(s.mediaType));
+  if (s.kind === 'media') {
+    const type = MEDIA_SOURCE_TYPES.indexOf(s.mediaType);
+    const field = FIELD_OF_TYPE[type];
+    return (field !== null && media.fields.has(field)) || media.types.has(type);
+  }
   const day = m.phone.get(date);
   if (s.dataType === 'steps') {
     if (s.summary === 'exists') return (day?.steps ?? 0) > 0;
