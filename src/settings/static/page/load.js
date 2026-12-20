@@ -6,6 +6,7 @@ import { current } from './router.js';
 import { renderOverview } from './overview.js';
 import { renderWelcome } from './welcome.js';
 import { renderAccounts } from './accounts.js';
+import { loadLinear } from './linear.js';
 import { renderCalendars } from './calendars.js';
 import { renderLists } from './tasks.js';
 import { renderGeneral } from './general.js';
@@ -43,6 +44,7 @@ export async function loadAll() {
   renderApps();
   renderNotifications();
   renderAccounts();
+  loadLinear();
   if (current === 'overview') renderOverview();
   if (current === 'welcome') renderWelcome();
   // The log shortens the vault folder, which it knows from the settings: drawn before they came, it's drawn again.

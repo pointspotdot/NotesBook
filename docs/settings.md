@@ -34,6 +34,8 @@ a tab.
   - **Missing permission:** **Grant permission** signs in again to add it.
   - **Sign in needed** (expired or revoked): **Sign in**.
 
+  Below them, **Linear**: a personal API key, so your Linear issues are listed in the agenda (see [Linear](linear.md)).
+
   **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
 - **Calendars:** every calendar, under its account's heading (its email and a summary; click it to fold the account):
   shown in the agenda or not, the name shown (NotesBook's own: the calendar keeps its name in Google), and what its events do
