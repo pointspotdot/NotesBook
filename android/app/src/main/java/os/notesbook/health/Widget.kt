@@ -120,8 +120,8 @@ object Widget {
         val compact = layout == R.layout.widget_small
         val medium = layout == R.layout.widget_medium
         val full = !compact && !medium
-        // Lines are marked with a colour bar, as the calendar widget marks its events; the single line with a dot.
-        val mark = if (compact) ::dot else ::bar
+        // Lines are marked with a colour bar, as the calendar widget marks its events.
+        val mark = ::bar
         val lastRun = prefs.lastRun?.let { runCatching { Instant.parse(it) }.getOrNull() }
         val level = ScreenText.level(prefs.lastResult, lastRun, now)
         val syncing = WidgetText.syncing(prefs.widgetSyncAt?.let { runCatching { Instant.parse(it) }.getOrNull() }, lastRun, now)
@@ -140,16 +140,22 @@ object Widget {
         val path = WidgetText.path(received, lastRun, unsentSince(prefs, received, lastRun), now, compact)
         // What needs attention on the PC: each line opens its note, as in the app.
         val items = WidgetText.items(vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty())
-        // The single line always has it; the others only when there's something to do, or to say that all is well.
-        val showPath = compact || WidgetText.showsPath(path, items.size)
+        // Only when there's something to do, or (but in the single line) to say that all is well: when green the pill
+        // says it already. The single line keeps its text view, empty, as the space between the pill and the buttons.
+        val showPath = WidgetText.showsPath(path, if (compact) 1 else items.size)
         v.setImageViewResource(R.id.widget_path_dot, mark(path.colour))
-        v.setTextViewText(R.id.widget_path_text, if (!compact && path.colour == "green") WidgetText.ALL_GOOD else path.text)
-        if (!compact) v.setViewVisibility(R.id.widget_path_row, if (showPath) View.VISIBLE else View.GONE)
+        if (compact) {
+            v.setViewVisibility(R.id.widget_path_dot, if (showPath) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.widget_path_text, if (showPath) path.text else "")
+        } else {
+            v.setTextViewText(R.id.widget_path_text, if (path.colour == "green") WidgetText.ALL_GOOD else path.text)
+            v.setViewVisibility(R.id.widget_path_row, if (showPath) View.VISIBLE else View.GONE)
+        }
         if (compact) {
             // How many, with the most urgent's colour; the line opens the app, which lists them.
             v.setViewVisibility(R.id.widget_items, if (items.isEmpty()) View.GONE else View.VISIBLE)
             if (items.isNotEmpty()) {
-                v.setImageViewResource(R.id.widget_items_dot, dot(WidgetText.mostUrgent(items)))
+                v.setImageViewResource(R.id.widget_items_dot, bar(WidgetText.mostUrgent(items)))
                 v.setTextViewText(R.id.widget_items_text, items.size.toString())
                 v.setContentDescription(R.id.widget_items, WidgetText.itemsCount(items.size))
             }
@@ -214,14 +220,6 @@ object Widget {
         if (since != null && (received == null || since > received)) return since
         prefs.widgetUnsentSince = lastRun.toString()
         return lastRun
-    }
-
-    private fun dot(colour: String) = when (colour) {
-        "green" -> R.drawable.widget_dot_ok
-        "red" -> R.drawable.widget_dot_err
-        "blue" -> R.drawable.widget_dot_info
-        "grey" -> R.drawable.widget_dot_muted
-        else -> R.drawable.widget_dot_warn
     }
 
     private fun bar(colour: String) = when (colour) {
