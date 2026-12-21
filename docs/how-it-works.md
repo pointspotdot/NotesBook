@@ -366,6 +366,20 @@ changed.
 %% vault-sync:end projects %%
 ```
 
+**The calendar in the Home:** the five weeks around today (the two before this week, this one, and the two after),
+Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day gone by links to its
+note and shows how much of your habits you did (○◔◑◕●, from none to all) and 🔨 when a project moved (the note's
+`making`). Today and the days to come show 📅 with how many events they have, from the calendars shown in the agenda.
+Under the table, the next seven days' events are listed, a line a day, each linked to its note when it has one.
+A Home made by the vault check's Fix has it; in any other Home, put these lines where you want it:
+
+```
+%% vault-sync:start calendar %%
+%% vault-sync:end calendar %%
+```
+
+When Google can't be read, the calendar stays as it was until the next refresh.
+
 **Each habit's streak and best in the Home:** with these lines, each refresh writes a line a habit: its days in a row
 up to today (🔥) and its best, from the daily notes of the last three years, by the habit's own "done when" rule and
 its rest days (a habit with a weekly goal counts weeks). When the streak now is the best, it gets a 🏆. A Home made by
