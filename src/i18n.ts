@@ -30,6 +30,7 @@ export interface Texts {
   mediaSince: (days: number) => string;
   overdueCount: (n: number) => string;
   todayCount: (n: number) => string;
+  tasksCount: (n: number) => string;
   overdueGroup: string;
   todayGroup: string;
 
@@ -297,6 +298,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaSince: (n) => (n <= 0 ? 'desde hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`),
     overdueCount: (n) => plural(n, 'atrasada', 'atrasadas'),
     todayCount: (n) => `${n} hoje`,
+  tasksCount: (n) => plural(n, 'tarefa', 'tarefas'),
     overdueGroup: 'Atrasadas',
     todayGroup: 'Hoje',
 
@@ -527,6 +529,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaSince: (n) => (n <= 0 ? 'since today' : n === 1 ? '1 day' : `${n} days`),
     overdueCount: (n) => `${n} overdue`,
     todayCount: (n) => `${n} today`,
+  tasksCount: (n) => plural(n, 'task', 'tasks'),
     overdueGroup: 'Overdue',
     todayGroup: 'Today',
 

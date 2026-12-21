@@ -400,7 +400,9 @@ test('dry run: nothing is created', async () => {
 async function agendaEvents(): Promise<string[]> {
   const lines = (await today()).split('\n');
   const from = lines.findIndex((l) => l.startsWith('> [!calendar]')) + 1;
-  return lines.slice(from, lines.indexOf('', from));
+  // The events: the callout's lines up to its tasks, its end, or the section's.
+  const to = lines.findIndex((l, i) => i >= from && (l === '' || l === '>' || !l.startsWith('>')));
+  return lines.slice(from, to);
 }
 
 test('agenda: an event with a note links to it; one without a note stays plain text', async () => {

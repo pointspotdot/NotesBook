@@ -180,7 +180,7 @@ test("today's agenda lists the projects in progress, and follows their changes",
   await fs.mkdir(path.dirname(project), { recursive: true });
   await fs.writeFile(project, '---\nstatus: in progress\n---\n## Where I left off\nVolta: 12\n');
   await run();
-  assert.ok((await read()).includes('> [!quote|progress] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>**[[Projects/Cachecol\\|Cachecol]]**<br>*a fazer* |\n>\n> 🧶 **[[Projects/Cachecol|Cachecol]]**\n> - Volta: 12\n'));
+  assert.ok((await read()).includes('> [!quote|progress small] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>**[[Projects/Cachecol\\|Cachecol]]**<br>*a fazer* |\n>\n> 🧶 **[[Projects/Cachecol|Cachecol]]**\n> - Volta: 12\n'));
   await fs.writeFile(project, '---\nstatus: finished\n---\n');
   await run();
   assert.ok(!(await read()).includes('Em curso'), 'a finished project leaves the agenda');
@@ -556,7 +556,7 @@ test('without Google, the projects in progress are still brought up to date', as
   await fs.mkdir(path.dirname(project), { recursive: true });
   await fs.writeFile(project, '---\nstatus: in progress\n---\n');
   await run();
-  assert.ok((await read()).includes('> [!quote|progress] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>'));
+  assert.ok((await read()).includes('> [!quote|progress small] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>'));
   await fs.writeFile(project, '---\nstatus: finished\n---\n');
   await run();
   assert.ok(!(await read()).includes('Em curso'));
@@ -657,14 +657,13 @@ test("today's agenda: events in the 📅 Agenda callout, tasks in ✅ Tarefas, t
   const lines = agendaOf(await read()).split('\n');
   assert.deepEqual(lines.map((l) => l.replace(/%%t\d+%%/, '%%tN%%')), [
     '⚠️ NotesBook: 1 marcação por enviar ao Google',
-    '> [!calendar] 📅 Agenda · 1 evento',
+    '> [!calendar] 📅 Agenda · 1 evento · 1 atrasada',
     '> - ▶ **18:00–19:00** · Reunião · *Personal*',
-    '',
-    '> [!todo] ✅ Tarefas · 1 atrasada',
+    '>',
     '> **Atrasadas**',
     '> - [ ] Renovar domínio · *Personal* · 27/11 %%tN%%',
     '>',
-    '> **Hoje**',
+    '> **✅ Tarefas**',
     '> - [x] Comprar fio · *Personal* %%tN%%',
     '',
   ]);
@@ -673,14 +672,16 @@ test("today's agenda: events in the 📅 Agenda callout, tasks in ✅ Tarefas, t
 test('a calendar not shown in the agenda: its events are left out', async () => {
   config.accounts[0].calendars[0].agenda = false;
   await run();
-  assert.ok((await read()).includes('> [!calendar] 📅 Agenda\n> Nada para hoje\n'));
+  const agenda = agendaOf(await read());
+  assert.ok(!agenda.includes('Reunião'), agenda);
+  assert.ok(agenda.startsWith('> [!calendar] 📅 Agenda · 1 atrasada'), agenda);
 });
 
-test('a day with no events and no tasks: both callouts, each with "Nada para hoje"', async () => {
+test('a day with no events and no tasks: the callout says "Nada para hoje"', async () => {
   google.events_ = [];
   google.tasks_ = [];
   await run();
-  assert.deepEqual(agendaOf(await read()).split('\n'), ['> [!calendar] 📅 Agenda', '> Nada para hoje', '', '> [!todo] ✅ Tarefas', '> Nada para hoje', '']);
+  assert.deepEqual(agendaOf(await read()).split('\n'), ['> [!calendar] 📅 Agenda', '> Nada para hoje', '']);
 });
 
 /** A note from before the headings and callouts (one list: events, then tasks), and what the service remembers of it. */
@@ -702,7 +703,7 @@ test("a tick in a previous day's note in the old format is still sent, and that 
   assert.deepEqual(google.sent, ['a:true']);
   assert.equal(await read('2026-11-29'), before, 'not rewritten into the new format');
   const today = await read();
-  assert.ok(today.includes('> [!todo] ✅ Tarefas'), "today's note uses the new format");
+  assert.ok(today.includes('> **✅ Tarefas**'), "today's note uses the new format");
   assert.ok(today.includes('> - [x] Comprar fio · *Personal* %%t1%%'), 'and shows the task ticked, with the same ID');
 });
 
@@ -712,7 +713,7 @@ test("today's note in the old format becomes the new format, keeping a tick that
   google.failWrites = true;
   await run();
   const text = await read();
-  assert.ok(text.includes('> [!calendar] 📅 Agenda · 1 evento\n> - ▶ **18:00–19:00** · Reunião · *Personal*\n\n> [!todo] ✅ Tarefas'), text);
+  assert.ok(text.includes('> - ▶ **18:00–19:00** · Reunião · *Personal*\n>\n> **Atrasadas**'), text);
   assert.ok(text.includes('> - [x] Renovar domínio · *Personal* · 27/11 %%t2%%'), 'the unsent tick is kept');
   google.failWrites = false;
   await run();

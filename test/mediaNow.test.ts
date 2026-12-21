@@ -23,9 +23,9 @@ test('the in-progress callout: the media and the projects side by side, as cards
   const changed = new Date(2026, 11, 1);
   const lines = renderAgenda({ ...base, projects: [{ note: 'P', name: 'P', leftOff: ['Row 12'], changed }], media });
   // A card each, its cover on top, its name over its status; "|" escaped in the table.
-  assert.deepEqual(lines.slice(lines.indexOf('> [!quote|progress] ⏳ In progress · 4') - 1), [
+  assert.deepEqual(lines.slice(lines.indexOf('> [!quote|progress small] ⏳ In progress · 4') - 1), [
     '',
-    '> [!quote|progress] ⏳ In progress · 4',
+    '> [!quote|progress small] ⏳ In progress · 4',
     '> |  |  |  |  |',
     '> |:-:|:-:|:-:|:-:|',
     '> | ![\\|80](https://image.tmdb.org/t/p/w342/a.jpg)<br>**[[Media/Films/Past Lives\\|Past Lives]]**<br>*watching* · since today | ![[piranesi.jpg\\|80]]<br>**[[Media/Books/Piranesi\\|Piranesi]]**<br>*reading* · 12 days | **[[Media/Games/Hades\\|Hades]]**<br>*playing* | 🧶<br>**[[P\\|P]]**<br>*making* |',
@@ -36,7 +36,7 @@ test('the in-progress callout: the media and the projects side by side, as cards
   assert.ok(!renderAgenda({ ...base, media: { total: 0, shown: [] } }).some((l) => l.includes('[!quote')), 'none: no callout');
 
   // Offline: the events and tasks stay; the in-progress callout is redone, older callouts of their own too.
-  const older = [...lines.slice(0, lines.indexOf('> [!quote|progress] ⏳ In progress · 4') - 1), '', '> [!example] 🧶 Projects in progress · 1', '> - [[P|P]]', '', '> [!quote] 🎬 Reading, watching, playing · 1', '> - x'];
+  const older = [...lines.slice(0, lines.indexOf('> [!quote|progress small] ⏳ In progress · 4') - 1), '', '> [!example] 🧶 Projects in progress · 1', '> - [[P|P]]', '', '> [!quote] 🎬 Reading, watching, playing · 1', '> - x'];
   for (const before of [lines, older]) {
     const offline = patchAgenda(before, { warnings: ['Google out of reach'], projects: [], media: { total: 1, shown: [media.shown[2]] }, language: 'en', today: '2026-12-19' });
     assert.equal(offline.filter((l) => l.startsWith('> [!quote')).length, 1);

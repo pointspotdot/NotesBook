@@ -31,20 +31,19 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 
 ```markdown
 ⚠️ NotesBook: 1 tick not sent to Google yet
-> [!calendar] 📅 Agenda · 3 events
+> [!calendar] 📅 Agenda · 3 events · 1 overdue · 1 task
 > - **all day** · Sam's birthday · *Personal*
 > - ~~**09:00–10:00** · Dentist · *Personal*~~
 > - ▶ **18:00–19:30** · [[Inbox/2026-12-02 Book club|Book club]] · *Events*
-
-> [!todo] ✅ Tasks · 1 overdue · 1 today
+>
 > **Overdue**
 > - [ ] Renew the passport · *Personal* · 28 Nov %%t3%%
 >
-> **Today**
+> **✅ Tasks**
 > - [ ] Water the plants · *Home* 🔁 %%t5%%
 > - [x] Buy batteries · *Personal* %%t7%%
 
-> [!quote|progress] ⏳ In progress · 2
+> [!quote|progress small] ⏳ In progress · 2
 > |  |  |
 > |:-:|:-:|
 > | ![\|80](https://…/a.jpg)<br>**[[Media/Books/Piranesi\|Piranesi]]**<br>*reading* · 12 days | 🧶<br>**[[Projects/Scarf\|Scarf]]**<br>*making* · 17 Dec |

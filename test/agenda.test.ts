@@ -48,7 +48,7 @@ test('completed tasks show when completed today or already listed', () => {
 const at = (h: number, m = 0) => new Date(2026, 10, 30, h, m);
 const morning = at(8);
 
-test('two callouts: events, then tasks with overdue ones first, each group under its heading', () => {
+test('one callout: events, then tasks with overdue ones first, each group under its heading', () => {
   const lines = renderAgenda({ language: 'pt', 
     today,
     now: morning,
@@ -65,15 +65,14 @@ test('two callouts: events, then tasks with overdue ones first, each group under
     warnings: [],
   });
   assert.deepEqual(lines, [
-    '> [!calendar] 📅 Agenda · 2 eventos',
+    '> [!calendar] 📅 Agenda · 2 eventos · 1 atrasada · 2 tarefas',
     '> - **dia todo** · Aniversário · *Personal*',
     '> - ▶ **18:00–19:30** · Reunião · *Book Club*',
-    '',
-    '> [!todo] ✅ Tarefas · 1 atrasada · 2 hoje',
+    '>',
     '> **Atrasadas**',
     '> - [ ] Atrasada · *Tech* · 28/11 %%t2%%',
     '>',
-    '> **Hoje**',
+    '> **✅ Tarefas**',
     '> - [ ] Regar · *Casa* 🔁 %%t3%%',
     '> - [ ] Hoje · *Personal* %%t1%%',
   ]);
@@ -86,30 +85,29 @@ test('events that are over are struck through and the next one has ▶; no line 
     { title: 'Almoço', calendar: 'P', allDay: false, start: at(13), end: at(14) },
     { title: 'Jantar', calendar: 'P', allDay: false, start: at(20), end: at(21) },
   ];
-  const render = (now: Date) => renderAgenda({ language: 'pt',  today, now, events, tasks: [], kept: [], warnings: [] }).slice(1, 5);
-  assert.deepEqual(render(at(8)), ['> - ▶ **09:00–10:00** · Café · *P*', '> - **13:00–14:00** · Almoço · *P*', '> - **20:00–21:00** · Jantar · *P*', '> Nada para hoje'].slice(0, 3).concat(['']));
+  const render = (now: Date) => renderAgenda({ language: 'pt',  today, now, events, tasks: [], kept: [], warnings: [] }).slice(1);
+  assert.deepEqual(render(at(8)), ['> - ▶ **09:00–10:00** · Café · *P*', '> - **13:00–14:00** · Almoço · *P*', '> - **20:00–21:00** · Jantar · *P*'], 'with no tasks, nothing after the events');
   assert.deepEqual(render(at(13, 30)), [
     '> - ~~**09:00–10:00** · Café · *P*~~',
     '> - ▶ **13:00–14:00** · Almoço · *P*',
     '> - **20:00–21:00** · Jantar · *P*',
-    '',
   ]);
   // The same until the next start or end: the note isn't rewritten every refresh.
   assert.deepEqual(render(at(13, 59)), render(at(13, 1)));
   assert.notDeepEqual(render(at(14)), render(at(13, 59)));
   // All over: all struck through, and no line for the time now (the note isn't a clock).
-  assert.deepEqual(render(at(22)).slice(2), ['> - ~~**20:00–21:00** · Jantar · *P*~~', '']);
+  assert.deepEqual(render(at(22)).slice(2), ['> - ~~**20:00–21:00** · Jantar · *P*~~']);
   assert.ok(!render(at(13)).some((l) => l.includes('agora')));
 });
 
-test('both callouts always appear; an empty one says "Nada para hoje"; done tasks don\'t count', () => {
+test('a day with nothing says "Nada para hoje"; done tasks don\'t count; kept lines go with the tasks', () => {
   const base = { today, now: morning, kept: [], warnings: [] };
-  assert.deepEqual(renderAgenda({ language: 'pt',  ...base, events: [], tasks: [] }), ['> [!calendar] 📅 Agenda', '> Nada para hoje', '', '> [!todo] ✅ Tarefas', '> Nada para hoje']);
+  assert.deepEqual(renderAgenda({ language: 'pt',  ...base, events: [], tasks: [] }), ['> [!calendar] 📅 Agenda', '> Nada para hoje']);
   const onlyTask = renderAgenda({ language: 'pt',  ...base, events: [], tasks: [{ id: 't1', title: 'Só isto', list: 'L', due: today, checked: true }] });
-  assert.deepEqual(onlyTask.slice(3), ['> [!todo] ✅ Tarefas', '> - [x] Só isto · *L* %%t1%%']);
+  assert.deepEqual(onlyTask, ['> [!calendar] 📅 Agenda', '> **✅ Tarefas**', '> - [x] Só isto · *L* %%t1%%']);
   // Lines kept as they are (unsent ticks) go in the tasks callout, from either layout.
   const kept = renderAgenda({ language: 'pt',  ...base, events: [], tasks: [], kept: ['- [x] Antiga · L %%t9%%', '> - [ ] Outra · *L* %%t8%%'] });
-  assert.deepEqual(kept.slice(3), ['> [!todo] ✅ Tarefas', '> - [x] Antiga · L %%t9%%', '> - [ ] Outra · *L* %%t8%%']);
+  assert.deepEqual(kept.slice(1), ['> **✅ Tarefas**', '> - [x] Antiga · L %%t9%%', '> - [ ] Outra · *L* %%t8%%']);
 });
 
 test('Markdown characters in titles and names are escaped, so they show as typed', () => {

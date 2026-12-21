@@ -67,7 +67,7 @@ you go. You can come back to it at any time from the sidebar.
 ## 4. The first day
 
 - **Today's daily note** appears in the daily notes folder (`Daily` by default), with the agenda at the top: the
-  status line (only when something needs attention), then **📅 Agenda** and **✅ Tasks**. Tick a task there and it's
+  status line (only when something needs attention), then **📅 Agenda**: the day's events, then its tasks. Tick a task there and it's
   completed in Google at the next refresh.
 - **The tray icon** (next to the clock) shows NotesBook's logo. A coloured dot means something needs you: hover over
   it, or right-click it for the list. Windows 11 may hide new icons under `^`: see [The settings page](settings.md),
