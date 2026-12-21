@@ -171,7 +171,6 @@ object Sync {
         val granted = client.permissionController.getGrantedPermissions()
         val missing = types.filter { HealthReader.has(client, it) && HealthReader.permissionFor(it) !in granted }
         val readable = types - missing.toSet()
-        if (types.isNotEmpty() && readable.isEmpty()) return "Failed: grant Health Connect access first."
 
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
@@ -180,11 +179,11 @@ object Sync {
         val months = listOf(YearMonth.from(from), YearMonth.from(today)).distinct()
 
         val written = mutableListOf<String>()
-        // The monthly log holds steps and workouts together: without one of them, it's left as it was.
-        if (vault.usesLog() && missing.none { it.inLog }) {
+        // The monthly log holds steps and workouts together: the one not read keeps its lines.
+        if (vault.usesLog() && readable.any { it.inLog }) {
             for (month in months) {
                 val existing = vault.read(month)
-                val next = mergeMonth(existing, month, from..today, read.log, vault.language())
+                val next = mergeMonth(existing, month, from..today, read.log, vault.language(), kept = missing.filter { it.inLog }.toSet())
                 if (next != existing) {
                     vault.write(month, next)
                     written += month.toString()

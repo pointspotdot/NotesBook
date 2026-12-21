@@ -118,4 +118,22 @@ class MonthFileTest {
             "Hábitos.md",
         )) assertFalse(name, mine.isOwnedFileName(name))
     }
+
+    @Test
+    fun `a type not read keeps its lines, so with only the workouts read the steps stay`() {
+        val window = d("2026-12-01")..d("2026-12-02")
+        val existing = mergeMonth(null, DEC, window, fixtureDays)
+        // Steps not allowed: the days read have workouts only (a new one on the 2nd, none on the 1st).
+        val read = listOf(
+            DayLog(d("2026-12-02"), null, listOf(workout("2026-12-02", "18:05", "19:10", "Treino de força", "Hevy"))),
+            DayLog(d("2026-12-01"), null, emptyList()),
+        )
+        val next = mergeMonth(existing, DEC, window, read, kept = setOf(DataType.STEPS))
+        val sections = parseSections(next)
+        assertEquals(listOf("- Passos: 7421", "- 18:05–19:10 · Treino de força · Hevy · 65 min"), sections[d("2026-12-02")])
+        assertEquals(listOf("- Passos: 3120"), sections[d("2026-12-01")])
+        // And workouts not allowed: the workouts stay, the steps are new.
+        val steps = listOf(DayLog(d("2026-12-01"), 4000, emptyList()))
+        assertEquals(listOf("- Passos: 4000", "- 07:30–08:00 · Corrida · Samsung Health · 30 min"), parseSections(mergeMonth(existing, DEC, window, steps, kept = setOf(DataType.EXERCISE)))[d("2026-12-01")])
+    }
 }
