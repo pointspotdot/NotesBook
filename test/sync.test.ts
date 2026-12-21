@@ -667,10 +667,11 @@ test("today's agenda: events in the 📅 Agenda callout, tasks in ✅ Tarefas, t
   const lines = agendaOf(await read()).split('\n');
   assert.deepEqual(lines.map((l) => l.replace(/%%t\d+%%/, '%%tN%%')), [
     '⚠️ NotesBook: 1 marcação por enviar ao Google',
-    '> [!calendar] 📅 Agenda · 1 evento · 1 atrasada',
+    '> [!calendar|day] 📅 Agenda · 1 evento · 1 atrasada',
+    '> **📅 Eventos**',
     '> - ▶ **18:00–19:00** · Reunião · *Personal*',
     '>',
-    '> **Atrasadas**',
+    '> <b class="nb-col">Atrasadas</b>',
     '> - [ ] Renovar domínio · *Personal* · 27/11 %%tN%%',
     '>',
     '> **✅ Tarefas**',
@@ -684,14 +685,14 @@ test('a calendar not shown in the agenda: its events are left out', async () => 
   await run();
   const agenda = agendaOf(await read());
   assert.ok(!agenda.includes('Reunião'), agenda);
-  assert.ok(agenda.startsWith('> [!calendar] 📅 Agenda · 1 atrasada'), agenda);
+  assert.ok(agenda.startsWith('> [!calendar|day] 📅 Agenda · 1 atrasada · 1 tarefa\n> **📅 Eventos**\n> - *Nada para hoje*'), agenda);
 });
 
-test('a day with no events and no tasks: the callout says "Nada para hoje"', async () => {
+test('a day with no events and no tasks: each column says "Nada para hoje"', async () => {
   google.events_ = [];
   google.tasks_ = [];
   await run();
-  assert.deepEqual(agendaOf(await read()).split('\n'), ['> [!calendar] 📅 Agenda', '> Nada para hoje', '']);
+  assert.deepEqual(agendaOf(await read()).split('\n'), ['> [!calendar|day] 📅 Agenda', '> **📅 Eventos**', '> - *Nada para hoje*', '>', '> <b class="nb-col">✅ Tarefas</b>', '> - *Nada para hoje*', '']);
 });
 
 /** A note from before the headings and callouts (one list: events, then tasks), and what the service remembers of it. */
@@ -713,7 +714,7 @@ test("a tick in a previous day's note in the old format is still sent, and that 
   assert.deepEqual(google.sent, ['a:true']);
   assert.equal(await read('2026-11-29'), before, 'not rewritten into the new format');
   const today = await read();
-  assert.ok(today.includes('> **✅ Tarefas**'), "today's note uses the new format");
+  assert.ok(today.includes('> [!calendar|day]'), "today's note uses the new format");
   assert.ok(today.includes('> - [x] Comprar fio · *Personal* %%t1%%'), 'and shows the task ticked, with the same ID');
 });
 
@@ -723,7 +724,7 @@ test("today's note in the old format becomes the new format, keeping a tick that
   google.failWrites = true;
   await run();
   const text = await read();
-  assert.ok(text.includes('> - ▶ **18:00–19:00** · Reunião · *Personal*\n>\n> **Atrasadas**'), text);
+  assert.ok(text.includes('> - ▶ **18:00–19:00** · Reunião · *Personal*\n>\n> <b class="nb-col">Atrasadas</b>'), text);
   assert.ok(text.includes('> - [x] Renovar domínio · *Personal* · 27/11 %%t2%%'), 'the unsent tick is kept');
   google.failWrites = false;
   await run();

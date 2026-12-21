@@ -293,8 +293,9 @@ export function renderAgenda(a: AgendaInput): string[] {
     open(overdue) ? t.overdueCount(open(overdue)) : '',
     open(dueToday) ? t.tasksCount(open(dueToday)) : '',
   ].filter(Boolean);
-  // One callout for the day: its events, then its tasks.
-  lines.push(`> [!calendar] 📅 ${t.agendaTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
+  // One callout for the day, in two columns (the snippet's `day`): its events, then its tasks.
+  lines.push(`> [!calendar|day] 📅 ${t.agendaTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
+  lines.push(q(`**📅 ${t.eventsHeading}**`));
   let nextMarked = false;
   for (const e of events) {
     let when = t.allDay;
@@ -322,12 +323,11 @@ export function renderAgenda(a: AgendaInput): string[] {
     // Lines kept as they were (ticks not sent yet), in the callout whatever layout they came from.
     [`✅ ${t.tasksTitle}`, [...dueToday.map(taskLine), ...a.kept.map((l) => q(l.replace(/^(?:> ?)*/, '')))]],
   ];
+  if (!events.length) lines.push(q(`- *${t.nothingToday}*`));
   const shown = groups.filter(([, ls]) => ls.length);
-  for (const [title, ls] of shown) {
-    if (lines.length > 1 + statusLine(a.warnings).length) lines.push('>');
-    lines.push(q(`**${title}**`), ...ls);
-  }
-  if (!events.length && !shown.length) lines.push(q(t.nothingToday));
+  if (!shown.length) shown.push(groups[1].slice(0, 1).concat([[q(`- *${t.nothingToday}*`)]]) as [string, string[]]);
+  // The tasks' first heading starts the second column (`nb-col`).
+  shown.forEach(([title, ls], i) => lines.push('>', q(i === 0 ? `<b class="nb-col">${title}</b>` : `**${title}**`), ...ls));
   lines.push(...agendaProgressLines(a.media, a.projects ?? [], a.today, t));
   return lines;
 }
