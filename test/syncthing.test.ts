@@ -4,7 +4,75 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { test } from 'node:test';
-import { requestScan, rescanVault, resetRescanLog, syncthingTarget } from '../src/syncthing.ts';
+import { hiddenChange, QuietRun, requestScan, rescanVault, resetRescanLog, syncthingTarget } from '../src/syncthing.ts';
+
+/** A clock the test moves by hand. */
+function fakeClock() {
+  let now = 0;
+  let next = 1;
+  const timers = new Map<number, { at: number; f: () => void }>();
+  return {
+    clock: {
+      now: () => now,
+      set: (f: () => void, ms: number) => (timers.set(next, { at: now + ms, f }), next++),
+      clear: (id: unknown) => void timers.delete(id as number),
+    },
+    pending: () => timers.size,
+    advance(ms: number) {
+      const until = now + ms;
+      for (;;) {
+        const due = [...timers].filter(([, t]) => t.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!due) break;
+        timers.delete(due[0]);
+        now = due[1].at;
+        due[1].f();
+      }
+      now = until;
+    },
+  };
+}
+
+test('the rescan waits until the vault is still: each change puts it off, but never past the longest wait', () => {
+  const c = fakeClock();
+  let runs = 0;
+  const q = new QuietRun(() => runs++, 15_000, 120_000, c.clock);
+  q.change(); // nothing asked for: nothing waits
+  assert.equal(c.pending(), 0);
+
+  q.request();
+  c.advance(10_000);
+  q.change(); // still typing
+  c.advance(10_000);
+  assert.equal(runs, 0);
+  q.request(); // the next refresh joins the waiting run
+  c.advance(15_000);
+  assert.equal(runs, 1, 'after 15 s still');
+  assert.equal(q.waiting, false);
+
+  // Typing on and on: it goes anyway two minutes after the request.
+  q.request();
+  for (let i = 0; i < 30; i++) {
+    c.advance(5_000);
+    q.change();
+  }
+  assert.equal(runs, 2);
+  q.change();
+  c.advance(60_000);
+  assert.equal(runs, 2, 'a change after the run asks for nothing');
+
+  q.request();
+  q.stop();
+  c.advance(60_000);
+  assert.equal(runs, 2, 'stopped');
+});
+
+test("changes to hidden files and folders (Obsidian's, Syncthing's) don't put the rescan off", () => {
+  assert.equal(hiddenChange('.obsidian\\workspace.json'), true);
+  assert.equal(hiddenChange('Daily/.syncthing.2026-12-21.md.tmp'), true);
+  assert.equal(hiddenChange('.stversions'), true);
+  assert.equal(hiddenChange('Daily\\2026-12-21.md'), false);
+  assert.equal(hiddenChange(null), false);
+});
 
 const xml = (gui: string, folders: string) => `<configuration version="52">
   ${folders}

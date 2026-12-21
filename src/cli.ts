@@ -35,7 +35,7 @@ import { refresh } from './sync.ts';
 import { VaultIO } from './vault/io.ts';
 import { applyImport, exportSettings, previewImport } from './settings/transfer.ts';
 import { addTaskLists } from './settings/save.ts';
-import { rescanVault } from './syncthing.ts';
+import { vaultRescans } from './syncthing.ts';
 
 interface Args {
   command?: string;
@@ -210,6 +210,9 @@ async function main(): Promise<void> {
     case 'run': {
       if (args.dryRun) throw new Error('Use "once --dry-run" to see what a refresh would do.');
       const log = fileLog(config.stateDir);
+      // With Syncthing: what a refresh wrote goes out once the vault is still (syncthing.ts).
+      let latest = config;
+      const rescans = vaultRescans(() => latest, log);
       const service = await startService({
         configPath,
         config,
@@ -218,8 +221,8 @@ async function main(): Promise<void> {
         log,
         refresh: async (c, warnings) => {
           const r = await refreshOnce(c, configPath, false, warnings);
-          // With Syncthing: what the refresh wrote goes out now (syncthing.ts).
-          await rescanVault(c, log).catch((e) => log.warn(`Syncthing rescan: ${(e as Error).message}`));
+          latest = c;
+          rescans.request();
           return r;
         },
         signIn: (c, account) => signIn(c.oauth, account, c.accounts.find((a) => a.key === account)?.email, c.language),
