@@ -365,7 +365,7 @@ export function projectLines(projects: Project[], t: Texts): string[] {
 }
 
 /** A cover for a table cell: a web address as an image, a vault image as an embed (80 wide); nothing for anything else. */
-function cellCover(cover: string | undefined): string {
+export function cellCover(cover: string | undefined): string {
   const c = (cover ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
   if (/^https:\/\/[^\s()<>|]+$/.test(c)) return `![\\|80](${c})`;
   const embed = /^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(c);

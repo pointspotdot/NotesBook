@@ -6,7 +6,8 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { calendarDates, calendarLines, habitCircle, homeNoteText, isoWeek, todayCounts, todayLines, updateHome, updateHomeDays } from '../src/home.ts';
+import { validateConfig } from '../src/config.ts';
+import { calendarDates, calendarLines, habitCircle, homeNoteText, homeProgressLines, isoWeek, monthLinks, todayCounts, todayLines, updateHome, updateHomeDays } from '../src/home.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -305,6 +306,70 @@ test("a Home's today section is filled from today's note, the habits' records an
   offline = true;
   await updateHomeDays(ctx, '2026-12-21', new Set(), records);
   assert.match(await fs.readFile(home(), 'utf8'), /\[Inbox · 1\]\([^)]+\)\n> - ✓ Read 🔥5 · 💤 Walk\n%% vault-sync:end today %%/);
+});
+
+test('the progress section: media and projects side by side as cards in one callout; nothing when neither', () => {
+  const media = { total: 3, shown: [
+    { note: 'Media/Dune', name: 'Dune', status: 'reading', cover: 'https://example.com/dune.jpg', start: '2026-12-14' },
+    { note: 'Media/Hades', name: 'Hades', status: 'playing' },
+  ] };
+  const projects = [
+    { note: 'Crafts/Scarf', name: 'Scarf', leftOff: ['Row 12'], changed: new Date(), lastUpdate: { date: '2026-12-17', text: 'Started' } },
+    { note: 'Crafts/Hat', name: 'Hat', leftOff: [], changed: new Date() },
+  ];
+  assert.deepEqual(homeProgressLines(media as any, projects as any, '2026-12-21', 'en'), [
+    '> [!quote] ⏳ In progress · 5',
+    '> | ![\\|80](https://example.com/dune.jpg) |  | 🧶 | 🧶 |',
+    '> |:-:|:-:|:-:|:-:|',
+    '> | **[[Media/Dune\\|Dune]]**<br>*reading* · 7 days | **[[Media/Hades\\|Hades]]**<br>*playing* | **[[Crafts/Scarf\\|Scarf]]**<br>*making* · 17 Dec | **[[Crafts/Hat\\|Hat]]**<br>*making* |',
+  ]);
+  assert.equal(homeProgressLines(undefined, projects.slice(1) as any, '2026-12-21', 'pt')[3], '> | **[[Crafts/Hat\\|Hat]]**<br>*a fazer* |');
+  assert.deepEqual(homeProgressLines({ total: 0, shown: [] }, [], '2026-12-21'), []);
+});
+
+test("a Home's progress section is filled from the media and the projects", async () => {
+  const io = new VaultIO(false, () => {});
+  const c = { vaultPath: vault, vault: DEFAULT_ROLES, language: 'en' };
+  await fs.writeFile(home(), '# My home\n\n%% vault-sync:start progress %%\n%% vault-sync:end progress %%\n');
+  const projects = async () => [{ note: 'Crafts/Scarf', name: 'Scarf', leftOff: [], changed: new Date() }];
+  await updateHome({ config: c as any, io, log }, '2026-12-21', async () => ({ total: 0, shown: [] }), projects as any);
+  assert.match(await fs.readFile(home(), 'utf8'), /progress %%\n> \[!quote\] ⏳ In progress · 1\n> \| 🧶 \|\n> \|:-:\|\n> \| \*\*\[\[Crafts\/Scarf\\\|Scarf\]\]\*\*<br>\*making\* \|\n%% vault-sync:end/);
+});
+
+test("the month's links: the monthly notes that exist, the homeLinks setting's (a * for any text), the latest review", async () => {
+  const roles = {
+    ...DEFAULT_ROLES,
+    reviewsFolder: 'Reviews',
+    trainingLog: { note: 'Health/Training/YYYY-MM Training.md', template: 'Templates/Training month.md' },
+    monthlyNotes: [{ note: 'Health/YYYY-MM Health.md', template: 'Templates/Health month.md' }],
+  };
+  const homeLinks = [{ note: 'Club/Newsletter/YYYY-MM - *.md', label: '✍️ Newsletter' }, { note: 'Club/Minutes/YYYY-MM.md' }];
+  const c = { vaultPath: vault, vault: roles, language: 'en' as const, homeLinks };
+  for (const dir of ['Health/Training', 'Club/Newsletter', 'Club/Minutes', 'Reviews']) await fs.mkdir(path.join(vault, dir), { recursive: true });
+  await fs.writeFile(path.join(vault, 'Health', '2026-12 Health.md'), '');
+  await fs.writeFile(path.join(vault, 'Club', 'Newsletter', '2026-11 - Old.md'), '');
+  await fs.writeFile(path.join(vault, 'Club', 'Newsletter', '2026-12 - Word.md'), '');
+  await fs.writeFile(path.join(vault, 'Reviews', '2026-W51 Review.md'), '');
+  // No training log this month, no minutes: not linked.
+  assert.deepEqual(await monthLinks(c, '2026-12-21'), [
+    { note: 'Health/2026-12 Health', label: 'Health' },
+    { note: 'Club/Newsletter/2026-12 - Word', label: '✍️ Newsletter' },
+    { note: 'Reviews/2026-W51 Review', label: '📝 2026-W51 Review' },
+  ]);
+  const lines = todayLines({ inbox: 0, habits: [], links: await monthLinks(c, '2026-12-21') }, '2026-12-21', c, TEXTS.en);
+  assert.equal(lines[2], '> - 🗓️ [[Health/2026-12 Health|Health]] · [[Club/Newsletter/2026-12 - Word|✍️ Newsletter]] · [[Reviews/2026-W51 Review|📝 2026-W51 Review]]');
+  // On Sunday, once this week's review is made, it's the one.
+  await fs.writeFile(path.join(vault, 'Reviews', '2026-W52 Review.md'), '');
+  assert.equal((await monthLinks(c, '2026-12-27')).at(-1)!.label, '📝 2026-W52 Review');
+});
+
+test('the homeLinks setting: a path in the vault each, .md added; anything else is an error', () => {
+  const base = { vaultPath: vault, oauth: { clientId: 'x', clientSecret: 'GOCSPX-super-secret-value' }, accounts: [{ key: 'personal', calendars: [] }] };
+  assert.deepEqual(validateConfig({ ...base, homeLinks: [{ note: 'Club\\YYYY-MM - *', label: ' ✍️ News ' }] }).config?.homeLinks, [{ note: 'Club/YYYY-MM - *.md', label: '✍️ News' }]);
+  assert.deepEqual(validateConfig(base).config?.homeLinks, []);
+  for (const bad of ['C:/elsewhere/x.md', '../out.md', '/abs.md', '']) {
+    assert.match(validateConfig({ ...base, homeLinks: [{ note: bad }] }).errors.map((e) => e.field).join(), /homeLinks\[0\]\.note/);
+  }
 });
 
 test("a Home's projects section is filled with the projects in progress; emptied when none is", async () => {

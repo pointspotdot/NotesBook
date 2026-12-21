@@ -125,6 +125,9 @@ export interface Texts {
   calendarLegend: string;
   /** The Home's today section: its title, the week's number, the next event's time, tasks done and to do. */
   todayTitle: string;
+  /** The Home's progress section: media and projects as cards, and a project's status on its card. */
+  inProgressTitle: string;
+  makingStatus: string;
   weekNumber: (n: number) => string;
   nextAt: (time: string) => string;
   tasksDone: (n: number) => string;
@@ -326,6 +329,8 @@ export const TEXTS: Record<Language, Texts> = {
     reviewsLink: 'Revisões',
     onThisDay: 'Neste dia',
     todayTitle: '☀️ Hoje',
+    inProgressTitle: '⏳ Em curso',
+    makingStatus: 'a fazer',
     weekNumber: (n) => `semana ${n}`,
     nextAt: (time) => `o próximo às ${time}`,
     tasksDone: (n) => plural(n, 'tarefa feita', 'tarefas feitas'),
@@ -522,6 +527,8 @@ export const TEXTS: Record<Language, Texts> = {
     reviewsLink: 'Reviews',
     onThisDay: 'On this day',
     todayTitle: '☀️ Today',
+    inProgressTitle: '⏳ In progress',
+    makingStatus: 'making',
     weekNumber: (n) => `week ${n}`,
     nextAt: (time) => `next at ${time}`,
     tasksDone: (n) => plural(n, 'task done', 'tasks done'),
