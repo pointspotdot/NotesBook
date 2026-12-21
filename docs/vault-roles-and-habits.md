@@ -28,6 +28,7 @@ Paths are relative to the vault folder, with `/` between folders. The defaults, 
 | Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. With the `training` markers, it gets the month's sessions and an entry for each day the phone recorded (see [How it works](how-it-works.md#the-training-logs-month)). |
 | Monthly notes | `Health/YYYY-MM Health.md`, from `Templates/Health month.md` | Other notes made at the start of each month (add or remove them). With the `health` markers, the month's health is written in them (see [How it works](how-it-works.md#the-months-health)). |
 | Medication note | none | Optional: its `### YYYY-MM-DD · …` lines are the medication changes the month's health lists. |
+| Cycle | off | The daily notes' property that marks a day of the period, and/or the phone's periods (From the phone): see the menstrual cycle in [How it works](how-it-works.md). |
 | Phone app folder and files | `Health/Phone` | Where the phone app writes its files (see [Phone app](phone-app.md)). |
 
 A mistake, such as a path outside the vault or a file name format without the day, is refused next to its field. A

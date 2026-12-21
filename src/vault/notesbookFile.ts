@@ -30,7 +30,8 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   const { folder, logFile, statusFile, dataFile } = c.vault.phone;
   // The Health Connect data the habits use: the app asks permission for these only. Steps and exercise go in
   // the monthly log; each other type in its own monthly file, named here.
-  const dataTypes = phoneTypesInUse(c.habits);
+  // And the period's days, when the cycle is read from the phone (cycle.ts).
+  const dataTypes = [...phoneTypesInUse(c.habits), ...(c.vault.cycle?.phone ? (['period'] as const) : [])];
   const dataFiles = Object.fromEntries(
     dataTypes.filter((t) => !LOG_TYPES.includes(t)).map((t) => [t, dataFile.replaceAll(TYPE_TOKEN, PHONE_TYPES[t].label)]),
   );

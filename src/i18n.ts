@@ -112,6 +112,15 @@ export interface Texts {
   noMedicationChanges: string;
   /** The health hub's last 7 days (healthMonth.ts). */
   lastDays: (from: string, to: string) => string;
+  /** The menstrual cycle (cycle.ts). */
+  cyclePeriod: (day: number) => string;
+  cycleDay: (day: number) => string;
+  nextPeriod: (date: string) => string;
+  periodLate: (days: number) => string;
+  periodsIn: (ranges: string) => string;
+  cyclesAverage: (days: number) => string;
+  cycleLength: (days: number) => string;
+  periodLegend: string;
   /** The training log's month (trainingMonth.ts). */
   noSessions: string;
   trainingWeek: string;
@@ -354,6 +363,14 @@ export const TEXTS: Record<Language, Texts> = {
   medicationHeading: '💊 Medicação',
   noMedicationChanges: 'Sem mudanças',
   lastDays: (from, to) => `💪 Últimos 7 dias (${from}–${to})`,
+  cyclePeriod: (n) => `🩸 Período · dia ${n}`,
+  cycleDay: (n) => `🌙 Dia ${n} do ciclo`,
+  nextPeriod: (d) => `próximo período ~${d}`,
+  periodLate: (n) => (n === 1 ? '1 dia de atraso' : `${n} dias de atraso`),
+  periodsIn: (r) => `🩸 Período ${r}`,
+  cyclesAverage: (n) => `ciclos de ~${n} dias`,
+  cycleLength: (n) => `ciclo de ${n} dias`,
+  periodLegend: '🩸 período',
   noSessions: 'Ainda nenhuma sessão',
   trainingWeek: 'Semana',
   sessionsHeader: 'Sessões',
@@ -576,6 +593,14 @@ export const TEXTS: Record<Language, Texts> = {
   medicationHeading: '💊 Medication',
   noMedicationChanges: 'No changes',
   lastDays: (from, to) => `💪 Last 7 days (${from}–${to})`,
+  cyclePeriod: (n) => `🩸 Period · day ${n}`,
+  cycleDay: (n) => `🌙 Cycle day ${n}`,
+  nextPeriod: (d) => `next period ~${d}`,
+  periodLate: (n) => (n === 1 ? '1 day late' : `${n} days late`),
+  periodsIn: (r) => `🩸 Period ${r}`,
+  cyclesAverage: (n) => `cycles ~${n} days`,
+  cycleLength: (n) => `cycle of ${n} days`,
+  periodLegend: '🩸 period',
   noSessions: 'No sessions yet',
   trainingWeek: 'Week',
   sessionsHeader: 'Sessions',

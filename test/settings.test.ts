@@ -358,7 +358,9 @@ test("Habits: a file without a habits list shows a new user's habits; saving wri
   await withPage(async (call) => {
     const r = await call('GET', '/api/settings');
     assert.deepEqual(r.data.habits, DEFAULT_HABITS);
-    assert.deepEqual(r.data.habitCatalog.phoneTypes, PHONE_TYPES);
+    // Every phone type but the period's, which is the cycle's, not a habit's.
+    const { period: _, ...habitTypes } = PHONE_TYPES;
+    assert.deepEqual(r.data.habitCatalog.phoneTypes, habitTypes);
     const ok = await savePart(call, 'habits', (v) => v.push(PT_SLEEP_HABIT));
     assert.equal(ok.status, 200);
     assert.deepEqual((await file()).habits, [...DEFAULT_HABITS, PT_SLEEP_HABIT]);
