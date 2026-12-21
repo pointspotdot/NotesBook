@@ -436,7 +436,8 @@ When Google can't be read, the calendar stays as it was until the next refresh.
 
 To see each day as a card, copy [notesbook-calendar.css](snippets/notesbook-calendar.css) to the vault's
 `.obsidian/snippets` folder and turn it on in Obsidian (**Settings → Appearance → CSS snippets**); a click anywhere
-on a day's card then opens its note. The same snippet makes cards of the ⏳ in progress and the areas: on a phone,
+on a day's card then opens its note. The same snippet makes each of today's habits a chip (the ones done in the accent
+colour) and keeps each part of today's lines whole, and makes cards of the ⏳ in progress and the areas: on a phone,
 the cards in progress are a row to swipe through, and the areas take as many columns as fit. On the phone it
 needs the vault's sync to bring the `.obsidian` folder over too.
 
