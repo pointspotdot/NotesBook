@@ -9,7 +9,7 @@
 import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
-import { habitDays } from './habitStats.ts';
+import { habitDays, weekStart } from './habitStats.ts';
 import { minutesOf } from './morning.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
 import { dailyNote } from './vault/roles.ts';
@@ -21,8 +21,10 @@ const MAX_DAYS = 400;
 
 export interface StreakAtRisk {
   name: string;
-  /** Days done in a row, up to yesterday. */
+  /** Days done in a row, up to yesterday; for a weekly goal, the weeks before this one that met it. */
   days: number;
+  /** A weekly goal (HabitDef.perWeek): the days it still needs this week, which are all the days left, today too. */
+  needed?: number;
   /** Today's daily note, its path in the vault. */
   note: string;
 }
@@ -60,6 +62,25 @@ export async function streaksAtRisk(
   const out: StreakAtRisk[] = [];
   for (const h of habits) {
     if (await done(h, today)) continue;
+    if (h.perWeek) {
+      // A weekly goal is at risk when every day left this week (today too) is needed for it, after weeks that met it.
+      const monday = weekStart(today);
+      const before: string[] = [];
+      for (let d = monday; d < today; d = addDays(d, 1)) before.push(d);
+      let doneThisWeek = 0;
+      for (const d of before) if (await done(h, d)) doneThisWeek++;
+      const needed = h.perWeek - doneThisWeek;
+      if (needed <= 0 || needed !== 7 - before.length) continue;
+      let weeks = 0;
+      for (; weeks < MAX_DAYS / 7; weeks++) {
+        const m = addDays(monday, -7 * (weeks + 1));
+        let n = 0;
+        for (let i = 0; i < 7; i++) if (await done(h, addDays(m, i))) n++;
+        if (n < h.perWeek) break;
+      }
+      if (weeks >= 1) out.push({ name: h.name, days: weeks, needed, note: dailyNote(c.vault, today) });
+      continue;
+    }
     let days = 0;
     while (days < MAX_DAYS && (await done(h, addDays(today, -(days + 1))))) days++;
     if (days >= min) out.push({ name: h.name, days, note: dailyNote(c.vault, today) });

@@ -84,6 +84,10 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).
 - **Done when:** ticked, filled in, at least a target, at most a target, or equal to a target. Used by the weekly
   review ("Read 5/7") and the heatmaps.
+- **Goal:** every day, or a number of days a week (1 to 6). With a weekly goal, the week (Monday to Sunday) is done
+  when the habit is done on that many days: the weekly review says whether it was ("Craft `··✓·✓✓·` 3/7 · goal 3 a
+  week ✓ · 4 weeks in a row"), the monthly and yearly reviews count the whole weeks that met it and the longest run of
+  them, and a streak at risk is about weeks (see [Settings](settings.md)).
 - **Levels** (optional): named levels, each reached at or above (or below) a threshold. The level reached is written
   as a number (0 none, 1 the first level…) to its own property, for a heatmap with one colour step per level.
 

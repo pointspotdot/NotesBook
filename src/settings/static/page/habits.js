@@ -11,6 +11,8 @@ export const COMBINE_NAMES = { highest: 'The highest value', sum: 'The sum', any
 export const DONE_NAMES = { ticked: 'Ticked', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
 export const TYPE_NAMES = { checkbox: 'Checkbox', number: 'Number', text: 'Text' };
 export const NEEDS_TARGET = ['atLeast', 'atMost', 'equals'];
+/** A habit's goal: every day, or a number of days a week (habits.ts perWeek). */
+const GOAL_NAMES = { '': 'Every day', ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [String(n), `${n} ${n === 1 ? 'day' : 'days'} a week`])) };
 
 /** A <select> of choices (value → label), bound to obj[key]. */
 export function choice(obj, key, names, onChange, field) {
@@ -101,7 +103,7 @@ export function renderHabits() {
 
   /** A closed habit's line: its type, where its value comes from and when it's done. */
   const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : s.kind === 'media' ? `${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : s.kind === 'making' ? 'a project in making' : 'typed in the note');
-  const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`]
+  const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`, h.perWeek ? GOAL_NAMES[h.perWeek] : '']
     .filter(Boolean).join(' · ');
 
   const habitBox = (h, i) => {
@@ -136,6 +138,13 @@ export function renderHabits() {
     }, `${path}.done.when`), h.done.target ? 'The target is a property of the habits note; the number is used while it has none.' : undefined,
     ...(h.done.target ? [threshold(h.done.target, `${path}.done.target`, 'Target')] : []));
     box.append(done);
+    // A weekly goal: done on so many days of the week (left out: every day).
+    const goal = { perWeek: String(h.perWeek ?? '') };
+    box.append(field('Goal', `${path}.perWeek`, choice(goal, 'perWeek', GOAL_NAMES, () => {
+      if (goal.perWeek) h.perWeek = Number(goal.perWeek);
+      else delete h.perWeek;
+      redraw();
+    }, `${path}.perWeek`), h.perWeek ? 'The week (Monday to Sunday) is done when the habit is done on this many days; the reviews count weeks in a row instead of days.' : undefined));
     if (isNumber) {
       const levels = block('Levels (optional, e.g. for a heatmap)', `${path}.levels`,
         ...(h.levels ?? []).map((l, k) => levelRow(h, l, i, k)),
@@ -191,6 +200,7 @@ export function habitsToSave() {
       out.levels = h.levels;
       out.levelProperty = h.levelProperty ?? '';
     }
+    if (h.perWeek) out.perWeek = h.perWeek;
     return out;
   });
 }
