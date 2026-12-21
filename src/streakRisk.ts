@@ -58,7 +58,8 @@ export async function streaksAtRisk(
     if (!notes.has(date)) notes.set(date, read(dailyNotePath(c, date)));
     return notes.get(date)!;
   };
-  const done = async (h: HabitDef, date: string) => habitDays(h, [await note(date)], thresholds)[0].done;
+  const day = async (h: HabitDef, date: string) => habitDays(h, [await note(date)], thresholds, [date])[0];
+  const done = async (h: HabitDef, date: string) => (await day(h, date)).done;
   const out: StreakAtRisk[] = [];
   for (const h of habits) {
     if (await done(h, today)) continue;
@@ -81,8 +82,14 @@ export async function streaksAtRisk(
       if (weeks >= 1) out.push({ name: h.name, days: weeks, needed, note: dailyNote(c.vault, today) });
       continue;
     }
+    // A rest day today: nothing to keep. Before it, a rest day not done neither breaks the streak nor adds to it.
+    if ((await day(h, today)).rest) continue;
     let days = 0;
-    while (days < MAX_DAYS && (await done(h, addDays(today, -(days + 1))))) days++;
+    for (let back = 1; back <= MAX_DAYS; back++) {
+      const d = await day(h, addDays(today, -back));
+      if (d.done) days++;
+      else if (!d.rest) break;
+    }
     if (days >= min) out.push({ name: h.name, days, note: dailyNote(c.vault, today) });
   }
   return out.sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));

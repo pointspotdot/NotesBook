@@ -94,6 +94,8 @@ export interface HabitDef {
    * Left out: every day.
    */
   perWeek?: number;
+  /** Days of the week that don't count (0 Sunday … 6 Saturday): not done, they don't break a streak. Left out: none. */
+  restDays?: number[];
 }
 
 const manual = { kind: 'manual' } as const;
@@ -210,6 +212,11 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
     if (h.perWeek !== undefined && h.perWeek !== null) {
       if (Number.isInteger(h.perWeek) && h.perWeek >= 1 && h.perWeek <= 6) def.perWeek = h.perWeek;
       else err(`${f}.perWeek`, 'A weekly goal is a number of days, from 1 to 6 (7 is every day: leave it out).');
+    }
+    if (h.restDays !== undefined && h.restDays !== null) {
+      const ok = Array.isArray(h.restDays) && h.restDays.length < 7 && h.restDays.every((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6);
+      if (!ok) err(`${f}.restDays`, 'Rest days are days of the week, 0 (Sunday) to 6 (Saturday), and not all seven.');
+      else if (h.restDays.length) def.restDays = [...new Set<number>(h.restDays)].sort();
     }
     if (levelProperty) {
       def.levelProperty = levelProperty;

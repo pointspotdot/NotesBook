@@ -11,26 +11,50 @@ export interface HabitDay {
   /** The day's value; undefined when the note or the property is missing or empty. */
   value?: HabitValue;
   done: boolean;
+  /** A rest day: one of the habit's rest days of the week, or a daily note with `rest` ticked. Not done, it doesn't count. */
+  rest?: boolean;
 }
 
-/** The habit on each day, from the days' notes (null: no note that day, which counts as not done). */
-export function habitDays(h: HabitDef, notes: (string | null)[], thresholds: Map<string, number>): HabitDay[] {
-  return notes.map((n) => {
+/** The daily note's checkbox for a day off: ticked, no habit counts that day unless it's done. */
+export const REST_PROPERTY = 'rest';
+
+/** Whether a day is a rest day for the habit: its note says so, or it's one of the habit's rest days of the week. */
+export function isRestDay(h: Pick<HabitDef, 'restDays'>, note: string | null, date?: string): boolean {
+  if (note !== null && /^(true|yes)$/i.test(readProperty(note, REST_PROPERTY)?.trim() ?? '')) return true;
+  if (!date || !h.restDays?.length) return false;
+  const [y, m, d] = date.split('-').map(Number);
+  return h.restDays.includes(new Date(y, m - 1, d).getDay());
+}
+
+/**
+ * The habit on each day, from the days' notes (null: no note that day, which counts as not done); `dates[i]` is
+ * `notes[i]`'s day, for the habit's rest days of the week.
+ */
+export function habitDays(h: HabitDef, notes: (string | null)[], thresholds: Map<string, number>, dates?: string[]): HabitDay[] {
+  return notes.map((n, i) => {
     const value = n === null ? undefined : parseValue(h.type, readProperty(n, h.property));
-    return { value, done: isDone(h, value, thresholds) };
+    const day: HabitDay = { value, done: isDone(h, value, thresholds) };
+    if (isRestDay(h, n, dates?.[i])) day.rest = true;
+    return day;
   });
 }
 
+/** The days that count: done, or not a rest day. */
+export const countedDays = (days: HabitDay[]) => days.filter((d) => d.done || !d.rest).length;
+
 export const BARS = '▁▂▃▄▅▆▇█';
+/** A rest day not done, in a strip. */
+export const REST_MARK = '-';
 
 /**
  * One character a day. A number habit: a bar as high as the day's value against the highest of the days (· when it
  * has none). Others: ✓ when done, · when not.
  */
 export function habitStrip(h: HabitDef, days: HabitDay[]): string {
-  if (h.type !== 'number') return days.map((d) => (d.done ? '✓' : '·')).join('');
+  if (h.type !== 'number') return days.map((d) => (d.done ? '✓' : d.rest ? REST_MARK : '·')).join('');
   const max = Math.max(0, ...days.map((d) => (typeof d.value === 'number' ? d.value : 0)));
   return days.map((d) => {
+    if (d.rest && !d.done) return REST_MARK;
     if (typeof d.value !== 'number') return '·';
     if (max <= 0 || d.value <= 0) return BARS[0];
     return BARS[Math.min(BARS.length - 1, Math.max(0, Math.ceil((d.value / max) * BARS.length) - 1))];
@@ -54,13 +78,13 @@ export function formatAverage(n: number): string {
 
 /**
  * The days done in a row up to the last day. The last day may still be under way (today): when it isn't done yet,
- * the streak runs up to the day before.
+ * the streak runs up to the day before. A rest day not done is passed over: it neither breaks the streak nor adds to it.
  */
 export function habitStreak(days: HabitDay[]): number {
   let i = days.length - 1;
   if (i >= 0 && !days[i].done) i--;
   let n = 0;
-  for (; i >= 0 && days[i].done; i--) n++;
+  for (; i >= 0 && (days[i].done || days[i].rest); i--) if (days[i].done) n++;
   return n;
 }
 

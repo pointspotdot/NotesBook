@@ -20,7 +20,7 @@ import { addDays, ddmm, hhmm, localDate, startOfLocalDay, taskDueDate } from './
 import { eventNotePath } from './eventNotes.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
-import { formatAverage, habitAverage, type HabitDay, habitDays, habitStreak, habitStrip, habitWeeks, weekStreak } from './habitStats.ts';
+import { countedDays, formatAverage, habitAverage, type HabitDay, habitDays, habitStreak, habitStrip, habitWeeks, weekStreak } from './habitStats.ts';
 import { folderSearch } from './home.ts';
 import { COVER_WIDTH, type PeriodInput, mediaTotals, mediaTypeLines, periodMedia } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
@@ -184,11 +184,11 @@ export function weekFromNotes(
   for (const n of notes) for (const m of n ? dayMediaItems(n) : []) if (!media.includes(m)) media.push(m);
   return {
     habits: habits.map((h) => {
-      const days = habitDays(h, notes, thresholds);
+      const days = habitDays(h, notes, thresholds, dates.length ? dates : undefined);
       return {
         name: h.name,
         done: days.filter((d) => d.done).length,
-        days: days.length,
+        days: countedDays(days),
         strip: habitStrip(h, days),
         average: habitAverage(h, days),
         streak: habitStreak(days),

@@ -20,7 +20,7 @@ import { type CalendarEvent, inlineText, noteLink } from './agenda.ts';
 import { addDays, localDate, startOfLocalDay } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
-import { BARS, bestWeekStreak, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip, habitWeeks } from './habitStats.ts';
+import { BARS, bestWeekStreak, countedDays, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip, habitWeeks } from './habitStats.ts';
 import { inProgress, type Update, updates, vaultNotes } from './projects.ts';
 import { type Made, madeIn } from './making.ts';
 import { periodSessions } from './ttrpg.ts';
@@ -138,11 +138,12 @@ export function mediaTypeLines(media: PeriodInput['media'], width: number): stri
   });
 }
 
-/** The longest run of days done. */
+/** The longest run of days done; a rest day not done is passed over. */
 export function bestStreak(days: HabitDay[]): number {
   let best = 0;
   let run = 0;
   for (const d of days) {
+    if (!d.done && d.rest) continue;
     run = d.done ? run + 1 : 0;
     best = Math.max(best, run);
   }
@@ -168,11 +169,11 @@ export function yearStrip(dates: string[], days: HabitDay[], notes: (string | nu
 /** Each habit over the period, from its daily notes (null: no note that day). */
 export function periodHabits(p: Period, habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): PeriodInput['habits'] {
   return habits.map((h) => {
-    const days = habitDays(h, notes, thresholds);
+    const days = habitDays(h, notes, thresholds, p.dates);
     return {
       name: h.name,
       done: days.filter((d) => d.done).length,
-      days: days.length,
+      days: countedDays(days),
       strip: p.kind === 'year' ? yearStrip(p.dates, days, notes) : habitStrip(h, days),
       average: habitAverage(h, days),
       best: bestStreak(days),
