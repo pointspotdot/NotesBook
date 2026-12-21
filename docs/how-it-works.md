@@ -369,8 +369,9 @@ changed.
 **The calendar in the Home:** the five weeks around today (the two before this week, this one, and the two after),
 Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day gone by links to its
 note and shows how much of your habits you did (○◔◑◕●, from none to all) and 🔨 when a project moved (the note's
-`making`). Today and the days to come show 📅 with how many events they have, from the calendars shown in the agenda.
-Under the table, the next seven days' events are listed, a line a day, each linked to its note when it has one.
+`making`). Every day shows 📅 with how many events it has, from the calendars shown in the agenda, and ✅ with its
+tasks: those done that day, for the days gone by; those to do, due that day, for today and the days to come. Events
+and tasks are only counted, never named, so the Home can be shown to others.
 A Home made by the vault check's Fix has it; in any other Home, put these lines where you want it:
 
 ```
@@ -379,6 +380,10 @@ A Home made by the vault check's Fix has it; in any other Home, put these lines 
 ```
 
 When Google can't be read, the calendar stays as it was until the next refresh.
+
+To see each day as a card, copy [notesbook-calendar.css](snippets/notesbook-calendar.css) to the vault's
+`.obsidian/snippets` folder and turn it on in Obsidian (**Settings → Appearance → CSS snippets**). On the phone it
+needs the vault's sync to bring the `.obsidian` folder over too.
 
 **Each habit's streak and best in the Home:** with these lines, each refresh writes a line a habit: its days in a row
 up to today (🔥) and its best, from the daily notes of the last three years, by the habit's own "done when" rule and

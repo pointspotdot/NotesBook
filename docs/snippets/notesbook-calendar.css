@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * NotesBook: the Home's calendar as a card a day. Copy this file to the vault's .obsidian/snippets folder, then turn it
+ * on in Obsidian: Settings → Appearance → CSS snippets. Only the [!calendar] callout changes; the theme's colours are
+ * used, so it suits light and dark themes. */
+
+.callout[data-callout="calendar"] table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+  margin: 0;
+}
+
+.callout[data-callout="calendar"] tr,
+.callout[data-callout="calendar"] thead tr,
+.callout[data-callout="calendar"] tbody tr:nth-child(odd),
+.callout[data-callout="calendar"] tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+/* The weekdays: small, above the cards. */
+.callout[data-callout="calendar"] th {
+  border: none;
+  background: transparent;
+  padding: 0 0 2px;
+  font-size: var(--font-smallest);
+  font-weight: var(--font-medium, 500);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* A day: a card. */
+.callout[data-callout="calendar"] td {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-primary);
+  padding: 6px 2px;
+  height: 3.2em;
+  vertical-align: top;
+  text-align: center;
+  font-size: var(--font-smaller);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.callout[data-callout="calendar"] td a.internal-link {
+  color: var(--text-normal);
+  text-decoration: none;
+  font-weight: var(--font-semibold, 600);
+}
+
+/* Today (the day in bold): the accent colour. */
+.callout[data-callout="calendar"] td:has(strong) {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+}
+
+/* The legend under the cards. */
+.callout[data-callout="calendar"] .callout-content > p:last-child {
+  margin-top: 4px;
+  font-size: var(--font-smallest);
+  color: var(--text-muted);
+}
