@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * NotesBook: the Home's calendar as a card a day, and its "in progress" and areas as cards too. Copy this file to the
- * vault's .obsidian/snippets folder, then turn it on in Obsidian: Settings → Appearance → CSS snippets. Only the
- * [!calendar] callout and those marked |progress and |areas change; the theme's colours are used, so it suits light
- * and dark themes. */
+ * NotesBook: the Home's calendar as a card a day, its "in progress" and areas as cards too, and today's habits as
+ * chips. Copy this file to the vault's .obsidian/snippets folder, then turn it on in Obsidian: Settings → Appearance →
+ * CSS snippets. Only the [!calendar] callout and those marked |today, |progress and |areas change; the theme's colours
+ * are used, so it suits light and dark themes. */
 
 .callout[data-callout="calendar"] table {
   width: 100%;
@@ -182,6 +182,31 @@
 
 .callout[data-callout-metadata~="areas"] td:empty {
   display: none;
+}
+
+/* --- Today (|today) ------------------------------------------------------------------------------------------ */
+
+/* A line breaks between its parts, never inside one. */
+.callout[data-callout-metadata~="today"] .callout-content a,
+.callout[data-callout-metadata~="today"] .nb-item {
+  white-space: nowrap;
+}
+
+/* Each habit: a chip; a habit done today, in the accent colour. */
+.callout[data-callout-metadata~="today"] .nb-habit {
+  display: inline-block;
+  margin: 2px 2px 2px 0;
+  padding: 0 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  background: var(--background-primary);
+  font-size: var(--font-smaller);
+  white-space: nowrap;
+}
+
+.callout[data-callout-metadata~="today"] .nb-habit.nb-done {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 15%, var(--background-primary));
 }
 
 /* A phone (or a narrow pane): seven cards in a row only fit smaller. The day and month stay on one line, so every

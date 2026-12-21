@@ -257,17 +257,18 @@ test("the today section: the date and week, today's note and the inbox, events a
   ];
   const lines = todayLines({ google: { events: 3, next: new Date(2026, 11, 21, 14, 30), done: 2, toDo: 5 }, inbox: 4, habits }, '2026-12-21', c, TEXTS.en);
   assert.deepEqual(lines, [
-    '> [!tip] ☀️ Today · Mon, 21 Dec · week 52',
+    '> [!tip|today] ☀️ Today · Mon, 21 Dec · week 52',
     // A vault name with parentheses is encoded, so the Markdown link doesn't end early.
     "> - [📔 Today's note](obsidian://daily?vault=Notes%20%28mine%29) · [Inbox · 4](obsidian://search?vault=Notes%20%28mine%29&query=path%3A%22Inbox%22)",
-    '> - 📅 3 events · next at 14:30 · ✅ 2 tasks done · 5 to do',
-    '> - ✓ Read 🔥12 · ○ Gym 🔥3 wk · 💤 Walk',
+    '> - <span class="nb-item">📅 3 events</span> · <span class="nb-item">next at 14:30</span> · <span class="nb-item">✅ 2 tasks done</span> · <span class="nb-item">5 to do</span>',
+    // Each habit a chip (with the snippet); one done, in the accent colour.
+    '> - <span class="nb-habit nb-done">✓ Read 🔥12</span> <span class="nb-habit">○ Gym 🔥3 wk</span> <span class="nb-habit">💤 Walk</span>',
   ]);
   // Nothing on; Google not read; no habits; in Portuguese.
   assert.equal(todayLines({ google: { events: 0, done: 0, toDo: 0 }, inbox: 0, habits: [] }, '2026-12-21', c, TEXTS.pt)[2], '> - Nada para hoje');
   const offline = todayLines({ inbox: 0, habits: [] }, '2026-12-21', c, TEXTS.pt);
   assert.equal(offline.length, 2);
-  assert.equal(offline[0], '> [!tip] ☀️ Hoje · seg, 21/12 · semana 52');
+  assert.equal(offline[0], '> [!tip|today] ☀️ Hoje · seg, 21/12 · semana 52');
   assert.match(offline[1], /\[Inbox\]\(/);
   // The number that sorts the inbox folder is left out of the link's name; the search still finds the folder.
   const numbered = todayLines({ inbox: 2, habits: [] }, '2026-12-21', { ...c, vault: PT_LAYOUT }, TEXTS.pt)[1];
@@ -299,13 +300,13 @@ test("a Home's today section is filled from today's note, the habits' records an
 
   await updateHomeDays(ctx, '2026-12-21', new Set(), records);
   const text = await fs.readFile(home(), 'utf8');
-  assert.match(text, /\n> \[!tip\] ☀️ Today · Mon, 21 Dec · week 52\n> - \[📔 Today's note\]\([^)]+\) · \[Inbox · 1\]\([^)]+\)\n> - 📅 1 event · next at 16:00\n> - ✓ Read 🔥5 · 💤 Walk\n%% vault-sync:end today %%\n\nwritten by me\n$/);
+  assert.match(text, /\n> \[!tip\|today\] ☀️ Today · Mon, 21 Dec · week 52\n> - \[📔 Today's note\]\([^)]+\) · \[Inbox · 1\]\([^)]+\)\n> - <span class="nb-item">📅 1 event<\/span> · <span class="nb-item">next at 16:00<\/span>\n> - <span class="nb-habit nb-done">✓ Read 🔥5<\/span> <span class="nb-habit">💤 Walk<\/span>\n%% vault-sync:end today %%\n\nwritten by me\n$/);
   assert.doesNotMatch(text, /Dentist/);
 
   // Offline: written again without the events and tasks.
   offline = true;
   await updateHomeDays(ctx, '2026-12-21', new Set(), records);
-  assert.match(await fs.readFile(home(), 'utf8'), /\[Inbox · 1\]\([^)]+\)\n> - ✓ Read 🔥5 · 💤 Walk\n%% vault-sync:end today %%/);
+  assert.match(await fs.readFile(home(), 'utf8'), /\[Inbox · 1\]\([^)]+\)\n> - <span class="nb-habit nb-done">✓ Read 🔥5<\/span> <span class="nb-habit">💤 Walk<\/span>\n%% vault-sync:end today %%/);
 });
 
 test('the progress section: media and projects side by side as cards in one callout; nothing when neither', () => {

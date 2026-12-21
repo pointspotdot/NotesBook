@@ -407,8 +407,11 @@ export function todayLines(s: TodaySummary, today: string, config: Pick<Config, 
   // The folder's name without the number that sorts it ("00 📥 Inbox" is "📥 Inbox").
   const folder = config.vault.inboxFolder.replace(/\\/g, '/').split('/').at(-1) || config.vault.inboxFolder;
   const inbox = folder.replace(/^\d+[\s.\-_)]*(?=\S)/u, '') || folder;
+  // Each part of text in a span, so the snippet (notesbook-calendar.css) can keep it on one line, as it does links;
+  // a habit's span is a chip. Without the snippet, spans look like the text around them.
+  const item = (text: string) => `<span class="nb-item">${text}</span>`;
   const lines = [
-    `> [!tip] ${t.todayTitle} · ${weekday}, ${t.dayMonth(today)} · ${t.weekNumber(isoWeek(today))}`,
+    `> [!tip|today] ${t.todayTitle} · ${weekday}, ${t.dayMonth(today)} · ${t.weekNumber(isoWeek(today))}`,
     `> - [📔 ${t.todayNote}](obsidian://daily?vault=${enc(path.basename(config.vaultPath))})` +
       ` · [${linkAlias(inbox)}${s.inbox ? ` · ${s.inbox}` : ''}](${folderSearch(config.vaultPath, config.vault.inboxFolder)})`,
   ];
@@ -416,17 +419,17 @@ export function todayLines(s: TodaySummary, today: string, config: Pick<Config, 
   const g = s.google;
   if (g) {
     const parts: string[] = [];
-    if (g.events) parts.push(`📅 ${t.events(g.events)}${g.next ? ` · ${t.nextAt(hhmm(g.next))}` : ''}`);
-    const tasks = [g.done ? t.tasksDone(g.done) : '', g.toDo ? t.tasksToDo(g.toDo) : ''].filter(Boolean);
-    if (tasks.length) parts.push(`✅ ${tasks.join(' · ')}`);
+    if (g.events) parts.push(item(`📅 ${t.events(g.events)}`), ...(g.next ? [item(t.nextAt(hhmm(g.next)))] : []));
+    if (g.done) parts.push(item(`✅ ${t.tasksDone(g.done)}`));
+    if (g.toDo) parts.push(item(`${g.done ? '' : '✅ '}${t.tasksToDo(g.toDo)}`));
     lines.push(`> - ${parts.length ? parts.join(' · ') : t.nothingToday}`);
   }
   if (s.habits.length) {
     lines.push(`> - ${s.habits.map((h) => {
       const mark = h.done ? '✓' : h.rest ? '💤' : '○';
       const streak = h.streak > 0 ? ` 🔥${h.weeks ? t.weeksShort(h.streak) : h.streak}` : '';
-      return `${mark} ${inlineText(h.name)}${streak}`;
-    }).join(' · ')}`);
+      return `<span class="nb-habit${h.done ? ' nb-done' : ''}">${mark} ${inlineText(h.name)}${streak}</span>`;
+    }).join(' ')}`);
   }
   return lines;
 }
