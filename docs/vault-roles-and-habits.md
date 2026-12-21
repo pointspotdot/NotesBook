@@ -26,7 +26,8 @@ Paths are relative to the vault folder, with `/` between folders. The defaults, 
 | Media folder, hub and template | `Media`, `Media/Media.md`, `Templates/Media.md` | Notes for films, books, series and games, and the hub that lists them. |
 | People folder | `People` | Used by the media notes, to show who you were with. |
 | Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. |
-| Monthly notes | `Health/YYYY-MM Health.md`, from `Templates/Health month.md` | Other notes made at the start of each month (add or remove them). |
+| Monthly notes | `Health/YYYY-MM Health.md`, from `Templates/Health month.md` | Other notes made at the start of each month (add or remove them). With the `health` markers, the month's health is written in them (see [How it works](how-it-works.md#the-months-health)). |
+| Medication note | none | Optional: its `### YYYY-MM-DD · …` lines are the medication changes the month's health lists. |
 | Phone app folder and files | `Health/Phone` | Where the phone app writes its files (see [Phone app](phone-app.md)). |
 
 A mistake, such as a path outside the vault or a file name format without the day, is refused next to its field. A

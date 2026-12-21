@@ -101,6 +101,15 @@ export interface Texts {
   daysWritten: (n: number, of: number) => string;
   /** The months' full names, January first. */
   monthsLong: string[];
+  /** The monthly health note (healthMonth.ts). */
+  workoutDays: (n: number) => string;
+  stepsPerDay: (n: number) => string;
+  sleepPerNight: (h: string) => string;
+  healthLegend: string;
+  workoutsHeading: string;
+  noWorkouts: string;
+  medicationHeading: string;
+  noMedicationChanges: string;
   /** An event on many of next week's days, listed once: on how many. */
   repeatsOn: (n: number) => string;
   weekMediaTitle: string;
@@ -327,6 +336,14 @@ export const TEXTS: Record<Language, Texts> = {
   weekTitle: (from, to) => `📊 A semana (${from}–${to})`,
   toClear: (n) => `🧹 Para arrumar · ${n}`,
   daysWritten: (n, of) => `✍️ ${n}/${of} dias escritos`,
+  workoutDays: (n) => `🏃 ${plural(n, 'dia com treino', 'dias com treino')}`,
+  stepsPerDay: (n) => `👣 ${n} passos por dia`,
+  sleepPerNight: (h) => `😴 ${h} h por noite`,
+  healthLegend: '🏃 treino · 👣 milhares de passos · 😴 horas de sono',
+  workoutsHeading: '🏋️ Treinos',
+  noWorkouts: 'Nenhum treino',
+  medicationHeading: '💊 Medicação',
+  noMedicationChanges: 'Sem mudanças',
   monthsLong: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
   repeatsOn: (n) => (n >= 7 ? 'todos os dias' : `em ${n} dias`),
   weekMediaTitle: '🎬 Esta semana',
@@ -535,6 +552,14 @@ export const TEXTS: Record<Language, Texts> = {
   weekTitle: (from, to) => `📊 The week (${from}–${to})`,
   toClear: (n) => `🧹 To clear · ${n}`,
   daysWritten: (n, of) => `✍️ ${n}/${of} days written`,
+  workoutDays: (n) => `🏃 ${plural(n, 'day with a workout', 'days with a workout')}`,
+  stepsPerDay: (n) => `👣 ${n} steps a day`,
+  sleepPerNight: (h) => `😴 ${h} h a night`,
+  healthLegend: '🏃 workout · 👣 thousands of steps · 😴 hours of sleep',
+  workoutsHeading: '🏋️ Workouts',
+  noWorkouts: 'No workouts',
+  medicationHeading: '💊 Medication',
+  noMedicationChanges: 'No changes',
   monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   repeatsOn: (n) => (n >= 7 ? 'every day' : `on ${n} days`),
   weekMediaTitle: '🎬 This week',

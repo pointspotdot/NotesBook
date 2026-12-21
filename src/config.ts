@@ -523,6 +523,8 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
       v.monthlyNotes === undefined
         ? structuredClone(D.monthlyNotes)
         : (Array.isArray(v.monthlyNotes) ? v.monthlyNotes : []).map((m: any, i: number) => monthly(m, `vault.monthlyNotes[${i}]`, D.monthlyNotes[0], false)),
+    // Optional: left out or empty, the health note lists no medication.
+    medicationNote: v.medicationNote === undefined || v.medicationNote === '' ? '' : inVault(v.medicationNote, 'vault.medicationNote', 'Health/Medication.md', true),
     // Left out: the language's names.
     propertyNames: parsePropertyNames(v.propertyNames, err, language),
     phone: {

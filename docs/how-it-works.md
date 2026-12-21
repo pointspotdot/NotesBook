@@ -277,6 +277,27 @@ in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippe
 Like the weekly review, a review that exists is never made again, and once the first 7 days are past, a month that
 has none doesn't get one.
 
+## The month's health
+
+A monthly note (Vault structure, Monthly notes) with `%% vault-sync:start health %%` and `%% vault-sync:end health %%`
+in its template gets, between them, the month's health, kept current through the month and its first 7 days after
+(for the last day's phone sync). In callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet
+styles like the Home's:
+
+- **💪 The month:** the days with a workout, the steps a day and the sleep a night on average, then the month as
+  cards, a row a week from Monday: each day links to its daily note, with 🏃 for a workout (in the training log, or
+  recorded by the phone), 👣 its steps in thousands and 😴 its hours of sleep (from the phone app's files);
+- **🏋️ Workouts:** a line a day with one, the newest first: the training log's routine (`### 2026-12-02 · Routine A`)
+  and the phone's workouts ("Walking 17 min");
+- **🎯 Habits:** the health habits' month, as in the monthly review: those the phone or the training log fill in, and
+  the number habits (like water);
+- **💊 Medication:** with a medication note set (Monthly notes, Medication note), the changes dated in the month,
+  from its `### 2026-12-03 · Started …` lines.
+
+A note in the monthly note's folder, or the one above it (like a health hub), with `%% vault-sync:start month-links %%`
+and `%% vault-sync:end month-links %%` gets the links to this month's notes: the monthly notes (📓), and the
+training log and the phone app's files (🏃) that exist.
+
 ## Media
 
 List the day's media in the daily note, by what you did: `reading` (books), `watching` (films and series), `playing`
