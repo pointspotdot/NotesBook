@@ -58,6 +58,15 @@ export interface Texts {
   inARow: (n: number) => string;
   /** The monthly and yearly reviews: a habit's longest run of days done. */
   bestStreak: (n: number) => string;
+  /** A habit's weekly goal (HabitDef.perWeek), reached or not; its weeks in a row; a period's weeks that reached it. */
+  weekGoal: (n: number, reached: boolean) => string;
+  weeksInARow: (n: number) => string;
+  weeksReached: (reached: number, total: number) => string;
+  bestWeekStreak: (n: number) => string;
+  /** The Home's habits section (habitRecords.ts): its title, a count of weeks, and the best run ("best 30 days"). */
+  streaksTitle: string;
+  weeksCount: (n: number) => string;
+  bestRecord: (count: string) => string;
   tasksDoneHeading: string;
   mostTasksMonth: string;
   projectsHeading: string;
@@ -259,6 +268,13 @@ export const TEXTS: Record<Language, Texts> = {
     average: (v) => `média ${v}`,
     inARow: (n) => `${n} dias seguidos`,
     bestStreak: (n) => `no máximo ${n} dias seguidos`,
+    weekGoal: (n, reached) => `objetivo ${n} por semana${reached ? ' ✓' : ''}`,
+    weeksInARow: (n) => `${n} semanas seguidas`,
+    weeksReached: (r, total) => `cumprido em ${r}/${total} semanas`,
+    bestWeekStreak: (n) => `no máximo ${n} semanas seguidas`,
+    streaksTitle: '🔥 Sequências',
+    weeksCount: (n) => plural(n, 'semana', 'semanas'),
+    bestRecord: (count) => `recorde ${count}`,
     tasksDoneHeading: '✅ Tarefas feitas',
     mostTasksMonth: 'Mês com mais',
     projectsHeading: '🧶 Projetos',
@@ -442,6 +458,13 @@ export const TEXTS: Record<Language, Texts> = {
     average: (v) => `avg ${v}`,
     inARow: (n) => `${n} days in a row`,
     bestStreak: (n) => `best ${n} days in a row`,
+    weekGoal: (n, reached) => `goal ${n} a week${reached ? ' ✓' : ''}`,
+    weeksInARow: (n) => `${n} weeks in a row`,
+    weeksReached: (r, total) => `met ${r}/${total} weeks`,
+    bestWeekStreak: (n) => `best ${n} weeks in a row`,
+    streaksTitle: '🔥 Streaks',
+    weeksCount: (n) => plural(n, 'week', 'weeks'),
+    bestRecord: (count) => `best ${count}`,
     tasksDoneHeading: '✅ Tasks done',
     mostTasksMonth: 'Most in',
     projectsHeading: '🧶 Projects',

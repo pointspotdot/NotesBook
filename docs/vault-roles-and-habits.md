@@ -84,6 +84,18 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).
 - **Done when:** ticked, filled in, at least a target, at most a target, or equal to a target. Used by the weekly
   review ("Read 5/7") and the heatmaps.
+- **A habit to avoid:** a checkbox done when **not ticked**. Tick it on a day you did the thing ("Sugar"), and the days
+  without it are the ones done: the reviews and the Home's streaks count the days in a row without it, and a streak
+  is never at risk (a day not ticked by the evening is already done). A day with no daily note doesn't count. Its
+  heatmap still shows the ticked days, the ones you did it.
+- **Goal:** every day, or a number of days a week (1 to 6). With a weekly goal, the week (Monday to Sunday) is done
+  when the habit is done on that many days: the weekly review says whether it was ("Craft `··✓·✓✓·` 3/7 · goal 3 a
+  week ✓ · 4 weeks in a row"), the monthly and yearly reviews count the whole weeks that met it and the longest run of
+  them, and a streak at risk is about weeks (see [Settings](settings.md)).
+- **Rest days:** days of the week the habit takes off (the weekend, say). On one, not done doesn't break a streak and
+  doesn't count against it: the reviews show it as `-` and count the days out of the others ("Run 5/5"). Done anyway,
+  it counts. A daily note with `rest: true` is a rest day for every habit (a day ill, a trip): add the property to the
+  note when you need it.
 - **Levels** (optional): named levels, each reached at or above (or below) a threshold. The level reached is written
   as a number (0 none, 1 the first level…) to its own property, for a heatmap with one colour step per level.
 

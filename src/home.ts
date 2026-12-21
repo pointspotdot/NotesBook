@@ -6,9 +6,10 @@
 // (%% vault-sync:start home %%), which each refresh keeps current. A Home without those markers is never written to.
 // A Home (made by the Fix or by hand) may also have a media section (%% vault-sync:start media %% … end media %%)
 // and a projects section (… projects …): each refresh fills them with what you're reading, watching and playing, and
-// the projects in progress, as the agenda shows them; and a calendar section (… calendar …): five weeks around today,
-// the days gone by with how much of the habits was done and whether a project moved, the days to come with their
-// events. Plain text in a table, so it reads the same on the PC and on the phone, without plugins.
+// the projects in progress, as the agenda shows them; a habits section (… habits …), with each habit's streak now
+// and its best (habitRecords.ts); and a calendar section (… calendar …): five weeks around today, the days gone by
+// with how much of the habits was done and whether a project moved, the days to come with their events. Plain text
+// in a table, so it reads the same on the PC and on the phone, without plugins.
 
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
@@ -21,6 +22,7 @@ import { AuthError } from './google/errors.ts';
 import { isDone, parseValue, readThresholds } from './habits.ts';
 import { dayMaking } from './making.ts';
 import type { Project } from './projects.ts';
+import { type HabitRecord, recordLines } from './habitRecords.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
@@ -47,7 +49,7 @@ export function folderSearch(vaultPath: string, folder: string): string {
 }
 
 /** The Home note the vault check's Fix creates. */
-export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { language?: Language }): string {
+export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { language?: Language; habits?: Config['habits'] }): string {
   const r = config.vault;
   const t = texts(config.language ?? 'en');
   const inbox = r.inboxFolder.split('/').at(-1) || r.inboxFolder;
@@ -70,6 +72,8 @@ export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { lan
     ...(media
       ? ['', `![[${noteName(r.mediaHub)}#${t.mediaNow.replace(/^#+ /, '')}]]`, '', `## ${t.accountsHeading}`, `![[${noteName(r.mediaHub)}#${t.accountsHeading}]]`]
       : []),
+    // Each habit's streak and best.
+    ...(config.habits?.length ? ['', '%% vault-sync:start habits %%', '%% vault-sync:end habits %%'] : []),
     '',
     `## ${t.onThisDay}`,
     '```dataview',
@@ -96,7 +100,7 @@ export function homeProjectLines(projects: Project[], language?: Language): stri
  */
 export async function updateHome(
   ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>, today: string, media?: () => Promise<MediaNow | undefined>,
-  projects?: () => Promise<Project[]>,
+  projects?: () => Promise<Project[]>, records?: () => Promise<HabitRecord[]>,
 ): Promise<void> {
   const { config, io, log } = ctx;
   const file = vaultFile(config.vaultPath, config.vault.homeNote);
@@ -109,6 +113,9 @@ export async function updateHome(
   }
   if (projects && /%% vault-sync:start projects %%/.test(next)) {
     next = replaceSection(next, 'projects', homeProjectLines(await projects(), config.language)) ?? next;
+  }
+  if (records && /%% vault-sync:start habits %%/.test(next)) {
+    next = replaceSection(next, 'habits', recordLines(await records(), texts(config.language ?? 'en'))) ?? next;
   }
   if (next === text) return;
   if (await io.update(file, text, next, 'home')) log.info(`Updated ${config.vault.homeNote}`);

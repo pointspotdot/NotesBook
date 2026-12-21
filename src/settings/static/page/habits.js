@@ -8,9 +8,13 @@ export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health
 const MEDIA_TYPE_NAMES = { book: 'a book', film: 'a film', series: 'a series', game: 'a game', ttrpg: 'a TTRPG', music: 'music', other: 'other media' };
 export const SUMMARY_NAMES = { total: 'Total of the day', duration: 'Duration', last: 'Last reading', average: 'Average of the day', exists: 'Any data (yes/no)' };
 export const COMBINE_NAMES = { highest: 'The highest value', sum: 'The sum', any: 'Any: ticked if any source is (or the first value)' };
-export const DONE_NAMES = { ticked: 'Ticked', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
+export const DONE_NAMES = { ticked: 'Ticked', unticked: 'Not ticked (a habit to avoid)', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
 export const TYPE_NAMES = { checkbox: 'Checkbox', number: 'Number', text: 'Text' };
 export const NEEDS_TARGET = ['atLeast', 'atMost', 'equals'];
+/** The days of the week, Monday first, by their number (0 Sunday … 6 Saturday: habits.ts restDays). */
+const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
+/** A habit's goal: every day, or a number of days a week (habits.ts perWeek). */
+const GOAL_NAMES = { '': 'Every day', ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [String(n), `${n} ${n === 1 ? 'day' : 'days'} a week`])) };
 
 /** A <select> of choices (value → label), bound to obj[key]. */
 export function choice(obj, key, names, onChange, field) {
@@ -101,7 +105,7 @@ export function renderHabits() {
 
   /** A closed habit's line: its type, where its value comes from and when it's done. */
   const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : s.kind === 'media' ? `${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : s.kind === 'making' ? 'a project in making' : 'typed in the note');
-  const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`]
+  const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`, h.perWeek ? GOAL_NAMES[h.perWeek] : '', h.restDays?.length ? `rest: ${WEEKDAYS.filter(([d]) => h.restDays.includes(d)).map(([, n]) => n).join(', ')}` : '']
     .filter(Boolean).join(' · ');
 
   const habitBox = (h, i) => {
@@ -117,7 +121,7 @@ export function renderHabits() {
     el('summary', {}, name, line));
     const isNumber = h.type === 'number';
     // What "done" can mean for this type: a checkbox ticked, a text filled in, a number filled in or against a target.
-    const fits = h.type === 'checkbox' ? ['ticked'] : h.type === 'text' ? ['filled'] : ['filled', ...NEEDS_TARGET];
+    const fits = h.type === 'checkbox' ? ['ticked', 'unticked'] : h.type === 'text' ? ['filled'] : ['filled', ...NEEDS_TARGET];
     if (!fits.includes(h.done.when)) h.done = { when: fits[0] };
     const doneChoices = Object.fromEntries(fits.map((k) => [k, DONE_NAMES[k]]));
     box.append(
@@ -136,6 +140,24 @@ export function renderHabits() {
     }, `${path}.done.when`), h.done.target ? 'The target is a property of the habits note; the number is used while it has none.' : undefined,
     ...(h.done.target ? [threshold(h.done.target, `${path}.done.target`, 'Target')] : []));
     box.append(done);
+    // A weekly goal: done on so many days of the week (left out: every day).
+    const goal = { perWeek: String(h.perWeek ?? '') };
+    box.append(field('Goal', `${path}.perWeek`, choice(goal, 'perWeek', GOAL_NAMES, () => {
+      if (goal.perWeek) h.perWeek = Number(goal.perWeek);
+      else delete h.perWeek;
+      redraw();
+    }, `${path}.perWeek`), h.perWeek ? 'The week (Monday to Sunday) is done when the habit is done on this many days; the reviews count weeks in a row instead of days.' : undefined));
+    // Rest days of the week: not done, they don't break a streak.
+    const restBox = (d, label) => el('label', { class: 'inline' }, el('input', { type: 'checkbox', checked: !!h.restDays?.includes(d), on: { change: (e) => {
+      const set = new Set(h.restDays ?? []);
+      if (e.target.checked) set.add(d); else set.delete(d);
+      h.restDays = [...set].sort();
+      if (!h.restDays.length) delete h.restDays;
+      line.textContent = about(h);
+      changed();
+    } } }), ` ${label} `);
+    box.append(field('Rest days', `${path}.restDays`, el('div', { class: 'source-row' }, ...WEEKDAYS.map(([d, label]) => restBox(d, label))),
+      'Not done on one of these, a streak isn\'t broken. A daily note with rest: true is a rest day for every habit.'));
     if (isNumber) {
       const levels = block('Levels (optional, e.g. for a heatmap)', `${path}.levels`,
         ...(h.levels ?? []).map((l, k) => levelRow(h, l, i, k)),
@@ -191,6 +213,8 @@ export function habitsToSave() {
       out.levels = h.levels;
       out.levelProperty = h.levelProperty ?? '';
     }
+    if (h.perWeek) out.perWeek = h.perWeek;
+    if (h.restDays?.length) out.restDays = h.restDays;
     return out;
   });
 }

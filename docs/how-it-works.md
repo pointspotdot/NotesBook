@@ -196,7 +196,8 @@ week, kept current until Sunday ends:
   update (NotesBook adds it to the project's log) and two boxes, **Pause** and **Finish**, that set its status. Only
   when there are some;
 - **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
-  habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
+  habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today
+  (for a habit with a weekly goal, whether the week met it and the weeks in a row that did),
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
 - **🧶 This week's projects:** the projects in the daily notes' `making` list, with the days on each ("Scarf · 3
   days"). None, no part;
@@ -208,6 +209,12 @@ week, kept current until Sunday ends:
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
 
+**Ticked on the phone while the PC refreshed it:** the vault's sync may keep both versions, the phone's as a conflict
+copy next to the review (`2026-W51 Review.sync-conflict-….md`). At the next refresh NotesBook ticks in the review
+every box ticked in the copy, and fills in a stalled project's Update field written there. Then it moves the copy out
+of the vault, to the conflict-copies folder in its state folder. A copy with a line of yours that the review doesn't
+have stays where it is, and the agenda's status line names it. This holds for every note in the reviews folder.
+
 ## The monthly and yearly reviews
 
 In the first 7 days of a month, NotesBook makes the review of the month that ended, `Reviews/2026-11 Review.md`, from
@@ -218,7 +225,8 @@ kept current during those 7 days, so a late phone sync for the last day still ge
 
 - **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
   a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
-  average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row";
+  average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row" (for a habit
+  with a weekly goal, the whole weeks in the period that met it, and the longest run of them);
 - **✅ Tasks done:** the tasks completed in the period, by list, from every account that syncs tasks (for a year, also
   the month with the most). A task ticked in a note counts once it has been sent to Google; with no account syncing
   tasks, there's no such part;
@@ -372,6 +380,22 @@ A Home made by the vault check's Fix has it; in any other Home, put these lines 
 
 When Google can't be read, the calendar stays as it was until the next refresh.
 
+**Each habit's streak and best in the Home:** with these lines, each refresh writes a line a habit: its days in a row
+up to today (🔥) and its best, from the daily notes of the last three years, by the habit's own "done when" rule and
+its rest days (a habit with a weekly goal counts weeks). When the streak now is the best, it gets a 🏆. A Home made by
+the vault check's Fix has them.
+
+```
+%% vault-sync:start habits %%
+%% vault-sync:end habits %%
+```
+
+```markdown
+> [!success] 🔥 Streaks
+> - **Read** · 🔥 12 days · best 30 days
+> - **Craft** · 🔥 4 weeks · best 4 weeks 🏆
+```
+
 ## Kits
 
 A convention for games, courses and manuals that come with a PDF: see [Kits](kits.md).
@@ -380,6 +404,7 @@ A convention for games, courses and manuals that come with a PDF: see [Kits](kit
 
 When a note changes on two devices before they sync, the sync keeps both: the second as a copy, like
 `2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) or `2026-12-01-DESKTOP-ABC123.md` (some cloud
-services). NotesBook never deletes them; it lists them in the status line, and doesn't
-create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
+services). NotesBook never deletes a daily note's copy; it lists them in the status line, and doesn't
+create today's note while a copy of it exists. A review's copy is merged instead (see
+[The weekly review](#the-weekly-review)). Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
 copies. See [Troubleshooting](troubleshooting.md).

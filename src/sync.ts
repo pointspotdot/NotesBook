@@ -29,6 +29,7 @@ import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, ma
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome, updateHomeCalendar } from './home.ts';
+import { readHabitRecords } from './habitRecords.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { detailKeys, mediaNotes, updateMediaNotes } from './mediaDetails.ts';
@@ -38,6 +39,7 @@ import { importPhoneCaptures } from './capture.ts';
 import { updateTtrpgCards } from './ttrpg.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
+import { mergeReviewConflicts } from './reviewConflicts.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
@@ -107,7 +109,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`NotesBook.json not written: ${(e as Error).message}`);
   }
   await createTodayNote(ctx, today);
-  await updateHome(ctx, today, () => listMediaNow(ctx), () => listProjects(ctx));
+  await updateHome(ctx, today, () => listMediaNow(ctx), () => listProjects(ctx), () => readHabitRecords(config, io, today));
   await updateApps(ctx);
   try {
     await importPhoneCaptures(ctx);
@@ -155,6 +157,12 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`Tasks not synced: ${(e as Error).stack ?? e}`);
   }
 
+  try {
+    // Before the boxes are read: a conflict copy may hold the ones ticked on the phone.
+    await mergeReviewConflicts(ctx, warnings);
+  } catch (e) {
+    log.warn(`Reviews' conflict copies not merged: ${(e as Error).stack ?? e}`);
+  }
   try {
     await applyReviewActions(ctx);
   } catch (e) {
