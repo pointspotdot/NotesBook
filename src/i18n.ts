@@ -110,6 +110,13 @@ export interface Texts {
   noWorkouts: string;
   medicationHeading: string;
   noMedicationChanges: string;
+  /** The training log's month (trainingMonth.ts). */
+  noSessions: string;
+  trainingWeek: string;
+  sessionsHeader: string;
+  timeHeader: string;
+  /** The line under an entry made for a day the phone recorded, to fill in. */
+  trainingStub: string;
   /** An event on many of next week's days, listed once: on how many. */
   repeatsOn: (n: number) => string;
   weekMediaTitle: string;
@@ -344,6 +351,11 @@ export const TEXTS: Record<Language, Texts> = {
   noWorkouts: 'Nenhum treino',
   medicationHeading: '💊 Medicação',
   noMedicationChanges: 'Sem mudanças',
+  noSessions: 'Ainda nenhuma sessão',
+  trainingWeek: 'Semana',
+  sessionsHeader: 'Sessões',
+  timeHeader: 'Tempo',
+  trainingStub: 'Energia: /5 · Ciclo: dia ',
   monthsLong: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
   repeatsOn: (n) => (n >= 7 ? 'todos os dias' : `em ${n} dias`),
   weekMediaTitle: '🎬 Esta semana',
@@ -560,6 +572,11 @@ export const TEXTS: Record<Language, Texts> = {
   noWorkouts: 'No workouts',
   medicationHeading: '💊 Medication',
   noMedicationChanges: 'No changes',
+  noSessions: 'No sessions yet',
+  trainingWeek: 'Week',
+  sessionsHeader: 'Sessions',
+  timeHeader: 'Time',
+  trainingStub: 'Energy: /5 · Cycle: day ',
   monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   repeatsOn: (n) => (n >= 7 ? 'every day' : `on ${n} days`),
   weekMediaTitle: '🎬 This week',

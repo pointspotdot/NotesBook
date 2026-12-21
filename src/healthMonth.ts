@@ -149,7 +149,8 @@ export async function healthInput(config: Config, io: Pick<RefreshContext['io'],
     return {
       date,
       ...(notes[i] !== null ? { note: dailyNote(config.vault, date).replace(/\.md$/i, '') } : {}),
-      workouts: [...training.filter((e) => e.date === date).map((e) => e.routine || '🏋️'), ...sessions],
+      // An entry made in the log for the phone's sessions (trainingMonth.ts) is those sessions, not one more.
+      workouts: [...training.filter((e) => e.date === date && e.routine !== sessions.join(' · ')).map((e) => e.routine || '🏋️'), ...sessions],
       ...(p?.steps !== undefined ? { steps: p.steps } : {}),
       ...(s?.duration !== undefined ? { sleep: s.duration } : {}),
     };
