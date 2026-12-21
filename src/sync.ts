@@ -29,6 +29,7 @@ import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, ma
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome } from './home.ts';
+import { readHabitRecords } from './habitRecords.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
 import { detailKeys, mediaNotes, updateMediaNotes } from './mediaDetails.ts';
@@ -108,7 +109,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`NotesBook.json not written: ${(e as Error).message}`);
   }
   await createTodayNote(ctx, today);
-  await updateHome(ctx, today, () => listMediaNow(ctx), () => listProjects(ctx));
+  await updateHome(ctx, today, () => listMediaNow(ctx), () => listProjects(ctx), () => readHabitRecords(config, io, today));
   await updateApps(ctx);
   try {
     await importPhoneCaptures(ctx);

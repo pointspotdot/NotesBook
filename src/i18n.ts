@@ -63,6 +63,10 @@ export interface Texts {
   weeksInARow: (n: number) => string;
   weeksReached: (reached: number, total: number) => string;
   bestWeekStreak: (n: number) => string;
+  /** The Home's habits section (habitRecords.ts): its title, a count of weeks, and the best run ("best 30 days"). */
+  streaksTitle: string;
+  weeksCount: (n: number) => string;
+  bestRecord: (count: string) => string;
   tasksDoneHeading: string;
   mostTasksMonth: string;
   projectsHeading: string;
@@ -266,6 +270,9 @@ export const TEXTS: Record<Language, Texts> = {
     weeksInARow: (n) => `${n} semanas seguidas`,
     weeksReached: (r, total) => `cumprido em ${r}/${total} semanas`,
     bestWeekStreak: (n) => `no máximo ${n} semanas seguidas`,
+    streaksTitle: '🔥 Sequências',
+    weeksCount: (n) => plural(n, 'semana', 'semanas'),
+    bestRecord: (count) => `recorde ${count}`,
     tasksDoneHeading: '✅ Tarefas feitas',
     mostTasksMonth: 'Mês com mais',
     projectsHeading: '🧶 Projetos',
@@ -452,6 +459,9 @@ export const TEXTS: Record<Language, Texts> = {
     weeksInARow: (n) => `${n} weeks in a row`,
     weeksReached: (r, total) => `met ${r}/${total} weeks`,
     bestWeekStreak: (n) => `best ${n} weeks in a row`,
+    streaksTitle: '🔥 Streaks',
+    weeksCount: (n) => plural(n, 'week', 'weeks'),
+    bestRecord: (count) => `best ${count}`,
     tasksDoneHeading: '✅ Tasks done',
     mostTasksMonth: 'Most in',
     projectsHeading: '🧶 Projects',

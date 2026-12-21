@@ -140,6 +140,18 @@ export function weekStreak(weeks: HabitWeek[]): number {
   return n;
 }
 
+/** The longest run of days done; a rest day not done is passed over. */
+export function bestStreak(days: HabitDay[]): number {
+  let best = 0;
+  let run = 0;
+  for (const d of days) {
+    if (!d.done && d.rest) continue;
+    run = d.done ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
 /** The longest run of weeks that reached the goal. */
 export function bestWeekStreak(weeks: HabitWeek[]): number {
   let best = 0;

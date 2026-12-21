@@ -366,6 +366,22 @@ changed.
 %% vault-sync:end projects %%
 ```
 
+**Each habit's streak and best in the Home:** with these lines, each refresh writes a line a habit: its days in a row
+up to today (🔥) and its best, from the daily notes of the last three years, by the habit's own "done when" rule and
+its rest days (a habit with a weekly goal counts weeks). When the streak now is the best, it gets a 🏆. A Home made by
+the vault check's Fix has them.
+
+```
+%% vault-sync:start habits %%
+%% vault-sync:end habits %%
+```
+
+```markdown
+> [!success] 🔥 Streaks
+> - **Read** · 🔥 12 days · best 30 days
+> - **Craft** · 🔥 4 weeks · best 4 weeks 🏆
+```
+
 ## Kits
 
 A convention for games, courses and manuals that come with a PDF: see [Kits](kits.md).
