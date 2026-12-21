@@ -128,6 +128,9 @@ export interface Texts {
   /** The Home's progress section: media and projects as cards, and a project's status on its card. */
   inProgressTitle: string;
   makingStatus: string;
+  /** The Home's areas section: its title, and how many of an area's notes changed in the last 7 days. */
+  areasTitle: string;
+  changedThisWeek: (n: number) => string;
   weekNumber: (n: number) => string;
   nextAt: (time: string) => string;
   tasksDone: (n: number) => string;
@@ -331,6 +334,8 @@ export const TEXTS: Record<Language, Texts> = {
     todayTitle: '☀️ Hoje',
     inProgressTitle: '⏳ Em curso',
     makingStatus: 'a fazer',
+    areasTitle: '🧭 Áreas',
+    changedThisWeek: (n) => `✏️ ${n} esta semana`,
     weekNumber: (n) => `semana ${n}`,
     nextAt: (time) => `o próximo às ${time}`,
     tasksDone: (n) => plural(n, 'tarefa feita', 'tarefas feitas'),
@@ -529,6 +534,8 @@ export const TEXTS: Record<Language, Texts> = {
     todayTitle: '☀️ Today',
     inProgressTitle: '⏳ In progress',
     makingStatus: 'making',
+    areasTitle: '🧭 Areas',
+    changedThisWeek: (n) => `✏️ ${n} this week`,
     weekNumber: (n) => `week ${n}`,
     nextAt: (time) => `next at ${time}`,
     tasksDone: (n) => plural(n, 'task done', 'tasks done'),

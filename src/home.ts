@@ -12,7 +12,8 @@
 // with how much of the habits was done and whether a project moved, the days to come with their events. Plain text
 // in a table, so it reads the same on the PC and on the phone, without plugins.
 
-import type { Language } from './config.ts';
+import type { HomeLink, Language } from './config.ts';
+import { type AppLink, appsLine } from './apps.ts';
 import { type Texts, texts } from './i18n.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -99,12 +100,14 @@ export function homeProjectLines(projects: Project[], language?: Language): stri
 /**
  * The Home's progress section: what you're reading, watching and playing and the projects in progress, side by side
  * as cards in one callout. A medium's card has its cover, its status and since when; a project's has 🧶, and its last
- * update's day. Nothing when there's neither.
+ * update's day. Under them, your accounts on media apps (the settings' `apps`), on one line. Nothing when there's
+ * none of these.
  */
-export function homeProgressLines(media: MediaNow | undefined, projects: Project[], today: string, language?: Language): string[] {
+export function homeProgressLines(media: MediaNow | undefined, projects: Project[], today: string, language?: Language, apps: AppLink[] = []): string[] {
   const t = texts(language ?? 'en');
   const shown = media?.shown ?? [];
-  if (!shown.length && !projects.length) return [];
+  const accounts = apps.length ? ['>', `> ${appsLine(apps, language ?? 'en')}`] : [];
+  if (!shown.length && !projects.length) return accounts.length ? [`> [!quote] ${t.inProgressTitle}`, ...accounts.slice(1)] : [];
   // In a table a "|" ends the cell: the links' and the statuses' are escaped.
   const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
   const covers = [...shown.map((m) => cellCover(m.cover)), ...projects.map(() => '🧶')];
@@ -120,6 +123,7 @@ export function homeProgressLines(media: MediaNow | undefined, projects: Project
     `> | ${covers.join(' | ')} |`,
     `> |${':-:|'.repeat(covers.length)}`,
     `> | ${about.map(cell).join(' | ')} |`,
+    ...accounts,
   ];
 }
 
@@ -128,7 +132,7 @@ export function homeProgressLines(media: MediaNow | undefined, projects: Project
  * sections it has markers for. `media` and `projects` are asked for only when the Home has a section that shows them.
  */
 export async function updateHome(
-  ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>, today: string, media?: () => Promise<MediaNow | undefined>,
+  ctx: Pick<RefreshContext, 'config' | 'io' | 'log'> & { now?: Date }, today: string, media?: () => Promise<MediaNow | undefined>,
   projects?: () => Promise<Project[]>, records?: () => Promise<HabitRecord[]>,
 ): Promise<void> {
   const { config, io, log } = ctx;
@@ -144,13 +148,75 @@ export async function updateHome(
     next = replaceSection(next, 'projects', homeProjectLines(await projects(), config.language)) ?? next;
   }
   if (media && projects && /%% vault-sync:start progress %%/.test(next)) {
-    next = replaceSection(next, 'progress', homeProgressLines(await media(), await projects(), today, config.language)) ?? next;
+    next = replaceSection(next, 'progress', homeProgressLines(await media(), await projects(), today, config.language, config.apps)) ?? next;
+  }
+  if (/%% vault-sync:start areas %%/.test(next)) {
+    next = replaceSection(next, 'areas', areaLines(await areaActivity(config, ctx.now ?? new Date()), texts(config.language ?? 'en'))) ?? next;
   }
   if (records && /%% vault-sync:start habits %%/.test(next)) {
     next = replaceSection(next, 'habits', recordLines(await records(), texts(config.language ?? 'en'))) ?? next;
   }
   if (next === text) return;
   if (await io.update(file, text, next, 'home')) log.info(`Updated ${config.vault.homeNote}`);
+}
+
+// --- The areas -----------------------------------------------------------------------------------------------------
+
+/** An area in the Home's areas section, with how much moved in its folder. */
+export interface AreaActivity {
+  /** The area's note, as a path in the vault without .md. */
+  note: string;
+  label: string;
+  /** Its folder's notes changed in the last 7 days. */
+  changed: number;
+  /** The day its folder's last note changed; undefined for none (or an area at the vault's top). */
+  last?: string;
+}
+
+const AREA_COLUMNS = 4;
+
+/** How much moved in each area of the homeAreas setting: the notes in the folder of its note, subfolders included. */
+export async function areaActivity(config: Pick<Config, 'vaultPath'> & { homeAreas?: HomeLink[] }, now: Date): Promise<AreaActivity[]> {
+  const weekAgo = now.getTime() - 7 * 86_400_000;
+  const out: AreaActivity[] = [];
+  for (const a of config.homeAreas ?? []) {
+    const folder = a.note.split('/').slice(0, -1).join('/');
+    let changed = 0;
+    let last = 0;
+    if (folder) {
+      const entries = await fs.readdir(vaultFile(config.vaultPath, folder), { recursive: true, withFileTypes: true }).catch(() => []);
+      for (const e of entries) {
+        const full = path.join(e.parentPath, e.name);
+        // Hidden folders (.obsidian, .trash) aren't the area's notes.
+        if (!e.isFile() || !e.name.toLowerCase().endsWith('.md') || /[\\/]\./.test(path.relative(config.vaultPath, full))) continue;
+        const mtime = await fs.stat(full).then((s) => s.mtimeMs, () => 0);
+        if (mtime > weekAgo) changed++;
+        last = Math.max(last, mtime);
+      }
+    }
+    out.push({ note: withoutMd(a.note), label: a.label ?? noteName(a.note), changed, last: last ? localDate(new Date(last)) : undefined });
+  }
+  return out;
+}
+
+/**
+ * The areas section: a card each, four in a row, with the area's note and the notes changed in its folder this week
+ * (or, with none, 💤 and the day of its last change).
+ */
+export function areaLines(areas: AreaActivity[], t: Texts): string[] {
+  if (!areas.length) return [];
+  const cols = Math.min(AREA_COLUMNS, areas.length);
+  const cell = (a: AreaActivity) => {
+    const more = a.changed ? t.changedThisWeek(a.changed) : a.last ? `💤 ${t.dayMonth(a.last)}` : '—';
+    return `**${noteLink(a.note, a.label)}**<br>${more}`.replace(/(?<!\\)\|/g, '\\|');
+  };
+  const rows: string[] = [];
+  for (let i = 0; i < areas.length; i += cols) {
+    const row = areas.slice(i, i + cols).map(cell);
+    while (row.length < cols) row.push('');
+    rows.push(`> | ${row.join(' | ')} |`);
+  }
+  return [`> [!abstract] ${t.areasTitle}`, `> |${'  |'.repeat(cols)}`, `> |${':-:|'.repeat(cols)}`, ...rows];
 }
 
 // --- The calendar --------------------------------------------------------------------------------------------------
