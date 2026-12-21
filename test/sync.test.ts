@@ -180,10 +180,10 @@ test("today's agenda lists the projects in progress, and follows their changes",
   await fs.mkdir(path.dirname(project), { recursive: true });
   await fs.writeFile(project, '---\nstatus: in progress\n---\n## Where I left off\nVolta: 12\n');
   await run();
-  assert.ok((await read()).includes('> [!example] 🧶 Projetos em curso · 1\n> - [[Projects/Cachecol|Cachecol]]\n>   - Volta: 12\n'));
+  assert.ok((await read()).includes('> [!quote|progress] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>**[[Projects/Cachecol\\|Cachecol]]**<br>*a fazer* |\n>\n> 🧶 **[[Projects/Cachecol|Cachecol]]**\n> - Volta: 12\n'));
   await fs.writeFile(project, '---\nstatus: finished\n---\n');
   await run();
-  assert.ok(!(await read()).includes('Projetos em curso'), 'a finished project leaves the agenda');
+  assert.ok(!(await read()).includes('Em curso'), 'a finished project leaves the agenda');
 });
 
 test('writes nothing when nothing changed', async () => {
@@ -556,10 +556,10 @@ test('without Google, the projects in progress are still brought up to date', as
   await fs.mkdir(path.dirname(project), { recursive: true });
   await fs.writeFile(project, '---\nstatus: in progress\n---\n');
   await run();
-  assert.ok((await read()).includes('> [!example] 🧶 Projetos em curso · 1\n> - [[Projects/Cachecol|Cachecol]]\n'));
+  assert.ok((await read()).includes('> [!quote|progress] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>'));
   await fs.writeFile(project, '---\nstatus: finished\n---\n');
   await run();
-  assert.ok(!(await read()).includes('Projetos em curso'));
+  assert.ok(!(await read()).includes('Em curso'));
 });
 
 test('conflict copies are reported and left alone', async () => {

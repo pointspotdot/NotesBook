@@ -29,6 +29,7 @@ import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, ma
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome, updateHomeDays } from './home.ts';
+import { updateDayNotes } from './dayNote.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
@@ -186,6 +187,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await updateHomeDays(ctx, today, authFailed, () => readHabitRecords(config, io, today));
   } catch (e) {
     log.warn(`The Home's today and calendar not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await updateDayNotes(ctx, today, () => readHabitRecords(config, io, today));
+  } catch (e) {
+    log.warn(`The top of the daily notes not updated: ${(e as Error).stack ?? e}`);
   }
   try {
     if (review) await fillReview(ctx, review, tasks, authFailed);

@@ -45,36 +45,60 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 > - [ ] Water the plants · *Home* 🔁 %%t5%%
 > - [x] Buy batteries · *Personal* %%t7%%
 
-> [!example] 🧶 Projects in progress · 1
-> - [[Projects/Scarf|Scarf]]
->   - Step: 12
-
-> [!quote] 🎬 Reading, watching, playing · 2
-> | ![\|80](https://…/a.jpg) | ![\|80](https://…/b.jpg) |
+> [!quote|progress] ⏳ In progress · 2
+> |  |  |
 > |:-:|:-:|
-> | **[[Media/Films/Past Lives\|Past Lives]]**<br>*watching* · since today | **[[Media/Books/Piranesi\|Piranesi]]**<br>*reading* · 12 days |
+> | ![\|80](https://…/a.jpg)<br>**[[Media/Books/Piranesi\|Piranesi]]**<br>*reading* · 12 days | 🧶<br>**[[Projects/Scarf\|Scarf]]**<br>*making* · 17 Dec |
+>
+> 🧶 **[[Projects/Scarf|Scarf]]**
+> - Step: 12
 ```
 
 - **The status line** at the top appears only when something needs attention: conflict copies, ticks not yet
   sent, accounts that must sign in again, missing templates or folders, habit targets missing from the habits note,
   values typed over an automatic habit, no connection to Google. The same goes to the log and the tray icon.
 - **Without Google** (no internet, for example), the events and tasks stay as they were, ticks included, and the
-  status line says since when; the projects are still brought up to date. NotesBook tries again sooner, after 1, 2,
-  4… minutes. The media part is brought up to date too.
+  status line says since when; what's in progress is still brought up to date. NotesBook tries again sooner, after
+  1, 2, 4… minutes.
 - **Events** that are over are struck through, and the next one is marked ▶. The "now" line shows the time of the
   last start or end that has passed, not the clock, so the note only changes at those moments. An event with a note
   links to it.
 - **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
-- **Projects in progress:** every note in the vault with the property `status: in progress` (or `em curso`), except
-  in the templates folder, with up to three filled lines of its **Where I left off** section (or **Onde parei**).
-  Change the status to `paused` or `finished` and the project leaves the agenda at the next refresh. No project in
-  progress, no callout. See [Projects](projects.md), with a template to start from.
-- **Reading, watching, playing:** the media notes whose status is in progress (reading, watching, playing,
-  listening, or `a ler`, `a ver`…). The five most recently started are shown side by side, like small cards: its cover
-  (from its card) on top, and under it its name, status and how long since its `start`. With no cover at all, a line
-  each. The heading counts them all. Nothing in progress, no callout.
+- **In progress:** what you're reading, watching and playing and your projects in progress, as cards in one callout
+  (as in the Home). Media: the media notes whose status is in progress (reading, watching, playing, listening, or
+  `a ler`, `a ver`…), the five most recently started, each with its cover (from its card), status and how long since
+  its `start`; the heading counts them all. Projects: every note in the vault with the property
+  `status: in progress` (or `em curso`), except in the templates folder, each with 🧶 and its last update's day. Under
+  the cards, each project's last update and up to three filled lines of its **Where I left off** section (or **Onde
+  parei**), to pick it up from the daily note. Change the status to `paused` or `finished` and it leaves at the next
+  refresh. Nothing in progress, no callout. See [Projects](projects.md), with a template to start from.
 
+## The top of the daily note
+
+Between `%% vault-sync:start day %%` and `%% vault-sync:end day %%`, above the agenda, a callout with the day and its
+week; links to the day before and after (those that have a note) and to the notes of the month and the week (the
+same as the Home's today: the monthly notes, `homeLinks` and the latest weekly review); each habit as a chip, done or
+not, with its streak; and the notes a habit links to (the rune drawn, a book):
+
+```markdown
+> [!tip|today] 📔 Mon, 21 Dec · week 52
+> - [[Daily/2026/12/2026-12-20|← 20 Dec]] · [[Health/2026-12 Training|Training]] · [[Reviews/2026-W51 Review|📝 2026-W51 Review]]
+> - <span class="nb-habit nb-done">✓ Read 🔥3</span> <span class="nb-habit">○ Water</span>
+> - Rune: [[Ansuz]]
+```
+
+It's written in today's note and yesterday's, so yesterday's gets its link to today and its habits' last values;
+streaks are shown on today's only. A Daily template made by the vault check's Fix has the markers; in your own, put
+these lines above the agenda's:
+
+```
+%% vault-sync:start day %%
+%% vault-sync:end day %%
+```
+
+With the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet turned on, the habits are chips, and the properties NotesBook
+keeps for itself (`_level`, `_manual`) are hidden at the top of the note.
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
 
@@ -353,7 +377,7 @@ Your profiles on media apps are set on the **Apps** screen; each refresh lists t
 accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and
 the hub's **▶️ Now**. These blocks need the Dataview plugin.
 
-**The agenda's 🎬 Reading, watching, playing and projects in progress in the Home:** put these lines where you want
+**What's in progress in the Home, as two callouts:** put these lines where you want
 them, in any Home (one you wrote included), and each refresh fills the space between each pair: the media with their
 covers and since when, the projects with their last update and where you left off. Nothing else in the Home is ever
 changed.
@@ -437,9 +461,10 @@ When Google can't be read, the calendar stays as it was until the next refresh.
 To see each day as a card, copy [notesbook-calendar.css](snippets/notesbook-calendar.css) to the vault's
 `.obsidian/snippets` folder and turn it on in Obsidian (**Settings → Appearance → CSS snippets**); a click anywhere
 on a day's card then opens its note. The same snippet makes each of today's habits a chip (the ones done in the accent
-colour) and keeps each part of today's lines whole, and makes cards of the ⏳ in progress and the areas: on a phone,
-the cards in progress are a row to swipe through, and the areas take as many columns as fit. On the phone it
-needs the vault's sync to bring the `.obsidian` folder over too.
+colour) and keeps each part of today's lines whole, and makes cards of the ⏳ in progress and the areas, as many in
+a row as fit, on any screen (never a row to scroll). In daily notes it also hides the properties NotesBook keeps for
+itself, and keeps the agenda's lists from overflowing on a phone. On the phone it needs the vault's sync to bring the
+`.obsidian` folder over too, and the snippet turned on there.
 
 **Each habit's streak and best in the Home:** with these lines, each refresh writes a line a habit: its days in a row
 up to today (🔥) and its best, from the daily notes of the last three years, by the habit's own "done when" rule and

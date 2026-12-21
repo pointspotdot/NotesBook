@@ -98,18 +98,24 @@ test('stalled: unchanged for more than the days given, the longest first', () =>
   assert.deepEqual(stale.map((s) => [s.name, s.days]), [['Scarf', 90], ['Hat', 31]]);
 });
 
-test('the agenda lists the projects after the tasks, each with where it was left off', () => {
+test('the agenda lists the projects after the tasks, as cards, then each with where it was left off', () => {
   const base = { today: '2026-11-30', now: new Date(2026, 10, 30, 8), events: [], tasks: [], kept: [], warnings: [], language: 'en' as const };
   const changed = new Date(2026, 10, 29);
   const lines = renderAgenda({ ...base, projects: [{ note: 'Projects/Scarf', name: 'Scarf', leftOff: ['Step: 12', 'use *blue* yarn'], changed }] });
-  assert.deepEqual(lines.slice(-4), [
-    '> [!example] 🧶 Projects in progress · 1',
-    '> - [[Projects/Scarf|Scarf]]',
-    '>   - Step: 12',
-    '>   - use \\*blue\\* yarn',
+  assert.deepEqual(lines.slice(-9), [
+    '',
+    '> [!quote|progress] ⏳ In progress · 1',
+    '> |  |',
+    '> |:-:|',
+    '> | 🧶<br>**[[Projects/Scarf\\|Scarf]]**<br>*making* |',
+    '>',
+    '> 🧶 **[[Projects/Scarf|Scarf]]**',
+    '> - Step: 12',
+    '> - use \\*blue\\* yarn',
   ]);
-  assert.equal(lines.at(-5), '');
   // No projects: no callout.
-  assert.ok(!renderAgenda(base).some((l) => l.includes('[!example]')));
-  assert.equal(renderAgenda({ ...base, language: 'pt', projects: [{ note: 'P', name: 'P', leftOff: [], changed }] }).at(-2), '> [!example] 🧶 Projetos em curso · 1');
+  assert.ok(!renderAgenda(base).some((l) => l.includes('[!quote')));
+  const pt = renderAgenda({ ...base, language: 'pt', projects: [{ note: 'P', name: 'P', leftOff: [], changed }] });
+  assert.equal(pt.at(-4), '> [!quote|progress] ⏳ Em curso · 1');
+  assert.equal(pt.at(-1), '> | 🧶<br>**[[P\\|P]]**<br>*a fazer* |', 'nothing to pick up: only the card');
 });
