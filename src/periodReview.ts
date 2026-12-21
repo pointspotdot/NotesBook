@@ -20,7 +20,7 @@ import { type CalendarEvent, inlineText, noteLink } from './agenda.ts';
 import { addDays, localDate, startOfLocalDay } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
-import { BARS, bestWeekStreak, countedDays, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip, habitWeeks } from './habitStats.ts';
+import { BARS, bestStreak, bestWeekStreak, countedDays, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip, habitWeeks } from './habitStats.ts';
 import { inProgress, type Update, updates, vaultNotes } from './projects.ts';
 import { type Made, madeIn } from './making.ts';
 import { periodSessions } from './ttrpg.ts';
@@ -138,17 +138,8 @@ export function mediaTypeLines(media: PeriodInput['media'], width: number): stri
   });
 }
 
-/** The longest run of days done; a rest day not done is passed over. */
-export function bestStreak(days: HabitDay[]): number {
-  let best = 0;
-  let run = 0;
-  for (const d of days) {
-    if (!d.done && d.rest) continue;
-    run = d.done ? run + 1 : 0;
-    best = Math.max(best, run);
-  }
-  return best;
-}
+/** The longest run of days done (habitStats.ts). */
+export { bestStreak } from './habitStats.ts';
 
 /** A year's strip: a bar a month, as high as its share of days done (· for a month with no daily notes at all). */
 export function yearStrip(dates: string[], days: HabitDay[], notes: (string | null)[]): string {
