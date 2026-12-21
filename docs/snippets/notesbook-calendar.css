@@ -86,6 +86,16 @@
   color: var(--text-muted);
 }
 
+/* --- A note a habit links to (|linked): the rune drawn, as a small card at the end of the day's callout ------- */
+
+.callout[data-callout-metadata~="linked"] {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  font-size: var(--font-smaller);
+}
+.callout[data-callout-metadata~="linked"] .callout-title {
+  font-size: var(--font-small);
+}
 /* --- The day's agenda in the daily note (|day): events and tasks side by side ------------------------------- */
 
 /* Two columns: the events, then from the tasks' first heading (.nb-col) the tasks. One on a narrow screen. */

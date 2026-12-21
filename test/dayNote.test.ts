@@ -6,7 +6,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { dayLines, updateDayNotes, valueLinks } from '../src/dayNote.ts';
+import { dayLines, noteSummary, updateDayNotes, valueLinks } from '../src/dayNote.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -77,4 +77,29 @@ test("today's and yesterday's notes get their top, with the markers only; streak
   // Nothing changed: nothing written.
   await updateDayNotes({ config, io, log }, '2026-12-21', records);
   assert.equal(logged.length, 2);
+});
+
+test("a linked note's card: its title and first paragraph, at the end of the callout, instead of the line", async () => {
+  assert.deepEqual(noteSummary('---\nrune: ᚬ\n---\n# ᚬ Ansuz\n\n**Traditionally:** the voice, signals.\nMessages.\n\n## Mine\nmore\n'), { title: 'ᚬ Ansuz', summary: '**Traditionally:** the voice, signals. Messages.' });
+  assert.deepEqual(noteSummary('# Empty\n\n%% a comment %%\n\n## Mine\n'), { title: 'Empty', summary: undefined });
+  assert.equal(noteSummary(`# Long\n${'word '.repeat(80)}`).summary?.endsWith('word…'), true);
+
+  const io = new VaultIO(false, () => {});
+  const habits = [{ name: 'Rune', property: 'rune', type: 'text', sources: [{ kind: 'manual' }], combine: 'any', done: { when: 'filled' } }];
+  const config = { vaultPath: vault, vault: DEFAULT_ROLES, language: 'en', habits } as any;
+  const note = path.join(vault, 'Daily', '2026-12-21.md');
+  await fs.mkdir(path.join(vault, 'Daily'));
+  await fs.mkdir(path.join(vault, 'Runes'));
+  await fs.writeFile(path.join(vault, 'Runes', 'Ansuz.md'), '---\nrune: ᚬ\n---\n# ᚬ Ansuz\n\n**Traditionally:** the voice, signals.\n\n## Mine\n');
+  await fs.writeFile(path.join(vault, 'Runes', 'Isa.md'), '# Isa\n\n## Mine\n');
+  await fs.writeFile(note, '---\nrune: "[[Ansuz]], [[Isa]]"\n---\n%% vault-sync:start day %%\n%% vault-sync:end day %%\n');
+  await updateDayNotes({ config, io, log }, '2026-12-21', async () => []);
+  const text = await fs.readFile(note, 'utf8');
+  assert.ok(text.includes([
+    '> - Rune: [[Isa]]',
+    '>',
+    '> > [!quote|linked] Rune · [[Ansuz|ᚬ Ansuz]]',
+    '> > **Traditionally:** the voice, signals.',
+    '%% vault-sync:end day %%',
+  ].join('\n')), text);
 });

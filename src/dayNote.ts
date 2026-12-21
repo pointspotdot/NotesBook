@@ -15,7 +15,8 @@ import { type Cycle, cycleDay, cycleLine, readCycle } from './cycle.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
-import { dailyNote } from './vault/roles.ts';
+import { dailyNote, vaultFile } from './vault/roles.ts';
+import { nameKey, notesNamed } from './listedMedia.ts';
 import { replaceSection } from './vault/sections.ts';
 
 export const DAY_SECTION = 'day';
@@ -32,9 +33,14 @@ export interface DaySummary {
   linked: { habit: string; links: string[] }[];
   /** The day in the menstrual cycle, as a line (cycle.ts), when the vault reads it. */
   cycle?: string;
+  /** A card for each linked note that says something of itself (noteSummary): the rune's meaning, say. */
+  cards?: { habit: string; link: string; title: string; summary: string }[];
 }
 
 const withoutMd = (rel: string) => rel.replace(/\\/g, '/').replace(/\.md$/i, '');
+
+/** A wikilink shown with a title: [[Ansuz]] as [[Ansuz|ᚨ Ansuz]]. */
+const linkWithTitle = (link: string, title: string) => `[[${link.slice(2, -2).split('|')[0]}|${title.replace(/[|\]\[]/g, ' ').trim()}]]`;
 
 /** The wikilinks in a property's raw value ("[[Ansuz]]", or a list of them). */
 export function valueLinks(raw: string | undefined): string[] {
@@ -53,7 +59,13 @@ export function dayLines(s: DaySummary, date: string, t: Texts): string[] {
   if (nav.length) lines.push(`> - ${nav.join(' · ')}`);
   if (s.habits.length) lines.push(`> - ${habitChips(s.habits, t)}`);
   if (s.cycle) lines.push(`> - ${s.cycle}`);
-  if (s.linked.length) lines.push(`> - ${s.linked.map((l) => `${inlineText(l.habit)}: ${l.links.join(', ')}`).join(' · ')}`);
+  // A linked note with a card shows there, under the rest, instead of in the line.
+  const carded = new Set((s.cards ?? []).map((c) => c.link));
+  const linked = s.linked.map((l) => ({ ...l, links: l.links.filter((k) => !carded.has(k)) })).filter((l) => l.links.length);
+  if (linked.length) lines.push(`> - ${linked.map((l) => `${inlineText(l.habit)}: ${l.links.join(', ')}`).join(' · ')}`);
+  for (const c of s.cards ?? []) {
+    lines.push('>', `> > [!quote|linked] ${inlineText(c.habit)} · ${linkWithTitle(c.link, c.title)}`, `> > ${c.summary}`);
+  }
   return lines;
 }
 
@@ -95,6 +107,7 @@ export async function updateDayNotes(
         .map((h) => ({ habit: h.name, links: valueLinks(readProperty(text, h.property)) }))
         .filter((l) => l.links.length),
     };
+    summary.cards = await linkedCards(config, io, summary.linked);
     const c = await (cycle ??= readCycle(config, io, today));
     const line = c && cycleLine(cycleDay(c, date), date, t);
     if (line) summary.cycle = line;
@@ -103,6 +116,51 @@ export async function updateDayNotes(
     if (await io.update(file, text, next, `day (${date})`)) log.info(`Updated the top of ${dailyNote(config.vault, date)}`);
   }
 }
+
+/** The cards of the linked notes that have a summary; a name in more than one place, or none, gets no card. */
+async function linkedCards(
+  config: Pick<RefreshContext['config'], 'vaultPath'>, io: Pick<RefreshContext['io'], 'read'>, linked: DaySummary['linked'],
+): Promise<DaySummary['cards']> {
+  const wanted = linked.flatMap((l) => l.links.map((link) => ({ habit: l.habit, link, key: nameKey(link.slice(2, -2).split('|')[0]) })));
+  if (!wanted.length) return [];
+  const found = await notesNamed(config.vaultPath, new Set(wanted.map((w) => w.key)));
+  const cards: NonNullable<DaySummary['cards']> = [];
+  for (const w of wanted) {
+    const there = found.get(w.key) ?? [];
+    if (there.length !== 1) continue;
+    const text = await io.read(vaultFile(config.vaultPath, there[0]));
+    const { title, summary } = text === null ? {} : noteSummary(text);
+    if (summary) cards.push({ habit: w.habit, link: w.link, title: title ?? there[0].split('/').at(-1)!.replace(/\.md$/i, ''), summary: inlineSummary(summary) });
+  }
+  return cards;
+}
+
+/** A summary on one line of a callout: what would end it or start a block, out. */
+const inlineSummary = (s: string) => s.replace(/\s+/g, ' ').replace(/^(?:[>#]+\s*|[-*+]\s+)/, '');
+
+/** What a linked note says of itself, for its card: its "# " title, and its first paragraph under it (before any "##"). */
+export function noteSummary(text: string): { title?: string; summary?: string } {
+  const body = text.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
+  const lines = body.split('\n');
+  const h1 = lines.findIndex((l) => /^# \S/.test(l));
+  const title = h1 >= 0 ? lines[h1].slice(2).trim() : undefined;
+  const para: string[] = [];
+  for (const l of lines.slice(h1 + 1)) {
+    if (/^#{1,6} /.test(l)) break;
+    const line = l.trim();
+    if (!line || line.startsWith('%%') || line.startsWith('![[') || line.startsWith('```')) {
+      if (para.length) break;
+      continue;
+    }
+    para.push(line);
+  }
+  let summary = para.join(' ').trim();
+  if (summary.length > SUMMARY_MAX) summary = `${summary.slice(0, SUMMARY_MAX).replace(/\s+\S*$/, '')}…`;
+  return { title, summary: summary || undefined };
+}
+
+/** How long a card's summary is at most, in characters. */
+const SUMMARY_MAX = 220;
 
 /** For the Daily template: the day's markers, above the agenda's. */
 export const DAY_MARKERS = [`%% vault-sync:start ${DAY_SECTION} %%`, `%% vault-sync:end ${DAY_SECTION} %%`];

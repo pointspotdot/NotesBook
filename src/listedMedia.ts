@@ -26,7 +26,7 @@ const TYPE_OF_FIELD: Record<DailyMediaField, number> = { reading: 0, watching: 2
 const FILM = 1;
 
 /** A note's name as a link finds it: no folder, no .md, NFC, lowercase. */
-const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
+export const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
 
 /** The days from `days - 1` days before `today` to today (YYYY-MM-DD), oldest first. */
 export function lastDays(today: string, days: number): string[] {
@@ -38,7 +38,7 @@ export function lastDays(today: string, days: number): string[] {
 }
 
 /** The vault's notes with these names (keys as nameKey gives them), anywhere but hidden folders: their paths, with "/". */
-async function notesNamed(vaultPath: string, keys: Set<string>): Promise<Map<string, string[]>> {
+export async function notesNamed(vaultPath: string, keys: Set<string>): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   const entries = await fs.readdir(vaultPath, { recursive: true, withFileTypes: true }).catch(() => []);
   for (const e of entries) {
