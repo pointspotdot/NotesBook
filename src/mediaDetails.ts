@@ -271,8 +271,25 @@ export async function lookUpScreen(q: MediaQuery, key: string, language: Languag
   };
 }
 
-/** Where IGDB's access token is kept between refreshes: the refresh's state. */
-export interface TokenStore {
+/**
+ * Whether a title is a film or a series on TMDB: the one it's found in by its exact name. Null when it's found in both
+ * or neither, or with no key (the caller decides).
+ */
+export async function screenKind(title: string, key: string, http: Http): Promise<'film' | 'series' | null> {
+  if (!key) return null;
+  const bearer = key.length > 60;
+  const headers: Record<string, string> = bearer ? { Authorization: `Bearer ${key}` } : {};
+  const foundIn = async (tv: boolean) => {
+    const params = new URLSearchParams({ query: title, include_adult: 'false' });
+    if (!bearer) params.set('api_key', key);
+    const data = await getJson(http, `https://api.themoviedb.org/3/search/${tv ? 'tv' : 'movie'}?${params}`, headers);
+    return (data.results ?? []).some((r: any) => [r.title, r.original_title, r.name, r.original_name].some((n) => n && norm(n) === norm(title)));
+  };
+  const [film, series] = await Promise.all([foundIn(false), foundIn(true)]);
+  return film === series ? null : film ? 'film' : 'series';
+}
+
+/** Where IGDB's access token is kept between refreshes: the refresh's state. */export interface TokenStore {
   igdbToken?: { client: string; token: string; expires: string };
 }
 

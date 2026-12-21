@@ -348,7 +348,14 @@ Nothing of it is sent anywhere: it is read from the vault and written back into 
 
 List the day's media in the daily note, by what you did: `reading` (books), `watching` (films and series), `playing`
 (games and TTRPGs) and `listening` (music). Each is a list, of links (`[[Dune]]`) or of plain text for a title without
-a note: the list says what it is. NotesBook only reads them.
+a note: the list says what it is.
+
+A link with no note gets one at the next refresh (it reads the last 7 days' lists): a media note from the Media
+template, in its type's folder, its type from the list (`reading` a book, `playing` a game, `listening` music;
+`watching` a film when TMDB finds the title only as a film, with its key, otherwise a series), its status in progress
+and `start` the first day it's listed. Its card is filled in the same refresh. Clicking the link first has Obsidian
+make an empty note in its folder for new notes: that one is removed once the media note is made. A note with that name
+with anything in it is left alone.
 
 Daily notes from before have a single `media` list, still read. The vault check's ℹ️ **The day's media are in
 reading, watching, playing and listening** has a Fix: each link in `media` goes to its note's type's list, and what
