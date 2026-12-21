@@ -358,6 +358,20 @@ changed.
 %% vault-sync:end projects %%
 ```
 
+**The calendar in the Home:** the five weeks around today (the two before this week, this one, and the two after),
+Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day gone by links to its
+note and shows how much of your habits you did (○◔◑◕●, from none to all) and 🔨 when a project moved (the note's
+`making`). Today and the days to come show 📅 with how many events they have, from the calendars shown in the agenda.
+Under the table, the next seven days' events are listed, a line a day, each linked to its note when it has one.
+A Home made by the vault check's Fix has it; in any other Home, put these lines where you want it:
+
+```
+%% vault-sync:start calendar %%
+%% vault-sync:end calendar %%
+```
+
+When Google can't be read, the calendar stays as it was until the next refresh.
+
 ## Kits
 
 A convention for games, courses and manuals that come with a PDF: see [Kits](kits.md).

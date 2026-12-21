@@ -112,6 +112,8 @@ export interface Texts {
   todayNote: string;
   reviewsLink: string;
   onThisDay: string;
+  /** The line under the Home's calendar that says what its marks mean. */
+  calendarLegend: string;
   accountsHeading: string;
   noAccounts: string;
   appTypes: Record<'books' | 'films' | 'series' | 'games' | 'music' | 'other', string>;
@@ -299,6 +301,7 @@ export const TEXTS: Record<Language, Texts> = {
     todayNote: 'Nota de hoje',
     reviewsLink: 'Revisões',
     onThisDay: 'Neste dia',
+    calendarLegend: '○◔◑◕● hábitos feitos · 🔨 projetos · 📅 eventos',
     accountsHeading: 'As minhas contas',
     noAccounts: 'Nenhuma conta: acrescenta-as no ecrã Apps das definições do NotesBook.',
     appTypes: { books: '📚 Livros', films: '🎬 Filmes', series: '📺 Séries', games: '🎮 Jogos', music: '🎵 Música', other: '🔗 Outras' },
@@ -481,6 +484,7 @@ export const TEXTS: Record<Language, Texts> = {
     todayNote: "Today's note",
     reviewsLink: 'Reviews',
     onThisDay: 'On this day',
+    calendarLegend: '○◔◑◕● habits done · 🔨 projects · 📅 events',
     accountsHeading: 'My accounts',
     noAccounts: 'No accounts: add them on the Apps screen of the NotesBook settings.',
     appTypes: { books: '📚 Books', films: '🎬 Films', series: '📺 Series', games: '🎮 Games', music: '🎵 Music', other: '🔗 Other' },
