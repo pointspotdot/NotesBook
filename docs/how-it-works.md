@@ -98,7 +98,7 @@ these lines above the agenda's:
 ```
 
 With the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet turned on, the habits are chips, and the properties NotesBook
-keeps for itself (`_level`, `_manual`) are hidden at the top of the note.
+keeps for itself (`_level`, `_manual`) are hidden at the top of the note, and so are the day's lists (`reading`, `watching`, `playing`, `listening`, `making`) while they're empty: to fill one, use source mode or **Add property**.
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
 

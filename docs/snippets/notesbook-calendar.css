@@ -267,3 +267,13 @@
 .metadata-property[data-property-key$="_manual"] {
   display: none;
 }
+
+/* The day's lists (what you read, watched, played, listened to and made), out of the way while they're empty: one
+ * shows again as soon as it has a link. To fill an empty one, use source mode or "Add property". */
+.metadata-property[data-property-key="reading"]:not(:has(.multi-select-pill)),
+.metadata-property[data-property-key="watching"]:not(:has(.multi-select-pill)),
+.metadata-property[data-property-key="playing"]:not(:has(.multi-select-pill)),
+.metadata-property[data-property-key="listening"]:not(:has(.multi-select-pill)),
+.metadata-property[data-property-key="making"]:not(:has(.multi-select-pill)) {
+  display: none;
+}
