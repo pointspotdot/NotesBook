@@ -56,9 +56,9 @@ test('the weekly review: the goal reached or not, and its weeks in a row instead
   const r = weekFromNotes([craft], week.notes, new Map(), week.dates, history);
   assert.deepEqual(r.habits[0], { name: 'Craft', done: 3, days: 7, strip: '····✓✓✓', average: undefined, streak: 3, goal: 3, reached: true, weeks: 3 });
   const lines = renderReview({ inboxes: [], overdue: [], nextWeek: [], media: [], habits: r.habits }, 'en');
-  assert.ok(lines.includes('- Craft `····✓✓✓` 3/7 · goal 3 a week ✓ · 3 weeks in a row'), lines.join('\n'));
+  assert.ok(lines.includes('> - Craft `····✓✓✓` 3/7 · goal 3 a week ✓ · 3 weeks in a row'), lines.join('\n'));
   const short = renderReview({ inboxes: [], overdue: [], nextWeek: [], media: [], habits: [{ name: 'Craft', done: 2, days: 7, goal: 3, reached: false, weeks: 0 }] }, 'pt');
-  assert.ok(short.includes('- Craft 2/7 · objetivo 3 por semana'));
+  assert.ok(short.includes('> - Craft 2/7 · objetivo 3 por semana'));
 });
 
 test('the monthly review: the whole weeks in the month that met the goal, and the longest run', () => {

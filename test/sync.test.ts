@@ -774,11 +774,12 @@ test('on Sunday from 06:00 the review is made from its template and summarises t
   now = new Date(2026, 10, 29, 6, 0);
   await run();
   const text = await fs.readFile(reviewFile('2026-W48'), 'utf8');
-  assert.ok(text.startsWith('# Revisão 2026-W48 Revisão\n\n%% vault-sync:start review %%\n### 📥 Caixas de entrada · 2 notas\n'), text);
-  assert.ok(text.includes('### ⏰ Tarefas atrasadas · 1\n- Renovar domínio · *Personal* · 27/11\n'), text);
-  assert.ok(text.includes('### 📅 Próxima semana (30/11–06/12) · 1 evento\n- **seg 30/11** · 18:00–19:00 · Reunião · *Personal*\n'), text);
-  assert.ok(text.includes('- Ler `·✓·····` 1/7\n- Água `·█····▁` 1/7 · média 1.5\n'), text);
-  assert.ok(text.includes('### 🎬 Media da semana\n- [[Dune]]\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
+  assert.ok(text.startsWith('# Revisão 2026-W48 Revisão\n\n%% vault-sync:start review %%\n> [!calendar] 📊 A semana (23/11–29/11)\n> ✅ 0 tarefas feitas · 📅 0 eventos · ✍️ 0/7 dias escritos\n'), text);
+  assert.ok(text.includes('> [!todo|clear] 🧹 Para arrumar · 3\n> - [00 📥 Inbox]('), text);
+  assert.ok(text.includes(' · 2 notas\n> - ⏰ Renovar domínio · *Personal* · 27/11\n'), text);
+  assert.ok(text.includes('> [!calendar|next] 📅 Próxima semana (30/11–06/12) · 1 evento\n> - **seg 30/11** · 18:00–19:00 Reunião\n'), text);
+  assert.ok(text.includes('> - Ler `·✓·····` 1/7\n> - Água `·█····▁` 1/7 · média 1.5\n'), text);
+  assert.ok(text.includes('> [!quote|progress] 🎬 Esta semana · 1\n> |  |\n> |:-:|\n> | **[[Dune]]**<br>1 dia |\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
 });
 
 test('the review lists the projects in progress whose note has not changed for more than 30 days', async () => {
@@ -869,7 +870,8 @@ test("the review is refreshed during Sunday, the user's text is kept, and it's n
   now = new Date(2026, 10, 29, 22, 0);
   await run();
   const text = await fs.readFile(file, 'utf8');
-  assert.ok(text.includes('### ⏰ Tarefas atrasadas · 0\nNenhuma\n'), text);
+  assert.ok(text.includes('> [!todo|clear] 🧹 Para arrumar · '), text);
+  assert.ok(!text.includes('> - ⏰'), text);
   assert.ok(text.includes('- [x] feito por mim\n'));
 
   // Monday: the past week's review stays as it was; a deleted one isn't made again.

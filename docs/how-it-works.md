@@ -210,26 +210,30 @@ Other lists, and accounts with **Tasks** off, are never written to.
 
 On Sunday from 06:00, NotesBook makes the week's review, `Reviews/2026-W49 Review.md` (the ISO week), from the weekly
 review template. The template's checklist is yours; between its `review` markers NotesBook writes a summary of the
-week, kept current until Sunday ends:
+week, kept current until Sunday ends, in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet
+styles like the Home's:
 
-- **📥 Inboxes:** the inbox and each calendar's notes folder, with how many notes wait in each;
-- **⏰ Overdue tasks**, from every synced account;
-- **📅 Next week:** next week's events, by day, linked to their notes;
+- **📊 The week:** the week gone by as day cards, like the Home's calendar: each day links to its note, with how much
+  of the habits it did (○◔◑◕●), 🔨 when a project moved, 📅 its events and ✅ the tasks done. Above them, the week's
+  numbers: tasks done, events, and the days whose daily note has something you wrote (anything outside its
+  properties, NotesBook's sections and headings), like "✅ 12 tasks done · 📅 9 events · ✍️ 5/7 days written". When
+  Google can't be read, only the days written;
+- **🧹 To clear:** the inbox and each calendar's notes folder, with how many notes wait in each, and the overdue tasks
+  from every synced account;
+- **📅 Next week:** a line a day with its events (their times, linked to their notes); an event with the same title
+  and times on four days or more is listed once, after the days ("🔁 18:00–18:15 Call · every day");
 - **🧶 Stalled projects:** the projects in progress whose note hasn't changed for more than 30 days (see
   [Projects](projects.md)), the longest first, each with its last update and where you left off, a field to write an
   update (NotesBook adds it to the project's log) and two boxes, **Pause** and **Finish**, that set its status. Only
-  when there are some;
+  when there are some; plain lines, not a callout, so the boxes and the field work;
 - **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
   habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today
   (for a habit with a weekly goal, whether the week met it and the weeks in a row that did),
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
-- **🧶 This week's projects:** the projects in the daily notes' `making` list, with the days on each ("Scarf · 3
-  days"). None, no part;
-- **🎬 This week's media:** the titles in the daily notes' `reading`, `watching`, `playing` and `listening` (and the older `media`).
-- **🏁 Finished this week** and **▶️ Started this week:** the media notes whose `end` (with a finished status) or
-  `start` falls in the week, by type, as their covers linking to the notes, with the totals ("1 book · 1 film").
-  Neither, no part.
-
+- **🎬 This week:** the week's media and projects as cards, once each: the titles in the daily notes' `reading`,
+  `watching`, `playing` and `listening` (and the older `media`), with on how many days; the media notes started or
+  finished in the week (by their `start`, or their `end` with a finished status), with their cover and ▶️ started or
+  🏁 finished; then the projects in the daily notes' `making` list, with 🧶 and their days.
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
 

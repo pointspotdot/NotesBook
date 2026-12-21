@@ -95,6 +95,15 @@ export interface Texts {
   mediaFinishedWeek: string;
   mediaStartedWeek: string;
   nothingRecorded: string;
+  /** The weekly review's callouts: the week gone by as cards, what's to clear, the week's media and projects. */
+  weekTitle: (from: string, to: string) => string;
+  toClear: (n: number) => string;
+  daysWritten: (n: number, of: number) => string;
+  /** An event on many of next week's days, listed once: on how many. */
+  repeatsOn: (n: number) => string;
+  weekMediaTitle: string;
+  finishedBadge: string;
+  startedBadge: string;
   /** The review's projects whose note hasn't changed for a while. */
   staleProjects: (n: number) => string;
   daysUntouched: (days: number) => string;
@@ -313,6 +322,13 @@ export const TEXTS: Record<Language, Texts> = {
     mediaFinishedWeek: '🏁 Acabados esta semana',
     mediaStartedWeek: '▶️ Começados esta semana',
     nothingRecorded: 'Nada registado',
+  weekTitle: (from, to) => `📊 A semana (${from}–${to})`,
+  toClear: (n) => `🧹 Para arrumar · ${n}`,
+  daysWritten: (n, of) => `✍️ ${n}/${of} dias escritos`,
+  repeatsOn: (n) => (n >= 7 ? 'todos os dias' : `em ${n} dias`),
+  weekMediaTitle: '🎬 Esta semana',
+  finishedBadge: '🏁 acabado',
+  startedBadge: '▶️ começado',
     staleProjects: (n) => `🧶 Projetos parados · ${n}`,
     daysUntouched: (days) => `${plural(days, 'dia', 'dias')} sem mudanças`,
     staleProjectsHint: 'Escreve a seguir a Atualização e o NotesBook junta-a ao projeto; ou marca Pausar ou Terminar.',
@@ -513,6 +529,13 @@ export const TEXTS: Record<Language, Texts> = {
     mediaFinishedWeek: '🏁 Finished this week',
     mediaStartedWeek: '▶️ Started this week',
     nothingRecorded: 'Nothing recorded',
+  weekTitle: (from, to) => `📊 The week (${from}–${to})`,
+  toClear: (n) => `🧹 To clear · ${n}`,
+  daysWritten: (n, of) => `✍️ ${n}/${of} days written`,
+  repeatsOn: (n) => (n >= 7 ? 'every day' : `on ${n} days`),
+  weekMediaTitle: '🎬 This week',
+  finishedBadge: '🏁 finished',
+  startedBadge: '▶️ started',
     staleProjects: (n) => `🧶 Stalled projects · ${n}`,
     daysUntouched: (days) => `${plural(days, 'day', 'days')} without changes`,
     staleProjectsHint: 'Write after Update and NotesBook adds it to the project; or tick Pause or Finish.',

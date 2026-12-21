@@ -13,7 +13,7 @@
 
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
-import { type CalendarEvent, eventTitle, eventsForDay, inlineText, noteLink } from './agenda.ts';
+import { type CalendarEvent, cellCover, eventTitle, eventsForDay, inlineText, noteLink } from './agenda.ts';
 import { addUpdate, projectActions, projectAfter, projectsInProgress, staleProjects, type Update } from './projects.ts';
 import { promises as fs } from 'node:fs';
 import { addDays, ddmm, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
@@ -21,7 +21,7 @@ import { eventNotePath } from './eventNotes.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
 import { countedDays, formatAverage, habitAverage, type HabitDay, habitDays, habitStreak, habitStrip, habitWeeks, weekStreak } from './habitStats.ts';
-import { folderSearch } from './home.ts';
+import { type CalendarDay, calendarLines, dayCards, folderSearch, readGoogleDays } from './home.ts';
 import { COVER_WIDTH, type PeriodInput, mediaTotals, mediaTypeLines, periodMedia } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
 import { dayMediaItems } from './dailyMedia.ts';
@@ -57,6 +57,17 @@ export function isReviewTime(now: Date): boolean {
 }
 
 export interface ReviewInput {
+  /** The week gone by (Monday to Sunday) as calendar cards, with its numbers; left out, no part. */
+  week?: {
+    days: CalendarDay[];
+    /** The review's day, in bold. */
+    today: string;
+    /** Tasks done and events in the week; undefined when Google couldn't be read. */
+    tasksDone?: number;
+    events?: number;
+    /** The days whose daily note has something written outside NotesBook's sections. */
+    written: number;
+  };
   inboxes: { label: string; search: string; count: number }[];
   /** Open tasks due before today; undefined when Google couldn't be read. */
   overdue?: { title: string; list: string; due: string }[];
@@ -68,6 +79,8 @@ export interface ReviewInput {
   habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number; goal?: number; reached?: boolean; weeks?: number }[];
   /** The day's media lists' items in the week's daily notes (dailyMedia.ts), in order, without repeats. */
   media: string[];
+  /** On how many of the week's days each of `media` was listed. */
+  mediaDays?: number[];
   /** The projects worked on in the week (the daily notes' making list), in order, with their days. */
   making?: Made[];
   /** The media notes finished (by their end) and started (by their start) in the week, by type; none, no part. */
@@ -75,30 +88,61 @@ export interface ReviewInput {
   started?: PeriodInput['media'];
 }
 
-/** The review section's lines. */
+/** An event on this many of next week's days or more is listed once, after the days. */
+const REPEATED_DAYS = 4;
+const q = (line: string) => (line ? `> ${line}` : '>');
+/** In a table a "|" ends the cell: escaped. */
+const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
+
+/**
+ * The review section's lines, callouts the notesbook-calendar.css snippet styles as the Home's: the week gone by as
+ * day cards with its numbers; what's to clear (the inboxes and the overdue tasks); next week, a line a day (an event on
+ * most days listed once, after them); the stalled projects (plain lines: their boxes and fields are read back); the
+ * habits; and the week's media and projects as cards.
+ */
 export function renderReview(r: ReviewInput, language: Language = 'pt'): string[] {
   const t = texts(language);
   const out: string[] = [];
-  const total = r.inboxes.reduce((a, i) => a + i.count, 0);
-  out.push(`### ${t.inboxes(total)}`);
-  for (const i of r.inboxes) out.push(`- [${inlineText(i.label)}](${i.search}) · ${t.notes(i.count)}`);
 
-  out.push('', `### ${t.overdueTasks}${r.overdue ? ` · ${r.overdue.length}` : ''}`);
-  if (!r.overdue) out.push(t.tasksUnreadable);
-  else if (!r.overdue.length) out.push(t.none);
-  else for (const k of r.overdue) out.push(`- ${inlineText(k.title)} · *${inlineText(k.list)}* · ${t.dayMonth(k.due)}`);
+  if (r.week?.days.length) {
+    const w = r.week;
+    const numbers = [
+      ...(w.tasksDone !== undefined ? [`✅ ${t.tasksDone(w.tasksDone)}`] : []),
+      ...(w.events !== undefined ? [`📅 ${t.events(w.events)}`] : []),
+      t.daysWritten(w.written, w.days.length),
+    ];
+    const cards = calendarLines(w.days, w.today, t).slice(1);
+    out.push(`> [!calendar] ${t.weekTitle(t.dayMonth(w.days[0].date), t.dayMonth(w.days.at(-1)!.date))}`, q(numbers.join(' · ')), '>', ...cards, '');
+  }
+
+  const inboxNotes = r.inboxes.reduce((a, i) => a + i.count, 0);
+  out.push(`> [!todo|clear] ${t.toClear(inboxNotes + (r.overdue?.length ?? 0))}`);
+  for (const i of r.inboxes) out.push(q(`- [${inlineText(i.label)}](${i.search}) · ${t.notes(i.count)}`));
+  if (!r.overdue) out.push(q(`- ⏰ ${t.tasksUnreadable}`));
+  else for (const k of r.overdue) out.push(q(`- ⏰ ${inlineText(k.title)} · *${inlineText(k.list)}* · ${t.dayMonth(k.due)}`));
 
   const count = r.nextWeek.reduce((a, d) => a + d.events.length, 0);
   const heading = r.nextWeek.length ? t.nextWeek(t.dayMonth(r.nextWeek[0].date), t.dayMonth(r.nextWeek.at(-1)!.date)) : t.nextWeek('', '').replace(/ \(.*\)$/, '');
-  out.push('', `### ${heading} · ${t.events(count)}`);
+  out.push('', `> [!calendar|next] ${heading} · ${t.events(count)}`);
+  // The same event (title and times) on most days: once, after the days.
+  const when = (e: CalendarEvent) => (e.allDay ? '' : `${hhmm(e.start!)}–${hhmm(e.end!)}`);
+  const key = (e: CalendarEvent) => `${when(e)}|${e.title}`;
+  const onDays = new Map<string, { event: CalendarEvent; days: number }>();
   for (const d of r.nextWeek) {
-    const day = `**${t.weekdays[dateOf(d.date).getDay()]} ${t.dayMonth(d.date)}**`;
-    for (const e of d.events) {
-      const when = e.allDay ? t.allDay : `${hhmm(e.start!)}–${hhmm(e.end!)}`;
-      out.push(`- ${day} · ${when} · ${eventTitle(e, t)} · *${inlineText(e.calendar)}*`);
+    for (const k of new Set(d.events.map(key))) {
+      const first = d.events.find((e) => key(e) === k)!;
+      onDays.set(k, { event: onDays.get(k)?.event ?? first, days: (onDays.get(k)?.days ?? 0) + 1 });
     }
   }
-  if (!count) out.push(t.nothingPlanned);
+  const repeated = [...onDays].filter(([, v]) => v.days >= REPEATED_DAYS);
+  const isRepeated = (e: CalendarEvent) => repeated.some(([k]) => k === key(e));
+  const item = (e: CalendarEvent) => [when(e), eventTitle(e, t)].filter(Boolean).join(' ');
+  for (const d of r.nextWeek) {
+    const shown = d.events.filter((e) => !isRepeated(e));
+    if (shown.length) out.push(q(`- **${t.weekdays[dateOf(d.date).getDay()]} ${t.dayMonth(d.date)}** · ${shown.map(item).join(' · ')}`));
+  }
+  for (const [, v] of repeated) out.push(q(`- 🔁 ${item(v.event)} · ${t.repeatsOn(v.days)}`));
+  if (!count) out.push(q(t.nothingPlanned));
 
   if (r.stalled?.length) {
     out.push('', `### ${t.staleProjects(r.stalled.length)}`);
@@ -111,8 +155,8 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
     }
   }
 
-  out.push('', `### ${t.habitsHeading}`);
-  if (!r.habits.length) out.push(t.noHabits);
+  out.push('', `> [!tip|habits] ${t.habitsHeading}`);
+  if (!r.habits.length) out.push(q(t.noHabits));
   for (const h of r.habits) {
     const parts = [`- ${inlineText(h.name)}${h.strip ? ` \`${h.strip}\`` : ''} ${h.done}/${h.days}`];
     if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
@@ -121,26 +165,56 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
       parts.push(t.weekGoal(h.goal, !!h.reached));
       if (h.weeks !== undefined && h.weeks >= 2) parts.push(t.weeksInARow(h.weeks));
     } else if (h.streak !== undefined && h.streak >= 2) parts.push(t.inARow(h.streak)); // one day says nothing the strip doesn't
-    out.push(parts.join(' · '));
+    out.push(q(parts.join(' · ')));
   }
 
-  if (r.making?.length) {
-    out.push('', `### ${t.makingWeekHeading}`);
-    for (const m of r.making) out.push(`- ${itemText(m.item)} · ${t.daysCount(m.days)}`);
-  }
-
-  out.push('', `### ${t.mediaHeading}`);
-  if (!r.media.length) out.push(t.nothingRecorded);
-  for (const m of r.media) out.push(`- ${itemText(m)}`);
-  for (const [heading, media] of [[t.mediaFinishedWeek, r.finished], [t.mediaStartedWeek, r.started]] as const) {
-    if (!media?.length) continue;
-    out.push('', `### ${heading} · ${mediaTotals(media, t)}`, ...mediaTypeLines(media, COVER_WIDTH.month));
-  }
+  const cards = weekCards(r, t);
+  out.push('', `> [!quote|progress] ${t.weekMediaTitle}${cards.length ? ` · ${cards.length}` : ''}`);
+  if (!cards.length) out.push(q(t.nothingRecorded));
+  else out.push(q(`|${'  |'.repeat(cards.length)}`), q(`|${':-:|'.repeat(cards.length)}`), q(`| ${cards.join(' | ')} |`));
   return out;
+}
+
+/**
+ * The week's media and projects as cards: each title listed in the daily notes (with on how many days), or started or
+ * finished in the week (by its note: its cover and 🏁 or ▶️), once; then each project worked on, with 🧶.
+ */
+function weekCards(r: ReviewInput, t: ReturnType<typeof texts>): string[] {
+  const nameOf = (m: string) => (/^\[\[([^\]|#]+)/.exec(m)?.[1] ?? m).split('/').at(-1)!.trim().toLowerCase();
+  const media: { name: string; link: string; cover?: string; badges: string[]; days?: number }[] = [];
+  r.media.forEach((m, i) => media.push({ name: nameOf(m), link: itemText(m), badges: [], days: r.mediaDays?.[i] }));
+  for (const [badge, groups] of [[t.finishedBadge, r.finished], [t.startedBadge, r.started]] as const) {
+    for (const g of groups ?? []) {
+      for (const x of g.items) {
+        let card = media.find((c) => c.name === x.name.toLowerCase());
+        if (!card) media.push((card = { name: x.name.toLowerCase(), link: noteLink(x.note, x.name), badges: [] }));
+        card.cover ??= x.cover;
+        if (!card.badges.includes(badge)) card.badges.push(badge);
+      }
+    }
+  }
+  const text = (top: string, link: string, more: string[]) => `${top ? `${top}<br>` : ''}**${cell(link)}**${more.length ? `<br>${more.join(' · ')}` : ''}`;
+  return [
+    ...media.map((c) => text(cellCover(c.cover), c.link, [...c.badges, ...(c.days ? [t.daysCount(c.days)] : [])])),
+    ...(r.making ?? []).map((m) => text('🧶', itemText(m.item), [t.daysCount(m.days)])),
+  ];
 }
 
 /** A list item from a daily note: a link stays a link; anything else is text. */
 const itemText = (m: string) => (/^\[\[[^\]]+\]\]$/.test(m) ? m : inlineText(m));
+
+/**
+ * Whether a daily note has something written by hand: anything outside its frontmatter, NotesBook's sections,
+ * comments and headings.
+ */
+export function journalWritten(note: string | null): boolean {
+  if (note === null) return false;
+  const body = note
+    .replace(/^---\r?\n[\s\S]*?\r?\n---(\r?\n|$)/, '')
+    .replace(/%% vault-sync:start (\S+) %%[\s\S]*?%% vault-sync:end \1 %%/g, '')
+    .replace(/%%[\s\S]*?%%/g, '');
+  return body.split(/\r?\n/).some((l) => l.trim() && !/^\s*#{1,6}\s/.test(l) && !/^\s*[-*]\s*$/.test(l));
+}
 
 /** The inbox folder, then each calendar's notes folder (once each), with a label for each. */
 export function inboxFolders(config: RefreshContext['config']): { label: string; folder: string }[] {
@@ -179,9 +253,18 @@ export function weekFromNotes(
   thresholds: Map<string, number>,
   dates: string[] = [],
   history?: { dates: string[]; notes: (string | null)[] },
-): Pick<ReviewInput, 'habits' | 'media' | 'making'> {
+): Pick<ReviewInput, 'habits' | 'media' | 'mediaDays' | 'making'> {
   const media: string[] = [];
-  for (const n of notes) for (const m of n ? dayMediaItems(n) : []) if (!media.includes(m)) media.push(m);
+  const mediaDays: number[] = [];
+  for (const n of notes) {
+    for (const m of new Set(n ? dayMediaItems(n) : [])) {
+      const i = media.indexOf(m);
+      if (i < 0) {
+        media.push(m);
+        mediaDays.push(1);
+      } else mediaDays[i]++;
+    }
+  }
   return {
     habits: habits.map((h) => {
       const days = habitDays(h, notes, thresholds, dates.length ? dates : undefined);
@@ -196,6 +279,7 @@ export function weekFromNotes(
       };
     }),
     media,
+    mediaDays,
     making: madeIn(dates, notes),
   };
 }
@@ -355,7 +439,18 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
   };
   const [finished, started] = await Promise.all((['finished', 'started'] as const).map((w) => periodMedia(week, config, io, w)
     .catch((e) => (log.warn(`Could not list the week's media for the review: ${(e as Error).message}`), []))));
+  // The week gone by as cards: its events and tasks, read for it.
+  const past = await readGoogleDays(ctx, weekDates, authFailed, 'the review');
+  const inWeek = new Set(weekDates);
+  const weekCardsDays = await dayCards(config, io, weekDates, today, past.events, past.tasks, thresholds);
   const lines = renderReview({
+    week: {
+      days: weekCardsDays,
+      today,
+      tasksDone: past.read ? past.tasks.filter((k) => !k.deleted && k.status === 'completed' && k.completed && inWeek.has(localDate(new Date(k.completed)))).length : undefined,
+      events: past.read ? weekCardsDays.reduce((a, d) => a + (d.events ?? 0), 0) : undefined,
+      written: notes.filter(journalWritten).length,
+    },
     inboxes: await Promise.all(inboxFolders(config).map(async (i) => ({ label: i.label, search: folderSearch(config.vaultPath, i.folder), count: await countNotes(config.vaultPath, i.folder) }))),
     overdue: tasks
       ?.filter((t) => t.status !== 'completed' && t.due && taskDueDate(t.due) < today)
