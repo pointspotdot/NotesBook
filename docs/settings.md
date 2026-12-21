@@ -144,7 +144,8 @@ set in its row), once a day for each habit. The streak is the weekly review's, a
 the daily notes. A habit whose data only comes from the phone (steps, say) waits until the phone has synced that day,
 so it isn't counted as not done just because today's data hasn't arrived. A habit with a weekly goal is at risk when
 every day left in the week, today too, is needed to meet it, after one or more weeks that met it: "Craft: 4 weeks in a
-row, 2 more days this week".
+row, 2 more days this week". A rest day (the habit's day off, or a daily note with `rest: true`) is never at risk, and
+one not done before today doesn't break the streak.
 
 **Windows 11 puts new tray icons in the overflow menu** (the `^` next to the clock). To keep it visible: Settings →
 Personalisation → Taskbar → **Other system tray icons** → turn it on (it's listed under **Windows PowerShell**, as the

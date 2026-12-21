@@ -11,6 +11,8 @@ export const COMBINE_NAMES = { highest: 'The highest value', sum: 'The sum', any
 export const DONE_NAMES = { ticked: 'Ticked', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
 export const TYPE_NAMES = { checkbox: 'Checkbox', number: 'Number', text: 'Text' };
 export const NEEDS_TARGET = ['atLeast', 'atMost', 'equals'];
+/** The days of the week, Monday first, by their number (0 Sunday … 6 Saturday: habits.ts restDays). */
+const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 /** A habit's goal: every day, or a number of days a week (habits.ts perWeek). */
 const GOAL_NAMES = { '': 'Every day', ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [String(n), `${n} ${n === 1 ? 'day' : 'days'} a week`])) };
 
@@ -103,7 +105,7 @@ export function renderHabits() {
 
   /** A closed habit's line: its type, where its value comes from and when it's done. */
   const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? 'training log' : s.kind === 'media' ? `${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : s.kind === 'making' ? 'a project in making' : 'typed in the note');
-  const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`, h.perWeek ? GOAL_NAMES[h.perWeek] : '']
+  const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), `done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`, h.perWeek ? GOAL_NAMES[h.perWeek] : '', h.restDays?.length ? `rest: ${WEEKDAYS.filter(([d]) => h.restDays.includes(d)).map(([, n]) => n).join(', ')}` : '']
     .filter(Boolean).join(' · ');
 
   const habitBox = (h, i) => {
@@ -145,6 +147,17 @@ export function renderHabits() {
       else delete h.perWeek;
       redraw();
     }, `${path}.perWeek`), h.perWeek ? 'The week (Monday to Sunday) is done when the habit is done on this many days; the reviews count weeks in a row instead of days.' : undefined));
+    // Rest days of the week: not done, they don't break a streak.
+    const restBox = (d, label) => el('label', { class: 'inline' }, el('input', { type: 'checkbox', checked: !!h.restDays?.includes(d), on: { change: (e) => {
+      const set = new Set(h.restDays ?? []);
+      if (e.target.checked) set.add(d); else set.delete(d);
+      h.restDays = [...set].sort();
+      if (!h.restDays.length) delete h.restDays;
+      line.textContent = about(h);
+      changed();
+    } } }), ` ${label} `);
+    box.append(field('Rest days', `${path}.restDays`, el('div', { class: 'source-row' }, ...WEEKDAYS.map(([d, label]) => restBox(d, label))),
+      'Not done on one of these, a streak isn\'t broken. A daily note with rest: true is a rest day for every habit.'));
     if (isNumber) {
       const levels = block('Levels (optional, e.g. for a heatmap)', `${path}.levels`,
         ...(h.levels ?? []).map((l, k) => levelRow(h, l, i, k)),
@@ -201,6 +214,7 @@ export function habitsToSave() {
       out.levelProperty = h.levelProperty ?? '';
     }
     if (h.perWeek) out.perWeek = h.perWeek;
+    if (h.restDays?.length) out.restDays = h.restDays;
     return out;
   });
 }

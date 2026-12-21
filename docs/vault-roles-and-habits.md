@@ -88,6 +88,10 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
   when the habit is done on that many days: the weekly review says whether it was ("Craft `··✓·✓✓·` 3/7 · goal 3 a
   week ✓ · 4 weeks in a row"), the monthly and yearly reviews count the whole weeks that met it and the longest run of
   them, and a streak at risk is about weeks (see [Settings](settings.md)).
+- **Rest days:** days of the week the habit takes off (the weekend, say). On one, not done doesn't break a streak and
+  doesn't count against it: the reviews show it as `-` and count the days out of the others ("Run 5/5"). Done anyway,
+  it counts. A daily note with `rest: true` is a rest day for every habit (a day ill, a trip): add the property to the
+  note when you need it.
 - **Levels** (optional): named levels, each reached at or above (or below) a threshold. The level reached is written
   as a number (0 none, 1 the first level…) to its own property, for a heatmap with one colour step per level.
 
