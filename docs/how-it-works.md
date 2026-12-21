@@ -85,12 +85,16 @@ not, with its streak; and the notes a habit links to (the rune drawn, a book):
 > [!tip|today] 📔 Mon, 21 Dec · week 52
 > - [[Daily/2026/12/2026-12-20|← 20 Dec]] · [[Health/2026-12 Training|Training]] · [[Reviews/2026-W51 Review|📝 2026-W51 Review]]
 > - <span class="nb-habit nb-done">✓ Read 🔥3</span> <span class="nb-habit">○ Water</span>
-> - Rune: [[Ansuz]]
+>
+> > [!quote|linked] Rune · [[Ansuz|ᚨ Ansuz]]
+> > **Traditionally:** the voice, signals, messages.
 ```
 
 It's written in today's note and yesterday's, so yesterday's gets its link to today and its habits' last values;
-streaks are shown on today's only. A Daily template made by the vault check's Fix has the markers; in your own, put
-these lines above the agenda's:
+streaks are shown on today's only. A linked note that says something of itself gets a small card at the end: its `# `
+title and its first paragraph under it (before any `##`), as a rune's note with its meaning; one without, or a name
+in more than one place, stays a link in a line. A Daily template made by the vault check's Fix has the markers; in
+your own, put these lines above the agenda's:
 
 ```
 %% vault-sync:start day %%
