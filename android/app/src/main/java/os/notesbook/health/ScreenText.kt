@@ -67,6 +67,33 @@ object ScreenText {
     fun resultLine(lastResult: String?): String =
         lastResult?.removePrefix("OK: ") ?: "Tap Sync now to bring your health data into the vault."
 
+    /** One line of the Health Connect access card: what the access is for, and whether it's given. */
+    data class Access(val label: String, val state: AccessState)
+
+    enum class AccessState(val text: String) { ALLOWED("Allowed"), MISSING("Not allowed"), UNAVAILABLE("Not on this phone") }
+
+    /**
+     * Each access the app needs: one per data type the PC uses (from NotesBook.json), in that order, and reading in
+     * the background where the phone has it. [allowed] are the types whose access is given, [unavailable] those this
+     * phone's Health Connect doesn't have.
+     */
+    fun accessList(types: List<DataType>, allowed: Set<DataType>, unavailable: Set<DataType>, background: Boolean?): List<Access> {
+        val rows = types.map { type ->
+            val label = if (type == DataType.PERIOD) "Period (cycle)" else type.label
+            Access(label, when (type) {
+                in unavailable -> AccessState.UNAVAILABLE
+                in allowed -> AccessState.ALLOWED
+                else -> AccessState.MISSING
+            })
+        }
+        val bg = when (background) {
+            null -> emptyList()
+            true -> listOf(Access("Reading in the background", AccessState.ALLOWED))
+            false -> listOf(Access("Reading in the background", AccessState.MISSING))
+        }
+        return rows + bg
+    }
+
     /**
      * A successful run's result: what was read for each type the habits use, and which files changed.
      * "OK: 2 workouts in 7 days, 7421 steps today, sleep on 6 of 7 days. Updated 2026-12, Sleep 2026-12."

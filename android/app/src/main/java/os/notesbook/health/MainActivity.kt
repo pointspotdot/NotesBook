@@ -85,6 +85,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var vaultValue: TextView
     private lateinit var healthValue: TextView
     private lateinit var backgroundValue: TextView
+    /** The Health Connect access card's rows, redone on each refresh. */
+    private lateinit var accessList: LinearLayout
+    private lateinit var accessButton: TextView
     private lateinit var reminderSwitch: Switch
     /** The reminder's row and the line under it: hidden when the vault's sync sends the files by itself. */
     private val reminderViews = mutableListOf<View>()
@@ -184,6 +187,9 @@ class MainActivity : ComponentActivity() {
         content.addView(notice(), spaced(12))
         content.addView(heading("Connection"), spaced(20))
         content.addView(infoCard(), spaced(10))
+        content.addView(heading("Health Connect access"), spaced(28))
+        content.addView(text("What the habits and the cycle on the PC read. Change them in Health Connect.", 13f, C.muted), spaced(6))
+        content.addView(accessCard(), spaced(10))
         content.addView(heading("Widget"), spaced(28))
         content.addView(card().apply {
             setPadding(dp(16), dp(4), dp(8), dp(4))
@@ -378,6 +384,35 @@ class MainActivity : ComponentActivity() {
         vaultValue = infoRow(this, "Vault folder", divider = true) { pickFolder.launch(null) }
         healthValue = infoRow(this, "Health Connect", divider = true) { askHealthPermissions() }
         backgroundValue = infoRow(this, "Background sync", divider = false)
+    }
+
+    /** Each access the app needs, given or not, and a button to ask for the missing ones. */
+    private fun accessCard() = card().apply {
+        setPadding(dp(16), dp(4), dp(16), dp(12))
+        accessList = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+        addView(accessList)
+        accessButton = button("Allow the missing ones", C.accent, C.onAccent) { askHealthPermissions() }
+        addView(accessButton, spaced(8))
+        addView(outlinedButton("Open Health Connect") { openHealthConnect() }, spaced(8))
+    }
+
+    private fun showAccess(rows: List<ScreenText.Access>) {
+        accessList.removeAllViews()
+        for ((i, row) in rows.withIndex()) {
+            val value = infoRow(accessList, row.label, divider = i < rows.size - 1)
+            value.text = row.state.text
+            value.setTextColor(when (row.state) {
+                ScreenText.AccessState.ALLOWED -> C.ok
+                ScreenText.AccessState.MISSING -> C.err
+                ScreenText.AccessState.UNAVAILABLE -> C.muted
+            })
+        }
+        accessButton.visibility = if (rows.any { it.state == ScreenText.AccessState.MISSING }) View.VISIBLE else View.GONE
+    }
+
+    private fun openHealthConnect() {
+        runCatching { startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
+            .onFailure { notice = "Health Connect is not available on this phone."; refreshStatus() }
     }
 
     /** A settings row: the label, its value on one line, and an arrow when tapping it opens something. */
@@ -678,7 +713,14 @@ class MainActivity : ComponentActivity() {
                 val client = HealthConnectClient.getOrCreate(this@MainActivity)
                 val granted = client.permissionController.getGrantedPermissions()
                 val reader = HealthReader(this@MainActivity, client)
-                healthOk = granted.containsAll(HealthReader.permissionsFor(client, dataTypes()))
+                val types = dataTypes()
+                healthOk = granted.containsAll(HealthReader.permissionsFor(client, types))
+                showAccess(ScreenText.accessList(
+                    types,
+                    allowed = types.filter { HealthReader.permissionFor(it) in granted }.toSet(),
+                    unavailable = types.filter { !HealthReader.has(client, it) }.toSet(),
+                    background = if (reader.backgroundReadAvailable()) HealthReader.BACKGROUND_PERMISSION in granted else null,
+                ))
                 healthValue.text = if (healthOk) "Granted" else "Not granted"
                 backgroundValue.text = when {
                     !reader.backgroundReadAvailable() -> "When the app opens"
@@ -687,6 +729,7 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 healthValue.text = "Not available"
+                showAccess(emptyList())
                 backgroundValue.text = "Off"
             }
             val hint = ScreenText.setupHint(prefs.vaultUri != null, healthOk)
