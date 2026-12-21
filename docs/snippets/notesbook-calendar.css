@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * NotesBook: the Home's calendar as a card a day. Copy this file to the vault's .obsidian/snippets folder, then turn it
- * on in Obsidian: Settings → Appearance → CSS snippets. Only the [!calendar] callout changes; the theme's colours are
- * used, so it suits light and dark themes. */
+ * NotesBook: the Home's calendar as a card a day, and its "in progress" and areas as cards too. Copy this file to the
+ * vault's .obsidian/snippets folder, then turn it on in Obsidian: Settings → Appearance → CSS snippets. Only the
+ * [!calendar] callout and those marked |progress and |areas change; the theme's colours are used, so it suits light
+ * and dark themes. */
 
 .callout[data-callout="calendar"] table {
   width: 100%;
@@ -85,6 +86,104 @@
   color: var(--text-muted);
 }
 
+/* --- In progress (|progress) and the areas (|areas) ---------------------------------------------------------- */
+
+.callout[data-callout-metadata~="progress"] table,
+.callout[data-callout-metadata~="areas"] table {
+  border-collapse: separate;
+  border-spacing: 6px;
+  margin: 0;
+}
+
+.callout[data-callout-metadata~="progress"] tr,
+.callout[data-callout-metadata~="progress"] tbody tr:nth-child(odd),
+.callout[data-callout-metadata~="progress"] tbody tr:nth-child(even),
+.callout[data-callout-metadata~="areas"] tr,
+.callout[data-callout-metadata~="areas"] tbody tr:nth-child(odd),
+.callout[data-callout-metadata~="areas"] tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+/* The covers (and a project's 🧶) above the cards. */
+.callout[data-callout-metadata~="progress"] th {
+  border: none;
+  background: transparent;
+  padding: 0;
+  vertical-align: bottom;
+  font-size: 2em;
+}
+
+.callout[data-callout-metadata~="progress"] th img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* A medium, a project, an area: a card. */
+.callout[data-callout-metadata~="progress"] td,
+.callout[data-callout-metadata~="areas"] td {
+  position: relative;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-primary);
+  padding: 6px 4px;
+  vertical-align: top;
+  text-align: center;
+  font-size: var(--font-smaller);
+  line-height: 1.35;
+}
+
+.callout[data-callout-metadata~="progress"] td a.internal-link,
+.callout[data-callout-metadata~="areas"] td a.internal-link {
+  color: var(--text-normal);
+  text-decoration: none;
+}
+
+/* The whole card opens its note. */
+.callout[data-callout-metadata~="progress"] td a.internal-link::after,
+.callout[data-callout-metadata~="areas"] td a.internal-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.callout[data-callout-metadata~="progress"] td:has(a.internal-link):hover,
+.callout[data-callout-metadata~="areas"] td:has(a.internal-link):hover {
+  border-color: var(--interactive-accent);
+}
+
+/* The areas: as many cards in a row as fit (the empty header and the empty cells that fill the last row are left
+ * out). */
+.callout[data-callout-metadata~="areas"] table {
+  display: block;
+  width: 100%;
+}
+
+.callout[data-callout-metadata~="areas"] thead {
+  display: none;
+}
+
+.callout[data-callout-metadata~="areas"] tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
+}
+
+.callout[data-callout-metadata~="areas"] tr {
+  display: contents;
+}
+
+.callout[data-callout-metadata~="areas"] td {
+  display: block;
+}
+
+.callout[data-callout-metadata~="areas"] td:empty {
+  display: none;
+}
+
 /* A phone (or a narrow pane): seven cards in a row only fit smaller. The day and month stay on one line, so every
  * card is as tall as its marks, and the callout gives the cards its side space. */
 @media (max-width: 600px) {
@@ -114,5 +213,18 @@
 
   .callout[data-callout="calendar"] td a.internal-link::after {
     border-radius: 6px;
+  }
+
+  /* In progress: a row of cards to swipe through. */
+  .callout[data-callout-metadata~="progress"] table {
+    display: block;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .callout[data-callout-metadata~="progress"] th,
+  .callout[data-callout-metadata~="progress"] td {
+    min-width: 96px;
+    max-width: 110px;
   }
 }
