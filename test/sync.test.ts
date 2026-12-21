@@ -175,10 +175,19 @@ test("creates today's note from the template and fills the agenda", async () => 
   assert.ok(text.endsWith('%% vault-sync:end agenda %%\n\n## Humor do dia\n\n## O que fiz\n## Com quem\n## Como me senti\n'));
 });
 
-test("today's agenda lists the projects in progress, and follows their changes", async () => {
+/** Adds a link to today's note's `making` list, as you'd write it. */
+async function listMaking(name: string) {
+  const text = await read();
+  await fs.writeFile(notePath(), text.replace(/\n---\n/, `\nmaking:\n  - "[[${name}]]"\n---\n`));
+}
+
+test("today's agenda shows the projects the day lists, in progress, and follows their changes", async () => {
   const project = path.join(vault, 'Projects', 'Cachecol.md');
   await fs.mkdir(path.dirname(project), { recursive: true });
   await fs.writeFile(project, '---\nstatus: in progress\n---\n## Where I left off\nVolta: 12\n');
+  await run();
+  assert.ok(!(await read()).includes('Em curso'), 'in progress, but not in the day\'s lists: not shown');
+  await listMaking('Cachecol');
   await run();
   assert.ok((await read()).includes('> [!quote|progress small] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>**[[Projects/Cachecol\\|Cachecol]]**<br>*a fazer* |\n>\n> 🧶 **[[Projects/Cachecol|Cachecol]]**\n> - Volta: 12\n'));
   await fs.writeFile(project, '---\nstatus: finished\n---\n');
@@ -555,6 +564,7 @@ test('without Google, the projects in progress are still brought up to date', as
   const project = path.join(vault, 'Projects', 'Cachecol.md');
   await fs.mkdir(path.dirname(project), { recursive: true });
   await fs.writeFile(project, '---\nstatus: in progress\n---\n');
+  await listMaking('Cachecol');
   await run();
   assert.ok((await read()).includes('> [!quote|progress small] ⏳ Em curso · 1\n> |  |\n> |:-:|\n> | 🧶<br>'));
   await fs.writeFile(project, '---\nstatus: finished\n---\n');
