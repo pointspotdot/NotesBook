@@ -208,6 +208,12 @@ week, kept current until Sunday ends:
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
 
+**Ticked on the phone while the PC refreshed it:** the vault's sync may keep both versions, the phone's as a conflict
+copy next to the review (`2026-W51 Review.sync-conflict-….md`). At the next refresh NotesBook ticks in the review
+every box ticked in the copy, and fills in a stalled project's Update field written there. Then it moves the copy out
+of the vault, to the conflict-copies folder in its state folder. A copy with a line of yours that the review doesn't
+have stays where it is, and the agenda's status line names it. This holds for every note in the reviews folder.
+
 ## The monthly and yearly reviews
 
 In the first 7 days of a month, NotesBook makes the review of the month that ended, `Reviews/2026-11 Review.md`, from
@@ -366,6 +372,7 @@ A convention for games, courses and manuals that come with a PDF: see [Kits](kit
 
 When a note changes on two devices before they sync, the sync keeps both: the second as a copy, like
 `2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) or `2026-12-01-DESKTOP-ABC123.md` (some cloud
-services). NotesBook never deletes them; it lists them in the status line, and doesn't
-create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
+services). NotesBook never deletes a daily note's copy; it lists them in the status line, and doesn't
+create today's note while a copy of it exists. A review's copy is merged instead (see
+[The weekly review](#the-weekly-review)). Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
 copies. See [Troubleshooting](troubleshooting.md).

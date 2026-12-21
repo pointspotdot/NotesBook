@@ -38,6 +38,7 @@ import { importPhoneCaptures } from './capture.ts';
 import { updateTtrpgCards } from './ttrpg.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
+import { mergeReviewConflicts } from './reviewConflicts.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
@@ -155,6 +156,12 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`Tasks not synced: ${(e as Error).stack ?? e}`);
   }
 
+  try {
+    // Before the boxes are read: a conflict copy may hold the ones ticked on the phone.
+    await mergeReviewConflicts(ctx, warnings);
+  } catch (e) {
+    log.warn(`Reviews' conflict copies not merged: ${(e as Error).stack ?? e}`);
+  }
   try {
     await applyReviewActions(ctx);
   } catch (e) {
