@@ -126,14 +126,6 @@ object Widget {
         val level = ScreenText.level(prefs.lastResult, lastRun, now)
         val syncing = WidgetText.syncing(prefs.widgetSyncAt?.let { runCatching { Instant.parse(it) }.getOrNull() }, lastRun, now)
 
-        // One pill per level, each with its colours as resources; only the current one shows.
-        val pills = mapOf(SyncLevel.OK to R.id.widget_pill_ok, SyncLevel.WARNING to R.id.widget_pill_warn, SyncLevel.ERROR to R.id.widget_pill_err)
-        for ((l, id) in pills) {
-            v.setViewVisibility(id, if (l == level && !syncing) View.VISIBLE else View.GONE)
-            if (l == level) v.setTextViewText(id, ScreenText.pillText(level, lastRun))
-        }
-        v.setViewVisibility(R.id.widget_pill_syncing, if (syncing) View.VISIBLE else View.GONE)
-
         // Whether the phone's data is on the PC, and what to do when it isn't.
         val vault = prefs.vaultUri?.let { runCatching { VaultWriter(context, it) }.getOrNull() }
         val received = vault?.let { runCatching { it.receivedSync() }.getOrNull() }
@@ -141,12 +133,24 @@ object Widget {
         // What needs attention on the PC: each line opens its note, as in the app.
         val items = WidgetText.items(vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty())
         // Only when there's something to do, or (but in the single line) to say that all is well: when green the pill
-        // says it already. The single line keeps its text view, empty, as the space between the pill and the buttons.
+        // says it already. The single line then shows the app's name there, instead of an empty space.
         val showPath = WidgetText.showsPath(path, if (compact) 1 else items.size)
-        v.setImageViewResource(R.id.widget_path_dot, mark(path.colour))
+        // The single line with all well: no "synced" pill, only a green bar by the app's name.
+        val allGood = compact && WidgetText.allGood(level, syncing, showPath)
+
+        // One pill per level, each with its colours as resources; only the current one shows.
+        val pills = mapOf(SyncLevel.OK to R.id.widget_pill_ok, SyncLevel.WARNING to R.id.widget_pill_warn, SyncLevel.ERROR to R.id.widget_pill_err)
+        for ((l, id) in pills) {
+            v.setViewVisibility(id, if (l == level && !syncing && !allGood) View.VISIBLE else View.GONE)
+            if (l == level) v.setTextViewText(id, ScreenText.pillText(level, lastRun))
+        }
+        v.setViewVisibility(R.id.widget_pill_syncing, if (syncing) View.VISIBLE else View.GONE)
+
+        v.setImageViewResource(R.id.widget_path_dot, mark(if (allGood) "green" else path.colour))
         if (compact) {
-            v.setViewVisibility(R.id.widget_path_dot, if (showPath) View.VISIBLE else View.GONE)
-            v.setTextViewText(R.id.widget_path_text, if (showPath) path.text else "")
+            v.setViewVisibility(R.id.widget_path_dot, if (showPath || allGood) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.widget_path_text, WidgetText.compactText(path, showPath))
+            v.setContentDescription(R.id.widget_path_text, if (allGood) "${WidgetText.APP_NAME}: synced, on the PC" else null)
         } else {
             v.setTextViewText(R.id.widget_path_text, if (path.colour == "green") WidgetText.ALL_GOOD else path.text)
             v.setViewVisibility(R.id.widget_path_row, if (showPath) View.VISIBLE else View.GONE)
@@ -328,6 +332,14 @@ object WidgetText {
 
     /** The PC's items the widget shows: all but those the status line already says, with what to do ([STATUS_KINDS]). */
     fun items(all: List<PcAlert>): List<PcAlert> = all.filter { it.kind !in STATUS_KINDS }
+
+    /** The single line with nothing to say: synced, on the PC, nothing to do there. It shows a green bar, not the pill. */
+    fun allGood(level: SyncLevel, syncing: Boolean, showPath: Boolean): Boolean = level == SyncLevel.OK && !syncing && !showPath
+
+    /** The single line's text: what to do, or the app's name when all is well (the green bar says so). */
+    fun compactText(path: PathLine, showPath: Boolean): String = if (showPath) path.text else APP_NAME
+
+    const val APP_NAME = "NotesBook"
 
     /** The single-line layout's count of the PC's items, read out for its number. */
     fun itemsCount(count: Int) = if (count == 1) "1 thing needs attention on the PC" else "$count things need attention on the PC"

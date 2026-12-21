@@ -193,7 +193,7 @@ light or dark as the phone is:
   vault sync carries it; then **Not on the PC yet · tap ↗ to send it** (amber): Open Home reloads Obsidian, and the
   vault sync sends the files. When the PC has the phone's latest sync the pill already says **synced**, so the line
   makes room for the PC's items, or says **All on the PC · nothing to do** when there are none (the 4×1 widget
-  then shows no line at all). The PC tells the
+  then shows only a green bar and the app's name). The PC tells the
   phone what it has through `NotesBook.json`, which comes back with the vault sync too;
 - what needs attention on the PC, as in the **From the PC** card: tapping a line opens its note. The PC saying the
   phone's files haven't reached it, or that the phone hasn't synced, is left out, since the status line says so.
@@ -206,7 +206,8 @@ Tapping anywhere else opens the app. Its layout follows its height:
 - **4×2:** the status line and the most urgent item, or the two most urgent items when there's nothing to do,
   with **+2** when there are more;
 - **4×1:** one line: the pill, the status when there's something to do (**Not on the PC**, **On its way**, **Not
-  synced**), how many things need attention on the PC, each with its colour bar, and the buttons.
+  synced**), how many things need attention on the PC, each with its colour bar, and the buttons. With all well (synced,
+  on the PC), no pill: a green bar and **NotesBook**.
 
 **Widget look** (in Settings, or the widget's own settings from a long press on Android 12 and later) sets how
 see-through its background and its cards are; the widget changes as the sliders move.

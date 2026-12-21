@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The widget at its shortest (4×1; Widget.kt picks it by size): a single line with the logo, the pill, whether the
-     phone's data is on the PC, how many things need attention on the PC, and the buttons. -->
+     phone's data is on the PC (or, when all is well, the app's name), how many things need attention on the PC, and the
+     buttons. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"

@@ -81,6 +81,18 @@ class WidgetTest {
         assertTrue(WidgetText.showsPath(amber, 0))
     }
 
+    @Test fun `the single line shows the app's name when all is well, and what to do otherwise`() {
+        val green = WidgetText.PathLine("On the PC", "green")
+        val amber = WidgetText.PathLine("Not on the PC", "amber")
+        assertEquals("NotesBook", WidgetText.compactText(green, WidgetText.showsPath(green, 1)))
+        assertEquals("Not on the PC", WidgetText.compactText(amber, WidgetText.showsPath(amber, 1)))
+        // All well: a green bar, no pill. Late, failed or syncing keep their pill.
+        assertTrue(WidgetText.allGood(SyncLevel.OK, syncing = false, showPath = false))
+        assertFalse(WidgetText.allGood(SyncLevel.OK, syncing = true, showPath = false))
+        assertFalse(WidgetText.allGood(SyncLevel.WARNING, syncing = false, showPath = false))
+        assertFalse(WidgetText.allGood(SyncLevel.OK, syncing = false, showPath = true))
+    }
+
     @Test fun `the settings' opacity in percent becomes an image alpha`() {
         assertEquals(255, WidgetText.alpha(100))
         assertEquals(0, WidgetText.alpha(0))
