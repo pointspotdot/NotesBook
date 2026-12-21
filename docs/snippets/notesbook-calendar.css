@@ -268,13 +268,11 @@
   display: none;
 }
 
-/* The day's media lists (what you read, watched, played and listened to), out of the way while they're empty: one
- * shows again as soon as it has a link. To fill an empty one, use source mode or "Add property". The making list (the
- * projects worked on) always shows: it's filled most days. */
-.metadata-property[data-property-key="reading"]:not(:has(.multi-select-pill)),
-.metadata-property[data-property-key="watching"]:not(:has(.multi-select-pill)),
-.metadata-property[data-property-key="playing"]:not(:has(.multi-select-pill)),
-.metadata-property[data-property-key="listening"]:not(:has(.multi-select-pill)) {
+/* Optional: in a note with `cssclasses: [nb-auto-ticks]` (put it in the Daily template), the true/false properties are
+ * out of the way too, for when NotesBook ticks your habits itself and the top of the note already shows them. Leave
+ * the class out if you tick a habit by hand there. The lists (reading, making…) always show, to fill in. */
+.nb-auto-ticks .metadata-property:has(input[type="checkbox"]),
+.nb-auto-ticks .metadata-property[data-property-key="cssclasses"] {
   display: none;
 }
 
