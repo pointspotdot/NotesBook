@@ -318,7 +318,7 @@ test('the progress section: media and projects side by side as cards in one call
     { note: 'Crafts/Hat', name: 'Hat', leftOff: [], changed: new Date() },
   ];
   assert.deepEqual(homeProgressLines(media as any, projects as any, '2026-12-21', 'en'), [
-    '> [!quote] ⏳ In progress · 5',
+    '> [!quote|progress] ⏳ In progress · 5',
     '> | ![\\|80](https://example.com/dune.jpg) |  | 🧶 | 🧶 |',
     '> |:-:|:-:|:-:|:-:|',
     '> | **[[Media/Dune\\|Dune]]**<br>*reading* · 7 days | **[[Media/Hades\\|Hades]]**<br>*playing* | **[[Crafts/Scarf\\|Scarf]]**<br>*making* · 17 Dec | **[[Crafts/Hat\\|Hat]]**<br>*making* |',
@@ -335,7 +335,7 @@ test('the progress section ends with the accounts on media apps, on one line; al
   const projects = [{ note: 'Crafts/Hat', name: 'Hat', leftOff: [], changed: new Date() }];
   const lines = homeProgressLines(undefined, projects as any, '2026-12-21', 'en', apps as any);
   assert.deepEqual(lines.slice(-2), ['>', '> 📚 [StoryGraph](https://storygraph.example/me) · 📺 [Trakt](https://trakt.example/u/me)']);
-  assert.deepEqual(homeProgressLines(undefined, [], '2026-12-21', 'pt', apps.slice(0, 1) as any), ['> [!quote] ⏳ Em curso', '> 📺 [Trakt](https://trakt.example/u/me)']);
+  assert.deepEqual(homeProgressLines(undefined, [], '2026-12-21', 'pt', apps.slice(0, 1) as any), ['> [!quote|progress] ⏳ Em curso', '> 📺 [Trakt](https://trakt.example/u/me)']);
 });
 
 test("the areas: a card each, four in a row, with the notes changed in the area's folder this week or the day of the last", async () => {
@@ -347,7 +347,7 @@ test("the areas: a card each, four in a row, with the notes changed in the area'
     { note: 'Misc', label: 'Misc', changed: 0 },
   ], TEXTS.en);
   assert.deepEqual(lines, [
-    '> [!abstract] 🧭 Areas',
+    '> [!abstract|areas] 🧭 Areas',
     '> |  |  |  |  |',
     '> |:-:|:-:|:-:|:-:|',
     '> | **[[Club/Club\\|Club]]**<br>✏️ 3 this week | **[[RPG/RPG\\|🎲 RPG]]**<br>💤 2 Dec | **[[Crafts/Crafts\\|Crafts]]**<br>✏️ 1 this week | **[[Health/Health\\|Health]]**<br>— |',
@@ -386,7 +386,7 @@ test("a Home's progress section is filled from the media and the projects", asyn
   await fs.writeFile(home(), '# My home\n\n%% vault-sync:start progress %%\n%% vault-sync:end progress %%\n');
   const projects = async () => [{ note: 'Crafts/Scarf', name: 'Scarf', leftOff: [], changed: new Date() }];
   await updateHome({ config: c as any, io, log }, '2026-12-21', async () => ({ total: 0, shown: [] }), projects as any);
-  assert.match(await fs.readFile(home(), 'utf8'), /progress %%\n> \[!quote\] ⏳ In progress · 1\n> \| 🧶 \|\n> \|:-:\|\n> \| \*\*\[\[Crafts\/Scarf\\\|Scarf\]\]\*\*<br>\*making\* \|\n%% vault-sync:end/);
+  assert.match(await fs.readFile(home(), 'utf8'), /progress %%\n> \[!quote\|progress\] ⏳ In progress · 1\n> \| 🧶 \|\n> \|:-:\|\n> \| \*\*\[\[Crafts\/Scarf\\\|Scarf\]\]\*\*<br>\*making\* \|\n%% vault-sync:end/);
 });
 
 test("the month's links: the monthly notes that exist, the homeLinks setting's (a * for any text), the latest review", async () => {

@@ -107,7 +107,7 @@ export function homeProgressLines(media: MediaNow | undefined, projects: Project
   const t = texts(language ?? 'en');
   const shown = media?.shown ?? [];
   const accounts = apps.length ? ['>', `> ${appsLine(apps, language ?? 'en')}`] : [];
-  if (!shown.length && !projects.length) return accounts.length ? [`> [!quote] ${t.inProgressTitle}`, ...accounts.slice(1)] : [];
+  if (!shown.length && !projects.length) return accounts.length ? [`> [!quote|progress] ${t.inProgressTitle}`, ...accounts.slice(1)] : [];
   // In a table a "|" ends the cell: the links' and the statuses' are escaped.
   const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
   const covers = [...shown.map((m) => cellCover(m.cover)), ...projects.map(() => '🧶')];
@@ -119,7 +119,7 @@ export function homeProgressLines(media: MediaNow | undefined, projects: Project
     ...projects.map((p) => `**${noteLink(p.note, p.name)}**<br>*${t.makingStatus}*${p.lastUpdate ? ` · ${t.dayMonth(p.lastUpdate.date)}` : ''}`),
   ];
   return [
-    `> [!quote] ${t.inProgressTitle} · ${(media?.total ?? 0) + projects.length}`,
+    `> [!quote|progress] ${t.inProgressTitle} · ${(media?.total ?? 0) + projects.length}`,
     `> | ${covers.join(' | ')} |`,
     `> |${':-:|'.repeat(covers.length)}`,
     `> | ${about.map(cell).join(' | ')} |`,
@@ -216,7 +216,7 @@ export function areaLines(areas: AreaActivity[], t: Texts): string[] {
     while (row.length < cols) row.push('');
     rows.push(`> | ${row.join(' | ')} |`);
   }
-  return [`> [!abstract] ${t.areasTitle}`, `> |${'  |'.repeat(cols)}`, `> |${':-:|'.repeat(cols)}`, ...rows];
+  return [`> [!abstract|areas] ${t.areasTitle}`, `> |${'  |'.repeat(cols)}`, `> |${':-:|'.repeat(cols)}`, ...rows];
 }
 
 // --- The calendar --------------------------------------------------------------------------------------------------
