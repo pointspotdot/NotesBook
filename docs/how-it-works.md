@@ -372,6 +372,7 @@ A convention for games, courses and manuals that come with a PDF: see [Kits](kit
 
 When a note changes on two devices before they sync, the sync keeps both: the second as a copy, like
 `2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) or `2026-12-01-DESKTOP-ABC123.md` (some cloud
-services). NotesBook never deletes them; it lists them in the status line, and doesn't
-create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
+services). NotesBook never deletes a daily note's copy; it lists them in the status line, and doesn't
+create today's note while a copy of it exists. A review's copy is merged instead (see
+[The weekly review](#the-weekly-review)). Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
 copies. See [Troubleshooting](troubleshooting.md).
