@@ -141,8 +141,8 @@ test("the calendar's table: links to the days' notes, today in bold, the month o
   assert.equal(lines[0], '> [!calendar] 📅 Calendar');
   assert.equal(lines[1], '> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |');
   assert.equal(lines[2], '> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|');
-  assert.equal(lines[3], '> | [[Daily/2026-12-14\\|14 Dec]] ●🔨 | 15 | 16 | 17 | 18 | 19 | 20 |');
-  assert.equal(lines[5], '> | 28 | 29 | **[[Daily/2026-12-30\\|30]]** ○📅2 | 31 | 1 Jan 📅 | 2 | 3 |');
+  assert.equal(lines[3], '> | [[Daily/2026-12-14\\|14 Dec]]<br>●🔨 | 15 | 16 | 17 | 18 | 19 | 20 |');
+  assert.equal(lines[5], '> | 28 | 29 | **[[Daily/2026-12-30\\|30]]**<br>○📅2 | 31 | 1 Jan<br>📅 | 2 | 3 |');
   assert.equal(lines.length, 3 + 5 + 2);
   assert.equal(lines.at(-1), '> *○◔◑◕● habits done · 🔨 projects · 📅 events*');
 });
@@ -180,7 +180,7 @@ test("a Home's calendar section is filled from the daily notes and the agenda's 
   // Only the agenda's calendars, from today to the end of the last week shown.
   assert.deepEqual(asked, [`abc123 ${new Date(2026, 11, 23).toDateString()} ${new Date(2027, 0, 11).toDateString()}`]);
   const text = await fs.readFile(home(), 'utf8');
-  assert.match(text, /\n> \| 21 \| \[\[Daily\/2026-12-22\\\|22\]\] ◑🔨 \| \*\*\[\[Daily\/2026-12-23\\\|23\]\]\*\* ○📅2 \| 24 \| 25 📅 \| 26 \| 27 \|\n/);
+  assert.match(text, /\n> \| 21 \| \[\[Daily\/2026-12-22\\\|22\]\]<br>◑🔨 \| \*\*\[\[Daily\/2026-12-23\\\|23\]\]\*\*<br>○📅2 \| 24 \| 25<br>📅 \| 26 \| 27 \|\n/);
   // Events are counted, never named: the Home may be shown to others.
   assert.doesNotMatch(text, /Dentist|Book Club|Holiday/);
   assert.match(text, /\n> \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \|\n>\n> \*○/);

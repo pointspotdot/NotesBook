@@ -169,7 +169,8 @@ export function calendarLines(days: CalendarDay[], today: string, t: Texts): str
       day.making ? '🔨' : '',
       day.events ? `📅${day.events > 1 ? day.events : ''}` : '',
     ].join('');
-    return marks ? `${text} ${marks}` : text;
+    // The marks under the day's number, so each day reads as a card.
+    return marks ? `${text}<br>${marks}` : text;
   };
   const weekdays = [...t.weekdays.slice(1), t.weekdays[0]];
   const rows: string[] = [];
