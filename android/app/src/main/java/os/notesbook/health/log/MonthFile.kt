@@ -58,14 +58,24 @@ fun parseSections(text: String): Map<LocalDate, List<String>> {
  * The new content of a month's file. Days in [window] are replaced by [days] (days without
  * data are dropped); days outside the window are kept exactly as they were, so late data
  * only ever changes recent days. Newest day first.
+ *
+ * [kept]: the types not read this time (their access not given). Their lines stay as they were in every day, so
+ * the steps are kept when only the workouts were read, and the other way round.
  */
-fun mergeMonth(existing: String?, month: YearMonth, window: ClosedRange<LocalDate>, days: List<DayLog>, language: FileLanguage = FileLanguage.PT): String {
-    val sections = (existing?.let(::parseSections) ?: emptyMap())
-        .filterKeys { YearMonth.from(it) == month && it !in window }
-        .toMutableMap()
-    for (day in days) {
-        if (YearMonth.from(day.date) != month || day.date !in window || !day.hasData) continue
-        sections[day.date] = renderDay(day, language)
+fun mergeMonth(
+    existing: String?, month: YearMonth, window: ClosedRange<LocalDate>, days: List<DayLog>,
+    language: FileLanguage = FileLanguage.PT, kept: Set<DataType> = emptySet(),
+): String {
+    val old = (existing?.let(::parseSections) ?: emptyMap()).filterKeys { YearMonth.from(it) == month }
+    val sections = old.filterKeys { it !in window }.toMutableMap()
+    val stepsLine = { line: String -> line.startsWith("- ${language.steps}:") }
+    val byDate = days.filter { YearMonth.from(it.date) == month && it.date in window }.associateBy { it.date }
+    for (date in (byDate.keys + old.keys.filter { it in window }).distinct()) {
+        val was = old[date].orEmpty().filter { it.isNotBlank() }
+        val now = byDate[date]?.let { renderDay(it, language) }.orEmpty()
+        val steps = if (DataType.STEPS in kept) was.filter(stepsLine) else now.filter(stepsLine)
+        val workouts = if (DataType.EXERCISE in kept) was.filterNot(stepsLine) else now.filterNot(stepsLine)
+        if (steps.isNotEmpty() || workouts.isNotEmpty()) sections[date] = steps + workouts
     }
     val out = header(month, language).toMutableList()
     for (date in sections.keys.sortedDescending()) {

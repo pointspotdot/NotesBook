@@ -108,7 +108,7 @@ object ScreenText {
             val days = data[type].orEmpty()
             parts += "${type.label.lowercase(Locale.ENGLISH)} on ${days.count { it.values != null }} of ${days.size} days"
         }
-        val read = if (parts.isEmpty()) "No health data in use." else parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
+        val read = if (parts.isEmpty()) (if (missing.isEmpty()) "No health data in use." else "Nothing read.") else parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
         val skipped = if (missing.isEmpty()) "" else " Not allowed, so not read: ${missing.joinToString { accessLabel(it) }}."
         return "OK: $read " + (if (written.isEmpty()) "Nothing changed." else "Updated ${written.joinToString()}.") + skipped
     }
