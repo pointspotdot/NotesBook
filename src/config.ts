@@ -91,6 +91,8 @@ export interface Config {
   apps: AppLink[];
   /** More notes of the month linked in the Home's today section (home.ts, monthLinks). */
   homeLinks?: HomeLink[];
+  /** The areas in the Home's areas section: each area's note, whose folder is the area (home.ts, areaActivity). */
+  homeAreas?: HomeLink[];
   /** The TMDB key (a v3 API key or a v4 read access token) that films' and series' details come with; '' for none. */
   tmdbKey: string;
   /** IGDB, for games' cards: a Twitch app's "client-id:client-secret" (mediaDetails.ts). Write-only, like tmdbKey. */
@@ -314,6 +316,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     habits: raw.habits === undefined ? structuredClone(DEFAULT_HABITS) : validateHabits(raw.habits, err),
     apps: validateApps(raw.apps, err),
     homeLinks: validateHomeLinks(raw.homeLinks, err),
+    homeAreas: validateHomeLinks(raw.homeAreas, err, 'homeAreas', 'Book Club/Book Club.md'),
     tmdbKey: raw.tmdbKey === undefined ? '' : typeof raw.tmdbKey === 'string' ? raw.tmdbKey.trim() : (err('tmdbKey', 'The TMDB key must be text.'), ''),
     igdbKey: raw.igdbKey === undefined ? ''
       : typeof raw.igdbKey === 'string' && /^[^\s:]+:[^\s:]+$/.test(raw.igdbKey.trim()) ? raw.igdbKey.trim()
@@ -335,18 +338,20 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
   return { config: errors.length ? null : config, errors };
 }
 
-/** The Home's links to notes of the month (HomeLink). Left out: none. */
-function validateHomeLinks(raw: unknown, err: (field: string, message: string) => void): HomeLink[] {
+/** The Home's links to notes of the month, or its areas' notes (HomeLink). Left out: none. */
+function validateHomeLinks(
+  raw: unknown, err: (field: string, message: string) => void, field = 'homeLinks', example = 'Club/Newsletter/YYYY-MM - *.md',
+): HomeLink[] {
   if (raw === undefined) return [];
-  if (!Array.isArray(raw)) return (err('homeLinks', '"homeLinks" must be a list.'), []);
+  if (!Array.isArray(raw)) return (err(field, `"${field}" must be a list.`), []);
   const out: HomeLink[] = [];
   raw.forEach((l, i) => {
     const note = typeof l?.note === 'string' ? l.note.trim().replace(/\\/g, '/') : '';
     if (!note || note.startsWith('/') || /(^|\/)\.\.(\/|$)/.test(note) || /^[a-z]:/i.test(note)) {
-      err(`homeLinks[${i}].note`, 'Each Home link needs "note": a path in the vault, like "Club/Newsletter/YYYY-MM - *.md".');
+      err(`${field}[${i}].note`, `Each one needs "note": a path in the vault, like "${example}".`);
       return;
     }
-    if (l.label !== undefined && typeof l.label !== 'string') err(`homeLinks[${i}].label`, 'A Home link\'s "label" must be text.');
+    if (l.label !== undefined && typeof l.label !== 'string') err(`${field}[${i}].label`, '"label" must be text.');
     const label = typeof l.label === 'string' ? l.label.trim() : '';
     out.push({ note: /\.md$/i.test(note) ? note : `${note}.md`, ...(label ? { label } : {}) });
   });

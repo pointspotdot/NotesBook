@@ -399,6 +399,25 @@ with its cover, status and since when, each project with 🧶 and its last updat
 %% vault-sync:end progress %%
 ```
 
+Under the cards, your accounts on media apps (the **Apps** screen) are on one line, each after its type's icon.
+
+**The areas in the Home:** a card for each area, four in a row, with how many notes changed in the area's folder
+(subfolders included) in the last 7 days, or, when none did, 💤 and the day of its last change. List the areas in the
+settings file as `homeAreas`, each the path of the area's note (its folder is the area) and the card's text (`label`,
+left out: the note's name). Then put these lines where you want them:
+
+```json
+"homeAreas": [
+  { "note": "Book Club/Book Club.md", "label": "📚 Book Club" },
+  { "note": "Health/Health.md", "label": "💪 Health" }
+]
+```
+
+```
+%% vault-sync:start areas %%
+%% vault-sync:end areas %%
+```
+
 **The calendar in the Home:** the five weeks around today (the two before this week, this one, and the two after),
 Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day says its day and
 month, with each of its marks on a line of its own. Each day gone by links to its

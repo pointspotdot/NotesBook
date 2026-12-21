@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
-import { calendarDates, calendarLines, habitCircle, homeNoteText, homeProgressLines, isoWeek, monthLinks, todayCounts, todayLines, updateHome, updateHomeDays } from '../src/home.ts';
+import { areaActivity, areaLines, calendarDates, calendarLines, habitCircle, homeNoteText, homeProgressLines, isoWeek, monthLinks, todayCounts, todayLines, updateHome, updateHomeDays } from '../src/home.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -325,6 +325,59 @@ test('the progress section: media and projects side by side as cards in one call
   ]);
   assert.equal(homeProgressLines(undefined, projects.slice(1) as any, '2026-12-21', 'pt')[3], '> | **[[Crafts/Hat\\|Hat]]**<br>*a fazer* |');
   assert.deepEqual(homeProgressLines({ total: 0, shown: [] }, [], '2026-12-21'), []);
+});
+
+test('the progress section ends with the accounts on media apps, on one line; alone when nothing is in progress', () => {
+  const apps = [
+    { name: 'Trakt', type: 'series', url: 'https://trakt.example/u/me' },
+    { name: 'StoryGraph', type: 'books', url: 'https://storygraph.example/me' },
+  ];
+  const projects = [{ note: 'Crafts/Hat', name: 'Hat', leftOff: [], changed: new Date() }];
+  const lines = homeProgressLines(undefined, projects as any, '2026-12-21', 'en', apps as any);
+  assert.deepEqual(lines.slice(-2), ['>', '> 📚 [StoryGraph](https://storygraph.example/me) · 📺 [Trakt](https://trakt.example/u/me)']);
+  assert.deepEqual(homeProgressLines(undefined, [], '2026-12-21', 'pt', apps.slice(0, 1) as any), ['> [!quote] ⏳ Em curso', '> 📺 [Trakt](https://trakt.example/u/me)']);
+});
+
+test("the areas: a card each, four in a row, with the notes changed in the area's folder this week or the day of the last", async () => {
+  const lines = areaLines([
+    { note: 'Club/Club', label: 'Club', changed: 3, last: '2026-12-21' },
+    { note: 'RPG/RPG', label: '🎲 RPG', changed: 0, last: '2026-12-02' },
+    { note: 'Crafts/Crafts', label: 'Crafts', changed: 1 },
+    { note: 'Health/Health', label: 'Health', changed: 0 },
+    { note: 'Misc', label: 'Misc', changed: 0 },
+  ], TEXTS.en);
+  assert.deepEqual(lines, [
+    '> [!abstract] 🧭 Areas',
+    '> |  |  |  |  |',
+    '> |:-:|:-:|:-:|:-:|',
+    '> | **[[Club/Club\\|Club]]**<br>✏️ 3 this week | **[[RPG/RPG\\|🎲 RPG]]**<br>💤 2 Dec | **[[Crafts/Crafts\\|Crafts]]**<br>✏️ 1 this week | **[[Health/Health\\|Health]]**<br>— |',
+    '> | **[[Misc\\|Misc]]**<br>— |  |  |  |',
+  ]);
+  assert.deepEqual(areaLines([], TEXTS.en), []);
+  assert.equal(areaLines([{ note: 'A/A', label: 'A', changed: 2 }], TEXTS.pt)[3], '> | **[[A/A\\|A]]**<br>✏️ 2 esta semana |');
+});
+
+test("a Home's areas section is filled from the homeAreas setting and the notes changed in each area's folder", async () => {
+  const io = new VaultIO(false, () => {});
+  const now = new Date(2026, 11, 21, 12);
+  const at = async (rel: string, date: Date) => {
+    await fs.mkdir(path.dirname(path.join(vault, rel)), { recursive: true });
+    await fs.writeFile(path.join(vault, rel), '');
+    await fs.utimes(path.join(vault, rel), date, date);
+  };
+  await at('Club/Club.md', new Date(2026, 11, 20));
+  await at('Club/Events/Party.md', new Date(2026, 11, 19));
+  await at('Club/.trash/Gone.md', new Date(2026, 11, 20));
+  await at('Club/photo.jpg', new Date(2026, 11, 20));
+  await at('RPG/RPG.md', new Date(2026, 10, 2));
+  const c = { vaultPath: vault, vault: DEFAULT_ROLES, language: 'en', homeAreas: [{ note: 'Club/Club.md' }, { note: 'RPG/RPG.md', label: '🎲 RPG' }] };
+  assert.deepEqual(await areaActivity(c, now), [
+    { note: 'Club/Club', label: 'Club', changed: 2, last: '2026-12-20' },
+    { note: 'RPG/RPG', label: '🎲 RPG', changed: 0, last: '2026-11-02' },
+  ]);
+  await fs.writeFile(home(), '# My home\n\n%% vault-sync:start areas %%\n%% vault-sync:end areas %%\n');
+  await updateHome({ config: c as any, io, log, now }, '2026-12-21');
+  assert.match(await fs.readFile(home(), 'utf8'), /\n> \| \*\*\[\[Club\/Club\\\|Club\]\]\*\*<br>✏️ 2 this week \| \*\*\[\[RPG\/RPG\\\|🎲 RPG\]\]\*\*<br>💤 2 Nov \|\n%% vault-sync:end areas %%\n$/);
 });
 
 test("a Home's progress section is filled from the media and the projects", async () => {

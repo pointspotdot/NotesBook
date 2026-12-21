@@ -76,6 +76,13 @@ export function renderApps(apps: AppLink[], language: Language = 'pt'): string[]
   return lines.length ? lines : [tx.noAccounts];
 }
 
+/** The accounts on one line, each after its type's icon ("📚 [StoryGraph](…) · 📺 [Trakt](…)"); '' for none. */
+export function appsLine(apps: AppLink[], language: Language = 'pt'): string {
+  const tx = texts(language);
+  return APP_TYPES.flatMap((t) => apps.filter((a) => a.type === t)
+    .map((a) => `${tx.appTypes[t].split(' ')[0]} [${inlineText(a.name)}](${linkTarget(a.url)})`)).join(' · ');
+}
+
 /** Keeps the media hub's accounts section current, if media is on and the hub has the markers. */
 export async function updateApps(ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>): Promise<void> {
   const { config, io, log } = ctx;
