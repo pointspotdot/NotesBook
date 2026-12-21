@@ -33,6 +33,7 @@ export const PT_LAYOUT: VaultRoles = {
   peopleFolder: '',
   trainingLog: { note: `${TREINO}/YYYY-MM Treinos.md`, template: `${TEMPLATES}/Treinos do mês.md` },
   monthlyNotes: [{ note: '40 \u{1F4AA} Saúde/Mensal/YYYY-MM Saúde.md', template: `${TEMPLATES}/Saúde mensal.md` }],
+  medicationNote: '',
   phone: { folder: TREINO, logFile: 'YYYY-MM Treinos (telemóvel).md', statusFile: 'Estado da app (telemóvel).md', dataFile: 'YYYY-MM {type} (telemóvel).md' },
   propertyNames: PT_PROPERTIES,
 };

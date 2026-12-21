@@ -72,6 +72,11 @@ export interface VaultRoles {
   trainingLog: MonthlyNoteRole;
   /** Other notes made each month. */
   monthlyNotes: MonthlyNoteRole[];
+  /**
+   * The medication note (optional): its `### YYYY-MM-DD · …` lines are the changes the monthly health note lists
+   * (healthMonth.ts). Empty: none.
+   */
+  medicationNote: string;
   phone: PhoneRoles;
   /** The event notes' property names and status values (see propertyNames.ts). */
   propertyNames: PropertyNames;
@@ -101,6 +106,7 @@ export const DEFAULT_ROLES: VaultRoles = {
   peopleFolder: 'People',
   trainingLog: { note: 'Health/Training/YYYY-MM Training.md', template: 'Templates/Training month.md' },
   monthlyNotes: [{ note: 'Health/YYYY-MM Health.md', template: 'Templates/Health month.md' }],
+  medicationNote: '',
   phone: { folder: 'Health/Phone', logFile: 'YYYY-MM Phone log.md', statusFile: 'Phone app status.md', dataFile: 'YYYY-MM {type} (phone).md' },
   propertyNames: EN_PROPERTIES,
 };
