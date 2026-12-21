@@ -28,7 +28,7 @@ import type { VaultIO } from './vault/io.ts';
 import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, MEDIA_SOURCE_TYPES, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
-import { updateHome, updateHomeCalendar } from './home.ts';
+import { updateHome, updateHomeDays } from './home.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
@@ -183,9 +183,9 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
 
   const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings);
   try {
-    await updateHomeCalendar(ctx, today, authFailed);
+    await updateHomeDays(ctx, today, authFailed, () => readHabitRecords(config, io, today));
   } catch (e) {
-    log.warn(`The Home's calendar not updated: ${(e as Error).stack ?? e}`);
+    log.warn(`The Home's today and calendar not updated: ${(e as Error).stack ?? e}`);
   }
   try {
     if (review) await fillReview(ctx, review, tasks, authFailed);
