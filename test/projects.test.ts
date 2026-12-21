@@ -104,7 +104,7 @@ test('the agenda lists the projects after the tasks, as cards, then each with wh
   const lines = renderAgenda({ ...base, projects: [{ note: 'Projects/Scarf', name: 'Scarf', leftOff: ['Step: 12', 'use *blue* yarn'], changed }] });
   assert.deepEqual(lines.slice(-9), [
     '',
-    '> [!quote|progress] ⏳ In progress · 1',
+    '> [!quote|progress small] ⏳ In progress · 1',
     '> |  |',
     '> |:-:|',
     '> | 🧶<br>**[[Projects/Scarf\\|Scarf]]**<br>*making* |',
@@ -116,6 +116,6 @@ test('the agenda lists the projects after the tasks, as cards, then each with wh
   // No projects: no callout.
   assert.ok(!renderAgenda(base).some((l) => l.includes('[!quote')));
   const pt = renderAgenda({ ...base, language: 'pt', projects: [{ note: 'P', name: 'P', leftOff: [], changed }] });
-  assert.equal(pt.at(-4), '> [!quote|progress] ⏳ Em curso · 1');
+  assert.equal(pt.at(-4), '> [!quote|progress small] ⏳ Em curso · 1');
   assert.equal(pt.at(-1), '> | 🧶<br>**[[P\\|P]]**<br>*a fazer* |', 'nothing to pick up: only the card');
 });

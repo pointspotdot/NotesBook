@@ -246,21 +246,22 @@ export const TASKS_HEADING = '## ✅ Tarefas';
 const q = (line: string) => (line ? `> ${line}` : '>');
 
 /**
- * The agenda section: the status line (if any), then two callouts, separated by a blank line:
+ * The agenda section: the status line (if any), then the day in one callout, its events and then its tasks:
  *
- *   > [!calendar] 📅 Agenda · 3 eventos
+ *   > [!calendar] 📅 Agenda · 3 eventos · 1 atrasada · 2 tarefas
  *   > - **dia todo** · Feriado · *Personal*
  *   > - ~~**09:00–10:00** · [[Reunião]] · *Trabalho*~~
  *   > - ▶ **18:00–19:00** · [[Assembleia]] · *Book Club*
- *
- *   > [!todo] ✅ Tarefas · 1 atrasada · 2 hoje
+ *   >
  *   > **Atrasadas**
  *   > - [ ] Renovar domínio · *Casa* · 27/11 %%t2%%
  *   >
- *   > **Hoje**
+ *   > **✅ Tarefas**
  *   > - [ ] Regar · *Casa* 🔁 %%t3%%
  *
- *   > [!quote|progress] ⏳ Em curso · 2
+ *   and after a blank line what you're on, as small cards:
+ *
+ *   > [!quote|progress small] ⏳ Em curso · 2
  *   > | ![\|80](https://…/cover.jpg) | 🧶 |
  *   > |:-:|:-:|
  *   > | **[[Books/Dune\|Dune]]**<br>*reading* · 4 dias | **[[Projects/Cachecol\|Cachecol]]**<br>*a fazer* |
@@ -283,7 +284,17 @@ export function renderAgenda(a: AgendaInput): string[] {
     if (!x.allDay) return x.start!.getTime() - y.start!.getTime() || x.title.localeCompare(y.title);
     return x.title.localeCompare(y.title);
   });
-  lines.push(`> [!calendar] 📅 ${t.agendaTitle}${events.length ? ` · ${t.events(events.length)}` : ''}`);
+  const tasks = [...a.tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
+  const overdue = tasks.filter((t) => t.due < a.today);
+  const dueToday = tasks.filter((t) => t.due >= a.today);
+  const open = (ts: AgendaTask[]) => ts.filter((t) => !t.checked).length;
+  const counts = [
+    events.length ? t.events(events.length) : '',
+    open(overdue) ? t.overdueCount(open(overdue)) : '',
+    open(dueToday) ? t.tasksCount(open(dueToday)) : '',
+  ].filter(Boolean);
+  // One callout for the day: its events, then its tasks.
+  lines.push(`> [!calendar] 📅 ${t.agendaTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
   let nextMarked = false;
   for (const e of events) {
     let when = t.allDay;
@@ -303,33 +314,20 @@ export function renderAgenda(a: AgendaInput): string[] {
       nextMarked = true;
     } else lines.push(q(`- ${text}`));
   }
-  if (!events.length) lines.push(q(t.nothingToday));
 
-  const tasks = [...a.tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
-  const overdue = tasks.filter((t) => t.due < a.today);
-  const dueToday = tasks.filter((t) => t.due >= a.today);
-  const open = (ts: AgendaTask[]) => ts.filter((t) => !t.checked).length;
-  const counts = [
-    open(overdue) ? t.overdueCount(open(overdue)) : '',
-    open(dueToday) ? t.todayCount(open(dueToday)) : '',
-  ].filter(Boolean);
-  lines.push('', `> [!todo] ✅ ${t.tasksTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
   const taskLine = (k: AgendaTask) =>
     q(`- [${k.checked ? 'x' : ' '}] ${inlineText(k.title)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''} %%${k.id}%%`);
   const groups: [string, string[]][] = [
     [t.overdueGroup, overdue.map(taskLine)],
     // Lines kept as they were (ticks not sent yet), in the callout whatever layout they came from.
-    [t.todayGroup, [...dueToday.map(taskLine), ...a.kept.map((l) => q(l.replace(/^(?:> ?)*/, '')))]],
+    [`✅ ${t.tasksTitle}`, [...dueToday.map(taskLine), ...a.kept.map((l) => q(l.replace(/^(?:> ?)*/, '')))]],
   ];
   const shown = groups.filter(([, ls]) => ls.length);
-  shown.forEach(([title, ls], i) => {
-    if (i > 0) lines.push('>');
-    // With only today's tasks, no group heading is needed.
-    if (shown.length > 1 || title !== t.todayGroup) lines.push(q(`**${title}**`));
-    lines.push(...ls);
-  });
-  if (!shown.length) lines.push(q(t.nothingToday));
-
+  for (const [title, ls] of shown) {
+    if (lines.length > 1 + statusLine(a.warnings).length) lines.push('>');
+    lines.push(q(`**${title}**`), ...ls);
+  }
+  if (!events.length && !shown.length) lines.push(q(t.nothingToday));
   lines.push(...agendaProgressLines(a.media, a.projects ?? [], a.today, t));
   return lines;
 }
@@ -338,12 +336,14 @@ const STATUS_PREFIX = '⚠️ NotesBook: ';
 const PROJECTS_CALLOUT = '> [!example] 🧶 ';
 const MEDIA_CALLOUT = '> [!quote] 🎬 ';
 const PROGRESS_CALLOUT = '> [!quote|progress] ';
+/** In the daily note: smaller cards (the snippet's `small`). */
+const SMALL_PROGRESS_CALLOUT = '> [!quote|progress small] ';
 
 /**
  * What you're on, side by side as cards in one callout (as the Home shows it): a medium's card has its cover, its
  * status and since when; a project's has 🧶, and its last update's day. Nothing when you're on nothing.
  */
-export function progressCards(media: MediaNow | undefined, projects: Project[], today: string, t: Texts): string[] {
+export function progressCards(media: MediaNow | undefined, projects: Project[], today: string, t: Texts, small = false): string[] {
   const shown = media?.shown ?? [];
   if (!shown.length && !projects.length) return [];
   // In a table a "|" ends the cell: the links' and the statuses' are escaped.
@@ -359,7 +359,7 @@ export function progressCards(media: MediaNow | undefined, projects: Project[], 
   // One row of cards, each with its cover on top, under an empty header: the snippet lays them out as a grid that
   // wraps, as many in a row as fit.
   return [
-    `${PROGRESS_CALLOUT}${t.inProgressTitle} · ${(media?.total ?? 0) + projects.length}`,
+    `${small ? SMALL_PROGRESS_CALLOUT : PROGRESS_CALLOUT}${t.inProgressTitle} · ${(media?.total ?? 0) + projects.length}`,
     q(`|${'  |'.repeat(cards.length)}`),
     q(`|${':-:|'.repeat(cards.length)}`),
     q(`| ${cards.join(' | ')} |`),
@@ -371,7 +371,7 @@ export function progressCards(media: MediaNow | undefined, projects: Project[], 
  * (its last update and its "Where I left off" lines), to pick it up from the daily note.
  */
 export function agendaProgressLines(media: MediaNow | undefined, projects: Project[], today: string, t: Texts): string[] {
-  const cards = progressCards(media, projects, today, t);
+  const cards = progressCards(media, projects, today, t, true);
   if (!cards.length) return [];
   const lines = ['', ...cards];
   for (const p of projects.filter((p) => p.lastUpdate || p.leftOff.length)) {
@@ -435,7 +435,7 @@ export function mediaLines(media: MediaNow | undefined, today: string, t: Texts)
 export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | 'projects' | 'media' | 'language' | 'today'>): string[] {
   let body = lines[0]?.startsWith(STATUS_PREFIX) ? lines.slice(1) : [...lines];
   // Older notes have the projects and the media in callouts of their own: those are redone as one too.
-  const tail = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT) || l.startsWith(MEDIA_CALLOUT) || l.startsWith(PROGRESS_CALLOUT));
+  const tail = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT) || l.startsWith(MEDIA_CALLOUT) || l.startsWith(PROGRESS_CALLOUT) || l.startsWith(SMALL_PROGRESS_CALLOUT));
   if (tail >= 0) body = body.slice(0, tail > 0 && body[tail - 1] === '' ? tail - 1 : tail);
   const t = texts(a.language ?? 'en');
   return [...statusLine(a.warnings), ...body, ...agendaProgressLines(a.media, a.projects ?? [], a.today, t)];

@@ -112,6 +112,14 @@
   height: auto;
   border-radius: 6px;
 }
+/* In the daily note (|progress small) the covers are smaller: what you're on, at a glance. */
+.callout[data-callout-metadata~="progress"][data-callout-metadata~="small"] td img {
+  max-width: 52px;
+}
+.callout[data-callout-metadata~="progress"][data-callout-metadata~="small"] td {
+  font-size: var(--font-smallest);
+}
+
 /* A medium, a project, an area: a card. */
 .callout[data-callout-metadata~="progress"] td,
 .callout[data-callout-metadata~="areas"] td {
