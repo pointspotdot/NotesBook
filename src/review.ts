@@ -20,7 +20,7 @@ import { addDays, ddmm, hhmm, localDate, startOfLocalDay, taskDueDate } from './
 import { eventNotePath } from './eventNotes.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
-import { formatAverage, habitAverage, habitDays, habitStreak, habitStrip } from './habitStats.ts';
+import { formatAverage, habitAverage, type HabitDay, habitDays, habitStreak, habitStrip, habitWeeks, weekStreak } from './habitStats.ts';
 import { folderSearch } from './home.ts';
 import { COVER_WIDTH, type PeriodInput, mediaTotals, mediaTypeLines, periodMedia } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
@@ -32,6 +32,8 @@ import { findSection, replaceSection } from './vault/sections.ts';
 import { fillTemplate, formatMoment, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 export const REVIEW = 'review';
+/** How many weeks back a weekly goal's weeks in a row are counted. */
+const GOAL_WEEKS = 52;
 /** How far back the daily notes' making lists are read for the stalled projects. */
 const MADE_LOOKBACK = 366;
 /** The hour on Sunday from which the review is made. */
@@ -63,7 +65,7 @@ export interface ReviewInput {
   /** Projects in progress whose note hasn't changed for a while (the setting's days), with where they left off. */
   stalled?: { note: string; name: string; days: number; leftOff?: string[]; lastUpdate?: Update }[];
   /** Each habit's week: one character a day (habitStrip), days done, a number habit's average, the current streak. */
-  habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number }[];
+  habits: { name: string; done: number; days: number; strip?: string; average?: number; streak?: number; goal?: number; reached?: boolean; weeks?: number }[];
   /** The day's media lists' items in the week's daily notes (dailyMedia.ts), in order, without repeats. */
   media: string[];
   /** The projects worked on in the week (the daily notes' making list), in order, with their days. */
@@ -114,8 +116,11 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
   for (const h of r.habits) {
     const parts = [`- ${inlineText(h.name)}${h.strip ? ` \`${h.strip}\`` : ''} ${h.done}/${h.days}`];
     if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
-    // A streak of one day says nothing the strip doesn't.
-    if (h.streak !== undefined && h.streak >= 2) parts.push(t.inARow(h.streak));
+    // A weekly goal: reached or not, and its weeks in a row instead of days.
+    if (h.goal !== undefined) {
+      parts.push(t.weekGoal(h.goal, !!h.reached));
+      if (h.weeks !== undefined && h.weeks >= 2) parts.push(t.weeksInARow(h.weeks));
+    } else if (h.streak !== undefined && h.streak >= 2) parts.push(t.inARow(h.streak)); // one day says nothing the strip doesn't
     out.push(parts.join(' · '));
   }
 
@@ -168,7 +173,13 @@ async function countNotes(vaultPath: string, folder: string): Promise<number> {
  * Each habit's week, the media and the projects worked on, from the daily notes of the week Monday..Sunday (null: no
  * note that day; `dates`, their days).
  */
-export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>, dates: string[] = []): Pick<ReviewInput, 'habits' | 'media' | 'making'> {
+export function weekFromNotes(
+  habits: HabitDef[],
+  notes: (string | null)[],
+  thresholds: Map<string, number>,
+  dates: string[] = [],
+  history?: { dates: string[]; notes: (string | null)[] },
+): Pick<ReviewInput, 'habits' | 'media' | 'making'> {
   const media: string[] = [];
   for (const n of notes) for (const m of n ? dayMediaItems(n) : []) if (!media.includes(m)) media.push(m);
   return {
@@ -181,11 +192,22 @@ export function weekFromNotes(habits: HabitDef[], notes: (string | null)[], thre
         strip: habitStrip(h, days),
         average: habitAverage(h, days),
         streak: habitStreak(days),
+        ...(h.perWeek ? weekGoal(h, h.perWeek, days, thresholds, history) : {}),
       };
     }),
     media,
     making: madeIn(dates, notes),
   };
+}
+
+/**
+ * A weekly goal in the review: whether the week reached it, and the weeks in a row that did, from `history` (the notes
+ * of the weeks before and this one, oldest first) when given.
+ */
+function weekGoal(h: HabitDef, goal: number, days: HabitDay[], thresholds: Map<string, number>, history?: { dates: string[]; notes: (string | null)[] }) {
+  const reached = days.filter((d) => d.done).length >= goal;
+  if (!history) return { goal, reached };
+  return { goal, reached, weeks: weekStreak(habitWeeks(goal, history.dates, habitDays(h, history.notes, thresholds))) };
 }
 
 /** A task as the refresh read it from Google. */
@@ -325,6 +347,12 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
     .catch((e) => (log.warn(`Could not list the projects for the review: ${(e as Error).message}`), []));
 
   const week = { dates: weekDates };
+  // The weeks before, for a weekly goal's weeks in a row: a year's notes, read only when a habit has one.
+  const goalHistory = async () => {
+    if (!config.habits.some((h) => h.perWeek)) return undefined;
+    const dates = Array.from({ length: GOAL_WEEKS * 7 }, (_, i) => addDays(today, i - GOAL_WEEKS * 7 + 1));
+    return { dates, notes: await Promise.all(dates.map((d) => io.read(dailyNotePath(config, d)))) };
+  };
   const [finished, started] = await Promise.all((['finished', 'started'] as const).map((w) => periodMedia(week, config, io, w)
     .catch((e) => (log.warn(`Could not list the week's media for the review: ${(e as Error).message}`), []))));
   const lines = renderReview({
@@ -335,7 +363,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
       .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title)),
     nextWeek,
     stalled,
-    ...weekFromNotes(config.habits, notes, thresholds, weekDates),
+    ...weekFromNotes(config.habits, notes, thresholds, weekDates, await goalHistory()),
     finished,
     started,
   }, config.language);

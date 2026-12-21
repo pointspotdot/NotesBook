@@ -106,7 +106,10 @@ export function attentionItems(a: AttentionInput): AttentionItem[] {
   } else if (a.phone?.status.found && a.phone.status.stale && a.phone.status.background !== false) {
     add('phoneSync', 'phone-sync', `The phone app hasn't synced for over ${hours(a.phone.staleHours)}`, { screen: 'phone' });
   }
-  for (const s of a.streaks ?? []) add('streak', `streak:${s.note}:${s.name}`, `${s.name}: ${s.days} days in a row, today is left`, { note: s.note });
+  for (const s of a.streaks ?? []) {
+    const text = s.needed ? `${s.name}: ${s.days} ${s.days === 1 ? 'week' : 'weeks'} in a row, ${s.needed} more ${s.needed === 1 ? 'day' : 'days'} this week` : `${s.name}: ${s.days} days in a row, today is left`;
+    add('streak', `streak:${s.note}:${s.name}`, text, { note: s.note });
+  }
   if (a.review) add('review', `review:${a.review}`, "This week's review is ready", { note: a.review });
   if (a.vaultProblems?.length) {
     const n = a.vaultProblems.length;

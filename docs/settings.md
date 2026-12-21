@@ -142,7 +142,9 @@ some days in a row and not yet today shows in the tray, like "Read: 12 days in a
 notification; clicking it opens today's note. It's shown from 19:00 until midnight for streaks of 3 days or more (both
 set in its row), once a day for each habit. The streak is the weekly review's, and "done" is the habit's own rule, from
 the daily notes. A habit whose data only comes from the phone (steps, say) waits until the phone has synced that day,
-so it isn't counted as not done just because today's data hasn't arrived.
+so it isn't counted as not done just because today's data hasn't arrived. A habit with a weekly goal is at risk when
+every day left in the week, today too, is needed to meet it, after one or more weeks that met it: "Craft: 4 weeks in a
+row, 2 more days this week".
 
 **Windows 11 puts new tray icons in the overflow menu** (the `^` next to the clock). To keep it visible: Settings →
 Personalisation → Taskbar → **Other system tray icons** → turn it on (it's listed under **Windows PowerShell**, as the

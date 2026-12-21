@@ -89,6 +89,11 @@ export interface HabitDef {
   levels?: HabitLevel[];
   /** Where the level reached is written (a number: 0 none, 1 the first level…). */
   levelProperty?: string;
+  /**
+   * A weekly goal: done on this many days of a week (Monday to Sunday) is the week done, and its streak counts weeks.
+   * Left out: every day.
+   */
+  perWeek?: number;
 }
 
 const manual = { kind: 'manual' } as const;
@@ -202,6 +207,10 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
     if (property) claim(property, f, name || f);
     const def: HabitDef = { name, property, type, sources, combine: combineHow, done: { when, ...(target ? { target } : {}) } };
     if (levels) def.levels = levels;
+    if (h.perWeek !== undefined && h.perWeek !== null) {
+      if (Number.isInteger(h.perWeek) && h.perWeek >= 1 && h.perWeek <= 6) def.perWeek = h.perWeek;
+      else err(`${f}.perWeek`, 'A weekly goal is a number of days, from 1 to 6 (7 is every day: leave it out).');
+    }
     if (levelProperty) {
       def.levelProperty = levelProperty;
       claim(levelProperty, `${f}.levelProperty`, name || f);

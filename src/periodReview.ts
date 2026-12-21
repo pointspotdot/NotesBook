@@ -20,7 +20,7 @@ import { type CalendarEvent, inlineText, noteLink } from './agenda.ts';
 import { addDays, localDate, startOfLocalDay } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
-import { BARS, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip } from './habitStats.ts';
+import { BARS, bestWeekStreak, formatAverage, type HabitDay, habitAverage, habitDays, habitStrip, habitWeeks } from './habitStats.ts';
 import { inProgress, type Update, updates, vaultNotes } from './projects.ts';
 import { type Made, madeIn } from './making.ts';
 import { periodSessions } from './ttrpg.ts';
@@ -81,7 +81,7 @@ export function periodNote(reviewsFolder: string, p: Period, language: Language 
 
 export interface PeriodInput {
   /** Each habit: a character a day (a month) or a month (a year), days done, a number habit's average, the longest streak. */
-  habits: { name: string; done: number; days: number; strip: string; average?: number; best: number }[];
+  habits: { name: string; done: number; days: number; strip: string; average?: number; best: number; weeks?: { goal: number; reached: number; total: number; best: number } }[];
   /** `moved`: each project with updates in the period (its Updates section), newest first, the latest-moved project first. */
   projects: { started: Link[]; finished: Link[]; inProgress: number; moved?: (Link & { updates: Update[] })[] };
   /** The media finished in the period, by type (the language's types first, in their order), each by when it ended. */
@@ -176,8 +176,15 @@ export function periodHabits(p: Period, habits: HabitDef[], notes: (string | nul
       strip: p.kind === 'year' ? yearStrip(p.dates, days, notes) : habitStrip(h, days),
       average: habitAverage(h, days),
       best: bestStreak(days),
+      ...(h.perWeek ? { weeks: periodWeeks(h.perWeek, p.dates, days) } : {}),
     };
   });
+}
+
+/** A weekly goal over a period: the whole weeks in it (Monday to Sunday) that met it, and the longest run of them. */
+function periodWeeks(goal: number, dates: string[], days: HabitDay[]) {
+  const weeks = habitWeeks(goal, dates, days).filter((w) => w.whole);
+  return { goal, reached: weeks.filter((w) => w.reached).length, total: weeks.length, best: bestWeekStreak(weeks) };
 }
 
 /** The days (a month) or months (a year) with the most events, at most 3, with at least 2 events each. */
@@ -200,7 +207,11 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
   for (const h of r.habits) {
     const parts = [`- ${inlineText(h.name)} \`${h.strip}\` ${h.done}/${h.days}`];
     if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
-    if (h.best >= 2) parts.push(t.bestStreak(h.best));
+    // A weekly goal: its weeks instead of the days in a row.
+    if (h.weeks) {
+      parts.push(t.weekGoal(h.weeks.goal, false), t.weeksReached(h.weeks.reached, h.weeks.total));
+      if (h.weeks.best >= 2) parts.push(t.bestWeekStreak(h.weeks.best));
+    } else if (h.best >= 2) parts.push(t.bestStreak(h.best));
     out.push(parts.join(' · '));
   }
 

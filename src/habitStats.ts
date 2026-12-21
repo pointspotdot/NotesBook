@@ -3,6 +3,7 @@
 // characters (▂▅▇▃█▆▁ for numbers, ✓·✓ for the rest), with the average and the current streak. Plain text, so it reads
 // the same in Obsidian on the PC and on the phone, without plugins.
 
+import { addDays } from './dates.ts';
 import { formatNumber, type HabitDef, type HabitValue, isDone, parseValue } from './habits.ts';
 import { readProperty } from './vault/frontmatter.ts';
 
@@ -61,4 +62,67 @@ export function habitStreak(days: HabitDay[]): number {
   let n = 0;
   for (; i >= 0 && days[i].done; i--) n++;
   return n;
+}
+
+// --- Weekly goals (HabitDef.perWeek) --------------------------------------------------------------------------------
+
+/** The Monday of a day's week (YYYY-MM-DD). */
+export function weekStart(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return addDays(date, -((new Date(y, m - 1, d).getDay() + 6) % 7));
+}
+
+export interface HabitWeek {
+  /** Its Monday. */
+  monday: string;
+  /** The days done in it. */
+  done: number;
+  /** Whether those reach the goal. */
+  reached: boolean;
+  /** Whether all its 7 days are among the days given. */
+  whole: boolean;
+}
+
+/** The weeks (Monday to Sunday) the days fall in, oldest first: `dates[i]` is `days[i]`'s day, in order. */
+export function habitWeeks(goal: number, dates: string[], days: HabitDay[]): HabitWeek[] {
+  const out: HabitWeek[] = [];
+  const count = new Map<string, number>();
+  dates.forEach((date, i) => {
+    const monday = weekStart(date);
+    let w = out.at(-1);
+    if (!w || w.monday !== monday) {
+      w = { monday, done: 0, reached: false, whole: false };
+      out.push(w);
+    }
+    count.set(monday, (count.get(monday) ?? 0) + 1);
+    if (days[i].done) w.done++;
+  });
+  for (const w of out) {
+    w.reached = w.done >= goal;
+    w.whole = count.get(w.monday) === 7;
+  }
+  return out;
+}
+
+/**
+ * The weeks in a row that reached the goal, up to the last one. The last week may still be under way: when it hasn't
+ * reached the goal yet, the run is counted up to the week before.
+ */
+export function weekStreak(weeks: HabitWeek[]): number {
+  let i = weeks.length - 1;
+  if (i >= 0 && !weeks[i].reached) i--;
+  let n = 0;
+  for (; i >= 0 && weeks[i].reached; i--) n++;
+  return n;
+}
+
+/** The longest run of weeks that reached the goal. */
+export function bestWeekStreak(weeks: HabitWeek[]): number {
+  let best = 0;
+  let run = 0;
+  for (const w of weeks) {
+    run = w.reached ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
 }

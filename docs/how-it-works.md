@@ -196,7 +196,8 @@ week, kept current until Sunday ends:
   update (NotesBook adds it to the project's log) and two boxes, **Pause** and **Finish**, that set its status. Only
   when there are some;
 - **🎯 Habits:** each habit's week at a glance: a character a day (a bar as high as the day's value for a number
-  habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today,
+  habit, ✓ or · for the others), the days done, a number habit's average (over the days filled in), and the days done in a row up to today
+  (for a habit with a weekly goal, whether the week met it and the weeks in a row that did),
   like "Steps `▂▅▇▃█▆·` 4/7 · avg 7940 · 3 days in a row" or "Read `✓✓·✓✓✓·` 5/7";
 - **🧶 This week's projects:** the projects in the daily notes' `making` list, with the days on each ("Scarf · 3
   days"). None, no part;
@@ -218,7 +219,8 @@ kept current during those 7 days, so a late phone sync for the last day still ge
 
 - **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
   a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
-  average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row";
+  average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row" (for a habit
+  with a weekly goal, the whole weeks in the period that met it, and the longest run of them);
 - **✅ Tasks done:** the tasks completed in the period, by list, from every account that syncs tasks (for a year, also
   the month with the most). A task ticked in a note counts once it has been sent to Google; with no account syncing
   tasks, there's no such part;
