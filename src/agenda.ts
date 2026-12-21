@@ -251,7 +251,6 @@ const q = (line: string) => (line ? `> ${line}` : '>');
  *   > [!calendar] 📅 Agenda · 3 eventos
  *   > - **dia todo** · Feriado · *Personal*
  *   > - ~~**09:00–10:00** · [[Reunião]] · *Trabalho*~~
- *   > ── agora 10:00 ──
  *   > - ▶ **18:00–19:00** · [[Assembleia]] · *Book Club*
  *
  *   > [!todo] ✅ Tarefas · 1 atrasada · 2 hoje
@@ -269,8 +268,8 @@ const q = (line: string) => (line ? `> ${line}` : '>');
  *   > 🧶 **[[Projects/Cachecol|Cachecol]]**
  *   > - Step: 12
  *
- * Events that are over are struck through; the first not over is marked ▶. The "agora" line shows the time of the
- * last start or end of an event that has passed, not the clock, so the section only changes at those moments.
+ * Events that are over are struck through; the first not over is marked ▶. (No line for the time now: the note only
+ * changes at a refresh, so it would always be out of date.)
  */
 export function renderAgenda(a: AgendaInput): string[] {
   const t = texts(a.language ?? 'en');
@@ -284,15 +283,8 @@ export function renderAgenda(a: AgendaInput): string[] {
     if (!x.allDay) return x.start!.getTime() - y.start!.getTime() || x.title.localeCompare(y.title);
     return x.title.localeCompare(y.title);
   });
-  // The last moment an event started or ended, up to now: where the "agora" line is drawn.
-  let lastMark: number | undefined;
-  for (const e of events) {
-    if (e.allDay) continue;
-    for (const t of [e.start!.getTime(), e.end!.getTime()]) if (t <= now && t >= dayStart.getTime() && (lastMark === undefined || t > lastMark)) lastMark = t;
-  }
   lines.push(`> [!calendar] 📅 ${t.agendaTitle}${events.length ? ` · ${t.events(events.length)}` : ''}`);
   let nextMarked = false;
-  let nowDrawn = false;
   for (const e of events) {
     let when = t.allDay;
     if (!e.allDay) {
@@ -305,17 +297,12 @@ export function renderAgenda(a: AgendaInput): string[] {
       continue;
     }
     const over = e.end!.getTime() <= now;
-    if (!over && !nowDrawn && lastMark !== undefined) {
-      lines.push(q(`── ${t.now} ${hhmm(new Date(lastMark))} ──`));
-      nowDrawn = true;
-    }
     if (over) lines.push(q(`- ~~${text}~~`));
     else if (!nextMarked) {
       lines.push(q(`- ▶ ${text}`));
       nextMarked = true;
     } else lines.push(q(`- ${text}`));
   }
-  if (lastMark !== undefined && !nowDrawn) lines.push(q(`── ${t.now} ${hhmm(new Date(lastMark))} ──`));
   if (!events.length) lines.push(q(t.nothingToday));
 
   const tasks = [...a.tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
