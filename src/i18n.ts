@@ -110,6 +110,8 @@ export interface Texts {
   noWorkouts: string;
   medicationHeading: string;
   noMedicationChanges: string;
+  /** The health hub's last 7 days (healthMonth.ts). */
+  lastDays: (from: string, to: string) => string;
   /** The training log's month (trainingMonth.ts). */
   noSessions: string;
   trainingWeek: string;
@@ -351,6 +353,7 @@ export const TEXTS: Record<Language, Texts> = {
   noWorkouts: 'Nenhum treino',
   medicationHeading: '💊 Medicação',
   noMedicationChanges: 'Sem mudanças',
+  lastDays: (from, to) => `💪 Últimos 7 dias (${from}–${to})`,
   noSessions: 'Ainda nenhuma sessão',
   trainingWeek: 'Semana',
   sessionsHeader: 'Sessões',
@@ -572,6 +575,7 @@ export const TEXTS: Record<Language, Texts> = {
   noWorkouts: 'No workouts',
   medicationHeading: '💊 Medication',
   noMedicationChanges: 'No changes',
+  lastDays: (from, to) => `💪 Last 7 days (${from}–${to})`,
   noSessions: 'No sessions yet',
   trainingWeek: 'Week',
   sessionsHeader: 'Sessions',

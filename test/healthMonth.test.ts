@@ -67,7 +67,7 @@ test("a refresh fills the monthly note's health part and the hub's links, from t
     };
     const markers = (s: string) => `%% vault-sync:start ${s} %%\n%% vault-sync:end ${s} %%\n`;
     await write('Health/2026-12 Health.md', `# 2026-12 Health\n\n${markers('health')}\n## How I felt\nFine.\n`);
-    await write('Health/Health.md', `# Health\n\n## This month\n${markers('month-links')}`);
+    await write('Health/Health.md', `# Health\n\n${markers('health-now')}\n## This month\n${markers('month-links')}`);
     await write('Health/Training/2026-12 Training.md', '# Training\n### 2026-12-02 · Routine A\n');
     await write('Health/Phone/2026-12 Phone log.md', '### 2026-12-02\n- Steps: 9000\n- 18:00–19:00 · Walking · Health · 60 min\n');
     await write('Health/Phone/2026-12 Sleep (phone).md', '- 2026-12-02 · duration 7.5 h\n- 2026-12-01 · no data\n');
@@ -84,7 +84,24 @@ test("a refresh fills the monthly note's health part and the hub's links, from t
     assert.ok(note.includes('> - **Wed 2 Dec** · Routine A · Walking 60 min\n'), note);
     assert.ok(note.includes('> - 1 Dec · Started vitamin D\n%% vault-sync:end health %%\n\n## How I felt\nFine.\n'), note);
     const hub = await fs.readFile(path.join(vault, 'Health/Health.md'), 'utf8');
-    assert.ok(hub.includes('- 📓 [[Health/2026-12 Health|2026-12 Health]]\n- 🏃 [[Health/Training/2026-12 Training|2026-12 Training]] · [[Health/Phone/2026-12 Phone log|2026-12 Phone log]] · [[Health/Phone/2026-12 Sleep (phone)|2026-12 Sleep (phone)]]\n'), hub);
+    assert.ok(hub.includes([
+      '%% vault-sync:start month-links %%',
+      '> [!abstract|areas] 📅 December 2026',
+      '> |  |  |  |  |',
+      '> |:-:|:-:|:-:|:-:|',
+      '> | 📓<br>**[[Health/2026-12 Health\\|Health]]**<br>🏃 1 day with a workout | 🏋️<br>**[[Health/Training/2026-12 Training\\|Training]]**<br>1 session · 1 h | 👣<br>**[[Health/Phone/2026-12 Phone log\\|Phone log]]**<br>9000 steps a day | 😴<br>**[[Health/Phone/2026-12 Sleep (phone)\\|Sleep (phone)]]**<br>7.5 h a night |',
+      '%% vault-sync:end month-links %%',
+    ].join('\n')), hub);
+    assert.ok(hub.includes([
+      '%% vault-sync:start health-now %%',
+      '> [!calendar] 💪 Last 7 days (27 Nov–3 Dec)',
+      '> 🏃 1 day with a workout · 👣 9000 steps a day · 😴 7.5 h a night',
+      '>',
+      '> | Fri | Sat | Sun | Mon | Tue | Wed | Thu |',
+      '> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|',
+      '> | 27 Nov | 28 Nov | 29 Nov | 30 Nov | 1 Dec | 2 Dec<br>🏃2<br>👣9k<br>😴7.5 | **3 Dec** |',
+    ].join('\n')), hub);
+    assert.match(hub, /> \[!tip\|today\] 🎯 Habits\n> - <span class="nb-habit">○ /);
     // Nothing changed: nothing written again.
     const before = logs.length;
     await updateHealthNotes(ctx as any, '2026-12-03');
