@@ -84,6 +84,10 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).
 - **Done when:** ticked, filled in, at least a target, at most a target, or equal to a target. Used by the weekly
   review ("Read 5/7") and the heatmaps.
+- **A habit to avoid:** a checkbox done when **not ticked**. Tick it on a day you did the thing ("Sugar"), and the days
+  without it are the ones done: the reviews and the Home's streaks count the days in a row without it, and a streak
+  is never at risk (a day not ticked by the evening is already done). A day with no daily note doesn't count. Its
+  heatmap still shows the ticked days, the ones you did it.
 - **Goal:** every day, or a number of days a week (1 to 6). With a weekly goal, the week (Monday to Sunday) is done
   when the habit is done on that many days: the weekly review says whether it was ("Craft `··✓·✓✓·` 3/7 · goal 3 a
   week ✓ · 4 weeks in a row"), the monthly and yearly reviews count the whole weeks that met it and the longest run of

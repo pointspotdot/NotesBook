@@ -8,7 +8,7 @@ export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health
 const MEDIA_TYPE_NAMES = { book: 'a book', film: 'a film', series: 'a series', game: 'a game', ttrpg: 'a TTRPG', music: 'music', other: 'other media' };
 export const SUMMARY_NAMES = { total: 'Total of the day', duration: 'Duration', last: 'Last reading', average: 'Average of the day', exists: 'Any data (yes/no)' };
 export const COMBINE_NAMES = { highest: 'The highest value', sum: 'The sum', any: 'Any: ticked if any source is (or the first value)' };
-export const DONE_NAMES = { ticked: 'Ticked', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
+export const DONE_NAMES = { ticked: 'Ticked', unticked: 'Not ticked (a habit to avoid)', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };
 export const TYPE_NAMES = { checkbox: 'Checkbox', number: 'Number', text: 'Text' };
 export const NEEDS_TARGET = ['atLeast', 'atMost', 'equals'];
 /** The days of the week, Monday first, by their number (0 Sunday … 6 Saturday: habits.ts restDays). */
@@ -121,7 +121,7 @@ export function renderHabits() {
     el('summary', {}, name, line));
     const isNumber = h.type === 'number';
     // What "done" can mean for this type: a checkbox ticked, a text filled in, a number filled in or against a target.
-    const fits = h.type === 'checkbox' ? ['ticked'] : h.type === 'text' ? ['filled'] : ['filled', ...NEEDS_TARGET];
+    const fits = h.type === 'checkbox' ? ['ticked', 'unticked'] : h.type === 'text' ? ['filled'] : ['filled', ...NEEDS_TARGET];
     if (!fits.includes(h.done.when)) h.done = { when: fits[0] };
     const doneChoices = Object.fromEntries(fits.map((k) => [k, DONE_NAMES[k]]));
     box.append(

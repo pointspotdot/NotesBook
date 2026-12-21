@@ -33,7 +33,8 @@ export function isRestDay(h: Pick<HabitDef, 'restDays'>, note: string | null, da
 export function habitDays(h: HabitDef, notes: (string | null)[], thresholds: Map<string, number>, dates?: string[]): HabitDay[] {
   return notes.map((n, i) => {
     const value = n === null ? undefined : parseValue(h.type, readProperty(n, h.property));
-    const day: HabitDay = { value, done: isDone(h, value, thresholds) };
+    // No note that day is never done, a habit to avoid included (nothing says it was avoided).
+    const day: HabitDay = { value, done: n !== null && isDone(h, value, thresholds) };
     if (isRestDay(h, n, dates?.[i])) day.rest = true;
     return day;
   });
