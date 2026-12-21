@@ -80,7 +80,7 @@ test('two callouts: events, then tasks with overdue ones first, each group under
   assert.deepEqual([...readTicks(lines)], [['t2', false], ['t3', false], ['t1', false]]);
 });
 
-test('events that are over are struck through, the next one has ▶, and "agora" is the last start or end, not the clock', () => {
+test('events that are over are struck through and the next one has ▶; no line for the time now', () => {
   const events = [
     { title: 'Café', calendar: 'P', allDay: false, start: at(9), end: at(10) },
     { title: 'Almoço', calendar: 'P', allDay: false, start: at(13), end: at(14) },
@@ -90,15 +90,16 @@ test('events that are over are struck through, the next one has ▶, and "agora"
   assert.deepEqual(render(at(8)), ['> - ▶ **09:00–10:00** · Café · *P*', '> - **13:00–14:00** · Almoço · *P*', '> - **20:00–21:00** · Jantar · *P*', '> Nada para hoje'].slice(0, 3).concat(['']));
   assert.deepEqual(render(at(13, 30)), [
     '> - ~~**09:00–10:00** · Café · *P*~~',
-    '> ── agora 13:00 ──',
     '> - ▶ **13:00–14:00** · Almoço · *P*',
     '> - **20:00–21:00** · Jantar · *P*',
+    '',
   ]);
   // The same until the next start or end: the note isn't rewritten every refresh.
   assert.deepEqual(render(at(13, 59)), render(at(13, 1)));
   assert.notDeepEqual(render(at(14)), render(at(13, 59)));
-  // All over: the line at the end.
-  assert.deepEqual(render(at(22)).slice(2), ['> - ~~**20:00–21:00** · Jantar · *P*~~', '> ── agora 21:00 ──']);
+  // All over: all struck through, and no line for the time now (the note isn't a clock).
+  assert.deepEqual(render(at(22)).slice(2), ['> - ~~**20:00–21:00** · Jantar · *P*~~', '']);
+  assert.ok(!render(at(13)).some((l) => l.includes('agora')));
 });
 
 test('both callouts always appear; an empty one says "Nada para hoje"; done tasks don\'t count', () => {

@@ -34,7 +34,6 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 > [!calendar] 📅 Agenda · 3 events
 > - **all day** · Sam's birthday · *Personal*
 > - ~~**09:00–10:00** · Dentist · *Personal*~~
-> ── now 10:00 ──
 > - ▶ **18:00–19:30** · [[Inbox/2026-12-02 Book club|Book club]] · *Events*
 
 > [!todo] ✅ Tasks · 1 overdue · 1 today
@@ -60,9 +59,8 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
 - **Without Google** (no internet, for example), the events and tasks stay as they were, ticks included, and the
   status line says since when; what's in progress is still brought up to date. NotesBook tries again sooner, after
   1, 2, 4… minutes.
-- **Events** that are over are struck through, and the next one is marked ▶. The "now" line shows the time of the
-  last start or end that has passed, not the clock, so the note only changes at those moments. An event with a note
-  links to it.
+- **Events** that are over are struck through, and the next one is marked ▶, as of the last refresh. An event with a
+  note links to it.
 - **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
 - **In progress:** what you're reading, watching and playing and your projects in progress, as cards in one callout
@@ -98,7 +96,7 @@ these lines above the agenda's:
 ```
 
 With the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet turned on, the habits are chips, and the properties NotesBook
-keeps for itself (`_level`, `_manual`) are hidden at the top of the note, and so are the day's lists (`reading`, `watching`, `playing`, `listening`, `making`) while they're empty: to fill one, use source mode or **Add property**.
+keeps for itself (`_level`, `_manual`) are hidden at the top of the note, and so are the day's media lists (`reading`, `watching`, `playing`, `listening`) while they're empty: to fill one, use source mode or **Add property**. The `making` list, the projects worked on that day, always shows.
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
 
