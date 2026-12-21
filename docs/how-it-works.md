@@ -27,16 +27,18 @@ refresh, so changes take effect without restarting.
 
 ## The agenda
 
-Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the daily note:
+Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the daily note, one callout with the
+day's events and its tasks side by side (with the snippet: two columns, one on a phone or a narrow window):
 
 ```markdown
 ⚠️ NotesBook: 1 tick not sent to Google yet
-> [!calendar] 📅 Agenda · 3 events · 1 overdue · 1 task
+> [!calendar|day] 📅 Agenda · 3 events · 1 overdue · 1 task
+> **📅 Events**
 > - **all day** · Sam's birthday · *Personal*
 > - ~~**09:00–10:00** · Dentist · *Personal*~~
 > - ▶ **18:00–19:30** · [[Inbox/2026-12-02 Book club|Book club]] · *Events*
 >
-> **Overdue**
+> <b class="nb-col">Overdue</b>
 > - [ ] Renew the passport · *Personal* · 28 Nov %%t3%%
 >
 > **✅ Tasks**

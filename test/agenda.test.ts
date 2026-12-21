@@ -65,11 +65,12 @@ test('one callout: events, then tasks with overdue ones first, each group under 
     warnings: [],
   });
   assert.deepEqual(lines, [
-    '> [!calendar] 📅 Agenda · 2 eventos · 1 atrasada · 2 tarefas',
+    '> [!calendar|day] 📅 Agenda · 2 eventos · 1 atrasada · 2 tarefas',
+    '> **📅 Eventos**',
     '> - **dia todo** · Aniversário · *Personal*',
     '> - ▶ **18:00–19:30** · Reunião · *Book Club*',
     '>',
-    '> **Atrasadas**',
+    '> <b class="nb-col">Atrasadas</b>',
     '> - [ ] Atrasada · *Tech* · 28/11 %%t2%%',
     '>',
     '> **✅ Tarefas**',
@@ -85,8 +86,8 @@ test('events that are over are struck through and the next one has ▶; no line 
     { title: 'Almoço', calendar: 'P', allDay: false, start: at(13), end: at(14) },
     { title: 'Jantar', calendar: 'P', allDay: false, start: at(20), end: at(21) },
   ];
-  const render = (now: Date) => renderAgenda({ language: 'pt',  today, now, events, tasks: [], kept: [], warnings: [] }).slice(1);
-  assert.deepEqual(render(at(8)), ['> - ▶ **09:00–10:00** · Café · *P*', '> - **13:00–14:00** · Almoço · *P*', '> - **20:00–21:00** · Jantar · *P*'], 'with no tasks, nothing after the events');
+  const render = (now: Date) => renderAgenda({ language: 'pt',  today, now, events, tasks: [], kept: [], warnings: [] }).slice(2, 5);
+  assert.deepEqual(render(at(8)), ['> - ▶ **09:00–10:00** · Café · *P*', '> - **13:00–14:00** · Almoço · *P*', '> - **20:00–21:00** · Jantar · *P*']);
   assert.deepEqual(render(at(13, 30)), [
     '> - ~~**09:00–10:00** · Café · *P*~~',
     '> - ▶ **13:00–14:00** · Almoço · *P*',
@@ -100,14 +101,14 @@ test('events that are over are struck through and the next one has ▶; no line 
   assert.ok(!render(at(13)).some((l) => l.includes('agora')));
 });
 
-test('a day with nothing says "Nada para hoje"; done tasks don\'t count; kept lines go with the tasks', () => {
+test('each column says "Nada para hoje" when empty; done tasks don\'t count; kept lines go with the tasks', () => {
   const base = { today, now: morning, kept: [], warnings: [] };
-  assert.deepEqual(renderAgenda({ language: 'pt',  ...base, events: [], tasks: [] }), ['> [!calendar] 📅 Agenda', '> Nada para hoje']);
+  assert.deepEqual(renderAgenda({ language: 'pt',  ...base, events: [], tasks: [] }), ['> [!calendar|day] 📅 Agenda', '> **📅 Eventos**', '> - *Nada para hoje*', '>', '> <b class="nb-col">✅ Tarefas</b>', '> - *Nada para hoje*']);
   const onlyTask = renderAgenda({ language: 'pt',  ...base, events: [], tasks: [{ id: 't1', title: 'Só isto', list: 'L', due: today, checked: true }] });
-  assert.deepEqual(onlyTask, ['> [!calendar] 📅 Agenda', '> **✅ Tarefas**', '> - [x] Só isto · *L* %%t1%%']);
+  assert.deepEqual(onlyTask.slice(3), ['>', '> <b class="nb-col">✅ Tarefas</b>', '> - [x] Só isto · *L* %%t1%%']);
   // Lines kept as they are (unsent ticks) go in the tasks callout, from either layout.
   const kept = renderAgenda({ language: 'pt',  ...base, events: [], tasks: [], kept: ['- [x] Antiga · L %%t9%%', '> - [ ] Outra · *L* %%t8%%'] });
-  assert.deepEqual(kept.slice(1), ['> **✅ Tarefas**', '> - [x] Antiga · L %%t9%%', '> - [ ] Outra · *L* %%t8%%']);
+  assert.deepEqual(kept.slice(4), ['> <b class="nb-col">✅ Tarefas</b>', '> - [x] Antiga · L %%t9%%', '> - [ ] Outra · *L* %%t8%%']);
 });
 
 test('Markdown characters in titles and names are escaped, so they show as typed', () => {
@@ -152,10 +153,10 @@ test('plain text, accents and emojis are left alone', () => {
 
 test('a status line appears only when there is something to report', () => {
   const base = { today, now: morning, events: [], tasks: [], kept: [] };
-  assert.equal(renderAgenda({ language: 'pt',  ...base, warnings: [] })[0], '> [!calendar] 📅 Agenda');
+  assert.equal(renderAgenda({ language: 'pt',  ...base, warnings: [] })[0], '> [!calendar|day] 📅 Agenda');
   const withWarnings = renderAgenda({ language: 'pt',  ...base, warnings: ['a', 'b'] });
   assert.match(withWarnings[0], /^⚠️ NotesBook: a · b$/, 'at the very top, above both callouts');
-  assert.equal(withWarnings[1], '> [!calendar] 📅 Agenda');
+  assert.equal(withWarnings[1], '> [!calendar|day] 📅 Agenda');
 });
 
 test('only events on the day are kept', () => {

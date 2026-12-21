@@ -31,6 +31,7 @@ export interface Texts {
   overdueCount: (n: number) => string;
   todayCount: (n: number) => string;
   tasksCount: (n: number) => string;
+  eventsHeading: string;
   overdueGroup: string;
   todayGroup: string;
 
@@ -299,6 +300,7 @@ export const TEXTS: Record<Language, Texts> = {
     overdueCount: (n) => plural(n, 'atrasada', 'atrasadas'),
     todayCount: (n) => `${n} hoje`,
   tasksCount: (n) => plural(n, 'tarefa', 'tarefas'),
+  eventsHeading: 'Eventos',
     overdueGroup: 'Atrasadas',
     todayGroup: 'Hoje',
 
@@ -530,6 +532,7 @@ export const TEXTS: Record<Language, Texts> = {
     overdueCount: (n) => `${n} overdue`,
     todayCount: (n) => `${n} today`,
   tasksCount: (n) => plural(n, 'task', 'tasks'),
+  eventsHeading: 'Events',
     overdueGroup: 'Overdue',
     todayGroup: 'Today',
 

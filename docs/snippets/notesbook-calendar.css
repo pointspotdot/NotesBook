@@ -86,6 +86,32 @@
   color: var(--text-muted);
 }
 
+/* --- The day's agenda in the daily note (|day): events and tasks side by side ------------------------------- */
+
+/* Two columns: the events, then from the tasks' first heading (.nb-col) the tasks. One on a narrow screen. */
+.callout[data-callout-metadata~="day"] .callout-content {
+  column-count: 2;
+  column-gap: 2em;
+  column-rule: 1px solid var(--background-modifier-border);
+}
+.callout[data-callout-metadata~="day"] .callout-content > p:has(.nb-col) {
+  break-before: column;
+  margin-top: 0;
+}
+.callout[data-callout-metadata~="day"] .callout-content > :first-child {
+  margin-top: 0;
+}
+.callout[data-callout-metadata~="day"] .callout-content li {
+  break-inside: avoid;
+}
+@media (max-width: 700px) {
+  .callout[data-callout-metadata~="day"] .callout-content {
+    column-count: 1;
+  }
+}
+.is-mobile .callout[data-callout-metadata~="day"] .callout-content {
+  column-count: 1;
+}
 /* --- In progress (|progress) and the areas (|areas) ---------------------------------------------------------- */
 
 .callout[data-callout-metadata~="progress"] table,

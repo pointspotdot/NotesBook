@@ -399,7 +399,8 @@ test('dry run: nothing is created', async () => {
 /** Today's event lines in the "📅 Agenda" callout. */
 async function agendaEvents(): Promise<string[]> {
   const lines = (await today()).split('\n');
-  const from = lines.findIndex((l) => l.startsWith('> [!calendar]')) + 1;
+  // After the callout's title and its events heading.
+  const from = lines.findIndex((l) => l.startsWith('> [!calendar|day]')) + 2;
   // The events: the callout's lines up to its tasks, its end, or the section's.
   const to = lines.findIndex((l, i) => i >= from && (l === '' || l === '>' || !l.startsWith('>')));
   return lines.slice(from, to);
