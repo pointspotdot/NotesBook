@@ -25,6 +25,7 @@ import { PT_PROPERTIES } from '../vault/propertyNames.ts';
 import { mirrorNote, noteName } from '../vault/roles.ts';
 import { readProperty } from '../vault/frontmatter.ts';
 import { findSection } from '../vault/sections.ts';
+import { DAY_MARKERS } from '../dayNote.ts';
 
 export interface PropertyReq {
   key: string;
@@ -109,7 +110,7 @@ export function noteRequirements(config: Config): NoteReq[] {
       path: slash(config.vault.dailyTemplate),
       properties: daily,
       sections: [{ name: 'agenda', place: 'afterFrontmatter' }],
-      create: build(daily, ['%% vault-sync:start agenda %%', '%% vault-sync:end agenda %%', ...t.dailyHeadings.flatMap((h) => ['', h])]),
+      create: build(daily, [...DAY_MARKERS, '', '%% vault-sync:start agenda %%', '%% vault-sync:end agenda %%', ...t.dailyHeadings.flatMap((h) => ['', h])]),
     },
     {
       id: 'event-template',

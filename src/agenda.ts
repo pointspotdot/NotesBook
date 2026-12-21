@@ -261,9 +261,13 @@ const q = (line: string) => (line ? `> ${line}` : '>');
  *   > **Hoje**
  *   > - [ ] Regar · *Casa* 🔁 %%t3%%
  *
- *   > [!example] 🧶 Projetos em curso · 1
- *   > - [[Projects/Cachecol|Cachecol]]
- *   >   - Step: 12
+ *   > [!quote|progress] ⏳ Em curso · 2
+ *   > | ![\|80](https://…/cover.jpg) | 🧶 |
+ *   > |:-:|:-:|
+ *   > | **[[Books/Dune\|Dune]]**<br>*reading* · 4 dias | **[[Projects/Cachecol\|Cachecol]]**<br>*a fazer* |
+ *   >
+ *   > 🧶 **[[Projects/Cachecol|Cachecol]]**
+ *   > - Step: 12
  *
  * Events that are over are struck through; the first not over is marked ▶. The "agora" line shows the time of the
  * last start or end of an event that has passed, not the clock, so the section only changes at those moments.
@@ -339,13 +343,57 @@ export function renderAgenda(a: AgendaInput): string[] {
   });
   if (!shown.length) lines.push(q(t.nothingToday));
 
-  lines.push(...projectLines(a.projects ?? [], t), ...mediaLines(a.media, a.today, t));
+  lines.push(...agendaProgressLines(a.media, a.projects ?? [], a.today, t));
   return lines;
 }
 
 const STATUS_PREFIX = '⚠️ NotesBook: ';
 const PROJECTS_CALLOUT = '> [!example] 🧶 ';
 const MEDIA_CALLOUT = '> [!quote] 🎬 ';
+const PROGRESS_CALLOUT = '> [!quote|progress] ';
+
+/**
+ * What you're on, side by side as cards in one callout (as the Home shows it): a medium's card has its cover, its
+ * status and since when; a project's has 🧶, and its last update's day. Nothing when you're on nothing.
+ */
+export function progressCards(media: MediaNow | undefined, projects: Project[], today: string, t: Texts): string[] {
+  const shown = media?.shown ?? [];
+  if (!shown.length && !projects.length) return [];
+  // In a table a "|" ends the cell: the links' and the statuses' are escaped.
+  const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
+  const top = (cover: string) => (cover ? `${cover}<br>` : '');
+  const cards = [
+    ...shown.map((m) => {
+      const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
+      return `${top(cellCover(m.cover))}**${cell(noteLink(m.note, m.name))}**<br>*${cell(inlineText(m.status))}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`;
+    }),
+    ...projects.map((p) => `🧶<br>**${cell(noteLink(p.note, p.name))}**<br>*${t.makingStatus}*${p.lastUpdate ? ` · ${t.dayMonth(p.lastUpdate.date)}` : ''}`),
+  ];
+  // One row of cards, each with its cover on top, under an empty header: the snippet lays them out as a grid that
+  // wraps, as many in a row as fit.
+  return [
+    `${PROGRESS_CALLOUT}${t.inProgressTitle} · ${(media?.total ?? 0) + projects.length}`,
+    q(`|${'  |'.repeat(cards.length)}`),
+    q(`|${':-:|'.repeat(cards.length)}`),
+    q(`| ${cards.join(' | ')} |`),
+  ];
+}
+
+/**
+ * The agenda's in-progress callout, after a blank line: the cards, then under them where you left off each project
+ * (its last update and its "Where I left off" lines), to pick it up from the daily note.
+ */
+export function agendaProgressLines(media: MediaNow | undefined, projects: Project[], today: string, t: Texts): string[] {
+  const cards = progressCards(media, projects, today, t);
+  if (!cards.length) return [];
+  const lines = ['', ...cards];
+  for (const p of projects.filter((p) => p.lastUpdate || p.leftOff.length)) {
+    lines.push('>', q(`🧶 **${noteLink(p.note, p.name)}**`));
+    if (p.lastUpdate) lines.push(q(`- *${t.lastUpdate}:* ${t.dayMonth(p.lastUpdate.date)} · ${inlineText(p.lastUpdate.text)}`));
+    for (const l of p.leftOff) lines.push(q(`- ${inlineText(l)}`));
+  }
+  return lines;
+}
 
 /** The status line, when something needs attention. */
 function statusLine(warnings: string[]): string[] {
@@ -399,10 +447,11 @@ export function mediaLines(media: MediaNow | undefined, today: string, t: Texts)
  */
 export function patchAgenda(lines: string[], a: Pick<AgendaInput, 'warnings' | 'projects' | 'media' | 'language' | 'today'>): string[] {
   let body = lines[0]?.startsWith(STATUS_PREFIX) ? lines.slice(1) : [...lines];
-  const tail = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT) || l.startsWith(MEDIA_CALLOUT));
+  // Older notes have the projects and the media in callouts of their own: those are redone as one too.
+  const tail = body.findIndex((l) => l.startsWith(PROJECTS_CALLOUT) || l.startsWith(MEDIA_CALLOUT) || l.startsWith(PROGRESS_CALLOUT));
   if (tail >= 0) body = body.slice(0, tail > 0 && body[tail - 1] === '' ? tail - 1 : tail);
   const t = texts(a.language ?? 'en');
-  return [...statusLine(a.warnings), ...body, ...projectLines(a.projects ?? [], t), ...mediaLines(a.media, a.today, t)];
+  return [...statusLine(a.warnings), ...body, ...agendaProgressLines(a.media, a.projects ?? [], a.today, t)];
 }
 
 /** A link to a note, [[path|name]], or its name as text when the path can't go in a wikilink. */

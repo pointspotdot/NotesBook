@@ -320,11 +320,11 @@ test('the progress section: media and projects side by side as cards in one call
   ];
   assert.deepEqual(homeProgressLines(media as any, projects as any, '2026-12-21', 'en'), [
     '> [!quote|progress] ⏳ In progress · 5',
-    '> | ![\\|80](https://example.com/dune.jpg) |  | 🧶 | 🧶 |',
+    '> |  |  |  |  |',
     '> |:-:|:-:|:-:|:-:|',
-    '> | **[[Media/Dune\\|Dune]]**<br>*reading* · 7 days | **[[Media/Hades\\|Hades]]**<br>*playing* | **[[Crafts/Scarf\\|Scarf]]**<br>*making* · 17 Dec | **[[Crafts/Hat\\|Hat]]**<br>*making* |',
+    '> | ![\\|80](https://example.com/dune.jpg)<br>**[[Media/Dune\\|Dune]]**<br>*reading* · 7 days | **[[Media/Hades\\|Hades]]**<br>*playing* | 🧶<br>**[[Crafts/Scarf\\|Scarf]]**<br>*making* · 17 Dec | 🧶<br>**[[Crafts/Hat\\|Hat]]**<br>*making* |',
   ]);
-  assert.equal(homeProgressLines(undefined, projects.slice(1) as any, '2026-12-21', 'pt')[3], '> | **[[Crafts/Hat\\|Hat]]**<br>*a fazer* |');
+  assert.equal(homeProgressLines(undefined, projects.slice(1) as any, '2026-12-21', 'pt')[3], '> | 🧶<br>**[[Crafts/Hat\\|Hat]]**<br>*a fazer* |');
   assert.deepEqual(homeProgressLines({ total: 0, shown: [] }, [], '2026-12-21'), []);
 });
 
@@ -387,7 +387,7 @@ test("a Home's progress section is filled from the media and the projects", asyn
   await fs.writeFile(home(), '# My home\n\n%% vault-sync:start progress %%\n%% vault-sync:end progress %%\n');
   const projects = async () => [{ note: 'Crafts/Scarf', name: 'Scarf', leftOff: [], changed: new Date() }];
   await updateHome({ config: c as any, io, log }, '2026-12-21', async () => ({ total: 0, shown: [] }), projects as any);
-  assert.match(await fs.readFile(home(), 'utf8'), /progress %%\n> \[!quote\|progress\] ⏳ In progress · 1\n> \| 🧶 \|\n> \|:-:\|\n> \| \*\*\[\[Crafts\/Scarf\\\|Scarf\]\]\*\*<br>\*making\* \|\n%% vault-sync:end/);
+  assert.match(await fs.readFile(home(), 'utf8'), /progress %%\n> \[!quote\|progress\] ⏳ In progress · 1\n> \|  \|\n> \|:-:\|\n> \| 🧶<br>\*\*\[\[Crafts\/Scarf\\\|Scarf\]\]\*\*<br>\*making\* \|\n%% vault-sync:end/);
 });
 
 test("the month's links: the monthly notes that exist, the homeLinks setting's (a * for any text), the latest review", async () => {

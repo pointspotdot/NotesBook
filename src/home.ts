@@ -18,7 +18,7 @@ import { type Texts, texts } from './i18n.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { type CalendarEvent, cellCover, eventsForDay, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, noteLink, projectLines } from './agenda.ts';
+import { type CalendarEvent, eventsForDay, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, noteLink, progressCards, projectLines } from './agenda.ts';
 import { addDays, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { isDone, parseValue, readThresholds } from './habits.ts';
@@ -105,26 +105,10 @@ export function homeProjectLines(projects: Project[], language?: Language): stri
  */
 export function homeProgressLines(media: MediaNow | undefined, projects: Project[], today: string, language?: Language, apps: AppLink[] = []): string[] {
   const t = texts(language ?? 'en');
-  const shown = media?.shown ?? [];
   const accounts = apps.length ? ['>', `> ${appsLine(apps, language ?? 'en')}`] : [];
-  if (!shown.length && !projects.length) return accounts.length ? [`> [!quote|progress] ${t.inProgressTitle}`, ...accounts.slice(1)] : [];
-  // In a table a "|" ends the cell: the links' and the statuses' are escaped.
-  const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
-  const covers = [...shown.map((m) => cellCover(m.cover)), ...projects.map(() => '🧶')];
-  const about = [
-    ...shown.map((m) => {
-      const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
-      return `**${noteLink(m.note, m.name)}**<br>*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`;
-    }),
-    ...projects.map((p) => `**${noteLink(p.note, p.name)}**<br>*${t.makingStatus}*${p.lastUpdate ? ` · ${t.dayMonth(p.lastUpdate.date)}` : ''}`),
-  ];
-  return [
-    `> [!quote|progress] ${t.inProgressTitle} · ${(media?.total ?? 0) + projects.length}`,
-    `> | ${covers.join(' | ')} |`,
-    `> |${':-:|'.repeat(covers.length)}`,
-    `> | ${about.map(cell).join(' | ')} |`,
-    ...accounts,
-  ];
+  const cards = progressCards(media, projects, today, t);
+  if (!cards.length) return accounts.length ? [`> [!quote|progress] ${t.inProgressTitle}`, ...accounts.slice(1)] : [];
+  return [...cards, ...accounts];
 }
 
 /**
@@ -424,14 +408,17 @@ export function todayLines(s: TodaySummary, today: string, config: Pick<Config, 
     if (g.toDo) parts.push(item(`${g.done ? '' : '✅ '}${t.tasksToDo(g.toDo)}`));
     lines.push(`> - ${parts.length ? parts.join(' · ') : t.nothingToday}`);
   }
-  if (s.habits.length) {
-    lines.push(`> - ${s.habits.map((h) => {
-      const mark = h.done ? '✓' : h.rest ? '💤' : '○';
-      const streak = h.streak > 0 ? ` 🔥${h.weeks ? t.weeksShort(h.streak) : h.streak}` : '';
-      return `<span class="nb-habit${h.done ? ' nb-done' : ''}">${mark} ${inlineText(h.name)}${streak}</span>`;
-    }).join(' ')}`);
-  }
+  if (s.habits.length) lines.push(`> - ${habitChips(s.habits, t)}`);
   return lines;
+}
+
+/** Each habit as a chip: ✓ done, 💤 a rest day, ○ not yet, with its streak when it has one. */
+export function habitChips(habits: TodayHabit[], t: Texts): string {
+  return habits.map((h) => {
+    const mark = h.done ? '✓' : h.rest ? '💤' : '○';
+    const streak = h.streak > 0 ? ` 🔥${h.weeks ? t.weeksShort(h.streak) : h.streak}` : '';
+    return `<span class="nb-habit${h.done ? ' nb-done' : ''}">${mark} ${inlineText(h.name)}${streak}</span>`;
+  }).join(' ');
 }
 
 /** Today's part of the events and tasks read: how many events, the next one to start after `now`, tasks done and to do. */

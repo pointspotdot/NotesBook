@@ -104,23 +104,14 @@
   background: transparent;
 }
 
-/* The covers (and a project's 🧶) above the cards. */
-.callout[data-callout-metadata~="progress"] th {
-  border: none;
-  background: transparent;
-  padding: 0;
-  vertical-align: bottom;
-  font-size: 2em;
-}
-
-.callout[data-callout-metadata~="progress"] th img {
+/* A card's cover (or a project's 🧶), on top. */
+.callout[data-callout-metadata~="progress"] td img {
   display: block;
-  margin: 0 auto;
+  margin: 0 auto 4px;
   max-width: 100%;
   height: auto;
   border-radius: 6px;
 }
-
 /* A medium, a project, an area: a card. */
 .callout[data-callout-metadata~="progress"] td,
 .callout[data-callout-metadata~="areas"] td {
@@ -155,35 +146,50 @@
   border-color: var(--interactive-accent);
 }
 
-/* The areas: as many cards in a row as fit (the empty header and the empty cells that fill the last row are left
- * out). */
+/* In progress and the areas: as many cards in a row as fit, on any screen, never a row to scroll (the empty header
+ * and the empty cells that fill the last row are left out). */
+.callout[data-callout-metadata~="progress"] table,
 .callout[data-callout-metadata~="areas"] table {
   display: block;
   width: 100%;
 }
 
+.callout[data-callout-metadata~="progress"] thead,
 .callout[data-callout-metadata~="areas"] thead {
   display: none;
 }
 
+.callout[data-callout-metadata~="progress"] tbody,
 .callout[data-callout-metadata~="areas"] tbody {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 6px;
 }
 
+.callout[data-callout-metadata~="progress"] tbody {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.callout[data-callout-metadata~="progress"] tr,
 .callout[data-callout-metadata~="areas"] tr {
   display: contents;
 }
 
+.callout[data-callout-metadata~="progress"] td,
 .callout[data-callout-metadata~="areas"] td {
   display: block;
 }
 
+.callout[data-callout-metadata~="progress"] td:empty,
 .callout[data-callout-metadata~="areas"] td:empty {
   display: none;
 }
 
+/* Under the cards in a daily note: where each project was left off, in a smaller font. */
+.callout[data-callout-metadata~="progress"] .callout-content > p,
+.callout[data-callout-metadata~="progress"] .callout-content > ul {
+  font-size: var(--font-smaller);
+}
 /* --- Today (|today) ------------------------------------------------------------------------------------------ */
 
 /* A line breaks between its parts, never inside one. */
@@ -240,16 +246,24 @@
     border-radius: 6px;
   }
 
-  /* In progress: a row of cards to swipe through. */
-  .callout[data-callout-metadata~="progress"] table {
-    display: block;
-    overflow-x: auto;
-    scrollbar-width: none;
+  /* The agenda and the tasks: lists less indented, a long word broken rather than out of the callout. */
+  .callout[data-callout="calendar"] .callout-content > ul,
+  .callout[data-callout="todo"] .callout-content > ul {
+    padding-inline-start: 1.1em;
   }
 
-  .callout[data-callout-metadata~="progress"] th,
-  .callout[data-callout-metadata~="progress"] td {
-    min-width: 96px;
-    max-width: 110px;
+  .callout[data-callout="calendar"] li,
+  .callout[data-callout="todo"] li {
+    overflow-wrap: anywhere;
   }
+}
+
+/* --- Daily notes ----------------------------------------------------------------------------------------------- */
+
+/* The properties NotesBook keeps for itself (a habit's level, and "_manual", where you correct an automatic value),
+ * out of the way at the top of the note: they're still in the file, and shown in source mode. To hide others, add
+ * lines like these in a snippet of your own. */
+.metadata-property[data-property-key$="_level"],
+.metadata-property[data-property-key$="_manual"] {
+  display: none;
 }
