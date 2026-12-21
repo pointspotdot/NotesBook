@@ -106,7 +106,7 @@ export function renderStructure() {
       el('p', { class: 'hint', text: 'The menstrual cycle: the days of the period, from the daily notes, the phone or both. The daily note then shows the cycle\'s day and the next period, the health cards mark the period\'s days, the training log\'s new entries get the cycle\'s day and the monthly review the month\'s periods.' }),
       field('Daily note property', 'cycle.property', text(v.cycle, 'property', 'period'), 'A day with any value in it (but false or 0) is a day of the period. Empty: not read from the daily notes.'),
       field('From the phone', 'cycle.phone', el('input', { type: 'checkbox', checked: !!v.cycle.phone, on: { change: (e) => { v.cycle.phone = e.target.checked; changed(); } } }),
-        'The phone app also reads the periods Health Connect has (an app like a cycle tracker must write them there). Then allow the new Health Connect access in the app (its Settings): until then its sync stops.'),
+        'The phone app also reads the periods Health Connect has (an app like a cycle tracker must write them there). Then allow the new Health Connect access in the app (its Settings): until then the rest still syncs, without the periods.'),
     ),
     group('Phone app', () => v.phone.folder,
       field('Folder', 'phone.folder', text(v.phone, 'folder'), 'Where the NotesBook phone app writes its files. It reads this from NotesBook.json in the vault.'),

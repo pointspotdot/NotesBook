@@ -27,7 +27,8 @@ data types they use into **`NotesBook.json`** at the vault root, and the app ask
 After adding a habit with a new data type (or turning on the cycle from the phone), open the app's **Settings**
 (the gear): **Health Connect access** lists each access it needs, one per data type and reading in the background,
 as **Allowed**, **Not allowed** or **Not on this phone**. **Allow the missing ones** asks for those; **Open Health
-Connect** is where to take one back.
+Connect** is where to take one back. An access not given doesn't stop the sync: the rest is read, that type's file is
+left as it was, and the result says what wasn't read (steps and workouts share the monthly log, which waits for both).
 Sleep counts on the day you wake up: the night, not naps.
 
 `NotesBook.json` also tells the app its folder and file names, so **it must reach the phone** with the rest of the

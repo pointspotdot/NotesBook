@@ -105,6 +105,11 @@ class ScreenTextTest {
             ScreenText.syncSummary(types, log, mapOf(os.notesbook.health.log.DataType.SLEEP to sleep), listOf("Sleep 2026-12")),
         )
         assertEquals("OK: No health data in use. Nothing changed.", ScreenText.syncSummary(emptyList(), log, emptyMap(), emptyList()))
+        // A type without access: not read, and said so, but the sync still succeeds.
+        assertEquals(
+            "OK: 0 workouts in 2 days, no steps today. Nothing changed. Not allowed, so not read: Period (cycle).",
+            ScreenText.syncSummary(os.notesbook.health.log.DataType.LOG, log, emptyMap(), emptyList(), listOf(os.notesbook.health.log.DataType.PERIOD)),
+        )
     }
 
     @Test fun `a sync's numbers become tiles, saved and read back`() {
