@@ -69,7 +69,7 @@ test('the monthly review: the whole weeks in the month that met the goal, and th
   const habits = periodHabits(nov, [craft], notes, new Map());
   assert.deepEqual(habits[0].weeks, { goal: 3, reached: 3, total: 4, best: 2 });
   const lines = renderPeriodReview(nov, { habits, media: [], projects: { started: [], finished: [], inProgress: 0 }, events: { count: 0, busiest: [] } }, 'en');
-  assert.match(lines[1], / · goal 3 a week · met 3\/4 weeks · best 2 weeks in a row$/);
+  assert.match(lines[lines.indexOf('> [!tip|strips] 🎯 Habits') + 1], / · goal 3 a week · met 3\/4 weeks · best 2 weeks in a row$/);
 });
 
 test('at risk: every day left this week is needed, after weeks that met it', async () => {

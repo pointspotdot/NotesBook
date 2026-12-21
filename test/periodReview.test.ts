@@ -11,7 +11,7 @@ import { VaultIO } from '../src/vault/io.ts';
 import { validateConfig } from '../src/config.ts';
 
 import {
-  mediaItem, periodMedia, periodProjects,
+  periodMedia, periodProjects,
   bestStreak, busiest, duePeriods, monthPeriod, periodHabits, periodNote, periodTasks, renderPeriodReview, yearPeriod, yearStrip,
 } from '../src/periodReview.ts';
 import { noteRequirements, periodReviewTemplate } from '../src/settings/vaultRequirements.ts';
@@ -52,7 +52,7 @@ test('the busiest days (or months), with 2 events or more, at most 3', () => {
   assert.deepEqual(busiest(yearPeriod('2026'), starts).map((b) => b.date), ['2026-11']);
 });
 
-test("the monthly review's section: habits, projects, media by type, calendar", () => {
+test("the monthly review's section: the month at a glance, habits, projects, media as cards", () => {
   const nov = monthPeriod('2026-11');
   const notes = nov.dates.map((d) => {
     const day = Number(d.slice(8));
@@ -63,39 +63,70 @@ test("the monthly review's section: habits, projects, media by type, calendar", 
     habits,
     tasks: null,
     projects: { started: [{ note: 'Projects/Hat', name: 'Hat' }], finished: [], inProgress: 2 },
-    media: [{ type: 'livro', items: [{ note: 'Media/Dune', name: 'Dune' }, { note: 'Media/Emma', name: 'Emma' }] }, { type: 'filme', items: [{ note: 'Media/Arrival', name: 'Arrival' }] }],
+    media: [{ type: 'livro', items: [{ note: 'Media/Dune', name: 'Dune', cover: 'https://c.example.org/d.jpg' }, { note: 'Media/Emma', name: 'Emma' }] }, { type: 'filme', items: [{ note: 'Media/Arrival', name: 'Arrival' }] }],
     events: { count: 14, busiest: [{ date: '2026-11-03', count: 3 }] },
   });
   assert.deepEqual(lines, [
-    '### 🎯 Hábitos',
-    '- Ler `✓✓✓·✓✓✓·✓✓····················` 8/30 · no máximo 3 dias seguidos',
-    '- Água `█████▄▄▄▄▄····················` 10/30 · média 1.5 · no máximo 10 dias seguidos',
+    '> [!calendar] 📊 Novembro 2026',
+    '> 📅 14 eventos',
+    '> 🔥 Dias mais cheios · ter 03/11 (3)',
     '',
-    '### 🧶 Projetos',
-    '- Começados · [[Projects/Hat|Hat]]',
-    '- Acabados · —',
-    '- Em curso agora · 2',
+    '> [!tip|strips] 🎯 Hábitos',
+    '> - Ler `✓✓✓·✓✓✓·✓✓····················` 8/30 · no máximo 3 dias seguidos',
+    '> - Água `█████▄▄▄▄▄····················` 10/30 · média 1.5 · no máximo 10 dias seguidos',
     '',
-    '### 🎬 Media acabados · 2 livros · 1 filme',
-    '- **livro** · [[Media/Dune|Dune]], [[Media/Emma|Emma]]',
-    '- **filme** · [[Media/Arrival|Arrival]]',
+    '> [!example|projects] 🧶 Projetos',
+    '> - ▶️ Começados · [[Projects/Hat|Hat]]',
+    '> - 🏁 Acabados · —',
+    '> - ⏳ Em curso agora · 2',
     '',
-    '### 📅 Calendário · 14 eventos',
-    '- Dias mais cheios · ter 03/11 (3)',
+    '> [!quote|progress] 🎬 Media acabados · 2 livros · 1 filme',
+    '> |  |  |  |',
+    '> |:-:|:-:|:-:|',
+    '> | ![\\|80](https://c.example.org/d.jpg)<br>**[[Media/Dune\\|Dune]]**<br>*livro* | **[[Media/Emma\\|Emma]]**<br>*livro* | **[[Media/Arrival\\|Arrival]]**<br>*filme* |',
   ]);
+});
+
+test("the month's days as cards from Monday, the days outside it empty; a year's months, each linked to its review", () => {
+  const nov = monthPeriod('2026-11');
+  const days = nov.dates.map((date) => ({ date, events: date === '2026-11-03' ? 3 : 0, tasks: date === '2026-11-30' ? 1 : 0, ...(date === '2026-11-02' ? { note: 'Journal/2026-11-02', habits: 0.5, making: true } : {}) }));
+  const lines = renderPeriodReview(nov, { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [], tasks: { lists: [{ name: 'Work', count: 1 }] }, events: { count: 3, busiest: [] }, cards: { days, written: 4 } }, 'en');
+  assert.deepEqual(lines.slice(0, 12), [
+    '> [!calendar] 📊 November 2026',
+    '> ✅ 1 task done · 📅 3 events · ✍️ 4/30 days written',
+    '>',
+    '> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |',
+    '> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|',
+    '> |  |  |  |  |  |  | 1 Nov |',
+    '> | [[Journal/2026-11-02\\|2 Nov]]<br>◑<br>🔨 | 3 Nov<br>📅3 | 4 Nov | 5 Nov | 6 Nov | 7 Nov | 8 Nov |',
+    '> | 9 Nov | 10 Nov | 11 Nov | 12 Nov | 13 Nov | 14 Nov | 15 Nov |',
+    '> | 16 Nov | 17 Nov | 18 Nov | 19 Nov | 20 Nov | 21 Nov | 22 Nov |',
+    '> | 23 Nov | 24 Nov | 25 Nov | 26 Nov | 27 Nov | 28 Nov | 29 Nov |',
+    '> | 30 Nov<br>✅ |  |  |  |  |  |  |',
+    '>',
+  ]);
+  const y = yearPeriod('2026');
+  const yearDays = y.dates.map((date) => ({ date, events: date.startsWith('2026-03') ? 1 : 0, tasks: 0, ...(date.startsWith('2026-01') ? { habits: date === '2026-01-01' ? 1 : 0.5 } : {}) }));
+  const year = renderPeriodReview(y, { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [], events: { count: 31, busiest: [] }, cards: { days: yearDays, written: 0, monthNotes: { '2026-03': 'Reviews/2026-03 Review' } } }, 'en');
+  const at = year.indexOf('> |  |  |  |  |  |  |');
+  assert.deepEqual(year.slice(at + 2, at + 4), [
+    '> | Jan<br>◑ | Feb | [[Reviews/2026-03 Review\\|Mar]]<br>📅31 | Apr | May | Jun |',
+    '> | Jul | Aug | Sep | Oct | Nov | Dec |',
+  ]);
+  assert.equal(year[0], '> [!calendar] 📊 2026');
 });
 
 test("the yearly review names the busiest months; calendars that couldn't be read are said to be unknown", () => {
   const y = yearPeriod('2026');
   const base = { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [] };
   const lines = renderPeriodReview(y, { ...base, events: { count: 120, busiest: [{ date: '2026-03', count: 20 }, { date: '2026-11', count: 15 }] } }, 'en');
-  assert.ok(lines.includes('### 📅 Calendar · 120 events'));
-  assert.ok(lines.includes('- Busiest months · Mar (20), Nov (15)'));
-  assert.ok(lines.includes('### 🎬 Media finished · 0'));
+  assert.ok(lines.includes('> 📅 120 events'), lines.join('\n'));
+  assert.ok(lines.includes('> 🔥 Busiest months · Mar (20), Nov (15)'));
+  assert.ok(lines.includes('> [!tip|habits] 🎯 Habits'), "a year's strips are short");
+  assert.ok(lines.includes('> [!quote|progress] 🎬 Media finished'));
   const unread = renderPeriodReview(y, base, 'en');
-  assert.deepEqual(unread.slice(-2), ['### 📅 Calendar', "The calendars couldn't be read."]);
+  assert.deepEqual(unread.slice(0, 2), ['> [!calendar] 📊 2026', "> *The calendars couldn't be read.*"]);
 });
-
 test('settings: each review is on with a reviews folder and its template; left out or empty, off', () => {
   const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
   const vault = (v: object) => validateConfig({ ...base, vault: { reviewsFolder: 'Reviews', reviewTemplate: 'T/Week.md', ...v } }).config!.vault;
@@ -128,11 +159,12 @@ test('tasks done: those completed in the period, by list, most first; for a year
 test("the tasks section: after the habits; none, unreadable, or no task sync at all", () => {
   const base = { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [], events: { count: 0, busiest: [] } };
   const year = renderPeriodReview(yearPeriod('2026'), { ...base, tasks: { lists: [{ name: 'Work', count: 30 }, { name: 'Home', count: 7 }], busiestMonth: { month: '2026-03', count: 9 } } }, 'en');
-  const at = year.indexOf('### ✅ Tasks done · 37');
-  assert.deepEqual(year.slice(at, at + 4), ['### ✅ Tasks done · 37', '- Work · 30', '- Home · 7', '- Most in · Mar (9)']);
-  assert.ok(at > year.indexOf('### 🎯 Habits') && at < year.indexOf('### 🧶 Projects'));
-  assert.deepEqual(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: { lists: [] } }).filter((l) => l.includes('Tarefas') || l === 'Nenhuma'), ['### ✅ Tarefas feitas · 0', 'Nenhuma']);
-  assert.ok(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: undefined }).includes('Não foi possível ler o Google Tasks.'));
+  const at = year.indexOf('> [!todo|done] ✅ Tasks done · 37');
+  assert.deepEqual(year.slice(at, at + 4), ['> [!todo|done] ✅ Tasks done · 37', '> - Work · 30', '> - Home · 7', '> - Most in · Mar (9)']);
+  assert.ok(at > year.indexOf('> [!tip|habits] 🎯 Habits') && at < year.indexOf('> [!example|projects] 🧶 Projects'));
+  assert.ok(year[1].startsWith('> ✅ 37 tasks done'), year[1]);
+  assert.deepEqual(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: { lists: [] } }).filter((l) => l.includes('Tarefas feitas ·') || l === '> Nenhuma'), ['> [!todo|done] ✅ Tarefas feitas · 0', '> Nenhuma']);
+  assert.ok(renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: undefined }).includes('> Não foi possível ler o Google Tasks.'));
   assert.ok(!renderPeriodReview(monthPeriod('2026-11'), { ...base, tasks: null }).some((l) => l.includes('Tarefas')), 'no task sync: no section');
 });
 
@@ -143,15 +175,15 @@ test('what moved: a month lists each project\'s updates, newest first, the lates
     { note: 'Projects/Course', name: 'Course', updates: [{ date: '2026-11-10', text: 'Module 3 done' }] },
   ];
   const month = renderPeriodReview(monthPeriod('2026-11'), { ...base, projects: { started: [], finished: [], inProgress: 2, moved } }, 'en');
-  const at = month.indexOf('### 🪡 What moved · 2 projects');
-  assert.ok(at > month.indexOf('- In progress now · 2'), month.join('\n'));
+  const at = month.indexOf('> **🪡 What moved · 2 projects**');
+  assert.ok(at > month.indexOf('> - ⏳ In progress now · 2'), month.join('\n'));
   assert.deepEqual(month.slice(at + 1, at + 6), [
-    '- [[Projects/Scarf|Scarf]]', '  - 19 Nov · Second ball of wool', '  - 2 Nov · Row 40',
-    '- [[Projects/Course|Course]]', '  - 10 Nov · Module 3 done',
+    '> - [[Projects/Scarf|Scarf]]', '>   - 19 Nov · Second ball of wool', '>   - 2 Nov · Row 40',
+    '> - [[Projects/Course|Course]]', '>   - 10 Nov · Module 3 done',
   ]);
   const year = renderPeriodReview(yearPeriod('2026'), { ...base, projects: { started: [], finished: [], inProgress: 2, moved: [moved[1], moved[0]] } }, 'pt');
-  const y = year.indexOf('### 🪡 O que avançou · 2 projetos');
-  assert.deepEqual(year.slice(y + 1, y + 3), ['- [[Projects/Scarf|Scarf]] · 2 atualizações', '- [[Projects/Course|Course]] · 1 atualização']);
+  const y = year.indexOf('> **🪡 O que avançou · 2 projetos**');
+  assert.deepEqual(year.slice(y + 1, y + 3), ['> - [[Projects/Scarf|Scarf]] · 2 atualizações', '> - [[Projects/Course|Course]] · 1 atualização']);
   const none = renderPeriodReview(monthPeriod('2026-11'), { ...base, projects: { started: [], finished: [], inProgress: 0, moved: [] } }, 'en');
   assert.ok(!none.some((l) => l.includes('What moved')), 'only when there are some');
 });
@@ -179,11 +211,7 @@ test("what moved, from the vault: any note's updates in the period, whatever its
   }
 });
 
-test('the media in covers: each links to its note; without a cover (or an address that isn\'t https), its name', () => {
-  assert.equal(mediaItem({ note: 'Media/Dune', name: 'Dune', cover: 'https://covers.example.org/b/id/1-M.jpg' }, 70), '[![Dune|70](https://covers.example.org/b/id/1-M.jpg)](<Media/Dune.md>)');
-  assert.equal(mediaItem({ note: 'Media/A [b]', name: 'A [b]', cover: 'https://img.example.org/x.jpg' }, 50), '[![A b|50](https://img.example.org/x.jpg)](<Media/A [b].md>)');
-  assert.equal(mediaItem({ note: 'Media/Emma', name: 'Emma' }, 70), '[[Media/Emma|Emma]]');
-  assert.equal(mediaItem({ note: 'Media/Emma', name: 'Emma', cover: 'http://x.example.org/a b.jpg' }, 70), '[[Media/Emma|Emma]]');
+test('the media as cards: the cover, when its address is https, the title linking to its note, the type', () => {
   const y = renderPeriodReview(yearPeriod('2026'), {
     habits: [], projects: { started: [], finished: [], inProgress: 0 }, events: { count: 0, busiest: [] },
     media: [
@@ -192,13 +220,8 @@ test('the media in covers: each links to its note; without a cover (or an addres
       { type: 'podcast', items: [{ note: 'Media/P', name: 'P' }, { note: 'Media/Q', name: 'Q' }] },
     ],
   }, 'en');
-  const at = y.indexOf('### 🎬 Media finished · 2 books · 1 film · 2 podcast');
-  assert.deepEqual(y.slice(at + 1, at + 4), [
-    '- **book** · [![Dune|70](https://c.example.org/d.jpg)](<Media/Dune.md>) [[Media/Emma|Emma]]',
-    '- **film** · [[Media/Arrival|Arrival]]',
-    '- **podcast** · [[Media/P|P]], [[Media/Q|Q]]',
-  ]);
-});
+  const at = y.indexOf('> [!quote|progress] 🎬 Media finished · 2 books · 1 film · 2 podcast');
+  assert.equal(y[at + 3], '> | ![\\|80](https://c.example.org/d.jpg)<br>**[[Media/Dune\\|Dune]]**<br>*book* | **[[Media/Emma\\|Emma]]**<br>*book* | **[[Media/Arrival\\|Arrival]]**<br>*film* | **[[Media/P\\|P]]**<br>*podcast* | **[[Media/Q\\|Q]]**<br>*podcast* |');});
 
 test('the media from the vault: finished in the period, by type, then by when each ended, with its cover', async () => {
   const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-covers-'));

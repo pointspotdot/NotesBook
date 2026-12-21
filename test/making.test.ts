@@ -65,9 +65,9 @@ test('the monthly review counts the days on each project, most first', () => {
     habits: [], media: [], events: { count: 0, busiest: [] }, projects: { started: [], finished: [], inProgress: 2 },
     making: [{ item: '[[Course]]', days: 2, last: '2026-11-20' }, { item: '[[Scarf]]', days: 5, last: '2026-11-28' }],
   }, 'pt');
-  const at = lines.indexOf('### 🧶 Dias em projetos · 2 projetos');
+  const at = lines.indexOf('> **🧶 Dias em projetos · 2 projetos**');
   assert.ok(at > 0);
-  assert.deepEqual(lines.slice(at + 1, at + 3), ['- [[Scarf]] · 5 dias', '- [[Course]] · 2 dias']);
+  assert.deepEqual(lines.slice(at + 1, at + 3), ['> - [[Scarf]] · 5 dias', '> - [[Course]] · 2 dias']);
 });
 
 test('a habit can follow the making list', () => {

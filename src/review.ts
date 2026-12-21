@@ -22,7 +22,7 @@ import { AuthError } from './google/errors.ts';
 import { type HabitDef, readThresholds } from './habits.ts';
 import { countedDays, formatAverage, habitAverage, type HabitDay, habitDays, habitStreak, habitStrip, habitWeeks, weekStreak } from './habitStats.ts';
 import { type CalendarDay, calendarLines, dayCards, folderSearch, readGoogleDays } from './home.ts';
-import { COVER_WIDTH, type PeriodInput, mediaTotals, mediaTypeLines, periodMedia } from './periodReview.ts';
+import { type PeriodInput, periodMedia } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
 import { dayMediaItems } from './dailyMedia.ts';
 import { lastMade, type Made, madeIn } from './making.ts';

@@ -99,6 +99,8 @@ export interface Texts {
   weekTitle: (from: string, to: string) => string;
   toClear: (n: number) => string;
   daysWritten: (n: number, of: number) => string;
+  /** The months' full names, January first. */
+  monthsLong: string[];
   /** An event on many of next week's days, listed once: on how many. */
   repeatsOn: (n: number) => string;
   weekMediaTitle: string;
@@ -325,6 +327,7 @@ export const TEXTS: Record<Language, Texts> = {
   weekTitle: (from, to) => `📊 A semana (${from}–${to})`,
   toClear: (n) => `🧹 Para arrumar · ${n}`,
   daysWritten: (n, of) => `✍️ ${n}/${of} dias escritos`,
+  monthsLong: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
   repeatsOn: (n) => (n >= 7 ? 'todos os dias' : `em ${n} dias`),
   weekMediaTitle: '🎬 Esta semana',
   finishedBadge: '🏁 acabado',
@@ -532,6 +535,7 @@ export const TEXTS: Record<Language, Texts> = {
   weekTitle: (from, to) => `📊 The week (${from}–${to})`,
   toClear: (n) => `🧹 To clear · ${n}`,
   daysWritten: (n, of) => `✍️ ${n}/${of} days written`,
+  monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   repeatsOn: (n) => (n >= 7 ? 'every day' : `on ${n} days`),
   weekMediaTitle: '🎬 This week',
   finishedBadge: '🏁 finished',

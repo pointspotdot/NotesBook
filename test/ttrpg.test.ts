@@ -84,8 +84,8 @@ test('the reviews: the sessions played in the period, by game, most first; none,
   assert.deepEqual(november, [{ note: 'Media/Games/Moonfall', name: 'Moonfall', count: 2 }]);
   const base = { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [] };
   const lines = renderPeriodReview(monthPeriod('2026-11'), { ...base, sessions: november }, 'en');
-  const at = lines.indexOf('### 🎲 Sessions played · 2 sessions');
+  const at = lines.indexOf('> [!example|sessions] 🎲 Sessions played · 2 sessions');
   assert.ok(at > 0, lines.join('\n'));
-  assert.equal(lines[at + 1], '- [[Media/Games/Moonfall|Moonfall]] · 2 sessions');
+  assert.equal(lines[at + 1], '> - [[Media/Games/Moonfall|Moonfall]] · 2 sessions');
   assert.ok(!renderPeriodReview(monthPeriod('2026-11'), { ...base, sessions: [] }, 'en').some((l) => l.includes('Sessions played')));
 });

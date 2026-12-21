@@ -249,8 +249,14 @@ In the first 7 days of a month, NotesBook makes the review of the month that end
 the monthly review template; in January, also the year's, `Reviews/2026 Review.md`, from the yearly review template.
 Each goes in the reviews folder, and each is on when its template is set (Vault structure, under Weekly review). As in
 the weekly review, the template's own sections are yours, and between its `review` markers NotesBook writes a summary,
-kept current during those 7 days, so a late phone sync for the last day still gets in:
+kept current during those 7 days, so a late phone sync for the last day still gets in. As in the weekly review, it's
+in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet styles like the Home's:
 
+- **📊 The month (or the year) at a glance:** its numbers (tasks done, events, and the days whose daily note has
+  something you wrote), its busiest days (for a year, months), then its days as cards, a row a week from Monday, like
+  the Home's calendar: each links to its daily note, with how much of the habits it did (○◔◑◕●), 🔨 when a project
+  moved, 📅 its events and ✅ the tasks done. A year shows its twelve months as cards instead, each with its habits on
+  average and its counts, linking to the month's review when there is one;
 - **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
   a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
   average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row" (for a habit
@@ -259,18 +265,15 @@ kept current during those 7 days, so a late phone sync for the last day still ge
   the month with the most). A task ticked in a note counts once it has been sent to Google; with no account syncing
   tasks, there's no such part;
 - **🧶 Projects:** the notes whose `started` or `finished` date is in the period (as the Project template has, see
-  [Projects](projects.md)), and how many projects are in progress now;
-- **🪡 What moved:** the lines of every project's **Updates** section dated in the period, by project, the newest
-  first; for a year, how many each project had. Any project counts, in progress or not, so one finished that month
-  shows its last steps too. Only when there are some;
-- **🧶 Days on projects:** the projects in the daily notes' `making` list in the period, with the days on each, the
-  most first. Only when there are some;
-- **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it), by
-  type, with how many of each in the heading ("3 books · 2 films"). Each title shows as its cover (from its card, see
-  [A title's card](#a-titles-card)), which opens its note when clicked; a title without one shows its name. A year's
-  covers are bigger than a month's;
-- **📅 Calendar:** how many events the agenda's calendars had, and the busiest days (for a year, the busiest months).
-
+  [Projects](projects.md)), and how many projects are in progress now. Under them, **🪡 What moved:** the lines of
+  every project's **Updates** section dated in the period, by project, the newest first (for a year, how many each
+  project had; any project counts, in progress or not, so one finished that month shows its last steps too); and
+  **🧶 Days on projects:** the projects in the daily notes' `making` list, with the days on each, the most first. Each
+  only when there are some;
+- **🎬 Media finished:** the media notes finished in the period (their status says so and their end date is in it),
+  with how many of each type in the heading ("3 books · 2 films"), as cards: the cover (from its card, see
+  [A title's card](#a-titles-card)), the title, which opens its note, and the type;
+- **🎲 Sessions played:** the TTRPG sessions in the period, by game. Only when there are some.
 Like the weekly review, a review that exists is never made again, and once the first 7 days are past, a month that
 has none doesn't get one.
 
