@@ -262,7 +262,9 @@ export function isoWeek(date: string): number {
  */
 export function todayLines(s: TodaySummary, today: string, config: Pick<Config, 'vault' | 'vaultPath'>, t: Texts): string[] {
   const weekday = t.weekdays[new Date(`${today}T12:00:00Z`).getUTCDay()];
-  const inbox = config.vault.inboxFolder.replace(/\\/g, '/').split('/').at(-1) || config.vault.inboxFolder;
+  // The folder's name without the number that sorts it ("00 📥 Inbox" is "📥 Inbox").
+  const folder = config.vault.inboxFolder.replace(/\\/g, '/').split('/').at(-1) || config.vault.inboxFolder;
+  const inbox = folder.replace(/^\d+[\s.\-_)]*(?=\S)/u, '') || folder;
   const lines = [
     `> [!tip] ${t.todayTitle} · ${weekday}, ${t.dayMonth(today)} · ${t.weekNumber(isoWeek(today))}`,
     `> - [📔 ${t.todayNote}](obsidian://daily?vault=${enc(path.basename(config.vaultPath))})` +

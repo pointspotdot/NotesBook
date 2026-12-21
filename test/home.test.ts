@@ -268,6 +268,9 @@ test("the today section: the date and week, today's note and the inbox, events a
   assert.equal(offline.length, 2);
   assert.equal(offline[0], '> [!tip] ☀️ Hoje · seg, 21/12 · semana 52');
   assert.match(offline[1], /\[Inbox\]\(/);
+  // The number that sorts the inbox folder is left out of the link's name; the search still finds the folder.
+  const numbered = todayLines({ inbox: 2, habits: [] }, '2026-12-21', { ...c, vault: PT_LAYOUT }, TEXTS.pt)[1];
+  assert.match(numbered, / · \[📥 Inbox · 2\]\(obsidian:\/\/search\?vault=Notes%20%28mine%29&query=path%3A%2200%20/);
 });
 
 test("a Home's today section is filled from today's note, the habits' records and Google; without Google's counts when it can't be read", async () => {
