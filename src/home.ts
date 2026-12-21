@@ -156,14 +156,12 @@ export function habitCircle(share: number): string {
 }
 
 /**
- * The calendar section: a table of the weeks in a callout, then what its marks mean. A day's number links to its note;
- * the 1st of a month (and the first day shown) also says the month; today is in bold. Events are only counted, never
- * named: the Home may be shown to others.
+ * The calendar section: a table of the weeks in a callout, then what its marks mean. Each day says its day and month,
+ * linked to its note; today is in bold. Events and tasks are only counted, never named: the Home may be shown to others.
  */
 export function calendarLines(days: CalendarDay[], today: string, t: Texts): string[] {
-  const cell = (day: CalendarDay, i: number) => {
-    const n = Number(day.date.slice(8, 10));
-    const label = n === 1 || i === 0 ? `${n} ${t.months[Number(day.date.slice(5, 7)) - 1]}` : String(n);
+  const cell = (day: CalendarDay) => {
+    const label = `${Number(day.date.slice(8, 10))} ${t.months[Number(day.date.slice(5, 7)) - 1]}`;
     let text = day.note ? `[[${day.note}\\|${label}]]` : label;
     if (day.date === today) text = `**${text}**`;
     const marks = [
@@ -171,13 +169,13 @@ export function calendarLines(days: CalendarDay[], today: string, t: Texts): str
       day.making ? '🔨' : '',
       day.events ? `📅${day.events > 1 ? day.events : ''}` : '',
       day.tasks ? `✅${day.tasks > 1 ? day.tasks : ''}` : '',
-    ].join('');
-    // The marks under the day's number, so each day reads as a card.
-    return marks ? `${text}<br>${marks}` : text;
+    ].filter(Boolean);
+    // Each mark on a line of its own under the day, so each day reads as a card.
+    return [text, ...marks].join('<br>');
   };
   const weekdays = [...t.weekdays.slice(1), t.weekdays[0]];
   const rows: string[] = [];
-  for (let w = 0; w < days.length; w += 7) rows.push(`> | ${days.slice(w, w + 7).map((d, i) => cell(d, w + i)).join(' | ')} |`);
+  for (let w = 0; w < days.length; w += 7) rows.push(`> | ${days.slice(w, w + 7).map(cell).join(' | ')} |`);
   return [
     `> [!calendar] ${t.calendarHeading}`,
     `> | ${weekdays.join(' | ')} |`,

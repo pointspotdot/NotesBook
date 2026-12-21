@@ -132,7 +132,7 @@ test('the habits done as a circle that fills up', () => {
   assert.deepEqual([0, 0.2, 0.5, 0.7, 1].map(habitCircle), ['○', '◔', '◑', '◕', '●']);
 });
 
-test("the calendar's table: links to the days' notes, today in bold, the month on the 1st and the first day, the marks", () => {
+test("the calendar's table: links to the days' notes, today in bold, the day and month on every day, a line for each mark", () => {
   const days = calendarDates('2026-12-30').map((date) => ({ date }) as any);
   days[0] = { date: days[0].date, note: 'Daily/2026-12-14', habits: 1, making: true };
   days[16] = { date: '2026-12-30', note: 'Daily/2026-12-30', habits: 0, events: 2 };
@@ -141,8 +141,8 @@ test("the calendar's table: links to the days' notes, today in bold, the month o
   assert.equal(lines[0], '> [!calendar] 📅 Calendar');
   assert.equal(lines[1], '> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |');
   assert.equal(lines[2], '> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|');
-  assert.equal(lines[3], '> | [[Daily/2026-12-14\\|14 Dec]]<br>●🔨 | 15 | 16 | 17 | 18 | 19 | 20 |');
-  assert.equal(lines[5], '> | 28 | 29 | **[[Daily/2026-12-30\\|30]]**<br>○📅2 | 31 | 1 Jan<br>📅✅3 | 2 | 3 |');
+  assert.equal(lines[3], '> | [[Daily/2026-12-14\\|14 Dec]]<br>●<br>🔨 | 15 Dec | 16 Dec | 17 Dec | 18 Dec | 19 Dec | 20 Dec |');
+  assert.equal(lines[5], '> | 28 Dec | 29 Dec | **[[Daily/2026-12-30\\|30 Dec]]**<br>○<br>📅2 | 31 Dec | 1 Jan<br>📅<br>✅3 | 2 Jan | 3 Jan |');
   assert.equal(lines.length, 3 + 5 + 2);
   assert.equal(lines.at(-1), '> *○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)*');
 });
@@ -194,10 +194,10 @@ test("a Home's calendar section is filled from the daily notes, the agenda's cal
   const first = new Date(2026, 11, 7).toDateString();
   assert.deepEqual(asked, [`abc123 ${first} ${new Date(2027, 0, 11).toDateString()}`, `tasks since ${first}`]);
   const text = await fs.readFile(home(), 'utf8');
-  assert.match(text, /\n> \| 21<br>📅 \| \[\[Daily\/2026-12-22\\\|22\]\]<br>◑🔨✅2 \| \*\*\[\[Daily\/2026-12-23\\\|23\]\]\*\*<br>○📅2 \| 24<br>✅ \| 25<br>📅 \| 26 \| 27 \|\n/);
+  assert.match(text, /\n> \| 21 Dec<br>📅 \| \[\[Daily\/2026-12-22\\\|22 Dec\]\]<br>◑<br>🔨<br>✅2 \| \*\*\[\[Daily\/2026-12-23\\\|23 Dec\]\]\*\*<br>○<br>📅2 \| 24 Dec<br>✅ \| 25 Dec<br>📅 \| 26 Dec \| 27 Dec \|\n/);
   // Events are counted, never named: the Home may be shown to others.
   assert.doesNotMatch(text, /Dentist|Book Club|Holiday|Water|domain/);
-  assert.match(text, /\n> \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \|\n>\n> \*○/);
+  assert.match(text, /\n> \| 4 Jan \| 5 Jan \| 6 Jan \| 7 Jan \| 8 Jan \| 9 Jan \| 10 Jan \|\n>\n> \*○/);
   assert.match(text, /\n%% vault-sync:end calendar %%\n\nwritten by me\n$/);
 
   // Offline: nothing changes, and it says why.
