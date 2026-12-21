@@ -35,6 +35,7 @@ import { refresh } from './sync.ts';
 import { VaultIO } from './vault/io.ts';
 import { applyImport, exportSettings, previewImport } from './settings/transfer.ts';
 import { addTaskLists } from './settings/save.ts';
+import { rescanVault } from './syncthing.ts';
 
 interface Args {
   command?: string;
@@ -215,7 +216,12 @@ async function main(): Promise<void> {
         check: checkDev,
         background: args.background,
         log,
-        refresh: (c, warnings) => refreshOnce(c, configPath, false, warnings),
+        refresh: async (c, warnings) => {
+          const r = await refreshOnce(c, configPath, false, warnings);
+          // With Syncthing: what the refresh wrote goes out now (syncthing.ts).
+          await rescanVault(c, log).catch((e) => log.warn(`Syncthing rescan: ${(e as Error).message}`));
+          return r;
+        },
         signIn: (c, account) => signIn(c.oauth, account, c.accounts.find((a) => a.key === account)?.email, c.language),
         startTray,
         exit: () => process.exit(0),
