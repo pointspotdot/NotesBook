@@ -922,11 +922,12 @@ test('in the first week of a month, the month before gets its review, from the v
   await run();
   const file = path.join(vault, REVIEWS, '2026-11 Revisão.md');
   const text = await fs.readFile(file, 'utf8');
-  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n### 🎯 Hábitos\n- Ler `'), text);
+  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n> [!calendar] 📊 Novembro 2026\n> ✅ 1 tarefa feita · 📅 3 eventos · ✍️ 0/30 dias escritos\n> 🔥 Dias mais cheios · ter 03/11 (2)\n>\n> | seg |'), text);
+  assert.ok(text.includes('> [!tip|strips] 🎯 Hábitos\n> - Ler `'), text);
   assert.ok(text.includes('` 2/30 · no máximo 2 dias seguidos\n'), text);
-  assert.ok(text.includes('### ✅ Tarefas feitas · 1\n- Personal · 1\n'), text);
-  assert.ok(text.includes('- Começados · [[Projects/Scarf|Scarf]]\n- Acabados · [[Projects/Hat|Hat]]\n- Em curso agora · 1\n'), text);
-  assert.ok(text.includes('### 📅 Calendário · 3 eventos\n- Dias mais cheios · ter 03/11 (2)\n%% vault-sync:end review %%\n\n## O que correu bem\n'), text);
+  assert.ok(text.includes('> [!todo|done] ✅ Tarefas feitas · 1\n> - Personal · 1\n'), text);
+  assert.ok(text.includes('> - ▶️ Começados · [[Projects/Scarf|Scarf]]\n> - 🏁 Acabados · [[Projects/Hat|Hat]]\n> - ⏳ Em curso agora · 1\n'), text);
+  assert.ok(text.includes('> Nada registado\n%% vault-sync:end review %%\n\n## O que correu bem\n'), text);
   assert.equal(await exists(path.join(vault, REVIEWS, '2026 Revisão.md')), false, 'the year only in January');
 
   // After the first week, a deleted review isn't made again.
@@ -948,8 +949,8 @@ test('in January the year before gets its review too', async () => {
   await run();
   assert.ok(await exists(path.join(vault, REVIEWS, '2026-12 Revisão.md')));
   const year = await fs.readFile(path.join(vault, REVIEWS, '2026 Revisão.md'), 'utf8');
-  assert.ok(year.includes('- Ler `············` 0/365\n'), year);
-  assert.ok(year.includes('### 📅 Calendário · 0 eventos\n'), year);
+  assert.ok(year.includes('> - Ler `············` 0/365\n'), year);
+  assert.ok(year.includes('> [!calendar] 📊 2026\n> ✅ 0 tarefas feitas · 📅 0 eventos · ✍️ 0/365 dias escritos\n'), year);
 });
 
 // --- The morning summary ---------------------------------------------------------------------------------------

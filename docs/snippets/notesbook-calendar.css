@@ -284,3 +284,16 @@
 .callout[data-callout-metadata~="habits"] code {
   white-space: nowrap;
 }
+
+/* --- The monthly and yearly reviews -------------------------------------------------------------------------------- */
+
+/* The days before the 1st and after the last: no card. */
+.callout[data-callout="calendar"] td:empty {
+  border: none;
+  background: none;
+}
+
+/* A month's habit strip (a character a day) wraps on a narrow screen. */
+.callout[data-callout-metadata~="strips"] code {
+  word-break: break-all;
+}
