@@ -17,17 +17,19 @@ import { type Texts, texts } from './i18n.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { type CalendarEvent, eventsForDay, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
+import { type CalendarEvent, cellCover, eventsForDay, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, noteLink, projectLines } from './agenda.ts';
 import { addDays, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { isDone, parseValue, readThresholds } from './habits.ts';
 import { dayMaking } from './making.ts';
+import { monthlyNotes } from './monthlyNotes.ts';
 import type { Project } from './projects.ts';
+import { reviewNote } from './review.ts';
 import { type HabitRecord, recordLines } from './habitRecords.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
-import { dailyNote, noteName, vaultFile } from './vault/roles.ts';
+import { dailyNote, forMonth, noteName, vaultFile } from './vault/roles.ts';
 import { replaceSection } from './vault/sections.ts';
 
 const withoutMd = (rel: string) => rel.replace(/\\/g, '/').replace(/\.md$/i, '');
@@ -95,8 +97,35 @@ export function homeProjectLines(projects: Project[], language?: Language): stri
 }
 
 /**
- * Keeps the Home's link to today's note current, and its media and projects sections filled, for the sections it has
- * markers for. `media` and `projects` are asked for only when the Home has their section.
+ * The Home's progress section: what you're reading, watching and playing and the projects in progress, side by side
+ * as cards in one callout. A medium's card has its cover, its status and since when; a project's has 🧶, and its last
+ * update's day. Nothing when there's neither.
+ */
+export function homeProgressLines(media: MediaNow | undefined, projects: Project[], today: string, language?: Language): string[] {
+  const t = texts(language ?? 'en');
+  const shown = media?.shown ?? [];
+  if (!shown.length && !projects.length) return [];
+  // In a table a "|" ends the cell: the links' and the statuses' are escaped.
+  const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
+  const covers = [...shown.map((m) => cellCover(m.cover)), ...projects.map(() => '🧶')];
+  const about = [
+    ...shown.map((m) => {
+      const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
+      return `**${noteLink(m.note, m.name)}**<br>*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`;
+    }),
+    ...projects.map((p) => `**${noteLink(p.note, p.name)}**<br>*${t.makingStatus}*${p.lastUpdate ? ` · ${t.dayMonth(p.lastUpdate.date)}` : ''}`),
+  ];
+  return [
+    `> [!quote] ${t.inProgressTitle} · ${(media?.total ?? 0) + projects.length}`,
+    `> | ${covers.join(' | ')} |`,
+    `> |${':-:|'.repeat(covers.length)}`,
+    `> | ${about.map(cell).join(' | ')} |`,
+  ];
+}
+
+/**
+ * Keeps the Home's link to today's note current, and its media, projects and progress sections filled, for the
+ * sections it has markers for. `media` and `projects` are asked for only when the Home has a section that shows them.
  */
 export async function updateHome(
   ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>, today: string, media?: () => Promise<MediaNow | undefined>,
@@ -113,6 +142,9 @@ export async function updateHome(
   }
   if (projects && /%% vault-sync:start projects %%/.test(next)) {
     next = replaceSection(next, 'projects', homeProjectLines(await projects(), config.language)) ?? next;
+  }
+  if (media && projects && /%% vault-sync:start progress %%/.test(next)) {
+    next = replaceSection(next, 'progress', homeProgressLines(await media(), await projects(), today, config.language)) ?? next;
   }
   if (records && /%% vault-sync:start habits %%/.test(next)) {
     next = replaceSection(next, 'habits', recordLines(await records(), texts(config.language ?? 'en'))) ?? next;
@@ -237,6 +269,8 @@ export interface TodaySummary {
   };
   /** The notes in the inbox folder. */
   inbox: number;
+  /** Notes of the month and the week to link (monthLinks). */
+  links?: { note: string; label: string }[];
   habits: TodayHabit[];
 }
 
@@ -244,6 +278,48 @@ export interface TodaySummary {
 async function countNotes(vaultPath: string, folder: string): Promise<number> {
   const entries = await fs.readdir(vaultFile(vaultPath, folder), { withFileTypes: true }).catch(() => []);
   return entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md')).length;
+}
+
+/** A note in the vault for a pattern whose name may have a * (any text): the first, by name; null for none. */
+async function findNote(vaultPath: string, pattern: string): Promise<string | null> {
+  const dir = pattern.split('/').slice(0, -1).join('/');
+  const name = pattern.split('/').at(-1)!;
+  if (!name.includes('*')) return (await fs.stat(vaultFile(vaultPath, pattern)).then((s) => s.isFile(), () => false)) ? pattern : null;
+  const re = new RegExp(`^${name.split('*').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'iu');
+  const entries = await fs.readdir(vaultFile(vaultPath, dir), { withFileTypes: true }).catch(() => []);
+  const found = entries.filter((e) => e.isFile() && re.test(e.name)).map((e) => e.name).sort()[0];
+  return found ? (dir ? `${dir}/${found}` : found) : null;
+}
+
+/**
+ * The notes of the month and the week linked in the today section, those that exist: the vault's monthly notes (the
+ * training log and the others, named without the month), the notes in the homeLinks setting, and the latest weekly
+ * review (this week's, once made on Sunday, or last week's).
+ */
+export async function monthLinks(
+  config: Pick<Config, 'vault' | 'vaultPath' | 'homeLinks'> & { language?: Language }, today: string,
+): Promise<{ note: string; label: string }[]> {
+  const month = today.slice(0, 7);
+  const out: { note: string; label: string }[] = [];
+  const add = (rel: string, label: string) => out.push({ note: withoutMd(rel), label });
+  for (const m of monthlyNotes(config, month)) {
+    if (await findNote(config.vaultPath, m.note)) add(m.note, noteName(m.note).replace(month, '').trim() || noteName(m.note));
+  }
+  for (const l of config.homeLinks ?? []) {
+    const found = await findNote(config.vaultPath, forMonth(l.note, month));
+    if (found) add(found, l.label ?? noteName(found));
+  }
+  if (config.vault.reviewsFolder) {
+    const sinceMonday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
+    for (const sunday of [addDays(today, 6 - sinceMonday), addDays(today, -1 - sinceMonday)]) {
+      const rel = reviewNote(config.vault.reviewsFolder, sunday, config.language).replace(/\\/g, '/');
+      if (await findNote(config.vaultPath, rel)) {
+        add(rel, `📝 ${noteName(rel)}`);
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /** A date's ISO week number (weeks start on Monday; week 1 has the year's first Thursday). */
@@ -270,6 +346,7 @@ export function todayLines(s: TodaySummary, today: string, config: Pick<Config, 
     `> - [📔 ${t.todayNote}](obsidian://daily?vault=${enc(path.basename(config.vaultPath))})` +
       ` · [${linkAlias(inbox)}${s.inbox ? ` · ${s.inbox}` : ''}](${folderSearch(config.vaultPath, config.vault.inboxFolder)})`,
   ];
+  if (s.links?.length) lines.push(`> - 🗓️ ${s.links.map((l) => noteLink(l.note, l.label)).join(' · ')}`);
   const g = s.google;
   if (g) {
     const parts: string[] = [];
@@ -372,6 +449,7 @@ export async function updateHomeDays(
     const summary: TodaySummary = {
       google: read ? todayCounts(events, tasks, today, ctx.now) : undefined,
       inbox: await countNotes(config.vaultPath, config.vault.inboxFolder),
+      links: await monthLinks(config, today),
       habits: config.habits.map((h) => ({
         name: h.name,
         done: note !== null && isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),

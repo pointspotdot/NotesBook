@@ -379,6 +379,26 @@ other Home, put these lines where you want it:
 
 When Google can't be read, the line with the events and tasks is left out until the next refresh.
 
+Under the links, a 🗓️ line links the notes of the month that exist: the monthly notes (the training log and the
+others, named without the month), then the latest weekly review. To link more notes of the month, list them in the
+settings file as `homeLinks`, each a path in the vault where `YYYY-MM` is the month and a `*` in the name stands for
+any text; `label` is the link's text (left out: the note's name):
+
+```json
+"homeLinks": [
+  { "note": "Book Club/Newsletter/YYYY-MM - *.md", "label": "✍️ Newsletter" }
+]
+```
+
+**Media and projects together in the Home:** with these lines instead of the media and projects ones, what you're
+reading, watching and playing and your projects in progress are cards side by side in one ⏳ callout: each medium
+with its cover, status and since when, each project with 🧶 and its last update's day.
+
+```
+%% vault-sync:start progress %%
+%% vault-sync:end progress %%
+```
+
 **The calendar in the Home:** the five weeks around today (the two before this week, this one, and the two after),
 Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day says its day and
 month, with each of its marks on a line of its own. Each day gone by links to its
