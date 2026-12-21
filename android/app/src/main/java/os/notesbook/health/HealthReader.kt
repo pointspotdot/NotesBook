@@ -81,6 +81,9 @@ class HealthReader(private val context: Context, private val client: HealthConne
         fun permissionsFor(client: HealthConnectClient, types: Collection<DataType>): Set<String> =
             types.filter { has(client, it) }.mapNotNull { RECORDS[it] }.map { HealthPermission.getReadPermission(it) }.toSet()
 
+        /** The read permission of one type. */
+        fun permissionFor(type: DataType): String? = RECORDS[type]?.let { HealthPermission.getReadPermission(it) }
+
         const val BACKGROUND_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
         private const val HEVY_PACKAGE = "com.hevy"
     }

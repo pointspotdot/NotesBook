@@ -24,8 +24,10 @@ Don't edit these files: the app rewrites them.
 
 **Only what your habits use.** The habits are set on the PC (settings page → **Habits**). The service writes the
 data types they use into **`NotesBook.json`** at the vault root, and the app asks Health Connect for those only.
-After adding a habit with a new data type, open the app's **Settings** (the gear) and tap **Health Connect
-permissions** to allow it.
+After adding a habit with a new data type (or turning on the cycle from the phone), open the app's **Settings**
+(the gear): **Health Connect access** lists each access it needs, one per data type and reading in the background,
+as **Allowed**, **Not allowed** or **Not on this phone**. **Allow the missing ones** asks for those; **Open Health
+Connect** is where to take one back.
 Sleep counts on the day you wake up: the night, not naps.
 
 `NotesBook.json` also tells the app its folder and file names, so **it must reach the phone** with the rest of the

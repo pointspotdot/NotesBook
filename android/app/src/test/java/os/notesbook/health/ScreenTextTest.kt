@@ -4,6 +4,7 @@ package os.notesbook.health
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import os.notesbook.health.log.DataType
 import java.time.Instant
 import java.time.ZoneId
 
@@ -133,5 +134,19 @@ class ScreenTextTest {
     @Test fun encodeKeepsOnlyUnreservedCharacters() {
         assertEquals("a-b_c.d~e%20%2B%26%3D%3F%23", ScreenText.encode("a-b_c.d~e +&=?#"))
         assertEquals("Sa%C3%BAde", ScreenText.encode("Saúde"))
+    }
+
+    @Test fun accessList() {
+        val types = listOf(DataType.STEPS, DataType.SLEEP, DataType.MINDFULNESS, DataType.PERIOD)
+        val rows = ScreenText.accessList(types, allowed = setOf(DataType.STEPS, DataType.MINDFULNESS), unavailable = setOf(DataType.MINDFULNESS), background = false)
+        assertEquals(
+            listOf(
+                "Steps" to "Allowed", "Sleep" to "Not allowed", "Mindfulness" to "Not on this phone", "Period (cycle)" to "Not allowed",
+                "Reading in the background" to "Not allowed",
+            ),
+            rows.map { it.label to it.state.text },
+        )
+        // A phone without background reading: no line for it.
+        assertEquals(1, ScreenText.accessList(listOf(DataType.STEPS), setOf(DataType.STEPS), emptySet(), null).size)
     }
 }
