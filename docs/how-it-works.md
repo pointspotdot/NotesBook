@@ -208,6 +208,12 @@ week, kept current until Sunday ends:
 A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
 review. With no reviews folder set, there's no review.
 
+**Ticked on the phone while the PC refreshed it:** the vault's sync may keep both versions, the phone's as a conflict
+copy next to the review (`2026-W51 Review.sync-conflict-….md`). At the next refresh NotesBook ticks in the review
+every box ticked in the copy, and fills in a stalled project's Update field written there. Then it moves the copy out
+of the vault, to the conflict-copies folder in its state folder. A copy with a line of yours that the review doesn't
+have stays where it is, and the agenda's status line names it. This holds for every note in the reviews folder.
+
 ## The monthly and yearly reviews
 
 In the first 7 days of a month, NotesBook makes the review of the month that ended, `Reviews/2026-11 Review.md`, from

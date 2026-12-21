@@ -42,7 +42,7 @@ export function habitsNotePath(c: Where): string {
 }
 
 /** What follows the note's name in a conflict copy: Syncthing's, or a cloud service's. */
-const CONFLICT_SUFFIX = /^(?:\.sync-conflict-\d{8}-\d{6}-[A-Z0-9]{7}|-[A-Za-z0-9_-]+)\.md$/i;
+export const CONFLICT_SUFFIX = /^(?:\.sync-conflict-\d{8}-\d{6}-[A-Z0-9]{7}|-[A-Za-z0-9_-]+)\.md$/i;
 
 /**
  * Conflict copies of a daily note, next to `2026-11-30.md`:
