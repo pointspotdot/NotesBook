@@ -112,8 +112,23 @@ export async function pageTitle(url: string, http: PageHttp): Promise<string | n
   }
 }
 
-/** The media folder where most notes of this kind are (Media/Books for books, say), or the media folder itself. */
-async function folderFor(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, kind: Kind, notes: string[]): Promise<string> {
+/** A new media note's text: the Media template (or the language's properties) filled in for it, with its type. */
+export async function mediaNoteText(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, name: string, type: number, now: Date): Promise<string> {
+  const t = texts(config.language);
+  const template = config.vault.mediaTemplate.trim() ? await io.read(vaultFile(config.vaultPath, config.vault.mediaTemplate)) : null;
+  const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const text = template !== null
+    ? fillTemplate(template, { title: name, date: day, now, ...formats })
+    : `---\n${t.mediaProperties.map(([key, v]) => `${key}: ${v}`).join('\n')}\n---\n# ${name}\n`;
+  return setOrAddProperties(text, { [mediaKeys(t).type]: t.mediaTypes[type] }) ?? text;
+}
+
+/**
+ * The media folder where most notes of a type (an index into the language's media types) are (Media/Books for books,
+ * say), or the media folder itself.
+ */
+export async function folderFor(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, kind: number, notes: string[]): Promise<string> {
   const t = texts(config.language);
   const k = mediaKeys(t);
   const counts = new Map<string, number>();
@@ -166,12 +181,7 @@ export async function createMediaNoteFromLink(
   }
 
   const folder = await folderFor(config, io, link.kind, notes);
-  const template = config.vault.mediaTemplate.trim() ? await io.read(vaultFile(config.vaultPath, config.vault.mediaTemplate)) : null;
-  const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  let text = template !== null
-    ? fillTemplate(template, { title: name, date: day, now, ...formats })
-    : `---\n${t.mediaProperties.map(([key, v]) => `${key}: ${v}`).join('\n')}\n---\n# ${name}\n`;
+  let text = await mediaNoteText(config, io, name, link.kind, now);
   const values: Record<string, string> = { [k.type]: t.mediaTypes[link.kind], [k.link]: yaml(link.url) };
   if (!(readProperty(text, k.status) ?? '').trim()) values[k.status] = t.mediaStatus.want;
   if (found?.year) values[keys.year] = found.year;

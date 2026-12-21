@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A media note for each link in the day's lists that has none: its type from the list, and the empty note a click made.
+
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import type { Config } from '../src/config.ts';
+import { createListedMedia, lastDays } from '../src/listedMedia.ts';
+import type { Http } from '../src/mediaDetails.ts';
+import { VaultIO } from '../src/vault/io.ts';
+import { DEFAULT_ROLES, dailyNote } from '../src/vault/roles.ts';
+
+const NOW = new Date(2026, 11, 21, 18, 0);
+const TODAY = '2026-12-21';
+const TEMPLATE = '---\ntype: \nstatus: want\nstart: \nend: \n---\n# {{title}}\n\n%% vault-sync:start card %%\n%% vault-sync:end card %%\n';
+
+let vault: string;
+let config: Config;
+const io = () => new VaultIO(false, () => {});
+const logged: string[] = [];
+const log = { info: (m: string) => logged.push(m), warn: (m: string) => logged.push(m) };
+const file = (rel: string) => path.join(vault, ...rel.split('/'));
+const write = async (rel: string, text: string) => {
+  await fs.mkdir(path.dirname(file(rel)), { recursive: true });
+  await fs.writeFile(file(rel), text);
+};
+const read = (rel: string) => fs.readFile(file(rel), 'utf8');
+const exists = (rel: string) => fs.access(file(rel)).then(() => true, () => false);
+const day = (date: string, lists: string) => write(dailyNote(config.vault, date), `---\n${lists}---\n# ${date}\n`);
+const noWeb: Http = async () => { throw new Error('no web in tests'); };
+/** TMDB as a fake: each search finds the titles given for it. */
+const tmdb = (films: string[], series: string[]): Http => async (url) => {
+  const q = new URL(url).searchParams.get('query')!;
+  const names = url.includes('/search/tv') ? series : films;
+  return { ok: true, status: 200, json: async () => ({ results: names.includes(q) ? [{ title: q, name: q }] : [] }) };
+};
+
+beforeEach(async () => {
+  vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-listedmedia-'));
+  config = { vaultPath: vault, vault: { ...DEFAULT_ROLES, inboxFolder: 'Inbox', mediaFolder: 'Media', mediaTemplate: 'Templates/Media.md', mediaHub: 'Media/Media.md' }, language: 'en', tmdbKey: '' } as unknown as Config;
+  logged.length = 0;
+  await write('Templates/Media.md', TEMPLATE);
+  await write('Media/Films/Arrival.md', '---\ntype: film\n---\n# Arrival\n');
+  await write('Media/Series/Severance.md', '---\ntype: series\n---\n# Severance\n');
+  await write('Media/Books/Piranesi.md', '---\ntype: book\n---\n# Piranesi\n');
+});
+afterEach(async () => {
+  await fs.rm(vault, { recursive: true, force: true });
+});
+
+test('the last days, oldest first, across a month', () => {
+  assert.deepEqual(lastDays('2027-01-02', 3), ['2026-12-31', '2027-01-01', '2027-01-02']);
+});
+
+test("a link without a note becomes a media note of its list's type, in progress since the day it's listed", async () => {
+  await day('2026-12-20', 'reading:\n  - "[[The Hobbit]]"\n');
+  await day(TODAY, 'reading:\n  - "[[The Hobbit]]"\n  - "[[Piranesi]]"\nwatching:\n  - "[[The Bear]]"\nplaying:\n  - "[[Hades]]"\nlistening:\n  - "[[Blue]]"\n  - just some words\n');
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
+
+  const hobbit = await read('Media/Books/The Hobbit.md');
+  assert.match(hobbit, /^type: book$/m);
+  assert.match(hobbit, /^status: reading$/m);
+  assert.match(hobbit, /^start: 2026-12-20$/m, 'the first day it was listed');
+  assert.match(hobbit, /^# The Hobbit$/m, 'from the template');
+  assert.ok(hobbit.includes('%% vault-sync:start card %%'), 'with its card, to fill');
+  assert.match(await read('Media/Series/The Bear.md'), /^status: watching$/m, 'watching, with no TMDB key: a series');
+  assert.match(await read('Media/Hades.md'), /^type: game$/m, 'no games folder yet: the media folder');
+  assert.match(await read('Media/Blue.md'), /^type: music$/m);
+  assert.equal(await read('Media/Books/Piranesi.md'), '---\ntype: book\n---\n# Piranesi\n', 'a note already there is left alone');
+});
+
+test('watching: a film when TMDB finds it only as a film, else a series', async () => {
+  config.tmdbKey = 'fake-tmdb-key';
+  await day(TODAY, 'watching:\n  - "[[Past Lives]]"\n  - "[[Shogun]]"\n  - "[[Both Ways]]"\n');
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, tmdb(['Past Lives', 'Both Ways'], ['Shogun', 'Both Ways']));
+  assert.match(await read('Media/Films/Past Lives.md'), /^type: film$/m);
+  assert.match(await read('Media/Series/Shogun.md'), /^type: series$/m);
+  assert.match(await read('Media/Series/Both Ways.md'), /^type: series$/m, 'found as both: a series');
+});
+
+test("the empty note a click made is replaced; a note with anything in it, or a name in two places, isn't", async () => {
+  await write('Inbox/Night Shift.md', '');
+  await write('Inbox/Dune.md', 'my thoughts on it\n');
+  await write('A/Twice.md', '');
+  await write('B/Twice.md', '');
+  await day(TODAY, 'watching:\n  - "[[Night Shift]]"\n  - "[[Dune]]"\n  - "[[Twice]]"\n');
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
+
+  assert.match(await read('Media/Series/Night Shift.md'), /^status: watching$/m);
+  assert.equal(await exists('Inbox/Night Shift.md'), false, 'the empty one is gone: the link finds the new note');
+  assert.equal(await read('Inbox/Dune.md'), 'my thoughts on it\n');
+  assert.equal(await exists('Media/Series/Dune.md'), false);
+  assert.equal(await exists('Media/Series/Twice.md'), false, 'which of the two the link means is unclear');
+  assert.ok(logged.some((m) => m.startsWith('Removed Inbox/Night Shift.md')));
+});
+
+test('without a media folder, nothing is made', async () => {
+  config.vault.mediaFolder = '';
+  await day(TODAY, 'reading:\n  - "[[The Hobbit]]"\n');
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
+  assert.equal(await exists('Media/Books/The Hobbit.md'), false);
+});

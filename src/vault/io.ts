@@ -64,4 +64,19 @@ export class VaultIO {
     await fs.writeFile(file, next, 'utf8');
     return true;
   }
+
+  /**
+   * Deletes a file, but only if it still equals `expected`. Returns false if it changed meanwhile or is gone.
+   */
+  async remove(file: string, expected: string, what: string): Promise<boolean> {
+    if (this.dryRun) {
+      this.writes++;
+      this.print(`[dry-run] would remove ${file}: ${what}`);
+      return true;
+    }
+    if ((await this.read(file)) !== expected) return false;
+    this.writes++;
+    await fs.unlink(file);
+    return true;
+  }
 }

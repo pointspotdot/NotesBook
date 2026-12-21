@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A media note for each link in the day's lists that has none. [[A Title]] written in `watching` (and clicked, which has
+// Obsidian make it empty in its folder for new notes) becomes a media note from the Media template, in its type's
+// folder: its type from the list (reading: book; watching: a film or a series, as TMDB finds it with its key, else a
+// series; playing: game; listening: music), its status in progress and `start` the first day it's listed. Its card is
+// filled in the same refresh. The empty note a click made is removed; one with anything in it is a note of yours, and
+// left alone, as is a name in more than one place.
+
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { safeName } from './capture.ts';
+import { DAILY_MEDIA_FIELDS, type DailyMediaField, linkTarget } from './dailyMedia.ts';
+import { texts } from './i18n.ts';
+import { type Http, mediaNotes, screenKind } from './mediaDetails.ts';
+import { folderFor, mediaNoteText } from './mediaLink.ts';
+import { mediaKeys } from './settings/vaultRequirements.ts';
+import type { RefreshContext } from './sync.ts';
+import { readListProperty, setOrAddProperties } from './vault/frontmatter.ts';
+import { dailyNote, join, vaultFile } from './vault/roles.ts';
+
+/** How many days back the lists are read, today's included: a link written last night still gets its note. */
+export const LISTED_DAYS = 7;
+
+/** By list, its media type (an index into the language's types: book, film, series, game, ttrpg, music, other). */
+const TYPE_OF_FIELD: Record<DailyMediaField, number> = { reading: 0, watching: 2, playing: 3, listening: 5 };
+const FILM = 1;
+
+/** A note's name as a link finds it: no folder, no .md, NFC, lowercase. */
+const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
+
+/** The days from `days - 1` days before `today` to today (YYYY-MM-DD), oldest first. */
+export function lastDays(today: string, days: number): string[] {
+  const [y, m, d] = today.split('-').map(Number);
+  return Array.from({ length: days }, (_, i) => {
+    const day = new Date(y, m - 1, d - (days - 1 - i));
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  });
+}
+
+/** The vault's notes with these names (keys as nameKey gives them), anywhere but hidden folders: their paths, with "/". */
+async function notesNamed(vaultPath: string, keys: Set<string>): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  const entries = await fs.readdir(vaultPath, { recursive: true, withFileTypes: true }).catch(() => []);
+  for (const e of entries) {
+    if (!e.isFile() || !e.name.toLowerCase().endsWith('.md')) continue;
+    const key = nameKey(e.name);
+    if (!keys.has(key)) continue;
+    const rel = path.relative(vaultPath, path.join(e.parentPath, e.name)).replace(/\\/g, '/');
+    if (rel.split('/').some((p) => p.startsWith('.'))) continue;
+    out.set(key, [...(out.get(key) ?? []), rel]);
+  }
+  return out;
+}
+
+/** Makes the media notes the last days' lists link to and don't have yet (see the top of this file). */
+export async function createListedMedia(
+  ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>, today: string, http: Http = fetch as unknown as Http,
+): Promise<void> {
+  const { config, io, log, now } = ctx;
+  if (!config.vault.mediaFolder.trim()) return;
+  const t = texts(config.language);
+  const k = mediaKeys(t);
+
+  // The links, each with its list and the first day it's in.
+  const listed = new Map<string, { name: string; field: DailyMediaField; day: string }>();
+  for (const day of lastDays(today, LISTED_DAYS)) {
+    const text = await io.read(vaultFile(config.vaultPath, dailyNote(config.vault, day)));
+    if (text === null) continue;
+    for (const field of DAILY_MEDIA_FIELDS) {
+      for (const item of readListProperty(text, field)) {
+        const name = linkTarget(item)?.replace(/\\/g, '/').split('/').at(-1)?.replace(/\.md$/i, '').trim();
+        if (!name || safeName(name) !== name) continue;
+        const key = nameKey(name);
+        if (!listed.has(key)) listed.set(key, { name, field, day });
+      }
+    }
+  }
+  if (!listed.size) return;
+  const notes = await mediaNotes(config);
+  for (const rel of notes) listed.delete(nameKey(rel));
+  if (!listed.size) return;
+
+  const found = await notesNamed(config.vaultPath, new Set(listed.keys()));
+  for (const [key, { name, field, day }] of listed) {
+    // A note by that name already: left alone, unless it's the one empty note a click on the link made.
+    const there = found.get(key) ?? [];
+    if (there.length > 1) continue;
+    const empty = there.length ? { rel: there[0], text: await io.read(vaultFile(config.vaultPath, there[0])) } : null;
+    if (empty && (empty.text === null || empty.text.trim())) continue;
+
+    let type = TYPE_OF_FIELD[field];
+    if (field === 'watching') {
+      const screen = await screenKind(name, config.tmdbKey, http).catch(() => null);
+      if (screen === 'film') type = FILM;
+    }
+    let text = await mediaNoteText(config, io, name, type, now);
+    text = setOrAddProperties(text, { [k.status]: t.mediaStatus.now[DAILY_MEDIA_FIELDS.indexOf(field)], [k.start]: day }) ?? text;
+    const rel = join(await folderFor(config, io, type, notes), `${name}.md`);
+    if (!(await io.create(vaultFile(config.vaultPath, rel), text))) continue;
+    log.info(`Created ${rel}: a ${t.mediaTypes[type]} from the day's ${field} list`);
+    if (empty && (await io.remove(vaultFile(config.vaultPath, empty.rel), empty.text!, 'the empty note the link made'))) {
+      log.info(`Removed ${empty.rel}: the empty note made by clicking the link`);
+    }
+  }
+}

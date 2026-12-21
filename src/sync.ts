@@ -27,6 +27,7 @@ import { type State, findShortId, pruneState, shortId } from './state.ts';
 import type { VaultIO } from './vault/io.ts';
 import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, MEDIA_SOURCE_TYPES, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
+import { createListedMedia } from './listedMedia.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome, updateHomeDays } from './home.ts';
 import { updateDayNotes } from './dayNote.ts';
@@ -118,6 +119,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await importPhoneCaptures(ctx);
   } catch (e) {
     log.warn(`Notes shared on the phone not made: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await createListedMedia(ctx, today);
+  } catch (e) {
+    log.warn(`Media notes from the day's lists not made: ${(e as Error).stack ?? e}`);
   }
   try {
     await followMediaDates(ctx);
