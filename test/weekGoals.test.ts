@@ -43,9 +43,10 @@ test('a weekly goal is checked: 1 to 6 days', () => {
   assert.equal(validateHabits([habit(3)], (f, m) => errs.push(`${f}: ${m}`))[0].perWeek, 3);
   assert.equal(validateHabits([habit(undefined)], (f, m) => errs.push(`${f}: ${m}`))[0].perWeek, undefined);
   assert.deepEqual(errs, []);
-  validateHabits([habit(7)], (f) => errs.push(f));
-  validateHabits([habit(2.5)], (f) => errs.push(f));
-  assert.deepEqual(errs, ['habits[0].perWeek', 'habits[0].perWeek']);
+  const bad: string[] = [];
+  validateHabits([habit(7)], (f) => bad.push(f));
+  validateHabits([habit(2.5)], (f) => bad.push(f));
+  assert.deepEqual(bad, ['habits[0].perWeek', 'habits[0].perWeek']);
 });
 
 test('the weekly review: the goal reached or not, and its weeks in a row instead of days', () => {
