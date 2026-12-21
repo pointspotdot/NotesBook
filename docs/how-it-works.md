@@ -366,6 +366,19 @@ changed.
 %% vault-sync:end projects %%
 ```
 
+**Today in the Home:** a callout with the date and the week's number, links to today's note and to the inbox (with
+how many notes are in it), how many events today and when the next one starts, the tasks done today and those still
+to do (due today or before), and each habit: ✓ done, ○ not yet, 💤 a rest day, with its streak (🔥12, or 🔥3 wk for
+a weekly goal). Events and tasks are only counted, never named. A Home made by the vault check's Fix has it; in any
+other Home, put these lines where you want it:
+
+```
+%% vault-sync:start today %%
+%% vault-sync:end today %%
+```
+
+When Google can't be read, the line with the events and tasks is left out until the next refresh.
+
 **The calendar in the Home:** the five weeks around today (the two before this week, this one, and the two after),
 Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day says its day and
 month, with each of its marks on a line of its own. Each day gone by links to its

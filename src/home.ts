@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Home note (a vault role): the vault's start page, opened by "Open Home" in the tray and the phone app.
 //
-// A Home made by the vault check's Fix has links to today's note, the inbox and the habits note, and the media
-// you're on (the media hub's Now list). The link to today's note is in a service-owned section
-// (%% vault-sync:start home %%), which each refresh keeps current. A Home without those markers is never written to.
+// A Home made by the vault check's Fix has a today section (%% vault-sync:start today %%): the date and the week,
+// links to today's note and the inbox, how many events and tasks today, and each habit done or not with its streak.
+// Then links to the habits note and the reviews, and the media you're on (the media hub's Now list). An older Home's
+// link to today's note (%% vault-sync:start home %%) is kept current too. A Home without markers is never written to.
 // A Home (made by the Fix or by hand) may also have a media section (%% vault-sync:start media %% … end media %%)
 // and a projects section (… projects …): each refresh fills them with what you're reading, watching and playing, and
 // the projects in progress, as the agenda shows them; a habits section (… habits …), with each habit's streak now
@@ -13,10 +14,11 @@
 
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { type CalendarEvent, eventsForDay, type GoogleTask, linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
-import { addDays, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
+import { type CalendarEvent, eventsForDay, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
+import { addDays, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { isDone, parseValue, readThresholds } from './habits.ts';
 import { dayMaking } from './making.ts';
@@ -51,15 +53,14 @@ export function folderSearch(vaultPath: string, folder: string): string {
 export function homeNoteText(config: Pick<Config, 'vault' | 'vaultPath'> & { language?: Language; habits?: Config['habits'] }): string {
   const r = config.vault;
   const t = texts(config.language ?? 'en');
-  const inbox = r.inboxFolder.split('/').at(-1) || r.inboxFolder;
   const media = Boolean(r.mediaFolder && r.mediaHub);
   return [
     `# ${noteName(r.homeNote)}`,
     '',
-    '%% vault-sync:start home %%',
-    ...homeTodayLines(config),
-    '%% vault-sync:end home %%',
-    `- [${linkAlias(inbox)}](${folderSearch(config.vaultPath, r.inboxFolder)})`,
+    // Today: the date, links to today's note and the inbox, events and tasks, habits; filled by each refresh.
+    '%% vault-sync:start today %%',
+    '%% vault-sync:end today %%',
+    '',
     `- [[${withoutMd(r.habitsNote)}|${linkAlias(noteName(r.habitsNote))}]]`,
     ...(r.reviewsFolder ? [`- [${t.reviewsLink}](${folderSearch(config.vaultPath, r.reviewsFolder)})`] : []),
     ...(media ? [`- [[${withoutMd(r.mediaHub)}|${linkAlias(noteName(r.mediaHub))}]]`] : []),
@@ -209,24 +210,124 @@ export function tasksByDay(tasks: GoogleTask[], dates: string[], today: string):
   return count;
 }
 
+// --- Today ---------------------------------------------------------------------------------------------------------
+
+/** One habit in the Home's today section. */
+export interface TodayHabit {
+  name: string;
+  /** Done today, by the habit's own "done when" rule. */
+  done: boolean;
+  /** Today is one of its rest days. */
+  rest: boolean;
+  /** Its streak now (days, or weeks with a weekly goal); 0 for none. */
+  streak: number;
+  weeks: boolean;
+}
+
+/** What the Home's today section shows. */
+export interface TodaySummary {
+  /** Today's events and tasks; left out when Google couldn't be read. */
+  google?: {
+    events: number;
+    /** The next timed event's start, when one is still to come today. */
+    next?: Date;
+    /** Tasks done today, and open tasks due today or before. */
+    done: number;
+    toDo: number;
+  };
+  /** The notes in the inbox folder. */
+  inbox: number;
+  habits: TodayHabit[];
+}
+
+/** The notes directly in a vault folder (not in its subfolders); 0 when it can't be read. */
+async function countNotes(vaultPath: string, folder: string): Promise<number> {
+  const entries = await fs.readdir(vaultFile(vaultPath, folder), { withFileTypes: true }).catch(() => []);
+  return entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md')).length;
+}
+
+/** A date's ISO week number (weeks start on Monday; week 1 has the year's first Thursday). */
+export function isoWeek(date: string): number {
+  const [y, m, d] = date.split('-').map(Number);
+  const day = new Date(Date.UTC(y, m - 1, d));
+  day.setUTCDate(d + 3 - ((day.getUTCDay() + 6) % 7)); // That week's Thursday, whose year the week belongs to.
+  const jan1 = Date.UTC(day.getUTCFullYear(), 0, 1);
+  return Math.floor((day.getTime() - jan1) / 86_400_000 / 7) + 1;
+}
+
 /**
- * Fills the Home's calendar section, when it has one. Events come from the calendars shown in the agenda, tasks from
- * the accounts whose tasks are synced (accounts that must sign in again are left out); when Google can't be read, the
- * calendar is left as it was.
+ * The today section: a callout with the date and the week, links to today's note and the inbox (with its notes), how
+ * many events and tasks today and when the next event starts, and each habit done or not with its streak. Events and
+ * tasks are only counted, never named: the Home may be shown to others.
  */
-export async function updateHomeCalendar(
-  ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'google'>, today: string, authFailed: Set<string>,
+export function todayLines(s: TodaySummary, today: string, config: Pick<Config, 'vault' | 'vaultPath'>, t: Texts): string[] {
+  const weekday = t.weekdays[new Date(`${today}T12:00:00Z`).getUTCDay()];
+  const inbox = config.vault.inboxFolder.replace(/\\/g, '/').split('/').at(-1) || config.vault.inboxFolder;
+  const lines = [
+    `> [!tip] ${t.todayTitle} · ${weekday}, ${t.dayMonth(today)} · ${t.weekNumber(isoWeek(today))}`,
+    `> - [📔 ${t.todayNote}](obsidian://daily?vault=${enc(path.basename(config.vaultPath))})` +
+      ` · [${linkAlias(inbox)}${s.inbox ? ` · ${s.inbox}` : ''}](${folderSearch(config.vaultPath, config.vault.inboxFolder)})`,
+  ];
+  const g = s.google;
+  if (g) {
+    const parts: string[] = [];
+    if (g.events) parts.push(`📅 ${t.events(g.events)}${g.next ? ` · ${t.nextAt(hhmm(g.next))}` : ''}`);
+    const tasks = [g.done ? t.tasksDone(g.done) : '', g.toDo ? t.tasksToDo(g.toDo) : ''].filter(Boolean);
+    if (tasks.length) parts.push(`✅ ${tasks.join(' · ')}`);
+    lines.push(`> - ${parts.length ? parts.join(' · ') : t.nothingToday}`);
+  }
+  if (s.habits.length) {
+    lines.push(`> - ${s.habits.map((h) => {
+      const mark = h.done ? '✓' : h.rest ? '💤' : '○';
+      const streak = h.streak > 0 ? ` 🔥${h.weeks ? t.weeksShort(h.streak) : h.streak}` : '';
+      return `${mark} ${inlineText(h.name)}${streak}`;
+    }).join(' · ')}`);
+  }
+  return lines;
+}
+
+/** Today's part of the events and tasks read: how many events, the next one to start after `now`, tasks done and to do. */
+export function todayCounts(events: CalendarEvent[], tasks: GoogleTask[], today: string, now: Date): NonNullable<TodaySummary['google']> {
+  const todays = eventsForDay(events, today);
+  const next = todays.filter((e) => !e.allDay && e.start! > now).map((e) => e.start!).sort((a, b) => a.getTime() - b.getTime())[0];
+  let done = 0;
+  let toDo = 0;
+  for (const task of tasks) {
+    if (task.deleted || !task.title.trim()) continue;
+    if (task.status === 'completed') {
+      if (task.completed && localDate(new Date(task.completed)) === today) done++;
+    } else if (task.due && taskDueDate(task.due) <= today) {
+      toDo++;
+    }
+  }
+  return { events: todays.length, next, done, toDo };
+}
+
+/**
+ * Fills the Home's calendar and today sections, for those it has markers for. Events come from the calendars shown in
+ * the agenda, tasks from the accounts whose tasks are synced (accounts that must sign in again are left out). When
+ * Google can't be read, the calendar is left as it was, and the today section is written without its events and tasks.
+ * `records` gives each habit's streak (habitRecords.ts).
+ */
+export async function updateHomeDays(
+  ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'google' | 'now'>, today: string, authFailed: Set<string>,
+  records: () => Promise<HabitRecord[]>,
 ): Promise<void> {
   const { config, io, log, google } = ctx;
   const file = vaultFile(config.vaultPath, config.vault.homeNote);
   const text = await io.read(file);
-  if (text === null || !/%% vault-sync:start calendar %%/.test(text)) return;
+  if (text === null) return;
+  const hasCalendar = /%% vault-sync:start calendar %%/.test(text);
+  const hasToday = /%% vault-sync:start today %%/.test(text);
+  if (!hasCalendar && !hasToday) return;
+  const t = texts(config.language ?? 'en');
 
   const dates = calendarDates(today);
   const events: CalendarEvent[] = [];
   const tasks: GoogleTask[] = [];
   const from = startOfLocalDay(dates[0]);
   const to = startOfLocalDay(addDays(dates.at(-1)!, 1));
+  let read = true;
   for (const account of config.accounts) {
     if (authFailed.has(account.key)) continue;
     try {
@@ -238,27 +339,47 @@ export async function updateHomeCalendar(
       }
     } catch (e) {
       if (e instanceof AuthError) continue;
-      log.warn(`Could not read Google for the Home's calendar ("${account.key}"); calendar not refreshed: ${(e as Error).message}`);
-      return;
+      log.warn(`Could not read Google for the Home ("${account.key}"); calendar not refreshed: ${(e as Error).message}`);
+      read = false;
+      break;
     }
   }
-  const taskCount = tasksByDay(tasks, dates, today);
 
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
-  const days: CalendarDay[] = [];
-  for (const date of dates) {
-    const day: CalendarDay = { date, events: eventsForDay(events, date).length, tasks: taskCount.get(date) ?? 0 };
-    const note = date > today ? null : await io.read(dailyNotePath(config, date));
-    if (note !== null) {
-      const done = config.habits.filter((h) => isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds)).length;
-      day.note = withoutMd(dailyNote(config.vault, date));
-      day.habits = config.habits.length ? done / config.habits.length : undefined;
-      day.making = dayMaking(note).length > 0;
+  let next = text;
+  if (hasCalendar && read) {
+    const taskCount = tasksByDay(tasks, dates, today);
+    const days: CalendarDay[] = [];
+    for (const date of dates) {
+      const day: CalendarDay = { date, events: eventsForDay(events, date).length, tasks: taskCount.get(date) ?? 0 };
+      const note = date > today ? null : await io.read(dailyNotePath(config, date));
+      if (note !== null) {
+        const done = config.habits.filter((h) => isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds)).length;
+        day.note = withoutMd(dailyNote(config.vault, date));
+        day.habits = config.habits.length ? done / config.habits.length : undefined;
+        day.making = dayMaking(note).length > 0;
+      }
+      days.push(day);
     }
-    days.push(day);
+    next = replaceSection(next, 'calendar', calendarLines(days, today, t)) ?? next;
   }
-
-  const next = replaceSection(text, 'calendar', calendarLines(days, today, texts(config.language ?? 'en'))) ?? text;
+  if (hasToday) {
+    const note = await io.read(dailyNotePath(config, today));
+    const streaks = new Map((config.habits.length ? await records() : []).map((r) => [r.name, r]));
+    const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+    const summary: TodaySummary = {
+      google: read ? todayCounts(events, tasks, today, ctx.now) : undefined,
+      inbox: await countNotes(config.vaultPath, config.vault.inboxFolder),
+      habits: config.habits.map((h) => ({
+        name: h.name,
+        done: note !== null && isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
+        rest: h.restDays?.includes(weekday) ?? false,
+        streak: streaks.get(h.name)?.current ?? 0,
+        weeks: streaks.get(h.name)?.weeks ?? false,
+      })),
+    };
+    next = replaceSection(next, 'today', todayLines(summary, today, config, t)) ?? next;
+  }
   if (next === text) return;
-  if (await io.update(file, text, next, 'home calendar')) log.info(`Updated ${config.vault.homeNote}: the calendar`);
+  if (await io.update(file, text, next, 'home days')) log.info(`Updated ${config.vault.homeNote}: today and the calendar`);
 }

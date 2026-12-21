@@ -123,6 +123,14 @@ export interface Texts {
   onThisDay: string;
   /** The line under the Home's calendar that says what its marks mean. */
   calendarLegend: string;
+  /** The Home's today section: its title, the week's number, the next event's time, tasks done and to do. */
+  todayTitle: string;
+  weekNumber: (n: number) => string;
+  nextAt: (time: string) => string;
+  tasksDone: (n: number) => string;
+  tasksToDo: (n: number) => string;
+  /** A weekly goal's streak, short: "3 wk". */
+  weeksShort: (n: number) => string;
   accountsHeading: string;
   noAccounts: string;
   appTypes: Record<'books' | 'films' | 'series' | 'games' | 'music' | 'other', string>;
@@ -317,6 +325,12 @@ export const TEXTS: Record<Language, Texts> = {
     todayNote: 'Nota de hoje',
     reviewsLink: 'Revisões',
     onThisDay: 'Neste dia',
+    todayTitle: '☀️ Hoje',
+    weekNumber: (n) => `semana ${n}`,
+    nextAt: (time) => `o próximo às ${time}`,
+    tasksDone: (n) => plural(n, 'tarefa feita', 'tarefas feitas'),
+    tasksToDo: (n) => `${n} por fazer`,
+    weeksShort: (n) => `${n} sem`,
     calendarLegend: '○◔◑◕● hábitos feitos · 🔨 projetos · 📅 eventos · ✅ tarefas (feitas no dia, ou por fazer)',
     accountsHeading: 'As minhas contas',
     noAccounts: 'Nenhuma conta: acrescenta-as no ecrã Apps das definições do NotesBook.',
@@ -507,6 +521,12 @@ export const TEXTS: Record<Language, Texts> = {
     todayNote: "Today's note",
     reviewsLink: 'Reviews',
     onThisDay: 'On this day',
+    todayTitle: '☀️ Today',
+    weekNumber: (n) => `week ${n}`,
+    nextAt: (time) => `next at ${time}`,
+    tasksDone: (n) => plural(n, 'task done', 'tasks done'),
+    tasksToDo: (n) => `${n} to do`,
+    weeksShort: (n) => `${n} wk`,
     calendarLegend: '○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)',
     accountsHeading: 'My accounts',
     noAccounts: 'No accounts: add them on the Apps screen of the NotesBook settings.',

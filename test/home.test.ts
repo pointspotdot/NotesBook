@@ -6,7 +6,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { calendarDates, calendarLines, habitCircle, homeNoteText, updateHome, updateHomeCalendar } from '../src/home.ts';
+import { calendarDates, calendarLines, habitCircle, homeNoteText, isoWeek, todayCounts, todayLines, updateHome, updateHomeDays } from '../src/home.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -24,17 +24,16 @@ afterEach(async () => {
 });
 const home = (rel = 'Home.md') => path.join(vault, rel);
 
-test("the Home the Fix creates: today's note, the inbox (an Obsidian search: folders can't be linked), the habits note, the review, media, on this day", () => {
+test("the Home the Fix creates: today, the habits note, the review, media, on this day", () => {
   const text = homeNoteText({ vaultPath: 'C:/x/My Vault', vault: DEFAULT_ROLES, language: 'en' });
   assert.equal(
     text,
     [
       '# Home',
       '',
-      '%% vault-sync:start home %%',
-      "- [Today's note](obsidian://daily?vault=My%20Vault)",
-      '%% vault-sync:end home %%',
-      '- [Inbox](obsidian://search?vault=My%20Vault&query=path%3A%22Inbox%22)',
+      '%% vault-sync:start today %%',
+      '%% vault-sync:end today %%',
+      '',
       '- [[Habits|Habits]]',
       '- [Reviews](obsidian://search?vault=My%20Vault&query=path%3A%22Reviews%22)',
       '- [[Media/Media|Media]]',
@@ -57,10 +56,8 @@ test("the Home the Fix creates: today's note, the inbox (an Obsidian search: fol
     ].join('\n'),
   );
   // Without the review and media (off in the example layout): neither is linked. In Portuguese.
-  // A vault name with parentheses is encoded, so the Markdown link doesn't end early.
   const mine = homeNoteText({ vaultPath: 'C:/x/Notes (mine)', vault: PT_LAYOUT, language: 'pt' });
-  assert.match(mine, /^# 🏠 Home\n/);
-  assert.match(mine, /\n- \[Nota de hoje\]\(obsidian:\/\/daily\?vault=Notes%20%28mine%29\)\n/);
+  assert.match(mine, /^# 🏠 Home\n\n%% vault-sync:start today %%\n%% vault-sync:end today %%\n\n- \[\[/);
   assert.match(mine, /\n- \[\[50 📔 Diário\/📉 Hábitos\|📉 Hábitos\]\]\n\n%% vault-sync:start calendar %%\n%% vault-sync:end calendar %%\n\n## Neste dia\n```dataview\nLIST FROM "50 📔 Diário"\n/);
 });
 
@@ -157,6 +154,8 @@ test("a Home's calendar section is filled from the daily notes, the agenda's cal
     vaultPath: vault, vault: DEFAULT_ROLES, language: 'en', habits,
     accounts: [{ key: 'personal', taskSync: true, calendars: [{ id: 'abc123', name: 'personal', agenda: true }, { id: 'def456', name: 'work', agenda: false }] }],
   };
+  const now = new Date(2026, 11, 23, 12);
+  const noRecords = async () => [];
   const asked: string[] = [];
   let offline = false;
   const google = {
@@ -189,7 +188,7 @@ test("a Home's calendar section is filled from the daily notes, the agenda's cal
   const mine = '# My home\n\n%% vault-sync:start calendar %%\n%% vault-sync:end calendar %%\n\nwritten by me\n';
   await fs.writeFile(home(), mine);
 
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-23', new Set());
+  await updateHomeDays({ config: c as any, io, log, google: google as any, now }, '2026-12-23', new Set(), noRecords);
   // Only the agenda's calendars, over the five weeks shown; the tasks done since their first day.
   const first = new Date(2026, 11, 7).toDateString();
   assert.deepEqual(asked, [`abc123 ${first} ${new Date(2027, 0, 11).toDateString()}`, `tasks since ${first}`]);
@@ -203,19 +202,106 @@ test("a Home's calendar section is filled from the daily notes, the agenda's cal
   // Offline: nothing changes, and it says why.
   offline = true;
   logged = [];
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-24', new Set());
+  await updateHomeDays({ config: c as any, io, log, google: google as any, now }, '2026-12-24', new Set(), noRecords);
   assert.equal(await fs.readFile(home(), 'utf8'), text);
   assert.match(logged.join('\n'), /calendar not refreshed: offline/);
 
   // An account that must sign in again is left out; a Home without the section isn't asked about.
   offline = false;
   asked.length = 0;
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-23', new Set(['personal']));
+  await updateHomeDays({ config: c as any, io, log, google: google as any, now }, '2026-12-23', new Set(['personal']), noRecords);
   assert.deepEqual(asked, []);
   await fs.writeFile(home(), '# Plain\n');
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-23', new Set());
+  await updateHomeDays({ config: c as any, io, log, google: google as any, now }, '2026-12-23', new Set(), noRecords);
   assert.deepEqual(asked, []);
   assert.equal(await fs.readFile(home(), 'utf8'), '# Plain\n');
+});
+
+test('the ISO week: Monday first, week 1 holds the first Thursday', () => {
+  assert.equal(isoWeek('2026-12-21'), 52);
+  assert.equal(isoWeek('2026-01-01'), 1);
+  assert.equal(isoWeek('2025-12-29'), 1, "a Monday whose Thursday is in the new year");
+  assert.equal(isoWeek('2027-01-03'), 53, '2026 has 53 weeks');
+  assert.equal(isoWeek('2027-01-04'), 1);
+});
+
+test("today's counts: the day's events and the next to start, tasks done today and open ones due by today", () => {
+  const events = [
+    { title: 'a', calendar: 'x', allDay: false, start: new Date(2026, 11, 21, 9), end: new Date(2026, 11, 21, 10) },
+    { title: 'b', calendar: 'x', allDay: false, start: new Date(2026, 11, 21, 18, 30), end: new Date(2026, 11, 21, 19) },
+    { title: 'c', calendar: 'x', allDay: false, start: new Date(2026, 11, 21, 15), end: new Date(2026, 11, 21, 16) },
+    { title: 'd', calendar: 'x', allDay: true, startDate: '2026-12-21', endDate: '2026-12-22' },
+    { title: 'e', calendar: 'x', allDay: false, start: new Date(2026, 11, 22, 9), end: new Date(2026, 11, 22, 10) },
+  ];
+  const tasks = [
+    { id: '1', title: 'done today', status: 'completed', completed: new Date(2026, 11, 21, 8).toISOString() },
+    { id: '2', title: 'done before', status: 'completed', completed: new Date(2026, 11, 20, 8).toISOString() },
+    { id: '3', title: 'due today', status: 'needsAction', due: '2026-12-21T00:00:00.000Z' },
+    { id: '4', title: 'overdue', status: 'needsAction', due: '2026-12-19T00:00:00.000Z' },
+    { id: '5', title: 'later', status: 'needsAction', due: '2026-12-23T00:00:00.000Z' },
+    { id: '6', title: 'no date', status: 'needsAction' },
+  ];
+  const counts = todayCounts(events as any, tasks as any, '2026-12-21', new Date(2026, 11, 21, 12));
+  assert.deepEqual(counts, { events: 4, next: new Date(2026, 11, 21, 15), done: 1, toDo: 2 });
+  // None left to start.
+  assert.equal(todayCounts(events as any, [], '2026-12-21', new Date(2026, 11, 21, 20)).next, undefined);
+});
+
+test("the today section: the date and week, today's note and the inbox, events and tasks counted, each habit with its streak", () => {
+  const c = { vaultPath: 'C:/x/Notes (mine)', vault: DEFAULT_ROLES };
+  const habits = [
+    { name: 'Read', done: true, rest: false, streak: 12, weeks: false },
+    { name: 'Gym', done: false, rest: false, streak: 3, weeks: true },
+    { name: 'Walk', done: false, rest: true, streak: 0, weeks: false },
+  ];
+  const lines = todayLines({ google: { events: 3, next: new Date(2026, 11, 21, 14, 30), done: 2, toDo: 5 }, inbox: 4, habits }, '2026-12-21', c, TEXTS.en);
+  assert.deepEqual(lines, [
+    '> [!tip] ☀️ Today · Mon, 21 Dec · week 52',
+    // A vault name with parentheses is encoded, so the Markdown link doesn't end early.
+    "> - [📔 Today's note](obsidian://daily?vault=Notes%20%28mine%29) · [Inbox · 4](obsidian://search?vault=Notes%20%28mine%29&query=path%3A%22Inbox%22)",
+    '> - 📅 3 events · next at 14:30 · ✅ 2 tasks done · 5 to do',
+    '> - ✓ Read 🔥12 · ○ Gym 🔥3 wk · 💤 Walk',
+  ]);
+  // Nothing on; Google not read; no habits; in Portuguese.
+  assert.equal(todayLines({ google: { events: 0, done: 0, toDo: 0 }, inbox: 0, habits: [] }, '2026-12-21', c, TEXTS.pt)[2], '> - Nada para hoje');
+  const offline = todayLines({ inbox: 0, habits: [] }, '2026-12-21', c, TEXTS.pt);
+  assert.equal(offline.length, 2);
+  assert.equal(offline[0], '> [!tip] ☀️ Hoje · seg, 21/12 · semana 52');
+  assert.match(offline[1], /\[Inbox\]\(/);
+});
+
+test("a Home's today section is filled from today's note, the habits' records and Google; without Google's counts when it can't be read", async () => {
+  const io = new VaultIO(false, () => {});
+  const habits = [
+    { name: 'Read', property: 'read', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'any', done: { when: 'ticked' } },
+    { name: 'Walk', property: 'walk', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'any', done: { when: 'ticked' }, restDays: [1] },
+  ];
+  const c = { vaultPath: vault, vault: DEFAULT_ROLES, language: 'en', habits, accounts: [{ key: 'personal', calendars: [{ id: 'abc123', name: 'personal', agenda: true }] }] };
+  let offline = false;
+  const google = {
+    events: async () => {
+      if (offline) throw new Error('offline');
+      return [{ id: 'e1', title: 'Dentist', allDay: false, start: new Date(2026, 11, 21, 16), end: new Date(2026, 11, 21, 17) }];
+    },
+  };
+  const records = async () => [{ name: 'Read', current: 5, best: 9, weeks: false }];
+  await fs.mkdir(path.join(vault, 'Daily'));
+  await fs.mkdir(path.join(vault, 'Inbox'));
+  await fs.writeFile(path.join(vault, 'Inbox', 'idea.md'), '');
+  await fs.writeFile(path.join(vault, 'Inbox', 'photo.jpg'), '');
+  await fs.writeFile(path.join(vault, 'Daily', '2026-12-21.md'), '---\nread: true\n---\n');
+  await fs.writeFile(home(), '# My home\n\n%% vault-sync:start today %%\n%% vault-sync:end today %%\n\nwritten by me\n');
+  const ctx = { config: c as any, io, log, google: google as any, now: new Date(2026, 11, 21, 12) };
+
+  await updateHomeDays(ctx, '2026-12-21', new Set(), records);
+  const text = await fs.readFile(home(), 'utf8');
+  assert.match(text, /\n> \[!tip\] ☀️ Today · Mon, 21 Dec · week 52\n> - \[📔 Today's note\]\([^)]+\) · \[Inbox · 1\]\([^)]+\)\n> - 📅 1 event · next at 16:00\n> - ✓ Read 🔥5 · 💤 Walk\n%% vault-sync:end today %%\n\nwritten by me\n$/);
+  assert.doesNotMatch(text, /Dentist/);
+
+  // Offline: written again without the events and tasks.
+  offline = true;
+  await updateHomeDays(ctx, '2026-12-21', new Set(), records);
+  assert.match(await fs.readFile(home(), 'utf8'), /\[Inbox · 1\]\([^)]+\)\n> - ✓ Read 🔥5 · 💤 Walk\n%% vault-sync:end today %%/);
 });
 
 test("a Home's projects section is filled with the projects in progress; emptied when none is", async () => {
