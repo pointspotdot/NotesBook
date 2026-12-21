@@ -294,9 +294,14 @@ styles like the Home's:
 - **💊 Medication:** with a medication note set (Monthly notes, Medication note), the changes dated in the month,
   from its `### 2026-12-03 · Started …` lines.
 
-A note in the monthly note's folder, or the one above it (like a health hub), with `%% vault-sync:start month-links %%`
-and `%% vault-sync:end month-links %%` gets the links to this month's notes: the monthly notes (📓), and the
-training log and the phone app's files (🏃) that exist.
+A note in the monthly note's folder, or the one above it (like a health hub), can have two more sections:
+
+- between `%% vault-sync:start health-now %%` and `%% vault-sync:end health-now %%`, the last 7 days as the same
+  cards (today in bold) with their numbers, and the health habits as chips, done today or not, with their streaks
+  (as at the top of the daily note);
+- between `%% vault-sync:start month-links %%` and `%% vault-sync:end month-links %%`, this month's notes as cards:
+  the monthly notes (📓, a health note with its days with a workout), the training log (🏋️, its sessions and time),
+  and the phone app's files (👣 steps a day, 😴 sleep a night), those that exist.
 
 ### The training log's month
 

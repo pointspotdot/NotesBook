@@ -10,14 +10,21 @@
 // - the medication changes dated in the month, from the medication note's "### YYYY-MM-DD · …" lines (vault role
 //   medicationNote; empty: no part).
 //
-// And a note with the "month-links" markers next to the monthly notes (in their folder or the one above it, like the
-// health hub) gets the links to this month's monthly notes, training log and phone files that exist.
+// And a note next to the monthly notes (in their folder or the one above it, like a health hub) gets, between its
+// "health-now" markers, the last 7 days as cards and the health habits as chips with their streaks; between its
+// "month-links" markers, this month's monthly notes, training log and phone files that exist, as cards with the month's
+// number on each.
 //
 // Only the section between the markers is NotesBook's; the rest of the note is the user's.
 
 import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
-import { type HabitDef, PHONE_TYPES, readThresholds } from './habits.ts';
+import { type HabitDef, isDone, parseValue, PHONE_TYPES, readThresholds } from './habits.ts';
+import { readHabitRecords } from './habitRecords.ts';
+import { habitChips, type TodayHabit } from './home.ts';
+import { duration, monthSessions } from './trainingMonth.ts';
+import { addDays } from './dates.ts';
+import { readProperty } from './vault/frontmatter.ts';
 import { formatAverage } from './habitStats.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
 import { monthPeriod, periodHabits, type PeriodInput, REVIEW_DAYS } from './periodReview.ts';
@@ -31,6 +38,7 @@ import { promises as fs } from 'node:fs';
 
 export const HEALTH = 'health';
 export const MONTH_LINKS = 'month-links';
+export const HEALTH_NOW = 'health-now';
 
 type Texts = ReturnType<typeof texts>;
 
@@ -91,14 +99,7 @@ export function renderHealth(month: string, r: HealthInput, language: Config['la
   const t = texts(language ?? 'en');
   const out: string[] = [];
   const workoutDays = r.days.filter((d) => d.workouts.length);
-  const steps = r.days.flatMap((d) => (d.steps === undefined ? [] : [d.steps]));
-  const sleep = r.days.flatMap((d) => (d.sleep === undefined ? [] : [d.sleep]));
-  const numbers = [
-    t.workoutDays(workoutDays.length),
-    ...(steps.length ? [t.stepsPerDay(Math.round(average(steps)))] : []),
-    ...(sleep.length ? [t.sleepPerNight(decimal(average(sleep)))] : []),
-  ];
-  out.push(`> [!calendar] 💪 ${t.monthsLong[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`, q(numbers.join(' · ')));
+  out.push(`> [!calendar] 💪 ${t.monthsLong[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`, q(healthNumbers(r.days, t)));
   if (r.days.length) {
     // Every day of the month has a cell, those still to come empty, a row a week from Monday.
     const all = monthPeriod(month).dates;
@@ -135,26 +136,48 @@ export function renderHealth(month: string, r: HealthInput, language: Config['la
   return out;
 }
 
-/** What the section needs for `month`, from the vault: the phone's files, the training log, the daily notes. */
-export async function healthInput(config: Config, io: Pick<RefreshContext['io'], 'read'>, month: string, today: string): Promise<HealthInput> {
-  const dates = monthPeriod(month).dates.filter((d) => d <= today);
-  const phone = parsePhoneLog((await io.read(phoneLogPath(config, month))) ?? '');
-  const sleep = parseDataFile((await io.read(phoneDataPath(config, PHONE_TYPES.sleep.label, month))) ?? '');
-  const training = trainingEntries((await io.read(trainingLogPath(config, month))) ?? '');
-  const notes = await Promise.all(dates.map((d) => io.read(dailyNotePath(config, d))));
-  const days = dates.map((date, i): HealthDay => {
-    const p: PhoneDay | undefined = phone.get(date);
-    const s: DataDay | undefined = sleep.get(date);
+/**
+ * Each of `dates` as the health cards show it: its daily note, its workouts (the training log's and the phone's), its
+ * steps and sleep (the phone app's files). The files are read once a month.
+ */
+export async function healthDays(config: Config, io: Pick<RefreshContext['io'], 'read'>, dates: string[], notes?: (string | null)[]): Promise<HealthDay[]> {
+  const months = new Map<string, { phone: Map<string, PhoneDay>; sleep: Map<string, DataDay>; training: { date: string; routine: string }[] }>();
+  const files = async (month: string) => {
+    let m = months.get(month);
+    if (!m) {
+      m = {
+        phone: parsePhoneLog((await io.read(phoneLogPath(config, month))) ?? ''),
+        sleep: parseDataFile((await io.read(phoneDataPath(config, PHONE_TYPES.sleep.label, month))) ?? ''),
+        training: trainingEntries((await io.read(trainingLogPath(config, month))) ?? ''),
+      };
+      months.set(month, m);
+    }
+    return m;
+  };
+  const days: HealthDay[] = [];
+  for (const [i, date] of dates.entries()) {
+    const { phone, sleep, training } = await files(date.slice(0, 7));
+    const p = phone.get(date);
+    const s = sleep.get(date);
     const sessions = p?.sessions?.map((w) => `${w.name} ${w.minutes} min`) ?? [];
-    return {
+    const note = notes ? notes[i] : await io.read(dailyNotePath(config, date));
+    days.push({
       date,
-      ...(notes[i] !== null ? { note: dailyNote(config.vault, date).replace(/\.md$/i, '') } : {}),
+      ...(note !== null ? { note: dailyNote(config.vault, date).replace(/\.md$/i, '') } : {}),
       // An entry made in the log for the phone's sessions (trainingMonth.ts) is those sessions, not one more.
       workouts: [...training.filter((e) => e.date === date && e.routine !== sessions.join(' · ')).map((e) => e.routine || '🏋️'), ...sessions],
       ...(p?.steps !== undefined ? { steps: p.steps } : {}),
       ...(s?.duration !== undefined ? { sleep: s.duration } : {}),
-    };
-  });
+    });
+  }
+  return days;
+}
+
+/** What the section needs for `month`, from the vault: the phone's files, the training log, the daily notes. */
+export async function healthInput(config: Config, io: Pick<RefreshContext['io'], 'read'>, month: string, today: string): Promise<HealthInput> {
+  const dates = monthPeriod(month).dates.filter((d) => d <= today);
+  const notes = await Promise.all(dates.map((d) => io.read(dailyNotePath(config, d))));
+  const days = await healthDays(config, io, dates, notes);
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   const habits = dates.length ? periodHabits({ kind: 'month', key: month, dates }, healthHabits(config.habits), notes, thresholds) : [];
   const medNote = config.vault.medicationNote;
@@ -162,25 +185,90 @@ export async function healthInput(config: Config, io: Pick<RefreshContext['io'],
   return { days, habits, medication };
 }
 
-/** The month-links section: this month's monthly notes, training log and phone files, those that exist. */
-export async function monthLinkLines(config: Config, io: Pick<RefreshContext['io'], 'read'>, month: string): Promise<string[]> {
-  const link = (rel: string) => `[[${rel.replace(/\\/g, '/').replace(/\.md$/i, '')}|${noteName(rel)}]]`;
-  const existing = async (rels: string[]) => {
-    const out: string[] = [];
-    for (const rel of rels) if ((await io.read(vaultFile(config.vaultPath, rel))) !== null) out.push(link(rel));
-    return out;
-  };
-  const training = trainingLogNote(config.vault, month);
-  const notes = await existing(monthlyNotes(config, month).map((m) => m.note).filter((n) => n !== training));
-  const phoneTypes = Object.values(PHONE_TYPES).map((x) => x.label);
-  const logs = await existing([training, phoneLogNote(config.vault, month), ...phoneTypes.map((l) => phoneDataNote(config.vault, l, month))]);
-  const t = texts(config.language ?? 'en');
-  const out: string[] = [];
-  if (notes.length) out.push(`- 📓 ${notes.join(' · ')}`);
-  if (logs.length) out.push(`- 🏃 ${[...new Set(logs)].join(' · ')}`);
-  return out.length ? out : [t.none];
+/** The numbers over some days: those with a workout, the steps a day and the sleep a night on average. */
+function healthNumbers(days: HealthDay[], t: Texts): string {
+  const steps = days.flatMap((d) => (d.steps === undefined ? [] : [d.steps]));
+  const sleep = days.flatMap((d) => (d.sleep === undefined ? [] : [d.sleep]));
+  return [
+    t.workoutDays(days.filter((d) => d.workouts.length).length),
+    ...(steps.length ? [t.stepsPerDay(Math.round(average(steps)))] : []),
+    ...(sleep.length ? [t.sleepPerNight(decimal(average(sleep)))] : []),
+  ].join(' · ');
 }
 
+/**
+ * The health-now section (a hub): the last 7 days as cards (today in bold) with their numbers, and the health habits
+ * as chips, done today or not, with their streaks.
+ */
+export function renderHealthNow(days: HealthDay[], habits: TodayHabit[], today: string, language: Config['language'] = 'pt'): string[] {
+  const t = texts(language ?? 'en');
+  const out = [`> [!calendar] ${t.lastDays(t.dayMonth(days[0].date), t.dayMonth(days.at(-1)!.date))}`, q(healthNumbers(days, t)), '>'];
+  out.push(q(`| ${days.map((d) => t.weekdays[new Date(`${d.date}T12:00`).getDay()]).join(' | ')} |`), q(`|${':-:|'.repeat(days.length)}`));
+  out.push(q(`| ${days.map((d) => (d.date === today ? healthCell(d, t).replace(/^([^<]+)/, '**$1**') : healthCell(d, t))).join(' | ')} |`));
+  out.push('>', q(`*${t.healthLegend}*`));
+  if (habits.length) out.push('', `> [!tip|today] ${t.habitsHeading}`, q(`- ${habitChips(habits, t)}`));
+  return out;
+}
+
+/** A card of the month's notes: its icon, its name (without the month) linking to it, and its month's number. */
+interface MonthCard {
+  rel: string;
+  icon: string;
+  number?: string;
+}
+
+/** The month-links section: this month's monthly notes, training log and phone files that exist, as cards. */
+export async function monthLinkLines(config: Config, io: Pick<RefreshContext['io'], 'read'>, month: string, today: string): Promise<string[]> {
+  const t = texts(config.language ?? 'en');
+  const read = (rel: string) => io.read(vaultFile(config.vaultPath, rel));
+  const days = await healthDays(config, io, monthPeriod(month).dates.filter((d) => d <= today));
+  const training = trainingLogNote(config.vault, month);
+  const cards: MonthCard[] = [];
+  for (const rel of new Set(monthlyNotes(config, month).map((m) => m.note).filter((n) => n !== training))) {
+    const text = await read(rel);
+    if (text !== null) cards.push({ rel, icon: '📓', number: text.includes(`%% vault-sync:start ${HEALTH} %%`) ? t.workoutDays(days.filter((d) => d.workouts.length).length) : undefined });
+  }
+  const logText = await read(training);
+  if (logText !== null) {
+    const sessions = monthSessions(month, today, parsePhoneLog((await read(phoneLogNote(config.vault, month))) ?? ''), trainingEntries(logText));
+    cards.push({ rel: training, icon: '🏋️', number: [t.sessionsCount(sessions.length), ...(sessions.some((s) => s.minutes) ? [duration(sessions.reduce((a, s) => a + (s.minutes ?? 0), 0))] : [])].join(' · ') });
+  }
+  if ((await read(phoneLogNote(config.vault, month))) !== null) {
+    const steps = days.flatMap((d) => (d.steps === undefined ? [] : [d.steps]));
+    cards.push({ rel: phoneLogNote(config.vault, month), icon: '👣', number: steps.length ? t.stepsPerDay(Math.round(average(steps))) : undefined });
+  }
+  for (const [key, type] of Object.entries(PHONE_TYPES)) {
+    const rel = phoneDataNote(config.vault, type.label, month);
+    if (cards.some((c) => c.rel === rel) || (await read(rel)) === null) continue;
+    const sleep = days.flatMap((d) => (d.sleep === undefined ? [] : [d.sleep]));
+    cards.push({ rel, icon: key === 'sleep' ? '😴' : '📄', number: key === 'sleep' && sleep.length ? t.sleepPerNight(decimal(average(sleep))) : undefined });
+  }
+  if (!cards.length) return [t.none];
+  const cell = (c: MonthCard) => {
+    const name = noteName(c.rel).replace(month, '').trim() || noteName(c.rel);
+    // The icon is on top: a number that starts with it ("👣 9000 steps a day") goes without.
+    const number = c.number?.startsWith(c.icon) ? c.number.slice(c.icon.length).trim() : c.number;
+    return [c.icon, `**[[${c.rel.replace(/\\/g, '/').replace(/\.md$/i, '')}\\|${inlineText(name)}]]**`, ...(number ? [number] : [])].join('<br>');
+  };
+  return [`> [!abstract|areas] 📅 ${t.monthsLong[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`, q(`|${'  |'.repeat(cards.length)}`), q(`|${':-:|'.repeat(cards.length)}`), q(`| ${cards.map(cell).join(' | ')} |`)];
+}
+
+/** The health habits as today's chips: done today (by today's note), a rest day, and their streak now. */
+async function todayHabits(config: Config, io: Pick<RefreshContext['io'], 'read'>, today: string): Promise<TodayHabit[]> {
+  const habits = healthHabits(config.habits);
+  if (!habits.length) return [];
+  const note = (await io.read(dailyNotePath(config, today))) ?? '';
+  const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
+  const records = new Map((await readHabitRecords(config, io, today)).map((r) => [r.name, r]));
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return habits.map((h) => ({
+    name: h.name,
+    done: isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
+    rest: h.restDays?.includes(weekday) ?? false,
+    streak: records.get(h.name)?.current ?? 0,
+    weeks: records.get(h.name)?.weeks ?? false,
+  }));
+}
 /** The notes next to the monthly notes (in their folder or the one above it) that could hold the month-links markers. */
 async function hubCandidates(config: Config, month: string): Promise<string[]> {
   const folders = new Set<string>();
@@ -224,5 +312,8 @@ export async function updateHealthNotes(ctx: Pick<RefreshContext, 'config' | 'io
       await write(note, HEALTH, async () => renderHealth(m, await healthInput(config, io, m, today), config.language), "the month's health");
     }
   }
-  for (const rel of await hubCandidates(config, month)) await write(rel, MONTH_LINKS, () => monthLinkLines(config, io, month), "this month's links");
+  for (const rel of await hubCandidates(config, month)) {
+    await write(rel, MONTH_LINKS, () => monthLinkLines(config, io, month, today), "this month's links");
+    await write(rel, HEALTH_NOW, async () => renderHealthNow(await healthDays(config, io, Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))), await todayHabits(config, io, today), today, config.language), 'the last 7 days');
+  }
 }
