@@ -383,7 +383,8 @@ A Home made by the vault check's Fix has it; in any other Home, put these lines 
 When Google can't be read, the calendar stays as it was until the next refresh.
 
 To see each day as a card, copy [notesbook-calendar.css](snippets/notesbook-calendar.css) to the vault's
-`.obsidian/snippets` folder and turn it on in Obsidian (**Settings → Appearance → CSS snippets**). On the phone it
+`.obsidian/snippets` folder and turn it on in Obsidian (**Settings → Appearance → CSS snippets**); a click anywhere
+on a day's card then opens its note. On the phone it
 needs the vault's sync to bring the `.obsidian` folder over too.
 
 **Each habit's streak and best in the Home:** with these lines, each refresh writes a line a habit: its days in a row

@@ -44,10 +44,31 @@
   overflow-wrap: anywhere;
 }
 
+.callout[data-callout="calendar"] td {
+  position: relative;
+}
+
 .callout[data-callout="calendar"] td a.internal-link {
   color: var(--text-normal);
   text-decoration: none;
   font-weight: var(--font-semibold, 600);
+}
+
+/* A day with a note: the whole card opens it (the link stretches over the card). */
+.callout[data-callout="calendar"] td a.internal-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.callout[data-callout="calendar"] td:has(a.internal-link) {
+  cursor: pointer;
+  transition: border-color 0.1s ease-in-out;
+}
+
+.callout[data-callout="calendar"] td:has(a.internal-link):hover {
+  border-color: var(--interactive-accent);
 }
 
 /* Today (the day in bold): the accent colour. */
