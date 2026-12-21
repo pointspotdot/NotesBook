@@ -15,9 +15,8 @@ import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { type CalendarEvent, eventsForDay, eventTitle, linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
-import { addDays, hhmm, startOfLocalDay } from './dates.ts';
-import { eventNotePath } from './eventNotes.ts';
+import { type CalendarEvent, eventsForDay, linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
+import { addDays, startOfLocalDay } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { isDone, parseValue, readThresholds } from './habits.ts';
 import { dayMaking } from './making.ts';
@@ -154,29 +153,12 @@ export function habitCircle(share: number): string {
   return [...CIRCLES][Math.round(Math.min(1, Math.max(0, share)) * (CIRCLES.length - 1))];
 }
 
-/** How many days, from today, the list under the calendar names the events of. */
-export const UPCOMING_DAYS = 7;
-
 /**
- * The events of the days to come, one line a day with any (days without are left out): the day, then each event, its
- * time (none when all day) and its title, a link to its note when it has one.
+ * The calendar section: a table of the weeks in a callout, then what its marks mean. A day's number links to its note;
+ * the 1st of a month (and the first day shown) also says the month; today is in bold. Events are only counted, never
+ * named: the Home may be shown to others.
  */
-export function upcomingLines(upcoming: { date: string; events: CalendarEvent[] }[], t: Texts): string[] {
-  return upcoming.filter((d) => d.events.length).map((d) => {
-    const [y, m, n] = d.date.split('-').map(Number);
-    const day = `**${t.weekdays[new Date(y, m - 1, n).getDay()]} ${t.dayMonth(d.date)}**`;
-    const events = [...d.events]
-      .sort((x, z) => (x.allDay !== z.allDay ? (x.allDay ? -1 : 1) : x.allDay ? 0 : x.start!.getTime() - z.start!.getTime()))
-      .map((e) => (e.allDay ? eventTitle(e, t) : `${hhmm(e.start!)} ${eventTitle(e, t)}`));
-    return `- ${day} · ${events.join(' · ')}`;
-  });
-}
-
-/**
- * The calendar section: a table of the weeks in a callout, the coming days' events, then what the table's marks mean.
- * A day's number links to its note; the 1st of a month (and the first day shown) also says the month; today is in bold.
- */
-export function calendarLines(days: CalendarDay[], today: string, t: Texts, upcoming: { date: string; events: CalendarEvent[] }[] = []): string[] {
+export function calendarLines(days: CalendarDay[], today: string, t: Texts): string[] {
   const cell = (day: CalendarDay, i: number) => {
     const n = Number(day.date.slice(8, 10));
     const label = n === 1 || i === 0 ? `${n} ${t.months[Number(day.date.slice(5, 7)) - 1]}` : String(n);
@@ -198,7 +180,6 @@ export function calendarLines(days: CalendarDay[], today: string, t: Texts, upco
     `> |${':-:|'.repeat(7)}`,
     ...rows,
     '>',
-    ...upcomingLines(upcoming, t).flatMap((l, i, all) => [`> ${l}`, ...(i === all.length - 1 ? ['>'] : [])]),
     `> *${t.calendarLegend}*`,
   ];
 }
@@ -208,7 +189,7 @@ export function calendarLines(days: CalendarDay[], today: string, t: Texts, upco
  * must sign in again are left out); when Google can't be read, the calendar is left as it was.
  */
 export async function updateHomeCalendar(
-  ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'google' | 'state'>, today: string, authFailed: Set<string>,
+  ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'google'>, today: string, authFailed: Set<string>,
 ): Promise<void> {
   const { config, io, log, google } = ctx;
   const file = vaultFile(config.vaultPath, config.vault.homeNote);
@@ -223,11 +204,7 @@ export async function updateHomeCalendar(
     if (authFailed.has(account.key)) continue;
     try {
       for (const cal of account.calendars.filter((c) => c.agenda)) {
-        for (const e of await google.events(account.key, cal.id, from, to)) {
-          // A note only for the events the list under the calendar names.
-          const listed = e.allDay ? e.startDate! < addDays(today, UPCOMING_DAYS) : e.start! < startOfLocalDay(addDays(today, UPCOMING_DAYS));
-          events.push({ ...e, calendar: cal.name, note: listed ? await eventNotePath(ctx, account.key, cal.id, e) : undefined });
-        }
+        for (const e of await google.events(account.key, cal.id, from, to)) events.push({ ...e, calendar: cal.name });
       }
     } catch (e) {
       if (e instanceof AuthError) continue;
@@ -258,16 +235,7 @@ export async function updateHomeCalendar(
     });
   }
 
-  // An event over several days is listed on its first day in the list.
-  const seen = new Set<CalendarEvent>();
-  const upcoming = Array.from({ length: UPCOMING_DAYS }, (_, i) => {
-    const date = addDays(today, i);
-    const day = eventsForDay(events, date).filter((e) => !seen.has(e));
-    day.forEach((e) => seen.add(e));
-    return { date, events: day };
-  });
-  const lines = calendarLines(days, today, texts(config.language ?? 'en'), upcoming);
-  const next = replaceSection(text, 'calendar', lines) ?? text;
+  const next = replaceSection(text, 'calendar', calendarLines(days, today, texts(config.language ?? 'en'))) ?? text;
   if (next === text) return;
   if (await io.update(file, text, next, 'home calendar')) log.info(`Updated ${config.vault.homeNote}: the calendar`);
 }

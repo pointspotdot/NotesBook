@@ -370,7 +370,7 @@ changed.
 Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day gone by links to its
 note and shows how much of your habits you did (○◔◑◕●, from none to all) and 🔨 when a project moved (the note's
 `making`). Today and the days to come show 📅 with how many events they have, from the calendars shown in the agenda.
-Under the table, the next seven days' events are listed, a line a day, each linked to its note when it has one.
+Events are only counted, never named, so the Home can be shown to others.
 A Home made by the vault check's Fix has it; in any other Home, put these lines where you want it:
 
 ```

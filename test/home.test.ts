@@ -8,7 +8,6 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { calendarDates, calendarLines, habitCircle, homeNoteText, updateHome, updateHomeCalendar } from '../src/home.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { emptyState } from '../src/state.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 import { PT_LAYOUT } from './helpers.ts';
@@ -148,25 +147,6 @@ test("the calendar's table: links to the days' notes, today in bold, the month o
   assert.equal(lines.at(-1), '> *○◔◑◕● habits done · 🔨 projects · 📅 events*');
 });
 
-test("under the calendar, the coming days' events: one line a day with any, all-day first, then by time, linked to their notes", () => {
-  const upcoming = [
-    { date: '2026-12-30', events: [
-      { title: 'Book Club', calendar: 'personal', allDay: false, start: new Date(2026, 11, 30, 19), end: new Date(2026, 11, 30, 21), note: 'Events/Book Club.md' },
-      { title: 'Dentist', calendar: 'personal', allDay: false, start: new Date(2026, 11, 30, 9, 30), end: new Date(2026, 11, 30, 10) },
-    ] },
-    { date: '2026-12-31', events: [] },
-    { date: '2027-01-01', events: [{ title: 'New Year', calendar: 'personal', allDay: true, startDate: '2027-01-01', endDate: '2027-01-02' }] },
-  ];
-  const lines = calendarLines(calendarDates('2026-12-30').map((date) => ({ date })), '2026-12-30', TEXTS.en, upcoming);
-  assert.deepEqual(lines.slice(-5), [
-    '>',
-    '> - **Wed 30 Dec** · 09:30 Dentist · 19:00 [[Events/Book Club|Book Club]]',
-    '> - **Fri 1 Jan** · New Year',
-    '>',
-    '> *○◔◑◕● habits done · 🔨 projects · 📅 events*',
-  ]);
-});
-
 test("a Home's calendar section is filled from the daily notes and the agenda's calendars; left as it was when Google can't be read", async () => {
   const io = new VaultIO(false, () => {});
   const habits = [
@@ -196,28 +176,30 @@ test("a Home's calendar section is filled from the daily notes and the agenda's 
   const mine = '# My home\n\n%% vault-sync:start calendar %%\n%% vault-sync:end calendar %%\n\nwritten by me\n';
   await fs.writeFile(home(), mine);
 
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any, state: emptyState() }, '2026-12-23', new Set());
+  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-23', new Set());
   // Only the agenda's calendars, from today to the end of the last week shown.
   assert.deepEqual(asked, [`abc123 ${new Date(2026, 11, 23).toDateString()} ${new Date(2027, 0, 11).toDateString()}`]);
   const text = await fs.readFile(home(), 'utf8');
   assert.match(text, /\n> \| 21 \| \[\[Daily\/2026-12-22\\\|22\]\] ◑🔨 \| \*\*\[\[Daily\/2026-12-23\\\|23\]\]\*\* ○📅2 \| 24 \| 25 📅 \| 26 \| 27 \|\n/);
-  assert.match(text, /\n> - \*\*Wed 23 Dec\*\* · 10:00 Dentist · 19:00 Book Club\n> - \*\*Fri 25 Dec\*\* · Holiday\n>\n> \*○/);
+  // Events are counted, never named: the Home may be shown to others.
+  assert.doesNotMatch(text, /Dentist|Book Club|Holiday/);
+  assert.match(text, /\n> \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \|\n>\n> \*○/);
   assert.match(text, /\n%% vault-sync:end calendar %%\n\nwritten by me\n$/);
 
   // Offline: nothing changes, and it says why.
   offline = true;
   logged = [];
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any, state: emptyState() }, '2026-12-24', new Set());
+  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-24', new Set());
   assert.equal(await fs.readFile(home(), 'utf8'), text);
   assert.match(logged.join('\n'), /calendar not refreshed: offline/);
 
   // An account that must sign in again is left out; a Home without the section isn't asked about.
   offline = false;
   asked.length = 0;
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any, state: emptyState() }, '2026-12-23', new Set(['personal']));
+  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-23', new Set(['personal']));
   assert.deepEqual(asked, []);
   await fs.writeFile(home(), '# Plain\n');
-  await updateHomeCalendar({ config: c as any, io, log, google: google as any, state: emptyState() }, '2026-12-23', new Set());
+  await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-23', new Set());
   assert.deepEqual(asked, []);
   assert.equal(await fs.readFile(home(), 'utf8'), '# Plain\n');
 });
