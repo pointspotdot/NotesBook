@@ -92,8 +92,9 @@ file another device changed or deleted, in a `.stversions` folder. It's set per 
 What to expect:
 
 - Syncthing sends a change within seconds, but only while **both devices are on** and running it: what changes with
-  the PC off waits until it's on again. On the PC, NotesBook also asks Syncthing to rescan the vault at the end of
-  each refresh, so what it wrote goes out at once. There's nothing to set: it reads the address of Syncthing's web
+  the PC off waits until it's on again. On the PC, NotesBook also asks Syncthing to rescan the vault after each
+  refresh, once the vault has been still for 15 seconds (at most two minutes after the refresh), so what it wrote and
+  what you were typing go out together. There's nothing to set: it reads the address of Syncthing's web
   page, its API key and the folder that holds the vault from Syncthing's own `config.xml`. The phone app doesn't ask
   (it has no network access); there, Syncthing sees the changes by itself while it runs.
 - On different networks the devices still connect, through relays if they must. Connections are always encrypted end

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// With Syncthing (vaultSync "syncthing"), each refresh ends by asking the Syncthing on this PC to rescan the vault, so
-// what the refresh wrote goes out now instead of at Syncthing's next look. Nothing to set: the address of Syncthing's
+// With Syncthing (vaultSync "syncthing"), after each refresh the service asks the Syncthing on this PC to rescan the
+// vault, once it has been still for a few seconds, so what the refresh wrote and what you were typing go out together
+// and at once, instead of at Syncthing's next look. Nothing to set: the address of Syncthing's
 // web page, its API key and the folder holding the vault are read from Syncthing's own config.xml. Without it, or
 // with no folder holding the vault, nothing is asked.
 
-import { promises as fs } from 'node:fs';
+import { type FSWatcher, promises as fs, watch as watchFs } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import os from 'node:os';
@@ -127,6 +128,107 @@ export async function rescanVault(
   if (problem !== lastProblem) log.info(problem ?? 'Syncthing rescans the vault after each refresh again');
   lastProblem = problem;
   return done;
+}
+
+/** How long the vault must stay still before the rescan is asked, and the longest a rescan waits for that. */
+export const QUIET_MS = 15_000;
+export const MAX_WAIT_MS = 2 * 60_000;
+
+interface Clock {
+  now: () => number;
+  set: (f: () => void, ms: number) => unknown;
+  clear: (t: unknown) => void;
+}
+const realClock: Clock = { now: Date.now, set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t as NodeJS.Timeout) };
+
+/**
+ * Runs `run` once things are quiet: `request()` asks for a run, and each `change()` after it puts it off until
+ * `quietMs` without changes, but never more than `maxWaitMs` after the request. Requests while one waits join it.
+ */
+export class QuietRun {
+  private first: number | undefined;
+  private timer: unknown;
+  private readonly run: () => unknown;
+  private readonly quietMs: number;
+  private readonly maxWaitMs: number;
+  private readonly clock: Clock;
+
+  constructor(run: () => unknown, quietMs = QUIET_MS, maxWaitMs = MAX_WAIT_MS, clock: Clock = realClock) {
+    this.run = run;
+    this.quietMs = quietMs;
+    this.maxWaitMs = maxWaitMs;
+    this.clock = clock;
+  }
+
+  request(): void {
+    this.first ??= this.clock.now();
+    this.arm();
+  }
+
+  change(): void {
+    if (this.first !== undefined) this.arm();
+  }
+
+  /** Whether a run waits. */
+  get waiting(): boolean {
+    return this.first !== undefined;
+  }
+
+  stop(): void {
+    if (this.timer !== undefined) this.clock.clear(this.timer);
+    this.first = this.timer = undefined;
+  }
+
+  private arm(): void {
+    if (this.timer !== undefined) this.clock.clear(this.timer);
+    const left = this.first! + this.maxWaitMs - this.clock.now();
+    this.timer = this.clock.set(() => {
+      this.first = this.timer = undefined;
+      void this.run();
+    }, Math.max(0, Math.min(this.quietMs, left)));
+  }
+}
+
+/** A change Syncthing itself or Obsidian makes in a hidden file or folder (.obsidian, .stversions, temp files). */
+export const hiddenChange = (name: string | null): boolean => !!name && /(^|[\\/])\./.test(name);
+
+/**
+ * The service's rescans: after each refresh, a rescan once the vault has been still for QUIET_MS (so what you're still
+ * typing goes with what the refresh wrote, in one go), at most MAX_WAIT_MS later. The vault is watched for changes
+ * while it runs; when it can't be watched, the rescan waits QUIET_MS after the refresh.
+ */
+export function vaultRescans(
+  config: () => { vaultPath: string; vaultSync?: string },
+  log: { info: (m: string) => void },
+): { request: () => void; close: () => void } {
+  const quiet = new QuietRun(() => rescanVault(config(), log).catch((e) => log.info(`Syncthing rescan: ${(e as Error).message}`)));
+  let watched: string | undefined;
+  let watcher: FSWatcher | undefined;
+  const watch = () => {
+    const vault = config().vaultPath;
+    if (vault === watched) return;
+    watcher?.close();
+    watched = vault;
+    try {
+      watcher = watchFs(vault, { recursive: true, persistent: false }, (_, name) => {
+        if (!hiddenChange(name ? String(name) : null)) quiet.change();
+      });
+      watcher.on('error', () => watcher?.close());
+    } catch {
+      watcher = undefined;
+    }
+  };
+  return {
+    request: () => {
+      if ((config().vaultSync ?? 'syncthing') !== 'syncthing') return;
+      watch();
+      quiet.request();
+    },
+    close: () => {
+      quiet.stop();
+      watcher?.close();
+    },
+  };
 }
 
 /** For tests: forget the last problem logged. */
