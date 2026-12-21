@@ -15,8 +15,8 @@ import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { type CalendarEvent, eventsForDay, linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
-import { addDays, startOfLocalDay } from './dates.ts';
+import { type CalendarEvent, eventsForDay, type GoogleTask, linkAlias, type MediaNow, mediaLines, projectLines } from './agenda.ts';
+import { addDays, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { isDone, parseValue, readThresholds } from './habits.ts';
 import { dayMaking } from './making.ts';
@@ -131,8 +131,10 @@ export interface CalendarDay {
   habits?: number;
   /** A project moved that day (the note's `making` list). */
   making?: boolean;
-  /** How many events that day (counted for today and after only). */
+  /** How many events that day. */
   events?: number;
+  /** Days gone by: how many tasks were done that day. Today and after: how many open tasks are due that day. */
+  tasks?: number;
 }
 
 const WEEKS_BEFORE = 2;
@@ -168,6 +170,7 @@ export function calendarLines(days: CalendarDay[], today: string, t: Texts): str
       day.habits === undefined ? '' : habitCircle(day.habits),
       day.making ? '🔨' : '',
       day.events ? `📅${day.events > 1 ? day.events : ''}` : '',
+      day.tasks ? `✅${day.tasks > 1 ? day.tasks : ''}` : '',
     ].join('');
     // The marks under the day's number, so each day reads as a card.
     return marks ? `${text}<br>${marks}` : text;
@@ -186,8 +189,32 @@ export function calendarLines(days: CalendarDay[], today: string, t: Texts): str
 }
 
 /**
- * Fills the Home's calendar section, when it has one. Events come from the calendars shown in the agenda (accounts that
- * must sign in again are left out); when Google can't be read, the calendar is left as it was.
+ * How many tasks each day: done that day, for today and before; open and due that day, for today and after (today
+ * counts both). Tasks without a due date count only when done.
+ */
+export function tasksByDay(tasks: GoogleTask[], dates: string[], today: string): Map<string, number> {
+  const shown = new Set(dates);
+  const count = new Map<string, number>();
+  const add = (date: string) => shown.has(date) && count.set(date, (count.get(date) ?? 0) + 1);
+  for (const t of tasks) {
+    if (t.deleted || !t.title.trim()) continue;
+    if (t.status === 'completed') {
+      if (t.completed) {
+        const date = localDate(new Date(t.completed));
+        if (date <= today) add(date);
+      }
+    } else if (t.due) {
+      const date = taskDueDate(t.due);
+      if (date >= today) add(date);
+    }
+  }
+  return count;
+}
+
+/**
+ * Fills the Home's calendar section, when it has one. Events come from the calendars shown in the agenda, tasks from
+ * the accounts whose tasks are synced (accounts that must sign in again are left out); when Google can't be read, the
+ * calendar is left as it was.
  */
 export async function updateHomeCalendar(
   ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'google'>, today: string, authFailed: Set<string>,
@@ -199,7 +226,8 @@ export async function updateHomeCalendar(
 
   const dates = calendarDates(today);
   const events: CalendarEvent[] = [];
-  const from = startOfLocalDay(today);
+  const tasks: GoogleTask[] = [];
+  const from = startOfLocalDay(dates[0]);
   const to = startOfLocalDay(addDays(dates.at(-1)!, 1));
   for (const account of config.accounts) {
     if (authFailed.has(account.key)) continue;
@@ -207,33 +235,29 @@ export async function updateHomeCalendar(
       for (const cal of account.calendars.filter((c) => c.agenda)) {
         for (const e of await google.events(account.key, cal.id, from, to)) events.push({ ...e, calendar: cal.name });
       }
+      for (const list of account.taskSync ? await google.taskLists(account.key) : []) {
+        tasks.push(...(await google.tasks(account.key, list.id, from)));
+      }
     } catch (e) {
       if (e instanceof AuthError) continue;
-      log.warn(`Could not read the events for the Home's calendar ("${account.key}"); calendar not refreshed: ${(e as Error).message}`);
+      log.warn(`Could not read Google for the Home's calendar ("${account.key}"); calendar not refreshed: ${(e as Error).message}`);
       return;
     }
   }
+  const taskCount = tasksByDay(tasks, dates, today);
 
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   const days: CalendarDay[] = [];
   for (const date of dates) {
-    if (date > today) {
-      days.push({ date, events: eventsForDay(events, date).length });
-      continue;
+    const day: CalendarDay = { date, events: eventsForDay(events, date).length, tasks: taskCount.get(date) ?? 0 };
+    const note = date > today ? null : await io.read(dailyNotePath(config, date));
+    if (note !== null) {
+      const done = config.habits.filter((h) => isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds)).length;
+      day.note = withoutMd(dailyNote(config.vault, date));
+      day.habits = config.habits.length ? done / config.habits.length : undefined;
+      day.making = dayMaking(note).length > 0;
     }
-    const note = await io.read(dailyNotePath(config, date));
-    if (note === null) {
-      days.push({ date, events: date === today ? eventsForDay(events, date).length : 0 });
-      continue;
-    }
-    const done = config.habits.filter((h) => isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds)).length;
-    days.push({
-      date,
-      note: withoutMd(dailyNote(config.vault, date)),
-      habits: config.habits.length ? done / config.habits.length : undefined,
-      making: dayMaking(note).length > 0,
-      events: date === today ? eventsForDay(events, date).length : 0,
-    });
+    days.push(day);
   }
 
   const next = replaceSection(text, 'calendar', calendarLines(days, today, texts(config.language ?? 'en'))) ?? text;

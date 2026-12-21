@@ -136,18 +136,18 @@ test("the calendar's table: links to the days' notes, today in bold, the month o
   const days = calendarDates('2026-12-30').map((date) => ({ date }) as any);
   days[0] = { date: days[0].date, note: 'Daily/2026-12-14', habits: 1, making: true };
   days[16] = { date: '2026-12-30', note: 'Daily/2026-12-30', habits: 0, events: 2 };
-  days[18] = { date: '2027-01-01', events: 1 };
+  days[18] = { date: '2027-01-01', events: 1, tasks: 3 };
   const lines = calendarLines(days, '2026-12-30', TEXTS.en);
   assert.equal(lines[0], '> [!calendar] 📅 Calendar');
   assert.equal(lines[1], '> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |');
   assert.equal(lines[2], '> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|');
   assert.equal(lines[3], '> | [[Daily/2026-12-14\\|14 Dec]]<br>●🔨 | 15 | 16 | 17 | 18 | 19 | 20 |');
-  assert.equal(lines[5], '> | 28 | 29 | **[[Daily/2026-12-30\\|30]]**<br>○📅2 | 31 | 1 Jan<br>📅 | 2 | 3 |');
+  assert.equal(lines[5], '> | 28 | 29 | **[[Daily/2026-12-30\\|30]]**<br>○📅2 | 31 | 1 Jan<br>📅✅3 | 2 | 3 |');
   assert.equal(lines.length, 3 + 5 + 2);
-  assert.equal(lines.at(-1), '> *○◔◑◕● habits done · 🔨 projects · 📅 events*');
+  assert.equal(lines.at(-1), '> *○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)*');
 });
 
-test("a Home's calendar section is filled from the daily notes and the agenda's calendars; left as it was when Google can't be read", async () => {
+test("a Home's calendar section is filled from the daily notes, the agenda's calendars and the tasks; left as it was when Google can't be read", async () => {
   const io = new VaultIO(false, () => {});
   const habits = [
     { name: 'Read', property: 'read', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'any', done: { when: 'ticked' } },
@@ -155,7 +155,7 @@ test("a Home's calendar section is filled from the daily notes and the agenda's 
   ];
   const c = {
     vaultPath: vault, vault: DEFAULT_ROLES, language: 'en', habits,
-    accounts: [{ key: 'personal', calendars: [{ id: 'abc123', name: 'personal', agenda: true }, { id: 'def456', name: 'work', agenda: false }] }],
+    accounts: [{ key: 'personal', taskSync: true, calendars: [{ id: 'abc123', name: 'personal', agenda: true }, { id: 'def456', name: 'work', agenda: false }] }],
   };
   const asked: string[] = [];
   let offline = false;
@@ -167,6 +167,19 @@ test("a Home's calendar section is filled from the daily notes and the agenda's 
         { id: 'e1', title: 'Dentist', allDay: false, start: new Date(2026, 11, 23, 10), end: new Date(2026, 11, 23, 11) },
         { id: 'e2', title: 'Book Club', allDay: false, start: new Date(2026, 11, 23, 19), end: new Date(2026, 11, 23, 21) },
         { id: 'e3', title: 'Holiday', allDay: true, startDate: '2026-12-25', endDate: '2026-12-26' },
+        { id: 'e4', title: 'Lunch', allDay: false, start: new Date(2026, 11, 21, 13), end: new Date(2026, 11, 21, 14) },
+      ];
+    },
+    taskLists: async () => [{ id: 'list1', title: 'Home' }],
+    tasks: async (_account: string, _list: string, since: Date) => {
+      asked.push(`tasks since ${since.toDateString()}`);
+      return [
+        { id: 't1', title: 'Water the plants', status: 'completed', completed: new Date(2026, 11, 22, 10).toISOString(), due: '2026-12-22T00:00:00.000Z' },
+        { id: 't2', title: 'Call the bank', status: 'completed', completed: new Date(2026, 11, 22, 18).toISOString() },
+        { id: 't3', title: 'Renew the domain', status: 'needsAction', due: '2026-12-24T00:00:00.000Z' },
+        // Overdue: counted on no day gone by (it wasn't done there).
+        { id: 't4', title: 'Late', status: 'needsAction', due: '2026-12-20T00:00:00.000Z' },
+        { id: 't5', title: 'Deleted', status: 'needsAction', due: '2026-12-24T00:00:00.000Z', deleted: true },
       ];
     },
   };
@@ -177,12 +190,13 @@ test("a Home's calendar section is filled from the daily notes and the agenda's 
   await fs.writeFile(home(), mine);
 
   await updateHomeCalendar({ config: c as any, io, log, google: google as any }, '2026-12-23', new Set());
-  // Only the agenda's calendars, from today to the end of the last week shown.
-  assert.deepEqual(asked, [`abc123 ${new Date(2026, 11, 23).toDateString()} ${new Date(2027, 0, 11).toDateString()}`]);
+  // Only the agenda's calendars, over the five weeks shown; the tasks done since their first day.
+  const first = new Date(2026, 11, 7).toDateString();
+  assert.deepEqual(asked, [`abc123 ${first} ${new Date(2027, 0, 11).toDateString()}`, `tasks since ${first}`]);
   const text = await fs.readFile(home(), 'utf8');
-  assert.match(text, /\n> \| 21 \| \[\[Daily\/2026-12-22\\\|22\]\]<br>◑🔨 \| \*\*\[\[Daily\/2026-12-23\\\|23\]\]\*\*<br>○📅2 \| 24 \| 25<br>📅 \| 26 \| 27 \|\n/);
+  assert.match(text, /\n> \| 21<br>📅 \| \[\[Daily\/2026-12-22\\\|22\]\]<br>◑🔨✅2 \| \*\*\[\[Daily\/2026-12-23\\\|23\]\]\*\*<br>○📅2 \| 24<br>✅ \| 25<br>📅 \| 26 \| 27 \|\n/);
   // Events are counted, never named: the Home may be shown to others.
-  assert.doesNotMatch(text, /Dentist|Book Club|Holiday/);
+  assert.doesNotMatch(text, /Dentist|Book Club|Holiday|Water|domain/);
   assert.match(text, /\n> \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \|\n>\n> \*○/);
   assert.match(text, /\n%% vault-sync:end calendar %%\n\nwritten by me\n$/);
 
