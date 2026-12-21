@@ -60,7 +60,8 @@ export type MediaSourceType = (typeof MEDIA_SOURCE_TYPES)[number];
 export const COMBINE = ['highest', 'sum', 'any'] as const;
 export type Combine = (typeof COMBINE)[number];
 
-export const DONE_WHEN = ['ticked', 'filled', 'atLeast', 'atMost', 'equals'] as const;
+/** `unticked`: a habit to avoid, a checkbox you tick on a day you did it; the days it isn't ticked are the ones done. */
+export const DONE_WHEN = ['ticked', 'unticked', 'filled', 'atLeast', 'atMost', 'equals'] as const;
 export type DoneWhen = (typeof DONE_WHEN)[number];
 
 /** A threshold or target: a property of the habits note, and the value used while it's missing there. */
@@ -190,6 +191,7 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
     const target = threshold(doneRaw.target, `${f}.done.target`);
     if (['atLeast', 'atMost', 'equals'].includes(when) && !target) err(`${f}.done.target`, 'This needs a target.');
     if (type !== 'number' && ['atLeast', 'atMost', 'equals'].includes(when)) err(`${f}.done.when`, 'Only number habits can have a target.');
+    if (when === 'unticked' && type !== 'checkbox') err(`${f}.done.when`, 'Only a checkbox can be a habit to avoid (done when not ticked).');
     if (when === 'ticked' && type !== 'checkbox') err(`${f}.done.when`, 'Only a checkbox can be ticked: a number or text habit is done when filled in (or against a target).');
     let levels: HabitLevel[] | undefined;
     if (h.levels !== undefined) {
@@ -355,6 +357,8 @@ export function levelOf(h: HabitDef, value: number, thresholds: Map<string, numb
 
 /** Whether a day's value counts as done. */
 export function isDone(h: HabitDef, value: HabitValue | undefined, thresholds: Map<string, number>): boolean {
+  // A habit to avoid: not ticked, an empty box included (the day's note is there: see habitDays).
+  if (h.done.when === 'unticked') return value !== true;
   if (value === undefined) return false;
   const target = h.done.target ? thresholds.get(h.done.target.property) ?? h.done.target.default : undefined;
   const n = typeof value === 'number' ? value : typeof value === 'string' ? parseNumber(value) : value ? 1 : 0;
