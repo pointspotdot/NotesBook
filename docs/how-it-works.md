@@ -298,6 +298,24 @@ A note in the monthly note's folder, or the one above it (like a health hub), wi
 and `%% vault-sync:end month-links %%` gets the links to this month's notes: the monthly notes (📓), and the
 training log and the phone app's files (🏃) that exist.
 
+### The training log's month
+
+A training log (Vault structure, Training log) whose template has `%% vault-sync:start training %%` and
+`%% vault-sync:end training %%` gets, between them, the month's sessions and time: by type (the most first), by week
+(from Monday, within the month), and last month's to compare. A day the phone recorded counts its workouts; the log's
+entries count on the other days, so a workout written down and recorded is one session.
+
+Below the markers, NotesBook adds an entry for each day gone by that the phone recorded a workout and the log has
+none, in the log's order (the newest at the top), ready for your notes:
+
+```markdown
+### 2026-12-09 · Walking 60 min
+Energy: /5 · Cycle: day 
+```
+
+Each day's entry is made once: delete it and it stays deleted, and NotesBook never changes what you write. As an
+entry of the log, it ticks a habit that follows the training log, as the phone's workout already does.
+
 ## Media
 
 List the day's media in the daily note, by what you did: `reading` (books), `watching` (films and series), `playing`

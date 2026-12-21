@@ -25,7 +25,7 @@ Paths are relative to the vault folder, with `/` between folders. The defaults, 
 | Stalled projects after (days) | `30` | The review lists the projects in progress whose note hasn't changed for longer. |
 | Media folder, hub and template | `Media`, `Media/Media.md`, `Templates/Media.md` | Notes for films, books, series and games, and the hub that lists them. |
 | People folder | `People` | Used by the media notes, to show who you were with. |
-| Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. |
+| Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. With the `training` markers, it gets the month's sessions and an entry for each day the phone recorded (see [How it works](how-it-works.md#the-training-logs-month)). |
 | Monthly notes | `Health/YYYY-MM Health.md`, from `Templates/Health month.md` | Other notes made at the start of each month (add or remove them). With the `health` markers, the month's health is written in them (see [How it works](how-it-works.md#the-months-health)). |
 | Medication note | none | Optional: its `### YYYY-MM-DD · …` lines are the medication changes the month's health lists. |
 | Phone app folder and files | `Health/Phone` | Where the phone app writes its files (see [Phone app](phone-app.md)). |

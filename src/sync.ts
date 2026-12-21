@@ -31,6 +31,7 @@ import { createMonthlyNotes } from './monthlyNotes.ts';
 import { updateHome, updateHomeDays } from './home.ts';
 import { updateDayNotes } from './dayNote.ts';
 import { updateHealthNotes } from './healthMonth.ts';
+import { updateTrainingLogs } from './trainingMonth.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateApps } from './apps.ts';
@@ -198,6 +199,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await updateHealthNotes(ctx, today);
   } catch (e) {
     log.warn(`The month's health not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await updateTrainingLogs(ctx, today);
+  } catch (e) {
+    log.warn(`The training log's month not updated: ${(e as Error).stack ?? e}`);
   }
   try {
     if (review) await fillReview(ctx, review, tasks, authFailed);
