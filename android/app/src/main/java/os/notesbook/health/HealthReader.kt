@@ -19,6 +19,8 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.MenstruationFlowRecord
+import androidx.health.connect.client.records.MenstruationPeriodRecord
 import androidx.health.connect.client.records.MindfulnessSessionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
@@ -34,6 +36,7 @@ import os.notesbook.health.log.DayLog
 import os.notesbook.health.log.Workout
 import os.notesbook.health.log.dedupe
 import os.notesbook.health.log.lastAndAverage
+import os.notesbook.health.log.periodByDay
 import os.notesbook.health.log.sleepByDay
 import java.time.Instant
 import java.time.LocalDate
@@ -62,6 +65,8 @@ class HealthReader(private val context: Context, private val client: HealthConne
             DataType.HEART_RATE_VARIABILITY to HeartRateVariabilityRmssdRecord::class,
             DataType.BODY_FAT to BodyFatRecord::class,
             DataType.FLOORS_CLIMBED to FloorsClimbedRecord::class,
+            // Its permission (read menstruation) also covers the flow records.
+            DataType.PERIOD to MenstruationPeriodRecord::class,
         )
 
         /**
@@ -126,6 +131,12 @@ class HealthReader(private val context: Context, private val client: HealthConne
                     lastAndAverage(readAll(HeartRateVariabilityRmssdRecord::class, dayStart(from), dayStart(to.plusDays(1))).map { it.time to it.heartRateVariabilityMillis }, zone)
                 DataType.BODY_FAT ->
                     lastAndAverage(readAll(BodyFatRecord::class, dayStart(from), dayStart(to.plusDays(1))).map { it.time to it.percentage.value }, zone)
+                DataType.PERIOD -> {
+                    // From well before the first day, so a period that started earlier is whole.
+                    val periods = readAll(MenstruationPeriodRecord::class, dayStart(from.minusDays(15)), dayStart(to.plusDays(1)))
+                    val flows = readAll(MenstruationFlowRecord::class, dayStart(from), dayStart(to.plusDays(1)))
+                    periodByDay(periods.map { it.startTime to it.endTime }, flows.map { it.time to it.flow }, zone)
+                }
                 DataType.STEPS, DataType.EXERCISE -> emptyMap()
             }
             // A day without readings is "no data" (null), never 0.

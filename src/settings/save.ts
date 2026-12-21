@@ -60,7 +60,10 @@ export interface StoredSettings {
   vaultSyncMethods: typeof VAULT_SYNC;
 }
 
-export const HABIT_CATALOG = { phoneTypes: PHONE_TYPES, habitTypes: HABIT_TYPES, combine: COMBINE, doneWhen: DONE_WHEN };
+export const HABIT_CATALOG = {
+  // The types a habit can use: those with a summary (not the period's, which is the cycle's).
+  phoneTypes: Object.fromEntries(Object.entries(PHONE_TYPES).filter(([, t]) => t.summaries.length)),
+  habitTypes: HABIT_TYPES, combine: COMBINE, doneWhen: DONE_WHEN };
 
 /** The habits in effect: the stored list (as stored, even with mistakes, so the screen can show them to correct). */
 export function habitsOf(raw: any): HabitDef[] {
@@ -117,6 +120,7 @@ export function rolesOf(raw: any): VaultRoles {
     trainingLog: { ...DEFAULT_ROLES.trainingLog, ...obj(v.trainingLog) },
     monthlyNotes: Array.isArray(v.monthlyNotes) ? v.monthlyNotes : structuredClone(DEFAULT_ROLES.monthlyNotes),
     phone: { ...DEFAULT_ROLES.phone, ...obj(v.phone) },
+    cycle: { ...DEFAULT_ROLES.cycle, ...obj(v.cycle) },
     propertyNames: { ...propertiesFor(raw.language ?? 'en'), ...obj(v.propertyNames) },
   };
 }

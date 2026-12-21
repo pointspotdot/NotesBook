@@ -11,6 +11,7 @@ import { type HabitRecord } from './habitRecords.ts';
 import { isDone, parseValue, readThresholds } from './habits.ts';
 import { habitChips, isoWeek, monthLinks, type TodayHabit } from './home.ts';
 import { type Texts, texts } from './i18n.ts';
+import { type Cycle, cycleDay, cycleLine, readCycle } from './cycle.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
@@ -29,6 +30,8 @@ export interface DaySummary {
   habits: TodayHabit[];
   /** The notes a habit's value links to: the rune drawn, a book. */
   linked: { habit: string; links: string[] }[];
+  /** The day in the menstrual cycle, as a line (cycle.ts), when the vault reads it. */
+  cycle?: string;
 }
 
 const withoutMd = (rel: string) => rel.replace(/\\/g, '/').replace(/\.md$/i, '');
@@ -49,6 +52,7 @@ export function dayLines(s: DaySummary, date: string, t: Texts): string[] {
   ];
   if (nav.length) lines.push(`> - ${nav.join(' · ')}`);
   if (s.habits.length) lines.push(`> - ${habitChips(s.habits, t)}`);
+  if (s.cycle) lines.push(`> - ${s.cycle}`);
   if (s.linked.length) lines.push(`> - ${s.linked.map((l) => `${inlineText(l.habit)}: ${l.links.join(', ')}`).join(' · ')}`);
   return lines;
 }
@@ -65,6 +69,7 @@ export async function updateDayNotes(
   const exists = async (date: string) => (await io.read(dailyNotePath(config, date))) !== null;
   let thresholds: Map<string, number> | undefined;
   let streaks: Map<string, HabitRecord> | undefined;
+  let cycle: Promise<Cycle | undefined> | undefined;
   for (const date of [addDays(today, -1), today]) {
     const file = dailyNotePath(config, date);
     const text = await io.read(file);
@@ -90,6 +95,9 @@ export async function updateDayNotes(
         .map((h) => ({ habit: h.name, links: valueLinks(readProperty(text, h.property)) }))
         .filter((l) => l.links.length),
     };
+    const c = await (cycle ??= readCycle(config, io, today));
+    const line = c && cycleLine(cycleDay(c, date), date, t);
+    if (line) summary.cycle = line;
     const next = replaceSection(text, DAY_SECTION, dayLines(summary, date, t));
     if (next === null || next === text) continue;
     if (await io.update(file, text, next, `day (${date})`)) log.info(`Updated the top of ${dailyNote(config.vault, date)}`);

@@ -319,7 +319,32 @@ Energy: /5 · Cycle: day
 ```
 
 Each day's entry is made once: delete it and it stays deleted, and NotesBook never changes what you write. As an
-entry of the log, it ticks a habit that follows the training log, as the phone's workout already does.
+entry of the log, it ticks a habit that follows the training log, as the phone's workout already does. With the cycle
+read (below), the entry comes with the cycle's day filled in: `Cycle: day 12`.
+
+### The menstrual cycle
+
+Off until you turn it on (Vault structure, Cycle). The days of the period come from:
+
+- **the daily notes:** a property you name (like `period`), any value in it (`true`, `light`, `heavy`…) but empty,
+  `false`, `no` or `0` making the day one of the period;
+- **the phone:** with **From the phone** ticked, the phone app also reads Health Connect's periods (an app that tracks
+  the cycle must write them there) into `YYYY-MM Period (phone).md`, a line a day like
+  `- 2026-12-03 · period 1 · flow 2`. It needs one more Health Connect access (menstruation): open the app and allow it
+  in Settings, as for a new habit's data; until then its sync stops and says to.
+
+A day counts if either has it. A period is a run of those days (up to two days missing in it is still the same one);
+the cycle is the days from one period's start to the next, on average over the last six (only those of 15 to 60
+days). From them:
+
+- the top of the daily note: `🩸 Period · day 2` on its days, and on the others
+  `🌙 Cycle day 12 · next period ~3 Jan` (with how many days late, once past it);
+- the health cards (the month's and the last 7 days') mark the period's days 🩸; the month's health says its periods
+  and the average cycle (`🩸 Period 2–6 Dec · cycles ~28 days`), and the last 7 days the cycle's day;
+- the training log's new entries get the cycle's day;
+- the monthly review says the month's periods, and the cycle each one closed (`🩸 Period 2–6 Dec · cycle of 29 days`).
+
+Nothing of it is sent anywhere: it is read from the vault and written back into it.
 
 ## Media
 

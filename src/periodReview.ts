@@ -14,6 +14,7 @@
 // media finished, by type, as their covers (from the card); how many events, and the
 // busiest days (months, for the year).
 
+import { type Cycle, daysBetween, type PeriodSpan, periodRanges, periodsIn, readCycle } from './cycle.ts';
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
 import { type CalendarEvent, cellCover, inlineText, noteLink } from './agenda.ts';
@@ -103,6 +104,8 @@ export interface PeriodInput {
    * paths without .md), and how many of its daily notes have something written; left out, no cards.
    */
   cards?: { days: CalendarDay[]; written: number; monthNotes?: Record<string, string> };
+  /** A month's periods, and the cycle each one that started in it closed (cycle.ts): when the vault reads the cycle. */
+  cycle?: { periods: PeriodSpan[]; cycles: number[] };
 }
 
 export interface Link {
@@ -243,6 +246,9 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
   else if (r.events.busiest.length) {
     const label = (d: string) => (year ? t.months[Number(d.slice(5, 7)) - 1] : `${t.weekdays[new Date(`${d}T12:00`).getDay()]} ${t.dayMonth(d)}`);
     out.push(q(`🔥 ${year ? t.busiestMonths : t.busiestDays} · ${r.events.busiest.map((b) => `${label(b.date)} (${b.count})`).join(', ')}`));
+  }
+  if (r.cycle?.periods.length) {
+    out.push(q([t.periodsIn(periodRanges(r.cycle.periods, t)), ...r.cycle.cycles.map((n) => t.cycleLength(n))].join(' · ')));
   }
   if (r.cards?.days.length) {
     out.push('>', ...(year ? yearCards(r.cards.days, r.cards.monthNotes ?? {}, t) : monthCards(r.cards.days, t)), '>', q(`*${t.calendarLegend}*`));
@@ -487,6 +493,17 @@ export async function makePeriodReviews(ctx: Pick<RefreshContext, 'config' | 'io
 }
 
 /** Fills each review's section (from makePeriodReviews). */
+/** A month's periods, and the cycle that ended with each one that started in it (from the one before). */
+export function monthCycle(c: Cycle, from: string, to: string): NonNullable<PeriodInput['cycle']> {
+  const periods = periodsIn(c, from, to);
+  const cycles = periods.flatMap((p) => {
+    const i = c.periods.indexOf(p);
+    const n = i > 0 && p.start >= from ? daysBetween(c.periods[i - 1].start, p.start) : 0;
+    return n >= 15 && n <= 60 ? [n] : [];
+  });
+  return { periods, cycles };
+}
+
 export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Period; rel: string }[], authFailed: Set<string>): Promise<void> {
   const { config, io, log } = ctx;
   const done = due.length ? await tasksDoneSince(ctx, due.map((d) => d.period.dates[0]).sort()[0], authFailed) : null;
@@ -510,7 +527,9 @@ export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Peri
         if ((await io.read(vaultFile(config.vaultPath, rel))) !== null) monthNotes[d.slice(0, 7)] = rel.replace(/\.md$/, '');
       }
     }
+    const cycle = period.kind === 'month' ? await readCycle(config, io, period.dates.at(-1)!) : undefined;
     const lines = renderPeriodReview(period, {
+      ...(cycle ? { cycle: monthCycle(cycle, period.dates[0], period.dates.at(-1)!) } : {}),
       cards: { days, written: notes.filter(journalWritten).length, monthNotes },
       habits: periodHabits(period, config.habits, notes, thresholds),
       tasks: done && periodTasks(period, done),

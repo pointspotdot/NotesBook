@@ -431,6 +431,23 @@ export function reloadConfig(
 type InVault = (v: unknown, field: string, example: string, note: boolean) => string;
 
 /** The settings' `vault` block (a field left out: its neutral default); without one, the defaults. */
+/** The cycle block: a property name (a word, no colon) and whether the phone reads the periods. Left out: off. */
+function cycleRole(raw: unknown, err: (field: string, message: string) => void): VaultRoles['cycle'] {
+  if (raw === undefined) return { property: '', phone: false };
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    err('vault.cycle', '"vault.cycle" must be an object, like { "property": "period", "phone": true }.');
+    return { property: '', phone: false };
+  }
+  const c = raw as Record<string, unknown>;
+  let property = '';
+  if (c.property !== undefined && c.property !== '') {
+    if (typeof c.property !== 'string' || !/^[^:#\n]+$/.test(c.property.trim())) err('vault.cycle.property', '"vault.cycle.property" must be a property name, like "period".');
+    else property = c.property.trim();
+  }
+  if (c.phone !== undefined && typeof c.phone !== 'boolean') err('vault.cycle.phone', '"vault.cycle.phone" must be true or false.');
+  return { property, phone: c.phone === true };
+}
+
 function parseRoles(raw: any, inVault: InVault, err: (field: string, message: string) => void, language: Language): VaultRoles {
   if (raw.vault === undefined) return { ...structuredClone(DEFAULT_ROLES), propertyNames: propertiesFor(language) };
   const v = raw.vault;
@@ -525,6 +542,7 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
         : (Array.isArray(v.monthlyNotes) ? v.monthlyNotes : []).map((m: any, i: number) => monthly(m, `vault.monthlyNotes[${i}]`, D.monthlyNotes[0], false)),
     // Optional: left out or empty, the health note lists no medication.
     medicationNote: v.medicationNote === undefined || v.medicationNote === '' ? '' : inVault(v.medicationNote, 'vault.medicationNote', 'Health/Medication.md', true),
+    cycle: cycleRole(v.cycle, err),
     // Left out: the language's names.
     propertyNames: parsePropertyNames(v.propertyNames, err, language),
     phone: {

@@ -37,6 +37,8 @@ export const PHONE_TYPES = {
   heartRateVariability: { label: 'Heart rate variability', summaries: ['last', 'average', 'exists'], unit: 'ms' },
   bodyFat: { label: 'Body fat', summaries: ['last', 'average', 'exists'], unit: '%' },
   floorsClimbed: { label: 'Floors climbed', summaries: ['total', 'exists'], unit: '' },
+  // The period's days, for the cycle (cycle.ts): no summary, so no habit uses it.
+  period: { label: 'Period', summaries: [], unit: '' },
 } as const satisfies Record<string, { label: string; summaries: readonly Summary[]; unit: string }>;
 export type PhoneType = keyof typeof PHONE_TYPES;
 /** The types that go in the monthly log rather than a file of their own. */

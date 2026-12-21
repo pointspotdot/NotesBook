@@ -109,4 +109,18 @@ class DataLayoutTest {
             assertThrows(IllegalArgumentException::class.java) { PhoneLayout.parse(json.replace("YYYY-MM Sleep (phone).md", bad)) }
         }
     }
+
+    @Test
+    fun `a period's days run from its start to its end, with the heaviest flow of each`() {
+        // 2 to 4 December, ending at midnight (the 5th doesn't count); a flow reading on the 3rd and one on the 7th alone.
+        val days = periodByDay(
+            listOf(at("2026-12-02T08:00:00Z") to at("2026-12-05T00:00:00Z")),
+            listOf(at("2026-12-03T09:00:00Z") to 1, at("2026-12-03T20:00:00Z") to 3, at("2026-12-04T09:00:00Z") to 0, at("2026-12-07T09:00:00Z") to 2),
+            LISBON,
+        )
+        assertEquals(listOf(d("2026-12-02"), d("2026-12-03"), d("2026-12-04"), d("2026-12-07")), days.keys.toList())
+        assertEquals(mapOf("period" to 1.0, "flow" to 3.0), days[d("2026-12-03")])
+        assertEquals(mapOf("period" to 1.0), days[d("2026-12-04")])
+        assertEquals("- 2026-12-03 · period 1 · flow 3", renderDataLine(DataType.PERIOD, DataDay(d("2026-12-03"), days[d("2026-12-03")])))
+    }
 }

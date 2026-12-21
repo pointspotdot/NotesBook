@@ -24,6 +24,7 @@ import { readHabitRecords } from './habitRecords.ts';
 import { habitChips, type TodayHabit } from './home.ts';
 import { duration, monthSessions } from './trainingMonth.ts';
 import { addDays } from './dates.ts';
+import { type Cycle, cycleDay, cycleLine, type PeriodSpan, periodRanges, periodsIn, readCycle } from './cycle.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import { formatAverage } from './habitStats.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
@@ -52,6 +53,8 @@ export interface HealthDay {
   steps?: number;
   /** Hours of sleep. */
   sleep?: number;
+  /** A day of the period (cycle.ts). */
+  period?: boolean;
 }
 
 export interface HealthInput {
@@ -60,6 +63,8 @@ export interface HealthInput {
   habits: PeriodInput['habits'];
   /** The medication changes in the month, in the note's order; undefined: no medication note set. */
   medication?: { date: string; text: string }[];
+  /** The month's periods and the average cycle, when the vault reads the cycle. */
+  cycle?: { periods: PeriodSpan[]; length?: number };
 }
 
 /** The training log's entries: `### 2026-12-02 · Routine A` gives the date and the routine (or "" without one). */
@@ -91,6 +96,7 @@ function healthCell(d: HealthDay, t: Texts): string {
     d.workouts.length ? `🏃${d.workouts.length > 1 ? d.workouts.length : ''}` : '',
     d.steps !== undefined ? `👣${decimal(d.steps / 1000)}k` : '',
     d.sleep !== undefined ? `😴${decimal(d.sleep)}` : '',
+    d.period ? '🩸' : '',
   ].filter(Boolean).join('<br>');
 }
 
@@ -100,6 +106,10 @@ export function renderHealth(month: string, r: HealthInput, language: Config['la
   const out: string[] = [];
   const workoutDays = r.days.filter((d) => d.workouts.length);
   out.push(`> [!calendar] 💪 ${t.monthsLong[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`, q(healthNumbers(r.days, t)));
+  if (r.cycle) {
+    const parts = [...(r.cycle.periods.length ? [t.periodsIn(periodRanges(r.cycle.periods, t))] : []), ...(r.cycle.length ? [t.cyclesAverage(Math.round(r.cycle.length))] : [])];
+    if (parts.length) out.push(q(r.cycle.periods.length ? parts.join(' · ') : `🌙 ${parts[0]}`));
+  }
   if (r.days.length) {
     // Every day of the month has a cell, those still to come empty, a row a week from Monday.
     const all = monthPeriod(month).dates;
@@ -109,7 +119,7 @@ export function renderHealth(month: string, r: HealthInput, language: Config['la
     while (cells.length % 7) cells.push('');
     out.push('>', q(`| ${[...t.weekdays.slice(1), t.weekdays[0]].join(' | ')} |`), q(`|${':-:|'.repeat(7)}`));
     for (let w = 0; w < cells.length; w += 7) out.push(q(`| ${cells.slice(w, w + 7).join(' | ')} |`));
-    out.push('>', q(`*${t.healthLegend}*`));
+    out.push('>', q(`*${t.healthLegend}${r.cycle ? ` · ${t.periodLegend}` : ''}*`));
   }
 
   out.push('', `> [!example|workouts] ${t.workoutsHeading} · ${workoutDays.length}`);
@@ -140,7 +150,7 @@ export function renderHealth(month: string, r: HealthInput, language: Config['la
  * Each of `dates` as the health cards show it: its daily note, its workouts (the training log's and the phone's), its
  * steps and sleep (the phone app's files). The files are read once a month.
  */
-export async function healthDays(config: Config, io: Pick<RefreshContext['io'], 'read'>, dates: string[], notes?: (string | null)[]): Promise<HealthDay[]> {
+export async function healthDays(config: Config, io: Pick<RefreshContext['io'], 'read'>, dates: string[], notes?: (string | null)[], cycle?: Cycle): Promise<HealthDay[]> {
   const months = new Map<string, { phone: Map<string, PhoneDay>; sleep: Map<string, DataDay>; training: { date: string; routine: string }[] }>();
   const files = async (month: string) => {
     let m = months.get(month);
@@ -168,21 +178,22 @@ export async function healthDays(config: Config, io: Pick<RefreshContext['io'], 
       workouts: [...training.filter((e) => e.date === date && e.routine !== sessions.join(' · ')).map((e) => e.routine || '🏋️'), ...sessions],
       ...(p?.steps !== undefined ? { steps: p.steps } : {}),
       ...(s?.duration !== undefined ? { sleep: s.duration } : {}),
+      ...(cycle?.days.has(date) ? { period: true } : {}),
     });
   }
   return days;
 }
 
 /** What the section needs for `month`, from the vault: the phone's files, the training log, the daily notes. */
-export async function healthInput(config: Config, io: Pick<RefreshContext['io'], 'read'>, month: string, today: string): Promise<HealthInput> {
+export async function healthInput(config: Config, io: Pick<RefreshContext['io'], 'read'>, month: string, today: string, cycle?: Cycle): Promise<HealthInput> {
   const dates = monthPeriod(month).dates.filter((d) => d <= today);
   const notes = await Promise.all(dates.map((d) => io.read(dailyNotePath(config, d))));
-  const days = await healthDays(config, io, dates, notes);
+  const days = await healthDays(config, io, dates, notes, cycle);
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   const habits = dates.length ? periodHabits({ kind: 'month', key: month, dates }, healthHabits(config.habits), notes, thresholds) : [];
   const medNote = config.vault.medicationNote;
   const medication = medNote ? medicationChanges((await io.read(vaultFile(config.vaultPath, medNote))) ?? '', month) : undefined;
-  return { days, habits, medication };
+  return { days, habits, medication, ...(cycle && dates.length ? { cycle: { periods: periodsIn(cycle, dates[0], dates.at(-1)!), length: cycle.length } } : {}) };
 }
 
 /** The numbers over some days: those with a workout, the steps a day and the sleep a night on average. */
@@ -200,12 +211,13 @@ function healthNumbers(days: HealthDay[], t: Texts): string {
  * The health-now section (a hub): the last 7 days as cards (today in bold) with their numbers, and the health habits
  * as chips, done today or not, with their streaks.
  */
-export function renderHealthNow(days: HealthDay[], habits: TodayHabit[], today: string, language: Config['language'] = 'pt'): string[] {
+export function renderHealthNow(days: HealthDay[], habits: TodayHabit[], today: string, language: Config['language'] = 'pt', cycle?: string): string[] {
   const t = texts(language ?? 'en');
   const out = [`> [!calendar] ${t.lastDays(t.dayMonth(days[0].date), t.dayMonth(days.at(-1)!.date))}`, q(healthNumbers(days, t)), '>'];
   out.push(q(`| ${days.map((d) => t.weekdays[new Date(`${d.date}T12:00`).getDay()]).join(' | ')} |`), q(`|${':-:|'.repeat(days.length)}`));
   out.push(q(`| ${days.map((d) => (d.date === today ? healthCell(d, t).replace(/^([^<]+)/, '**$1**') : healthCell(d, t))).join(' | ')} |`));
-  out.push('>', q(`*${t.healthLegend}*`));
+  out.push('>', q(`*${t.healthLegend}${days.some((d) => d.period) ? ` · ${t.periodLegend}` : ''}*`));
+  if (cycle) out.splice(2, 0, q(cycle));
   if (habits.length) out.push('', `> [!tip|today] ${t.habitsHeading}`, q(`- ${habitChips(habits, t)}`));
   return out;
 }
@@ -297,6 +309,8 @@ export async function updateHealthNotes(ctx: Pick<RefreshContext, 'config' | 'io
     const [y, m] = month.split('-').map(Number);
     months.push(m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`);
   }
+  const cycle = await readCycle(config, io, today);
+  const t = texts(config.language ?? 'en');
   const write = async (rel: string, section: string, lines: () => Promise<string[]>, what: string) => {
     const file = vaultFile(config.vaultPath, rel);
     const text = await io.read(file);
@@ -309,11 +323,11 @@ export async function updateHealthNotes(ctx: Pick<RefreshContext, 'config' | 'io
   };
   for (const m of months) {
     for (const note of new Set(monthlyNotes(config, m).map((x) => x.note))) {
-      await write(note, HEALTH, async () => renderHealth(m, await healthInput(config, io, m, today), config.language), "the month's health");
+      await write(note, HEALTH, async () => renderHealth(m, await healthInput(config, io, m, today, cycle), config.language), "the month's health");
     }
   }
   for (const rel of await hubCandidates(config, month)) {
     await write(rel, MONTH_LINKS, () => monthLinkLines(config, io, month, today), "this month's links");
-    await write(rel, HEALTH_NOW, async () => renderHealthNow(await healthDays(config, io, Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))), await todayHabits(config, io, today), today, config.language), 'the last 7 days');
+    await write(rel, HEALTH_NOW, async () => renderHealthNow(await healthDays(config, io, Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)), undefined, cycle), await todayHabits(config, io, today), today, config.language, cycle && cycleLine(cycleDay(cycle, today), today, t)), 'the last 7 days');
   }
 }

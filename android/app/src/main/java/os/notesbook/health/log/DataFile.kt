@@ -30,7 +30,12 @@ enum class DataType(val key: String, val label: String, val unit: String) {
     MINDFULNESS("mindfulness", "Mindfulness", "min"),
     HEART_RATE_VARIABILITY("heartRateVariability", "Heart rate variability", "ms"),
     BODY_FAT("bodyFat", "Body fat", "%"),
-    FLOORS_CLIMBED("floorsClimbed", "Floors climbed", "");
+    FLOORS_CLIMBED("floorsClimbed", "Floors climbed", ""),
+    /**
+     * The days of the period (`period 1`, with `flow 1`–`3` when the flow is known): for the cycle on the PC, not a habit.
+     * Read when NotesBook.json lists it (the vault's cycle settings).
+     */
+    PERIOD("period", "Period", "");
 
     /** Steps and exercise go in the monthly log; the others in a file of their own. */
     val inLog: Boolean get() = this == STEPS || this == EXERCISE
@@ -115,3 +120,26 @@ fun lastAndAverage(samples: List<Pair<Instant, Double>>, zone: ZoneId): Map<Loca
     samples.groupBy { it.first.atZone(zone).toLocalDate() }.mapValues { (_, list) ->
         linkedMapOf("last" to list.maxBy { it.first }.second, "average" to list.sumOf { it.second } / list.size)
     }
+
+/**
+ * The days of the period: each day a period covers (from its start to its end, an end at midnight not counting the
+ * day after), and each day with a flow reading. A day gets `period 1`, and `flow` with the day's heaviest flow when one
+ * is known (Health Connect's 1 light, 2 medium, 3 heavy; 0, unknown, isn't written).
+ */
+fun periodByDay(periods: List<Pair<Instant, Instant>>, flows: List<Pair<Instant, Int>>, zone: ZoneId): Map<LocalDate, Map<String, Double>> {
+    val days = sortedMapOf<LocalDate, LinkedHashMap<String, Double>>()
+    for ((start, end) in periods) {
+        val first = start.atZone(zone).toLocalDate()
+        val last = maxOf(start, end.minusNanos(1)).atZone(zone).toLocalDate()
+        var d = first
+        while (d <= last) {
+            days.getOrPut(d) { linkedMapOf("period" to 1.0) }
+            d = d.plusDays(1)
+        }
+    }
+    for ((time, flow) in flows) {
+        val day = days.getOrPut(time.atZone(zone).toLocalDate()) { linkedMapOf("period" to 1.0) }
+        if (flow > 0 && flow > (day["flow"] ?: 0.0)) day["flow"] = flow.toDouble()
+    }
+    return days
+}

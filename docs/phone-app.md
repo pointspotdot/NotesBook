@@ -13,6 +13,8 @@ In the phone app's folder (`Health/Phone` by default; see [Vault roles and habit
   active calories, mindfulness minutes, heart rate variability, body fat, floors climbed), such as
   `2026-12 Sleep (phone).md`: one line per day, like `- 2026-12-05 · duration 7.42 h`, or `no data` (never 0).
   Mindfulness needs a phone whose Health Connect has it (Android 15 and later); on others it reads `no data`;
+- `YYYY-MM Period (phone).md`, only with the cycle read from the phone (Vault structure, Cycle): the days of the
+  period Health Connect has, like `- 2026-12-03 · period 1 · flow 2` (flow 1 light, 2 medium, 3 heavy, when known);
 - `Phone app status.md`: when it last synced, the result, its version and whether background sync is on. The
   settings page on the PC shows it;
 - `Shared notes (phone).md` (named in NotesBook's language): what you shared to the app, a line
