@@ -84,3 +84,35 @@
   font-size: var(--font-smallest);
   color: var(--text-muted);
 }
+
+/* A phone (or a narrow pane): seven cards in a row only fit smaller. The day and month stay on one line, so every
+ * card is as tall as its marks, and the callout gives the cards its side space. */
+@media (max-width: 600px) {
+  .callout[data-callout="calendar"] {
+    padding-inline: 6px;
+  }
+
+  .callout[data-callout="calendar"] table {
+    border-spacing: 2px;
+  }
+
+  .callout[data-callout="calendar"] th {
+    font-size: 0.65em;
+    letter-spacing: 0;
+  }
+
+  .callout[data-callout="calendar"] td {
+    padding: 4px 0;
+    height: auto;
+    border-radius: 6px;
+    font-size: 0.7em;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    overflow-wrap: normal;
+  }
+
+  .callout[data-callout="calendar"] td a.internal-link::after {
+    border-radius: 6px;
+  }
+}
