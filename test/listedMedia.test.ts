@@ -10,6 +10,7 @@ import type { Config } from '../src/config.ts';
 import { createListedMedia, lastDays } from '../src/listedMedia.ts';
 import type { Http } from '../src/mediaDetails.ts';
 import { VaultIO } from '../src/vault/io.ts';
+import { dayListed, listMediaNow } from '../src/sync.ts';
 import { DEFAULT_ROLES, dailyNote } from '../src/vault/roles.ts';
 
 const NOW = new Date(2026, 11, 21, 18, 0);
@@ -101,4 +102,14 @@ test('without a media folder, nothing is made', async () => {
   await day(TODAY, 'reading:\n  - "[[The Hobbit]]"\n');
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
   assert.equal(await exists('Media/Books/The Hobbit.md'), false);
+});
+
+test("the daily note's in-progress cards: the notes the day's lists name, whatever their status", async () => {
+  await write('Media/Books/Piranesi.md', '---\ntype: book\nstatus: read\n---\n# Piranesi\n');
+  await write('Media/Films/Arrival.md', '---\ntype: film\nstatus: watching\n---\n# Arrival\n');
+  const listed = dayListed('---\nreading:\n  - "[[Piranesi]]"\nmaking:\n  - "[[Scarf]]"\nwatching:\n  - just words\n---\n');
+  assert.deepEqual([...listed].sort(), ['piranesi', 'scarf']);
+  const media = await listMediaNow({ config, io: io(), log }, listed);
+  assert.deepEqual(media?.shown.map((m) => `${m.name} ${m.status}`), ['Piranesi read'], 'finished that day still shows; watching but not listed, no');
+  assert.equal(media?.total, 1);
 });

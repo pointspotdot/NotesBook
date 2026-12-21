@@ -62,14 +62,15 @@ Between `%% vault-sync:start agenda %%` and `%% vault-sync:end agenda %%` in the
   note links to it.
 - **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
-- **In progress:** what you're reading, watching and playing and your projects in progress, as cards in one callout
-  (as in the Home). Media: the media notes whose status is in progress (reading, watching, playing, listening, or
-  `a ler`, `a ver`…), the five most recently started, each with its cover (from its card), status and how long since
-  its `start`; the heading counts them all. Projects: every note in the vault with the property
-  `status: in progress` (or `em curso`), except in the templates folder, each with 🧶 and its last update's day. Under
+- **In progress:** what the day is on, as small cards in one callout: the notes its lists link to. Media: the media
+  notes in `reading`, `watching`, `playing` and `listening` (whatever their status: a book finished that day too), the
+  five most recently started, each with its cover (from its card), status and how long since its `start`; the heading
+  counts them all. Projects: those in `making` that are in progress (a note with the property
+  `status: in progress`, or `em curso`, except in the templates folder), each with 🧶 and its last update's day. The
+  Home shows everything in progress. Under
   the cards, each project's last update and up to three filled lines of its **Where I left off** section (or **Onde
   parei**), to pick it up from the daily note. Change the status to `paused` or `finished` and it leaves at the next
-  refresh. Nothing in progress, no callout. See [Projects](projects.md), with a template to start from.
+  refresh. Nothing listed, no callout. See [Projects](projects.md), with a template to start from.
 
 ## The top of the daily note
 

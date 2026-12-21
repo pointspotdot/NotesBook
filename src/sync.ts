@@ -53,7 +53,7 @@ import { hasConflictMarkers } from './vaultSync.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 import { readListProperty, readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
 import { dayMaking } from './making.ts';
-import { type DailyMediaField, dayMediaFields, FIELD_OF_TYPE, linkTarget, MEDIA_PROPERTY, mediaKey, mediaTypeIndex } from './dailyMedia.ts';
+import { type DailyMediaField, dayMediaFields, dayMediaItems, FIELD_OF_TYPE, linkTarget, MEDIA_PROPERTY, mediaKey, mediaTypeIndex } from './dailyMedia.ts';
 import {
   conflictCopies,
   dailyNotePath,
@@ -525,8 +525,10 @@ async function refreshAgenda(
 
   const status = [...warnings, ...attentionWarnings(authFailed, unsent, texts(config.language))];
 
-  const projects = await listProjects(ctx);
-  const media = await listMediaNow(ctx);
+  // What the day is on: the media and projects its lists name, as cards.
+  const listed = dayListed(text);
+  const projects = (await listProjects(ctx)).filter((p) => listed.has(nameKey(p.name)));
+  const media = await listMediaNow(ctx, listed);
   const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects, media });
   // Unsent ticks keep their old value, so they stay pending.
   await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) || !shown.has(id) ? (base?.ticks[id] ?? checked) : checked));
@@ -546,8 +548,25 @@ async function listProjects(ctx: RefreshContext): Promise<Project[]> {
 /** How many media in progress the agenda shows (the most recently started). */
 const MEDIA_SHOWN = 5;
 
-/** The media notes in progress (reading, watching, playing, listening): a failure never holds up the agenda. */
-export async function listMediaNow(ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>): Promise<MediaNow | undefined> {
+/** A note's name as a link names it: no folder, no .md, NFC, lowercase. */
+const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
+
+/** The notes a day's lists link to (reading, watching, playing, listening, the older media, making), by nameKey. */
+export function dayListed(text: string | null): Set<string> {
+  const out = new Set<string>();
+  if (text === null) return out;
+  for (const item of [...dayMediaItems(text), ...readListProperty(text, 'making')]) {
+    const target = linkTarget(item);
+    if (target) out.add(nameKey(target));
+  }
+  return out;
+}
+
+/**
+ * The media notes in progress (reading, watching, playing, listening): a failure never holds up the agenda. With
+ * `only`, the notes of those names instead, whatever their status: a day's own (dayListed).
+ */
+export async function listMediaNow(ctx: Pick<RefreshContext, 'config' | 'io' | 'log'>, only?: Set<string>): Promise<MediaNow | undefined> {
   const { config, io } = ctx;
   if (!config.vault.mediaFolder?.trim()) return undefined;
   try {
@@ -560,7 +579,7 @@ export async function listMediaNow(ctx: Pick<RefreshContext, 'config' | 'io' | '
       const text = await io.read(path.join(config.vaultPath, ...rel.split('/')));
       if (text === null) continue;
       const status = (readProperty(text, k.status) ?? '').trim();
-      if (!now.has(status.toLowerCase())) continue;
+      if (only ? !only.has(nameKey(rel)) : !now.has(status.toLowerCase())) continue;
       const start = /^\d{4}-\d{2}-\d{2}/.exec((readProperty(text, k.start) ?? '').trim())?.[0];
       found.push({ note: rel.replace(/\.md$/i, ''), name: rel.split('/').at(-1)!.replace(/\.md$/i, ''), status, cover: readProperty(text, cover), start });
     }
@@ -620,7 +639,9 @@ async function agendaWithoutGoogle(ctx: RefreshContext, today: string, file: str
   const base = baseline(ns, sec.lines);
   const pending = new Set(userChanges(ns, sec.lines).map((c) => c.id));
   const status = [...warnings, ...attentionWarnings(authFailed, unsent, t)];
-  const lines = patchAgenda(sec.lines, { warnings: status, projects: await listProjects(ctx), media: await listMediaNow(ctx), language: config.language, today });
+  const listed = dayListed(text);
+  const projects = (await listProjects(ctx)).filter((p) => listed.has(nameKey(p.name)));
+  const lines = patchAgenda(sec.lines, { warnings: status, projects, media: await listMediaNow(ctx, listed), language: config.language, today });
   // The tasks are the ones already there: a tick not sent yet keeps its old value, so it stays pending.
   await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) ? (base?.ticks[id] ?? checked) : checked));
 }
