@@ -367,7 +367,8 @@ changed.
 ```
 
 **The calendar in the Home:** the five weeks around today (the two before this week, this one, and the two after),
-Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day gone by links to its
+Monday first, in a table that reads the same on the PC and on the phone, without plugins. Each day says its day and
+month, with each of its marks on a line of its own. Each day gone by links to its
 note and shows how much of your habits you did (○◔◑◕●, from none to all) and 🔨 when a project moved (the note's
 `making`). Every day shows 📅 with how many events it has, from the calendars shown in the agenda, and ✅ with its
 tasks: those done that day, for the days gone by; those to do, due that day, for today and the days to come. Events
