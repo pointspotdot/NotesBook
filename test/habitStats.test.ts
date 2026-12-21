@@ -64,12 +64,12 @@ test("the review's habit lines: the week's strip, days done, average, and a stre
   ];
   const { habits } = weekFromNotes(ptHabits().filter((h) => ['Ler', 'Água'].includes(h.name)), notes, new Map());
   const lines = renderReview({ inboxes: [], overdue: [], nextWeek: [], habits, media: [] });
-  const at = lines.indexOf('### 🎯 Hábitos');
+  const at = lines.indexOf('> [!tip|habits] 🎯 Hábitos');
   assert.deepEqual(lines.slice(at + 1, at + 3), [
-    '- Ler `✓✓·✓✓✓·` 5/7 · 3 dias seguidos',
-    '- Água `▄█·▂█▆·` 5/7 · média 1.4 · 3 dias seguidos',
+    '> - Ler `✓✓·✓✓✓·` 5/7 · 3 dias seguidos',
+    '> - Água `▄█·▂█▆·` 5/7 · média 1.4 · 3 dias seguidos',
   ]);
   const en = renderReview({ inboxes: [], overdue: [], nextWeek: [], habits, media: [] }, 'en');
-  assert.ok(en.includes('- Ler `✓✓·✓✓✓·` 5/7 · 3 days in a row'));
-  assert.ok(en.includes('- Água `▄█·▂█▆·` 5/7 · avg 1.4 · 3 days in a row'));
+  assert.ok(en.includes('> - Ler `✓✓·✓✓✓·` 5/7 · 3 days in a row'));
+  assert.ok(en.includes('> - Água `▄█·▂█▆·` 5/7 · avg 1.4 · 3 days in a row'));
 });

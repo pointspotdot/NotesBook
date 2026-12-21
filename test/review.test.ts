@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
 
-import { isReviewTime, renderReview, reviewNote, weekFromNotes } from '../src/review.ts';
+import { isReviewTime, journalWritten, renderReview, reviewNote, weekFromNotes } from '../src/review.ts';
 import { addUpdate, lastUpdate, projectActions, projectAfter, staleProjects } from '../src/projects.ts';
 import { plannedInsertions, REVIEW_TEMPLATE } from '../src/settings/vaultRequirements.ts';
 import { readListProperty } from '../src/vault/frontmatter.ts';
@@ -24,7 +24,7 @@ test('it is made on Sunday from 06:00, and never on other days', () => {
   assert.equal(isReviewTime(new Date(2026, 11, 5, 12, 0)), false);
 });
 
-test('the section: inboxes, overdue tasks, next week by day, habits, media', () => {
+test('the section: what to clear, next week a line a day, habits, the week as cards', () => {
   const lines = renderReview({
     inboxes: [
       { label: '00 📥 Inbox', search: 'obsidian://search?q=1', count: 12 },
@@ -38,37 +38,68 @@ test('the section: inboxes, overdue tasks, next week by day, habits, media', () 
     ],
     habits: [{ name: 'Ler', done: 5, days: 7 }, { name: 'Água', done: 0, days: 7 }],
     media: ['[[Dune]]', 'Severance #2'],
+    mediaDays: [3, 1],
   });
   assert.deepEqual(lines, [
-    '### 📥 Caixas de entrada · 13 notas',
-    '- [00 📥 Inbox](obsidian://search?q=1) · 12 notas',
-    '- [📥 Inbox · Book Club](obsidian://search?q=2) · 1 nota',
+    '> [!todo|clear] 🧹 Para arrumar · 14',
+    '> - [00 📥 Inbox](obsidian://search?q=1) · 12 notas',
+    '> - [📥 Inbox · Book Club](obsidian://search?q=2) · 1 nota',
+    '> - ⏰ Renovar \\*domínio\\* · *Casa* · 01/12',
     '',
-    '### ⏰ Tarefas atrasadas · 1',
-    '- Renovar \\*domínio\\* · *Casa* · 01/12',
+    '> [!calendar|next] 📅 Próxima semana (07/12–13/12) · 2 eventos',
+    '> - **seg 07/12** · 18:00–19:00 [[Club/2026-12-07 Assembleia|Assembleia]]',
+    '> - **ter 08/12** · Feriado',
     '',
-    '### 📅 Próxima semana (07/12–13/12) · 2 eventos',
-    '- **seg 07/12** · 18:00–19:00 · [[Club/2026-12-07 Assembleia|Assembleia]] · *Book Club*',
-    '- **ter 08/12** · dia todo · Feriado · *Personal*',
+    '> [!tip|habits] 🎯 Hábitos',
+    '> - Ler 5/7',
+    '> - Água 0/7',
     '',
-    '### 🎯 Hábitos',
-    '- Ler 5/7',
-    '- Água 0/7',
-    '',
-    '### 🎬 Media da semana',
-    '- [[Dune]]',
-    '- Severance \\#2',
+    '> [!quote|progress] 🎬 Esta semana · 2',
+    '> |  |  |',
+    '> |:-:|:-:|',
+    '> | **[[Dune]]**<br>3 dias | **Severance \\#2**<br>1 dia |',
   ]);
 });
 
-test('empty parts say so; tasks Google could not read are said to be unknown', () => {
-  const lines = renderReview({ inboxes: [], overdue: undefined, nextWeek: [], habits: [], media: [] });
-  assert.ok(lines.includes('Não foi possível ler o Google Tasks.'));
-  assert.ok(lines.includes('Nada marcado'));
-  assert.ok(lines.includes('Nada registado'));
-  assert.deepEqual(renderReview({ inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] }).slice(2, 4), ['### ⏰ Tarefas atrasadas · 0', 'Nenhuma']);
+test("next week: an event on most days (same title and times) is listed once, after the days", () => {
+  const call = (d: number) => ({ title: 'Call', calendar: 'Personal', allDay: false, start: new Date(2026, 11, d, 18), end: new Date(2026, 11, d, 18, 15) });
+  const nextWeek = Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-${String(7 + i).padStart(2, '0')}`, events: i < 6 ? [call(7 + i)] : [] }));
+  nextWeek[1].events.push({ title: 'Dinner', calendar: 'Personal', allDay: false, start: new Date(2026, 11, 8, 19, 30), end: new Date(2026, 11, 8, 21, 30) });
+  const lines = renderReview({ inboxes: [], overdue: [], nextWeek, habits: [], media: [] }, 'en');
+  const at = lines.findIndex((l) => l.startsWith('> [!calendar|next]'));
+  assert.deepEqual(lines.slice(at, at + 3), [
+    '> [!calendar|next] 📅 Next week (7 Dec–13 Dec) · 7 events',
+    '> - **Tue 8 Dec** · 19:30–21:30 Dinner',
+    '> - 🔁 18:00–18:15 Call · on 6 days',
+  ]);
+  nextWeek[6].events.push(call(13));
+  assert.ok(renderReview({ inboxes: [], overdue: [], nextWeek, habits: [], media: [] }, 'en').includes('> - 🔁 18:00–18:15 Call · every day'));
 });
 
+test('the week gone by as day cards, with its numbers; days written are those with text of their own', () => {
+  const days = Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-${String(14 + i).padStart(2, '0')}`, events: i === 2 ? 2 : 0, tasks: i === 0 ? 1 : 0 }));
+  const lines = renderReview({ week: { days, today: '2026-12-20', tasksDone: 4, events: 2, written: 3 }, inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] }, 'en');
+  assert.deepEqual(lines.slice(0, 5), [
+    '> [!calendar] 📊 The week (14 Dec–20 Dec)',
+    '> ✅ 4 tasks done · 📅 2 events · ✍️ 3/7 days written',
+    '>',
+    '> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |',
+    '> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|',
+  ]);
+  assert.equal(lines[5], '> | 14 Dec<br>✅ | 15 Dec | 16 Dec<br>📅2 | 17 Dec | 18 Dec | 19 Dec | **20 Dec** |');
+  const offline = renderReview({ week: { days, today: '2026-12-20', written: 0 }, inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] }, 'en');
+  assert.equal(offline[1], '> ✍️ 0/7 days written', 'Google not read: no tasks or events counted');
+  assert.equal(journalWritten('---\nread: true\n---\n%% vault-sync:start agenda %%\n> x\n%% vault-sync:end agenda %%\n\n## What I did\n\n## Who with\n-\n'), false);
+  assert.equal(journalWritten('---\nread: true\n---\n## What I did\nWent to the gym\n'), true);
+  assert.equal(journalWritten(null), false);
+});
+test('empty parts say so; tasks Google could not read are said to be unknown', () => {
+  const lines = renderReview({ inboxes: [], overdue: undefined, nextWeek: [], habits: [], media: [] });
+  assert.ok(lines.includes('> - ⏰ Não foi possível ler o Google Tasks.'));
+  assert.ok(lines.includes('> Nada marcado'));
+  assert.ok(lines.includes('> Nada registado'));
+  assert.deepEqual(renderReview({ inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] }).slice(0, 2), ['> [!todo|clear] 🧹 Para arrumar · 0', '']);
+});
 test("habits' days done and the week's media come from the daily notes; a missing note counts as not done", () => {
   const note = (props: string) => `---\n${props}\n---\n`;
   const notes = [
@@ -112,7 +143,7 @@ test('stalled projects go before the habits, longest first, with where they left
     '  - [ ] Pause',
     '  - [ ] Finish',
   ]);
-  assert.ok(at < lines.indexOf('### 🎯 Habits'));
+  assert.ok(at < lines.indexOf('> [!tip|habits] 🎯 Habits'));
   assert.ok(!renderReview({ ...base, stalled: [] }, 'en').some((l) => l.includes('Stalled')));
 });
 
@@ -200,17 +231,21 @@ test('a project with an updates log is stalled from its last update, not from it
   assert.deepEqual(staleProjects([{ ...base }], now, 30), [], 'no log: the file just changed');
 });
 
-test("the week's media finished and started, with covers; neither, no part", () => {
-  const base = { inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] };
+test("the week's media as cards, once each: listed in the daily notes, started or finished, with covers; then the projects", () => {
+  const base = { inboxes: [], overdue: [], nextWeek: [], habits: [] };
   const lines = renderReview({
     ...base,
+    media: ['[[Dune]]', 'A podcast'],
+    mediaDays: [2, 1],
     finished: [{ type: 'book', items: [{ note: 'Media/Dune', name: 'Dune', cover: 'https://c.example.org/d.jpg' }] }, { type: 'film', items: [{ note: 'Media/Arrival', name: 'Arrival' }] }],
-    started: [{ type: 'game', items: [{ note: 'Media/Hades', name: 'Hades' }] }],
+    started: [{ type: 'book', items: [{ note: 'Media/Dune', name: 'Dune' }] }],
+    making: [{ item: '[[Scarf]]', days: 3, last: '2026-12-19' }],
   }, 'en');
-  const at = lines.indexOf('### 🏁 Finished this week · 1 book · 1 film');
-  assert.ok(at > lines.indexOf("### 🎬 This week's media"), lines.join('\n'));
-  assert.deepEqual(lines.slice(at + 1, at + 3), ['- **book** · [![Dune|50](https://c.example.org/d.jpg)](<Media/Dune.md>)', '- **film** · [[Media/Arrival|Arrival]]']);
-  assert.deepEqual(lines.slice(-3), ['', '### ▶️ Started this week · 1 game', '- **game** · [[Media/Hades|Hades]]']);
-  assert.ok(!renderReview({ ...base, finished: [], started: [] }, 'en').some((l) => /this week ·/.test(l)));
-  assert.ok(renderReview({ ...base, started: [{ type: 'livro', items: [{ note: 'L', name: 'L' }] }] }, 'pt').includes('### ▶️ Começados esta semana · 1 livro'));
+  assert.deepEqual(lines.slice(-4), [
+    '> [!quote|progress] 🎬 This week · 4',
+    '> |  |  |  |  |',
+    '> |:-:|:-:|:-:|:-:|',
+    '> | ![\\|80](https://c.example.org/d.jpg)<br>**[[Dune]]**<br>🏁 finished · ▶️ started · 2 days | **A podcast**<br>1 day | **[[Media/Arrival\\|Arrival]]**<br>🏁 finished | 🧶<br>**[[Scarf]]**<br>3 days |',
+  ]);
+  assert.deepEqual(renderReview({ ...base, media: [] }, 'en').slice(-2), ['> [!quote|progress] 🎬 This week', '> Nothing recorded']);
 });

@@ -439,6 +439,61 @@ export function todayCounts(events: CalendarEvent[], tasks: GoogleTask[], today:
 }
 
 /**
+ * The events (from the calendars shown in the agenda) and the tasks (of the accounts whose tasks are synced, done since
+ * the first date) of a run of dates; accounts that must sign in again are left out. `read` is false when Google
+ * couldn't be read (logged, for `what`).
+ */
+export async function readGoogleDays(
+  ctx: Pick<RefreshContext, 'config' | 'log' | 'google'>, dates: string[], authFailed: Set<string>, what: string,
+): Promise<{ events: CalendarEvent[]; tasks: GoogleTask[]; read: boolean }> {
+  const { config, log, google } = ctx;
+  const events: CalendarEvent[] = [];
+  const tasks: GoogleTask[] = [];
+  const from = startOfLocalDay(dates[0]);
+  const to = startOfLocalDay(addDays(dates.at(-1)!, 1));
+  for (const account of config.accounts) {
+    if (authFailed.has(account.key)) continue;
+    try {
+      for (const cal of account.calendars.filter((c) => c.agenda)) {
+        for (const e of await google.events(account.key, cal.id, from, to)) events.push({ ...e, calendar: cal.name });
+      }
+      for (const list of account.taskSync ? await google.taskLists(account.key) : []) {
+        tasks.push(...(await google.tasks(account.key, list.id, from)));
+      }
+    } catch (e) {
+      if (e instanceof AuthError) continue;
+      log.warn(`Could not read Google for ${what} ("${account.key}"); ${what === 'the Home' ? 'calendar' : 'its days'} not refreshed: ${(e as Error).message}`);
+      return { events, tasks, read: false };
+    }
+  }
+  return { events, tasks, read: true };
+}
+
+/**
+ * Each date as a calendar card: its events and tasks counted; for today and before, its note, how much of the habits
+ * it has done and whether a project moved.
+ */
+export async function dayCards(
+  config: Pick<Config, 'vault' | 'vaultPath' | 'habits'>, io: Pick<RefreshContext['io'], 'read'>, dates: string[], today: string,
+  events: CalendarEvent[], tasks: GoogleTask[], thresholds: Map<string, number>,
+): Promise<CalendarDay[]> {
+  const taskCount = tasksByDay(tasks, dates, today);
+  const days: CalendarDay[] = [];
+  for (const date of dates) {
+    const day: CalendarDay = { date, events: eventsForDay(events, date).length, tasks: taskCount.get(date) ?? 0 };
+    const note = date > today ? null : await io.read(dailyNotePath(config, date));
+    if (note !== null) {
+      const done = config.habits.filter((h) => isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds)).length;
+      day.note = withoutMd(dailyNote(config.vault, date));
+      day.habits = config.habits.length ? done / config.habits.length : undefined;
+      day.making = dayMaking(note).length > 0;
+    }
+    days.push(day);
+  }
+  return days;
+}
+
+/**
  * Fills the Home's calendar and today sections, for those it has markers for. Events come from the calendars shown in
  * the agenda, tasks from the accounts whose tasks are synced (accounts that must sign in again are left out). When
  * Google can't be read, the calendar is left as it was, and the today section is written without its events and tasks.
@@ -458,44 +513,12 @@ export async function updateHomeDays(
   const t = texts(config.language ?? 'en');
 
   const dates = calendarDates(today);
-  const events: CalendarEvent[] = [];
-  const tasks: GoogleTask[] = [];
-  const from = startOfLocalDay(dates[0]);
-  const to = startOfLocalDay(addDays(dates.at(-1)!, 1));
-  let read = true;
-  for (const account of config.accounts) {
-    if (authFailed.has(account.key)) continue;
-    try {
-      for (const cal of account.calendars.filter((c) => c.agenda)) {
-        for (const e of await google.events(account.key, cal.id, from, to)) events.push({ ...e, calendar: cal.name });
-      }
-      for (const list of account.taskSync ? await google.taskLists(account.key) : []) {
-        tasks.push(...(await google.tasks(account.key, list.id, from)));
-      }
-    } catch (e) {
-      if (e instanceof AuthError) continue;
-      log.warn(`Could not read Google for the Home ("${account.key}"); calendar not refreshed: ${(e as Error).message}`);
-      read = false;
-      break;
-    }
-  }
+  const { events, tasks, read } = await readGoogleDays({ config, log, google }, dates, authFailed, 'the Home');
 
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   let next = text;
   if (hasCalendar && read) {
-    const taskCount = tasksByDay(tasks, dates, today);
-    const days: CalendarDay[] = [];
-    for (const date of dates) {
-      const day: CalendarDay = { date, events: eventsForDay(events, date).length, tasks: taskCount.get(date) ?? 0 };
-      const note = date > today ? null : await io.read(dailyNotePath(config, date));
-      if (note !== null) {
-        const done = config.habits.filter((h) => isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds)).length;
-        day.note = withoutMd(dailyNote(config.vault, date));
-        day.habits = config.habits.length ? done / config.habits.length : undefined;
-        day.making = dayMaking(note).length > 0;
-      }
-      days.push(day);
-    }
+    const days = await dayCards(config, io, dates, today, events, tasks, thresholds);
     next = replaceSection(next, 'calendar', calendarLines(days, today, t)) ?? next;
   }
   if (hasToday) {

@@ -277,3 +277,10 @@
 .metadata-property[data-property-key="making"]:not(:has(.multi-select-pill)) {
   display: none;
 }
+
+/* --- The weekly review ------------------------------------------------------------------------------------------ */
+
+/* A habit's week (`✓✓·✓✓✓·`) stays on one line. */
+.callout[data-callout-metadata~="habits"] code {
+  white-space: nowrap;
+}

@@ -54,10 +54,10 @@ test("the weekly review lists the week's projects with their days, after the hab
   const dates = ['2026-12-14', '2026-12-15', '2026-12-16'];
   const week = weekFromNotes([], [day('["[[Scarf]]"]'), day('["[[Scarf]]", "a *bold* repair"]'), null], new Map(), dates);
   const lines = renderReview({ inboxes: [], overdue: [], nextWeek: [], ...week }, 'en');
-  const at = lines.indexOf("### 🧶 This week's projects");
-  assert.ok(at > lines.indexOf(`### ${TEXTS.en.habitsHeading}`) && at < lines.indexOf(`### ${TEXTS.en.mediaHeading}`));
-  assert.deepEqual(lines.slice(at + 1, at + 3), ['- [[Scarf]] · 2 days', '- a \\*bold\\* repair · 1 day']);
-  assert.ok(!renderReview({ inboxes: [], overdue: [], nextWeek: [], habits: [], media: [], making: [] }, 'en').some((l) => l.includes('projects')));
+  // Cards with the week's media, after the habits.
+  assert.ok(lines.indexOf('> [!quote|progress] 🎬 This week · 2') > lines.indexOf(`> [!tip|habits] ${TEXTS.en.habitsHeading}`));
+  assert.equal(lines.at(-1), '> | 🧶<br>**[[Scarf]]**<br>2 days | 🧶<br>**a \\*bold\\* repair**<br>1 day |');
+  assert.ok(!renderReview({ inboxes: [], overdue: [], nextWeek: [], habits: [], media: [], making: [] }, 'en').some((l) => l.includes('🧶')));
 });
 
 test('the monthly review counts the days on each project, most first', () => {
