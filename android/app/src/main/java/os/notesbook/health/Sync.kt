@@ -164,20 +164,24 @@ object Sync {
         val vault = VaultWriter(context, uri)
         vault.checkVault()?.let { return "Failed: $it" }
 
-        // Only the data the habits on the PC use (NotesBook.json), and only with its permissions.
+        // Only the data the habits on the PC use (NotesBook.json). A type whose access isn't given is skipped, not a
+        // failure: the others are still read, and the result says which weren't. Its file is left as it was.
         val types = vault.dataTypes()
         val client = HealthConnectClient.getOrCreate(context)
         val granted = client.permissionController.getGrantedPermissions()
-        if (!granted.containsAll(HealthReader.permissionsFor(client, types))) return "Failed: grant Health Connect access first."
+        val missing = types.filter { HealthReader.has(client, it) && HealthReader.permissionFor(it) !in granted }
+        val readable = types - missing.toSet()
+        if (types.isNotEmpty() && readable.isEmpty()) return "Failed: grant Health Connect access first."
 
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val from = today.minusDays(WINDOW_DAYS - 1)
-        val read = HealthReader(context, client).read(types, from, today, zone, vault.language())
+        val read = HealthReader(context, client).read(readable, from, today, zone, vault.language())
         val months = listOf(YearMonth.from(from), YearMonth.from(today)).distinct()
 
         val written = mutableListOf<String>()
-        if (vault.usesLog()) {
+        // The monthly log holds steps and workouts together: without one of them, it's left as it was.
+        if (vault.usesLog() && missing.none { it.inLog }) {
             for (month in months) {
                 val existing = vault.read(month)
                 val next = mergeMonth(existing, month, from..today, read.log, vault.language())
@@ -188,7 +192,7 @@ object Sync {
                 }
             }
         }
-        for (type in vault.fileTypes()) {
+        for (type in vault.fileTypes().filter { it !in missing }) {
             val days = read.data[type].orEmpty()
             for (month in months) {
                 val existing = vault.readData(type, month)
@@ -200,8 +204,8 @@ object Sync {
                 }
             }
         }
-        prefs.lastTiles = ScreenText.encodeTiles(ScreenText.syncTiles(types, read.log, read.data))
-        return ScreenText.syncSummary(types, read.log, read.data, written)
+        prefs.lastTiles = ScreenText.encodeTiles(ScreenText.syncTiles(readable, read.log, read.data))
+        return ScreenText.syncSummary(readable, read.log, read.data, written, missing)
     }
 }
 

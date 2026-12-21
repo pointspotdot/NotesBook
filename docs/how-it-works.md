@@ -331,7 +331,7 @@ Off until you turn it on (Vault structure, Cycle). The days of the period come f
 - **the phone:** with **From the phone** ticked, the phone app also reads Health Connect's periods (an app that tracks
   the cycle must write them there) into `YYYY-MM Period (phone).md`, a line a day like
   `- 2026-12-03 · period 1 · flow 2`. It needs one more Health Connect access (menstruation): open the app and allow it
-  in Settings, as for a new habit's data; until then its sync stops and says to.
+  in Settings, as for a new habit's data; until then the rest still syncs, and the result says the period wasn't read.
 
 A day counts if either has it. A period is a run of those days (up to two days missing in it is still the same one);
 the cycle is the days from one period's start to the next, on average over the last six (only those of 15 to 60
