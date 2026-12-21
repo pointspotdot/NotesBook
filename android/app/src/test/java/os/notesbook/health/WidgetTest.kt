@@ -84,13 +84,19 @@ class WidgetTest {
     @Test fun `the single line shows the app's name when all is well, and what to do otherwise`() {
         val green = WidgetText.PathLine("On the PC", "green")
         val amber = WidgetText.PathLine("Not on the PC", "amber")
-        assertEquals("NotesBook", WidgetText.compactText(green, WidgetText.showsPath(green, 1)))
-        assertEquals("Not on the PC", WidgetText.compactText(amber, WidgetText.showsPath(amber, 1)))
-        // All well: a green bar, no pill. Late, failed or syncing keep their pill.
-        assertTrue(WidgetText.allGood(SyncLevel.OK, syncing = false, showPath = false))
-        assertFalse(WidgetText.allGood(SyncLevel.OK, syncing = true, showPath = false))
-        assertFalse(WidgetText.allGood(SyncLevel.WARNING, syncing = false, showPath = false))
-        assertFalse(WidgetText.allGood(SyncLevel.OK, syncing = false, showPath = true))
+        val grey = WidgetText.PathLine("On its way", "grey")
+        // Nothing to do: on the PC, or on its way there. The name and a green bar, no pill.
+        assertTrue(WidgetText.allGood(SyncLevel.OK, syncing = false, green))
+        assertTrue(WidgetText.allGood(SyncLevel.OK, syncing = false, grey))
+        // Something to do, late, failed or syncing: the pill and the line stay.
+        assertFalse(WidgetText.allGood(SyncLevel.OK, syncing = false, amber))
+        assertFalse(WidgetText.allGood(SyncLevel.OK, syncing = true, green))
+        assertFalse(WidgetText.allGood(SyncLevel.WARNING, syncing = false, green))
+        assertFalse(WidgetText.allGood(SyncLevel.ERROR, syncing = false, grey))
+        // Only something to do is said in words: "On its way" never shows, even while syncing.
+        assertTrue(WidgetText.compactTodo(amber))
+        assertFalse(WidgetText.compactTodo(grey))
+        assertFalse(WidgetText.compactTodo(green))
     }
 
     @Test fun `the settings' opacity in percent becomes an image alpha`() {

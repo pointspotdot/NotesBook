@@ -135,8 +135,8 @@ object Widget {
         // Only when there's something to do, or (but in the single line) to say that all is well: when green the pill
         // says it already. The single line then shows the app's name there, instead of an empty space.
         val showPath = WidgetText.showsPath(path, if (compact) 1 else items.size)
-        // The single line with all well: no "synced" pill, only a green bar by the app's name.
-        val allGood = compact && WidgetText.allGood(level, syncing, showPath)
+        // The single line with nothing to do: no pill and no status, only the app's name and a green bar after it.
+        val allGood = compact && WidgetText.allGood(level, syncing, path)
 
         // One pill per level, each with its colours as resources; only the current one shows.
         val pills = mapOf(SyncLevel.OK to R.id.widget_pill_ok, SyncLevel.WARNING to R.id.widget_pill_warn, SyncLevel.ERROR to R.id.widget_pill_err)
@@ -148,9 +148,13 @@ object Widget {
 
         v.setImageViewResource(R.id.widget_path_dot, mark(if (allGood) "green" else path.colour))
         if (compact) {
-            v.setViewVisibility(R.id.widget_path_dot, if (showPath || allGood) View.VISIBLE else View.GONE)
-            v.setTextViewText(R.id.widget_path_text, WidgetText.compactText(path, showPath))
-            v.setContentDescription(R.id.widget_path_text, if (allGood) "${WidgetText.APP_NAME}: synced, on the PC" else null)
+            // Only something to do (amber) is said in words; otherwise the app's name, with the green bar when all is well.
+            val todo = WidgetText.compactTodo(path)
+            v.setViewVisibility(R.id.widget_name, if (todo) View.GONE else View.VISIBLE)
+            v.setViewVisibility(R.id.widget_ok_bar, if (allGood) View.VISIBLE else View.GONE)
+            v.setImageViewResource(R.id.widget_ok_bar, mark("green"))
+            v.setViewVisibility(R.id.widget_path_dot, if (todo) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.widget_path_text, if (todo) path.text else "")
         } else {
             v.setTextViewText(R.id.widget_path_text, if (path.colour == "green") WidgetText.ALL_GOOD else path.text)
             v.setViewVisibility(R.id.widget_path_row, if (showPath) View.VISIBLE else View.GONE)
@@ -333,13 +337,15 @@ object WidgetText {
     /** The PC's items the widget shows: all but those the status line already says, with what to do ([STATUS_KINDS]). */
     fun items(all: List<PcAlert>): List<PcAlert> = all.filter { it.kind !in STATUS_KINDS }
 
-    /** The single line with nothing to say: synced, on the PC, nothing to do there. It shows a green bar, not the pill. */
-    fun allGood(level: SyncLevel, syncing: Boolean, showPath: Boolean): Boolean = level == SyncLevel.OK && !syncing && !showPath
+    /**
+     * The single line with nothing to do: synced, and the data on the PC or on its way there (grey: the vault sync
+     * carries it, nothing for you to do). It shows the app's name and a green bar, no pill and no status. Late, failed,
+     * syncing, or amber (something to do) keep their pill and line.
+     */
+    fun allGood(level: SyncLevel, syncing: Boolean, path: PathLine): Boolean = level == SyncLevel.OK && !syncing && !compactTodo(path)
 
-    /** The single line's text: what to do, or the app's name when all is well (the green bar says so). */
-    fun compactText(path: PathLine, showPath: Boolean): String = if (showPath) path.text else APP_NAME
-
-    const val APP_NAME = "NotesBook"
+    /** Whether the single line says its status in words: only when there's something to do (amber). */
+    fun compactTodo(path: PathLine): Boolean = path.colour == "amber"
 
     /** The single-line layout's count of the PC's items, read out for its number. */
     fun itemsCount(count: Int) = if (count == 1) "1 thing needs attention on the PC" else "$count things need attention on the PC"
