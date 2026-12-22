@@ -353,12 +353,13 @@ Nothing of it is sent anywhere: it is read from the vault and written back into 
 ## Media
 
 List the day's media in the daily note, by what you did: `reading` (books), `watching` (films and series), `playing`
-(games and TTRPGs) and `listening` (music). Each is a list, of links (`[[Dune]]`) or of plain text for a title without
+(games and TTRPGs) and `listening` (music and podcasts). Each is a list, of links (`[[Dune]]`) or of plain text for a title without
 a note: the list says what it is.
 
 A link with no note gets one at the next refresh (it reads the last 7 days' lists): a media note from the Media
-template, in its type's folder, its type from the list (`reading` a book, `playing` a game, `listening` music;
-`watching` a film when TMDB finds the title only as a film, with its key, otherwise a series), its status in progress
+template, in its type's folder, its type from the list (`reading` a book, `playing` a game;
+`watching` a film when TMDB finds the title only as a film, with its key, otherwise a series; `listening` a podcast
+when the title is only a podcast's, or a well-known one's and no known album's, otherwise music), its status in progress
 and `start` the first day it's listed. Its card is filled in the same refresh. Clicking the link first has Obsidian
 make an empty note in its folder for new notes: that one is removed once the media note is made. A note with that name
 with anything in it is left alone.
@@ -384,13 +385,13 @@ A title's own note, made from the Media template, has a few properties with fixe
 
 | Property | Values |
 | --- | --- |
-| `type` | book, film, series, game (a video game), ttrpg (a tabletop roleplaying game), music, other |
+| `type` | book, film, series, game (a video game), ttrpg (a tabletop roleplaying game), music, podcast, other |
 | `genre` | anything: poetry, horror, documentary… |
 | `status` | want; reading, watching, playing, listening (**▶️ Now**); read, watched, played, listened (**⭐ Finished this year**, with an `end`); dropped |
 | `rating` | 1 to 5 |
 | `start`, `end` | days, as YYYY-MM-DD |
 
-In Portuguese they're `tipo` (livro, filme, série, jogo, rpg, música, outro), `genero`, `estado` (quero; a ler, a ver,
+In Portuguese they're `tipo` (livro, filme, série, jogo, rpg, música, podcast, outro), `genero`, `estado` (quero; a ler, a ver,
 a jogar, a ouvir; lido, visto, jogado, ouvido; desisti), `avaliacao`, `inicio` and `fim`. Media notes written before,
 with types like Movie or TV Show and days like 16/12/2026, show as a ⚠️ in the vault check: its Fix writes them as
 above (days as day/month/year). A type word that says more, like Poetry, becomes the type (book) and the genre
@@ -404,7 +405,7 @@ Fix does the same, once you confirm.
 
 ### A title's card
 
-A book, film, series or (video) game note can have a **card** under its title: its cover beside its author (or
+A book, film, series, (video) game, music or podcast note can have a **card** under its title: its cover beside its author (or
 director, creators, developer), year, pages (or runtime, seasons, platforms) and genre, with a link to where they came
 from, and under them what it's about.
 
@@ -420,7 +421,7 @@ from, and under them what it's about.
 
 - **Which notes:** the ones with the card's markers (`%% vault-sync:start card %%`). The Media template has them (the
   vault check's Fix adds them to an older template), so a new note has them. For older notes, the vault check lists
-  the ones without one, under **Books, films, series and games have a card** (an ℹ️), and its Fix adds it.
+  the ones without one, under **Books, films, series, games, TTRPGs, music and podcasts have a card** (an ℹ️), and its Fix adds it.
 - **Looked up once,** by the note's name, a few notes each refresh:
   - books on [Open Library](https://openlibrary.org), or on [Google Books](https://books.google.com) when Open
     Library has nothing or can't be reached (some networks block it); neither needs a key. Many Open Library books
@@ -435,7 +436,11 @@ from, and under them what it's about.
   - games on [IGDB](https://www.igdb.com), with a free Twitch app's **Client ID** and **Client Secret**, both set on
     the **Apps** screen. To make one: on [dev.twitch.tv](https://dev.twitch.tv/console/apps) (with two-factor sign-in
     turned on in Twitch), **Register Your Application**: any name, OAuth Redirect URL `http://localhost`, category
-    Application Integration, client type Confidential; then **New Secret**.
+    Application Integration, client type Confidential; then **New Secret**;
+  - albums and EPs on [MusicBrainz](https://musicbrainz.org), with the cover from the
+    [Cover Art Archive](https://coverartarchive.org); no key. A name many albums have needs the artist, in `creator`.
+    When MusicBrainz is busy, the next refresh asks again;
+  - podcasts on [gpodder.net](https://gpodder.net); no key.
 
   Like the Google client secret, the keys never leave the settings file, not even in an export. A site that can't
   be reached (no internet, or blocked by the network) holds back only its own notes, which are tried again hours

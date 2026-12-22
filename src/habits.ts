@@ -56,7 +56,7 @@ export type HabitSource =
   | { kind: 'making' };
 
 /** The media types a habit can follow, in the order of the language's media types (English names). */
-export const MEDIA_SOURCE_TYPES = ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'other'] as const;
+export const MEDIA_SOURCE_TYPES = ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'podcast', 'other'] as const;
 export type MediaSourceType = (typeof MEDIA_SOURCE_TYPES)[number];
 
 export const COMBINE = ['highest', 'sum', 'any'] as const;

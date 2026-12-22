@@ -217,11 +217,11 @@ test('the media as cards: the cover, when its address is https, the title linkin
     media: [
       { type: 'book', items: [{ note: 'Media/Dune', name: 'Dune', cover: 'https://c.example.org/d.jpg' }, { note: 'Media/Emma', name: 'Emma' }] },
       { type: 'film', items: [{ note: 'Media/Arrival', name: 'Arrival' }] },
-      { type: 'podcast', items: [{ note: 'Media/P', name: 'P' }, { note: 'Media/Q', name: 'Q' }] },
+      { type: 'theatre', items: [{ note: 'Media/P', name: 'P' }, { note: 'Media/Q', name: 'Q' }] },
     ],
   }, 'en');
-  const at = y.indexOf('> [!quote|progress] 🎬 Media finished · 2 books · 1 film · 2 podcast');
-  assert.equal(y[at + 3], '> | ![\\|80](https://c.example.org/d.jpg)<br>**[[Media/Dune\\|Dune]]**<br>*book* | **[[Media/Emma\\|Emma]]**<br>*book* | **[[Media/Arrival\\|Arrival]]**<br>*film* | **[[Media/P\\|P]]**<br>*podcast* | **[[Media/Q\\|Q]]**<br>*podcast* |');});
+  const at = y.indexOf('> [!quote|progress] 🎬 Media finished · 2 books · 1 film · 2 theatre');
+  assert.equal(y[at + 3], '> | ![\\|80](https://c.example.org/d.jpg)<br>**[[Media/Dune\\|Dune]]**<br>*book* | **[[Media/Emma\\|Emma]]**<br>*book* | **[[Media/Arrival\\|Arrival]]**<br>*film* | **[[Media/P\\|P]]**<br>*theatre* | **[[Media/Q\\|Q]]**<br>*theatre* |');});
 
 test('the media from the vault: finished in the period, by type, then by when each ended, with its cover', async () => {
   const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-covers-'));
