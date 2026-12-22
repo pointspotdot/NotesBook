@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Accounts screen: signing in, adding and removing accounts.
 
-import { $, api, confirmDialog, el, fmtDate, SCREEN_NAMES, showBanner, state } from './core.js';
+import { $, api, confirmDialog, el, fmtDate, SCREEN_NAMES, showToast, state } from './core.js';
 import { current, discard } from './router.js';
 import { buildCalendarRows, buildListRows, loadAll } from './load.js';
 import { pill, renderOverview } from './overview.js';
@@ -32,7 +32,7 @@ export function pollAfterSignIn(account) {
     const a = state.accounts.find((x) => x.key === account);
     if (changed && a?.state === 'connected') {
       clearInterval(pollTimer);
-      showBanner(`"${account}" is connected.`);
+      showToast(`"${account}" is connected.`);
       // Its calendars and lists can be listed now.
       const g = await api('GET', `/api/google?account=${encodeURIComponent(account)}`);
       state.google[account] = g.data;
@@ -77,12 +77,12 @@ export function renderAccounts() {
 export async function signIn(account, why) {
   const r = await api('POST', `/api/signin?account=${encodeURIComponent(account)}`);
   if (r.status === 202) {
-    showBanner(why === 'grant'
+    showToast(why === 'grant'
       ? `A browser tab opened to sign in "${account}". Choose that Google account and tick every permission. This page updates by itself.`
-      : `A browser tab opened to sign in "${account}". Choose that Google account and allow every permission. This page updates by itself.`);
+      : `A browser tab opened to sign in "${account}". Choose that Google account and allow every permission. This page updates by itself.`, 'ok', { stay: true });
     pollAfterSignIn(account);
   } else {
-    showBanner(`Could not start signing in "${account}".`, 'err');
+    showToast(`Could not start signing in "${account}".`, 'err');
   }
 }
 
@@ -90,7 +90,7 @@ export async function signIn(account, why) {
 export function blockedByUnsaved() {
   const dirty = Object.keys(state.dirty).filter((p) => state.dirty[p]);
   if (!dirty.length) return false;
-  showBanner(`Save or discard your changes on ${dirty.map((p) => SCREEN_NAMES[p]).join(' and ')} first.`, 'err');
+  showToast(`Save or discard your changes on ${dirty.map((p) => SCREEN_NAMES[p]).join(' and ')} first.`, 'err');
   return true;
 }
 
@@ -106,9 +106,9 @@ export async function addAccount() {
   }
   input.value = '';
   await loadAll();
-  showBanner(r.data.signingIn
+  showToast(r.data.signingIn
     ? `"${key}" was added. A browser tab opened to sign in: choose the Google account and allow every permission. Its calendars and lists then appear here, all off.`
-    : `"${key}" was added. Sign in from the list above.`);
+    : `"${key}" was added. Sign in from the list above.`, 'ok', { stay: true });
   pollAfterSignIn(key);
 }
 
@@ -119,13 +119,13 @@ export async function disconnectAccount(key) {
   if (!ok) return;
   const r = await api('POST', '/api/accounts/disconnect', { key });
   await refreshAccounts();
-  showBanner(r.data.revoked ? `"${key}" is disconnected.` : `"${key}" is disconnected on this PC. Google couldn't be told: remove the app under your Google account's third-party access if you want.`);
+  showToast(r.data.revoked ? `"${key}" is disconnected.` : `"${key}" is disconnected on this PC. Google couldn't be told: remove the app under your Google account's third-party access if you want.`);
 }
 
 export async function removeAccount(key) {
   if (blockedByUnsaved()) return;
   const usage = (await api('GET', `/api/accounts/usage?account=${encodeURIComponent(key)}`)).data;
-  if (usage.onlyAccount) return showBanner("The only account can't be removed: add another one first.", 'err');
+  if (usage.onlyAccount) return showToast("The only account can't be removed: add another one first.", 'err');
   const uses = [];
   if (usage.calendars.length) uses.push(el('p', {}, 'Its calendar settings: ', el('strong', { text: usage.calendars.join(', ') }), '.'));
   if (usage.taskLists.length) uses.push(el('p', {}, 'Its synced task lists: ', el('strong', { text: usage.taskLists.join(', ') }), '. They stop syncing; their mirror notes and tagged lines stay in the vault as they are.'));
@@ -136,7 +136,7 @@ export async function removeAccount(key) {
   ], 'Remove account', true);
   if (!ok) return;
   const r = await api('POST', '/api/accounts/remove', { key });
-  if (r.status !== 200) return showBanner(`Not removed: ${(r.data.errors ?? []).map((e) => e.message).join(' ') || r.data.error}`, 'err');
+  if (r.status !== 200) return showToast(`Not removed: ${(r.data.errors ?? []).map((e) => e.message).join(' ') || r.data.error}`, 'err');
   await loadAll();
-  showBanner(`"${key}" was removed. The previous settings are kept as config.json.bak.`);
+  showToast(`"${key}" was removed. The previous settings are kept as config.json.bak.`);
 }

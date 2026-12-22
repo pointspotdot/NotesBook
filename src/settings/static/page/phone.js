@@ -3,7 +3,7 @@
 // sync), Obsidian on this PC, and the app to install (from GitHub by QR code, or copied to the APK folder). Until the
 // phone app has synced once, the steps to set it up.
 
-import { $, ago, api, count, el, fmtTime, showBanner, state } from './core.js';
+import { $, ago, api, count, el, fmtTime, showToast, state } from './core.js';
 import { qrImage } from './welcome.js';
 
 const pill = (kind, text) => el('span', { class: `pill ${kind}`, text });
@@ -80,6 +80,6 @@ export async function loadPhone() {
 
 export async function copyApk() {
   const r = await api('POST', '/api/apk/copy');
-  if (r.status === 200) showBanner(`Copied to ${r.data.copiedTo}.`);
-  else showBanner(`Could not copy the app: ${r.data.error ?? 'unknown error'}`, 'err');
+  if (r.status === 200) showToast(`Copied to ${r.data.copiedTo}.`);
+  else showToast(`Could not copy the app: ${r.data.error ?? 'unknown error'}`, 'err');
 }

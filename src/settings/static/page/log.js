@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Log screen: the end of the service's log.
 
-import { $, api, count, el, showBanner, state } from './core.js';
+import { $, api, count, el, showToast, state } from './core.js';
 
 export let logTimer = null;
 export let logData = null;
@@ -104,5 +104,5 @@ export function renderLog(toEnd = true) {
 
 export async function openLogFile() {
   const r = await api('POST', '/api/log/open');
-  if (r.status !== 200) showBanner(`Could not open the log: ${r.data.error ?? 'unknown error'}`, 'err');
+  if (r.status !== 200) showToast(`Could not open the log: ${r.data.error ?? 'unknown error'}`, 'err');
 }

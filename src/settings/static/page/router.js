@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the screens, one per hash route: switching, and leaving one with unsaved changes.
 
-import { $, confirmDialog, hideBanner, markClean, SCREEN_NAMES, SCREENS, state } from './core.js';
+import { $, confirmDialog, clearToast, markClean, SCREEN_NAMES, SCREENS, state } from './core.js';
 import { buildCalendarRows, buildListRows } from './load.js';
 import { renderOverview } from './overview.js';
 import { renderWelcome } from './welcome.js';
@@ -52,7 +52,7 @@ export async function route() {
   current = screen;
   for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== screen;
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.screen === screen));
-  hideBanner();
+  clearToast();
   window.scrollTo(0, 0);
   stopLog();
   if (screen === 'overview') renderOverview();

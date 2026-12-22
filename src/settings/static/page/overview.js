@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Overview screen.
 
-import { $, ago, api, count, el, fmtTime, showBanner, state } from './core.js';
+import { $, ago, api, count, el, fmtTime, showToast, state } from './core.js';
 import { updateNow } from './welcome.js';
 import { updateVaultCount } from './vault.js';
 
@@ -28,7 +28,7 @@ export async function checkUpdatesNow(button) {
   if (r?.status !== 200) {
     button.disabled = false;
     button.textContent = 'Check now';
-    return showBanner(`Could not check: ${r?.data?.error ?? 'is NotesBook still running?'}`, 'err');
+    return showToast(`Could not check: ${r?.data?.error ?? 'is NotesBook still running?'}`, 'err');
   }
   await renderOverview();
 }

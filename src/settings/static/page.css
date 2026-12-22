@@ -191,6 +191,16 @@ details.fine > summary { cursor: pointer; color: var(--muted); font-size: 13px; 
 details.fine[open] > summary { border-bottom: 1px solid var(--line); }
 .savebar { position: sticky; bottom: 0; z-index: 2; margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 -2px 8px var(--shadow); }
 .savebar[hidden] { display: none; }
+/* A message in the corner (core.js, showToast): above the Save bar, clear of the screens' buttons at the top. */
+#toasts { position: fixed; bottom: 84px; right: 16px; z-index: 10; width: min(400px, calc(100vw - 32px)); }
+.toast { display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px 10px 14px; border-radius: 8px; border: 1px solid var(--line); border-left: 4px solid var(--ok); background: var(--card); box-shadow: 0 4px 16px var(--shadow); animation: toast-in .18s ease-out; }
+.toast.err { border-color: var(--err); background: var(--errbg); }
+.toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast-close { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; padding: 3px 7px; }
+.toast-close:hover { background: transparent; color: var(--text); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+/* The first setup's page (setup.html) keeps its message in the page. */
 .banner { padding: 10px 14px; border-radius: 6px; margin: 0 0 12px; border: 1px solid var(--line); background: var(--card); }
 .banner.ok { border-color: var(--ok); }
 .banner.err { border-color: var(--err); background: var(--errbg); }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Vault check screen, and Fix.
 
-import { $, api, el, showBanner, state } from './core.js';
+import { $, api, clearToast, el, showToast, state } from './core.js';
+import { showRoleWarnings } from './structure.js';
 
 export function updateVaultCount() {
   const link = document.querySelector('#nav a[data-screen="vault"]');
@@ -55,13 +56,33 @@ export async function loadVaultCheck() {
   );
 }
 
+/** Check again: the messages of before go, the vault is read again (the Vault structure screen's warnings too). */
+export async function checkVaultAgain(button) {
+  clearToast();
+  button.disabled = true;
+  button.textContent = 'Checking…';
+  try {
+    const [settings] = await Promise.all([api('GET', '/api/settings'), loadVaultCheck()]);
+    // Only the warnings: the settings themselves may have unsaved changes on the page.
+    state.roleWarnings = settings.data.roleWarnings ?? [];
+    showRoleWarnings();
+    const n = state.vault.filter((i) => i.status === 'warn').length;
+    showToast(n ? `Checked: ${n} to fix.` : 'Checked: everything looks right.');
+  } catch (e) {
+    if (e.message !== 'expired') showToast('Could not check: is NotesBook still running?', 'err');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Check again';
+  }
+}
+
 /** Shows exactly what the fixes would add, file by file; applies them only when confirmed, then calls `after`. */
 export async function previewFix(ids, after = null) {
   const r = await api('POST', '/api/fix/preview', { ids });
   const files = r.data;
   const dialog = $('#fix-dialog');
   if (!files.length) {
-    showBanner('Nothing to fix any more: the vault check was out of date.', 'ok');
+    showToast('Nothing to fix any more: the vault check was out of date.', 'ok');
     loadVaultCheck();
     return;
   }
@@ -90,9 +111,9 @@ export async function previewFix(ids, after = null) {
     await loadVaultCheck();
     after?.();
     if (a.status === 200) {
-      showBanner(`Fixed: ${a.data.applied.join(', ')}.${a.data.backupDir ? ` The previous versions are in ${a.data.backupDir}.` : ''}`);
+      showToast(`Fixed: ${a.data.applied.join(', ')}.${a.data.backupDir ? ` The previous versions are in ${a.data.backupDir}.` : ''}`);
     } else {
-      showBanner(`Nothing was changed: ${(a.data.changed ?? []).join(', ') || 'a file'} changed since the preview. Look at it again, then use Fix again.`, 'err');
+      showToast(`Nothing was changed: ${(a.data.changed ?? []).join(', ') || 'a file'} changed since the preview. Look at it again, then use Fix again.`, 'err');
     }
   };
   $('#fix-cancel').onclick = () => dialog.close();

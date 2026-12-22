@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// NotesBook settings page: shared by every screen: DOM and API helpers, banners and dialogs, formatting, the theme, the state.
+// NotesBook settings page: shared by every screen: DOM and API helpers, toasts and dialogs, formatting, the theme, the state.
 
 
 export const $ = (sel) => document.querySelector(sel);
@@ -31,20 +31,38 @@ export async function api(method, url, body) {
     credentials: 'same-origin',
   });
   if (res.status === 403) {
-    showBanner('This page has expired. Open Settings from the NotesBook tray icon again.', 'err');
+    showToast('This page has expired. Open Settings from the NotesBook tray icon again.', 'err');
     throw new Error('expired');
   }
   return { status: res.status, data: await res.json().catch(() => ({})) };
 }
 
-export function showBanner(text, kind = 'ok') {
-  const b = $('#banner');
-  b.textContent = text;
-  b.className = `banner ${kind}`;
-  b.hidden = false;
-  b.scrollIntoView({ block: 'nearest' });
+/**
+ * A message in the corner, in place of the one before. An 'ok' one goes away by itself, once there was time to read it
+ * (not while the pointer or the focus is on it); an 'err' one, or one with `stay`, only when it's closed, at the next
+ * message or on another screen.
+ */
+export function showToast(text, kind = 'ok', { stay = kind === 'err' } = {}) {
+  clearToast();
+  const toast = el('div', { class: `toast ${kind}`, role: kind === 'err' ? 'alert' : null },
+    el('span', { class: 'toast-text', text }),
+    el('button', { type: 'button', class: 'toast-close', 'aria-label': 'Close', text: '×', on: { click: clearToast } }));
+  $('#toasts').append(toast);
+  if (stay) return;
+  const start = () => {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(clearToast, Math.max(5000, text.length * 70));
+  };
+  const hold = () => clearTimeout(toastTimer);
+  for (const e of ['pointerenter', 'focusin']) toast.addEventListener(e, hold);
+  for (const e of ['pointerleave', 'focusout']) toast.addEventListener(e, start);
+  start();
 }
-export const hideBanner = () => ($('#banner').hidden = true);
+let toastTimer;
+export function clearToast() {
+  clearTimeout(toastTimer);
+  $('#toasts').replaceChildren();
+}
 
 /** A confirmation in the page's own dialog. Resolves true when confirmed. */
 export function confirmDialog(title, body, ok, danger = false) {
@@ -98,7 +116,7 @@ export async function chooseTheme(theme) {
     if (state.settings) state.settings.theme = theme;
   } else {
     applyTheme(before);
-    showBanner('Could not save the theme.', 'err');
+    showToast('Could not save the theme.', 'err');
   }
 }
 
