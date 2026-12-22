@@ -273,6 +273,6 @@ test('a media source: one of the media types', () => {
   assert.deepEqual(validateHabits(habit('book'), (f, m) => errs.push(`${f}: ${m}`))[0].sources, [{ kind: 'manual' }, { kind: 'media', mediaType: 'book' }]);
   assert.deepEqual(errs, []);
   const bad: string[] = [];
-  validateHabits(habit('podcast'), (f) => bad.push(f));
+  validateHabits(habit('theatre'), (f) => bad.push(f));
   assert.deepEqual(bad, ['habits[0].sources[1].mediaType']);
 });

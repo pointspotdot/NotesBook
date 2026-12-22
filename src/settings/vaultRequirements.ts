@@ -646,12 +646,13 @@ const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
   [/^(series|série|séries|serie|tv|tv shows?|shows?|tv series|anime|documentary series)$/, 2],
   [/^(games?|jogos?|video ?games?|videojogos?|jogos? de v[íi]deo|board ?games?|jogos? de tabuleiro)$/, 3],
   [/^(rpgs?|ttrpgs?|rpgs? de mesa|tabletop rpgs?|tabletop role-?playing games?|role-?playing games?|jogos? de rpg)$/, 4],
-  [/^(music|música|musica|albums?|álbuns|álbum|songs?|canç(ão|ões)|podcasts?)$/, 5],
-  [/^(other|outros?|outras?)$/, 6],
+  [/^(music|música|musica|albums?|álbuns|álbum|songs?|canç(ão|ões))$/, 5],
+  [/^(podcasts?)$/, 6],
+  [/^(other|outros?|outras?)$/, 7],
 ];
 
 /** Type words that say more than the type: kept as the note's genre when its type becomes the fixed one. */
-const GENRE_WORDS = /^(poetry|poesia|poems?|poemas?|novels?|romances?|comics?|banda desenhada|manga|anime|documentar(y|ies)|document[aá]rios?|podcasts?|audiobooks?|audiolivros?)$/;
+const GENRE_WORDS = /^(poetry|poesia|poems?|poemas?|novels?|romances?|comics?|banda desenhada|manga|anime|documentar(y|ies)|document[aá]rios?|audiobooks?|audiolivros?)$/;
 
 /** The fixed type a written type value is, or null when it isn't one we know. */
 export function mediaType(value: string, t: Texts): string | null {

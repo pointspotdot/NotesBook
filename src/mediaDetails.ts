@@ -3,7 +3,7 @@
 // template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Open
 // Library, or Google Books when Open Library has nothing or can't be reached (neither needs a key), films and series on TMDB
 // (with the key from the Apps screen), games on IGDB (with a Twitch app's client ID and secret, from the Apps screen
-// too). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
+// too), albums on MusicBrainz and podcasts on gpodder.net (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
 // developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote. The card, between the markers, shows the
 // note's properties as they are, so a value you correct shows there at the next refresh. When the name matches more
 // than one title, or none, nothing is guessed: the card says so, and a year or an author written in the note tries
@@ -13,6 +13,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
+import { lookUpAlbum, lookUpPodcast } from './listening.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -35,9 +36,11 @@ const SYNOPSIS_MAX = 600;
  */
 const LOOKUP_VERSION = '4';
 
-/** The kinds with a card, in the order of the language's mediaTypes (book, film, series, game). */
-export type MediaKind = 'book' | 'film' | 'series' | 'game';
-const KINDS: MediaKind[] = ['book', 'film', 'series', 'game'];
+/** The kinds with a looked-up card, in the order of the card's texts. */
+export type MediaKind = 'book' | 'film' | 'series' | 'game' | 'music' | 'podcast';
+const KINDS: MediaKind[] = ['book', 'film', 'series', 'game', 'music', 'podcast'];
+/** By media type (the language's mediaTypes' order), its kind: a TTRPG and other have none. */
+const KIND_OF_TYPE: (MediaKind | null)[] = ['book', 'film', 'series', 'game', null, 'music', 'podcast', null];
 
 /** What a lookup found, as the note's properties hold it. */
 export interface MediaDetails {
@@ -78,20 +81,20 @@ export function synopsis(text: unknown): string | undefined {
 }
 
 /** Titles compared without case, accents or punctuation. */
-const norm = (s: string) =>
+export const norm = (s: string) =>
   s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /**
  * Of several matches, the one to take: the only one, or one far better known than the next (10 times the votes or
  * editions), so a famous title isn't held up by an obscure one of the same name. Otherwise none: it's ambiguous.
  */
-function pick<T>(matches: T[], weight: (m: T) => number): T | null {
+export function pick<T>(matches: T[], weight: (m: T) => number): T | null {
   if (matches.length === 1) return matches[0];
   const sorted = [...matches].sort((a, b) => weight(b) - weight(a));
   return weight(sorted[0]) >= 10 * Math.max(1, weight(sorted[1])) ? sorted[0] : null;
 }
 
-async function getJson(http: Http, url: string, headers: Record<string, string> = {}, body?: string): Promise<any> {
+export async function getJson(http: Http, url: string, headers: Record<string, string> = {}, body?: string): Promise<any> {
   const r = await http(url, {
     ...(body !== undefined ? { method: 'POST', body } : {}),
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(15_000),
@@ -358,11 +361,10 @@ export function fillDetails(text: string, found: MediaDetails, t: Texts): string
   return Object.keys(values).length ? setOrAddProperties(text, values) : null;
 }
 
-/** The note's kind (book, film, series, game) by its type property, or null for any other type. */
+/** The note's kind (book, film, music…) by its type property, or null for any other type. */
 export function mediaKind(text: string, t: Texts): MediaKind | null {
   const type = mediaType(readProperty(text, mediaKeys(t).type) ?? '', t);
-  const i = type === null ? -1 : t.mediaTypes.indexOf(type);
-  return i >= 0 && i < KINDS.length ? KINDS[i] : null;
+  return type === null ? null : KIND_OF_TYPE[t.mediaTypes.indexOf(type)] ?? null;
 }
 
 /** What a note asks to look up: its name (without a year in brackets, which is taken as the year), year and author. */
@@ -404,7 +406,8 @@ export function cardLines(text: string, kind: MediaKind, t: Texts, message?: str
   const link = readProperty(text, keys.link) ?? '';
   const site = /^https:\/\/openlibrary\.org\//.test(link) ? 'Open Library' : /^https:\/\/books\.google\.[a-z.]+\//.test(link) ? 'Google Books'
     : /^https:\/\/www\.themoviedb\.org\//.test(link) ? 'TMDB'
-    : /^https:\/\/www\.igdb\.com\//.test(link) ? 'IGDB' : '';
+    : /^https:\/\/www\.igdb\.com\//.test(link) ? 'IGDB' : /^https:\/\/musicbrainz\.org\//.test(link) ? 'MusicBrainz'
+    : kind === 'podcast' && /^https:\/\/[^\s()<>]+$/.test(link) ? c.website : '';
   if (site) facts.push(`[${site} ↗](${link})`);
   const about = get('synopsis');
   if (!img && !facts.length && !about && !message) return [];
@@ -444,7 +447,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
   let budget = LOOKUPS_PER_REFRESH;
   // The sites that couldn't be reached in this refresh: their notes wait for the next one, the others go on.
   const offline = new Set<string>();
-  const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : 'tmdb');
+  const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : kind === 'music' ? 'musicbrainz' : kind === 'podcast' ? 'gpodder' : 'tmdb');
   for (const rel of await mediaNotes(config)) {
     const file = vaultFile(config.vaultPath, rel);
     const read = await io.read(file);
@@ -457,7 +460,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
     const q = mediaQuery(rel, text, kind, t);
     const key = queryKey(q);
     const seen = lookups[rel];
-    const needsKey = kind === 'game' ? !config.igdbKey : kind !== 'book' && !config.tmdbKey;
+    const needsKey = kind === 'game' ? !config.igdbKey : (kind === 'film' || kind === 'series') && !config.tmdbKey;
     const hasCover = (readProperty(text, detailKeys(t).cover) ?? '') !== '';
     const hasSynopsis = (readProperty(text, detailKeys(t).synopsis) ?? '') !== '';
     const due = !(hasCover && hasSynopsis) && !needsKey && (!seen || seen.query !== key || (seen.result === 'error' && now.getTime() - Date.parse(seen.at) > RETRY_AFTER_MS));
@@ -466,6 +469,8 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
       try {
         const r = kind === 'book' ? await lookUpBookAnywhere(q, config.language, http)
           : kind === 'game' ? await lookUpGame(q, config.igdbKey, state, http, now)
+          : kind === 'music' ? await lookUpAlbum(q, http)
+          : kind === 'podcast' ? await lookUpPodcast(q, http)
           : await lookUpScreen(q, config.tmdbKey, config.language, http);
         if ('found' in r) text = fillDetails(text, r.found, t) ?? text;
         filled = text !== before;
@@ -474,6 +479,11 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
         log.info(`Looked up ${rel}: ${lookups[rel].result}`);
       } catch (e) {
         offline.add(siteOf(kind));
+        // MusicBrainz is often busy for a moment: not remembered, so the next refresh asks again.
+        if (kind === 'music' && / answered (429|503)$/.test((e as Error).message)) {
+          log.info(`${rel}: MusicBrainz is busy, looked up at the next refresh`);
+          continue;
+        }
         lookups[rel] = { query: key, result: 'error', at: now.toISOString() };
         log.warn(`Media details not looked up (${rel}): ${(e as Error).message}`);
       }
@@ -482,13 +492,13 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
     const who = t.mediaCard.who[KINDS.indexOf(kind)];
     const message = hasCover || filled ? undefined
       : needsKey ? (kind === 'game' ? t.mediaCard.needsIgdb : t.mediaCard.needsKey)
-      : result === 'ambiguous' ? t.mediaCard.ambiguous(q.title, who)
+      : result === 'ambiguous' ? (kind === 'podcast' ? t.mediaCard.ambiguousPodcast : t.mediaCard.ambiguous)(q.title, who)
       : result === 'none' ? t.mediaCard.notFound(q.title, who)
       : undefined;
     // The message asks for the author or the year: the note gets the empty properties to write them in.
     if (result === 'ambiguous' || result === 'none') {
       const keys = detailKeys(t);
-      text = setOrAddProperties(text, Object.fromEntries([keys.creator, keys.year].filter((k) => readProperty(text, k) === undefined).map((k) => [k, '']))) ?? text;
+      text = setOrAddProperties(text, Object.fromEntries([keys.creator, ...(kind === 'podcast' ? [] : [keys.year])].filter((k) => readProperty(text, k) === undefined).map((k) => [k, '']))) ?? text;
     }
     const next = replaceSection(text, CARD, cardLines(text, kind, t, message)) ?? text;
     if (next !== before && (await io.update(file, before, next, 'card'))) log.info(`Updated ${rel}: its card`);

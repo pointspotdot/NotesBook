@@ -19,8 +19,8 @@ export const MEDIA_PROPERTY = 'media';
 export const DAILY_MEDIA_FIELDS = ['reading', 'watching', 'playing', 'listening'] as const;
 export type DailyMediaField = (typeof DAILY_MEDIA_FIELDS)[number];
 
-/** By media type (book, film, series, game, ttrpg, music, other: the language's order), its list; other has none. */
-export const FIELD_OF_TYPE: (DailyMediaField | null)[] = ['reading', 'watching', 'watching', 'playing', 'playing', 'listening', null];
+/** By media type (book, film, series, game, ttrpg, music, podcast, other: the language's order), its list; other has none. */
+export const FIELD_OF_TYPE: (DailyMediaField | null)[] = ['reading', 'watching', 'watching', 'playing', 'playing', 'listening', 'listening', null];
 
 /** Every item of the day's media, in the lists' order (reading, watching, playing, listening, then media), without repeats. */
 export function dayMediaItems(text: string): string[] {

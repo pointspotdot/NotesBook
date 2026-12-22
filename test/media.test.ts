@@ -110,7 +110,7 @@ test('known type words become the fixed types; dd/mm/yyyy days become YYYY-MM-DD
   assert.equal(mediaType('Filme', TEXTS.pt), 'filme');
   // Tabletop roleplaying games are their own type; "game" stays a video game (or a board game).
   assert.deepEqual(['TTRPG', 'RPG de mesa', 'Tabletop RPG', 'role-playing game', 'Jogo', 'Música', 'outro'].map((v) => mediaType(v, TEXTS.pt)), ['rpg', 'rpg', 'rpg', 'rpg', 'jogo', 'música', 'outro']);
-  assert.deepEqual(['rpg', 'Board game', 'Podcast'].map((v) => mediaType(v, en)), ['ttrpg', 'game', 'music']);
+  assert.deepEqual(['rpg', 'Board game', 'Podcast'].map((v) => mediaType(v, en)), ['ttrpg', 'game', 'podcast']);
   assert.deepEqual(['16/12/2026', '1.2.2027', '31/02/2026', '2026-12-16', '12/2026'].map(isoDay), ['2026-12-16', '2027-02-01', null, null, null]);
 });
 

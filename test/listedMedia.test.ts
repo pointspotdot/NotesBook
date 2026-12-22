@@ -8,6 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { createListedMedia, lastDays } from '../src/listedMedia.ts';
+import { musicBrainzPace } from '../src/listening.ts';
 import type { Http } from '../src/mediaDetails.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { dayListed, listMediaNow } from '../src/sync.ts';
@@ -16,6 +17,8 @@ import { DEFAULT_ROLES, dailyNote } from '../src/vault/roles.ts';
 const NOW = new Date(2026, 11, 21, 18, 0);
 const TODAY = '2026-12-21';
 const TEMPLATE = '---\ntype: \nstatus: want\nstart: \nend: \n---\n# {{title}}\n\n%% vault-sync:start card %%\n%% vault-sync:end card %%\n';
+
+musicBrainzPace.ms = 0;
 
 let vault: string;
 let config: Config;
@@ -38,6 +41,12 @@ const tmdb = (films: string[], series: string[]): Http => async (url) => {
   return { ok: true, status: 200, json: async () => ({ results: names.includes(q) ? [{ title: q, name: q }] : [] }) };
 };
 
+/** MusicBrainz (with no album) and gpodder.net as a fake: the podcasts there are. */
+const listenWeb = (podcasts: string[]): Http => async (url) => {
+  const q = new URL(url).searchParams.get('q');
+  return { ok: true, status: 200, json: async () => (q === null ? { count: 0, 'release-groups': [] } : podcasts.includes(q) ? [{ title: q, subscribers: 9 }] : []) };
+};
+
 beforeEach(async () => {
   vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-listedmedia-'));
   config = { vaultPath: vault, vault: { ...DEFAULT_ROLES, inboxFolder: 'Inbox', mediaFolder: 'Media', mediaTemplate: 'Templates/Media.md', mediaHub: 'Media/Media.md' }, language: 'en', tmdbKey: '' } as unknown as Config;
@@ -58,7 +67,7 @@ test('the last days, oldest first, across a month', () => {
 test("a link without a note becomes a media note of its list's type, in progress since the day it's listed", async () => {
   await day('2026-12-20', 'reading:\n  - "[[The Hobbit]]"\n');
   await day(TODAY, 'reading:\n  - "[[The Hobbit]]"\n  - "[[Piranesi]]"\nwatching:\n  - "[[The Bear]]"\nplaying:\n  - "[[Hades]]"\nlistening:\n  - "[[Blue]]"\n  - just some words\n');
-  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb([]));
 
   const hobbit = await read('Media/Books/The Hobbit.md');
   assert.match(hobbit, /^type: book$/m);
@@ -70,6 +79,18 @@ test("a link without a note becomes a media note of its list's type, in progress
   assert.match(await read('Media/Hades.md'), /^type: game$/m, 'no games folder yet: the media folder');
   assert.match(await read('Media/Blue.md'), /^type: music$/m);
   assert.equal(await read('Media/Books/Piranesi.md'), '---\ntype: book\n---\n# Piranesi\n', 'a note already there is left alone');
+});
+
+test("listening: a podcast when it's found as one; out of reach, it waits that day, then it's music", async () => {
+  await day('2026-12-20', 'listening:\n  - "[[Old Tune]]"\n');
+  await day(TODAY, 'listening:\n  - "[[Night Talk]]"\n');
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
+  assert.equal(await exists('Media/Night Talk.md'), false, 'today: a later refresh asks again');
+  assert.match(await read('Media/Old Tune.md'), /^type: music$/m);
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb(['Night Talk']));
+  const note = await read('Media/Night Talk.md');
+  assert.match(note, /^type: podcast$/m);
+  assert.match(note, /^status: listening$/m);
 });
 
 test('watching: a film when TMDB finds it only as a film, else a series', async () => {
