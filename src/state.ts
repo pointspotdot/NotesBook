@@ -39,6 +39,8 @@ export interface State {
   captures?: Record<string, string>;
   /** Each media note's start and end as last seen (mediaStatus.ts): a change makes its status follow. */
   mediaDates?: Record<string, { start?: string; end?: string }>;
+  /** Each artist note's albums (discography.ts), by path: the name asked, and what came of it. */
+  discographies?: Record<string, { name: string; at: string; result: 'found' | 'ambiguous' | 'none' | 'error'; albums: { title: string; year: string }[] }>;
   mediaLookups?: Record<string, { query: string; result: 'found' | 'ambiguous' | 'none' | 'error'; at: string }>;
   /** IGDB's access token (from Twitch, for the client ID it was made for), until it expires (mediaDetails.ts). */
   igdbToken?: { client: string; token: string; expires: string };

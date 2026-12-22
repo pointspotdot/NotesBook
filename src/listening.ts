@@ -162,6 +162,43 @@ export async function lookUpPodcast(q: MediaQuery, http: Http): Promise<Lookup> 
   };
 }
 
+/** An album in an artist's discography. */
+export interface Album {
+  title: string;
+  year: string;
+}
+
+/**
+ * An artist's studio albums on MusicBrainz (no live ones, compilations, EPs, singles or bootlegs), by year. Of several artists
+ * with the name, the one with far more releases; otherwise it's ambiguous.
+ */
+export async function lookUpDiscography(name: string, http: Http): Promise<{ found: Album[] } | { ambiguous: true } | { none: true }> {
+  const query = `artist:"${name.replace(/["\\]/g, ' ')}" AND primarytype:album AND status:official AND NOT secondarytype:*`;
+  const byArtist = new Map<string, any[]>();
+  const PAGE = 100;
+  for (let offset = 0, total = 1; offset < total && offset < 3 * PAGE; offset += PAGE) {
+    const data = await musicBrainz(http, `https://musicbrainz.org/ws/2/release-group/?${new URLSearchParams({ query, fmt: 'json', limit: String(PAGE), offset: String(offset) })}`);
+    total = Number(data.count) || 0;
+    for (const g of data['release-groups'] ?? []) {
+      const credit = (g['artist-credit'] ?? []).find((a: any) => [a.name, a.artist?.name].some((n) => n && norm(n) === norm(name)));
+      // One without a date is hardly ever a real album of theirs.
+      if (!credit || (g['secondary-types'] ?? []).length || !/^\d{4}/.test(g['first-release-date'] ?? '')) continue;
+      const id = String(credit.artist?.id ?? name);
+      byArtist.set(id, [...(byArtist.get(id) ?? []), g]);
+    }
+  }
+  if (!byArtist.size) return { none: true };
+  const all = (groups: any[]) => groups.reduce((n, g) => n + Math.max(1, releases(g)), 0);
+  const [first, next] = [...byArtist.values()].sort((a, b) => all(b) - all(a));
+  if (next && all(first) < 3 * all(next)) return { ambiguous: true };
+  const seen = new Set<string>();
+  const found = first
+    .map((g) => ({ title: String(g.title), year: String(g['first-release-date']).slice(0, 4) }))
+    .filter((a) => !seen.has(`${norm(a.title)}|${a.year}`) && seen.add(`${norm(a.title)}|${a.year}`))
+    .sort((a, b) => a.year.localeCompare(b.year) || a.title.localeCompare(b.title));
+  return { found };
+}
+
 /** "Artist - Album" (or with a longer dash): the two; null for any other name. */
 export function artistAndAlbum(name: string): { creator: string; title: string } | null {
   const m = /^(.*?\S)\s+[-–—]\s+(\S.*)$/.exec(name);

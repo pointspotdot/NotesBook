@@ -23,7 +23,7 @@ Paths are relative to the vault folder, with `/` between folders. The defaults, 
 | Weekly review folder and template | `Reviews`, `Templates/Weekly review.md` | Each Sunday's review (empty folder: no review). |
 | Monthly and yearly review templates | `Templates/Monthly review.md`, `Templates/Yearly review.md` | The review of each month and year, in the reviews folder (empty: none of that kind). |
 | Stalled projects after (days) | `30` | The review lists the projects in progress whose note hasn't changed for longer. |
-| Media folder, hub and template | `Media`, `Media/Media.md`, `Templates/Media.md` | Notes for films, books, series and games, and the hub that lists them. |
+| Media folder, hub and template | `Media`, `Media/Media.md`, `Templates/Media.md` | Notes for films, books, series, games and what you listen to, and the hub that lists them. A musical artist's note can have its own template, `Artist.md` in the templates folder. |
 | People folder | `People` | Used by the media notes, to show who you were with. |
 | Training log | `Health/Training/YYYY-MM Training.md`, from `Templates/Training month.md` | A monthly note of your workouts, read for habits; made each month when it has a template. With the `training` markers, it gets the month's sessions and an entry for each day the phone recorded (see [How it works](how-it-works.md#the-training-logs-month)). |
 | Monthly notes | `Health/YYYY-MM Health.md`, from `Templates/Health month.md` | Other notes made at the start of each month (add or remove them). With the `health` markers, the month's health is written in them (see [How it works](how-it-works.md#the-months-health)). |

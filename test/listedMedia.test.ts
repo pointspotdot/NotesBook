@@ -91,13 +91,16 @@ test("listening: a podcast when it's found as one; out of reach, it waits that d
   assert.equal(await exists('Media/Night Talk.md'), false, 'today: a later refresh asks again');
   const artist = await read('Media/Old Tune.md');
   assert.match(artist, /^type: artist$/m);
-  assert.match(artist, /^status: *$/m, 'never finished, so never in progress');
-  assert.match(artist, /^start: *$/m);
+  assert.doesNotMatch(artist, /^(status|start|end):/m, 'never finished, so never in progress');
+  assert.match(artist, /^# Old Tune\n%% vault-sync:start card %%\n%% vault-sync:end card %%\n\n%% vault-sync:start discography %%/m);
   const album = await read('Media/Old Band - Old Album.md');
   assert.match(album, /^type: music$/m);
   assert.match(album, /^creator: Old Band$/m);
   assert.match(album, /^status: listening$/m);
+  await fs.writeFile(path.join(vault, 'Templates', 'Artist.md'), '---\ntype: artist\n---\n# {{title}}\nMy own.\n');
+  await day(TODAY, 'listening:\n  - "[[Night Talk]]"\n  - "[[New Band]]"\n');
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb(['Night Talk']));
+  assert.equal(await read('Media/New Band.md'), '---\ntype: artist\n---\n# New Band\nMy own.\n', 'from your own Artist template');
   const note = await read('Media/Night Talk.md');
   assert.match(note, /^type: podcast$/m);
   assert.match(note, /^status: listening$/m);

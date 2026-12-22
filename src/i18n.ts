@@ -223,6 +223,8 @@ export interface Texts {
   /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
   mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string; platforms: string; synopsis: string };
   /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
+  /** An artist's albums (discography.ts). */
+  discography: { title: string; count: (n: number) => string; ambiguous: (name: string) => string; none: (name: string) => string };
   /** A TTRPG note's card (ttrpg.ts): its sessions. */
   ttrpgCard: { title: string; sessions: string; first: string; last: string; none: string; more: (n: number) => string };
   /** The monthly and yearly reviews' TTRPG sessions, by game. */
@@ -467,6 +469,11 @@ export const TEXTS: Record<Language, Texts> = {
     quickNote: 'Nota rápida',
     phoneCapturesFile: 'Notas partilhadas (telemóvel).md',
     mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas', platforms: 'plataformas', synopsis: 'sinopse' },
+    discography: {
+      title: '💿 Discografia', count: (n) => (n === 1 ? '1 álbum' : `${n} álbuns`),
+      ambiguous: (name) => `Há mais de um artista chamado «${name}» no MusicBrainz: aqui ficam só os álbuns dele que têm nota.`,
+      none: (name) => `O MusicBrainz não tem álbuns de «${name}»: aqui ficam só os que têm nota.`,
+    },
     ttrpgCard: {
       title: '🎲 RPG de mesa', sessions: 'Sessões', first: 'Primeira', last: 'Última',
       none: 'Ainda sem sessões: uma nota com data que tenha um link para esta conta como sessão.', more: (n) => `e mais ${n}`,
@@ -702,6 +709,11 @@ export const TEXTS: Record<Language, Texts> = {
     quickNote: 'Quick note',
     phoneCapturesFile: 'Shared notes (phone).md',
     mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons', platforms: 'platforms', synopsis: 'synopsis' },
+    discography: {
+      title: '💿 Discography', count: (n) => (n === 1 ? '1 album' : `${n} albums`),
+      ambiguous: (name) => `More than one artist is called "${name}" on MusicBrainz: only their albums with a note are listed here.`,
+      none: (name) => `MusicBrainz has no albums by "${name}": only the ones with a note are listed here.`,
+    },
     ttrpgCard: {
       title: '🎲 TTRPG', sessions: 'Sessions', first: 'First', last: 'Last',
       none: 'No sessions yet: a note with a date that links here counts as one.', more: (n) => `and ${n} more`,

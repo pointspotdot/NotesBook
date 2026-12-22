@@ -14,7 +14,7 @@ import path from 'node:path';
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
 import { artistAndAlbum, lookUpAlbum, lookUpArtist, lookUpPodcast } from './listening.ts';
-import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
+import { artistTemplatePath, mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { vaultFile } from './vault/roles.ts';
@@ -430,7 +430,7 @@ export function cardLines(text: string, kind: MediaKind, t: Texts, message?: str
 /** The media folder's notes (paths in the vault, with "/"), but its hub and the template. */
 export async function mediaNotes(config: RefreshContext['config']): Promise<string[]> {
   const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
-  const skip = new Set([config.vault.mediaHub, config.vault.mediaTemplate].map((p) => p.replace(/\\/g, '/').normalize('NFC').toLowerCase()));
+  const skip = new Set([config.vault.mediaHub, config.vault.mediaTemplate, artistTemplatePath(config.vault)].map((p) => p.replace(/\\/g, '/').normalize('NFC').toLowerCase()));
   const entries = await fs.readdir(path.join(config.vaultPath, ...folder.split('/')), { recursive: true, withFileTypes: true }).catch(() => []);
   const out: string[] = [];
   for (const e of entries) {
