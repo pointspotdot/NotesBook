@@ -177,6 +177,15 @@ export function noteRequirements(config: Config): NoteReq[] {
         create: build(props(t.mediaProperties), ['# {{title}}', '%% vault-sync:start card %%', '%% vault-sync:end card %%', '', t.mediaHint, '', t.mediaThoughts, ...m.days.lines]),
       },
       {
+        id: 'artist-template',
+        label: 'Artist template',
+        path: artistTemplatePath(config.vault),
+        properties: [],
+        sections: [],
+        create: artistTemplate(config.vault, t),
+        optional: "A musical artist's note, with their albums. NotesBook makes artists' notes the same way without it: Fix creates it so you can change it.",
+      },
+      {
         id: 'media-hub',
         label: 'Media hub',
         path: slash(config.vault.mediaHub),
@@ -248,6 +257,22 @@ export const kitTemplate = (t: Texts = TEXTS.pt) => t.kitTemplate.join('\n');
  */
 export const projectTemplate = (t: Texts = TEXTS.pt, dailyFolder?: string) =>
   [...t.projectTemplate, ...(dailyFolder ? [...projectDaysBlock(dailyFolder, t).slice(1), ''] : [])].join('\n');
+
+/**
+ * A musical artist's note: the card, the discography (discography.ts), your own words and the days it's listed. Without
+ * the Media template's status, start and end: you never finish an artist.
+ */
+export function artistTemplate(roles: Config['vault'], t: Texts = TEXTS.pt): string {
+  const k = mediaKeys(t);
+  const own = t.mediaProperties.filter(([key]) => ![k.status, k.start, k.end].includes(key)).map(([key, v]) => [key, key === k.type ? t.mediaTypes[7] : v] as [string, string]);
+  return build(props(own), [
+    '# {{title}}', '%% vault-sync:start card %%', '%% vault-sync:end card %%', '',
+    '%% vault-sync:start discography %%', '%% vault-sync:end discography %%', '', t.mediaThoughts, ...mediaBlocks(roles, t).days.lines,
+  ]);
+}
+
+/** Where the Artist template is, when there is one: without it, artists' notes are made from the text above. */
+export const artistTemplatePath = (roles: Pick<Config['vault'], 'templatesFolder'>) => `${slash(roles.templatesFolder)}/Artist.md`;
 
 /** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
 export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n');

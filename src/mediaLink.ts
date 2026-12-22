@@ -7,7 +7,7 @@
 import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
 import { detailKeys, mediaNotes, yaml } from './mediaDetails.ts';
-import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
+import { artistTemplate, artistTemplatePath, mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import type { VaultIO } from './vault/io.ts';
 import { join, vaultFile } from './vault/roles.ts';
@@ -19,6 +19,9 @@ export type PageHttp = (url: string, init?: { headers?: Record<string, string>; 
 /** The kinds a link can be, as indexes into the media types (book, film, series, game). */
 export const Kind = { Book: 0, Film: 1, Series: 2, Game: 3 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
+
+/** An artist's type, as an index into the media types. */
+export const ARTIST = 7;
 
 export interface MediaLink {
   kind: Kind;
@@ -112,10 +115,15 @@ export async function pageTitle(url: string, http: PageHttp): Promise<string | n
   }
 }
 
-/** A new media note's text: the Media template (or the language's properties) filled in for it, with its type. */
+/**
+ * A new media note's text: the Media template (or the language's properties) filled in for it, with its type. An
+ * artist's: the Artist template, or without one, the text it would be created with.
+ */
 export async function mediaNoteText(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, name: string, type: number, now: Date): Promise<string> {
   const t = texts(config.language);
-  const template = config.vault.mediaTemplate.trim() ? await io.read(vaultFile(config.vaultPath, config.vault.mediaTemplate)) : null;
+  const template = t.mediaTypes[type] === t.mediaTypes[ARTIST]
+    ? (await io.read(vaultFile(config.vaultPath, artistTemplatePath(config.vault)))) ?? artistTemplate(config.vault, t)
+    : config.vault.mediaTemplate.trim() ? await io.read(vaultFile(config.vaultPath, config.vault.mediaTemplate)) : null;
   const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const text = template !== null

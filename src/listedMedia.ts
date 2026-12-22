@@ -14,7 +14,7 @@ import { DAILY_MEDIA_FIELDS, type DailyMediaField, linkTarget } from './dailyMed
 import { texts } from './i18n.ts';
 import { artistAndAlbum, type Heard, listenKind } from './listening.ts';
 import { type Http, detailKeys, mediaNotes, screenKind, yaml } from './mediaDetails.ts';
-import { folderFor, mediaNoteText } from './mediaLink.ts';
+import { ARTIST, folderFor, mediaNoteText } from './mediaLink.ts';
 import { mediaKeys } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readListProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -27,7 +27,6 @@ export const LISTED_DAYS = 7;
 const TYPE_OF_FIELD: Record<DailyMediaField, number> = { reading: 0, watching: 2, playing: 3, listening: 5 };
 const FILM = 1;
 const PODCAST = 6;
-export const ARTIST = 7;
 
 /** A note's name as a link finds it: no folder, no .md, NFC, lowercase. */
 export const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
@@ -108,7 +107,7 @@ export async function createListedMedia(
     }
     let text = await mediaNoteText(config, io, name, type, now);
     text = setOrAddProperties(text, {
-      ...(type === ARTIST ? { [k.status]: '', [k.start]: '' } : { [k.status]: t.mediaStatus.now[DAILY_MEDIA_FIELDS.indexOf(field)], [k.start]: day }),
+      ...(type === ARTIST ? {} : { [k.status]: t.mediaStatus.now[DAILY_MEDIA_FIELDS.indexOf(field)], [k.start]: day }),
       ...(creator ? { [detailKeys(t).creator]: yaml(creator) } : {}),
     }) ?? text;
     const rel = join(await folderFor(config, io, type, notes), `${name}.md`);

@@ -377,6 +377,25 @@ podcast, any artist, then an album or a podcast. When it comes out wrong, change
 When a site can't be reached, the note waits for a later refresh that day; from the next day it's an artist, or an
 album when written with its artist.
 
+An artist's note comes from the **Artist template** (`Artist.md` in the templates folder): the card, their
+**discography**, room for your own words, and the days they were listed. It isn't needed: without it the note is the
+same, and the vault check's Fix creates it when you want to change it. For an artist's note made before, the Fix that
+adds cards adds the discography too.
+
+The discography is the studio albums [MusicBrainz](https://musicbrainz.org) lists, by year (no live albums,
+compilations, EPs, singles or bootlegs). An album with a note is a link to it, with its status and rating, whatever kind of
+album it is:
+
+```markdown
+> [!abstract]+ 💿 Discography · 17 albums
+> - **1975** · Fleetwood Mac
+> - **1977** · [[Media/Rumours|Rumours]] · *listened* · ⭐⭐⭐⭐⭐
+```
+
+It's between `%% vault-sync:start discography %%` and its end marker; delete the two to leave it out. It's looked up
+again once a month, for new albums. While MusicBrainz is busy, it waits for the next refresh. Of several artists with
+the name, it's the one with far more releases; when none stands out, only the albums with a note are listed.
+
 Daily notes from before have a single `media` list, still read. The vault check's ℹ️ **The day's media are in
 reading, watching, playing and listening** has a Fix: each link in `media` goes to its note's type's list, and what
 has no note stays in `media` (an empty one is removed, as in the daily template). It also brings the Days, This week

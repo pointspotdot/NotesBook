@@ -41,6 +41,7 @@ import type { MediaNow } from './agenda.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { importPhoneCaptures } from './capture.ts';
 import { updateTtrpgCards } from './ttrpg.ts';
+import { updateDiscographies } from './discography.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { mergeReviewConflicts } from './reviewConflicts.ts';
@@ -134,6 +135,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await updateMediaNotes(ctx);
   } catch (e) {
     log.warn(`Media notes not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await updateDiscographies(ctx);
+  } catch (e) {
+    log.warn(`Artists' albums not updated: ${(e as Error).stack ?? e}`);
   }
   try {
     await updateTtrpgCards(ctx);

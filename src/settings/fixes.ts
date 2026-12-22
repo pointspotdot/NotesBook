@@ -23,6 +23,7 @@ import { inProgress } from '../projects.ts';
 import { CARD, cardMarkers, mediaKind } from '../mediaDetails.ts';
 import { findSection } from '../vault/sections.ts';
 import { readProperty } from '../vault/frontmatter.ts';
+import { DISCOGRAPHY, discographyMarkers } from '../discography.ts';
 import { statusEdits } from '../mediaStatus.ts';
 import { convertDailyMedia, mediaTypeIndex, updateMediaQueries } from '../dailyMedia.ts';
 
@@ -135,7 +136,19 @@ export function cardEdits(text: string): Insertion[] {
   return [{ at, text: (lineEnded ? '' : eol) + cardMarkers.join(eol) + eol }];
 }
 
-/** The book, film and series notes in the media folder (not its hub or template) without a card. */
+/** For an artist's note: the discography's markers, under its card (or with the card, when it gets both). */
+export function discographyEdits(text: string): Insertion[] {
+  const fm = frontmatter(text);
+  if (fm === 'unclosed' || findSection(text, DISCOGRAPHY)) return [];
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const card = cardEdits(text);
+  if (card.length) return [{ ...card[0], text: card[0].text + eol + discographyMarkers.join(eol) + eol }];
+  const end = text.indexOf(cardMarkers[1]);
+  if (end < 0) return [];
+  return [{ at: end + cardMarkers[1].length, text: eol + eol + discographyMarkers.join(eol) }];
+}
+
+/** The book, film and series notes in the media folder (not its hub or template) without a card; the artists' without their albums. */
 export async function mediaCardFiles(config: Config): Promise<{ path: string; text: string; edits: Insertion[] }[]> {
   const folder = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
   if (!folder) return [];
@@ -149,7 +162,7 @@ export async function mediaCardFiles(config: Config): Promise<{ path: string; te
     // A TTRPG's card shows its sessions (ttrpg.ts).
     const ttrpg = text !== null && mediaType(readProperty(text, mediaKeys(t).type) ?? '', t) === t.mediaTypes[4];
     if (text === null || (!mediaKind(text, t) && !ttrpg)) continue;
-    const edits = cardEdits(text);
+    const edits = mediaKind(text, t) === 'artist' ? discographyEdits(text) : cardEdits(text);
     if (edits.length) out.push({ path: rel, text, edits });
   }
   return out;

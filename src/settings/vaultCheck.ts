@@ -300,7 +300,7 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         group: 'Notes and folders',
         status: 'info',
         title: 'Books, films, series, games, TTRPGs, music, podcasts and artists have a card',
-        detail: `${where}: Fix adds the card under the title. Then each refresh looks a few of them up (books on Open Library; films and series on TMDB, with a key on the Apps screen; albums on MusicBrainz; podcasts on gpodder.net; artists on Deezer), fills their empty properties (cover, author, year…, never one you wrote), and shows them in the card. A TTRPG's card shows its sessions: the dated notes that link to it.`,
+        detail: `${where}: Fix adds the card under the title. Then each refresh looks a few of them up (books on Open Library; films and series on TMDB, with a key on the Apps screen; albums on MusicBrainz; podcasts on gpodder.net; artists on Deezer), fills their empty properties (cover, author, year…, never one you wrote), and shows them in the card. A TTRPG's card shows its sessions: the dated notes that link to it. An artist's note also gets their albums, from MusicBrainz.`,
         fix: MEDIA_CARD_FIX,
       });
     }
