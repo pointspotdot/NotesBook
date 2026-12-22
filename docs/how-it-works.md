@@ -368,7 +368,7 @@ In `listening`, a link can be:
 | You write | You get |
 | --- | --- |
 | `[[Miles Davis]]` | the artist's note, type `artist`. It has no status or start: you never finish an artist |
-| `[[Miles Davis - Kind of Blue]]` | that album's note, type `music`, with its artist |
+| `[[Miles Davis - Kind of Blue]]` or `[[Kind of Blue - Miles Davis]]` | that album's note, type `music`, with its artist |
 | `[[Kind of Blue]]` | the album's note, when the name is an album's |
 | `[[Radiolab]]` | the podcast's note, type `podcast` |
 

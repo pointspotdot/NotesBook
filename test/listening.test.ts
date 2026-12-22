@@ -74,9 +74,11 @@ test('a name in listening: a known artist, album or podcast first, then the one 
 test('"Artist - Album" is that album, when the artist has it; its note is looked up by the two', async () => {
   const http = web([album('Blue Hour', 'Quartet', 1)], [], { artists: [artist('Quartet', 90_000)] });
   assert.deepEqual(await listenKind('Quartet - Blue Hour', http), { kind: 'music', creator: 'Quartet' });
+  assert.deepEqual(await listenKind('Blue Hour - Quartet', http), { kind: 'music', creator: 'Quartet' }, 'the album first');
   assert.deepEqual(await listenKind('Someone – Blue Hour', http), { kind: 'artist' }, 'not that artist\'s');
   const note = (creator: string) => `---\ntype: music\ncreator: ${creator}\n---\n`;
   assert.deepEqual(mediaQuery('Media/Quartet - Blue Hour.md', note('Quartet'), 'music', TEXTS.en), { kind: 'music', title: 'Blue Hour', year: undefined, creator: 'Quartet' });
+  assert.equal(mediaQuery('Media/Blue Hour - Quartet.md', note('Quartet'), 'music', TEXTS.en).title, 'Blue Hour');
   assert.equal(mediaQuery('Media/Live - Part 2.md', note('Quartet'), 'music', TEXTS.en).title, 'Live - Part 2');
 });
 

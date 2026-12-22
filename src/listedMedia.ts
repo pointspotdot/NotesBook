@@ -106,7 +106,7 @@ export async function createListedMedia(
   // An album the link itself names the artist of is known below, once it's found to be one.
   if (!listed.size) return;
 
-  const found = await notesNamed(config.vaultPath, new Set([...listed.values()].flatMap((x) => [nameKey(x.name), nameKey(artistAndAlbum(x.name)?.creator ?? x.name)])));
+  const found = await notesNamed(config.vaultPath, new Set([...listed.values()].flatMap((x) => [x.name, ...Object.values(artistAndAlbum(x.name) ?? {})].map(nameKey))));
   // An album's artist is added as it goes: a Map is walked through to those too.
   for (const [key, { name, field, day, type: known }] of listed) {
     // A note by that name already: left alone, unless it's the one empty note a click on the link made.

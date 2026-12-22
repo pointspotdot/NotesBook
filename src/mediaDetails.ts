@@ -13,7 +13,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
-import { artistAndAlbum, lookUpAlbum, lookUpArtist, lookUpPodcast } from './listening.ts';
+import { albumBy, lookUpAlbum, lookUpArtist, lookUpPodcast } from './listening.ts';
 import { artistTemplatePath, mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -369,7 +369,7 @@ export function mediaKind(text: string, t: Texts): MediaKind | null {
 
 /**
  * What a note asks to look up: its name (without a year in brackets, which is taken as the year), year and author. An
- * album's note named "Artist - Album", with that artist, is looked up as the album.
+ * album's note named "Artist - Album" or "Album - Artist", with that artist, is looked up as the album.
  */
 export function mediaQuery(notePath: string, text: string, kind: MediaKind, t: Texts): MediaQuery {
   const keys = detailKeys(t);
@@ -378,10 +378,9 @@ export function mediaQuery(notePath: string, text: string, kind: MediaKind, t: T
   const plain = (v: string | undefined) => v?.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/^\[|\]$/g, '').trim() || undefined;
   const creator = plain(readProperty(text, keys.creator));
   const title = m ? m[1] : name;
-  const both = kind === 'music' && creator ? artistAndAlbum(title) : null;
   return {
     kind,
-    title: both && norm(both.creator) === norm(creator!) ? both.title : title,
+    title: (kind === 'music' && creator && albumBy(title, creator)) || title,
     year: plain(readProperty(text, keys.year))?.match(/^\d{4}/)?.[0] ?? m?.[2],
     creator: creator?.split(',')[0].trim(),
   };
