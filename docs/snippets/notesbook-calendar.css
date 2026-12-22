@@ -139,22 +139,56 @@
   background: transparent;
 }
 
-/* A card's cover (or a project's 🧶), on top. */
-.callout[data-callout-metadata~="progress"] td img {
-  display: block;
-  margin: 0 auto 4px;
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
+/* What's on top of a card (a cover, or a project's 🧶) takes the same height in every card of the callout, so the names
+ * line up: a cover's height with any cover there, a line with only 🧶, nothing when no card has either. */
+.callout[data-callout-metadata~="progress"] {
+  --nb-cover-width: 80px;
+  --nb-cover-height: 120px;
 }
 /* In the daily note (|progress small) the covers are smaller: what you're on, at a glance. */
-.callout[data-callout-metadata~="progress"][data-callout-metadata~="small"] td img {
-  max-width: 52px;
+.callout[data-callout-metadata~="progress"][data-callout-metadata~="small"] {
+  --nb-cover-width: 52px;
+  --nb-cover-height: 78px;
+}
+.callout[data-callout-metadata~="progress"] tbody {
+  --nb-top: 0px;
+}
+.callout[data-callout-metadata~="progress"] tbody:not(:has(td img)):has(td > br:first-child) {
+  --nb-top: 2em;
+}
+.callout[data-callout-metadata~="progress"] tbody:has(td img) {
+  --nb-top: calc(var(--nb-cover-height) + 4px);
+}
+/* A cover: whole, whatever its shape, and no empty line under it. */
+.callout[data-callout-metadata~="progress"] td img {
+  display: block;
+  width: var(--nb-cover-width);
+  max-width: 100%;
+  height: var(--nb-cover-height);
+  margin: 0 auto 4px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.callout[data-callout-metadata~="progress"] td > img + br,
+.callout[data-callout-metadata~="progress"] td > .internal-embed + br {
+  display: none;
+}
+/* 🧶: a first line as tall as a cover. */
+.callout[data-callout-metadata~="progress"] td:has(> br:first-child)::first-line {
+  line-height: var(--nb-top);
+}
+/* Next to covers, bigger. */
+.callout[data-callout-metadata~="progress"] tbody:has(td img) td:has(> br:first-child)::first-line {
+  font-size: 2.2em;
+}
+/* Neither: the name leaves the space. */
+.callout[data-callout-metadata~="progress"] td > strong:first-child {
+  display: inline-block;
+  margin-top: var(--nb-top);
 }
 .callout[data-callout-metadata~="progress"][data-callout-metadata~="small"] td {
   font-size: var(--font-smallest);
 }
-
 /* A medium, a project, an area: a card. */
 .callout[data-callout-metadata~="progress"] td,
 .callout[data-callout-metadata~="areas"] td {
