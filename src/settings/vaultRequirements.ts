@@ -182,7 +182,7 @@ export function noteRequirements(config: Config): NoteReq[] {
         path: artistTemplatePath(config.vault),
         properties: [],
         sections: [],
-        create: artistTemplate(config.vault, t),
+        create: artistTemplate(t),
         optional: "A musical artist's note, with their albums. NotesBook makes artists' notes the same way without it: Fix creates it so you can change it.",
       },
       {
@@ -259,15 +259,17 @@ export const projectTemplate = (t: Texts = TEXTS.pt, dailyFolder?: string) =>
   [...t.projectTemplate, ...(dailyFolder ? [...projectDaysBlock(dailyFolder, t).slice(1), ''] : [])].join('\n');
 
 /**
- * A musical artist's note: the card, the discography (discography.ts), your own words and the days it's listed. Without
+ * A musical artist's note: the card, the discography, your own words and the days they or an album of theirs are listed
+ * (discography.ts). Without
  * the Media template's status, start and end: you never finish an artist.
  */
-export function artistTemplate(roles: Config['vault'], t: Texts = TEXTS.pt): string {
+export function artistTemplate(t: Texts = TEXTS.pt): string {
   const k = mediaKeys(t);
   const own = t.mediaProperties.filter(([key]) => ![k.status, k.start, k.end].includes(key)).map(([key, v]) => [key, key === k.type ? t.mediaTypes[7] : v] as [string, string]);
   return build(props(own), [
     '# {{title}}', '%% vault-sync:start card %%', '%% vault-sync:end card %%', '',
-    '%% vault-sync:start discography %%', '%% vault-sync:end discography %%', '', t.mediaThoughts, ...mediaBlocks(roles, t).days.lines,
+    '%% vault-sync:start discography %%', '%% vault-sync:end discography %%', '', t.mediaThoughts, '',
+    t.mediaDays, '%% vault-sync:start listened %%', '%% vault-sync:end listened %%',
   ]);
 }
 

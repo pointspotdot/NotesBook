@@ -122,7 +122,7 @@ export async function pageTitle(url: string, http: PageHttp): Promise<string | n
 export async function mediaNoteText(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, name: string, type: number, now: Date): Promise<string> {
   const t = texts(config.language);
   const template = t.mediaTypes[type] === t.mediaTypes[ARTIST]
-    ? (await io.read(vaultFile(config.vaultPath, artistTemplatePath(config.vault)))) ?? artistTemplate(config.vault, t)
+    ? (await io.read(vaultFile(config.vaultPath, artistTemplatePath(config.vault)))) ?? artistTemplate(t)
     : config.vault.mediaTemplate.trim() ? await io.read(vaultFile(config.vaultPath, config.vault.mediaTemplate)) : null;
   const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;

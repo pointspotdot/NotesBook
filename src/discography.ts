@@ -4,19 +4,28 @@
 // its status and rating; an album of theirs with a note that isn't on the list (a live one, say) is added to it. The
 // list is kept in the state and looked up again once a month, for new albums. While MusicBrainz is busy, the section
 // waits for the next refresh and keeps what it has.
+// Its `listened` section has the days they were listened to: the daily notes that list them, or an album of theirs with
+// a note, which is listening to them too.
 
 import { inlineText, linkAlias } from './agenda.ts';
+import { dayMediaItems, linkTarget } from './dailyMedia.ts';
+import { addDays, localDate } from './dates.ts';
 import { type Texts, texts } from './i18n.ts';
 import { type Album, artistAndAlbum, lookUpDiscography } from './listening.ts';
 import { type Http, detailKeys, mediaKind, mediaNotes, mediaQuery, norm } from './mediaDetails.ts';
+import { vaultNotes } from './projects.ts';
 import { mediaKeys } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty } from './vault/frontmatter.ts';
-import { vaultFile } from './vault/roles.ts';
+import { dailyNote, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
 
 export const DISCOGRAPHY = 'discography';
 export const discographyMarkers = [`%% vault-sync:start ${DISCOGRAPHY} %%`, `%% vault-sync:end ${DISCOGRAPHY} %%`];
+export const LISTENED = 'listened';
+/** How many days the section lists (the latest); and how far back they're looked for. */
+const DAYS_SHOWN = 20;
+const DAYS_BACK = 3660;
 /** The most artists looked up in one refresh. */
 const LOOKUPS_PER_REFRESH = 3;
 /** How long a list is kept before it's looked up again; and, after a failure that isn't a busy site, when to try again. */
@@ -60,7 +69,49 @@ export function discographyLines(albums: Album[], notes: AlbumNote[], t: Texts, 
   ];
 }
 
-/** Each refresh: the artists' notes with the section get their albums in it. */
+/** A day an artist was listened to: its daily note (without .md), and which albums of theirs it lists. */
+export interface ListenedDay {
+  date: string;
+  note: string;
+  albums: AlbumNote[];
+}
+
+/** The days' lines, the latest first. */
+export function listenedLines(days: ListenedDay[], t: Texts): string[] {
+  const latest = [...days].sort((a, b) => b.date.localeCompare(a.date));
+  return [
+    ...latest.slice(0, DAYS_SHOWN).map((d) => `- [[${d.note}|${d.date}]]${d.albums.length ? ` · ${d.albums.map((a) => `[[${a.note}|${linkAlias(a.title)}]]`).join(', ')}` : ''}`),
+    ...(latest.length > DAYS_SHOWN ? [`- *${t.ttrpgCard.more(latest.length - DAYS_SHOWN)}*`] : []),
+  ];
+}
+
+const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
+
+/** Whether an album's artist (or one of several, "A, B") is this one. */
+export const isBy = (creator: string, name: string) => norm(creator) === norm(name) || creator.split(',').some((c) => norm(c) === norm(name));
+
+/** Every daily note that lists media: its date, and the names it links. */
+async function mediaDays(ctx: Pick<RefreshContext, 'config' | 'io' | 'now'>): Promise<{ date: string; note: string; names: Set<string> }[]> {
+  const { config, io, now } = ctx;
+  // By the date format of the vault's daily notes, whatever it is: each day's path, to know the notes by.
+  const dates = new Map<string, string>();
+  const today = localDate(now);
+  for (let i = 0; i < DAYS_BACK; i++) {
+    const date = addDays(today, -i);
+    dates.set(dailyNote(config.vault, date).replace(/\.md$/i, '').normalize('NFC').toLowerCase(), date);
+  }
+  const out = [];
+  for (const note of await vaultNotes(config, config.vault.dailyFolder)) {
+    const date = dates.get(note.toLowerCase());
+    const text = date ? await io.read(vaultFile(config.vaultPath, `${note}.md`)) : null;
+    if (!date || text === null) continue;
+    const names = new Set(dayMediaItems(text).map(linkTarget).filter((x) => x !== null).map(nameKey));
+    if (names.size) out.push({ date, note, names });
+  }
+  return out;
+}
+
+/** Each refresh: the artists' notes get their albums and their days, in the sections they have. */
 export async function updateDiscographies(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now' | 'state'>, http: Http = fetch as unknown as Http): Promise<void> {
   const { config, io, log, now, state } = ctx;
   if (!config.vault.mediaFolder?.trim()) return;
@@ -74,7 +125,7 @@ export async function updateDiscographies(ctx: Pick<RefreshContext, 'config' | '
     if (text === null || (kind !== 'artist' && kind !== 'music')) continue;
     const q = mediaQuery(rel, text, kind, t);
     if (kind === 'artist') {
-      if (findSection(text, DISCOGRAPHY)) artists.push({ rel, text, name: q.title });
+      if (findSection(text, DISCOGRAPHY) || findSection(text, LISTENED)) artists.push({ rel, text, name: q.title });
       continue;
     }
     const creator = (readProperty(text, detailKeys(t).creator) ?? '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1') || artistAndAlbum(q.title)?.creator;
@@ -85,13 +136,14 @@ export async function updateDiscographies(ctx: Pick<RefreshContext, 'config' | '
     });
   }
 
+  const days = artists.some((a) => findSection(a.text, LISTENED)) ? await mediaDays(ctx) : [];
   const kept = (state.discographies ??= {});
   for (const rel of Object.keys(kept)) if (!artists.some((a) => a.rel === rel)) delete kept[rel];
   let budget = LOOKUPS_PER_REFRESH;
   for (const { rel, text, name } of artists) {
     const had = kept[rel]?.name === name ? kept[rel] : undefined;
     const age = had ? now.getTime() - Date.parse(had.at) : Infinity;
-    if (budget > 0 && age > (had?.result === 'error' ? RETRY_AFTER_MS : KEEP_MS)) {
+    if (findSection(text, DISCOGRAPHY) && budget > 0 && age > (had?.result === 'error' ? RETRY_AFTER_MS : KEEP_MS)) {
       budget--;
       try {
         const r = await lookUpDiscography(name, http);
@@ -107,9 +159,13 @@ export async function updateDiscographies(ctx: Pick<RefreshContext, 'config' | '
       }
     }
     const list = kept[rel]?.name === name ? kept[rel] : undefined;
-    const theirs = albums.filter((a) => a.creator.split(',').some((c) => norm(c) === norm(name)) || norm(a.creator) === norm(name));
+    const theirs = albums.filter((a) => isBy(a.creator, name));
     const message = list?.result === 'ambiguous' ? t.discography.ambiguous(name) : list?.result === 'none' ? t.discography.none(name) : undefined;
-    const next = replaceSection(text, DISCOGRAPHY, discographyLines(list?.albums ?? [], theirs, t, message));
-    if (next && next !== text && (await io.update(vaultFile(config.vaultPath, rel), text, next, 'discography'))) log.info(`Updated ${rel}: its albums`);
+    let next = replaceSection(text, DISCOGRAPHY, discographyLines(list?.albums ?? [], theirs, t, message)) ?? text;
+    const listened = days
+      .map((d) => ({ ...d, albums: theirs.filter((a) => d.names.has(nameKey(a.note))) }))
+      .filter((d) => d.albums.length || d.names.has(nameKey(rel)));
+    next = replaceSection(next, LISTENED, listenedLines(listened, t)) ?? next;
+    if (next !== text && (await io.update(vaultFile(config.vaultPath, rel), text, next, 'artist'))) log.info(`Updated ${rel}: its albums and days`);
   }
 }
