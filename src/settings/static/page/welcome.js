@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Getting started screen, and Update now.
 
-import { $, api, confirmDialog, count, el, showBanner, state } from './core.js';
+import { $, api, confirmDialog, count, el, showToast, state } from './core.js';
 import { pill } from './overview.js';
 import { signIn } from './accounts.js';
 import { copyApk } from './phone.js';
@@ -135,8 +135,8 @@ export async function updateNow(version) {
     "If the new version doesn't start within 60 seconds, this one is put back by itself.",
   ], 'Update now');
   if (!ok) return;
-  showBanner('Downloading the new version…');
+  showToast('Downloading the new version…', 'ok', { stay: true });
   const r = await api('POST', '/api/update', { version });
-  if (r.status === 202) showBanner(`Installing NotesBook ${version}. When the tray icon is back, open the settings again from it (or the Start menu): the Overview shows how the update went.`);
-  else showBanner(`Could not update: ${r.data.error ?? 'unknown error'}`, 'err');
+  if (r.status === 202) showToast(`Installing NotesBook ${version}. When the tray icon is back, open the settings again from it (or the Start menu): the Overview shows how the update went.`, 'ok', { stay: true });
+  else showToast(`Could not update: ${r.data.error ?? 'unknown error'}`, 'err');
 }

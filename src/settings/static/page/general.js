@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the General screen, and moving the settings to another PC.
 
-import { $, api, confirmDialog, el, fmtTime, markDirty, SCREEN_NAMES, showBanner, state } from './core.js';
+import { $, api, confirmDialog, el, fmtTime, markDirty, SCREEN_NAMES, showToast, state } from './core.js';
 import { loadAll } from './load.js';
 import { pill } from './overview.js';
 
@@ -91,7 +91,7 @@ export function renderGeneral() {
 export async function exportSettingsFile() {
   const includeClientSecret = $('#export-secret').checked;
   const r = await api('POST', '/api/settings/export', { includeClientSecret });
-  if (r.status !== 200) return showBanner(`Could not export: ${r.data.error ?? 'unknown error'}.`, 'err');
+  if (r.status !== 200) return showToast(`Could not export: ${r.data.error ?? 'unknown error'}.`, 'err');
   const blob = new Blob([JSON.stringify(r.data, null, 2) + '\n'], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: `notesbook-settings-${r.data.exportedAt.slice(0, 10)}.json` });
   document.body.append(a);
@@ -99,7 +99,7 @@ export async function exportSettingsFile() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   const unsaved = Object.entries(state.dirty).filter(([, d]) => d).map(([p]) => SCREEN_NAMES[p] ?? p);
-  showBanner(
+  showToast(
     `Settings exported${r.data.includesClientSecret ? ', with the client secret: keep the file like a password' : ''}.` +
       (unsaved.length ? ` Unsaved changes on ${unsaved.join(', ')} aren't in it.` : ''),
   );
@@ -116,12 +116,12 @@ export async function importSettingsFile(file) {
   try {
     data = JSON.parse(await file.text());
   } catch {
-    return showBanner(`Not imported: ${file.name} isn't a NotesBook settings file.`, 'err');
+    return showToast(`Not imported: ${file.name} isn't a NotesBook settings file.`, 'err');
   }
   const p = await api('POST', '/api/settings/import/preview', { file: data });
-  if (p.status !== 200) return showBanner(`Not imported: ${p.data.error ?? 'unknown error'}`, 'err');
+  if (p.status !== 200) return showToast(`Not imported: ${p.data.error ?? 'unknown error'}`, 'err');
   const v = p.data;
-  if (!v.ok) return showBanner(`Not imported: with this PC's folders, the file's settings have problems. ${v.errors.map((e) => e.message).join(' ')}`, 'err');
+  if (!v.ok) return showToast(`Not imported: with this PC's folders, the file's settings have problems. ${v.errors.map((e) => e.message).join(' ')}`, 'err');
   const body = [
     `Exported ${fmtTime(v.exportedAt)}. ${v.changes.length ? `It changes: ${v.changes.join(', ')}.` : 'It changes nothing: the settings are the same.'}`,
     'This PC keeps its vault and APK folders' + (v.includesClientSecret ? '.' : ', and its Google OAuth client secret.') + ' The previous settings are kept as config.json.bak.',
@@ -134,11 +134,11 @@ export async function importSettingsFile(file) {
   const r = await api('POST', '/api/settings/import', { file: data, version: v.version });
   if (r.status === 200) {
     await loadAll();
-    showBanner('Imported. Sign in to each Google account on this PC if the Accounts screen asks. The service uses the settings at its next refresh.');
+    showToast('Imported. Sign in to each Google account on this PC if the Accounts screen asks. The service uses the settings at its next refresh.');
   } else if (r.status === 409) {
-    showBanner('Not imported: the settings were changed elsewhere meanwhile. Try again.', 'err');
+    showToast('Not imported: the settings were changed elsewhere meanwhile. Try again.', 'err');
   } else {
-    showBanner(`Not imported: ${(r.data.errors ?? []).map((e) => e.message).join(' ') || r.data.error || 'unknown error'}`, 'err');
+    showToast(`Not imported: ${(r.data.errors ?? []).map((e) => e.message).join(' ') || r.data.error || 'unknown error'}`, 'err');
   }
 }
 
