@@ -78,7 +78,7 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
     any). Exercise can be filtered by the workout's name or the app that recorded it;
   - **The training log**: a day with an entry in the training log.
   - **Media in the day's note**: a day with something in the note's list for a type you pick: a book in `reading`, a
-    film or a series in `watching`, a game or a TTRPG in `playing`, music or a podcast in `listening` (with a note or not); in the
+    film or a series in `watching`, a game or a TTRPG in `playing`, an artist, an album or a podcast in `listening` (with a note or not); in the
     older `media` list, a link to a note of that type. With **Read** following books and typed in the note, its box is
     ticked on a day you put a book in `reading`, and a tick of your own still counts.
   - **Projects in the day's note**: a day with a project in the note's `making` list (see

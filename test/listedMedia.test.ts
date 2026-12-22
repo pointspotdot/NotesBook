@@ -41,10 +41,13 @@ const tmdb = (films: string[], series: string[]): Http => async (url) => {
   return { ok: true, status: 200, json: async () => ({ results: names.includes(q) ? [{ title: q, name: q }] : [] }) };
 };
 
-/** MusicBrainz (with no album) and gpodder.net as a fake: the podcasts there are. */
-const listenWeb = (podcasts: string[]): Http => async (url) => {
-  const q = new URL(url).searchParams.get('q');
-  return { ok: true, status: 200, json: async () => (q === null ? { count: 0, 'release-groups': [] } : podcasts.includes(q) ? [{ title: q, subscribers: 9 }] : []) };
+/** Deezer, MusicBrainz and gpodder.net as a fake: the podcasts and the albums (each by Quartet) there are; no artists. */
+const listenWeb = (podcasts: string[], albums: string[] = []): Http => async (url) => {
+  const { host, searchParams } = new URL(url);
+  const q = searchParams.get('q') ?? '';
+  const groups = albums.filter((a) => searchParams.get('query')?.includes(`"${a}"`)).map((title) => ({ id: title, title, 'artist-credit': [{ name: 'Quartet' }], count: 1 }));
+  const body = host === 'api.deezer.com' ? { data: [] } : host === 'musicbrainz.org' ? { count: groups.length, 'release-groups': groups } : podcasts.includes(q) ? [{ title: q, subscribers: 9 }] : [];
+  return { ok: true, status: 200, json: async () => body };
 };
 
 beforeEach(async () => {
@@ -67,7 +70,7 @@ test('the last days, oldest first, across a month', () => {
 test("a link without a note becomes a media note of its list's type, in progress since the day it's listed", async () => {
   await day('2026-12-20', 'reading:\n  - "[[The Hobbit]]"\n');
   await day(TODAY, 'reading:\n  - "[[The Hobbit]]"\n  - "[[Piranesi]]"\nwatching:\n  - "[[The Bear]]"\nplaying:\n  - "[[Hades]]"\nlistening:\n  - "[[Blue]]"\n  - just some words\n');
-  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb([]));
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb([], ['Blue']));
 
   const hobbit = await read('Media/Books/The Hobbit.md');
   assert.match(hobbit, /^type: book$/m);
@@ -81,12 +84,19 @@ test("a link without a note becomes a media note of its list's type, in progress
   assert.equal(await read('Media/Books/Piranesi.md'), '---\ntype: book\n---\n# Piranesi\n', 'a note already there is left alone');
 });
 
-test("listening: a podcast when it's found as one; out of reach, it waits that day, then it's music", async () => {
-  await day('2026-12-20', 'listening:\n  - "[[Old Tune]]"\n');
+test("listening: a podcast when it's found as one; out of reach, it waits that day, then it's an artist", async () => {
+  await day('2026-12-20', 'listening:\n  - "[[Old Tune]]"\n  - "[[Old Band - Old Album]]"\n');
   await day(TODAY, 'listening:\n  - "[[Night Talk]]"\n');
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
   assert.equal(await exists('Media/Night Talk.md'), false, 'today: a later refresh asks again');
-  assert.match(await read('Media/Old Tune.md'), /^type: music$/m);
+  const artist = await read('Media/Old Tune.md');
+  assert.match(artist, /^type: artist$/m);
+  assert.match(artist, /^status: *$/m, 'never finished, so never in progress');
+  assert.match(artist, /^start: *$/m);
+  const album = await read('Media/Old Band - Old Album.md');
+  assert.match(album, /^type: music$/m);
+  assert.match(album, /^creator: Old Band$/m);
+  assert.match(album, /^status: listening$/m);
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb(['Night Talk']));
   const note = await read('Media/Night Talk.md');
   assert.match(note, /^type: podcast$/m);

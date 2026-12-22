@@ -648,7 +648,8 @@ const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
   [/^(rpgs?|ttrpgs?|rpgs? de mesa|tabletop rpgs?|tabletop role-?playing games?|role-?playing games?|jogos? de rpg)$/, 4],
   [/^(music|música|musica|albums?|álbuns|álbum|songs?|canç(ão|ões))$/, 5],
   [/^(podcasts?)$/, 6],
-  [/^(other|outros?|outras?)$/, 7],
+  [/^((musical )?artists?|artistas?|bands?|bandas?|musicians?|singers?)$/, 7],
+  [/^(other|outros?|outras?)$/, 8],
 ];
 
 /** Type words that say more than the type: kept as the note's genre when its type becomes the fixed one. */

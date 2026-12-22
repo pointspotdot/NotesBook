@@ -299,8 +299,8 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
       items.push({
         group: 'Notes and folders',
         status: 'info',
-        title: 'Books, films, series, games, TTRPGs, music and podcasts have a card',
-        detail: `${where}: Fix adds the card under the title. Then each refresh looks a few of them up (books on Open Library; films and series on TMDB, with a key on the Apps screen; albums on MusicBrainz; podcasts on gpodder.net), fills their empty properties (cover, author, year…, never one you wrote), and shows them in the card. A TTRPG's card shows its sessions: the dated notes that link to it.`,
+        title: 'Books, films, series, games, TTRPGs, music, podcasts and artists have a card',
+        detail: `${where}: Fix adds the card under the title. Then each refresh looks a few of them up (books on Open Library; films and series on TMDB, with a key on the Apps screen; albums on MusicBrainz; podcasts on gpodder.net; artists on Deezer), fills their empty properties (cover, author, year…, never one you wrote), and shows them in the card. A TTRPG's card shows its sessions: the dated notes that link to it.`,
         fix: MEDIA_CARD_FIX,
       });
     }
@@ -312,7 +312,7 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         group: 'Notes and folders',
         status: 'info',
         title: "The day's media are in reading, watching, playing and listening",
-        detail: `${where}: Fix moves each link in a daily note's media to the list its note's type goes in (a book to reading, a film or a series to watching, a game or a TTRPG to playing, music or a podcast to listening), and keeps in media what has no note; an empty media is removed. The media notes' and the hub's days, week and month read every list. Nothing else changes.`,
+        detail: `${where}: Fix moves each link in a daily note's media to the list its note's type goes in (a book to reading, a film or a series to watching, a game or a TTRPG to playing, music, a podcast or an artist to listening), and keeps in media what has no note; an empty media is removed. The media notes' and the hub's days, week and month read every list. Nothing else changes.`,
         fix: DAILY_MEDIA_FIX,
       });
     }

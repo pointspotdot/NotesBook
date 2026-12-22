@@ -206,7 +206,7 @@ export interface Texts {
   mediaFinished: string;
   /** The hub's index of the media notes, grouped by type. */
   mediaByType: string;
-  /** A media note's type values, in the order the code counts on: book, film, series, game, ttrpg, music, podcast, other. */
+  /** A media note's type values, in the order the code counts on: book, film, series, game, ttrpg, music, podcast, artist, other. */
   mediaTypes: string[];
   /** mediaTypes in the plural, in the same order (the reviews' totals). */
   mediaTypesPlural: string[];
@@ -229,9 +229,9 @@ export interface Texts {
   sessionsHeading: string;
   sessionsCount: (n: number) => string;
   mediaCard: {
-    /** By kind: book, film, series, game, music, podcast (mediaDetails.ts KINDS). */
-    title: [string, string, string, string, string, string];
-    creator: [string, string, string, string, string, string];
+    /** By kind: book, film, series, game, music, podcast, artist (mediaDetails.ts KINDS). An artist has no creator. */
+    title: [string, string, string, string, string, string, string];
+    creator: [string, string, string, string, string, string, string];
     year: string; pages: string; runtime: string; seasons: string; platforms: string; genre: string;
     minutes: (n: string) => string;
     needsKey: string;
@@ -239,10 +239,12 @@ export interface Texts {
     /** A podcast's own site, as its link says it. */
     website: string;
     /** Who made it, by kind, as the card's messages say it. */
-    who: [string, string, string, string, string, string];
+    who: [string, string, string, string, string, string, string];
     ambiguous: (title: string, who: string) => string;
     /** The same for a podcast, which has no year to tell it by. */
     ambiguousPodcast: (title: string, who: string) => string;
+    /** An artist there are several of, or none: nothing written in the note tells which. */
+    noArtist: (name: string, several: boolean) => string;
     notFound: (title: string, who: string) => string;
   };
   columns: { media: string; days: string; day: string; withWhom: string; title: string; type: string; genre: string; status: string; since: string; rating: string; finished: string; link: string };
@@ -456,11 +458,11 @@ export const TEXTS: Record<Language, Texts> = {
     mediaWant: '## 📋 Quero',
     mediaFinished: '## ⭐ Acabados este ano',
     mediaByType: '## 🗂️ Por tipo',
-    mediaTypes: ['livro', 'filme', 'série', 'jogo', 'rpg', 'música', 'podcast', 'outro'],
-    mediaTypesPlural: ['livros', 'filmes', 'séries', 'jogos', 'rpgs', 'músicas', 'podcasts', 'outros'],
+    mediaTypes: ['livro', 'filme', 'série', 'jogo', 'rpg', 'música', 'podcast', 'artista', 'outro'],
+    mediaTypesPlural: ['livros', 'filmes', 'séries', 'jogos', 'rpgs', 'músicas', 'podcasts', 'artistas', 'outros'],
     mediaAll: '🗂️ Todos',
     mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
-    mediaHint: '%% tipo: livro, filme, série, jogo (de vídeo), rpg (de mesa), música, podcast ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
+    mediaHint: '%% tipo: livro, filme, série, jogo (de vídeo), rpg (de mesa), música (um álbum), podcast, artista ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
     mediaThoughts: '## O que achei',
     quickNote: 'Nota rápida',
     phoneCapturesFile: 'Notas partilhadas (telemóvel).md',
@@ -472,16 +474,17 @@ export const TEXTS: Record<Language, Texts> = {
     sessionsHeading: '🎲 Sessões jogadas',
     sessionsCount: (n) => (n === 1 ? '1 sessão' : `${n} sessões`),
     mediaCard: {
-      title: ['📖 Livro', '🎬 Filme', '📺 Série', '🎮 Jogo', '🎵 Álbum', '🎙️ Podcast'],
-      creator: ['Autor', 'Realização', 'Criação', 'Estúdio', 'Artista', 'De'],
+      title: ['📖 Livro', '🎬 Filme', '📺 Série', '🎮 Jogo', '🎵 Álbum', '🎙️ Podcast', '🎤 Artista'],
+      creator: ['Autor', 'Realização', 'Criação', 'Estúdio', 'Artista', 'De', ''],
       year: 'Ano', pages: 'Páginas', runtime: 'Duração', seasons: 'Temporadas', platforms: 'Plataformas', genre: 'Género',
       minutes: (n) => `${n} min`,
       needsKey: 'Para filmes e séries, põe uma chave do TMDB no ecrã Apps do NotesBook.',
       needsIgdb: 'Para jogos, põe o Client ID e o Client Secret do IGDB (uma app da Twitch) no ecrã Apps do NotesBook.',
       website: 'Site',
-      who: ['o autor', 'a realização', 'a criação', 'o estúdio', 'o artista', 'quem o faz'],
+      who: ['o autor', 'a realização', 'a criação', 'o estúdio', 'o artista', 'quem o faz', ''],
       ambiguous: (title, who) => `Há mais de um «${title}»: escreve ${who} na propriedade «autor» ou o ano em «ano», e o NotesBook procura outra vez.`,
       ambiguousPodcast: (title, who) => `Há mais de um «${title}»: escreve ${who} na propriedade «autor», e o NotesBook procura outra vez.`,
+      noArtist: (name, several) => (several ? `Há mais de um artista chamado «${name}»` : `Nenhum artista encontrado com o nome «${name}»`) + ': podes escrever tu a capa e a sinopse nas propriedades.',
       notFound: (title, who) => `Nada encontrado para «${title}»: confirma que o nome da nota é o título (numa só língua), ou escreve ${who} na propriedade «autor».`,
     },
     columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', genre: 'Género', status: 'Estado', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
@@ -690,11 +693,11 @@ export const TEXTS: Record<Language, Texts> = {
     mediaWant: '## 📋 Want',
     mediaFinished: '## ⭐ Finished this year',
     mediaByType: '## 🗂️ By type',
-    mediaTypes: ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'podcast', 'other'],
-    mediaTypesPlural: ['books', 'films', 'series', 'games', 'ttrpgs', 'music', 'podcasts', 'other'],
+    mediaTypes: ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'podcast', 'artist', 'other'],
+    mediaTypesPlural: ['books', 'films', 'series', 'games', 'ttrpgs', 'music', 'podcasts', 'artists', 'other'],
     mediaAll: '🗂️ All',
     mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
-    mediaHint: '%% type: book, film, series, game (video game), ttrpg (tabletop roleplaying game), music, podcast or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
+    mediaHint: '%% type: book, film, series, game (video game), ttrpg (tabletop roleplaying game), music (an album), podcast, artist or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
     mediaThoughts: '## What I thought',
     quickNote: 'Quick note',
     phoneCapturesFile: 'Shared notes (phone).md',
@@ -706,16 +709,17 @@ export const TEXTS: Record<Language, Texts> = {
     sessionsHeading: '🎲 Sessions played',
     sessionsCount: (n) => (n === 1 ? '1 session' : `${n} sessions`),
     mediaCard: {
-      title: ['📖 Book', '🎬 Film', '📺 Series', '🎮 Game', '🎵 Album', '🎙️ Podcast'],
-      creator: ['Author', 'Director', 'Created by', 'Developer', 'Artist', 'By'],
+      title: ['📖 Book', '🎬 Film', '📺 Series', '🎮 Game', '🎵 Album', '🎙️ Podcast', '🎤 Artist'],
+      creator: ['Author', 'Director', 'Created by', 'Developer', 'Artist', 'By', ''],
       year: 'Year', pages: 'Pages', runtime: 'Runtime', seasons: 'Seasons', platforms: 'Platforms', genre: 'Genre',
       minutes: (n) => `${n} min`,
       needsKey: "For films and series, set a TMDB key on NotesBook's Apps screen.",
       needsIgdb: "For games, set IGDB's Client ID and Client Secret (a Twitch app) on NotesBook's Apps screen.",
       website: 'Website',
-      who: ['the author', 'the director', 'the creator', 'the developer', 'the artist', 'who makes it'],
+      who: ['the author', 'the director', 'the creator', 'the developer', 'the artist', 'who makes it', ''],
       ambiguous: (title, who) => `More than one "${title}": write ${who} in the "creator" property or the year in "year", and NotesBook looks again.`,
       ambiguousPodcast: (title, who) => `More than one "${title}": write ${who} in the "creator" property, and NotesBook looks again.`,
+      noArtist: (name, several) => (several ? `More than one artist called "${name}"` : `No artist found called "${name}"`) + ': you can write the cover and the synopsis in the properties yourself.',
       notFound: (title, who) => `Nothing found for "${title}": check that the note's name is the title (in one language), or write ${who} in the "creator" property.`,
     },
     columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', genre: 'Genre', status: 'Status', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },

@@ -5,7 +5,7 @@ import { $, confirmDialog, el, markDirty, state } from './core.js';
 
 export const SOURCE_KINDS = { manual: 'Typed in the note', phone: 'Phone (Health Connect)', vault: 'Training log', media: "Media in the day's note", making: "Projects in the day's note" };
 /** The media types a habit can follow (habits.ts MEDIA_SOURCE_TYPES). */
-const MEDIA_TYPE_NAMES = { book: 'a book', film: 'a film', series: 'a series', game: 'a game', ttrpg: 'a TTRPG', music: 'music', podcast: 'a podcast', other: 'other media' };
+const MEDIA_TYPE_NAMES = { book: 'a book', film: 'a film', series: 'a series', game: 'a game', ttrpg: 'a TTRPG', music: 'music', podcast: 'a podcast', artist: 'a musical artist', other: 'other media' };
 export const SUMMARY_NAMES = { total: 'Total of the day', duration: 'Duration', last: 'Last reading', average: 'Average of the day', exists: 'Any data (yes/no)' };
 export const COMBINE_NAMES = { highest: 'The highest value', sum: 'The sum', any: 'Any: ticked if any source is (or the first value)' };
 export const DONE_NAMES = { ticked: 'Ticked', unticked: 'Not ticked (a habit to avoid)', filled: 'Filled in', atLeast: 'At least the target', atMost: 'At most the target', equals: 'Equal to the target' };

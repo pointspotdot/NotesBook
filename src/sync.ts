@@ -581,7 +581,8 @@ export async function listMediaNow(ctx: Pick<RefreshContext, 'config' | 'io' | '
       const status = (readProperty(text, k.status) ?? '').trim();
       if (only ? !only.has(nameKey(rel)) : !now.has(status.toLowerCase())) continue;
       const start = /^\d{4}-\d{2}-\d{2}/.exec((readProperty(text, k.start) ?? '').trim())?.[0];
-      found.push({ note: rel.replace(/\.md$/i, ''), name: rel.split('/').at(-1)!.replace(/\.md$/i, ''), status, cover: readProperty(text, cover), start });
+      // A note without a status (an artist's) says its type instead.
+      found.push({ note: rel.replace(/\.md$/i, ''), name: rel.split('/').at(-1)!.replace(/\.md$/i, ''), status: status || (readProperty(text, k.type) ?? '').trim(), cover: readProperty(text, cover), start });
     }
     // The most recently started first; those without a start after them.
     found.sort((a, b) => (b.start ?? '').localeCompare(a.start ?? '') || a.name.localeCompare(b.name));
