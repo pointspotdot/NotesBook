@@ -106,6 +106,28 @@ test("listening: a podcast when it's found as one; out of reach, it waits that d
   assert.match(note, /^status: listening$/m);
 });
 
+test("listening: an album's artist gets a note too, at once or once the album is looked up", async () => {
+  const run = () => createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb([], ['Blue', 'Green']));
+  await day(TODAY, 'listening:\n  - "[[Quartet - Blue]]"\n  - "[[Green]]"\n');
+  await run();
+  assert.match(await read('Media/Quartet - Blue.md'), /^creator: Quartet$/m);
+  assert.match(await read('Media/Quartet.md'), /^type: artist$/m);
+  const green = path.join(vault, 'Media', 'Green.md');
+  const looked = async (creator: string) => fs.writeFile(green, `---\ntype: music\ncreator: ${creator}\n---\n`);
+  await looked('Duo, Trio');
+  await run();
+  assert.equal(await exists('Media/Duo.md'), false, 'two artists, or one with a comma: not guessed');
+  await looked('Various Artists');
+  await run();
+  assert.equal(await exists('Media/Various Artists.md'), false);
+  await looked('Trio');
+  await run();
+  assert.match(await read('Media/Trio.md'), /^type: artist$/m);
+  const mine = await read('Media/Quartet.md');
+  await run();
+  assert.equal(await read('Media/Quartet.md'), mine, 'once');
+});
+
 test('watching: a film when TMDB finds it only as a film, else a series', async () => {
   config.tmdbKey = 'fake-tmdb-key';
   await day(TODAY, 'watching:\n  - "[[Past Lives]]"\n  - "[[Shogun]]"\n  - "[[Both Ways]]"\n');

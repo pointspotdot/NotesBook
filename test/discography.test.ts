@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { Config } from '../src/config.ts';
-import { type AlbumNote, discographyLines, updateDiscographies } from '../src/discography.ts';
+import { type AlbumNote, discographyLines, listenedLines, updateDiscographies } from '../src/discography.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { lookUpDiscography, musicBrainzPace } from '../src/listening.ts';
 import type { Http } from '../src/mediaDetails.ts';
@@ -71,7 +71,7 @@ test('each refresh: the albums in the note; kept for a month, busy asked again n
     const config = { vaultPath: vault, vault: roles, language: 'en' } as unknown as Config;
     await fs.mkdir(path.join(vault, 'Media'));
     const file = path.join(vault, 'Media', 'Quartet.md');
-    await fs.writeFile(file, artistTemplate(roles, TEXTS.en).replace('{{title}}', 'Quartet'));
+    await fs.writeFile(file, artistTemplate(TEXTS.en).replace('{{title}}', 'Quartet'));
     const plain = '---\ntype: artist\n---\n# Someone\n';
     await fs.writeFile(path.join(vault, 'Media', 'Someone.md'), plain);
     await fs.writeFile(path.join(vault, 'Media', 'Quartet - First.md'), '---\ntype: music\ncreator: Quartet\nstatus: listening\n---\n');
@@ -94,6 +94,35 @@ test('each refresh: the albums in the note; kept for a month, busy asked again n
   } finally {
     await fs.rm(vault, { recursive: true, force: true });
   }
+});
+
+test("an artist's days: the ones that list them, or an album of theirs, named beside it", async () => {
+  const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-listened-'));
+  try {
+    const roles = { ...DEFAULT_ROLES, mediaFolder: 'Media', mediaHub: 'Media/Media.md', mediaTemplate: 'Templates/Media.md', dailyFolder: 'Daily', dailyFormat: 'YYYY/DD-MM-YYYY' };
+    const config = { vaultPath: vault, vault: roles, language: 'en' } as unknown as Config;
+    const write = async (rel: string, text: string) => {
+      await fs.mkdir(path.dirname(path.join(vault, rel)), { recursive: true });
+      await fs.writeFile(path.join(vault, rel), text);
+    };
+    await write('Media/Quartet.md', artistTemplate(TEXTS.en).replace('{{title}}', 'Quartet'));
+    await write('Media/First.md', '---\ntype: music\ncreator: "[[Quartet]], Someone"\n---\n');
+    await write('Media/Other.md', '---\ntype: music\ncreator: Quartets\n---\n');
+    await write('Daily/2026/01-12-2026.md', '---\nlistening:\n  - "[[Quartet]]"\n---\n');
+    await write('Daily/2026/03-12-2026.md', '---\nlistening:\n  - "[[Media/First|the first]]"\n  - "[[Quartet]]"\n---\n');
+    await write('Daily/2026/04-12-2026.md', '---\nlistening:\n  - "[[Other]]"\n  - Quartet\n---\n');
+    await write('Daily/2026/notes.md', '---\nlistening:\n  - "[[Quartet]]"\n---\n');
+    const ctx = { config, io: new VaultIO(false, () => {}), log: { info: () => {}, warn: () => {} }, state: emptyState(), now: new Date(2026, 11, 5) } as unknown as Parameters<typeof updateDiscographies>[0];
+    await updateDiscographies(ctx, web([]));
+    const text = await fs.readFile(path.join(vault, 'Media', 'Quartet.md'), 'utf8');
+    assert.ok(text.includes('## 📅 Days\n%% vault-sync:start listened %%\n- [[Daily/2026/03-12-2026|2026-12-03]] · [[Media/First|First]]\n- [[Daily/2026/01-12-2026|2026-12-01]]\n%% vault-sync:end listened %%\n'), text);
+  } finally {
+    await fs.rm(vault, { recursive: true, force: true });
+  }
+  const many = Array.from({ length: 23 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`, note: `Daily/${i}`, albums: [] }));
+  const lines = listenedLines(many, TEXTS.en);
+  assert.equal(lines.length, 21);
+  assert.equal(lines[20], '- *and 3 more*');
 });
 
 test("the Fix for an artist's older note: the section under its card, or both", () => {

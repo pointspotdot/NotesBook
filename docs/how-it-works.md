@@ -378,7 +378,7 @@ When a site can't be reached, the note waits for a later refresh that day; from 
 album when written with its artist.
 
 An artist's note comes from the **Artist template** (`Artist.md` in the templates folder): the card, their
-**discography**, room for your own words, and the days they were listed. It isn't needed: without it the note is the
+**discography**, room for your own words, and the **days** you listened to them. It isn't needed: without it the note is the
 same, and the vault check's Fix creates it when you want to change it. For an artist's note made before, the Fix that
 adds cards adds the discography too.
 
@@ -395,6 +395,12 @@ album it is:
 It's between `%% vault-sync:start discography %%` and its end marker; delete the two to leave it out. It's looked up
 again once a month, for new albums. While MusicBrainz is busy, it waits for the next refresh. Of several artists with
 the name, it's the one with far more releases; when none stands out, only the albums with a note are listed.
+
+Listening to an album is listening to its artist: a day that lists `[[Rumours]]` is one of Fleetwood Mac's days too,
+with the album beside it. For that, the album's note needs its `creator`, which the lookup fills in. An album you list
+also gets its artist a note, when there is none: right away for `[[Fleetwood Mac - Rumours]]`, at the next refresh for
+`[[Rumours]]`, once it's looked up. When the `creator` has a comma, no note is made, as it may be several artists. The
+days are between `%% vault-sync:start listened %%` and its end marker, the latest 20.
 
 Daily notes from before have a single `media` list, still read. The vault check's ℹ️ **The day's media are in
 reading, watching, playing and listening** has a Fix: each link in `media` goes to its note's type's list, and what
