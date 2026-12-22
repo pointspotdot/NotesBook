@@ -205,6 +205,13 @@ export function artistAndAlbum(name: string): { creator: string; title: string }
   return m && { creator: m[1], title: m[2] };
 }
 
+/** The album in "Artist - Album" or "Album - Artist", by who the artist is; null when neither side is them. */
+export function albumBy(name: string, creator: string): string | null {
+  const both = artistAndAlbum(name);
+  if (!both) return null;
+  return norm(both.creator) === norm(creator) ? both.title : norm(both.title) === norm(creator) ? both.creator : null;
+}
+
 /** What a name in `listening` is, with the album's artist when the name says it. */
 export interface Heard {
   kind: 'artist' | 'music' | 'podcast';
@@ -212,7 +219,7 @@ export interface Heard {
 }
 
 /**
- * What a name in `listening` is. "Artist - Album" is that album, when the artist has it. Otherwise: a known artist; a
+ * What a name in `listening` is. "Artist - Album" is that album, when the artist has it, and so is "Album - Artist". Otherwise: a known artist; a
  * known album (but not the one an artist named after themself); a known podcast; a less known artist, unless a podcast
  * of the name has more followers; then an album or a podcast as it's found; and found nowhere, an artist. Fails when
  * a site it needs can't be reached.
@@ -220,6 +227,7 @@ export interface Heard {
 export async function listenKind(name: string, http: Http): Promise<Heard> {
   const both = artistAndAlbum(name);
   if (both && (await albums(both, http)).found.length) return { kind: 'music', creator: both.creator };
+  if (both && (await albums({ title: both.creator, creator: both.title }, http)).found.length) return { kind: 'music', creator: both.title };
   const fans = followers((await artists(name, http))[0] ?? {});
   if (fans >= KNOWN_ARTIST) return { kind: 'artist' };
   const [album, shows] = await Promise.all([albums({ title: name }, http), podcasts({ title: name }, http)]);

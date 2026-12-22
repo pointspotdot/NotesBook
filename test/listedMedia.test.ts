@@ -128,6 +128,18 @@ test("listening: an album's artist gets a note too, at once or once the album is
   assert.equal(await read('Media/Quartet.md'), mine, 'once');
 });
 
+test('listening: "Album - Artist" is that album too, and an artist with a note elsewhere gets no second one', async () => {
+  await write('Inbox/Blue - Quartet.md', '');
+  await write('People/Quartet.md', 'mine');
+  await day(TODAY, 'listening:\n  - "[[Blue - Quartet]]"\n');
+  await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb([], ['Blue']));
+  const note = await read('Media/Blue - Quartet.md');
+  assert.match(note, /^type: music$/m);
+  assert.match(note, /^creator: Quartet$/m);
+  assert.equal(await exists('Inbox/Blue - Quartet.md'), false, 'the empty note the click made');
+  assert.equal(await exists('Media/Quartet.md'), false);
+});
+
 test('watching: a film when TMDB finds it only as a film, else a series', async () => {
   config.tmdbKey = 'fake-tmdb-key';
   await day(TODAY, 'watching:\n  - "[[Past Lives]]"\n  - "[[Shogun]]"\n  - "[[Both Ways]]"\n');
