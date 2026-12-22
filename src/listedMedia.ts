@@ -2,8 +2,9 @@
 // A media note for each link in the day's lists that has none. [[A Title]] written in `watching` (and clicked, which has
 // Obsidian make it empty in its folder for new notes) becomes a media note from the Media template, in its type's
 // folder: its type from the list (reading: book; watching: a film or a series, as TMDB finds it with its key, else a
-// series; playing: game; listening: music or a podcast, as listening.ts finds it), its status in progress and `start` the first day it's listed. Its card is
-// filled in the same refresh. The empty note a click made is removed; one with anything in it is a note of yours, and
+// series; playing: game; listening: an artist, an album or a podcast, as listening.ts finds it), its status in progress
+// and `start` the first day it's listed (an artist has neither: you never finish one). Its card is filled in the same
+// refresh. The empty note a click made is removed; one with anything in it is a note of yours, and
 // left alone, as is a name in more than one place.
 
 import { promises as fs } from 'node:fs';
@@ -11,8 +12,8 @@ import path from 'node:path';
 import { safeName } from './capture.ts';
 import { DAILY_MEDIA_FIELDS, type DailyMediaField, linkTarget } from './dailyMedia.ts';
 import { texts } from './i18n.ts';
-import { listenKind } from './listening.ts';
-import { type Http, mediaNotes, screenKind } from './mediaDetails.ts';
+import { artistAndAlbum, type Heard, listenKind } from './listening.ts';
+import { type Http, detailKeys, mediaNotes, screenKind, yaml } from './mediaDetails.ts';
 import { folderFor, mediaNoteText } from './mediaLink.ts';
 import { mediaKeys } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
@@ -22,10 +23,11 @@ import { dailyNote, join, vaultFile } from './vault/roles.ts';
 /** How many days back the lists are read, today's included: a link written last night still gets its note. */
 export const LISTED_DAYS = 7;
 
-/** By list, its media type (an index into the language's types: book, film, series, game, ttrpg, music, podcast, other). */
+/** By list, its media type (an index into the language's types: book, film, series, game, ttrpg, music, podcast, artist, other). */
 const TYPE_OF_FIELD: Record<DailyMediaField, number> = { reading: 0, watching: 2, playing: 3, listening: 5 };
 const FILM = 1;
 const PODCAST = 6;
+export const ARTIST = 7;
 
 /** A note's name as a link finds it: no folder, no .md, NFC, lowercase. */
 export const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
@@ -91,17 +93,24 @@ export async function createListedMedia(
     if (empty && (empty.text === null || empty.text.trim())) continue;
 
     let type = TYPE_OF_FIELD[field];
+    let creator: string | undefined;
     if (field === 'watching') {
       const screen = await screenKind(name, config.tmdbKey, http).catch(() => null);
       if (screen === 'film') type = FILM;
     } else if (field === 'listening') {
-      const kind = await listenKind(name, http).catch(() => null);
-      // Not known yet (no internet, say): a later refresh asks again, that day; from the next, it's music.
-      if (kind === null && day === today) continue;
-      if (kind === 'podcast') type = PODCAST;
+      let heard: Heard | null = await listenKind(name, http).catch(() => null);
+      // Not known yet (no internet, say): a later refresh asks again, that day; from the next, it's what it looks like.
+      if (heard === null && day === today) continue;
+      const both = artistAndAlbum(name);
+      heard ??= both ? { kind: 'music', creator: both.creator } : { kind: 'artist' };
+      if (heard.kind !== 'music') type = heard.kind === 'podcast' ? PODCAST : ARTIST;
+      creator = heard.creator;
     }
     let text = await mediaNoteText(config, io, name, type, now);
-    text = setOrAddProperties(text, { [k.status]: t.mediaStatus.now[DAILY_MEDIA_FIELDS.indexOf(field)], [k.start]: day }) ?? text;
+    text = setOrAddProperties(text, {
+      ...(type === ARTIST ? { [k.status]: '', [k.start]: '' } : { [k.status]: t.mediaStatus.now[DAILY_MEDIA_FIELDS.indexOf(field)], [k.start]: day }),
+      ...(creator ? { [detailKeys(t).creator]: yaml(creator) } : {}),
+    }) ?? text;
     const rel = join(await folderFor(config, io, type, notes), `${name}.md`);
     if (!(await io.create(vaultFile(config.vaultPath, rel), text))) continue;
     log.info(`Created ${rel} (${t.mediaTypes[type]}) from the day's ${field} list`);

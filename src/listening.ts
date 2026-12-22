@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What you listen to, looked up by name: albums on MusicBrainz, with their cover from the Cover Art Archive, and
-// podcasts on gpodder.net. None needs a key. Both kinds go in the day's `listening` list, so a link there is looked up
-// as both to tell which it is (listenKind).
+// What you listen to, looked up by name: musical artists on Deezer, with what Wikipedia says of them; albums on
+// MusicBrainz, with their cover from the Cover Art Archive; and podcasts on gpodder.net. None needs a key. All go in
+// the day's `listening` list, so a link there is looked up to tell which it is (listenKind).
 
+import type { Language } from './config.ts';
 import { type Http, type Lookup, type MediaQuery, getJson, norm, pick, synopsis } from './mediaDetails.ts';
 
-/** An album with at least this many releases is a known one; a podcast, with at least this many subscribers. */
+/** An artist with at least this many followers is a known one; an album, with this many releases; a podcast, subscribers. */
+const KNOWN_ARTIST = 10_000;
 const KNOWN_ALBUM = 10;
 const KNOWN_PODCAST = 100;
 const TRIES = 4;
@@ -72,6 +74,54 @@ export async function lookUpAlbum(q: MediaQuery, http: Http): Promise<Lookup> {
   };
 }
 
+const followers = (a: any): number => Number(a.nb_fan) || 0;
+
+/** The artists with exactly this name on Deezer, the most followed first. */
+async function artists(name: string, http: Http): Promise<any[]> {
+  const data = await getJson(http, `https://api.deezer.com/search/artist?${new URLSearchParams({ q: name, limit: '50' })}`);
+  // Deezer answers 200 with an error in it (too many requests, say).
+  if (data.error) throw new Error(`api.deezer.com answered ${data.error.message ?? 'an error'}`);
+  return (data.data ?? []).filter((a: any) => norm(a.name ?? '') === norm(name)).sort((a: any, b: any) => followers(b) - followers(a));
+}
+
+/** The words that say a Wikipedia article is about someone who makes music, in its short description; and those that say it isn't. */
+const MUSICIAN = /\b(band|musician|singer|songwriter|rapper|composer|duo|trio|quartet|orchestra|ensemble|choir|dj|producer|pianist|guitarist|drummer|saxophonist|trumpeter|bassist|violinist|cellist|vocalist|(musical|music|pop|rock|girl|boy|vocal|hip hop|folk|k-pop) (group|artist|act|project)|english group|banda|músic[oa]|cantora?|compositora?|grupo musical|dupla|orquestra|rapper|guitarrista|pianista)\b/i;
+const RECORDING = /\b(album|song|single|ep|film|discography|álbum|canção|filme)\b/i;
+
+/**
+ * What Wikipedia says of an artist (the vault's language first, then English): the article with exactly the name, when
+ * it's about a musician; else "Name (band)", "(singer)" and the like. "Name (Scottish band)" is one of several of the
+ * name, so it isn't taken; nor is an article of another name an address leads to. Undefined when there's none.
+ */
+async function aboutArtist(name: string, language: Language, http: Http): Promise<string | undefined> {
+  for (const lang of language === 'pt' ? ['pt', 'en'] : ['en']) {
+    for (const kind of lang === 'pt' ? ['', 'banda', 'cantora', 'cantor', 'músico'] : ['', 'band', 'musician', 'singer', 'rapper', 'group']) {
+      const page = encodeURIComponent(`${name}${kind && ` (${kind})`}`.replace(/ /g, '_'));
+      const s = await getJson(http, `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${page}`).catch(() => null);
+      const what = String(s?.description ?? '');
+      const its = norm(String(s?.title ?? '').replace(/\s*\([^)]*\)$/, '')) === norm(name);
+      if (s?.type === 'standard' && its && MUSICIAN.test(what) && !RECORDING.test(what)) return synopsis(s.extract);
+    }
+  }
+  return undefined;
+}
+
+/** An artist on Deezer: photo and page; and what Wikipedia says. Of several, the one followed far more than the next. */
+export async function lookUpArtist(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
+  const [a, next] = await artists(q.title, http);
+  if (!a) return { none: true };
+  if (next && followers(a) < 3 * Math.max(1, followers(next))) return { ambiguous: true };
+  const photo = https(a.picture_big);
+  return {
+    found: {
+      // Without a photo, the address has nothing between "artist/" and the size.
+      cover: photo && !photo.includes('/artist//') ? photo : undefined,
+      synopsis: await aboutArtist(q.title, language, http),
+      link: https(a.link),
+    },
+  };
+}
+
 const https = (url: unknown): string | undefined => {
   const u = typeof url === 'string' ? url.trim().replace(/^http:/, 'https:') : '';
   return /^https:\/\/[^\s()<>|]+$/.test(u) ? u : undefined;
@@ -112,14 +162,35 @@ export async function lookUpPodcast(q: MediaQuery, http: Http): Promise<Lookup> 
   };
 }
 
+/** "Artist - Album" (or with a longer dash): the two; null for any other name. */
+export function artistAndAlbum(name: string): { creator: string; title: string } | null {
+  const m = /^(.*?\S)\s+[-–—]\s+(\S.*)$/.exec(name);
+  return m && { creator: m[1], title: m[2] };
+}
+
+/** What a name in `listening` is, with the album's artist when the name says it. */
+export interface Heard {
+  kind: 'artist' | 'music' | 'podcast';
+  creator?: string;
+}
+
 /**
- * Whether a name in `listening` is an album or a podcast: the one it's found as. As both, an album, unless the podcast
- * is a known one and no album of the name is; as neither, music (a song, say). Fails when either can't be reached.
+ * What a name in `listening` is. "Artist - Album" is that album, when the artist has it. Otherwise: a known artist; a
+ * known album (but not the one an artist named after themself); a known podcast; a less known artist, unless a podcast
+ * of the name has more followers; then an album or a podcast as it's found; and found nowhere, an artist. Fails when
+ * a site it needs can't be reached.
  */
-export async function listenKind(title: string, http: Http): Promise<'music' | 'podcast'> {
-  const [album, shows] = await Promise.all([albums({ title }, http), podcasts({ title }, http)]);
-  if (!shows.length) return 'music';
-  if (!album.found.length && !album.more) return 'podcast';
-  const known = Math.max(...shows.map(subscribers)) >= KNOWN_PODCAST;
-  return known && !album.found.some((g) => releases(g) >= KNOWN_ALBUM) ? 'podcast' : 'music';
+export async function listenKind(name: string, http: Http): Promise<Heard> {
+  const both = artistAndAlbum(name);
+  if (both && (await albums(both, http)).found.length) return { kind: 'music', creator: both.creator };
+  const fans = followers((await artists(name, http))[0] ?? {});
+  if (fans >= KNOWN_ARTIST) return { kind: 'artist' };
+  const [album, shows] = await Promise.all([albums({ title: name }, http), podcasts({ title: name }, http)]);
+  const found = album.found.filter((g) => norm(artistOf(g)) !== norm(name));
+  if (found.some((g) => releases(g) >= KNOWN_ALBUM)) return { kind: 'music' };
+  const listeners = Math.max(0, ...shows.map(subscribers));
+  if (listeners >= KNOWN_PODCAST) return { kind: 'podcast' };
+  if (fans > 0 && fans >= listeners) return { kind: 'artist' };
+  if (found.length) return { kind: 'music' };
+  return { kind: shows.length ? 'podcast' : 'artist' };
 }

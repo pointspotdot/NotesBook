@@ -13,8 +13,8 @@ import type { RefreshContext } from './sync.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { vaultFile } from './vault/roles.ts';
 
-/** By type (book, film, series, game, ttrpg, music, podcast, other): which of the statuses' words it takes; other, none. */
-const STATUS_WORD = [0, 1, 1, 2, 2, 3, 3, -1];
+/** By type (book, film, series, game, ttrpg, music, podcast, artist, other): which of the statuses' words it takes; an artist and other, none. */
+const STATUS_WORD = [0, 1, 1, 2, 2, 3, 3, -1, -1];
 
 const day = (v: string | undefined) => /^\d{4}-\d{2}-\d{2}/.exec((v ?? '').trim().replace(/^(["'])(.*)\1$/, '$2'))?.[0];
 

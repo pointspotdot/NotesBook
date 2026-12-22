@@ -3,7 +3,7 @@
 // template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Open
 // Library, or Google Books when Open Library has nothing or can't be reached (neither needs a key), films and series on TMDB
 // (with the key from the Apps screen), games on IGDB (with a Twitch app's client ID and secret, from the Apps screen
-// too), albums on MusicBrainz and podcasts on gpodder.net (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
+// too), albums on MusicBrainz, podcasts on gpodder.net and musical artists on Deezer (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
 // developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote. The card, between the markers, shows the
 // note's properties as they are, so a value you correct shows there at the next refresh. When the name matches more
 // than one title, or none, nothing is guessed: the card says so, and a year or an author written in the note tries
@@ -13,7 +13,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
-import { lookUpAlbum, lookUpPodcast } from './listening.ts';
+import { artistAndAlbum, lookUpAlbum, lookUpArtist, lookUpPodcast } from './listening.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -37,10 +37,10 @@ const SYNOPSIS_MAX = 600;
 const LOOKUP_VERSION = '4';
 
 /** The kinds with a looked-up card, in the order of the card's texts. */
-export type MediaKind = 'book' | 'film' | 'series' | 'game' | 'music' | 'podcast';
-const KINDS: MediaKind[] = ['book', 'film', 'series', 'game', 'music', 'podcast'];
+export type MediaKind = 'book' | 'film' | 'series' | 'game' | 'music' | 'podcast' | 'artist';
+const KINDS: MediaKind[] = ['book', 'film', 'series', 'game', 'music', 'podcast', 'artist'];
 /** By media type (the language's mediaTypes' order), its kind: a TTRPG and other have none. */
-const KIND_OF_TYPE: (MediaKind | null)[] = ['book', 'film', 'series', 'game', null, 'music', 'podcast', null];
+const KIND_OF_TYPE: (MediaKind | null)[] = ['book', 'film', 'series', 'game', null, 'music', 'podcast', 'artist', null];
 
 /** What a lookup found, as the note's properties hold it. */
 export interface MediaDetails {
@@ -367,17 +367,23 @@ export function mediaKind(text: string, t: Texts): MediaKind | null {
   return type === null ? null : KIND_OF_TYPE[t.mediaTypes.indexOf(type)] ?? null;
 }
 
-/** What a note asks to look up: its name (without a year in brackets, which is taken as the year), year and author. */
+/**
+ * What a note asks to look up: its name (without a year in brackets, which is taken as the year), year and author. An
+ * album's note named "Artist - Album", with that artist, is looked up as the album.
+ */
 export function mediaQuery(notePath: string, text: string, kind: MediaKind, t: Texts): MediaQuery {
   const keys = detailKeys(t);
   const name = path.basename(notePath, '.md').normalize('NFC');
   const m = /^(.*?)\s*\((\d{4})\)\s*$/.exec(name);
   const plain = (v: string | undefined) => v?.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/^\[|\]$/g, '').trim() || undefined;
+  const creator = plain(readProperty(text, keys.creator));
+  const title = m ? m[1] : name;
+  const both = kind === 'music' && creator ? artistAndAlbum(title) : null;
   return {
     kind,
-    title: m ? m[1] : name,
+    title: both && norm(both.creator) === norm(creator!) ? both.title : title,
     year: plain(readProperty(text, keys.year))?.match(/^\d{4}/)?.[0] ?? m?.[2],
-    creator: plain(readProperty(text, keys.creator))?.split(',')[0].trim(),
+    creator: creator?.split(',')[0].trim(),
   };
 }
 
@@ -407,6 +413,7 @@ export function cardLines(text: string, kind: MediaKind, t: Texts, message?: str
   const site = /^https:\/\/openlibrary\.org\//.test(link) ? 'Open Library' : /^https:\/\/books\.google\.[a-z.]+\//.test(link) ? 'Google Books'
     : /^https:\/\/www\.themoviedb\.org\//.test(link) ? 'TMDB'
     : /^https:\/\/www\.igdb\.com\//.test(link) ? 'IGDB' : /^https:\/\/musicbrainz\.org\//.test(link) ? 'MusicBrainz'
+    : /^https:\/\/www\.deezer\.com\//.test(link) ? 'Deezer'
     : kind === 'podcast' && /^https:\/\/[^\s()<>]+$/.test(link) ? c.website : '';
   if (site) facts.push(`[${site} ↗](${link})`);
   const about = get('synopsis');
@@ -447,7 +454,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
   let budget = LOOKUPS_PER_REFRESH;
   // The sites that couldn't be reached in this refresh: their notes wait for the next one, the others go on.
   const offline = new Set<string>();
-  const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : kind === 'music' ? 'musicbrainz' : kind === 'podcast' ? 'gpodder' : 'tmdb');
+  const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : kind === 'music' ? 'musicbrainz' : kind === 'podcast' ? 'gpodder' : kind === 'artist' ? 'deezer' : 'tmdb');
   for (const rel of await mediaNotes(config)) {
     const file = vaultFile(config.vaultPath, rel);
     const read = await io.read(file);
@@ -471,6 +478,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
           : kind === 'game' ? await lookUpGame(q, config.igdbKey, state, http, now)
           : kind === 'music' ? await lookUpAlbum(q, http)
           : kind === 'podcast' ? await lookUpPodcast(q, http)
+          : kind === 'artist' ? await lookUpArtist(q, config.language, http)
           : await lookUpScreen(q, config.tmdbKey, config.language, http);
         if ('found' in r) text = fillDetails(text, r.found, t) ?? text;
         filled = text !== before;
@@ -492,11 +500,12 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
     const who = t.mediaCard.who[KINDS.indexOf(kind)];
     const message = hasCover || filled ? undefined
       : needsKey ? (kind === 'game' ? t.mediaCard.needsIgdb : t.mediaCard.needsKey)
+      : kind === 'artist' && result && result !== 'found' && result !== 'error' ? t.mediaCard.noArtist(q.title, result === 'ambiguous')
       : result === 'ambiguous' ? (kind === 'podcast' ? t.mediaCard.ambiguousPodcast : t.mediaCard.ambiguous)(q.title, who)
       : result === 'none' ? t.mediaCard.notFound(q.title, who)
       : undefined;
     // The message asks for the author or the year: the note gets the empty properties to write them in.
-    if (result === 'ambiguous' || result === 'none') {
+    if (kind !== 'artist' && (result === 'ambiguous' || result === 'none')) {
       const keys = detailKeys(t);
       text = setOrAddProperties(text, Object.fromEntries([keys.creator, ...(kind === 'podcast' ? [] : [keys.year])].filter((k) => readProperty(text, k) === undefined).map((k) => [k, '']))) ?? text;
     }
