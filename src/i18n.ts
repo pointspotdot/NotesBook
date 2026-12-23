@@ -208,6 +208,8 @@ export interface Texts {
   mediaByType: string;
   /** A media note's type values, in the order the code counts on: book, film, series, game, ttrpg, music, podcast, artist, other. */
   mediaTypes: string[];
+  /** The folders made in the media folder for what you listen to: albums and artists, and podcasts. */
+  listeningFolders: [string, string];
   /** mediaTypes in the plural, in the same order (the reviews' totals). */
   mediaTypesPlural: string[];
   /** The media gallery's (Obsidian Bases) view of every title. */
@@ -460,6 +462,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaWant: '## 📋 Quero',
     mediaFinished: '## ⭐ Acabados este ano',
     mediaByType: '## 🗂️ Por tipo',
+    listeningFolders: ['Música', 'Podcasts'],
     mediaTypes: ['livro', 'filme', 'série', 'jogo', 'rpg', 'música', 'podcast', 'artista', 'outro'],
     mediaTypesPlural: ['livros', 'filmes', 'séries', 'jogos', 'rpgs', 'músicas', 'podcasts', 'artistas', 'outros'],
     mediaAll: '🗂️ Todos',
@@ -700,6 +703,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaWant: '## 📋 Want',
     mediaFinished: '## ⭐ Finished this year',
     mediaByType: '## 🗂️ By type',
+    listeningFolders: ['Music', 'Podcasts'],
     mediaTypes: ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'podcast', 'artist', 'other'],
     mediaTypesPlural: ['books', 'films', 'series', 'games', 'ttrpgs', 'music', 'podcasts', 'artists', 'other'],
     mediaAll: '🗂️ All',

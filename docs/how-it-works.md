@@ -374,8 +374,13 @@ In `listening`, a link can be:
 
 A name that could be more than one of them is, in this order: a well-known artist, a well-known album, a well-known
 podcast, any artist, then an album or a podcast. When it comes out wrong, change the note's `type`: it's looked up again.
-When a site can't be reached, the note waits for a later refresh that day; from the next day it's an artist, or an
-album when written with its artist.
+When a site can't be reached, the note waits for a later refresh that day; from the next day it's an artist. A
+name with a dash waits up to a week, as either side may be the artist; then it's read as artist first.
+
+These notes go where the others of their type are, albums and artists together. When there are none yet and your other
+media notes are in folders by type, NotesBook makes a **Music** and a **Podcasts** folder in the media folder (or uses the
+ones you made); otherwise they go in the media folder itself. In Music, each artist has a folder, with their note and
+their albums': `Music/Miles Davis/`. An album whose artist isn't known, or that may have several, is in Music itself.
 
 An artist's note comes from the **Artist template** (`Artist.md` in the templates folder): the card, their
 **discography**, room for your own words, and the **days** you listened to them. It isn't needed: without it the note is the
