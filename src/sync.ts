@@ -592,7 +592,10 @@ export async function listMediaNow(ctx: Pick<RefreshContext, 'config' | 'io' | '
     }
     // The most recently started first; those without a start after them.
     found.sort((a, b) => (b.start ?? '').localeCompare(a.start ?? '') || a.name.localeCompare(b.name));
-    return { total: found.length, shown: found.slice(0, MEDIA_SHOWN) };
+    // One that's finished (a day's own) doesn't say how long since it started.
+    const done = new Set(t.mediaStatus.done.map((s) => s.toLowerCase()));
+    const shown = found.slice(0, MEDIA_SHOWN).map((m) => (done.has(m.status.toLowerCase()) ? { ...m, start: undefined } : m));
+    return { total: found.length, shown };
   } catch (e) {
     ctx.log.warn(`Could not list the media in progress: ${(e as Error).message}`);
     return undefined;

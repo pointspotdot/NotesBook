@@ -8,8 +8,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { listenKind, lookUpAlbum, lookUpArtist, lookUpPodcast, musicBrainzPace } from '../src/listening.ts';
-import { type Http, cardLines, mediaKind, mediaQuery, updateMediaNotes } from '../src/mediaDetails.ts';
+import { listenKind, lookUpAlbum, lookUpArtist, lookUpPodcast, lookUpTracks, musicBrainzPace } from '../src/listening.ts';
+import { type Http, cardLines, mediaKind, mediaQuery, updateMediaNotes, trackLines } from '../src/mediaDetails.ts';
 import { emptyState } from '../src/state.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -136,6 +136,54 @@ test('MusicBrainz busy: asked again a few times; then the note waits for the nex
     const text = await fs.readFile(file, 'utf8');
     assert.match(text, /^creator: Quartet$/m);
     assert.ok(text.includes('> [!info]+ 🎵 Album\n> **Artist:** Quartet\n'), text);
+  } finally {
+    await fs.rm(vault, { recursive: true, force: true });
+  }
+});
+
+test("an album's tracks: the earliest of the usual releases, by disc, in its card; asked once", async () => {
+  const id = '11111111-2222-3333-4444-555555555555';
+  const disc = (titles: string[], format = 'CD', length: number | null = 61_000) => ({ format, tracks: titles.map((title) => ({ title, length })) });
+  const releases = [
+    { date: '1998', media: [disc(['Early, short'])] },
+    { date: '2001-02-03', media: [disc(['One', 'Two'])] },
+    { date: '1999-05-01', media: [disc(['One [live]']), disc(['Two']), disc(['A film'], 'DVD-Video')] },
+    { date: '1999', media: [disc(['One', 'Two', 'Bonus'])] },
+  ];
+  let busy = false;
+  let asked = 0;
+  const http: Http = async (url) => {
+    assert.equal(new URL(url).searchParams.get('release-group'), id);
+    asked++;
+    return { ok: !busy, status: busy ? 503 : 200, json: async () => ({ releases }) };
+  };
+  assert.deepEqual(await lookUpTracks(id, http), [[{ title: 'One [live]', seconds: 61 }], [{ title: 'Two', seconds: 61 }]]);
+  assert.deepEqual(await lookUpTracks(id, async () => ({ ok: true, status: 200, json: async () => ({ releases: [] }) })), []);
+
+  const one = trackLines([[{ title: 'One', seconds: 61 }, { title: 'Two' }]], TEXTS.en);
+  assert.deepEqual(one.slice(-3), ['> > [!abstract]+ 🎶 Tracks · 2', '> > 1. One · 1:01', '> > 2. Two'], 'no total without every length');
+  assert.match(trackLines([Array.from({ length: 21 }, () => ({ title: 'x', seconds: 60 }))], TEXTS.en)[3], /^> > \[!abstract\]- 🎶 Tracks · 21 · 21 min$/);
+
+  const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-tracks-'));
+  try {
+    await fs.mkdir(path.join(vault, 'Media'));
+    const file = path.join(vault, 'Media', 'Blue Hour.md');
+    // Its details are all there already: only the tracks are asked for.
+    await fs.writeFile(file, `---\ntype: music\ncover: https://example.org/c.jpg\nsynopsis: x\nlink: "https://musicbrainz.org/release-group/${id}"\n---\n%% vault-sync:start card %%\n%% vault-sync:end card %%\nmine\n`);
+    const config = { vaultPath: vault, vault: { ...DEFAULT_ROLES, mediaFolder: 'Media' }, language: 'en', tmdbKey: '', igdbKey: '' } as unknown as Config;
+    const ctx = { config, io: new VaultIO(false, () => {}), log: { info: () => {}, warn: () => {} }, now: new Date(2026, 11, 21), state: emptyState() } as unknown as Parameters<typeof updateMediaNotes>[0];
+    busy = true;
+    await updateMediaNotes(ctx, http);
+    assert.doesNotMatch(await fs.readFile(file, 'utf8'), /Tracks/);
+    busy = false;
+    await updateMediaNotes(ctx, http);
+    const text = await fs.readFile(file, 'utf8');
+    assert.ok(text.includes('> > [!abstract]+ 🎶 Tracks · 2 · 2 min\n> > **Disc 1**\n> >\n> > 1. One'), text);
+    assert.ok(text.includes('> >\n> > **Disc 2**\n> >\n> > 1. Two · 1:01\n%% vault-sync:end card %%\nmine\n'), text);
+    asked = 0;
+    await updateMediaNotes(ctx, http);
+    assert.equal(asked, 0);
+    assert.equal(await fs.readFile(file, 'utf8'), text);
   } finally {
     await fs.rm(vault, { recursive: true, force: true });
   }

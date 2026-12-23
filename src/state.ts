@@ -41,6 +41,8 @@ export interface State {
   mediaDates?: Record<string, { start?: string; end?: string }>;
   /** Each artist note's albums (discography.ts), by path: the name asked, and what came of it. */
   discographies?: Record<string, { name: string; at: string; result: 'found' | 'ambiguous' | 'none' | 'error'; albums: { title: string; year: string }[] }>;
+  /** Each album note's tracks by disc (mediaDetails.ts), by path: the MusicBrainz id asked, and what came of it. */
+  tracklists?: Record<string, { id: string; at: string; result: 'found' | 'none' | 'error'; discs: { title: string; seconds?: number }[][] }>;
   mediaLookups?: Record<string, { query: string; result: 'found' | 'ambiguous' | 'none' | 'error'; at: string }>;
   /** IGDB's access token (from Twitch, for the client ID it was made for), until it expires (mediaDetails.ts). */
   igdbToken?: { client: string; token: string; expires: string };
