@@ -171,6 +171,33 @@ export async function lookUpPodcast(q: MediaQuery, http: Http): Promise<Lookup> 
   };
 }
 
+/** A track: its title and, when known, its length in seconds. */
+export interface Track {
+  title: string;
+  seconds?: number;
+}
+
+/**
+ * An album's tracks on MusicBrainz, by disc, from its release group's id. Its releases differ (a deluxe one, another
+ * country's bonus track): the earliest of those with the number of tracks most of them have. Empty when none has any.
+ */
+export async function lookUpTracks(id: string, http: Http): Promise<Track[][]> {
+  const data = await musicBrainz(http, `https://musicbrainz.org/ws/2/release?${new URLSearchParams({ 'release-group': id, status: 'official', inc: 'media recordings', fmt: 'json', limit: '25' })}`);
+  const all = (data.releases ?? []).map((r: any) => ({
+    date: String(r.date || '9999'),
+    // A film that comes with it isn't part of the album.
+    discs: (r.media ?? []).filter((m: any) => !/DVD|Blu-?ray|VHS/i.test(m.format ?? '')).map((m: any) => (m.tracks ?? []).map((x: any): Track => {
+      const ms = Number(x.length ?? x.recording?.length) || 0;
+      return { title: String(x.title ?? x.recording?.title ?? '').trim(), ...(ms ? { seconds: Math.round(ms / 1000) } : {}) };
+    }).filter((x: Track) => x.title)).filter((d: Track[]) => d.length) as Track[][],
+  })).filter((r: { discs: Track[][] }) => r.discs.length) as { date: string; discs: Track[][] }[];
+  const size = (r: { discs: Track[][] }) => r.discs.reduce((n, d) => n + d.length, 0);
+  const times = new Map<number, number>();
+  for (const r of all) times.set(size(r), (times.get(size(r)) ?? 0) + 1);
+  const usual = [...times].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+  return all.filter((r) => size(r) === usual).sort((a, b) => a.date.localeCompare(b.date))[0]?.discs ?? [];
+}
+
 /** An album in an artist's discography. */
 export interface Album {
   title: string;

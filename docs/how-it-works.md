@@ -359,7 +359,8 @@ a note: the list says what it is.
 A link with no note gets one at the next refresh (it reads the last 7 days' lists): a media note from the Media
 template, in its type's folder, its type from the list (`reading` a book, `playing` a game;
 `watching` a film when TMDB finds the title only as a film, with its key, otherwise a series; `listening` as below),
-its status in progress and `start` the first day it's listed. Its card is filled in the same refresh. Clicking the link first has Obsidian
+its status in progress and `start` the first day it's listed (an album is `listened`, with that day as its `end` too: it
+isn't in progress the days after). Its card is filled in the same refresh. Clicking the link first has Obsidian
 make an empty note in its folder for new notes: that one is removed once the media note is made. A note with that name
 with anything in it is left alone.
 
@@ -482,7 +483,9 @@ from, and under them what it's about.
     Application Integration, client type Confidential; then **New Secret**;
   - albums and EPs on [MusicBrainz](https://musicbrainz.org), with the cover from the
     [Cover Art Archive](https://coverartarchive.org); no key. A name many albums have needs the artist, in `creator`.
-    When MusicBrainz is busy, the next refresh asks again;
+    The card also has the **tracks** with their lengths, from the release most like the others (not a deluxe one); more
+    than 20 start folded. An album noted before gets them too, by its `link`. When MusicBrainz is busy, the next refresh
+    asks again;
   - podcasts on [gpodder.net](https://gpodder.net); no key;
   - musical artists on [Deezer](https://www.deezer.com), with their photo, and what
     [Wikipedia](https://www.wikipedia.org) says of them (in the vault's language first, then English); no key. Of several

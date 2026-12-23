@@ -13,7 +13,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
-import { albumBy, lookUpAlbum, lookUpArtist, lookUpPodcast } from './listening.ts';
+import { inlineText } from './agenda.ts';
+import { albumBy, lookUpAlbum, lookUpArtist, lookUpPodcast, lookUpTracks, type Track } from './listening.ts';
 import { artistTemplatePath, mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -25,6 +26,10 @@ export const CARD = 'card';
 const LOOKUPS_PER_REFRESH = 5;
 /** After a lookup failed (no internet), when to try again. */
 const RETRY_AFTER_MS = 6 * 3_600_000;
+/** An album without tracks on MusicBrainz yet: when to look again. */
+const NO_TRACKS_AGAIN_MS = 7 * 24 * 3_600_000;
+/** A tracklist longer than this starts folded. */
+const TRACKS_OPEN = 20;
 const USER_AGENT = 'NotesBook (https://github.com/pointspotdot/NotesBook)';
 /** A synopsis longer than this is cut at the end of a sentence (or a word) before it. */
 const SYNOPSIS_MAX = 600;
@@ -388,8 +393,25 @@ export function mediaQuery(notePath: string, text: string, kind: MediaKind, t: T
 
 const queryKey = (q: MediaQuery) => [`v${LOOKUP_VERSION}`, q.kind, q.title, q.year ?? '', q.creator ?? ''].join('|');
 
+/** An album's tracks, as a callout inside its card, under the cover. */
+export function trackLines(discs: Track[][], t: Texts): string[] {
+  const all = discs.flat();
+  if (!all.length) return [];
+  const time = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  // The whole length only when every track's is known.
+  const total = all.every((x) => x.seconds) ? ` · ${t.mediaCard.minutes(String(Math.round(all.reduce((n, x) => n + x.seconds!, 0) / 60)))}` : '';
+  return [
+    '>', '> <div style="clear: both"></div>', '>',
+    `> > [!abstract]${all.length > TRACKS_OPEN ? '-' : '+'} ${t.tracks.title} · ${all.length}${total}`,
+    ...discs.flatMap((d, i) => [
+      ...(discs.length > 1 ? [...(i ? ['> >'] : []), `> > **${t.tracks.disc(i + 1)}**`, '> >'] : []),
+      ...d.map((x, n) => `> > ${n + 1}. ${inlineText(x.title)}${x.seconds ? ` · ${time(x.seconds)}` : ''}`),
+    ]),
+  ];
+}
+
 /** The card's lines: the note's details as a callout, with a message (no match, no key…) when there is one. */
-export function cardLines(text: string, kind: MediaKind, t: Texts, message?: string): string[] {
+export function cardLines(text: string, kind: MediaKind, t: Texts, message?: string, discs: Track[][] = []): string[] {
   const c = t.mediaCard;
   const keys = detailKeys(t);
   // An inline list ("[a, b]") is shown as its items; anything else as written, links included (on one line).
@@ -423,6 +445,7 @@ export function cardLines(text: string, kind: MediaKind, t: Texts, message?: str
     `> [!info]+ ${c.title[KINDS.indexOf(kind)]}`, ...body.map((l) => `> ${l}`),
     ...(about ? ['>', `> ${about}`] : []),
     ...(message ? [`> *${message}*`] : []),
+    ...trackLines(discs, t),
   ];
 }
 
@@ -450,6 +473,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
   if (!config.vault.mediaFolder) return;
   const t = texts(config.language);
   const lookups = (state.mediaLookups ??= {});
+  const tracklists = (state.tracklists ??= {});
   let budget = LOOKUPS_PER_REFRESH;
   // The sites that couldn't be reached in this refresh: their notes wait for the next one, the others go on.
   const offline = new Set<string>();
@@ -495,6 +519,25 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
         log.warn(`Media details not looked up (${rel}): ${(e as Error).message}`);
       }
     }
+    // An album's tracks, by the page it has on MusicBrainz (looked up, or put in `link` by hand).
+    const id = kind === 'music' ? /^https:\/\/musicbrainz\.org\/release-group\/([0-9a-f-]{36})/.exec(readProperty(text, detailKeys(t).link) ?? '')?.[1] : undefined;
+    let list = id && tracklists[rel]?.id === id ? tracklists[rel] : undefined;
+    const age = list ? now.getTime() - Date.parse(list.at) : Infinity;
+    if (id && budget > 0 && !offline.has('musicbrainz') && list?.result !== 'found' && age > (list?.result === 'error' ? RETRY_AFTER_MS : NO_TRACKS_AGAIN_MS)) {
+      budget--;
+      try {
+        const discs = await lookUpTracks(id, http);
+        list = tracklists[rel] = { id, at: now.toISOString(), result: discs.length ? 'found' : 'none', discs };
+        log.info(`Looked up the tracks of ${rel}: ${list.result}`);
+      } catch (e) {
+        offline.add('musicbrainz');
+        if (/ answered (429|503)$/.test((e as Error).message)) log.info(`${rel}: MusicBrainz is busy, its tracks are looked up at the next refresh`);
+        else {
+          tracklists[rel] = { id, at: now.toISOString(), result: 'error', discs: [] };
+          log.warn(`Tracks not looked up (${rel}): ${(e as Error).message}`);
+        }
+      }
+    }
     const result = lookups[rel]?.query === queryKey(mediaQuery(rel, text, kind, t)) ? lookups[rel].result : undefined;
     const who = t.mediaCard.who[KINDS.indexOf(kind)];
     const message = hasCover || filled ? undefined
@@ -508,7 +551,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
       const keys = detailKeys(t);
       text = setOrAddProperties(text, Object.fromEntries([keys.creator, ...(kind === 'podcast' ? [] : [keys.year])].filter((k) => readProperty(text, k) === undefined).map((k) => [k, '']))) ?? text;
     }
-    const next = replaceSection(text, CARD, cardLines(text, kind, t, message)) ?? text;
+    const next = replaceSection(text, CARD, cardLines(text, kind, t, message, list?.discs)) ?? text;
     if (next !== before && (await io.update(file, before, next, 'card'))) log.info(`Updated ${rel}: its card`);
   }
 }

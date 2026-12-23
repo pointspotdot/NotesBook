@@ -3,7 +3,8 @@
 // Obsidian make it empty in its folder for new notes) becomes a media note from the Media template, in its type's
 // folder: its type from the list (reading: book; watching: a film or a series, as TMDB finds it with its key, else a
 // series; playing: game; listening: an artist, an album or a podcast, as listening.ts finds it), its status in progress
-// and `start` the first day it's listed (an artist has neither: you never finish one). Its card is filled in the same
+// and `start` the first day it's listed (an artist has neither: you never finish one; an album is listened to that day,
+// so it's finished, with its `end` too). Its card is filled in the same
 // refresh. An album's artist gets a note too, as listening to it is listening to them: at once when the link says who
 // it is, or at the next refresh, when the album was looked up. The empty note a click made is removed; one with anything in it is a note of yours, and
 // left alone, as is a name in more than one place.
@@ -135,8 +136,10 @@ export async function createListedMedia(
       creator = heard.creator;
     }
     let text = await mediaNoteText(config, io, name, type, now);
+    const word = DAILY_MEDIA_FIELDS.indexOf(field);
     text = setOrAddProperties(text, {
-      ...(type === ARTIST ? {} : { [k.status]: t.mediaStatus.now[DAILY_MEDIA_FIELDS.indexOf(field)], [k.start]: day }),
+      ...(type === ARTIST ? {} : type === ALBUM ? { [k.status]: t.mediaStatus.done[word], [k.start]: day, [k.end]: day }
+        : { [k.status]: t.mediaStatus.now[word], [k.start]: day }),
       ...(creator ? { [detailKeys(t).creator]: yaml(creator) } : {}),
     }) ?? text;
     // An artist's folder has their note and their albums'. "A, B" may be two artists: in none's.

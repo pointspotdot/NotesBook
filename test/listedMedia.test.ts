@@ -99,7 +99,9 @@ test("listening: a podcast when it's found as one; out of reach, it waits that d
   const album = await read('Media/Music/Old Band/Old Band - Old Album.md');
   assert.match(album, /^type: music$/m);
   assert.match(album, /^creator: Old Band$/m);
-  assert.match(album, /^status: listening$/m);
+  assert.match(album, /^status: listened$/m, 'an album is listened to that day, not in progress');
+  assert.match(album, /^start: 2026-12-15$/m);
+  assert.match(album, /^end: 2026-12-15$/m);
   await fs.writeFile(path.join(vault, 'Templates', 'Artist.md'), '---\ntype: artist\n---\n# {{title}}\nMy own.\n');
   await day(TODAY, 'listening:\n  - "[[Night Talk]]"\n  - "[[New Band]]"\n');
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb(['Night Talk']));

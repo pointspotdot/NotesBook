@@ -225,6 +225,8 @@ export interface Texts {
   /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
   mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string; platforms: string; synopsis: string };
   /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
+  /** An album's tracks, in its card. */
+  tracks: { title: string; disc: (n: number) => string };
   /** An artist's albums (discography.ts). */
   discography: { title: string; count: (n: number) => string; ambiguous: (name: string) => string; none: (name: string) => string };
   /** A TTRPG note's card (ttrpg.ts): its sessions. */
@@ -472,6 +474,7 @@ export const TEXTS: Record<Language, Texts> = {
     quickNote: 'Nota rápida',
     phoneCapturesFile: 'Notas partilhadas (telemóvel).md',
     mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas', platforms: 'plataformas', synopsis: 'sinopse' },
+    tracks: { title: '🎶 Faixas', disc: (n) => `Disco ${n}` },
     discography: {
       title: '💿 Discografia', count: (n) => (n === 1 ? '1 álbum' : `${n} álbuns`),
       ambiguous: (name) => `Há mais de um artista chamado «${name}» no MusicBrainz: aqui ficam só os álbuns dele que têm nota.`,
@@ -713,6 +716,7 @@ export const TEXTS: Record<Language, Texts> = {
     quickNote: 'Quick note',
     phoneCapturesFile: 'Shared notes (phone).md',
     mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons', platforms: 'platforms', synopsis: 'synopsis' },
+    tracks: { title: '🎶 Tracks', disc: (n) => `Disc ${n}` },
     discography: {
       title: '💿 Discography', count: (n) => (n === 1 ? '1 album' : `${n} albums`),
       ambiguous: (name) => `More than one artist is called "${name}" on MusicBrainz: only their albums with a note are listed here.`,
