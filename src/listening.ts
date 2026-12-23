@@ -32,9 +32,10 @@ async function musicBrainz(http: Http, url: string): Promise<any> {
 const artistOf = (g: any): string => (g['artist-credit'] ?? []).map((a: any) => a.name ?? a.artist?.name).filter(Boolean).join(', ');
 const releases = (g: any): number => Number(g.count) || 0;
 
+const quoted = (s: string) => `"${s.replace(/["\\]/g, ' ')}"`;
+
 /** The albums and EPs with exactly this title (and year and artist, when given); `more`: there are others not listed. */
 async function albums(q: Pick<MediaQuery, 'title' | 'year' | 'creator'>, http: Http): Promise<{ found: any[]; more: boolean }> {
-  const quoted = (s: string) => `"${s.replace(/["\\]/g, ' ')}"`;
   const query = [`releasegroup:${quoted(q.title)}`, 'primarytype:(album OR ep)', ...(q.creator ? [`artist:${quoted(q.creator)}`] : [])].join(' AND ');
   const data = await musicBrainz(http, `https://musicbrainz.org/ws/2/release-group/?${new URLSearchParams({ query, fmt: 'json', limit: '100' })}`);
   const listed: any[] = data['release-groups'] ?? [];
@@ -42,6 +43,14 @@ async function albums(q: Pick<MediaQuery, 'title' | 'year' | 'creator'>, http: H
     && (!q.year || String(g['first-release-date'] ?? '').startsWith(q.year))
     && (!q.creator || norm(artistOf(g)).includes(norm(q.creator))));
   return { found, more: Number(data.count ?? 0) > listed.length };
+}
+
+/** Who the artist is in "Artist - Album" or "Album - Artist" (the first, when both are): one search, as it's often busy. */
+async function albumArtist({ creator: a, title: b }: { creator: string; title: string }, http: Http): Promise<string | undefined> {
+  const query = `primarytype:(album OR ep) AND ((releasegroup:${quoted(b)} AND artist:${quoted(a)}) OR (releasegroup:${quoted(a)} AND artist:${quoted(b)}))`;
+  const data = await musicBrainz(http, `https://musicbrainz.org/ws/2/release-group/?${new URLSearchParams({ query, fmt: 'json', limit: '100' })}`);
+  const by = (artist: string, title: string) => (data['release-groups'] ?? []).some((g: any) => norm(g.title ?? '') === norm(title) && norm(artistOf(g)).includes(norm(artist)));
+  return by(a, b) ? a : by(b, a) ? b : undefined;
 }
 
 /** An album's cover, or undefined when the archive has none (it answers 404). */
@@ -212,7 +221,7 @@ export function albumBy(name: string, creator: string): string | null {
   return norm(both.creator) === norm(creator) ? both.title : norm(both.title) === norm(creator) ? both.creator : null;
 }
 
-/** What a name in `listening` is, with the album's artist when the name says it. */
+/** What a name in `listening` is, with the album's artist when it's known. */
 export interface Heard {
   kind: 'artist' | 'music' | 'podcast';
   creator?: string;
@@ -226,16 +235,20 @@ export interface Heard {
  */
 export async function listenKind(name: string, http: Http): Promise<Heard> {
   const both = artistAndAlbum(name);
-  if (both && (await albums(both, http)).found.length) return { kind: 'music', creator: both.creator };
-  if (both && (await albums({ title: both.creator, creator: both.title }, http)).found.length) return { kind: 'music', creator: both.title };
+  const creator = both && (await albumArtist(both, http));
+  if (creator) return { kind: 'music', creator };
   const fans = followers((await artists(name, http))[0] ?? {});
   if (fans >= KNOWN_ARTIST) return { kind: 'artist' };
   const [album, shows] = await Promise.all([albums({ title: name }, http), podcasts({ title: name }, http)]);
   const found = album.found.filter((g) => norm(artistOf(g)) !== norm(name));
-  if (found.some((g) => releases(g) >= KNOWN_ALBUM)) return { kind: 'music' };
+  // Whose it is, when the album's lookup would take it (lookUpAlbum).
+  const g = album.found.length ? pick(album.found, releases) : null;
+  const by = g && (!album.more || releases(g) >= KNOWN_ALBUM) ? artistOf(g) : '';
+  const music: Heard = { kind: 'music', ...(by ? { creator: by } : {}) };
+  if (found.some((g) => releases(g) >= KNOWN_ALBUM)) return music;
   const listeners = Math.max(0, ...shows.map(subscribers));
   if (listeners >= KNOWN_PODCAST) return { kind: 'podcast' };
   if (fans > 0 && fans >= listeners) return { kind: 'artist' };
-  if (found.length) return { kind: 'music' };
+  if (found.length) return music;
   return { kind: shows.length ? 'podcast' : 'artist' };
 }

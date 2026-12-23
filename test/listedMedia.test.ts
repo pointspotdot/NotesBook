@@ -80,28 +80,31 @@ test("a link without a note becomes a media note of its list's type, in progress
   assert.ok(hobbit.includes('%% vault-sync:start card %%'), 'with its card, to fill');
   assert.match(await read('Media/Series/The Bear.md'), /^status: watching$/m, 'watching, with no TMDB key: a series');
   assert.match(await read('Media/Hades.md'), /^type: game$/m, 'no games folder yet: the media folder');
-  assert.match(await read('Media/Blue.md'), /^type: music$/m);
+  assert.match(await read('Media/Music/Quartet/Blue.md'), /^type: music$/m);
   assert.equal(await read('Media/Books/Piranesi.md'), '---\ntype: book\n---\n# Piranesi\n', 'a note already there is left alone');
 });
 
 test("listening: a podcast when it's found as one; out of reach, it waits that day, then it's an artist", async () => {
-  await day('2026-12-20', 'listening:\n  - "[[Old Tune]]"\n  - "[[Old Band - Old Album]]"\n');
+  await day('2026-12-15', 'listening:\n  - "[[Old Band - Old Album]]"\n');
+  await day('2026-12-20', 'listening:\n  - "[[Old Tune]]"\n  - "[[One - Other]]"\n');
   await day(TODAY, 'listening:\n  - "[[Night Talk]]"\n');
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, noWeb);
-  assert.equal(await exists('Media/Night Talk.md'), false, 'today: a later refresh asks again');
-  const artist = await read('Media/Old Tune.md');
+  assert.equal(await exists('Media/Podcasts/Night Talk.md'), false, 'today: a later refresh asks again');
+  assert.equal(await exists('Media/Music/One - Other.md'), false, 'either may be the artist: asked again all week');
+  assert.ok(logged.some((l) => l.includes('"One - Other"') && l.includes('no web in tests')), 'and the log says so');
+  const artist = await read('Media/Music/Old Tune/Old Tune.md');
   assert.match(artist, /^type: artist$/m);
   assert.doesNotMatch(artist, /^(status|start|end):/m, 'never finished, so never in progress');
   assert.match(artist, /^# Old Tune\n%% vault-sync:start card %%\n%% vault-sync:end card %%\n\n%% vault-sync:start discography %%/m);
-  const album = await read('Media/Old Band - Old Album.md');
+  const album = await read('Media/Music/Old Band/Old Band - Old Album.md');
   assert.match(album, /^type: music$/m);
   assert.match(album, /^creator: Old Band$/m);
   assert.match(album, /^status: listening$/m);
   await fs.writeFile(path.join(vault, 'Templates', 'Artist.md'), '---\ntype: artist\n---\n# {{title}}\nMy own.\n');
   await day(TODAY, 'listening:\n  - "[[Night Talk]]"\n  - "[[New Band]]"\n');
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb(['Night Talk']));
-  assert.equal(await read('Media/New Band.md'), '---\ntype: artist\n---\n# New Band\nMy own.\n', 'from your own Artist template');
-  const note = await read('Media/Night Talk.md');
+  assert.equal(await read('Media/Music/New Band/New Band.md'), '---\ntype: artist\n---\n# New Band\nMy own.\n', 'from your own Artist template');
+  const note = await read('Media/Podcasts/Night Talk.md');
   assert.match(note, /^type: podcast$/m);
   assert.match(note, /^status: listening$/m);
 });
@@ -110,22 +113,22 @@ test("listening: an album's artist gets a note too, at once or once the album is
   const run = () => createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb([], ['Blue', 'Green']));
   await day(TODAY, 'listening:\n  - "[[Quartet - Blue]]"\n  - "[[Green]]"\n');
   await run();
-  assert.match(await read('Media/Quartet - Blue.md'), /^creator: Quartet$/m);
-  assert.match(await read('Media/Quartet.md'), /^type: artist$/m);
-  const green = path.join(vault, 'Media', 'Green.md');
+  assert.match(await read('Media/Music/Quartet/Quartet - Blue.md'), /^creator: Quartet$/m);
+  assert.match(await read('Media/Music/Quartet/Quartet.md'), /^type: artist$/m);
+  const green = path.join(vault, 'Media', 'Music', 'Quartet', 'Green.md');
   const looked = async (creator: string) => fs.writeFile(green, `---\ntype: music\ncreator: ${creator}\n---\n`);
   await looked('Duo, Trio');
   await run();
-  assert.equal(await exists('Media/Duo.md'), false, 'two artists, or one with a comma: not guessed');
+  assert.equal(await exists('Media/Music/Duo/Duo.md'), false, 'two artists, or one with a comma: not guessed');
   await looked('Various Artists');
   await run();
-  assert.equal(await exists('Media/Various Artists.md'), false);
+  assert.equal(await exists('Media/Music/Various Artists/Various Artists.md'), false);
   await looked('Trio');
   await run();
-  assert.match(await read('Media/Trio.md'), /^type: artist$/m);
-  const mine = await read('Media/Quartet.md');
+  assert.match(await read('Media/Music/Trio/Trio.md'), /^type: artist$/m);
+  const mine = await read('Media/Music/Quartet/Quartet.md');
   await run();
-  assert.equal(await read('Media/Quartet.md'), mine, 'once');
+  assert.equal(await read('Media/Music/Quartet/Quartet.md'), mine, 'once');
 });
 
 test('listening: "Album - Artist" is that album too, and an artist with a note elsewhere gets no second one', async () => {
@@ -133,11 +136,31 @@ test('listening: "Album - Artist" is that album too, and an artist with a note e
   await write('People/Quartet.md', 'mine');
   await day(TODAY, 'listening:\n  - "[[Blue - Quartet]]"\n');
   await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb([], ['Blue']));
-  const note = await read('Media/Blue - Quartet.md');
+  const note = await read('Media/Music/Quartet/Blue - Quartet.md');
   assert.match(note, /^type: music$/m);
   assert.match(note, /^creator: Quartet$/m);
   assert.equal(await exists('Inbox/Blue - Quartet.md'), false, 'the empty note the click made');
-  assert.equal(await exists('Media/Quartet.md'), false);
+  assert.equal(await exists('Media/Music/Quartet/Quartet.md'), false);
+});
+
+test('what you listen to: a folder of its own when the other types have one; else the media folder', async () => {
+  const make = async (podcasts: string[], albums: string[]) => {
+    await day(TODAY, 'listening:\n  - "[[Quartet - Blue]]"\n  - "[[Night Talk]]"\n  - "[[Green]]"\n');
+    await createListedMedia({ config, io: io(), log, now: NOW }, TODAY, listenWeb(podcasts, albums));
+  };
+  // An empty folder made by hand is used, whatever emoji it has.
+  await fs.mkdir(path.join(vault, 'Media', '🎧 Podcasts'));
+  // Where the other artists are, each in a folder: this one's is there already.
+  await write('Media/Bands/Old Band/Old Band.md', '---\ntype: artist\n---\n');
+  await write('Media/Bands/Old Band/Old Band - Old Album.md', '---\ntype: music\ncreator: "[[Old Band]]"\n---\n');
+  await fs.mkdir(path.join(vault, 'Media', 'Bands', '🎻 quartet'));
+  await make(['Night Talk'], ['Blue', 'Green']);
+  for (const rel of ['Media/🎧 Podcasts/Night Talk.md', 'Media/Bands/🎻 quartet/Quartet - Blue.md', 'Media/Bands/🎻 quartet/Green.md', 'Media/Bands/🎻 quartet/Quartet.md']) assert.ok(await exists(rel), rel);
+
+  await fs.rm(path.join(vault, 'Media'), { recursive: true });
+  await write('Media/Arrival.md', '---\ntype: film\n---\n');
+  await make(['Night Talk'], ['Blue', 'Green']);
+  for (const rel of ['Media/Night Talk.md', 'Media/Quartet - Blue.md', 'Media/Quartet.md']) assert.ok(await exists(rel), rel);
 });
 
 test('watching: a film when TMDB finds it only as a film, else a series', async () => {

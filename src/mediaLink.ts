@@ -4,8 +4,10 @@
 // note of that type (from the Media template, with the link and status "want") instead of an inbox note. Its name is
 // the capture's title, or the page's, or what the link's address says; its card is filled at the refresh, as any.
 
+import { promises as fs } from 'node:fs';
+
 import type { Config } from './config.ts';
-import { texts } from './i18n.ts';
+import { TEXTS, texts } from './i18n.ts';
 import { detailKeys, mediaNotes, yaml } from './mediaDetails.ts';
 import { artistTemplate, artistTemplatePath, mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -20,7 +22,9 @@ export type PageHttp = (url: string, init?: { headers?: Record<string, string>; 
 export const Kind = { Book: 0, Film: 1, Series: 2, Game: 3 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
-/** An artist's type, as an index into the media types. */
+/** The types of what you listen to, as indexes into the media types. */
+export const ALBUM = 5;
+export const PODCAST = 6;
 export const ARTIST = 7;
 
 export interface MediaLink {
@@ -134,20 +138,45 @@ export async function mediaNoteText(config: Pick<Config, 'vaultPath' | 'vault' |
 
 /**
  * The media folder where most notes of a type (an index into the language's media types) are (Media/Books for books,
- * say), or the media folder itself.
+ * say), or the media folder itself. Albums and artists share one. With no notes of them yet, what you listen to gets a
+ * folder of its own (Media/Music, Media/Podcasts, or one there by that name) when the other types are kept in folders.
+ * With `artist`, theirs in it: Media/Music/Quartet, for their note and their albums'.
  */
-export async function folderFor(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, kind: number, notes: string[]): Promise<string> {
+export async function folderFor(config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, kind: number, notes: string[], artist?: string): Promise<string> {
   const t = texts(config.language);
   const k = mediaKeys(t);
+  const root = config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  const together = kind === ALBUM ? ARTIST : kind === ARTIST ? ALBUM : kind;
   const counts = new Map<string, number>();
+  const near = new Map<string, number>();
+  let inFolders = 0;
+  // By its name in either language, or the artist's, whatever emoji it has.
+  const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || s.toLowerCase();
+  const inside = async (dir: string, names: string[]) => {
+    const dirs = await fs.readdir(vaultFile(config.vaultPath, dir), { withFileTypes: true }).catch(() => []);
+    return dirs.find((d) => d.isDirectory() && names.some((n) => plain(n) === plain(d.name)))?.name;
+  };
+  const theirs = async (dir: string) => (artist && dir !== root ? join(dir, (await inside(dir, [artist])) ?? artist) : dir);
   for (const rel of notes) {
     const text = await io.read(vaultFile(config.vaultPath, rel));
-    if (text === null || mediaType(readProperty(text, k.type) ?? '', t) !== t.mediaTypes[kind]) continue;
-    const dir = rel.split('/').slice(0, -1).join('/');
-    counts.set(dir, (counts.get(dir) ?? 0) + 1);
+    const type = text === null ? null : mediaType(readProperty(text, k.type) ?? '', t);
+    if (type === null) continue;
+    let dir = rel.split('/').slice(0, -1).join('/');
+    // In a folder of the artist's: the one that is in.
+    const who = type === t.mediaTypes[ARTIST] ? rel.split('/').at(-1)!.replace(/\.md$/i, '')
+      : type === t.mediaTypes[ALBUM] ? (readProperty(text!, detailKeys(t).creator) ?? '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1') : '';
+    if (who && dir !== root && plain(who) === plain(dir.split('/').at(-1)!)) dir = dir.split('/').slice(0, -1).join('/');
+    inFolders += dir === root ? -1 : 1;
+    const its = type === t.mediaTypes[kind] ? counts : type === t.mediaTypes[together] ? near : null;
+    its?.set(dir, (its.get(dir) ?? 0) + 1);
   }
-  const best = [...counts].sort((a, b) => b[1] - a[1])[0];
-  return best ? best[0] : config.vault.mediaFolder.replace(/\\/g, '/').replace(/\/$/, '');
+  const best = [...(counts.size ? counts : near)].sort((a, b) => b[1] - a[1])[0];
+  if (best) return theirs(best[0]);
+  const own = kind === ALBUM || kind === ARTIST ? 0 : kind === PODCAST ? 1 : null;
+  if (own === null) return root;
+  // One made by hand, still empty, or a new one.
+  const there = await inside(root, Object.values(TEXTS).map((x) => x.listeningFolders[own]));
+  return there ? theirs(join(root, there)) : inFolders > 0 ? theirs(join(root, t.listeningFolders[own])) : root;
 }
 
 export interface MediaNoteMade {

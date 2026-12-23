@@ -15,7 +15,7 @@ import { DAILY_MEDIA_FIELDS, type DailyMediaField, linkTarget } from './dailyMed
 import { texts } from './i18n.ts';
 import { artistAndAlbum, type Heard, listenKind } from './listening.ts';
 import { type Http, detailKeys, mediaNotes, screenKind, yaml } from './mediaDetails.ts';
-import { ARTIST, folderFor, mediaNoteText } from './mediaLink.ts';
+import { ALBUM, ARTIST, folderFor, mediaNoteText, PODCAST } from './mediaLink.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readListProperty, readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -27,11 +27,11 @@ export const LISTED_DAYS = 7;
 /** By list, its media type (an index into the language's types: book, film, series, game, ttrpg, music, podcast, artist, other). */
 const TYPE_OF_FIELD: Record<DailyMediaField, number> = { reading: 0, watching: 2, playing: 3, listening: 5 };
 const FILM = 1;
-const ALBUM = 5;
-const PODCAST = 6;
 
 /** Who MusicBrainz credits an album to when it's no one's in particular (a soundtrack, say). */
 const NO_ARTIST = /^(various artists|\[.*\]|unknown)$/i;
+/** Whether a note (and a folder) can be named for them. */
+const isArtist = (name: string) => !!name && !NO_ARTIST.test(name) && safeName(name) === name;
 
 /** A note's name as a link finds it: no folder, no .md, NFC, lowercase. */
 export const nameKey = (s: string) => s.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
@@ -89,7 +89,7 @@ export async function createListedMedia(
   const addArtist = (creator: string, day: string) => {
     const name = creator.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').trim();
     const key = nameKey(name);
-    if (name && !NO_ARTIST.test(name) && safeName(name) === name && !listed.has(key) && !noted.has(key)) listed.set(key, { name, field: 'listening', day, type: ARTIST });
+    if (isArtist(name) && !listed.has(key) && !noted.has(key)) listed.set(key, { name, field: 'listening', day, type: ARTIST });
   };
   const noted = new Set(notes.map(nameKey));
   for (const rel of notes) {
@@ -121,10 +121,15 @@ export async function createListedMedia(
       const screen = await screenKind(name, config.tmdbKey, http).catch(() => null);
       if (screen === 'film') type = FILM;
     } else if (field === 'listening' && known === undefined) {
-      let heard: Heard | null = await listenKind(name, http).catch(() => null);
+      let failed = '';
+      let heard: Heard | null = await listenKind(name, http).catch((e) => ((failed = (e as Error).message), null));
       // Not known yet (no internet, say): a later refresh asks again, that day; from the next, it's what it looks like.
-      if (heard === null && day === today) continue;
+      // With a dash, which side is the artist can't be told by looking: asked for as long as the day is read.
       const both = artistAndAlbum(name);
+      if (heard === null && (day === today || (both && day !== lastDays(today, LISTED_DAYS)[0]))) {
+        log.info(`"${name}" in the day's listening list couldn't be looked up (${failed}): tried again at the next refresh`);
+        continue;
+      }
       heard ??= both ? { kind: 'music', creator: both.creator } : { kind: 'artist' };
       if (heard.kind !== 'music') type = heard.kind === 'podcast' ? PODCAST : ARTIST;
       creator = heard.creator;
@@ -134,10 +139,12 @@ export async function createListedMedia(
       ...(type === ARTIST ? {} : { [k.status]: t.mediaStatus.now[DAILY_MEDIA_FIELDS.indexOf(field)], [k.start]: day }),
       ...(creator ? { [detailKeys(t).creator]: yaml(creator) } : {}),
     }) ?? text;
-    const rel = join(await folderFor(config, io, type, notes), `${name}.md`);
+    // An artist's folder has their note and their albums'. "A, B" may be two artists: in none's.
+    const artist = type === ARTIST ? name : type === ALBUM && creator && !creator.includes(',') && isArtist(creator) ? creator : undefined;
+    const rel = join(await folderFor(config, io, type, notes, artist), `${name}.md`);
     if (!(await io.create(vaultFile(config.vaultPath, rel), text))) continue;
     log.info(`Created ${rel} (${t.mediaTypes[type]}) from the day's ${field} list`);
-    if (creator) addArtist(creator, day);
+    if (creator && !creator.includes(',')) addArtist(creator, day);
     if (empty && (await io.remove(vaultFile(config.vaultPath, empty.rel), empty.text!, 'the empty note the link made'))) {
       log.info(`Removed ${empty.rel}: the empty note made by clicking the link`);
     }

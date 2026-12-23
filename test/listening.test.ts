@@ -75,6 +75,7 @@ test('"Artist - Album" is that album, when the artist has it; its note is looked
   const http = web([album('Blue Hour', 'Quartet', 1)], [], { artists: [artist('Quartet', 90_000)] });
   assert.deepEqual(await listenKind('Quartet - Blue Hour', http), { kind: 'music', creator: 'Quartet' });
   assert.deepEqual(await listenKind('Blue Hour - Quartet', http), { kind: 'music', creator: 'Quartet' }, 'the album first');
+  assert.equal(http.asked.length, 2, 'one search each');
   assert.deepEqual(await listenKind('Someone – Blue Hour', http), { kind: 'artist' }, 'not that artist\'s');
   const note = (creator: string) => `---\ntype: music\ncreator: ${creator}\n---\n`;
   assert.deepEqual(mediaQuery('Media/Quartet - Blue Hour.md', note('Quartet'), 'music', TEXTS.en), { kind: 'music', title: 'Blue Hour', year: undefined, creator: 'Quartet' });
@@ -117,7 +118,7 @@ test('an album: artist, first year, genres, cover and page; a far better-known o
 });
 
 test('MusicBrainz busy: asked again a few times; then the note waits for the next refresh, not for hours', async () => {
-  assert.deepEqual(await listenKind('Blue Hour', web([album('Blue Hour', 'X', 3)], [], { busy: 2 })), { kind: 'music' });
+  assert.deepEqual(await listenKind('Blue Hour', web([album('Blue Hour', 'X', 3)], [], { busy: 2 })), { kind: 'music', creator: 'X' });
   await assert.rejects(listenKind('Blue Hour', web([], [], { busy: 9 })), /musicbrainz\.org answered 503/);
 
   const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-listening-'));
