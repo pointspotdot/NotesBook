@@ -3,12 +3,14 @@
 // phone app writes what's shared to it (Android's Share, or the widget's ＋) as lines in its own captures file, in its
 // folder; each refresh turns the lines it hasn't yet into inbox notes, once each (the state keeps their ids). The
 // phone drops lines older than a month, so the file stays small. A link to a book, film, series or game on a site
-// NotesBook knows makes a media note instead (mediaLink.ts).
+// NotesBook knows makes a media note instead (mediaLink.ts), and one to a tabletop game being played, a liveplay's note
+// or an episode in it (liveplay.ts).
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
+import { createLiveplayFromLink } from './liveplay.ts';
 import { type PageHttp, createMediaNoteFromLink } from './mediaLink.ts';
 import type { RefreshContext } from './sync.ts';
 import type { VaultIO } from './vault/io.ts';
@@ -87,16 +89,18 @@ export async function createInboxNote(config: Pick<Config, 'vaultPath' | 'vault'
 export interface CaptureMade {
   /** The note's path in the vault, with "/". */
   rel: string;
-  /** What it is, for the log: "an inbox note", "a media note", "the media note there already". */
+  /** What it is, for the log: "an inbox note", "a media note", "a liveplay", "the media note there already". */
   what: string;
 }
 
-/** A capture's note: a media note when it's a media link (or the one there already), otherwise an inbox note. */
+/** A capture's note: a media note or a liveplay's when it's a link to one (or the one there already), otherwise an inbox note. */
 export async function createCaptureNote(
   config: Pick<Config, 'vaultPath' | 'vault' | 'language'>, io: VaultIO, c: Capture, now: Date, http: PageHttp = fetch as unknown as PageHttp,
 ): Promise<CaptureMade | null> {
   const media = await createMediaNoteFromLink(config, io, c, now, http, safeName).catch(() => null);
   if (media) return { rel: media.rel, what: media.existed ? 'the media note there already' : 'a media note' };
+  const liveplay = await createLiveplayFromLink(config, io, c, now, http, safeName).catch(() => null);
+  if (liveplay) return { rel: liveplay.rel, what: liveplay.existed ? 'the liveplay there already' : 'a liveplay' };
   const rel = await createInboxNote(config, io, c, now);
   return rel === null ? null : { rel, what: 'an inbox note' };
 }
@@ -134,6 +138,6 @@ export async function importPhoneCaptures(ctx: Pick<RefreshContext, 'config' | '
       continue;
     }
     done[c.id!] = now.toISOString();
-    log.info(`${made.what === 'the media note there already' ? 'Found' : 'Made'} ${made.rel} (${made.what}), shared on the phone`);
+    log.info(`${made.what.endsWith('there already') ? 'Found' : 'Made'} ${made.rel} (${made.what}), shared on the phone`);
   }
 }

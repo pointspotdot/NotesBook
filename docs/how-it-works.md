@@ -162,6 +162,9 @@ at most a line of other text with it:
   where the films are), with `link` and the status `want`. Its card is filled at the refresh, as any media note's.
 - **A note with that name already:** no second one is made. It gets the link if it has none, and the tray opens it.
 
+**A link to a tabletop game being played** (YouTube, Twitch) makes a liveplay's note, or adds the episode to it: see
+[Liveplays](#liveplays).
+
 ## Notes
 ```
 
@@ -626,6 +629,56 @@ the vault check's Fix has them.
 ## Kits
 
 A convention for games, courses and manuals that come with a PDF: see [Kits](kits.md).
+
+## Liveplays
+
+For the tabletop games you **watch** (on YouTube, Twitch…), one note each, with the link and your comments, whether it
+has one episode or fifty. Keep it in its system's folder:
+
+```text
+RPG/Moonfall/
+├── Moonfall.md                  ← the system's note
+└── Liveplays/
+    └── The Long Night.md        ← from the Liveplay template
+```
+
+You don't create the note: NotesBook makes it, in the system's `Liveplays` folder, when you do either of these.
+
+- **Write it in the day's `watching`,** with the system and a dash: `[[Moonfall - The Long Night]]` (either side first).
+  The next refresh makes the note, from that day.
+- **Share or capture its link** (see [Quick capture](#quick-capture)). A YouTube or Twitch link is a liveplay's when the
+  title or the description names one of your systems, and the video says it's a game being played: an episode number,
+  "actual play", "liveplay", "one-shot", "campaign". A recap, a reaction, a review or a trailer isn't one. The link, the channel (YouTube's) and the episode are filled in, with
+  the day you shared it as the day you watched it. **The next episodes go in the same note** when their title has the
+  same name; a link that's there already isn't added twice.
+- **A link it doesn't recognise** goes to the inbox, like any other: a video that doesn't name the system, say, or whose
+  description names several. To have it as a liveplay, on any site, give the capture
+  a title like the above: `Moonfall - The Long Night`.
+
+**Your systems** are the notes named like their folder, with that name in their `system` property too:
+`RPG/Moonfall/Moonfall.md` with `system: Moonfall`. Without that, NotesBook can't tell where a liveplay goes.
+
+To change what the notes start with, the vault check offers the **Liveplay** template (an ℹ️: it's optional; without it
+they're the same). It has:
+
+- **Properties:** `system`, `channel`, `link` (the video or the playlist), `status` (want, watching, watched,
+  dropped), `episode` (the last one you watched), `start`, `end` and `rating`.
+- **Where I left off**, for the episode and the minute.
+- **Episodes:** a block for each, with its own link, the day you watched it and your comments. A single video has just
+  one.
+- **What I thought**, and **Ideas for my own games**.
+
+To list a system's liveplays in its note, add a heading there and this Dataview block (it needs the Dataview plugin). It
+finds the ones in the note's folder and the folders in it, so the same lines work in every system:
+
+```dataview
+TABLE WITHOUT ID file.link AS "Liveplay", channel AS "Channel", status AS "Status", episode AS "Episode", rating AS "Rating", elink(link, "▶") AS "Link"
+WHERE type = "liveplay" AND startswith(file.folder + "/", this.file.folder + "/")
+SORT start DESC
+```
+
+Watching isn't playing: a liveplay doesn't count as one of the game's sessions. Once it has a note, link it by its name in
+any day's `watching`. A name with no note and no system in it becomes a film or a series in the media folder.
 
 ## Conflict copies
 

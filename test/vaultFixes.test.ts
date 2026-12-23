@@ -328,6 +328,7 @@ test('the vault check offers Fix for what it can fix, and after Fix all there is
     'habits-note|properties',
     'home-note|create',
     'kit-template|create',
+    'liveplay-template|create',
     'mirror:casa|section:outras',
     'mirror:casa|section:tarefas',
     'project-template|create',

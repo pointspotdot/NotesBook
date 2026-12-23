@@ -7,7 +7,8 @@
 // so it's finished, with its `end` too). Its card is filled in the same
 // refresh. An album's artist gets a note too, as listening to it is listening to them: at once when the link says who
 // it is, or at the next refresh, when the album was looked up. The empty note a click made is removed; one with anything in it is a note of yours, and
-// left alone, as is a name in more than one place.
+// left alone, as is a name in more than one place. In `watching`, [[A System - A Name]] is a liveplay, in that system's
+// folder (liveplay.ts).
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -15,6 +16,7 @@ import { safeName } from './capture.ts';
 import { DAILY_MEDIA_FIELDS, type DailyMediaField, linkTarget } from './dailyMedia.ts';
 import { texts } from './i18n.ts';
 import { artistAndAlbum, type Heard, listenKind } from './listening.ts';
+import { liveplayFolder, liveplayText, systemAndName, systemsAndLiveplays } from './liveplay.ts';
 import { type Http, detailKeys, mediaNotes, screenKind, yaml } from './mediaDetails.ts';
 import { ALBUM, ARTIST, folderFor, mediaNoteText, PODCAST } from './mediaLink.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
@@ -108,6 +110,7 @@ export async function createListedMedia(
   if (!listed.size) return;
 
   const found = await notesNamed(config.vaultPath, new Set([...listed.values()].flatMap((x) => [x.name, ...Object.values(artistAndAlbum(x.name) ?? {})].map(nameKey))));
+  let rpgs: Awaited<ReturnType<typeof systemsAndLiveplays>> | undefined;
   // An album's artist is added as it goes: a Map is walked through to those too.
   for (const [key, { name, field, day, type: known }] of listed) {
     // A note by that name already: left alone, unless it's the one empty note a click on the link made.
@@ -115,6 +118,27 @@ export async function createListedMedia(
     if (there.length > 1) continue;
     const empty = there.length ? { rel: there[0], text: await io.read(vaultFile(config.vaultPath, there[0])) } : null;
     if (empty && (empty.text === null || empty.text.trim())) continue;
+
+    if (field === 'watching' && artistAndAlbum(name)) {
+      rpgs ??= await systemsAndLiveplays(config, io);
+      const liveplay = systemAndName(name, rpgs.systems);
+      if (liveplay) {
+        const { system } = liveplay;
+        const same = rpgs.liveplays.find((l) => l.rel.startsWith(`${system.folder}/`) && nameKey(l.rel) === nameKey(liveplay.name));
+        if (same) {
+          log.info(`"${name}" in the day's watching list has a note already, ${same.rel}: link it by that name`);
+          continue;
+        }
+        const written = await liveplayText(config, io, name, system.name, now);
+        const rel = join(liveplayFolder(system), `${name}.md`);
+        if (!(await io.create(vaultFile(config.vaultPath, rel), setOrAddProperties(written, { start: day }) ?? written))) continue;
+        log.info(`Created ${rel} (liveplay) from the day's ${field} list`);
+        if (empty && (await io.remove(vaultFile(config.vaultPath, empty.rel), empty.text!, 'the empty note the link made'))) {
+          log.info(`Removed ${empty.rel}: the empty note made by clicking the link`);
+        }
+        continue;
+      }
+    }
 
     let type = known ?? TYPE_OF_FIELD[field];
     let creator: string | undefined;

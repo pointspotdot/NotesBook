@@ -227,7 +227,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       capture: async (input) => {
         const made = await createCaptureNote(config, new VaultIO(false, (m) => o.log.info(m)), input, o.now ? o.now() : new Date());
         if (made === null) return { error: 'The note could not be made.' };
-        o.log.info(`${made.what === 'the media note there already' ? 'Opened' : 'Made'} ${made.rel} (${made.what}), from the tray`);
+        o.log.info(`${made.what.endsWith('there already') ? 'Opened' : 'Made'} ${made.rel} (${made.what}), from the tray`);
         // A new media note gets its card at once, not at the next refresh.
         if (made.what === 'a media note') wake();
         return { uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, made.rel)) };

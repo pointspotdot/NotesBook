@@ -229,6 +229,8 @@ export function noteRequirements(config: Config): NoteReq[] {
   reqs.push(
     { id: 'kit-template', label: 'Kit template', path: `${templates}/Kit.md`, properties: [], sections: [], create: kitTemplate(t), optional: 'For a kit (a game, a course, a manual, with its PDF): see Help → Kits. Fix creates it.' },
     { id: 'entry-template', label: 'Kit entry template', path: `${templates}/Entry.md`, properties: [], sections: [], create: entryTemplate(t), optional: "For a kit's entries (a session, a lesson…): see Help → Kits. Fix creates it." },
+    // Liveplays (docs/how-it-works.md): an optional template too.
+    { id: 'liveplay-template', label: 'Liveplay template', path: `${templates}/Liveplay.md`, properties: [], sections: [], create: liveplayTemplate(t), optional: 'For a tabletop game you watch (YouTube, Twitch…), with its link, episodes and your comments: see Help → How it works → Liveplays. Fix creates it.' },
     // Projects (docs/projects.md): an optional template for anything you come back to.
     { id: 'project-template', label: 'Project template', path: `${templates}/Project.md`, properties: [], sections: [], create: projectTemplate(t, config.vault.dailyFolder), optional: 'For a project you come back to (a scarf, a course, a repair), shown in the agenda while in progress: see Help → Projects. Fix creates it.' },
   );
@@ -278,6 +280,12 @@ export const artistTemplatePath = (roles: Pick<Config['vault'], 'templatesFolder
 
 /** One entry of a kit (a session, a lesson…): its `kit` property links the kit's index note. */
 export const entryTemplate = (t: Texts = TEXTS.pt) => t.entryTemplate.join('\n');
+
+/**
+ * A liveplay you watch, kept in its system's folder. It has no `date` property: with one, a link in it to a TTRPG's note
+ * would count as a session you played (ttrpg.ts).
+ */
+export const liveplayTemplate = (t: Texts = TEXTS.pt) => t.liveplayTemplate.join('\n');
 
 /**
  * The Dataview blocks of the media notes: a title's days (and who was there); the hub's week and month (from the daily

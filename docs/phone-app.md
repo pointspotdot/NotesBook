@@ -224,8 +224,8 @@ the widget on the home screen, whose status line says it.
 file. When that file reaches the PC with the vault sync, the next refresh makes a note of it in the inbox: named after
 the title, or the text's first line, or a link's site and page (`example.com – lemon cake`), or "Quick note" and the
 time. Each one is made once, even if you've moved the note out of the inbox since. A link to a book, film, series or
-game (StoryGraph, Goodreads, Letterboxd, Trakt, TMDB, Backloggd, IGDB) makes a media note instead: see **Quick
-capture** in [How it works](how-it-works.md).
+game (StoryGraph, Goodreads, Letterboxd, Trakt, TMDB, Backloggd, IGDB) makes a media note instead, and one to a
+tabletop game being played (YouTube, Twitch) a liveplay's note: see **Quick capture** and **Liveplays** in [How it works](how-it-works.md).
 
 ## When it syncs
 
