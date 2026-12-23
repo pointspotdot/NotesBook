@@ -67,6 +67,15 @@ export function dayMediaFields(text: string, index: Map<string, number>): Set<Da
   return out;
 }
 
+/** The day's note with an item of a list as another (no repeats); null when it isn't in it. */
+export function replaceDayMedia(text: string, field: DailyMediaField, item: string, by: string): string | null {
+  const at = entries(text)?.list.find((e) => e.key === field);
+  const items = readListProperty(text, field);
+  if (!at || !items.includes(item)) return null;
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  return text.slice(0, at.start) + listLines(field, [...new Set(items.map((i) => (i === item ? by : i)))], eol) + text.slice(at.end);
+}
+
 // --- Bringing older notes over (the vault check's Fix) ----------------------------------------------------------
 
 interface Entry {

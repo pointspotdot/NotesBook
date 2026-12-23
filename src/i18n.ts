@@ -452,7 +452,7 @@ export const TEXTS: Record<Language, Texts> = {
     entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## O que aconteceu', '', '## Onde parei', 'Próximo: ', ''],
     liveplayTemplate: [
       '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: a ver', 'episode: ', 'start: {{date:YYYY-MM-DD}}', 'end: ', 'rating: ', '---',
-      '# {{title}}', '',
+      '# {{title}}', '', '`= choice(this.link, elink(this.link, "▶ Ver"), "")`', '',
       '%% link: o vídeo ou a playlist (YouTube, Twitch…) · status: quero, a ver, visto, desisti · episode: o último que viste · rating: 1 a 5 %%', '',
       '## Onde parei', '', '## Episódios',
       '%% Um bloco por episódio (copia o de baixo); se for só um vídeo, fica só este. %%', '',
@@ -704,7 +704,7 @@ export const TEXTS: Record<Language, Texts> = {
     entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I left off', 'Next: ', ''],
     liveplayTemplate: [
       '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: watching', 'episode: ', 'start: {{date:YYYY-MM-DD}}', 'end: ', 'rating: ', '---',
-      '# {{title}}', '',
+      '# {{title}}', '', '`= choice(this.link, elink(this.link, "▶ Watch"), "")`', '',
       '%% link: the video or the playlist (YouTube, Twitch…) · status: want, watching, watched, dropped · episode: the last one you watched · rating: 1 to 5 %%', '',
       '## Where I left off', '', '## Episodes',
       '%% A block for each episode (copy the one below); for a single video, just this one. %%', '',

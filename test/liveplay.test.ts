@@ -135,6 +135,27 @@ test('a shared video: the note with its link, channel and episode; the next ones
   assert.equal(await read(NIGHT), second, 'there already: nothing added, and nothing looked up');
 });
 
+test("an address in the day's watching list: the note with its link, and the list links it; others stay", async () => {
+  const daily = 'Daily/2026-12-20.md';
+  await write(daily, '---\nwatching:\n  - https://youtu.be/w1?si=x\n  - "[[Moonfall - Embers]]"\n  - https://youtu.be/w2\n  - Moonfall - By Hand https://example.com/v/2\nmood: 3\n---\nmine\n');
+  let asked = 0;
+  const pages = web({ w1: { title: 'The Long Night | Episode 2', about: 'A Moonfall game.' }, w2: { title: 'A song' } });
+  const run = () => createListedMedia({ config, io: io(), log, now: NOW }, TODAY, (async () => assert.fail('no media to look up')) as any, (...a) => (asked++, pages(...a)));
+  await run();
+  assert.equal(await read(daily), '---\nwatching:\n  - "[[The Long Night]]"\n  - "[[Moonfall - Embers]]"\n  - "https://youtu.be/w2"\n  - "[[By Hand]]"\nmood: 3\n---\nmine\n');
+  const text = await read(NIGHT);
+  assert.match(text, /^link: "https:\/\/www\.youtube\.com\/watch\?v=w1"$/m);
+  assert.match(text, /^start: 2026-12-20$/m);
+  assert.ok(text.includes('- Watched on: 2026-12-20'));
+  assert.ok(text.includes('# The Long Night\n\n`= choice(this.link, elink(this.link, "▶ Watch"), "")`\n'), text);
+  const before = asked;
+  await run();
+  assert.equal(asked, before, 'the other video is not looked at again at each refresh');
+  // Made from its name alone, it has no link: the first video shared gives it.
+  await share('https://youtu.be/w3', web({ w3: { title: 'Embers | Moonfall | Episode 1' } }));
+  assert.match(await read('RPG/Moonfall/Liveplays/Moonfall - Embers.md'), /^link: "https:\/\/www\.youtube\.com\/watch\?v=w3"$/m);
+});
+
 test('other videos stay in the inbox: no system or several, a lesson, a recap, a page out of reach', async () => {
   const http = web({ b1: { title: 'Some Show | Episode 1' }, b2: { title: 'Moonfall: how to run session 0' }, b3: { title: 'Is Moonfall any good?', about: 'For your next campaign' },
     b4: { title: 'The Long Night (Moonfall) Episode 1 recap' }, b5: { title: 'The Long Night | Episode 1', about: 'We also play Moonfall and Lanterns.' } });

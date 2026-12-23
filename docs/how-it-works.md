@@ -645,7 +645,9 @@ RPG/Moonfall/
 You don't create the note: NotesBook makes it, in the system's `Liveplays` folder, when you do either of these.
 
 - **Write it in the day's `watching`,** with the system and a dash: `[[Moonfall - The Long Night]]` (either side first).
-  The next refresh makes the note, from that day.
+  The next refresh makes the note, from that day. For its link too, paste the video's address there instead, or after the
+  name (`Moonfall - The Long Night https://youtu.be/…`): it's read as a shared one is (below), and the list then links
+  the note. An address that isn't a liveplay's stays as it is.
 - **Share or capture its link** (see [Quick capture](#quick-capture)). A YouTube or Twitch link is a liveplay's when the
   title or the description names one of your systems, and the video says it's a game being played: an episode number,
   "actual play", "liveplay", "one-shot", "campaign". A recap, a reaction, a review or a trailer isn't one. The link, the channel (YouTube's) and the episode are filled in, with
@@ -663,6 +665,7 @@ they're the same). It has:
 
 - **Properties:** `system`, `channel`, `link` (the video or the playlist), `status` (want, watching, watched,
   dropped), `episode` (the last one you watched), `start`, `end` and `rating`.
+- **▶ Watch**, under the title: opens the `link`, whenever there is one (it needs the Dataview plugin).
 - **Where I left off**, for the episode and the minute.
 - **Episodes:** a block for each, with its own link, the day you watched it and your comments. A single video has just
   one.
