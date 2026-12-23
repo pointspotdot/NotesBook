@@ -3,8 +3,8 @@
 // with that name in its `system` property too (RPG/Moonfall/Moonfall.md); its liveplays go in its Liveplays folder,
 // from the Liveplay template. One is made from:
 //   - the day's `watching` list: [[Moonfall - The Long Night]], a system and a name, either side first (listedMedia.ts);
-//   - a shared or captured link with a title like that;
-//   - a shared or captured YouTube or Twitch link whose title or description names a system and says it's a game being
+//   - an address in that list, which becomes a link to the note, or a shared or captured one, with a title like that;
+//   - the same, without one, for a YouTube or Twitch video whose title or description names a system and says it's a game being
 //     played (an episode number, "actual play", "one-shot"…). Any other video stays an inbox note.
 // An episode of one that has a note already is added to that note, once.
 
@@ -267,8 +267,9 @@ export async function createLiveplayFromLink(
   const episode = site?.video !== false ? { url, episode: video.episode, title: video.title, date: day(now) } : null;
   const known = liveplays.find((l) => same(l.rel) && (!system || l.rel.startsWith(`${system.folder}/`)));
   if (known) {
-    const next = episode ? addEpisode(known.text, episode, config.language)
-      : plain(readProperty(known.text, 'link')) ? known.text : setOrAddProperties(known.text, { link: yaml(url) }) ?? known.text;
+    // One made from the day's list has no link yet: this is its first.
+    const linked = plain(readProperty(known.text, 'link')) ? known.text : setOrAddProperties(known.text, { link: yaml(url) }) ?? known.text;
+    const next = episode ? addEpisode(linked, episode, config.language) : linked;
     if (next !== known.text && !(await io.update(vaultFile(config.vaultPath, known.rel), known.text, next, 'episode'))) return null;
     return { rel: known.rel, existed: true };
   }

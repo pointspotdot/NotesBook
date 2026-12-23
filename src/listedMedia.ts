@@ -8,17 +8,17 @@
 // refresh. An album's artist gets a note too, as listening to it is listening to them: at once when the link says who
 // it is, or at the next refresh, when the album was looked up. The empty note a click made is removed; one with anything in it is a note of yours, and
 // left alone, as is a name in more than one place. In `watching`, [[A System - A Name]] is a liveplay, in that system's
-// folder (liveplay.ts).
+// folder, and so is a video's address, alone or after a name like that: the list then links the note (liveplay.ts).
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { safeName } from './capture.ts';
-import { DAILY_MEDIA_FIELDS, type DailyMediaField, linkTarget } from './dailyMedia.ts';
+import { DAILY_MEDIA_FIELDS, type DailyMediaField, linkTarget, replaceDayMedia } from './dailyMedia.ts';
 import { texts } from './i18n.ts';
 import { artistAndAlbum, type Heard, listenKind } from './listening.ts';
-import { liveplayFolder, liveplayText, systemAndName, systemsAndLiveplays } from './liveplay.ts';
+import { createLiveplayFromLink, liveplayFolder, liveplayText, systemAndName, systemsAndLiveplays } from './liveplay.ts';
 import { type Http, detailKeys, mediaNotes, screenKind, yaml } from './mediaDetails.ts';
-import { ALBUM, ARTIST, folderFor, mediaNoteText, PODCAST } from './mediaLink.ts';
+import { ALBUM, ARTIST, folderFor, mediaNoteText, type PageHttp, PODCAST } from './mediaLink.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { RefreshContext } from './sync.ts';
 import { readListProperty, readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -63,14 +63,42 @@ export async function notesNamed(vaultPath: string, keys: Set<string>): Promise<
   return out;
 }
 
+/** The addresses in `watching` that weren't a liveplay's, and when they were looked at: not at every refresh. */
+const lookedAt = new Map<string, number>();
+const LOOK_AGAIN_MS = 6 * 3_600_000;
+
+/** The addresses written in the last days' `watching`: a liveplay's becomes a link to its note, made if it's new. */
+async function linkListedVideos(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>, today: string, http: PageHttp): Promise<void> {
+  const { config, io, log, now } = ctx;
+  for (const day of lastDays(today, LISTED_DAYS)) {
+    const file = vaultFile(config.vaultPath, dailyNote(config.vault, day));
+    for (const item of readListProperty((await io.read(file)) ?? '', 'watching')) {
+      const url = /https?:\/\/\S+/.exec(item)?.[0];
+      if (!url || linkTarget(item) || now.getTime() - (lookedAt.get(item) ?? -Infinity) < LOOK_AGAIN_MS) continue;
+      const [y, m, d] = day.split('-').map(Number);
+      const made = await createLiveplayFromLink(config, io, { title: item.replace(url, '').trim(), text: url }, new Date(y, m - 1, d, 12), http, safeName);
+      if (!made) {
+        lookedAt.set(item, now.getTime());
+        continue;
+      }
+      log.info(`${made.existed ? 'Found' : 'Created'} ${made.rel} (liveplay) from an address in the day's watching list`);
+      const text = await io.read(file);
+      const next = text === null ? null : replaceDayMedia(text, 'watching', item, `[[${made.rel.split('/').at(-1)!.replace(/\.md$/i, '')}]]`);
+      if (next) await io.update(file, text!, next, 'watching');
+    }
+  }
+}
+
 /** Makes the media notes the last days' lists link to and don't have yet (see the top of this file). */
 export async function createListedMedia(
-  ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>, today: string, http: Http = fetch as unknown as Http,
+  ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>, today: string, http: Http = fetch as unknown as Http, pages: PageHttp = fetch as unknown as PageHttp,
 ): Promise<void> {
   const { config, io, log, now } = ctx;
   if (!config.vault.mediaFolder.trim()) return;
   const t = texts(config.language);
   const k = mediaKeys(t);
+
+  await linkListedVideos(ctx, today, pages).catch((e) => log.warn(`Addresses in the watching list not read: ${(e as Error).message}`));
 
   // The links, each with its list and the first day it's in.
   const listed = new Map<string, { name: string; field: DailyMediaField; day: string; type?: number }>();
