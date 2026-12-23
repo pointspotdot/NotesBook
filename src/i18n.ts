@@ -191,6 +191,10 @@ export interface Texts {
   /** The Kit and Entry templates (docs/kits.md), whole. Their headings are what projects.ts reads ("Where I left off"). */
   kitTemplate: string[];
   entryTemplate: string[];
+  /** The Liveplay template (docs/how-it-works.md, Liveplays), whole: a tabletop game watched, of one episode or more. */
+  liveplayTemplate: string[];
+  /** An episode added to a liveplay's note (liveplay.ts), as the template's: its heading and lines. */
+  liveplay: { episodes: string; episode: (n: string) => string; link: string; watchedOn: string; comments: string };
   /** The Project template (docs/projects.md), whole: a project in progress, with where you left off. */
   projectTemplate: string[];
   /** The heading under an event note's section. */
@@ -446,6 +450,16 @@ export const TEXTS: Record<Language, Texts> = {
       '## As minhas notas', '',
     ],
     entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## O que aconteceu', '', '## Onde parei', 'Próximo: ', ''],
+    liveplayTemplate: [
+      '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: a ver', 'episode: ', 'start: {{date:YYYY-MM-DD}}', 'end: ', 'rating: ', '---',
+      '# {{title}}', '',
+      '%% link: o vídeo ou a playlist (YouTube, Twitch…) · status: quero, a ver, visto, desisti · episode: o último que viste · rating: 1 a 5 %%', '',
+      '## Onde parei', '', '## Episódios',
+      '%% Um bloco por episódio (copia o de baixo); se for só um vídeo, fica só este. %%', '',
+      '### Episódio 1', '- Link: ', '- Visto em: ', '- Comentários: ', '',
+      '## O que achei', '', '## Ideias para os meus jogos', '',
+    ],
+    liveplay: { episodes: '## Episódios', episode: (n) => `Episódio ${n}`, link: 'Link', watchedOn: 'Visto em', comments: 'Comentários' },
     projectTemplate: [
       '---', 'category: ', 'status: em curso', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
       '# {{title}}', '',
@@ -688,6 +702,16 @@ export const TEXTS: Record<Language, Texts> = {
       '## My notes', '',
     ],
     entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I left off', 'Next: ', ''],
+    liveplayTemplate: [
+      '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: watching', 'episode: ', 'start: {{date:YYYY-MM-DD}}', 'end: ', 'rating: ', '---',
+      '# {{title}}', '',
+      '%% link: the video or the playlist (YouTube, Twitch…) · status: want, watching, watched, dropped · episode: the last one you watched · rating: 1 to 5 %%', '',
+      '## Where I left off', '', '## Episodes',
+      '%% A block for each episode (copy the one below); for a single video, just this one. %%', '',
+      '### Episode 1', '- Link: ', '- Watched on: ', '- Comments: ', '',
+      '## What I thought', '', '## Ideas for my own games', '',
+    ],
+    liveplay: { episodes: '## Episodes', episode: (n) => `Episode ${n}`, link: 'Link', watchedOn: 'Watched on', comments: 'Comments' },
     projectTemplate: [
       '---', 'category: ', 'status: in progress', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
       '# {{title}}', '',
