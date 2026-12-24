@@ -44,7 +44,7 @@ export interface StoredSettings {
   tmdbKeySet: boolean;
   /** Whether IGDB's client ID and secret are stored (never sent to the page either). */
   igdbKeySet: boolean;
-  /** The vault roles in effect (the defaults for a file without a vault block), for Vault structure. */
+  /** The vault roles in effect (the defaults for a file without a vault block), for Folders and notes. */
   roles: VaultRoles;
   /** Folders and templates the roles name that aren't in the vault (they don't block saving). */
   roleWarnings: FieldError[];
@@ -94,7 +94,7 @@ export async function readSettings(file: string): Promise<StoredSettings> {
   delete settings.igdbKey;
   const roles = rolesOf(raw);
   return {
-    settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, tmdbKeySet: !!raw.tmdbKey, igdbKeySet: !!raw.igdbKey, roles, roleWarnings: roleWarnings(raw.vaultPath, roles),
+    settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, tmdbKeySet: !!raw.tmdbKey, igdbKeySet: !!raw.igdbKey, roles, roleWarnings: roleWarnings(raw.vaultPath, roles, undefined, Boolean(raw.accounts?.length)),
     habits: habitsOf(raw), habitCatalog: HABIT_CATALOG, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
   };
 }
@@ -165,7 +165,7 @@ export async function editSettings(
   await fs.writeFile(file + '.tmp', out);
   await fs.rename(file + '.tmp', file);
   const roles = rolesOf(next);
-  return { ok: true, versions: versionsOf(next), roles, roleWarnings: roleWarnings(next.vaultPath, roles) };
+  return { ok: true, versions: versionsOf(next), roles, roleWarnings: roleWarnings(next.vaultPath, roles, undefined, Boolean(next.accounts?.length)) };
 }
 
 /**

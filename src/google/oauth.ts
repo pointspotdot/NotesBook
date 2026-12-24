@@ -13,6 +13,7 @@ import path from 'node:path';
 import { tokensDir } from '../paths.ts';
 import { consoleGoesToLog } from '../log.ts';
 import { AuthError } from './errors.ts';
+import { listenLocally } from '../localPort.ts';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -167,8 +168,7 @@ export async function signIn(client: OAuthClient, account: string, loginHint?: s
   const state = base64url(randomBytes(16));
 
   const server = http.createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const port = (server.address() as { port: number }).port;
+  const port = await listenLocally(server);
   const redirectUri = `http://127.0.0.1:${port}`;
 
   const params = new URLSearchParams({
@@ -235,4 +235,12 @@ export async function signIn(client: OAuthClient, account: string, loginHint?: s
   const missing = SCOPES.filter((s) => !granted.includes(s));
   if (missing.length) throw new Error(`Signed in, but not all permissions were granted (missing: ${missing.join(', ')}). Sign in again and allow every permission.`);
   console.log(`Account "${account}" signed in. Tokens saved in ${tokenPath(account)}`);
+}
+
+/** What is wrong with a Google client, if anything. */
+export function clientProblems(clientId: string, clientSecret: string): { field: string; message: string }[] {
+  const errors: { field: string; message: string }[] = [];
+  if (!clientId.endsWith('.apps.googleusercontent.com')) errors.push({ field: 'clientId', message: 'The client ID ends with .apps.googleusercontent.com: load the client file from Google Cloud, or paste it.' });
+  if (!clientSecret) errors.push({ field: 'clientSecret', message: 'Paste the client secret too (it is in the client file).' });
+  return errors;
 }

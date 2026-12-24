@@ -127,3 +127,54 @@ test('setup mode: Quit from the tray stops it, with no settings written', async 
   assert.equal(existsSync(path.join(dir, 'config.json')), false);
   assert.match(await fs.readFile(path.join(state, 'status.json'), 'utf8'), /stoppedAt/);
 });
+
+/** Setup mode, with a way to send it what the page would. */
+async function atSetup(run: (save: (body: unknown) => Promise<Response>, get: (route: string) => Promise<any>) => Promise<void>) {
+  let page: SettingsPage | undefined;
+  const state = path.join(dir, 'local');
+  const running = runSetup({
+    configPath: path.join(dir, 'config.json'), dir: state, background: true, log: { info() {}, warn() {} }, startTray() {}, openBrowser() {},
+    env: { USERPROFILE: path.join(dir, 'home'), APPDATA: path.join(dir, 'roaming') }, started: (p) => (page = p),
+  });
+  while (!page) await new Promise((r) => setTimeout(r, 20));
+  const link = await callService<{ url: string }>(state, 'POST', '/page-token');
+  const cookie = (await fetch(link!.url, { redirect: 'manual' })).headers.get('set-cookie')!.split(';')[0];
+  const base = new URL(link!.url).origin;
+  await run(
+    (body) => fetch(`${base}/api/setup/save`, { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    async (route) => (await fetch(`${base}${route}`, { headers: { cookie } })).json(),
+  );
+  return (await running)!;
+}
+
+test('a new notebook, with Google for later: what was chosen is made, in the language chosen', async () => {
+  const vaultPath = path.join(dir, 'home', 'Caderno');
+  const config = await atSetup(async (save, get) => {
+    const given = await get('/api/setup');
+    assert.ok(given.parts.some((p: any) => p.id === 'projects'));
+    assert.ok(![...given.parts, ...given.habits].some((p: any) => p.usual), 'nothing is chosen beforehand');
+    assert.deepEqual(given.habits.map((h: any) => h.id), DEFAULT_HABITS.map((h) => h.property));
+    const refused = await save({ vaultPath, language: 'pt', parts: ['tabletop'], habits: [] });
+    assert.equal(refused.status, 400);
+    assert.equal(((await refused.json()) as any).errors[0].field, 'game');
+    assert.equal(existsSync(vaultPath), false, 'nothing is made when something is missing');
+    assert.equal((await save({ vaultPath, language: 'pt', parts: ['ideas', 'people'], habits: ['read'], ownHabits: ['Alongar'] })).status, 200);
+  });
+  assert.deepEqual([config.accounts, config.oauth, config.notebook], [[], { clientId: '', clientSecret: '' }, true]);
+  assert.deepEqual(config.habits.map((h) => h.name), ['Ler', 'Alongar']);
+  for (const f of ['Início.md', 'Hábitos.md', 'Modelos/Dia.md', '💡 Ideias', '👋 Pessoas']) assert.ok(existsSync(path.join(vaultPath, f)), f);
+  assert.equal(existsSync(path.join(vaultPath, '📚 Media')), false);
+  assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'local', 'notebook.json'), 'utf8')).language, 'pt');
+});
+
+test('a folder with notes keeps them as they are, and nothing is made among them', async () => {
+  const vaultPath = path.join(dir, 'home', 'Notes');
+  await fs.mkdir(path.join(vaultPath, 'Recipes'), { recursive: true });
+  await fs.writeFile(path.join(vaultPath, 'Recipes', 'Bread.md'), 'mine');
+  const config = await atSetup(async (save) => {
+    assert.equal((await save({ vaultPath, language: 'en', parts: ['ideas', 'health'], habits: ['read'] })).status, 200);
+  });
+  assert.deepEqual((await fs.readdir(vaultPath, { recursive: true })).sort(), ['Recipes', path.join('Recipes', 'Bread.md')]);
+  assert.equal(config.vault.dailyFolder, DEFAULT_ROLES.dailyFolder);
+  assert.deepEqual([config.vault.monthlyNotes, config.vault.trainingLog.template], [[], ''], 'no folder for the health notes: off');
+});

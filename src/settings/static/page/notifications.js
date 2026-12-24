@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Notifications screen.
 
-import { $, el, markDirty, state } from './core.js';
+import { $, el, markDirty, state, said, tr } from './core.js';
 import { save } from './save.js';
 
 export const NOTIFICATIONS = ['notifications', 'phoneStaleHours', 'phoneFilesStaleHours'];
-export const LEVEL_NAMES = { red: 'Red', amber: 'Amber', blue: 'Blue' };
-/** The groups left open, by title: kept while the page is open, as on Vault structure. */
+export const LEVEL_NAMES = { red: tr`Red`, amber: tr`Amber`, blue: tr`Blue` };
+/** The groups left open, by title: kept while the page is open, as on Folders and notes. */
 const opened = new Set();
 
 /** The kinds (on unless in `off`), the balloons and the phone's hours, as the page edits them. */
@@ -28,7 +28,7 @@ export function renderNotifications() {
     markDirty('notifications');
     for (const [span, text] of summaries) span.textContent = text();
   };
-  /** A group that folds, as on Vault structure; `summary` says what's set, on its line. */
+  /** A group that folds, as on Folders and notes; `summary` says what's set, on its line. */
   const group = (title, summary, ...children) => {
     const line = el('span', { class: 'group-summary muted', text: summary() });
     summaries.push([line, summary]);
@@ -42,18 +42,18 @@ export function renderNotifications() {
   const updates = el('input', { type: 'checkbox', id: 'f-notify-updateChecks', checked: n.updateChecks, on: { change: (e) => { n.updateChecks = e.target.checked; changed(); } } });
   /** Each kind's own setting, shown in its row. */
   const extra = {
-    phoneFiles: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneFilesStaleHours', text: 'After' }), hours('phoneFilesStaleHours', 6), ' hours'),
-    phoneSync: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneStaleHours', text: 'After' }), hours('phoneStaleHours', 12), ' hours'),
+    phoneFiles: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneFilesStaleHours', text: tr`After` }), hours('phoneFilesStaleHours', 6), tr` hours`),
+    phoneSync: () => el('div', { class: 'kind-setting' }, el('label', { for: 'f-phoneStaleHours', text: tr`After` }), hours('phoneStaleHours', 12), tr` hours`),
     streak: () => el('div', { class: 'kind-setting' },
-      el('span', { 'data-field': 'notifications.streakDays' }, el('label', { for: 'f-notify-streakDays', text: 'A streak of' }), ' ',
+      el('span', { 'data-field': 'notifications.streakDays' }, el('label', { for: 'f-notify-streakDays', text: tr`A streak of` }), ' ',
         el('input', { type: 'number', min: '1', max: '365', id: 'f-notify-streakDays', value: n.streakDays, class: 'narrow', on: { input: (e) => { n.streakDays = e.target.value === '' ? 3 : Number(e.target.value); changed(); } } }),
-        ' days or more, '),
-      el('span', { 'data-field': 'notifications.streakFrom' }, el('label', { for: 'f-notify-streakFrom', text: 'from' }), ' ',
+        tr` days or more, `),
+      el('span', { 'data-field': 'notifications.streakFrom' }, el('label', { for: 'f-notify-streakFrom', text: tr`from` }), ' ',
         el('input', { type: 'time', id: 'f-notify-streakFrom', value: n.streakFrom, on: { input: (e) => { n.streakFrom = e.target.value || '19:00'; changed(); } } }),
-        ' until midnight')),
+        tr` until midnight`)),
     update: () => el('div', { class: 'kind-setting', 'data-field': 'notifications.updateChecks' },
-      el('label', { for: updates.id }, updates, ' Check for a new version once a day'),
-      el('div', { class: 'hint', text: 'NotesBook asks GitHub for its latest release, without signing in and without sending anything about you. Off: it never asks.' })),
+      el('label', { for: updates.id }, updates, tr` Check for a new version once a day`),
+      el('div', { class: 'hint', text: tr`NotesBook asks GitHub for its latest release, without signing in and without sending anything about you. Off: it never asks.` })),
   };
   const kinds = Object.entries(state.attentionKinds ?? {});
   const row = ([k, info]) => {
@@ -66,10 +66,10 @@ export function renderNotifications() {
     tr.classList.toggle('off', !box.checked);
     tr.append(
       el('td', { class: 'center' }, box),
-      el('td', {}, el('label', { for: box.id, class: 'kind-label', text: info.label }), el('div', { class: 'hint', text: info.detail }), extra[k]?.() ?? ''));
+      el('td', {}, el('label', { for: box.id, class: 'kind-label', text: said(info.label) }), el('div', { class: 'hint', text: said(info.detail) }), extra[k]?.() ?? ''));
     return tr;
   };
-  const LEVELS = [['red', 'Broken', 'Nothing gets updated until it\'s fixed.'], ['amber', 'To do', 'Something for you to do.'], ['blue', 'Ready', 'Something new for you.']];
+  const LEVELS = [['red', tr`Broken`, tr`Nothing gets updated until it's fixed.`], ['amber', tr`To do`, tr`Something for you to do.`], ['blue', tr`Ready`, tr`Something new for you.`]];
   const balloons = el('input', { type: 'checkbox', id: 'f-notify-balloons', checked: n.balloons, on: { change: (e) => { n.balloons = e.target.checked; changed(); } } });
   // The morning summary: a time turns it on; the box keeps the last time while it's off.
   const time = el('input', { type: 'time', id: 'f-notify-morning-time', value: n.morning || '08:30', disabled: !n.morning, on: { input: (e) => { n.morning = e.target.value; changed(); } } });
@@ -81,7 +81,7 @@ export function renderNotifications() {
   // One group per level, then the Windows notifications: each folds, its line says what's on.
   const shown = (these) => () => {
     const on = these.filter(([k]) => !n.off.includes(k)).length;
-    return on === these.length ? (on === 1 ? 'Shown' : `All ${on} shown`) : on === 0 ? 'Off' : `${on} of ${these.length} shown`;
+    return on === these.length ? (on === 1 ? tr`Shown` : tr`All ${on} shown`) : on === 0 ? tr`Off` : tr`${on} of ${these.length} shown`;
   };
   const levelGroups = LEVELS.map(([level, name, what]) => {
     const these = kinds.filter(([, info]) => info.level === level);
@@ -89,27 +89,27 @@ export function renderNotifications() {
     const g = group(`${name} (${LEVEL_NAMES[level].toLowerCase()})`, shown(these),
       el('p', { class: 'hint', text: what }),
       el('table', { class: 'kinds', 'data-field': 'notifications.off' },
-        el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Show' }), el('th', { text: 'What needs attention' }))),
+        el('thead', {}, el('tr', {}, el('th', { class: 'center', text: tr`Show` }), el('th', { text: tr`What needs attention` }))),
         el('tbody', {}, ...these.map(row))));
     // The level's dot before its name, as on the tray icon.
     g.querySelector('summary strong').prepend(el('span', { class: `dot dot-${level}` }), ' ');
     return g;
   }).filter(Boolean);
-  const windowsLine = () => [n.balloons ? 'For amber and red items' : 'Off', n.morning ? `morning summary at ${n.morning}` : 'no morning summary'].join(' · ');
+  const windowsLine = () => [n.balloons ? tr`For amber and red items` : tr`Off`, n.morning ? tr`morning summary at ${n.morning}` : tr`no morning summary`].join(' · ');
   const groups = [
     ...levelGroups,
-    group('Windows notifications', windowsLine,
-      el('div', { class: 'field', 'data-field': 'notifications.balloons' }, el('label', { for: balloons.id }, balloons, ' A notification for each new amber or red item'),
-        el('div', { class: 'hint', text: 'Once per item: it shows again only if the item goes away and comes back. Off: the tray dot and menu still show them. Blue items only show as the dot and in the menu.' })),
+    group(tr`Windows notifications`, windowsLine,
+      el('div', { class: 'field', 'data-field': 'notifications.balloons' }, el('label', { for: balloons.id }, balloons, tr` A notification for each new amber or red item`),
+        el('div', { class: 'hint', text: tr`Once per item: it shows again only if the item goes away and comes back. Off: the tray dot and menu still show them. Blue items only show as the dot and in the menu.` })),
       el('div', { class: 'field', 'data-field': 'notifications.morning' },
-        el('div', { class: 'inline-field' }, el('label', { for: morning.id }, morning, ' A morning summary at'), time),
-        el('div', { class: 'hint', text: "Once a day: today's events, the tasks due today and overdue, and what needs attention. Clicking it opens today's note. It comes with the first refresh after this time, until noon; a PC that's off all morning gets none that day." }))),
+        el('div', { class: 'inline-field' }, el('label', { for: morning.id }, morning, tr` A morning summary at`), time),
+        el('div', { class: 'hint', text: tr`Once a day: today's events, the tasks due today and overdue, and what needs attention. Clicking it opens today's note. It comes with the first refresh after this time, until noon; a PC that's off all morning gets none that day.` }))),
   ];
   const setAll = (open) => groups.forEach((g) => (g.open = open));
   $('#notifications-form').replaceChildren(
     el('div', { class: 'group-tools' },
-      el('button', { type: 'button', class: 'link', text: 'Open all', on: { click: () => setAll(true) } }),
-      el('button', { type: 'button', class: 'link', text: 'Fold all', on: { click: () => setAll(false) } })),
+      el('button', { type: 'button', class: 'link', text: tr`Open all`, on: { click: () => setAll(true) } }),
+      el('button', { type: 'button', class: 'link', text: tr`Fold all`, on: { click: () => setAll(false) } })),
     ...groups,
   );
 }

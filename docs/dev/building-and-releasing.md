@@ -77,8 +77,13 @@ Windows (cached in `build/cache`), checks it against nodejs.org's `SHASUMS256.tx
 `docs/` without development files, and compiles `installer/notesbook.iss`.
 
 The installer installs per user (no administrator rights) into `%LOCALAPPDATA%\Programs\NotesBook`, adds the Start menu
-entry and the startup shortcut, and starts the service. Uninstalling asks whether to delete the settings, sign-ins and
+entries and the startup shortcut, and starts the service. Uninstalling asks whether to delete the settings, sign-ins and
 state too; the vault is never touched.
+
+To try the installer on a PC that has NotesBook, `npm run build:installer -- --test` builds
+`NotesBook-Test-Setup-<version>.exe`: a separate "NotesBook Test", whose uninstaller never deletes the real settings.
+Run it with folders of its own in the environment (`APPDATA`, `LOCALAPPDATA`, `USERPROFILE`, `NOTESBOOK_STARTUP_DIR` and
+`NOTESBOOK_START_MENU_DIR`) and with `/DIR=`; without them, it would use the real settings and shortcuts.
 
 ## A release
 

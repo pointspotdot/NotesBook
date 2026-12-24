@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Tasks screen.
 
-import { $, confirmDialog, el, markDirty, state } from './core.js';
+import { $, confirmDialog, el, markDirty, state, tr } from './core.js';
 import { accountNotice, accountSection } from './calendars.js';
 
 /** The accounts folded on this screen (kept while the page is open, across redraws). */
@@ -11,11 +11,11 @@ export async function toggleTasks(key, on, input) {
   if (!on) {
     const synced = state.listRows.filter((r) => r.account === key && r.synced);
     if (synced.length) {
-      const ok = await confirmDialog(`Turn Tasks off for "${key}"?`, [
-        el('p', {}, 'These lists will stop syncing: ', el('strong', { text: synced.map((r) => r.note || r.title).join(', ') }), '.'),
-        el('p', { text: 'Their mirror notes and the tagged lines in your notes stay in the vault untouched, and nothing changes in Google. This account\'s tasks also leave the daily agenda.' }),
-        el('p', { class: 'muted', text: 'It takes effect when you save this screen.' }),
-      ], 'Turn off');
+      const ok = await confirmDialog(tr`Turn Tasks off for "${key}"?`, [
+        el('p', {}, tr`These lists will stop syncing: `, el('strong', { text: synced.map((r) => r.note || r.title).join(', ') }), '.'),
+        el('p', { text: tr`Their mirror notes and the tagged lines in your notes stay in the vault untouched, and nothing changes in Google. This account's tasks also leave the daily agenda.` }),
+        el('p', { class: 'muted', text: tr`It takes effect when you save this screen.` }),
+      ], tr`Turn off`);
       if (!ok) {
         input.checked = true;
         return;
@@ -37,14 +37,14 @@ export function renderLists() {
     const sw = el('input', { type: 'checkbox', role: 'switch', checked: on, on: { change: (e) => toggleTasks(a.key, e.target.checked, e.target) } });
     const rows = state.listRows.filter((r) => r.account === a.key);
     const synced = rows.filter((r) => r.synced).length;
-    const sec = accountSection(a.key, !on ? 'Tasks off' : rows.length ? `${synced} of ${rows.length} list${rows.length === 1 ? '' : 's'} synced` : 'Tasks on', folded);
+    const sec = accountSection(a.key, !on ? tr`Tasks off` : rows.length ? tr`${synced} of ${rows.length} list${rows.length === 1 ? '' : 's'} synced` : tr`Tasks on`, folded);
     box.append(sec);
-    sec.append(el('div', { class: 'account-switch' }, el('label', { class: 'switch' }, sw, el('span', { text: 'Tasks' }))));
-    if (!on) sec.append(el('p', { class: 'muted', text: 'Tasks are off: this account\'s lists aren\'t in the daily agenda and can\'t be synced. Turning them on doesn\'t sync any list by itself.' }));
+    sec.append(el('div', { class: 'account-switch' }, el('label', { class: 'switch' }, sw, el('span', { text: tr`Tasks` }))));
+    if (!on) sec.append(el('p', { class: 'muted', text: tr`Tasks are off: this account's lists aren't in the daily agenda and can't be synced. Turning them on doesn't sync any list by itself.` }));
     else sec.append(newListsOption(a.key));
-    sec.append(accountNotice(a.key, 'task lists') ?? '');
+    sec.append(accountNotice(a.key, tr`task lists`) ?? '');
     if (!rows.length) {
-      sec.append(el('p', { class: 'muted', text: 'No task lists.' }));
+      sec.append(el('p', { class: 'muted', text: tr`No task lists.` }));
       continue;
     }
     const tbody = el('tbody');
@@ -54,9 +54,9 @@ export function renderLists() {
         i.dataset.field = `list:${r.id}:${prop}`;
         return i;
       };
-      const rec = el('input', { type: 'checkbox', checked: r.recurring, 'aria-label': 'Recurring', disabled: !on || !r.synced, on: { change: (e) => { r.recurring = e.target.checked; markDirty('tasks'); } } });
+      const rec = el('input', { type: 'checkbox', checked: r.recurring, 'aria-label': tr`Recurring`, disabled: !on || !r.synced, on: { change: (e) => { r.recurring = e.target.checked; markDirty('tasks'); } } });
       const synced = el('input', {
-        type: 'checkbox', checked: r.synced, disabled: !on, 'aria-label': 'Synced',
+        type: 'checkbox', checked: r.synced, disabled: !on, 'aria-label': tr`Synced`,
         on: { change: (e) => {
           r.synced = e.target.checked;
           if (r.synced && !r.key) r.key = suggestKey(r.title);
@@ -69,19 +69,19 @@ export function renderLists() {
       tbody.append(el('tr', { class: on ? '' : 'disabled' },
         el('td', { class: 'center' }, synced),
         el('td', { text: r.title }),
-        el('td', {}, el('span', { class: 'muted', text: '#gtask/' }), input('key', 'tag')),
-        el('td', {}, input('note', 'mirror note')),
+        el('td', {}, el('span', { class: 'muted', text: '#gtask/' }), input('key', tr`tag`)),
+        el('td', {}, input('note', tr`mirror note`)),
         el('td', { class: 'center' }, rec)));
     }
     sec.append(el('table', {}, el('thead', {}, el('tr', {},
-      el('th', { class: 'center', text: 'Synced' }), el('th', { text: 'List in Google' }), el('th', { text: 'Tag' }), el('th', { text: 'Mirror note' }), el('th', { class: 'center', text: 'Recurring' }))), tbody));
+      el('th', { class: 'center', text: tr`Synced` }), el('th', { text: tr`List in Google` }), el('th', { text: tr`Tag` }), el('th', { text: tr`Mirror note` }), el('th', { class: 'center', text: tr`Recurring` }))), tbody));
   }
 }
 
 /** "Sync new lists": turning it on also ticks the account's lists that are there now (untick the ones to leave out). */
 export function newListsOption(key) {
   const box = el('input', {
-    type: 'checkbox', checked: state.syncNewLists[key], 'aria-label': 'Sync new lists',
+    type: 'checkbox', checked: state.syncNewLists[key], 'aria-label': tr`Sync new lists`,
     on: { change: (e) => {
       state.syncNewLists[key] = e.target.checked;
       if (e.target.checked) {
@@ -98,8 +98,8 @@ export function newListsOption(key) {
   });
   box.dataset.field = `syncNewLists:${key}`;
   return el('div', { class: 'field' },
-    el('label', {}, box, ' Sync new lists'),
-    el('div', { class: 'hint', text: 'Lists added to this account in Google later are synced as they appear, each with a tag and a mirror note from its name. Turning this on ticks the lists that are there now; untick any you want to leave out.' }));
+    el('label', {}, box, tr` Sync new lists`),
+    el('div', { class: 'hint', text: tr`Lists added to this account in Google later are synced as they appear, each with a tag and a mirror note from its name. Turning this on ticks the lists that are there now; untick any you want to leave out.` }));
 }
 
 export function suggestKey(title) {

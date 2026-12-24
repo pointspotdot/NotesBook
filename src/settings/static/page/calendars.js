@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Calendars screen.
 
-import { $, api, el, inbox, markDirty, state } from './core.js';
+import { $, api, el, inbox, markDirty, state, said, tr } from './core.js';
 import { buildPart, clearErrors, showErrors } from './save.js';
 
 export function folderSelect(value, onChange) {
@@ -16,12 +16,12 @@ export function accountNotice(key, what) {
   const a = state.accounts.find((x) => x.key === key);
   const g = state.google[key] ?? {};
   const err = what === 'calendars' ? g.calendars?.error : g.taskLists?.error;
-  const link = () => el('a', { href: '#/accounts', text: 'Accounts' });
-  if (a?.state === 'signin' || err === 'sign-in') return el('p', { class: 'notice' }, `This account must sign in before its ${what} can be listed (`, link(), ').');
+  const link = () => el('a', { href: '#/accounts', text: tr`Accounts` });
+  if (a?.state === 'signin' || err === 'sign-in') return el('p', { class: 'notice' }, tr`This account must sign in before its ${what} can be listed (`, link(), ').');
   if (err === 'permission' || (what === 'calendars' && a?.state === 'permission')) {
-    return el('p', { class: 'notice' }, `To list all of this account's ${what}, grant the missing permission (`, link(), '). Until then, only those already in the settings are shown.');
+    return el('p', { class: 'notice' }, tr`To list all of this account's ${what}, grant the missing permission (`, link(), tr`). Until then, only those already in the settings are shown.`);
   }
-  if (err) return el('p', { class: 'notice', text: `Could not list the ${what}: ${err}` });
+  if (err) return el('p', { class: 'notice', text: tr`Could not list the ${what}: ${said(err)}` });
   return null;
 }
 
@@ -48,11 +48,11 @@ export function renderCalendars() {
   for (const a of state.settings.accounts ?? []) {
     const rows = state.calendarRows.filter((r) => r.account === a.key);
     const shown = rows.filter((r) => r.agenda).length;
-    const sec = accountSection(a.key, rows.length ? `${rows.length} calendar${rows.length === 1 ? '' : 's'}, ${shown} in the agenda` : '', folded);
+    const sec = accountSection(a.key, rows.length ? tr`${rows.length} calendar${rows.length === 1 ? '' : 's'}, ${shown} in the agenda` : '', folded);
     box.append(sec);
-    sec.append(accountNotice(a.key, 'calendars') ?? '');
+    sec.append(accountNotice(a.key, tr`calendars`) ?? '');
     if (!rows.length) {
-      sec.append(el('p', { class: 'muted', text: 'No calendars.' }));
+      sec.append(el('p', { class: 'muted', text: tr`No calendars.` }));
       continue;
     }
     const tbody = el('tbody');
@@ -61,10 +61,10 @@ export function renderCalendars() {
       // The calendar's choice for its events' notes: one line.
       const rule = el('div', { class: 'rule' });
       const drawRule = () => {
-        const kind = el('select', { 'aria-label': 'Notes for its events', on: { change: (e) => { r.notes.kind = e.target.value; if (r.notes.kind === 'folder') { r.notes.folder ??= inbox(); r.notes.recurring ??= 'series'; } drawRule(); markDirty('calendars'); } } },
-          el('option', { value: 'ignore', text: 'No notes' }),
-          el('option', { value: 'inbox', text: 'In the Inbox, one per series' }),
-          el('option', { value: 'folder', text: 'In a folder…' }));
+        const kind = el('select', { 'aria-label': tr`Notes for its events`, on: { change: (e) => { r.notes.kind = e.target.value; if (r.notes.kind === 'folder') { r.notes.folder ??= inbox(); r.notes.recurring ??= 'series'; } drawRule(); markDirty('calendars'); } } },
+          el('option', { value: 'ignore', text: tr`No notes` }),
+          el('option', { value: 'inbox', text: tr`In the Inbox, one per series` }),
+          el('option', { value: 'folder', text: tr`In a folder…` }));
         kind.value = r.notes.kind;
         kind.dataset.field = field('notes');
         const parts = [kind];
@@ -72,9 +72,9 @@ export function renderCalendars() {
           const f = folderSelect(r.notes.folder, (v) => { r.notes.folder = v; markDirty('calendars'); });
           f.dataset.field = field('notes.folder');
           f.setAttribute('aria-label', 'Folder');
-          const rec = el('select', { 'aria-label': 'Recurring events', on: { change: (e) => { r.notes.recurring = e.target.value; markDirty('calendars'); } } },
-            el('option', { value: 'series', text: 'one per series' }),
-            el('option', { value: 'occurrence', text: 'one per occurrence' }));
+          const rec = el('select', { 'aria-label': tr`Recurring events`, on: { change: (e) => { r.notes.recurring = e.target.value; markDirty('calendars'); } } },
+            el('option', { value: 'series', text: tr`one per series` }),
+            el('option', { value: 'occurrence', text: tr`one per occurrence` }));
           rec.value = r.notes.recurring;
           rec.dataset.field = field('notes.recurring');
           parts.push(f, rec);
@@ -85,56 +85,56 @@ export function renderCalendars() {
 
       // Title rules: under the calendar, each one a sentence, in a box of their own.
       const rulesRow = el('tr', { class: 'title-rules-row' });
-      const addRule = el('button', { type: 'button', class: 'link', text: '+ Title rule', title: 'Events whose title matches go to their own folder, with their own template',
+      const addRule = el('button', { type: 'button', class: 'link', text: tr`+ Title rule`, title: tr`Events whose title matches go to their own folder, with their own template`,
         on: { click: () => { r.titleRules.push({ match: 'contains', text: '', folder: inbox(), template: '', recurring: 'series' }); drawRules(); markDirty('calendars'); [...rulesRow.querySelectorAll('input[aria-label="Words in the title"]')].at(-1)?.focus(); } } });
       const drawRules = () => {
         rulesRow.hidden = !r.titleRules.length;
-        addRule.textContent = r.titleRules.length ? '+ Another title rule' : '+ Title rule';
+        addRule.textContent = r.titleRules.length ? tr`+ Another title rule` : tr`+ Title rule`;
         const f = (k, sub) => field(`titleRules[${k}].${sub}`);
         const lines = r.titleRules.map((t, k) => {
           const set = (key) => (e) => { t[key] = e.target.value; markDirty('calendars'); };
-          const match = el('select', { 'aria-label': 'How the title matches', 'data-field': f(k, 'match'), on: { change: set('match') } },
-            el('option', { value: 'contains', text: 'contains' }), el('option', { value: 'startsWith', text: 'starts with' }));
+          const match = el('select', { 'aria-label': tr`How the title matches`, 'data-field': f(k, 'match'), on: { change: set('match') } },
+            el('option', { value: 'contains', text: tr`contains` }), el('option', { value: 'startsWith', text: tr`starts with` }));
           match.value = t.match;
           const folder = folderSelect(t.folder, (v) => { t.folder = v; markDirty('calendars'); });
           folder.dataset.field = f(k, 'folder');
           folder.setAttribute('aria-label', 'Folder');
-          const rec = el('select', { 'aria-label': 'Recurring events', 'data-field': f(k, 'recurring'), on: { change: set('recurring') } },
-            el('option', { value: 'series', text: 'one per series' }), el('option', { value: 'occurrence', text: 'one per occurrence' }));
+          const rec = el('select', { 'aria-label': tr`Recurring events`, 'data-field': f(k, 'recurring'), on: { change: set('recurring') } },
+            el('option', { value: 'series', text: tr`one per series` }), el('option', { value: 'occurrence', text: tr`one per occurrence` }));
           rec.value = t.recurring;
           return el('div', { class: 'title-rule' },
-            el('span', { class: 'muted', text: k === 0 ? 'If the title' : 'Else, if it' }), match,
-            el('input', { type: 'text', size: 9, value: t.text, placeholder: 'RPG', 'aria-label': 'Words in the title', 'data-field': f(k, 'text'), on: { input: set('text') } }),
-            el('span', { class: 'muted', text: '→ notes in' }), folder, rec,
-            el('input', { type: 'text', size: 16, value: t.template, placeholder: 'default template', 'aria-label': 'Template', title: 'The template its notes are made from. Empty: the event template (Vault structure).', 'data-field': f(k, 'template'), on: { input: set('template') } }),
+            el('span', { class: 'muted', text: k === 0 ? tr`If the title` : tr`Else, if it` }), match,
+            el('input', { type: 'text', size: 9, value: t.text, placeholder: 'RPG', 'aria-label': tr`Words in the title`, 'data-field': f(k, 'text'), on: { input: set('text') } }),
+            el('span', { class: 'muted', text: tr`→ notes in` }), folder, rec,
+            el('input', { type: 'text', size: 16, value: t.template, placeholder: tr`default template`, 'aria-label': tr`Template`, title: tr`The template its notes are made from. Empty: the event template (Folders and notes).`, 'data-field': f(k, 'template'), on: { input: set('template') } }),
             el('span', { class: 'rule-buttons' },
-              el('button', { type: 'button', class: 'small', text: '↑', title: 'Check this rule earlier', 'aria-label': 'Check this rule earlier', disabled: k === 0, on: { click: () => { r.titleRules.splice(k - 1, 0, ...r.titleRules.splice(k, 1)); drawRules(); markDirty('calendars'); } } }),
-              el('button', { type: 'button', class: 'small', text: '✕', title: 'Remove this rule', 'aria-label': 'Remove this rule', on: { click: () => { r.titleRules.splice(k, 1); drawRules(); markDirty('calendars'); } } })));
+              el('button', { type: 'button', class: 'small', text: '↑', title: tr`Check this rule earlier`, 'aria-label': tr`Check this rule earlier`, disabled: k === 0, on: { click: () => { r.titleRules.splice(k - 1, 0, ...r.titleRules.splice(k, 1)); drawRules(); markDirty('calendars'); } } }),
+              el('button', { type: 'button', class: 'small', text: '✕', title: tr`Remove this rule`, 'aria-label': tr`Remove this rule`, on: { click: () => { r.titleRules.splice(k, 1); drawRules(); markDirty('calendars'); } } })));
         });
         rulesRow.replaceChildren(el('td', { colspan: '3' }, el('div', { class: 'title-rules' },
-          el('div', { class: 'hint', text: 'Title rules: the first that matches (case and accents aside) decides; other events follow the line above.' }),
+          el('div', { class: 'hint', text: tr`Title rules: the first that matches (case and accents aside) decides; other events follow the line above.` }),
           ...lines)));
       };
       drawRules();
 
-      const name = el('input', { type: 'text', value: r.name, 'aria-label': 'Name', title: 'The name NotesBook shows. Google keeps its own.', on: { input: (e) => { r.name = e.target.value; markDirty('calendars'); } } });
+      const name = el('input', { type: 'text', value: r.name, 'aria-label': tr`Name`, title: tr`The name NotesBook shows. Google keeps its own.`, on: { input: (e) => { r.name = e.target.value; markDirty('calendars'); } } });
       name.dataset.field = field('name');
       tbody.append(
         el('tr', { class: 'calendar' },
-          el('td', { class: 'center' }, el('input', { type: 'checkbox', checked: r.agenda, title: 'Show in the agenda', 'aria-label': 'Show in the agenda', on: { change: (e) => { r.agenda = e.target.checked; markDirty('calendars'); } } })),
-          el('td', {}, name, el('div', { class: 'muted', text: r.fromGoogle ? (r.title !== r.name ? `In Google: ${r.title}` : '') : 'Not listed by Google' })),
+          el('td', { class: 'center' }, el('input', { type: 'checkbox', checked: r.agenda, title: tr`Show in the agenda`, 'aria-label': tr`Show in the agenda`, on: { change: (e) => { r.agenda = e.target.checked; markDirty('calendars'); } } })),
+          el('td', {}, name, el('div', { class: 'muted', text: r.fromGoogle ? (r.title !== r.name ? tr`In Google: ${r.title}` : '') : tr`Not listed by Google` })),
           el('td', {}, el('div', { class: 'notes-line' }, rule, addRule))),
         rulesRow);
     }
-    sec.append(el('table', { class: 'calendars' }, el('thead', {}, el('tr', {}, el('th', { class: 'center', text: 'Agenda' }), el('th', { text: 'Name' }), el('th', { text: 'Notes for its events' }))), tbody));
+    sec.append(el('table', { class: 'calendars' }, el('thead', {}, el('tr', {}, el('th', { class: 'center', text: tr`Agenda` }), el('th', { text: tr`Name` }), el('th', { text: tr`Notes for its events` }))), tbody));
   }
   // With no calendar listed there's nothing to set, save or preview yet (an account still to sign in, say).
   const any = state.calendarRows.length > 0;
   $('.savebar[data-part="calendars"]').hidden = !any && !state.dirty.calendars;
   if (!any) return;
   box.append(
-    el('p', { class: 'hint', text: 'Title rules apply when a note is made: notes already made stay where they are.' }),
-    el('button', { type: 'button', text: 'Preview the next 14 days', on: { click: previewCalendars } }),
+    el('p', { class: 'hint', text: tr`Title rules apply when a note is made: notes already made stay where they are.` }),
+    el('button', { type: 'button', text: tr`Preview the next 14 days`, on: { click: previewCalendars } }),
     el('div', { id: 'calendars-preview' }),
   );
 }
@@ -142,35 +142,35 @@ export function renderCalendars() {
 /** Where the next 14 days' events would get their notes, with the screen's settings as they are now (saved or not). */
 export async function previewCalendars() {
   const out = $('#calendars-preview');
-  out.replaceChildren(el('p', { class: 'muted', text: 'Reading the calendars…' }));
+  out.replaceChildren(el('p', { class: 'muted', text: tr`Reading the calendars…` }));
   const { value, where } = buildPart('calendars');
   const r = await api('POST', '/api/calendars/preview', { calendars: value });
   if (r.status === 400) {
     showErrors(r.data.errors, where);
-    return out.replaceChildren(el('p', { class: 'notice', text: 'Correct the marked fields to see the preview.' }));
+    return out.replaceChildren(el('p', { class: 'notice', text: tr`Correct the marked fields to see the preview.` }));
   }
   clearErrors();
   const { rows, failed, warnings } = r.data;
   const place = (x) => {
-    if (!x.folder) return el('span', { class: 'muted', text: 'no note' });
-    const how = x.rule >= 0 ? `title rule ${x.rule + 1}` : 'the calendar\'s rule';
-    return el('span', {}, x.folder, el('span', { class: 'muted', text: ` · ${how}${x.series ? ' · one note for the series' : ''}${x.template ? ` · ${x.template}` : ''}` }));
+    if (!x.folder) return el('span', { class: 'muted', text: tr`no note` });
+    const how = x.rule >= 0 ? tr`title rule ${x.rule + 1}` : tr`the calendar's rule`;
+    return el('span', {}, x.folder, el('span', { class: 'muted', text: ` · ${how}${x.series ? tr` · one note for the series` : ''}${x.template ? ` · ${x.template}` : ''}` }));
   };
   const warn = (w) => {
     let field = w.field;
     for (const [prefix, page] of Object.entries(where)) if (field.startsWith(prefix + '.')) field = page + ':' + field.slice(prefix.length + 1);
     const target = document.querySelector(`[data-field="${CSS.escape(field)}"]`);
-    if (target) target.insertAdjacentElement('afterend', el('div', { class: 'field-warning', text: `⚠️ ${w.message}` }));
-    return el('li', { text: w.message });
+    if (target) target.insertAdjacentElement('afterend', el('div', { class: 'field-warning', text: `⚠️ ${said(w.message)}` }));
+    return el('li', { text: said(w.message) });
   };
   document.querySelectorAll('#calendars-list .field-warning').forEach((e) => e.remove());
   out.replaceChildren(
-    warnings.length ? el('div', { class: 'notice' }, el('p', { text: 'Not blocking, but no notes are made for these until they exist:' }), el('ul', {}, warnings.map(warn))) : '',
-    ...failed.map((f) => el('p', { class: 'notice', text: `${f.account} · ${f.calendar}: couldn't be read (${f.message}).` })),
+    warnings.length ? el('div', { class: 'notice' }, el('p', { text: tr`Not blocking, but no notes are made for these until they exist:` }), el('ul', {}, warnings.map(warn))) : '',
+    ...failed.map((f) => el('p', { class: 'notice', text: tr`${f.account} · ${f.calendar}: couldn't be read (${said(f.message)}).` })),
     rows.length
       ? el('table', {},
-          el('thead', {}, el('tr', {}, el('th', { text: 'Date' }), el('th', { text: 'Calendar' }), el('th', { text: 'Event' }), el('th', { text: 'Its note' }))),
+          el('thead', {}, el('tr', {}, el('th', { text: tr`Date` }), el('th', { text: tr`Calendar` }), el('th', { text: tr`Event` }), el('th', { text: tr`Its note` }))),
           el('tbody', {}, rows.map((x) => el('tr', {}, el('td', { text: x.date }), el('td', { text: x.calendar }), el('td', { text: x.title }), el('td', {}, place(x))))))
-      : el('p', { class: 'muted', text: 'No events in the next 14 days in calendars with notes or title rules.' }),
+      : el('p', { class: 'muted', text: tr`No events in the next 14 days in calendars with notes or title rules.` }),
   );
 }

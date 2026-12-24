@@ -7,6 +7,7 @@
 // after the time. Shown once a day (the tray keeps the ids it showed), and only in the morning: from the time until
 // noon, or for an hour when the time is 11:00 or later. A PC that's off all morning gets none that day.
 
+import type { WindowLanguage } from './notebook.ts';
 import { type CalendarEvent, eventsForDay } from './agenda.ts';
 import { hhmm, localDate, taskDueDate } from './dates.ts';
 
@@ -53,8 +54,20 @@ const shortTitle = (s: string) => {
   return t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t;
 };
 
+/** The same in Portuguese, for a notebook shown in it. */
+function morningTextPt(d: DaySummary, attention: number): string {
+  const f = d.first;
+  const tail = !f ? '' : f.time ? `, o primeiro às ${f.time}: ${shortTitle(f.title)}` : `: ${shortTitle(f.title)}`;
+  return [
+    d.events ? `${plural(d.events, 'evento', 'eventos')} hoje${tail}.` : 'Nada no calendário hoje.',
+    d.due || d.overdue ? `${plural(d.due, 'tarefa', 'tarefas')} para hoje${d.overdue ? `, ${plural(d.overdue, 'atrasada', 'atrasadas')}` : ''}.` : 'Nenhuma tarefa por fazer.',
+    ...(attention ? [`${plural(attention, 'coisa precisa', 'coisas precisam')} de atenção.`] : []),
+  ].join(' ');
+}
+
 /** The balloon's text. */
-export function morningText(d: DaySummary, attention: number): string {
+export function morningText(d: DaySummary, attention: number, language: WindowLanguage = 'en'): string {
+  if (language === 'pt') return morningTextPt(d, attention);
   const parts: string[] = [];
   if (!d.events) parts.push('Nothing on the calendar today.');
   else {
@@ -72,7 +85,7 @@ export function morningText(d: DaySummary, attention: number): string {
  * The summary to show now, if any: the time set, `now` in its window, and the day's refresh done (`today` is from a
  * refresh on today's date). Its id is the day's: the tray shows it once.
  */
-export function morningSummary(time: string | undefined, now: Date, today: DaySummary | undefined, attention: number): { id: string; text: string } | undefined {
+export function morningSummary(time: string | undefined, now: Date, today: DaySummary | undefined, attention: number, language: WindowLanguage = 'en'): { id: string; text: string } | undefined {
   if (!time || !today || today.date !== localDate(now) || !morningWindow(now, time)) return undefined;
-  return { id: `morning:${today.date}`, text: morningText(today, attention) };
+  return { id: `morning:${today.date}`, text: morningText(today, attention, language) };
 }

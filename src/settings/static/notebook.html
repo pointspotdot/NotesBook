@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="style-nonce" content="{{style-nonce}}">
+<title>NotesBook</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/screens.css">
+<link rel="stylesheet" href="/notebook.css">
+<script src="/theme.js"></script>
+<script type="module" src="/page/notebook.js"></script>
+</head>
+<body>
+<div class="desk">
+<header>
+<span class="brand"><img src="/favicon.svg" width="28" height="28" alt="">NotesBook <span id="only-reads" hidden></span></span>
+<input id="find" type="search" autocomplete="off" spellcheck="false">
+</header>
+<div class="book">
+<main>
+<div id="page" class="paper" tabindex="-1"></div>
+<div id="screens" class="paper screens settings" tabindex="-1" hidden></div>
+</main>
+<div id="between" role="separator" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" tabindex="0" hidden></div>
+<section id="beside" class="paper" hidden></section>
+<nav id="dividers"></nav>
+</div>
+</div>
+</body>
+</html>

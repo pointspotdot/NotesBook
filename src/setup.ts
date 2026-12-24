@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // First run: no settings file yet. The service starts in setup mode: the control connection (so the tray icon, the
 // Start menu's "NotesBook settings" and `npm run startup:*` work as usual) with the settings page showing the setup
-// steps instead of the screens. Saving writes the first settings; the service then carries on as usual, and opens
-// the settings page on Getting started (sign in, calendars and tasks, the vault, the phone).
+// steps instead of the screens. Saving makes the vault from what was chosen (newVault.ts) and writes the first settings;
+// the service then carries on as usual, and opens the notebook.
 
 import { existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { type Config, type Language, LANGUAGES, validateConfig } from './config.ts';
 import { type ServiceStatus, startControl } from './control.ts';
+import { clientProblems } from './google/oauth.ts';
 import { DEFAULT_HABITS } from './habits.ts';
+import { HABITS, PARTS, SPIRIT, chosenIn, folderOf, makeVault, rolesFor } from './newVault.ts';
+import { setWindowLanguage } from './notebook.ts';
 import { lockHolder, tryLock } from './lock.ts';
 import { type Log, logPath } from './log.ts';
 import { isRunningInstance, statusPath } from './service.ts';
 import { SettingsPage } from './settings/server.ts';
-import { DEFAULT_ROLES } from './vault/roles.ts';
+import { DEFAULT_ROLES, type VaultRoles, vaultFile } from './vault/roles.ts';
 import { PC_VERSION } from './updates.ts';
 import { EN_PROPERTIES, PT_PROPERTIES } from './vault/propertyNames.ts';
 import { VAULT_SYNC_METHODS, type VaultSyncMethod } from './vaultSync.ts';
@@ -26,6 +29,11 @@ export interface SetupInput {
   clientId?: unknown;
   clientSecret?: unknown;
   account?: unknown;
+  /** For a vault made here (newVault.ts): the dividers, a tabletop game, and the habits. Without them, the usual places. */
+  parts?: unknown;
+  game?: unknown;
+  habits?: unknown;
+  ownHabits?: unknown;
 }
 
 /** Where the vault goes by default: in Documents (for the phone, choose a folder your cloud service syncs). */
@@ -90,18 +98,23 @@ export function setupConfig(input: SetupInput): { config?: Record<string, unknow
   const clientId = text(input.clientId);
   const clientSecret = text(input.clientSecret);
   const account = text(input.account) || 'personal';
-  if (!clientId.endsWith('.apps.googleusercontent.com')) errors.push({ field: 'clientId', message: 'The client ID ends with .apps.googleusercontent.com: load the client file from Google Cloud, or paste it.' });
-  if (!clientSecret) errors.push({ field: 'clientSecret', message: 'Paste the client secret too (it is in the client file).' });
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(account)) errors.push({ field: 'account', message: 'The key may only use letters, digits, - and _ (at most 40).' });
+  // Neither: Google is for later.
+  const google = Boolean(clientId || clientSecret);
+  if (google) errors.push(...clientProblems(clientId, clientSecret));
+  const made = input.parts === undefined ? undefined : chosenIn(input, language);
+  if (made) errors.push(...made.errors);
+  const chosen = made?.chosen;
+  if (google && !/^[A-Za-z0-9_-]{1,40}$/.test(account)) errors.push({ field: 'account', message: 'The key may only use letters, digits, - and _ (at most 40).' });
   const raw = {
     language,
     vaultPath: path.resolve(text(input.vaultPath) || '.'),
     vaultSync: VAULT_SYNC_METHODS.includes(input.vaultSync as VaultSyncMethod) ? input.vaultSync : 'syncthing',
     oauth: { clientId, clientSecret },
-    accounts: [{ key: account, taskSync: true, calendars: [] }],
+    accounts: google ? [{ key: account, taskSync: true, calendars: [] }] : [],
     taskLists: [],
-    vault: { ...structuredClone(DEFAULT_ROLES), propertyNames: { ...(language === 'pt' ? PT_PROPERTIES : EN_PROPERTIES) } },
-    habits: structuredClone(DEFAULT_HABITS),
+    vault: chosen ? rolesFor(chosen, language) : { ...structuredClone(DEFAULT_ROLES), propertyNames: { ...(language === 'pt' ? PT_PROPERTIES : EN_PROPERTIES) } },
+    habits: chosen ? chosen.habits : structuredClone(DEFAULT_HABITS),
+    notebook: true,
     tray: true,
     theme: 'system',
   };
@@ -163,6 +176,7 @@ export async function runSetup(o: SetupOptions): Promise<Config | null> {
     balloons: false,
     version: PC_VERSION,
   };
+  let begun = '';
   const page = new SettingsPage({
     configPath: o.configPath,
     status: () => status,
@@ -170,17 +184,35 @@ export async function runSetup(o: SetupOptions): Promise<Config | null> {
     refresh: () => {},
     docsDir: o.docsDir,
     setup: {
-      defaults: async () => ({ vaultPath: defaultVaultPath(env), obsidianVaults: await obsidianVaults(env), configPath: o.configPath }),
+      defaults: async () => ({
+        vaultPath: defaultVaultPath(env), obsidianVaults: await obsidianVaults(env), configPath: o.configPath,
+        parts: PARTS.map((p) => ({ ...p, folder: { en: folderOf(p, 'en'), pt: folderOf(p, 'pt') } })), spirit: SPIRIT, habits: HABITS,
+      }),
       inspect: (p) => inspectVaultFolder(p, env),
       async save(input) {
         if (existsSync(o.configPath)) return { ok: false, errors: [{ field: '', message: `There are settings already (${o.configPath}): restart NotesBook to use them.` }] };
-        const r = setupConfig(input);
+        const info = await inspectVaultFolder(input.vaultPath, env);
+        if (info.problem) return { ok: false, errors: [{ field: 'vaultPath', message: info.problem }] };
+        // Notes that are there already keep their folders: nothing is made among them. (Unless an earlier try made them.)
+        const place = path.resolve(String(input.vaultPath).trim());
+        const fresh = input.parts !== undefined && (place === begun || info.notes === 0);
+        const r = setupConfig(fresh ? input : { ...input, parts: undefined });
         if (!r.config) return { ok: false, errors: r.errors };
         const vault = r.config.vaultPath as string;
-        const info = await inspectVaultFolder(vault, env);
-        if (info.problem) return { ok: false, errors: [{ field: 'vaultPath', message: info.problem }] };
         await fs.mkdir(vault, { recursive: true });
+        // The health notes go in a folder that is never made for them: without it, they are off instead of missing.
+        const roles = r.config.vault as VaultRoles;
+        const kept = (note: string) => existsSync(path.dirname(vaultFile(vault, note)));
+        if (!fresh) {
+          if (!kept(roles.trainingLog.note)) roles.trainingLog.template = '';
+          roles.monthlyNotes = roles.monthlyNotes.filter((m) => kept(m.note));
+        }
         await fs.mkdir(path.dirname(o.configPath), { recursive: true });
+        const config = { ...validateConfig(r.config).config!, stateDir: o.dir };
+        if (fresh) {
+          begun = place;
+          await makeVault(config, chosenIn(input, config.language).chosen!);
+        } else await setWindowLanguage(o.dir, config.language);
         await fs.writeFile(o.configPath, JSON.stringify(r.config, null, 2) + '\n', { flag: 'wx' });
         o.log.info(`Setup: settings saved to ${o.configPath} (vault ${vault}).`);
         // After the answer has gone out: the service starts with the new settings.

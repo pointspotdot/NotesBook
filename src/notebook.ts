@@ -1,0 +1,851 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The vault as a notebook, for NotesBook's own window: its top folders are the dividers, their subfolders the
+// chapters. Everything is read from the vault each time. Notes are edited through NoteEditor; here they are only
+// listed, searched, made and filed.
+
+import { promises as fs, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { captureBody, createInboxNote, safeName } from './capture.ts';
+import type { Config } from './config.ts';
+import { addDays, localDate } from './dates.ts';
+import { texts } from './i18n.ts';
+import { lastMade, madeIn } from './making.ts';
+import { detailKeys } from './mediaDetails.ts';
+import { keptAsCrafts } from './notebookCrafts.ts';
+import { keptAsSpirit } from './notebookSpirit.ts';
+import { NoteError } from './noteEditor.ts';
+import { type Move, movedPath, usedBySettings } from './folderMove.ts';
+import { addUpdate, inProgress, lastUpdate, leftOffLines } from './projects.ts';
+import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
+import { VaultIO } from './vault/io.ts';
+import { readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
+import { dailyTemplatePath } from './vault/layout.ts';
+import { dailyNote, phoneFiles, vaultFile } from './vault/roles.ts';
+import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
+
+/** Above this many, the last dividers go behind More. */
+const MAX_DIVIDERS = 11;
+const MAX_FOUND = 60;
+/** Folders kept for what's finished with. */
+export const ARCHIVE = /^(archive|arquivo)$/i;
+const PROJECTS = /^(projects|projec?tos)$/i;
+const IDEAS = /^(ideas|ideias)$/i;
+const MISC = /^(misc|miscellaneous|reference|diversos|refer[êe]ncias?)$/i;
+
+export interface Divider {
+  /** The top folder's name; '' for the notes in no folder. */
+  folder: string;
+  /** Without the leading number and emoji. */
+  name: string;
+  icon: string;
+  /** Behind More. */
+  more: boolean;
+  /** Turned off in the settings: not on the side nor behind More. Its notes are still found, and still open. */
+  hidden: boolean;
+}
+
+export interface NoteItem {
+  /** Its path in the vault, with "/". */
+  note: string;
+  name: string;
+  /** ISO: when the file last changed. */
+  changed: string;
+}
+
+export interface Chapter {
+  /** The subfolder's name ("2026 / 12" for one inside another); '' for the notes in the divider's own folder. */
+  name: string;
+  notes: NoteItem[];
+}
+
+export interface Found extends NoteItem {
+  folder: string;
+  /** The words around the match, when it's in the text and not only in the name. */
+  around?: string;
+}
+
+export type Where = Pick<Config, 'vaultPath' | 'vault'>;
+
+const LEADING = /^\s*(\d+(?=[\s._-]))?[\s._-]*((?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u200d\ufe0f\u20e3]|\p{Emoji_Modifier})+)?\s*/u;
+
+/** "35 🎨 Crafts" → the name and the emoji apart. The number only orders the folders. */
+export function folderLabel(folder: string): { name: string; icon: string } {
+  const m = LEADING.exec(folder)!;
+  const name = folder.slice(m[0].length).trim();
+  return name ? { name, icon: m[2] ?? '' } : { name: folder.trim(), icon: '' };
+}
+
+/** Letters compared as people search: no capitals, no accents. One character stays one, so places still match. */
+export const fold = (s: string) =>
+  Array.from(s.normalize('NFC'), (c) => {
+    const plain = c.normalize('NFD')[0].toLowerCase();
+    return plain.length === c.length ? plain : c;
+  }).join('');
+
+const top = (role: string) => role.split(/[\\/]/).filter(Boolean)[0]?.toLowerCase() ?? '';
+export const isNote = (name: string) => /\.md$/i.test(name);
+export const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+
+export async function entries(dir: string) {
+  const all = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  // Dirent doesn't follow links, so a link to somewhere outside the vault is neither a file nor a folder here.
+  return all.filter((e) => !e.name.startsWith('.'));
+}
+
+export async function* filesIn(vault: string, rel: string): AsyncGenerator<string> {
+  for (const e of await entries(path.join(vault, rel))) {
+    const child = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) yield* filesIn(vault, child);
+    else if (e.isFile()) yield child;
+  }
+}
+
+async function* notesIn(vault: string, rel: string): AsyncGenerator<string> {
+  for await (const f of filesIn(vault, rel)) if (isNote(f)) yield f;
+}
+
+export async function item(vault: string, note: string): Promise<NoteItem | null> {
+  const s = await fs.stat(path.join(vault, note)).catch(() => null);
+  return s && { note, name: path.posix.basename(note).replace(/\.md$/i, ''), changed: s.mtime.toISOString() };
+}
+
+export const newestFirst = (a: NoteItem, b: NoteItem) => b.changed.localeCompare(a.changed) || byName(a.name, b.name);
+export const present = <T>(x: T | null): x is T => x !== null;
+
+/** By the number first, as in Obsidian; then by the name, so an emoji given to a folder doesn't move it. */
+const byPlace = (a: string, b: string) => {
+  const at = (f: string) => Number(/^\s*(\d+)[\s._-]/.exec(f)?.[1] ?? Infinity);
+  const [x, y] = [at(a), at(b)];
+  return x !== y ? (x < y ? -1 : 1) : byName(folderLabel(a).name, folderLabel(b).name) || byName(a, b);
+};
+
+/** The top folders in order. The templates and the inbox aren't dividers: one is a tool, the other is in Today. `off`: the folders turned off, which leave their place to others. `chosen`: those with a page chosen, shown also when empty. */
+export async function dividers(c: Where, off: readonly string[] = [], chosen: readonly string[] = []): Promise<Divider[]> {
+  const all = await entries(c.vaultPath);
+  const out: Divider[] = [];
+  let shown = 0;
+  for (const folder of all.filter((e) => e.isDirectory()).map((e) => e.name).sort(byPlace)) {
+    const key = folder.toLowerCase();
+    // Only when the whole top folder has that use: "Notes/Inbox" doesn't hide "Notes".
+    if ([c.vault.templatesFolder, c.vault.inboxFolder, c.vault.phone.folder].some((r) => top(r) === key && !/[\\/]./.test(r.replace(/^[\\/]+/, '')))) continue;
+    const label = folderLabel(folder);
+    const empty = (await notesIn(c.vaultPath, folder).next()).done === true;
+    const more = ARCHIVE.test(label.name) || (empty && !chosen.includes(folder) && all.length > MAX_DIVIDERS) || shown >= MAX_DIVIDERS;
+    const hidden = off.includes(folder);
+    if (!more && !hidden) shown++;
+    out.push({ folder, ...label, more, hidden });
+  }
+  if (all.some((e) => e.isFile() && isNote(e.name))) out.push({ folder: '', name: '', icon: '', more: true, hidden: off.includes('') });
+  return out;
+}
+
+export async function mustBeDivider(c: Where, folder: unknown): Promise<string> {
+  const known = (await dividers(c)).find((d) => d.folder === folder);
+  if (!known) throw new NoteError('This folder is not in the vault any more.');
+  return known.folder;
+}
+
+/** A divider's page: its notes by chapter, newest first. */
+export async function chapters(c: Where, folder: string): Promise<Chapter[]> {
+  await mustBeDivider(c, folder);
+  const byChapter = new Map<string, Promise<NoteItem | null>[]>([['', []]]);
+  const add = (chapter: string, note: string) => {
+    if (!byChapter.has(chapter)) byChapter.set(chapter, []);
+    byChapter.get(chapter)!.push(item(c.vaultPath, note));
+  };
+  if (folder === '') {
+    for (const e of await entries(c.vaultPath)) if (e.isFile() && isNote(e.name)) add('', e.name);
+  } else {
+    for await (const note of notesIn(c.vaultPath, folder)) {
+      add(note.split('/').slice(1, -1).map((f) => folderLabel(f).name).join(' / '), note);
+    }
+  }
+  const out: Chapter[] = [];
+  for (const [name, notes] of byChapter) out.push({ name, notes: (await Promise.all(notes)).filter(present).sort(newestFirst) });
+  return out.filter((ch) => ch.notes.length).sort((a, b) => byName(a.name, b.name));
+}
+
+/** The notes with every word searched for: those with them in the name first, then the newest. */
+export async function search(c: Where, query: string): Promise<Found[]> {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const templates = c.vault.templatesFolder.replace(/[\\/]+/g, '/').replace(/^\/|\/$/g, '').toLowerCase();
+  // The phone's own files don't open here.
+  const phones = phoneFiles(c.vault);
+  const found: { inName: boolean; f: Found }[] = [];
+  for await (const note of notesIn(c.vaultPath, '')) {
+    if (templates && note.toLowerCase().startsWith(`${templates}/`)) continue;
+    if (phones.some((p) => p.test(note.normalize('NFC')))) continue;
+    const name = fold(path.posix.basename(note).replace(/\.md$/i, ''));
+    const text = (await fs.readFile(path.join(c.vaultPath, note), 'utf8').catch(() => '')).normalize('NFC');
+    const plain = fold(text);
+    if (!words.every((w) => name.includes(w) || plain.includes(w))) continue;
+    const base = await item(c.vaultPath, note);
+    if (!base) continue;
+    const inName = words.every((w) => name.includes(w));
+    const at = inName ? -1 : Math.min(...words.map((w) => plain.indexOf(w)).filter((i) => i >= 0));
+    const around = at < 0 ? '' : text.slice(Math.max(0, at - 40), at + 100).replace(/\s+/g, ' ').trim();
+    found.push({ inName, f: { ...base, folder: note.includes('/') ? note.split('/')[0] : '', ...(around ? { around } : {}) } });
+  }
+  return found.sort((a, b) => Number(b.inName) - Number(a.inName) || newestFirst(a.f, b.f)).slice(0, MAX_FOUND).map((x) => x.f);
+}
+
+/** The notes a note links to that are in the vault, in the order they come. */
+export async function linkedNotes(c: Where, note: string, text: string): Promise<{ note: string; name: string; folder: string }[]> {
+  const wanted = [...text.matchAll(/\[\[([^\]|#^]+)/g)].map((m) => m[1].trim().replace(/\.md$/i, '').normalize('NFC').toLowerCase()).filter(Boolean);
+  if (!wanted.length) return [];
+  const byKey = new Map<string, string>();
+  for await (const n of notesIn(c.vaultPath, '')) {
+    const full = n.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
+    byKey.set(full, n);
+    const short = full.split('/').at(-1)!;
+    if (!byKey.has(short)) byKey.set(short, n);
+  }
+  const hits = new Set(wanted.map((w) => byKey.get(w)).filter((n) => n !== undefined && n !== note) as string[]);
+  return [...hits].map((n) => ({ note: n, name: path.posix.basename(n).replace(/\.md$/i, ''), folder: n.includes('/') ? n.split('/')[0] : '' }));
+}
+
+/** Makes an empty note in a divider's folder, never over another one. Returns its path in the vault. */
+export async function newNote(c: Where, folder: unknown, title: unknown, text: (name: string) => string = () => ''): Promise<string> {
+  const name = safeName(typeof title === 'string' ? title : '').replace(/^[\s.]+/, '');
+  if (!name) throw new NoteError('Give the note a name.');
+  return createIn(c, await mustBeDivider(c, folder), name, text);
+}
+
+/** Makes a note in a folder of the vault, with a number after its name when that's taken. `text` is given the name it got. */
+export async function createIn(c: Where, dir: string, name: string, text: (name: string) => string): Promise<string> {
+  const io = new VaultIO(false, () => {});
+  for (let n = 1; n < 100; n++) {
+    const free = `${name}${n > 1 ? ` ${n}` : ''}`;
+    const note = `${dir ? `${dir}/` : ''}${free}.md`;
+    if (await io.create(path.join(c.vaultPath, note), text(free))) return note;
+  }
+  throw new NoteError('There are too many notes with this name.');
+}
+
+const inboxOf = (c: Where) => c.vault.inboxFolder.split(/[\\/]/).filter(Boolean).join('/');
+
+export async function inboxNotes(c: Where): Promise<NoteItem[]> {
+  const inbox = inboxOf(c);
+  const files = inbox ? (await entries(path.join(c.vaultPath, inbox))).filter((e) => e.isFile() && isNote(e.name)) : [];
+  return (await Promise.all(files.map((e) => item(c.vaultPath, `${inbox}/${e.name}`)))).filter(present).sort(newestFirst);
+}
+
+/** Writes something down in the inbox. */
+export async function addToInbox(c: Pick<Config, 'vaultPath' | 'vault' | 'language'>, text: unknown, now: Date): Promise<void> {
+  const capture = { text: typeof text === 'string' ? text : '' } as Parameters<typeof captureBody>[0];
+  if (!captureBody(capture)) throw new NoteError('Write something first.');
+  if (!(await createInboxNote(c, new VaultIO(false, () => {}), capture, now))) throw new NoteError('It could not be added to the inbox.');
+}
+
+/** Moves a note from the inbox to a divider's folder, never over another one. Returns its new path. */
+export async function fileNote(c: Where, note: unknown, folder: unknown): Promise<string> {
+  const from = (await inboxNotes(c)).find((n) => n.note === note);
+  if (!from) throw new NoteError('This note is not in the inbox any more.');
+  return moveNote(c, from, await mustBeDivider(c, folder));
+}
+
+/** Moves a note to a folder of the vault, never over another one. Returns its new path. */
+export async function moveNote(c: Where, from: NoteItem, dir: string): Promise<string> {
+  const old = path.join(c.vaultPath, from.note);
+  for (let n = 1; n < 100; n++) {
+    const to = `${dir ? `${dir}/` : ''}${from.name}${n > 1 ? ` ${n}` : ''}.md`;
+    try {
+      // A second name for the same file, which fails if the name is taken; then the first name goes.
+      await fs.link(old, path.join(c.vaultPath, to));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      // A disk or a cloud folder without second names: an ordinary move, to a name that's free.
+      if (await fs.stat(path.join(c.vaultPath, to)).catch(() => null)) continue;
+      await fs.rename(old, path.join(c.vaultPath, to));
+      return to;
+    }
+    await fs.unlink(old);
+    return to;
+  }
+  throw new NoteError('There are too many notes with this name there.');
+}
+
+export const todayNote = (c: Where, now: Date) => dailyNote(c.vault, localDate(now));
+
+/** What the window remembers: for now in the state folder, apart from the settings. */
+export const LANGUAGES = ['en', 'pt'] as const;
+export type WindowLanguage = (typeof LANGUAGES)[number];
+const windowFile = (stateDir: string) => path.join(stateDir, 'notebook.json');
+
+/** How a divider's page looks: its notes in a list, on a calendar, as covers on a shelf, as projects by their status,
+ * as loose sheets with what each one says, or as an area: what's coming, its projects, roles, events (notebookArea.ts). `systems`: tabletop games by system (notebookSystems.ts). `crafts`: things made by hand (notebookCrafts.ts). `health`: the health notes (notebookHealth.ts). `people`: people's notes (notebookPeople.ts). `spirit`: runes, the wheel of the year, practices and study (notebookSpirit.ts). `misc`: short notes to look things up in (notebookMisc.ts). */
+export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc'] as const;
+export type PageKind = (typeof PAGE_KINDS)[number];
+
+async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; origins?: unknown }> {
+  const saved = await fs.readFile(windowFile(stateDir), 'utf8').then(JSON.parse).catch(() => null);
+  return saved && typeof saved === 'object' ? saved : {};
+}
+
+type WindowSettings = Awaited<ReturnType<typeof windowSettings>>;
+let saving: Promise<unknown> = Promise.resolve();
+/** One at a time: each change starts from what the one before saved. */
+function saveWindow(stateDir: string, changed: object | ((now: WindowSettings) => object)): Promise<void> {
+  const save = saving.catch(() => {}).then(async () => {
+    await fs.mkdir(stateDir, { recursive: true });
+    const now = await windowSettings(stateDir);
+    await fs.writeFile(windowFile(stateDir), JSON.stringify({ ...now, ...(typeof changed === 'function' ? changed(now) : changed) }));
+  });
+  saving = save;
+  return save;
+}
+
+const turnedOff = ({ hidden }: WindowSettings): string[] => (Array.isArray(hidden) ? hidden.filter((f) => typeof f === 'string') : []);
+
+/** Shows a divider, or hides it: the folder and its notes stay as they are. */
+export async function showDivider(c: Where & Pick<Config, 'stateDir'>, folder: unknown, shown: unknown): Promise<void> {
+  if (typeof shown !== 'boolean') throw new NoteError('Say whether the divider shows.');
+  const known = await mustBeDivider(c, folder);
+  await saveWindow(c.stateDir, (now) => ({ hidden: [...turnedOff(now).filter((f) => f !== known), ...(shown ? [] : [known])] }));
+}
+
+/** The template of each divider's new notes, for those with one (notebookTemplates.ts). */
+export async function templatesChosen(stateDir: string): Promise<Record<string, string>> {
+  const { templates } = await windowSettings(stateDir);
+  return Object.fromEntries(Object.entries(templates ?? {}).filter((t): t is [string, string] => typeof t[1] === 'string' && t[1] !== ''));
+}
+export async function saveTemplate(stateDir: string, folder: string, template: string): Promise<void> {
+  await saveWindow(stateDir, ({ templates }) => {
+    const { [folder]: _, ...others } = templates ?? {};
+    return { templates: template ? { ...others, [folder]: template } : others };
+  });
+}
+
+export async function windowLanguage(stateDir: string): Promise<WindowLanguage> {
+  const { language } = await windowSettings(stateDir);
+  return LANGUAGES.includes(language as WindowLanguage) ? (language as WindowLanguage) : 'en';
+}
+
+export async function setWindowLanguage(stateDir: string, language: unknown): Promise<void> {
+  if (!LANGUAGES.includes(language as WindowLanguage)) throw new NoteError('Unknown language.');
+  await saveWindow(stateDir, { language });
+}
+
+/** How Today shows the titles of the day. */
+export const GOING = ['cards', 'list'] as const;
+export type Going = (typeof GOING)[number];
+
+export async function goingAs(stateDir: string): Promise<Going> {
+  const { going } = await windowSettings(stateDir);
+  return GOING.includes(going as Going) ? (going as Going) : 'cards';
+}
+
+export async function setGoingAs(stateDir: string, going: unknown): Promise<void> {
+  if (!GOING.includes(going as Going)) throw new NoteError('Unknown way to show it.');
+  await saveWindow(stateDir, { going });
+}
+
+/** When each book was last opened here, by its path in the vault. */
+export async function booksOpened(stateDir: string): Promise<Record<string, string>> {
+  const { books } = await windowSettings(stateDir);
+  return books && typeof books === 'object' ? (books as Record<string, string>) : {};
+}
+export async function bookOpened(stateDir: string, book: string, now: Date): Promise<void> {
+  const last = Object.entries({ ...(await booksOpened(stateDir)), [book]: now.toISOString() }).sort((a, b) => String(b[1]).localeCompare(String(a[1])));
+  await saveWindow(stateDir, { books: Object.fromEntries(last.slice(0, 200)) });
+}
+
+/** The dividers with the page each one has: the one chosen, or the tasks for their folder (`tasks`, and no other), a calendar for the daily notes', a shelf for the media's, the health page for the training log's or the phone's files, the people's for theirs, projects and loose sheets for folders called Projects and Ideas, the systems for one with a tabletop game's folder, crafts for one with projects and their patterns or materials, an area for one kept in projects, roles, events or meetings, and a list for the rest. */
+export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLists'> & Partial<Pick<Config, 'accounts'>>): Promise<(Divider & { kind: PageKind; tasks: boolean; used: boolean; archive: boolean; template: string })[]> {
+  const saved = await windowSettings(c.stateDir);
+  const kinds = saved.kinds ?? {};
+  const templates = await templatesChosen(c.stateDir);
+  return Promise.all((await dividers(c, turnedOff(saved), Object.keys(kinds))).map(async (d) => {
+    const chosen = Object.hasOwn(kinds, d.folder) ? (kinds[d.folder] as PageKind) : undefined;
+    const holds = (role: string | undefined) => d.folder !== '' && d.folder.toLowerCase() === top(role ?? '');
+    const tasks = c.taskLists.length > 0 && holds(c.vault.tasksFolder);
+    const usual = tasks ? 'tasks' : holds(c.vault.dailyFolder) ? 'calendar' : holds(c.vault.mediaFolder) ? 'shelf' : holds(c.vault.trainingLog.note) || holds(c.vault.phone.folder) ? 'health' : holds(c.vault.peopleFolder) ? 'people' : PROJECTS.test(d.name) ? 'projects' : IDEAS.test(d.name) ? 'sheets' : MISC.test(d.name) ? 'misc' : (await holdsSystems(c, d.folder)) ? 'systems' : (await holdsCrafts(c, d.folder)) ? 'crafts' : (await holdsSpirit(c, d.folder)) ? 'spirit' : (await keptAsArea(c, d.folder)) ? 'area' : 'list';
+    return { ...d, tasks, used: d.folder !== '' && usedBySettings(c, d.folder), archive: ARCHIVE.test(d.name), template: templates[d.folder] ?? '', kind: chosen && PAGE_KINDS.includes(chosen) && (chosen !== 'tasks' || tasks) ? chosen : usual };
+  }));
+}
+
+/** What an area's folders are for, by their names in either language. */
+const SECTIONS = {
+  inbox: /^(inbox|caixa de entrada)$/i,
+  projects: PROJECTS,
+  roles: /^(roles|pap[ée]is|cargos|fun[çc][õo]es)$/i,
+  events: /^(events|eventos)$/i,
+  meetings: /^(meetings|reuni[õo]es)$/i,
+  writing: /^(writing|texts|escrita|textos)$/i,
+  ideas: IDEAS,
+};
+export type Section = keyof typeof SECTIONS;
+export function sectionOf(folder: string): Section | undefined {
+  const { name } = folderLabel(folder.normalize('NFC'));
+  return (Object.keys(SECTIONS) as Section[]).find((s) => SECTIONS[s].test(name));
+}
+
+/** Whether a folder is a tabletop game's: its note has its name, also as its `system` (as liveplay.ts knows them). */
+export async function isSystem(c: Where, folder: string): Promise<boolean> {
+  const name = path.posix.basename(folder);
+  const text = await fs.readFile(path.join(c.vaultPath, folder, `${name}.md`), 'utf8').catch(() => '');
+  return fold(said(text, 'system')) === fold(name);
+}
+async function holdsSystems(c: Where, folder: string): Promise<boolean> {
+  if (!folder) return false;
+  for (const e of await entries(path.join(c.vaultPath, folder))) if (e.isDirectory() && (await isSystem(c, `${folder}/${e.name}`))) return true;
+  return false;
+}
+
+async function holdsCrafts(c: Where, folder: string): Promise<boolean> {
+  return folder !== '' && keptAsCrafts((await entries(path.join(c.vaultPath, folder))).filter((e) => e.isDirectory()).map((e) => e.name));
+}
+
+async function holdsSpirit(c: Where, folder: string): Promise<boolean> {
+  return folder !== '' && keptAsSpirit((await entries(path.join(c.vaultPath, folder))).filter((e) => e.isDirectory()).map((e) => e.name));
+}
+
+/** Whether a divider, or a folder in it, has at least two of these: projects, roles, events, meetings. */
+async function keptAsArea(c: Where, folder: string): Promise<boolean> {
+  if (!folder) return false;
+  const inside = async (rel: string) => (await entries(path.join(c.vaultPath, rel))).filter((e) => e.isDirectory()).map((e) => e.name);
+  const kept = (names: string[]) => new Set(names.map(sectionOf).filter((s) => s === 'projects' || s === 'roles' || s === 'events' || s === 'meetings')).size > 1;
+  const first = await inside(folder);
+  if (kept(first)) return true;
+  for (const sub of first) if (kept(await inside(`${folder}/${sub}`))) return true;
+  return false;
+}
+
+const originsIn = ({ origins }: WindowSettings): Record<string, string> =>
+  Object.fromEntries(Object.entries(origins && typeof origins === 'object' ? origins : {}).filter((e): e is [string, string] => typeof e[1] === 'string'));
+/** Where each note in the Archive was, to put it back there. */
+export const noteOrigins = async (stateDir: string) => originsIn(await windowSettings(stateDir));
+
+function originsAfter(origins: Record<string, string>, move: Move): Record<string, string> {
+  const inArchive = (p: string) => p.includes('/') && ARCHIVE.test(folderLabel(p.split('/')[0]).name);
+  const isNote = /\.md$/i.test(move.to);
+  const out: Record<string, string> = {};
+  for (const [at, was] of Object.entries(origins)) {
+    const now = movedPath(at, move);
+    if (!inArchive(now)) continue; // It's back.
+    // Another name while it's there: it goes back with it.
+    out[now] = isNote && now !== at ? path.posix.join(path.posix.dirname(was), path.posix.basename(now)) : movedPath(was, move);
+  }
+  if (isNote && inArchive(move.to) && !inArchive(move.from)) out[move.to] = move.from;
+  return out;
+}
+
+/** The window's own settings after a folder, or a note, moved: its page, whether it's hidden, and the books opened in it. */
+export async function windowMoved(c: Where & Pick<Config, 'stateDir' | 'taskLists'>, move: Move, kind?: string): Promise<void> {
+  const its = <T>(x: Record<string, T> | undefined) => Object.fromEntries(Object.entries(x ?? {}).map(([k, v]) => [movedPath(k, move), v]));
+  await saveWindow(c.stateDir, (now) => ({
+    ...(now.kinds ? { kinds: its(now.kinds) } : {}),
+    ...(now.templates ? { templates: Object.fromEntries(Object.entries(its(now.templates)).map(([k, t]) => [k, typeof t === 'string' ? movedPath(t, move) : t])) } : {}),
+    ...(now.books && typeof now.books === 'object' ? { books: its(now.books as Record<string, unknown>) } : {}),
+    // In the Archive it is no divider: back from there, it shows.
+    hidden: turnedOff(now).map((f) => movedPath(f, move)).filter((f) => !f.includes('/')),
+    origins: originsAfter(originsIn(now), move),
+  }));
+  const now = (await dividerPages(c)).find((d) => d.folder === move.to);
+  if (kind && now && now.kind !== kind) await setPageKind(c, move.to, kind);
+}
+
+export async function setPageKind(c: Where & Pick<Config, 'stateDir'>, folder: unknown, kind: unknown): Promise<void> {
+  if (!PAGE_KINDS.includes(kind as PageKind)) throw new NoteError('Unknown kind of page.');
+  const known = await mustBeDivider(c, folder);
+  await saveWindow(c.stateDir, ({ kinds }) => ({ kinds: { ...kinds, [known]: kind } }));
+}
+
+// --- Calendar ------------------------------------------------------------------------------------------------
+
+export interface CalendarDay {
+  /** YYYY-MM-DD */
+  date: string;
+  /** The day's own note, and the first words written in it. */
+  note?: string;
+  text?: string;
+  /** Other notes of that day. */
+  others: { note: string; name: string }[];
+}
+
+const MAX_WORDS = 90;
+
+/** What a person wrote in a note: without the properties, the service's sections, code and comments. */
+export const ownText = (text: string) => text
+  .replace(/\r\n?/g, '\n')
+  .replace(/^---\n[^]*?\n---[ \t]*(?:\n|$)/, '')
+  .replace(/^%% vault-sync:start (.+?) %%[^]*?^%% vault-sync:end \1 %%[ \t]*$/gm, '')
+  .replace(/^(```|~~~)[^]*?^\1[ \t]*$/gm, '')
+  .replace(/%%[^]*?%%/g, '');
+
+/** A line's words, without the signs of its links and its bold. */
+export const plain = (line: string) => line
+  .replace(/!?\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1')
+  .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/\*\*|==|~~|`/g, '')
+  .replace(/(^|[\s(])([*_])(\S(?:.*?\S)?)\2(?=$|[\s.,;:!?)])/g, '$1$3')
+  .trim();
+
+/** The first words a person wrote in a day's note: not the properties, the service's sections, headings or signs. */
+export function dayWords(text: string): string {
+  const words = ownText(text)
+    .split('\n')
+    .filter((l) => !/^\s*(#{1,6}\s|>|\||!\[|<|-{3,}\s*$)/.test(l))
+    .map((l) => plain(l.replace(/^\s*(?:[-*+]|\d+[.)])(?:\s+|$)(?:\[.\](?:\s+|$))?/, '')))
+    .filter(Boolean)
+    .join(' · ');
+  const letters = Array.from(words);
+  return letters.length > MAX_WORDS ? `${letters.slice(0, MAX_WORDS).join('').trimEnd()}…` : words;
+}
+
+export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(`${s}T12:00:00Z`).toISOString().startsWith(s);
+
+export function dateInName(name: string): string | undefined {
+  const found = /(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)/.exec(name)?.[0];
+  return found && isDate(found) ? found : undefined;
+}
+/** A property's value without its quotes. */
+export const said = (text: string, key: string) => (readProperty(text, key) ?? '').trim().replace(/^["']|["']$/g, '');
+/** The day in a note's own date property. */
+export function dateSaid(c: Where, text: string): string | undefined {
+  const day = said(text, c.vault.propertyNames.eventDate).slice(0, 10);
+  return isDate(day) ? day : undefined;
+}
+
+/** The daily notes' paths and their dates, for any name format: the dates are named, as the names can't be read back. */
+let dailyNames: { format: string; dates: Map<string, string> } | null = null;
+function dailyDate(c: Where, note: string): string | undefined {
+  const format = `${c.vault.dailyFolder}\n${c.vault.dailyFormat}`;
+  if (dailyNames?.format !== format) {
+    const dates = new Map<string, string>();
+    for (let date = '1990-01-01'; date < '2061'; date = addDays(date, 1)) dates.set(dailyNote(c.vault, date).normalize('NFC').toLowerCase(), date);
+    dailyNames = { format, dates };
+  }
+  return dailyNames.dates.get(note.normalize('NFC').toLowerCase());
+}
+
+/** A divider's month: its days with notes, and the notes of no day at all, by chapter. */
+export async function calendarMonth(c: Where, folder: string, month: string): Promise<{ days: CalendarDay[]; undated: Chapter[] }> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new NoteError('Unknown month.');
+  const days = new Map<string, CalendarDay>();
+  const day = (date: string) => days.get(date) ?? days.set(date, { date, others: [] }).get(date)!;
+  const undated: Chapter[] = [];
+  for (const ch of await chapters(c, folder)) {
+    const rest: NoteItem[] = [];
+    for (const n of ch.notes) {
+      const daily = dailyDate(c, n.note);
+      let date = daily ?? dateInName(n.name);
+      if (date && !date.startsWith(month)) continue;
+      const text = date && !daily ? '' : await fs.readFile(path.join(c.vaultPath, n.note), 'utf8').catch(() => '');
+      date ??= dateSaid(c, text);
+      if (!date) rest.push(n);
+      else if (!date.startsWith(month)) continue;
+      else if (daily) Object.assign(day(date), { note: n.note, text: dayWords(text) });
+      else day(date).others.push({ note: n.note, name: n.name });
+    }
+    if (rest.length) undated.push({ name: ch.name, notes: rest });
+  }
+  for (const d of days.values()) d.others.sort((a, b) => byName(a.name, b.name));
+  return { days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)), undated };
+}
+
+/** Makes a day's note from the daily template, as the service does for today's; the one there is stays. */
+export async function newDayNote(c: Where, date: unknown, now: Date): Promise<string> {
+  if (typeof date !== 'string' || !isDate(date)) throw new NoteError('Unknown day.');
+  const io = new VaultIO(false, () => {});
+  const template = await io.read(dailyTemplatePath(c));
+  if (template === null) throw new NoteError('The template of the daily notes was not found.');
+  const formats = templateFormats(await io.read(templatesJsonPath(c.vaultPath)));
+  const note = dailyNote(c.vault, date);
+  await io.create(vaultFile(c.vaultPath, note), fillTemplate(template, { title: date, date, now, ...formats }));
+  return note;
+}
+
+// --- Shelf ---------------------------------------------------------------------------------------------------
+
+/** In this order: what's going on, what's wanted, what's finished, what was dropped, and what doesn't say. */
+export const SHELVES = ['now', 'want', 'done', 'dropped', 'none'] as const;
+export type Shelf = (typeof SHELVES)[number];
+/** The kinds of media, in the order of the vault's own words for them (i18n.ts, mediaTypes). */
+export const MEDIA_KINDS = ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'podcast', 'artist', 'other'] as const;
+
+/** A web address, or an image of the vault as its path. */
+export type Cover = { url: string } | { image: string };
+
+export interface ShelfItem {
+  note: string;
+  name: string;
+  kind: (typeof MEDIA_KINDS)[number];
+  cover?: Cover;
+  creator?: string;
+  /** 1 to 5. */
+  rating?: number;
+  /** YYYY-MM-DD: since when it's going on, or when it was finished. */
+  day?: string;
+}
+
+const IMAGES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif' };
+const isImage = (name: string) => path.extname(name).toLowerCase() in IMAGES;
+
+/** Finds an image as Obsidian names it: by its path, from the vault or from the note's folder, or only by its name. */
+export function imagesOf(c: Where): (name: string, from?: string) => Promise<string | undefined> {
+  let images: Map<string, string> | undefined;
+  return async (name, from = '') => {
+    if (!isImage(name)) return undefined;
+    if (!images) {
+      images = new Map();
+      for await (const f of filesIn(c.vaultPath, '')) {
+        if (!isImage(f)) continue;
+        images.set(f.normalize('NFC').toLowerCase(), f);
+        const short = path.posix.basename(f).normalize('NFC').toLowerCase();
+        if (!images.has(short)) images.set(short, f);
+      }
+    }
+    const key = (p: string) => path.posix.normalize(p.replace(/\\/g, '/')).replace(/^\//, '').normalize('NFC').toLowerCase();
+    return images.get(key(name)) ?? images.get(key(`${from}/${name}`));
+  };
+}
+
+/** The cover a property gives: a web address, or an image of the vault, as a link or by its name. */
+async function coverSaid(said: string, inVault: ReturnType<typeof imagesOf>, from = ''): Promise<Cover | undefined> {
+  if (/^https:\/\/[^\s"<>]+$/i.test(said)) return { url: said };
+  const image = await inVault(said.replace(/^!?\[\[([^\]|#]+).*$/, '$1').trim(), from);
+  return image ? { image } : undefined;
+}
+
+/** A note's picture: its cover, or else the first image in its text that can be shown (a project's photo). */
+export async function pictures(c: Where & Pick<Config, 'language'>, notes: { note: string; text: string }[]): Promise<Record<string, Cover>> {
+  const key = detailKeys(texts(c.language)).cover;
+  const inVault = imagesOf(c);
+  const found: Record<string, Cover> = {};
+  for (const { note, text } of notes) {
+    const inText = [...text.matchAll(/!\[\[([^\]|#]+)[^\]]*\]\]|!\[[^\]]*\]\(<?([^\s)>]+)[^)]*\)/g)].map((m) => {
+      try {
+        return m[1] ?? decodeURIComponent(m[2]);
+      } catch {
+        return m[2];
+      }
+    });
+    for (const said of [(readProperty(text, key) ?? '').trim(), ...inText]) {
+      const cover = said && (await coverSaid(said, inVault, path.posix.dirname(note)));
+      if (!cover) continue;
+      found[note] = cover;
+      break;
+    }
+  }
+  return found;
+}
+
+/** A divider's notes about books, films and the like (those with a type or a cover), by shelf; and the others, by chapter. */
+export async function shelves(c: Where & Pick<Config, 'language'>, folder: string): Promise<{ shelves: { shelf: Shelf; items: ShelfItem[] }[]; others: Chapter[] }> {
+  const t = texts(c.language);
+  const k = { ...mediaKeys(t), ...detailKeys(t) };
+  const status = (text: string): Shelf => {
+    const v = (readProperty(text, k.status) ?? '').trim().toLowerCase();
+    const s = t.mediaStatus;
+    return s.now.includes(v) ? 'now' : v === s.want ? 'want' : s.done.includes(v) ? 'done' : v === s.dropped ? 'dropped' : 'none';
+  };
+  const inVault = imagesOf(c);
+  const by = new Map<Shelf, ShelfItem[]>(SHELVES.map((s) => [s, []]));
+  const others: Chapter[] = [];
+  for (const ch of await chapters(c, folder)) {
+    const rest: NoteItem[] = [];
+    for (const n of ch.notes) {
+      const text = await fs.readFile(path.join(c.vaultPath, n.note), 'utf8').catch(() => '');
+      const get = (key: string) => (readProperty(text, key) ?? '').trim();
+      const type = mediaType(get(k.type), t);
+      const said = get(k.cover);
+      if (type === null && !said) {
+        rest.push(n);
+        continue;
+      }
+      const shelf = status(text);
+      const cover = await coverSaid(said, inVault);
+      const rating = Math.round(Number(get(k.rating).replace(',', '.')));
+      const day = get(shelf === 'done' || shelf === 'dropped' ? k.end : k.start).slice(0, 10);
+      const creator = get(k.creator).replace(/!?\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1');
+      by.get(shelf)!.push({
+        note: n.note, name: n.name, kind: MEDIA_KINDS[type === null ? -1 : t.mediaTypes.indexOf(type)] ?? 'other',
+        ...(cover ? { cover } : {}),
+        ...(creator && !/^[[{]/.test(creator) ? { creator } : {}),
+        ...(rating >= 1 && rating <= 5 ? { rating } : {}),
+        ...(isDate(day) ? { day } : {}),
+      });
+    }
+    if (rest.length) others.push({ name: ch.name, notes: rest });
+  }
+  // By name; what has a day, the newest first and before the rest.
+  for (const items of by.values()) items.sort((a, b) => (b.day ?? '').localeCompare(a.day ?? '') || byName(a.name, b.name));
+  by.get('want')!.sort((a, b) => byName(a.name, b.name));
+  return { shelves: SHELVES.map((shelf) => ({ shelf, items: by.get(shelf)! })).filter((s) => s.items.length), others };
+}
+
+/** An image of the vault, for a cover: only images, only inside the vault (also after links), and not in hidden folders. */
+export const vaultImage = (c: Where, image: string): Promise<{ type: string; bytes: Buffer }> => fileInside(c, image, IMAGES, 'That is not an image in this vault.');
+/** A PDF of the vault. */
+export const vaultBook = (c: Where, book: string): Promise<{ type: string; bytes: Buffer }> => fileInside(c, book, { '.pdf': 'application/pdf' }, 'That is not a book in this vault.');
+
+async function fileInside(c: Where, asked: string, types: Record<string, string>, no: string): Promise<{ type: string; bytes: Buffer }> {
+  const none = new NoteError(no);
+  try {
+    const vault = realpathSync(c.vaultPath);
+    const file = realpathSync(path.resolve(vault, asked));
+    const rel = path.relative(vault, file);
+    const type = types[path.extname(file).toLowerCase()];
+    if (!type || rel.startsWith('..') || path.isAbsolute(rel) || rel.split(path.sep).some((s) => s.startsWith('.'))) throw none;
+    return { type, bytes: await fs.readFile(file) };
+  } catch {
+    throw none;
+  }
+}
+
+// --- Projects ------------------------------------------------------------------------------------------------
+
+/** A project's status, for the page: one of these, or `other` for a word of the person's own. */
+export const PROJECT_STATES = ['now', 'other', 'paused', 'finished'] as const;
+export type ProjectState = (typeof PROJECT_STATES)[number];
+
+/** The words of either language: the language may have changed since they were written. */
+export const PAUSED = /^(paused|on hold|em pausa|pausad[oa])$/i;
+const FINISHED = /^(finished|done|acabad[oa]|terminad[oa]|conclu[ií]d[oa])$/i;
+
+export interface ProjectItem {
+  note: string;
+  name: string;
+  /** The status as written. */
+  status: string;
+  category?: string;
+  /** YYYY-MM-DD */
+  started?: string;
+  finished?: string;
+  /** What "Where I left off" says. */
+  leftOff: string[];
+  /** The newest line of its Updates. */
+  update?: { date: string; text: string };
+  /** Its own tasks: how many are done, how many there are, and the first one to do. */
+  tasks?: { done: number; all: number; next?: string };
+  /** In progress, and still for longer than the settings allow: for how many days. */
+  still?: number;
+}
+
+function projectTasks(text: string): ProjectItem['tasks'] {
+  const boxes = [...ownText(text).matchAll(/^\s*(?:[-*+]|\d+[.)]) \[([ xX])\] +(\S.*)$/gm)];
+  if (!boxes.length) return undefined;
+  const next = boxes.find((b) => b[1] === ' ');
+  return { done: boxes.filter((b) => b[1] !== ' ').length, all: boxes.length, ...(next ? { next: plain(next[2]) } : {}) };
+}
+
+/** A project from its note's text; `made`: the days that say what was worked on. */
+export function projectItem(c: Where, n: NoteItem, text: string, made: ReturnType<typeof madeIn>, today: string): { state: ProjectState; item: ProjectItem & { moved: string } } {
+  const get = (key: string) => (readProperty(text, key) ?? '').trim();
+  const status = get('status');
+  const state = inProgress(text) ? 'now' : PAUSED.test(status) ? 'paused' : FINISHED.test(status) ? 'finished' : 'other';
+  const update = lastUpdate(text);
+  const worked = lastMade({ note: n.note.replace(/\.md$/i, ''), name: n.name }, made) ?? '';
+  const last = update?.date ?? localDate(new Date(n.changed));
+  const moved = worked > last ? worked : last;
+  const still = Math.round((Date.parse(today) - Date.parse(moved)) / 86_400_000);
+  const [started, finished] = ['started', 'finished'].map((k) => get(k).slice(0, 10));
+  const tasks = projectTasks(text);
+  return {
+    state,
+    item: {
+      note: n.note, name: n.name, status, moved,
+      ...(get('category') ? { category: plain(get('category')) } : {}),
+      ...(isDate(started) ? { started } : {}),
+      ...(isDate(finished) ? { finished } : {}),
+      leftOff: leftOffLines(text).map(plain).filter(Boolean),
+      ...(update ? { update: { date: update.date, text: plain(update.text) } } : {}),
+      ...(tasks ? { tasks } : {}),
+      ...(state === 'now' && still > c.vault.staleProjectDays ? { still } : {}),
+    },
+  };
+}
+
+/** A divider's projects (its notes with a `status`), by state, the last to move first; and its other notes, by chapter. */
+export async function projects(c: Where, folder: string, now: Date): Promise<{ groups: { state: ProjectState; status: string; items: ProjectItem[] }[]; others: Chapter[] }> {
+  const today = localDate(now);
+  // The days whose note says it was worked on also count as moving, as in the weekly review.
+  const dates = Array.from({ length: c.vault.staleProjectDays + 1 }, (_, i) => addDays(today, -i));
+  const made = madeIn(dates, await Promise.all(dates.map((d) => fs.readFile(path.join(c.vaultPath, dailyNote(c.vault, d)), 'utf8').catch(() => null))));
+  const groups = new Map<string, { state: ProjectState; status: string; items: (ProjectItem & { moved: string })[] }>();
+  const others: Chapter[] = [];
+  for (const ch of await chapters(c, folder)) {
+    const rest: NoteItem[] = [];
+    for (const n of ch.notes) {
+      const text = await fs.readFile(path.join(c.vaultPath, n.note), 'utf8').catch(() => '');
+      const status = (readProperty(text, 'status') ?? '').trim();
+      if (!status) {
+        rest.push(n);
+        continue;
+      }
+      const { state, item } = projectItem(c, n, text, made, today);
+      const key = state === 'other' ? `other ${fold(status)}` : state;
+      if (!groups.has(key)) groups.set(key, { state, status, items: [] });
+      groups.get(key)!.items.push(item);
+    }
+    if (rest.length) others.push({ name: ch.name, notes: rest });
+  }
+  const day = (p: ProjectItem & { moved: string }) => p.finished ?? p.moved;
+  return {
+    groups: [...groups.values()]
+      .sort((a, b) => PROJECT_STATES.indexOf(a.state) - PROJECT_STATES.indexOf(b.state) || byName(a.status, b.status))
+      .map((g) => ({ ...g, items: g.items.sort((a, b) => day(b).localeCompare(day(a)) || byName(a.name, b.name)).map(({ moved: _, ...p }) => p) })),
+    others,
+  };
+}
+
+/** A project's text in another state: its status in the vault's language, and the day it finished, which goes when it goes on again. */
+export function projectIn(text: string, state: unknown, today: string, language: Config['language']): string {
+  if (!readProperty(text, 'status')) throw new NoteError('This note has no status any more.');
+  const t = texts(language);
+  switch (state) {
+    case 'now':
+      return setProperties(text, { status: language === 'pt' ? 'em curso' : 'in progress', finished: '' }) ?? text;
+    case 'paused':
+      return setProperties(text, { status: t.statusPaused, finished: '' }) ?? text;
+    case 'finished':
+      return setOrAddProperties(text, { status: t.statusFinished, finished: today }) ?? text;
+    default:
+      throw new NoteError('Unknown status.');
+  }
+}
+
+/** A project's text with today's update at the top of its Updates. */
+export function projectUpdated(text: string, said: unknown, today: string, language: Config['language']): string {
+  const words = typeof said === 'string' ? said.replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+  if (!words) throw new NoteError('Write something first.');
+  return addUpdate(text, { date: today, text: words }, texts(language).updatesHeading);
+}
+
+// --- Loose sheets --------------------------------------------------------------------------------------------
+
+const SHEET_LINES = 9;
+const SHEET_LETTERS = 320;
+
+export interface SheetLine {
+  text: string;
+  as?: 'head' | 'item' | 'todo' | 'done' | 'quote';
+}
+
+/** How a note begins, line by line, for its sheet: without the properties, the service's sections and its own title said again. */
+export function sheetLines(text: string, name: string): { lines: SheetLine[]; cut: boolean } {
+  const lines: SheetLine[] = [];
+  let left = SHEET_LETTERS;
+  for (const raw of ownText(text).split('\n')) {
+    if (/^\s*([-*_])(\s*\1){2,}\s*$|^\s*\||^\s*<|^\s*!\[/.test(raw)) continue;
+    const m = /^\s*(?:(#{1,6})\s+|(>)\s?(?:\[![^\]]*\][+-]?)?\s*|(?:[-*+]|\d+[.)])\s+(?:\[(.)\]\s+)?)?(.*)$/.exec(raw)!;
+    const said = plain(m[4]);
+    if (!said || (m[1] && !lines.length && fold(said) === fold(name))) continue;
+    if (lines.length === SHEET_LINES || left <= 0) return { lines, cut: true };
+    const letters = Array.from(said);
+    const as = m[1] ? 'head' : m[2] ? 'quote' : m[3] !== undefined ? (m[3] === ' ' ? 'todo' : 'done') : /^\s*(?:[-*+]|\d+[.)])\s/.test(raw) ? 'item' : undefined;
+    lines.push({ text: letters.length > left ? `${letters.slice(0, left).join('').trimEnd()}…` : said, ...(as ? { as } : {}) });
+    left -= letters.length;
+  }
+  return { lines, cut: left < 0 };
+}
+
+/** A divider's notes with how each one begins, by chapter, the newest first. */
+export async function sheets(c: Where, folder: string): Promise<{ name: string; notes: (NoteItem & ReturnType<typeof sheetLines>)[] }[]> {
+  return Promise.all((await chapters(c, folder)).map(async (ch) => ({
+    name: ch.name,
+    notes: await Promise.all(ch.notes.map(async (n) => ({ ...n, ...sheetLines(await fs.readFile(path.join(c.vaultPath, n.note), 'utf8').catch(() => ''), n.name) }))),
+  })));
+}

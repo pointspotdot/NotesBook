@@ -112,14 +112,15 @@ export function noteRequirements(config: Config): NoteReq[] {
       sections: [{ name: 'agenda', place: 'afterFrontmatter' }],
       create: build(daily, [...DAY_MARKERS, '', '%% vault-sync:start agenda %%', '%% vault-sync:end agenda %%', ...t.dailyHeadings.flatMap((h) => ['', h])]),
     },
-    {
+    // Events come from Google: without it, there's nothing to make from it.
+    ...(config.accounts.length ? [{
       id: 'event-template',
       label: 'Event note template',
       path: slash(config.vault.eventTemplate),
       properties: event,
       sections: [{ name: 'evento', place: 'afterFrontmatter', after: ['', t.notesHeading] }],
       create: build(event, eventBody),
-    },
+    } satisfies NoteReq] : []),
     {
       id: 'habits-note',
       label: 'Habits note',
@@ -393,6 +394,8 @@ export function heatmapBlocks(habits: HabitDef[], dailyFolder: string): BlockReq
     const property = levels ? h.levelProperty! : h.property;
     const lines = ['', `## ${h.name}`, '```heatmap-tracker', `property: ${property}`, `path: "${slash(dailyFolder)}"`];
     if (levels) lines.push('intensityConfig:', '  scaleStart: 1', `  scaleEnd: ${levels}`, '  excludeFalsy: true');
+    // A day that wasn't ticked is `false`, which the plugin would paint as a little done.
+    else if (h.type === 'checkbox') lines.push('intensityConfig:', '  excludeFalsy: true');
     lines.push('```');
     return { property, lines };
   });

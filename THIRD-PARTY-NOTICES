@@ -11,6 +11,7 @@ incompatible is included in what NotesBook distributes.
 | [Node.js](https://nodejs.org/) 24 for Windows (`node.exe`) | MIT, plus the licenses of the libraries it bundles (all in its `LICENSE`, installed as `node\LICENSE`) | Runs NotesBook; bundled by the installer, unmodified |
 | [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) 1.0.4370.26, by Microsoft (`Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.WinForms.dll`, `WebView2Loader.dll`) | BSD-3-Clause (its `LICENSE.txt`, installed as `webview2\LICENSE.txt`) | The settings window (`scripts/settings-window.ps1`); bundled by the installer, unmodified and signed by Microsoft. The WebView2 Runtime it uses is part of Windows and isn't bundled |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, by Kazuhiko Arase | MIT (`src/settings/static/vendor/qrcode-LICENSE.txt`) | The settings page's QR code; vendored, unmodified |
+| [CodeMirror](https://codemirror.net/) 6 and Lezer, by Marijn Haverbeke and others (`@codemirror/*`, `@lezer/*`, `@marijn/find-cluster-break`, `crelt`, `style-mod`, `w3c-keyname`; the versions are at the top of the file) | MIT (`src/settings/static/vendor/codemirror-LICENSE.txt`) | The notebook's text editor; bundled into `vendor/codemirror.js` by `scripts/build-editor.ts` |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) 6, by Jordan Russell and Martijn Laan | Inno Setup License (permissive) | Builds the installer; its setup and uninstall programs are part of `NotesBook-Setup-*.exe`. The installer is only the means of distribution: NotesBook itself doesn't use or link Inno Setup |
 
 The PC program has no npm runtime dependencies.
@@ -90,6 +91,7 @@ in each library's sources.
 |---|---|
 | TypeScript 7 (type checking) | Apache-2.0 |
 | `@types/node`, `undici-types` (type definitions) | MIT |
+| esbuild (bundles CodeMirror, in `scripts/build-editor.ts`) | MIT |
 | Gradle wrapper (`android/gradle/wrapper/gradle-wrapper.jar`, in this repository) and Gradle 9 | Apache-2.0 |
 | Android Gradle Plugin 9 | Apache-2.0 |
 | JUnit 4.13.2 (the Android app's unit tests) | EPL-1.0. Not compatible with the GPL for code combined with it, but it's used only to run the tests and is never part of the app |

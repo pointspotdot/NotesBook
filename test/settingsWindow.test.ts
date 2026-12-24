@@ -68,3 +68,47 @@ test('the settings window is its own app in the taskbar, matching the Start menu
   const iss = readFileSync(path.join(root, 'installer', 'notesbook.iss'), 'utf8');
   assert.match(iss, new RegExp(`NotesBook settings".*AppUserModelID: "${id.replace('.', '\\.')}"`));
 });
+
+test("the title bar follows the page's theme, by the name the page gives it, and Windows' when there's none", () => {
+  const root = path.join(import.meta.dirname, '..');
+  const window = readFileSync(path.join(root, 'scripts', 'settings-window.ps1'), 'utf8');
+  assert.match(window, /DwmSetWindowAttribute\(\$form\.Handle, 20,/);
+  assert.match(window, /AppsUseLightTheme -eq 0/);
+  assert.ok(window.includes('document.documentElement.dataset.theme'));
+  assert.ok(readFileSync(path.join(root, 'src', 'settings', 'static', 'page', 'core.js'), 'utf8').includes('document.documentElement.dataset.theme = theme'));
+  // Before it's shown, so that it never opens white.
+  assert.ok(window.indexOf("Set-Bar ''") < window.indexOf('[System.Windows.Forms.Application]::Run($form)'));
+});
+
+test('the window asks the notebook before closing or opening something else, by names both sides know', () => {
+  const root = path.join(import.meta.dirname, '..');
+  const window = readFileSync(path.join(root, 'scripts', 'settings-window.ps1'), 'utf8');
+  const page = readFileSync(path.join(root, 'src', 'settings', 'static', 'page', 'notebook.js'), 'utf8');
+  for (const name of ['notesbookClose', 'notesbookOpen', 'notesbookSave']) {
+    assert.ok(window.includes(`window.${name}(`), name);
+    assert.ok(page.includes(`window.${name} = (`), name);
+  }
+  // The page's word that it may close, which the window sees as an address and never loads.
+  assert.ok(window.includes("AbsolutePath -eq '/notebook/close'"));
+  assert.ok(page.includes("location.href = '/notebook/close'"));
+  // Every way of closing asks but Windows shutting down, and a page that doesn't answer can't keep the window open.
+  assert.match(window, /\$e\.CloseReason -eq \[System\.Windows\.Forms\.CloseReason\]::WindowsShutDown/);
+  assert.match(window, /AddSeconds\(3\)/);
+});
+
+test("the quick note's window shows the first time too, though the tray starts hidden, in the menu's colours", () => {
+  const tray = readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'tray.ps1'), 'utf8');
+  assert.match(tray, /\$form\.add_Shown\(\{[^}]*\[NotesBook\.Native\]::ShowWindow\(\$form\.Handle, 5\)/);
+  assert.match(tray, /Set-FormTheme \$form/);
+});
+
+test('the tray has a menu for the notebook, and its own without it', () => {
+  const root = path.join(import.meta.dirname, '..');
+  const tray = readFileSync(path.join(root, 'scripts', 'tray.ps1'), 'utf8');
+  for (const item of ['itemOpen', 'itemNew', 'itemObsidian']) assert.ok(tray.includes(`$${item}.Visible = $false`), `${item} waits for the service to say the notebook is on`);
+  assert.match(tray, /@\(\$itemToday, \$itemHome, \$itemNote, \$itemCapture, \$itemLog\)\) \{ \$i\.Visible = -not \$on \}/);
+  // One click opens the notebook as it was left; without it, two open the day's note.
+  assert.match(tray, /add_MouseClick\(.*\$script:words -and .*Left\) \{ Open-Screen 'open' \}/);
+  assert.match(tray, /add_DoubleClick\(\{ if \(-not \$script:words\) \{ Open-TodayNote \} \}\)/);
+  assert.ok(readFileSync(path.join(root, 'src', 'settings', 'static', 'page', 'notebook.js'), 'utf8').includes("url.hash === '#/open'"));
+});

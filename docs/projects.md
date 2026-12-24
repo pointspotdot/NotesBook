@@ -73,7 +73,7 @@ again by hand isn't undone. This works all week, in this week's review and last 
 review's checklist: an unticked one doesn't keep the review in the tray's list.
 
 **Moving** is the last update in its **Updates** section, when it has one. Without one, any change to the note counts,
-as Windows sees it (the file's last change). A later day whose `making` list links the project counts too. The days are set on the Vault structure screen, under Weekly review.
+as Windows sees it (the file's last change). A later day whose `making` list links the project counts too. The days are set on the Folders and notes screen, under Weekly review.
 
 ## The template
 
@@ -83,7 +83,7 @@ The vault check offers to create a **Project** template in the templates folder 
 ---
 category:
 status: in progress
-started: {{date:YYYY-MM-DD}}
+started: "{{date:YYYY-MM-DD}}"
 finished:
 ---
 # {{title}}

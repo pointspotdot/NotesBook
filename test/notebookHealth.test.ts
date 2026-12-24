@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The health page: what it shows of the phone's and the training log's days, and what it writes in the user's notes.
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { type Config, validateConfig } from '../src/config.ts';
+import { dividerPages, search } from '../src/notebook.ts';
+import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
+import { phoneFiles } from '../src/vault/roles.ts';
+
+let vault: string;
+let c: Config;
+const NOW = new Date(2027, 2, 10, 12);
+const H = '42 💪 Health';
+const write = async (note: string, text = '') => {
+  await fs.mkdir(path.dirname(path.join(vault, note)), { recursive: true });
+  await fs.writeFile(path.join(vault, note), text);
+};
+const LOG = '# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n';
+
+beforeEach(async () => {
+  vault = await fs.mkdtemp(path.join(os.tmpdir(), 'nb-health-'));
+  c = validateConfig({
+    vaultPath: vault, language: 'en', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }],
+    vault: {
+      medicationNote: `${H}/Medicação.md`, trainingLog: { note: `${H}/Training/YYYY-MM Training.md`, template: 'Templates/T.md' },
+      monthlyNotes: [{ note: `${H}/Monthly/YYYY-MM Health.md`, template: 'Templates/H.md' }],
+      phone: { folder: `${H}/Phone`, logFile: 'YYYY-MM Phone log.md', statusFile: 'Status.md', dataFile: 'YYYY-MM {type} (phone).md' },
+    },
+  }).config!;
+  c.stateDir = path.join(vault, '.state');
+  await write(`${H}/Training/2027-03 Training.md`, LOG);
+  await write(`${H}/Training/2027-02 Training.md`, '### 2027-02-03 · Routine A\n');
+  await write(`${H}/Phone/2027-03 Phone log.md`, '### 2027-03-09\n- Steps: 9000\n- 09:00–09:18 · Walking · Health · 18 min\n- 18:00–18:31 · Walking · Health · 31 min\n### 2027-03-10\n- 08:00–08:20 · Walking · Health · 20 min\n');
+  await write(`${H}/Phone/2027-03 Sleep (phone).md`, '- 2027-03-09 · duration 7.5 h\n- 2027-03-08 · no data\n');
+  await write(`${H}/Phone/Status.md`);
+  await write(`${H}/Medicação.md`, '# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Começou Vitamina D\n');
+  await write(`${H}/Training/Routines.md`, '## Current\nSince: \n- Squats\n1. Stretch\n\n## Before\n- Old\n');
+  await write(`${H}/Training/Goals.md`, '| Goal | By |\n|---|---|\n|  |  |\n');
+  await write(`${H}/Monthly/2027-03 Health.md`, '# March\n\n## Measurements\nWeight: 60 kg\nMeasurements: \n\n## How I felt\n%% a word a week %%\nFine.\n\n## Other\nx\n');
+  await write(`${H}/💪 Health.md`);
+  await write(`${H}/Appointments/2027-03-20 Dentist.md`, '---\ndate: 2027-03-20\nspecialty: Teeth\n---\n## Questions to ask\n- Does it hurt?\n- \n\n## Next steps\n');
+  await write(`${H}/Appointments/2027-01-20 Eyes.md`, '## Next steps\n- [ ] New glasses\n');
+});
+afterEach(() => fs.rm(vault, { recursive: true, force: true }));
+
+test('the divider with the training log is the health page', async () => {
+  await write('Work/A.md');
+  assert.deepEqual((await dividerPages(c)).filter((d) => d.kind === 'health').map((d) => d.folder), [H]);
+});
+
+test("the week: a day's walks are counted once, also when the log's entry was made after the first one", async () => {
+  const p = await readHealth(c, H, '', NOW);
+  assert.equal(p.week.length, 7);
+  assert.deepEqual(p.week.at(-2), { date: '2027-03-09', workouts: ['Walking 18 min', 'Walking 31 min'], steps: 9000, sleep: 7.5 });
+  assert.deepEqual(p.week[1].workouts, ['Routine A']);
+  assert.equal(p.week[4].sleep, undefined, 'a night without data has none');
+  assert.deepEqual(p.marks.steps.map((m) => m.at), [6100, 8400]);
+  assert.ok(p.habits.includes('steps') && !p.habits.includes('read'));
+});
+
+test('the page puts each note in its place', async () => {
+  const p = await readHealth(c, H, '', NOW);
+  assert.deepEqual(p.medication, { note: `${H}/Medicação.md`, now: { head: ['Medicamento', 'Dose'], rows: [['Vitamina D', 'uma']] }, changes: [{ date: '2027-02-01', text: 'Começou Vitamina D' }] });
+  assert.deepEqual([p.routine?.words, p.goals?.table], [['Squats', 'Stretch'], null]);
+  assert.deepEqual(p.appointments.coming.map((a) => [a.name, a.date, a.specialty, a.questions]), [['Dentist', '2027-03-20', 'Teeth', ['Does it hurt?']]]);
+  assert.deepEqual(p.appointments.past.map((a) => [a.name, a.date, a.next]), [['Eyes', '2027-01-20', ['New glasses']]]);
+  assert.deepEqual([p.notes.length, p.others.length, p.months.length, p.phone.length], [1, 0, 3, 3]);
+});
+
+test("the phone's own files don't open: they are told apart, and aren't found", async () => {
+  const closed = (n: string) => phoneFiles(c.vault).some((p) => p.test(n));
+  for (const n of (await readHealth(c, H, '', NOW)).phone) assert.ok(closed(n.note), n.note);
+  for (const n of ['Training/2027-03 Training.md', 'Phone/My notes.md', 'Medicação.md']) assert.ok(!closed(`${H}/${n}`), n);
+  assert.deepEqual((await search(c, 'walking')).map((n) => n.name), ['2027-03 Training']);
+});
+
+test('the month: its workouts with what the log says of them, and the month before', async () => {
+  const m = await readHealthMonth(c, '', NOW);
+  assert.deepEqual([m.sessions, m.minutes, m.before], [4, 69, { month: '2027-02', sessions: 1, minutes: 0 }]);
+  assert.deepEqual(m.workouts, [
+    { date: '2027-03-10', title: 'Walking 20 min', minutes: 20, words: '' },
+    { date: '2027-03-09', title: 'Walking 18 min · Walking 31 min', minutes: 49, n: 0, words: '' },
+    { date: '2027-03-05', title: 'Routine A', n: 0, energy: 4, words: 'Heavy, but fine.' },
+  ]);
+  assert.deepEqual(m.own?.fields, [{ name: 'Weight', value: '60 kg' }, { name: 'Measurements', value: '' }]);
+  const old = await readHealthMonth(c, '2027-01', NOW);
+  assert.deepEqual([old.month, old.days.length, old.sessions, old.log, old.own], ['2027-01', 31, 0, null, null]);
+  assert.equal((await readHealthMonth(c, '2028-01', NOW)).month, '2027-03', 'none after this one');
+});
+
+test("the energy and the words go in the day's own entry, and nothing else changes", () => {
+  assert.equal(trainingSet(LOG, { date: '2027-03-09', energy: 4 }, undefined, 'en'), LOG.replace('Energy: /5 · Cycle', 'Energy: 4/5 · Cycle'));
+  assert.equal(trainingSet(LOG, { date: '2027-03-05', energy: 0 }, undefined, 'en'), LOG.replace('Energy: 4/5', 'Energy: /5'));
+  assert.equal(trainingSet(LOG.replaceAll('\n', '\r\n'), { date: '2027-03-05', words: 'Light.\n# Not a title %%', was: 'Heavy, but fine.' }, undefined, 'en'),
+    LOG.replace('Heavy, but fine.', 'Light.\n\\# Not a title %').replaceAll('\n', '\r\n'));
+  const said = trainingSet(LOG, { date: '2027-03-09', words: 'Sun.', was: '' }, undefined, 'en');
+  assert.match(said, /Cycle: day \nSun\.\n\n### 2027-03-05/);
+  assert.equal(readEntries(said)[0].words, 'Sun.');
+  assert.throws(() => trainingSet(LOG, { date: '2027-03-05', words: 'x', was: 'Other' }, undefined, 'en'), /changed in the meantime/);
+  assert.throws(() => trainingSet(LOG, { date: '2027-03-01', energy: 2 }, undefined, 'en'), /changed/, 'the example in the comment is no entry');
+  assert.throws(() => trainingSet(LOG, { date: '2027-03-05', energy: 6 }, undefined, 'en'), /1 to 5/);
+  assert.equal(trainingSet('### 2027-03-05 · A\nFine\n', { date: '2027-03-05', energy: 2 }, undefined, 'pt'), '### 2027-03-05 · A\nEnergia: 2/5\nFine\n');
+});
+
+test("a day the phone recorded and the log hasn't gets its entry first", async () => {
+  const { note, change } = await trainingChange(c, { date: '2027-03-10', energy: 5 }, NOW);
+  assert.equal(note, `${H}/Training/2027-03 Training.md`);
+  assert.equal(change(LOG), LOG.replace('### 2027-03-09', '### 2027-03-10 · Walking 20 min\nEnergy: 5/5 · Cycle: day \n\n### 2027-03-09'));
+  const none = await trainingChange(c, { date: '2027-03-07', energy: 5 }, NOW);
+  assert.throws(() => none.change(LOG), /changed/);
+  await assert.rejects(trainingChange(c, { date: '2027-03-11' }, NOW), /up to today/);
+});
+
+test('a change in medication is dated, the newest first, and the current table stays as it is', () => {
+  const pt = '# M\n\n## Atual\n| A | B |\n|---|---|\n| x | 1 |\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%\n\n### 2027-02-01 · Começou X\n';
+  const add = (text: string, body: object) => medicationChanged(text, { what: 'started', name: 'Y', ...body }, '2027-03-10');
+  assert.equal(add(pt, { more: '5 mg' }), pt.replace('### 2027-02-01 · Começou X\n', '### 2027-03-10 · Começou Y: 5 mg\n\n### 2027-02-01 · Começou X\n'));
+  assert.equal(add(pt, { what: 'stopped', date: '2027-01-15' }), `${pt.trimEnd()}\n\n### 2027-01-15 · Parou Y\n`);
+  assert.equal(add('# M\n', { what: 'dose' }), '# M\n\n## Changes\n### 2027-03-10 · Changed the dose of Y\n');
+  assert.equal(add('## Changes\n\n## Notes\nx\n', {}), '## Changes\n### 2027-03-10 · Started Y\n\n## Notes\nx\n');
+  assert.throws(() => add(pt, { name: ' ' }), /name of the medication/);
+  assert.throws(() => add(pt, { date: '2027-03-11' }), /up to today/);
+  assert.throws(() => add(pt, { what: 'constructor' }), /changed/);
+});
+
+test("the month's note: a measurement, and how it felt", () => {
+  const note = '## Measurements\nWeight: \nBody: a\n\n## How I felt\n\n## End\n';
+  assert.equal(monthNoteSet(note, { field: 'Weight', value: '60 kg', was: '' }), note.replace('Weight: ', 'Weight: 60 kg'));
+  assert.equal(monthNoteSet(note, { field: 'Body', value: '', was: 'a' }), note.replace('Body: a', 'Body: '));
+  assert.equal(monthNoteSet(note, { value: 'Calm.\n\nRested.', was: '' }), note.replace('felt\n\n', 'felt\nCalm.\n\nRested.\n\n'));
+  assert.equal(monthNoteIn('a.md', monthNoteSet(note, { value: 'Calm.', was: '' })).felt, 'Calm.');
+  const hint = '## How I felt\n%% a word\na week %%\n\n## End\n';
+  assert.equal(monthNoteSet(hint, { value: 'Calm.', was: '' }), hint.replace('week %%\n', 'week %%\nCalm.\n'));
+  assert.throws(() => monthNoteSet(note, { field: 'Weight', value: '1', was: '2' }), /changed/);
+  assert.throws(() => monthNoteSet('# Nothing\n', { value: '1', was: '' }), /changed/);
+});
+
+test('an appointment comes from its template, its day first, in the folder there is or a new one', async () => {
+  const body = { divider: H, title: 'Physio', date: '2027-04-02', specialty: 'Back: lower' };
+  const note = await addAppointment(c, body, NOW);
+  assert.equal(note, `${H}/Appointments/2027-04-02 Physio.md`);
+  assert.match(await fs.readFile(path.join(vault, note), 'utf8'), /^---\ndate: 2027-04-02\nspecialty: "Back: lower"\n---\n# 2027-04-02 Physio\n\n## Questions to ask/);
+  await fs.rm(path.join(vault, H, 'Appointments'), { recursive: true });
+  await write('Templates/Appointment.md', '---\ndate: \nspecialty: \n---\n# {{title}}\nMine\n');
+  assert.match(await fs.readFile(path.join(vault, await addAppointment(c, body, NOW)), 'utf8'), /\nMine\n$/);
+  await assert.rejects(addAppointment(c, { ...body, date: 'x' }, NOW), /Choose a day/);
+  await assert.rejects(addAppointment(c, { ...body, title: '' }, NOW), /a name/);
+});

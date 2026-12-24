@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// How the notebook's Settings are arranged: nothing the settings page has is left out, and everything has its words.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { ATTENTION_KINDS } from '../src/attention.ts';
+import { PAGE_KINDS } from '../src/notebook.ts';
+// @ts-expect-error: a page's module, plain JavaScript.
+import { SCREENS } from '../src/settings/static/page/core.js';
+// @ts-expect-error: the same.
+import { toDo } from '../src/settings/static/page/notebooksettings.js';
+// @ts-expect-error: the same.
+import { WORDS } from '../src/settings/static/page/notebookwords.js';
+// @ts-expect-error: the same.
+import { ENTRIES, OWN, PARTS, above, entryOf, placeNamed, placeOf } from '../src/settings/static/page/settingsmap.js';
+
+const held: string[] = ENTRIES.flatMap((e: any) => e.holds);
+const file = (...p: string[]) => readFileSync(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', ...p), 'utf8');
+
+test('every screen is in the settings once, under one entry (Today is a divider of its own)', () => {
+  const places = [...OWN, ...SCREENS.filter((s: string) => s !== 'today'), ...Object.keys(PARTS)];
+  assert.deepEqual([...held].sort(), places.sort());
+  for (const e of ENTRIES) assert.equal(e.holds[0], e.at, `${e.id} opens on its first page`);
+});
+
+test('a place knows its entry and the way back, and a guide of the help is still the help', () => {
+  assert.equal(entryOf('calendars').id, 'google');
+  assert.equal(above('calendars'), null, 'side by side with the others');
+  assert.equal(above('log').id, 'advanced');
+  assert.equal(above('advanced'), null);
+  assert.equal(above('overview').id, 'home');
+  assert.equal(placeOf('general', 'phone'), 'general/phone');
+  assert.equal(entryOf(placeOf('general', 'phone')).id, 'phone');
+  assert.equal(placeOf('general', ''), 'general');
+  assert.equal(placeOf('help', 'phone-app'), 'help');
+});
+
+test('the parts of General are groups it has', () => {
+  assert.match(file('page', 'general.js'), /GROUPS = \[[^\]]*'phone'/);
+  assert.match(file('page', 'general.js'), /group\('phone', /);
+  assert.match(file('page.html'), /id="general-move"/);
+});
+
+test('each entry, place, page of a divider and notice has its words, in both languages', () => {
+  for (const [language, w] of Object.entries<any>(WORDS)) {
+    assert.deepEqual(Object.keys(w.entries).sort(), ENTRIES.map((e: any) => e.id).sort(), language);
+    for (const e of ENTRIES) if (e.tabs || e.id === 'advanced') for (const p of e.holds) if (p !== 'advanced') assert.ok(w.places[p], `${language}: ${p}`);
+    assert.deepEqual(Object.keys(w.placeTexts).sort(), [...held].sort(), language);
+    assert.deepEqual(Object.keys(w.alsoCalled).filter((p) => !held.includes(p)), [], language);
+    assert.deepEqual(Object.keys(w.kindTexts).sort(), [...PAGE_KINDS].sort(), language);
+    const about = ATTENTION_KINDS.filter((kind) => toDo([{ kind }]).length);
+    assert.deepEqual(Object.keys(w.solve).sort(), [...about, 'other'].sort(), language);
+  }
+});
+
+test('each place a guide names is one the settings have, in its language', () => {
+  assert.equal(placeNamed('Settings → Google', WORDS.en), '#/accounts');
+  assert.equal(placeNamed('Settings →\nGoogle → Tasks', WORDS.en), '#/tasks');
+  assert.equal(placeNamed('Settings → Habits → Tasks', WORDS.en), null);
+  assert.equal(placeNamed('Settings', WORDS.en), null);
+  for (const [language, folder] of [['en', []], ['pt', ['pt']]] as const) {
+    const dir = path.join(import.meta.dirname, '..', 'docs', ...folder);
+    const w = WORDS[language];
+    let found = 0;
+    // Not the other guides: theirs may be Obsidian's own settings, or Windows'.
+    for (const f of ['questions.md', 'notebook.md', 'settings.md']) {
+      for (const [, text] of readFileSync(path.join(dir, f), 'utf8').matchAll(/\*\*([^*]+)\*\*/g)) {
+        if (!text.startsWith(`${w.settings} →`)) continue;
+        found++;
+        assert.ok(placeNamed(text, w), `${language}/${f}: ${text}`);
+      }
+    }
+    assert.ok(found > 15, `${language}: ${found}`);
+  }
+});
+
+test("a habit's streak or the week's review isn't something to solve in the settings", () => {
+  assert.deepEqual(toDo([{ kind: 'streak' }, { kind: 'signIn' }, { kind: 'review' }]), [{ kind: 'signIn' }]);
+  assert.deepEqual(toDo(undefined), []);
+});

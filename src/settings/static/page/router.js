@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the screens, one per hash route: switching, and leaving one with unsaved changes.
 
-import { $, confirmDialog, clearToast, markClean, SCREEN_NAMES, SCREENS, state } from './core.js';
+import { $, confirmDialog, clearToast, markClean, SCREEN_NAMES, SCREENS, state, toTop, tr } from './core.js';
 import { buildCalendarRows, buildListRows } from './load.js';
 import { renderOverview } from './overview.js';
 import { renderWelcome } from './welcome.js';
@@ -17,6 +17,7 @@ import { clearErrors } from './save.js';
 import { loadVaultCheck } from './vault.js';
 import { loadPhone } from './phone.js';
 import { startLog, stopLog } from './log.js';
+import { startToday, stopToday } from './today.js';
 import { showHelp } from './help.js';
 import { showGuide } from './guide.js';
 
@@ -35,26 +36,37 @@ export async function route() {
     return;
   }
   const { screen, sub } = parseHash();
-  if (current && current !== screen && state.dirty[current]) {
-    const leave = await confirmDialog(
-      `Unsaved changes on ${SCREEN_NAMES[current]}`,
-      `Your changes on ${SCREEN_NAMES[current]} aren't saved. Leave the screen and discard them?`,
-      'Discard changes',
-      true,
-    );
-    if (!leave) {
-      ignoreHash = true;
-      location.hash = `#/${current}`;
-      return;
-    }
-    discard(current);
+  if (!(await leave(screen))) {
+    ignoreHash = true;
+    location.hash = `#/${current}`;
+    return;
   }
+  show(screen, sub);
+}
+
+/** Before showing `next`: false when the person chose to stay with what isn't saved. */
+export async function leave(next) {
+  if (!current || current === next || !state.dirty[current]) return true;
+  const go = await confirmDialog(
+    tr`Unsaved changes on ${SCREEN_NAMES[current]}`,
+    tr`Your changes on ${SCREEN_NAMES[current]} aren't saved. Leave the screen and discard them?`,
+    tr`Discard changes`,
+    true,
+  );
+  if (go) discard(current);
+  return go;
+}
+
+/** Shows a screen; with none, only stops what the one before was doing. */
+export function show(screen, sub) {
   current = screen;
   for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== screen;
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.screen === screen));
   clearToast();
-  window.scrollTo(0, 0);
+  toTop();
   stopLog();
+  stopToday();
+  if (screen === 'today') startToday();
   if (screen === 'overview') renderOverview();
   if (screen === 'welcome') renderWelcome();
   if (screen === 'accounts') refreshAccounts();
@@ -63,7 +75,7 @@ export async function route() {
   if (screen === 'phone') loadPhone();
   if (screen === 'log') startLog();
   if (screen === 'help') showHelp(sub);
-  showGuide(screen);
+  if (screen) showGuide(screen);
 }
 
 /** Leaving a screen without saving: back to the stored settings. */

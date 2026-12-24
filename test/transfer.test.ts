@@ -152,7 +152,7 @@ test('a file that is not an export, is from a newer version, or has settings wit
   const b = await makePc('b');
   assert.deepEqual(await previewImport(b.configPath, { vaultPath: 'x' }), { ok: false, error: "This isn't a NotesBook settings file." });
   assert.match((await previewImport(b.configPath, { kind: EXPORT_KIND, format: 99, settings: {} }) as any).error, /newer NotesBook/);
-  const bad = await previewImport(b.configPath, { kind: EXPORT_KIND, format: 1, settings: { accounts: [], refreshMinutes: 0 }, obsidian: null });
+  const bad = await previewImport(b.configPath, { kind: EXPORT_KIND, format: 1, settings: { accounts: 'none', refreshMinutes: 0 }, obsidian: null });
   assert.ok(!('error' in bad));
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.errors.map((e) => e.field), ['accounts', 'refreshMinutes']);

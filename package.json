@@ -3,7 +3,7 @@
   "version": "0.4.3",
   "license": "GPL-3.0-or-later",
   "private": true,
-  "description": "Connects the NotesBook Obsidian vault to Google Calendar and Google Tasks.",
+  "description": "A notebook for your days on Windows, kept as Markdown files that Obsidian can open too, with Google Calendar, Google Tasks and habits.",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -12,6 +12,8 @@
     "auth": "node src/cli.ts auth",
     "once": "node src/cli.ts once",
     "settings": "node scripts/settings.ts",
+    "notebook:read": "node scripts/read-only.ts",
+    "notebook:notes": "node scripts/read-only.ts --notes",
     "webview2": "node scripts/fetch-webview2.ts",
     "start": "node src/cli.ts run",
     "startup:install": "node scripts/startup.ts install",

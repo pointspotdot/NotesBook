@@ -8,9 +8,12 @@
 import { compareVersions, PC_VERSION, type ReleaseInfo } from '../updates.ts';
 import type { UpdateResult } from '../updater.ts';
 import type { ServiceStatus } from '../control.ts';
+import type { TodayView } from '../today.ts';
 import { execFile } from 'node:child_process';
-import { promises as fs } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { existsSync, promises as fs } from 'node:fs';
 import type http from 'node:http';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type AccountState, SCOPE_NAMES, checkAccount } from '../accounts.ts';
@@ -19,9 +22,13 @@ import type { EventInfo } from '../events.ts';
 import { googleApi } from '../google/api.ts';
 import { calendarPreview } from './calendarPreview.ts';
 import { AuthError } from '../google/errors.ts';
-import { accessToken, disconnect, tokenInfo } from '../google/oauth.ts';
+import { accessToken, clientProblems, disconnect, tokenInfo } from '../google/oauth.ts';
 import { PageAccess, SESSION_COOKIE } from './access.ts';
 import { docTitle, renderMarkdown } from './markdown.ts';
+import { makeForGoogle } from '../newVault.ts';
+import { connect, obsidianState, type World } from '../obsidian.ts';
+import { vaultFile } from '../vault/roles.ts';
+import { type Alone, MAX_NOTE_REQUEST, NotebookApi, SENDS_FILE } from './notebookApi.ts';
 import { screenGuides } from './screenGuides.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
 import { editSettings, readSettings, saveSettings } from './save.ts';
@@ -45,7 +52,8 @@ const STATIC: Record<string, string> = {
 const SETUP_STATIC: Record<string, string> = {
   '/': 'setup.html',
   '/setup.js': 'setup.js',
-  '/page.css': 'page.css',
+  '/setup.css': 'setup.css',
+  '/notebook.css': 'notebook.css',
   '/theme.js': 'theme.js',
   '/favicon.svg': STATIC['/favicon.svg'],
 };
@@ -53,14 +61,28 @@ const SETUP_STATIC: Record<string, string> = {
 const QR_SCRIPT = 'vendor/qrcode.js';
 STATIC['/qrcode.js'] = QR_SCRIPT;
 SETUP_STATIC['/qrcode.js'] = QR_SCRIPT;
+/** The notebook (notebook.ts), while it's being tried out: only when it's turned on. */
+const NOTEBOOK_STATIC: Record<string, string> = { '/notebook': 'notebook.html', '/notebook.css': 'notebook.css', '/vendor/codemirror.js': 'vendor/codemirror.js' };
 /** The page's modules (static/page/<name>.js), imported by page.js: a plain name only, so nothing else is served. */
 const pageModule = (pathname: string) => (/^\/page\/[a-z]+\.js$/.test(pathname) ? pathname.slice(1) : undefined);
 const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 
 /** The help pages, in this order: docs/<name>.md. */
 export const HELP_DOCS = [
-  'getting-started', 'google-setup', 'phone-app', 'settings', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
+  'questions', 'notebook', 'getting-started', 'google-setup', 'phone-app', 'settings', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
 ];
+/** Those about the notebook: only when it's turned on. */
+const NOTEBOOK_DOCS = ['questions', 'notebook'];
+
+/**
+ * What may still be sent when the notebook only reads: finding the notes a text links to, and how this window looks
+ * (kept with the window, not in the vault or the settings). Anything new is refused until it is listed here.
+ */
+const READS = new Set(['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going']);
+const ONLY_READS = 'This notebook only reads for now: nothing was changed.';
+/** What writes notes, and nothing else. */
+const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-craft', 'left-off', 'photo', 'training', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc'].map((r) => `/api/notebook/${r}`));
+const ONLY_NOTES = 'This notebook only writes notes for now: the settings were not changed.';
 
 /** What the page shows of the running service. */
 export interface ServiceSummary {
@@ -81,11 +103,23 @@ export interface PageDeps {
   signIn: (account: string) => boolean;
   /** Asks the service to refresh now (after an account change). */
   refresh: () => void;
+  /** The day, for the Today screen (today.ts); left out by tests that don't need it. */
+  today?: () => Promise<TodayView>;
+  /** Runs a change to the vault's folders between two refreshes (service.ts). */
+  alone?: Alone;
+  /** Turns the notebook on. For now only on the example vault (--dev). */
+  notebook?: boolean;
+  /** The notebook only reads (scripts/read-only.ts): every request that could change something is refused. */
+  readOnly?: boolean;
+  /** With `readOnly`: the notes can be written, and only them. */
+  writeNotes?: boolean;
   /** Overridable in tests: an account's state, and disconnecting it (revoke + delete the token). */
   accounts?: {
     check(config: Config, account: string, needsSignIn: boolean): Promise<AccountState>;
     disconnect(account: string): Promise<{ revoked: boolean }>;
   };
+  /** Overridable in tests: Obsidian on this PC. */
+  obsidian?: World;
   /** Overridable in tests. */
   google?: {
     calendars(config: Config, account: string): Promise<GoogleList>;
@@ -111,7 +145,7 @@ export interface PageDeps {
 }
 
 export interface SetupDeps {
-  defaults(): Promise<{ vaultPath: string; obsidianVaults: string[]; configPath: string }>;
+  defaults(): Promise<{ vaultPath: string; obsidianVaults: string[]; configPath: string; parts: unknown[]; habits: unknown[] }>;
   inspect(path: unknown): Promise<unknown>;
   save(input: Record<string, unknown>): Promise<{ ok: boolean; errors?: { field: string; message: string }[] }>;
 }
@@ -184,6 +218,7 @@ export class SettingsPage {
   private port = 0;
   private updating = false;
   private readonly deps: PageDeps;
+  readonly notebook = new NotebookApi();
 
   constructor(deps: PageDeps, access = new PageAccess()) {
     this.deps = deps;
@@ -195,8 +230,14 @@ export class SettingsPage {
   }
 
   /** The URL the tray opens: a new single-use page token. */
-  pageUrl(): string {
-    return `http://127.0.0.1:${this.port}/?t=${this.access.issueToken()}`;
+  pageUrl(page: '/' | '/notebook' = '/'): string {
+    return `http://127.0.0.1:${this.port}${page}?t=${this.access.issueToken()}`;
+  }
+
+  /** What the tray and the Start menu open: the notebook when it's on, or else the settings page. */
+  link(): { url: string; notebook: boolean } {
+    const notebook = Boolean(this.deps.notebook);
+    return { url: this.pageUrl(notebook ? '/notebook' : '/'), notebook };
   }
 
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
@@ -221,26 +262,55 @@ export class SettingsPage {
 
     // A page token from the tray: becomes a session, and the token leaves the address bar.
     const t = url.searchParams.get('t');
-    if (req.method === 'GET' && url.pathname === '/' && t) {
+    const isPage = url.pathname === '/' || (url.pathname === '/notebook' && this.deps.notebook);
+    if (req.method === 'GET' && isPage && t) {
       const session = this.access.redeem(t);
       if (!session) return denied();
-      res.writeHead(302, { ...headers, Location: '/', 'Set-Cookie': `${SESSION_COOKIE}=${session}; HttpOnly; SameSite=Strict; Path=/` });
+      res.writeHead(302, { ...headers, Location: url.pathname, 'Set-Cookie': `${SESSION_COOKIE}=${session}; HttpOnly; SameSite=Strict; Path=/` });
       return void res.end();
     }
     if (!this.access.check(req.headers.cookie)) return denied();
     if (req.method !== 'GET' && req.headers.origin !== origin) return denied();
 
-    const file = (this.deps.setup ? SETUP_STATIC : STATIC)[url.pathname] ?? (!this.deps.setup ? pageModule(url.pathname) : undefined);
+    if (this.deps.notebook && req.method === 'GET' && url.pathname === '/page/notemerge.js') {
+      // The same joining of changes on both sides: the page runs the service's own file, without its types.
+      const source = await fs.readFile(path.join(here, '..', 'noteMerge.ts'), 'utf8');
+      res.writeHead(200, { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' });
+      return void res.end(stripTypeScriptTypes(source));
+    }
+    if (this.deps.notebook && req.method === 'GET' && url.pathname === '/screens.css') {
+      // The settings screens inside the notebook keep their own look: page.css, only for what is in .screens.
+      const css = await fs.readFile(path.join(here, 'static', 'page.css'), 'utf8');
+      res.writeHead(200, { ...headers, 'Content-Type': 'text/css; charset=utf-8' });
+      return void res.end(`.screens {\n${css}\n}\n`);
+    }
+    const notebookFile = this.deps.notebook ? NOTEBOOK_STATIC[url.pathname] : undefined;
+    const file = notebookFile ?? (this.deps.setup ? SETUP_STATIC : STATIC)[url.pathname] ?? (!this.deps.setup ? pageModule(url.pathname) : undefined);
     if (req.method === 'GET' && file) {
       const body = await fs.readFile(path.join(here, 'static', file)).catch(() => null);
       if (!body) return json(404, { error: 'not found' });
+      if (url.pathname === '/notebook') {
+        // The text editor adds its own styles to the page: allowed for this page only, by a word that changes each time.
+        // The covers on a shelf are where their notes say, as in Obsidian: images from the web, and nothing else from it.
+        const nonce = randomBytes(16).toString('base64');
+        res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': `${headers['Content-Security-Policy'].replace("img-src 'self' data:", "img-src 'self' data: https:")}; style-src 'self' 'nonce-${nonce}'` });
+        return void res.end(body.toString('utf8').replace('{{style-nonce}}', nonce));
+      }
       res.writeHead(200, { ...headers, 'Content-Type': `${TYPES[path.extname(file)]}; charset=utf-8` });
       return void res.end(body);
     }
     if (!url.pathname.startsWith('/api/')) return json(404, { error: 'not found' });
+    if (this.deps.readOnly && req.method !== 'GET' && !READS.has(url.pathname) && !(this.deps.writeNotes && NOTES.has(url.pathname))) {
+      const error = this.deps.writeNotes ? ONLY_NOTES : ONLY_READS;
+      return json(423, { ok: false, error, errors: [{ field: '', message: error }] });
+    }
     try {
       if (this.deps.setup) await this.setupApi(this.deps.setup, req, url, json);
-      else await this.api(req, url, json);
+      else await this.api(req, url, json, (type, bytes) => {
+        // A book opens inside the notebook, in the browser's own reader, which that policy would leave without its parts.
+        res.writeHead(200, { ...headers, 'Content-Type': type, ...(type.startsWith('image/') ? { 'Cache-Control': 'private, max-age=300' } : {}), ...(type === 'application/pdf' ? { 'Content-Security-Policy': "frame-ancestors 'self'" } : {}) });
+        res.end(bytes);
+      });
     } catch (e) {
       json(500, { error: (e as Error).message });
     }
@@ -256,35 +326,38 @@ export class SettingsPage {
       const r = await setup.save(body ?? {});
       return json(r.ok ? 200 : 400, r);
     }
-    if (route === 'GET /api/help') return json(200, await this.helpDocs());
+    if (route === 'GET /api/help') return json(200, await this.helpDocs(url.searchParams.get('language')));
     return json(404, { error: 'not found' });
   }
 
-  /** The guides in docs/ (those in HELP_DOCS that are there), by name. */
-  private async helpSources(): Promise<Map<string, { md: string; title: string }>> {
+  /** The guides in docs/ (those in HELP_DOCS that are there), by name; in Portuguese those in docs/pt. */
+  private async helpSources(language?: string | null): Promise<Map<string, { md: string; title: string }>> {
     const dir = this.deps.docsDir ?? path.join(REPO, 'docs');
     const docs = new Map<string, { md: string; title: string }>();
     for (const name of HELP_DOCS) {
-      const md = await fs.readFile(path.join(dir, `${name}.md`), 'utf8').catch(() => null);
+      if (!this.deps.notebook && NOTEBOOK_DOCS.includes(name)) continue;
+      const read = (folder: string) => fs.readFile(path.join(folder, `${name}.md`), 'utf8').catch(() => null);
+      const md = (language === 'pt' ? await read(path.join(dir, 'pt')) : null) ?? (await read(dir));
       if (md !== null) docs.set(name, { md, title: docTitle(md, name) });
     }
     return docs;
   }
 
-  private async helpDocs() {
-    return [...(await this.helpSources())].map(([name, d]) => ({ name, title: d.title, html: renderMarkdown(d.md) }));
+  private async helpDocs(language?: string | null) {
+    return [...(await this.helpSources(language))].map(([name, d]) => ({ name, title: d.title, html: renderMarkdown(d.md) }));
   }
 
-  private async api(req: http.IncomingMessage, url: URL, json: (code: number, body: unknown) => void): Promise<void> {
+  private async api(req: http.IncomingMessage, url: URL, json: (code: number, body: unknown) => void, send: (type: string, bytes: Buffer) => void): Promise<void> {
     const { deps } = this;
     const route = `${req.method} ${url.pathname}`;
     // An import's file has the plugins' settings in it: it may be bigger than other requests.
-    const body = req.method === 'POST' ? await readBody(req, url.pathname.startsWith('/api/settings/import') ? 10_000_000 : 1_000_000) : null;
+    const body = deps.notebook && Object.hasOwn(SENDS_FILE, route) ? await readBytes(req, SENDS_FILE[route]) : req.method === 'POST' ? await readBody(req, url.pathname.startsWith('/api/settings/import') ? 10_000_000 : url.pathname.startsWith('/api/notebook/') ? MAX_NOTE_REQUEST : 1_000_000) : null;
     const config = () => loadConfig(deps.configPath);
     const google = deps.google ?? realGoogle;
     const accounts = deps.accounts ?? realAccounts;
     const now = (deps.now ?? (() => new Date()))();
 
+    if (deps.notebook && /^\/api\/notebook(\/|$)/.test(url.pathname)) return this.notebook.handle(route, url, body, config(), now, json, send, { apart: Boolean(deps.readOnly), readOnly: Boolean(deps.readOnly && !deps.writeNotes), configPath: deps.configPath, alone: deps.alone });
     switch (true) {
       case route === 'GET /api/settings':
         return json(200, await readSettings(deps.configPath));
@@ -311,6 +384,8 @@ export class SettingsPage {
         const r = await editSettings(deps.configPath, (raw) => void (raw.theme = body.theme));
         return json(r.ok ? 200 : 400, r);
       }
+      case route === 'GET /api/today':
+        return deps.today ? json(200, await deps.today()) : json(404, { error: 'not found' });
       case route === 'GET /api/status': {
         const st = deps.status();
         return json(200, {
@@ -357,10 +432,19 @@ export class SettingsPage {
         const key = body?.key;
         const problem = checkNewAccountKey(key, config().accounts.map((a) => a.key));
         if (problem) return json(400, { ok: false, errors: [{ field: 'newAccount', message: problem }] });
+        // Google left for later in the setup: its client comes with the first account.
+        const { clientId, clientSecret } = config().oauth;
+        const client = clientId && clientSecret ? null : { clientId: String(body?.clientId ?? '').trim(), clientSecret: String(body?.clientSecret ?? '').trim() };
+        const missing = client ? clientProblems(client.clientId, client.clientSecret) : [];
+        if (missing.length) return json(400, { ok: false, errors: missing });
         const r = await editSettings(deps.configPath, (raw) => {
-          raw.accounts = [...(raw.accounts ?? []), { key, taskSync: false, calendars: [] }];
+          raw.accounts = [...(raw.accounts ?? []), { key, taskSync: !raw.accounts?.length, calendars: [] }];
+          if (client) raw.oauth = client;
         });
         if (!r.ok) return json(400, r);
+        // The first one, in a vault that is set up already: with what only Google needs. Otherwise the vault check asks.
+        const c = config();
+        if (c.accounts.length === 1 && existsSync(vaultFile(c.vaultPath, c.vault.dailyTemplate))) await makeForGoogle(c);
         return json(200, { ok: true, signingIn: deps.signIn(key) });
       }
       case route === 'GET /api/accounts/usage': {
@@ -421,6 +505,13 @@ export class SettingsPage {
         return json(200, await vaultFolders(config().vaultPath));
       case route === 'GET /api/vault-check':
         return json(200, await checkVault(config()));
+      case route === 'GET /api/obsidian/state':
+        return json(200, await obsidianState(config(), deps.obsidian ?? { running: obsidianRunning }));
+      case route === 'POST /api/obsidian/connect': {
+        const c = config();
+        const r = await connect(c, strings(body?.ids), body?.version, deps.obsidian ?? { running: obsidianRunning }, path.join(c.stateDir, 'backups'), now);
+        return json(r.ok ? 200 : 409, r);
+      }
       case route === 'POST /api/fix/preview':
         return json(200, await previewFixes(config(), strings(body?.ids)));
       case route === 'POST /api/fix/apply': {
@@ -451,9 +542,9 @@ export class SettingsPage {
         return json(200, { ok: true });
       }
       case route === 'GET /api/help':
-        return json(200, await this.helpDocs());
+        return json(200, await this.helpDocs(url.searchParams.get('language')));
       case route === 'GET /api/help/screens':
-        return json(200, screenGuides(await this.helpSources()));
+        return json(200, screenGuides(await this.helpSources(), await this.helpSources(url.searchParams.get('language'))));
       default:
         return json(404, { error: 'not found' });
     }
@@ -464,7 +555,7 @@ const openInDefaultApp = (file: string) => void execFile('explorer.exe', [file],
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-async function readBody(req: http.IncomingMessage, max = 1_000_000): Promise<any> {
+async function readBytes(req: http.IncomingMessage, max: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
@@ -472,6 +563,10 @@ async function readBody(req: http.IncomingMessage, max = 1_000_000): Promise<any
     if (size > max) throw new Error('request too large');
     chunks.push(c as Buffer);
   }
-  const text = Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
+}
+
+async function readBody(req: http.IncomingMessage, max = 1_000_000): Promise<any> {
+  const text = (await readBytes(req, max)).toString('utf8');
   return text ? JSON.parse(text) : {};
 }

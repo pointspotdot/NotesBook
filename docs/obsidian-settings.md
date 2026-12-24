@@ -1,8 +1,25 @@
 # Obsidian settings
 
-NotesBook works with the vault as Obsidian sees it. The settings page's **Vault check** checks everything below on the
-PC. It only reads Obsidian's settings, never changes them. The folder and template names here are the defaults; use
-yours from **Vault structure**.
+Only if you use Obsidian: NotesBook works without it. With both, NotesBook works with the vault as Obsidian sees it. The easy way is
+**Settings → Obsidian**, in the notebook: it shows what is missing, puts Obsidian's settings in place, turns on plugins
+that are installed, and opens the others in Obsidian for you to install. **Vault check** checks everything below too, but
+only reads Obsidian's settings. The folder and template names here are the defaults; use
+yours from **Folders and notes**.
+
+## What the notebook does, and what you do
+
+In **Settings → Obsidian**:
+
+- **Obsidian's settings:** the list shows what is different, and how it is now. Untick what you want to keep as it is. A
+  copy of the old settings is kept in `%LOCALAPPDATA%\notesbook-os\backups`. Close Obsidian first if it has this
+  notebook open.
+- **NotesBook's look:** the days, habits and agenda as cards, and a note's title only once. It is a CSS snippet, called
+  `notesbook-calendar`: turn it off in Obsidian, under **Settings → Appearance → CSS snippets**, if you prefer it plain.
+- **The folder:** the first time, you open it yourself, with Obsidian's **Open folder as vault**.
+- **Plugins:** only the ones your notes use are listed. **Install** opens a plugin in Obsidian, and you install and
+  enable it there: plugins are other people's programs, so NotesBook never downloads them. The first time, Obsidian
+  shows **Exit Restricted mode** instead: if you agree, choose it, and then **Install** in the notebook again.
+- **Notes and templates** that are missing: you see them before they are added.
 
 ## Community plugins
 

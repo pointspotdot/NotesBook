@@ -33,6 +33,7 @@ import { defaultConfigPath, devDir, localDataDir } from './paths.ts';
 import { loadState, saveState } from './state.ts';
 import { refresh } from './sync.ts';
 import { VaultIO } from './vault/io.ts';
+import { vaultFile } from './vault/roles.ts';
 import { applyImport, exportSettings, previewImport } from './settings/transfer.ts';
 import { addTaskLists } from './settings/save.ts';
 import { vaultRescans } from './syncthing.ts';
@@ -82,7 +83,7 @@ async function refreshOnce(config: Config, configPath: string, dryRun: boolean, 
   const log: Log = dryRun ? { info() {}, warn: (m) => console.warn(`[dry-run] ${m}`) } : fileLog(config.stateDir);
   const state = await loadState(config.stateDir);
   const io = new VaultIO(dryRun);
-  const report = { warnings: [] as string[], needsSignIn: [] as string[], offline: false };
+  const report: RefreshResult = { warnings: [], needsSignIn: [], offline: false };
   const saveTaskLists = (lists: TaskListConfig[]) => addTaskLists(configPath, lists);
   await refresh({ config, google: googleApi(config.oauth), state, io, log, now: new Date(), warnings, report, saveTaskLists });
   if (dryRun) console.log(`[dry-run] ${io.writes} file change(s) would be made. Nothing was written or sent.`);
@@ -230,14 +231,17 @@ async function main(): Promise<void> {
         exit: () => process.exit(0),
         restart: () => spawn(wscript, restartArgs(), { cwd: appDir, detached: true, stdio: 'ignore', windowsHide: true }).unref(),
         codeStamp: () => codeStamp(),
+        notebook: args.dev || config.notebook,
       });
       if (!service) return; // already running: logged, and this start exits
-      // Just set up: on to Getting started (sign in, calendars, the phone), in the settings window.
-      if (fromSetup) openSettings(`${service.pageUrl()}#/welcome`, config.stateDir);
+      // Just set up: the notebook, on its first day; with Google to sign in to, or notes from before, on Getting started.
+      const begins = config.accounts.length || !existsSync(vaultFile(config.vaultPath, config.vault.homeNote)) ? 'welcome' : 'today';
+      if (fromSetup) openSettings(`${service.pageUrl('/notebook')}#/${begins}`, config.stateDir);
       log.info(
         `Started${args.background ? ' at login' : ''} (pid ${process.pid}). Vault: ${config.vaultPath}. ` +
           `Refreshing every ${config.refreshMinutes} min.${args.background ? '' : ' Ctrl+C to stop.'}`,
       );
+      if (args.dev) console.log(`The notebook, within a minute: ${service.pageUrl('/notebook')}`);
       const stop = () => void service.stop().finally(() => process.exit(0));
       process.on('SIGINT', stop);
       process.on('SIGTERM', stop);

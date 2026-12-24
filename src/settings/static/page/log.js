@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Log screen: the end of the service's log.
 
-import { $, api, count, el, showToast, state } from './core.js';
+import { locale, $, api, count, el, showToast, state, said, tr } from './core.js';
 
 export let logTimer = null;
 export let logData = null;
@@ -36,7 +36,7 @@ export function logEntries(lines) {
 
 /** What the Log screen shows: every level, warnings and errors, or errors only; and the text searched for. */
 export const logFilter = { level: 'all', search: '' };
-const LEVEL_FILTERS = { all: 'All', warnings: 'Warnings and errors', errors: 'Errors' };
+const LEVEL_FILTERS = { all: tr`All`, warnings: tr`Warnings and errors`, errors: tr`Errors` };
 const kind = (level) => (level === 'INFO' ? 'info' : level === 'WARN' ? 'warn' : 'err');
 const shows = { all: () => true, warnings: (e) => e.level !== 'INFO', errors: (e) => kind(e.level) === 'err' };
 
@@ -50,9 +50,9 @@ const shortPaths = (text) => {
 const dayName = (date) => {
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return 'Today';
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return date.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  if (date.toDateString() === today.toDateString()) return tr`Today`;
+  if (date.toDateString() === yesterday.toDateString()) return tr`Yesterday`;
+  return date.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 };
 
 /** The level buttons, with how many entries each shows. */
@@ -70,12 +70,12 @@ export function renderLog(toEnd = true) {
   const d = logData;
   if (!d) return;
   $('#log-open').disabled = !d.exists;
-  if (!d.exists) return box.replaceChildren(el('p', { class: 'muted', text: `There is no log yet: NotesBook writes ${d.path} as it runs.` }));
+  if (!d.exists) return box.replaceChildren(el('p', { class: 'muted', text: tr`There is no log yet: NotesBook writes ${d.path} as it runs.` }));
   const all = logEntries(d.lines);
   drawLevelFilter(all);
   const search = logFilter.search.trim().toLowerCase();
   const entries = all.filter((e) => shows[logFilter.level](e) && (!search || e.text.join('\n').toLowerCase().includes(search)));
-  const time = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
+  const time = (t) => (t ? new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
   const rows = [];
   let day = null;
   for (const e of entries) {
@@ -87,22 +87,22 @@ export function renderLog(toEnd = true) {
     const full = e.text.join('\n');
     const start = /^Started \(pid \d+\)/.test(full);
     rows.push(el('tr', { class: `log-${kind(e.level)}${start ? ' log-start' : ''}` },
-      el('td', { class: 'log-time', text: time(e.time), title: e.time ? new Date(e.time).toLocaleString() : undefined }),
-      el('td', { class: 'log-level' }, el('span', { class: `log-badge ${kind(e.level)}`, text: start ? 'START' : e.level })),
+      el('td', { class: 'log-time', text: time(e.time), title: e.time ? new Date(e.time).toLocaleString(locale()) : undefined }),
+      el('td', { class: 'log-level' }, el('span', { class: `log-badge ${kind(e.level)}`, text: start ? tr`START` : e.level })),
       el('td', { class: 'log-text', text: shortPaths(full), title: full === shortPaths(full) ? undefined : full })));
   }
   const wrap = el('div', { class: 'log-scroll' },
     el('table', { class: 'log' },
-      el('thead', {}, el('tr', {}, el('th', { text: 'Time' }), el('th', { text: 'Level' }), el('th', { text: 'Message' }))),
+      el('thead', {}, el('tr', {}, el('th', { text: tr`Time` }), el('th', { text: tr`Level` }), el('th', { text: tr`Message` }))),
       el('tbody', {}, ...rows)));
-  const note = el('p', { class: 'muted', text: `${d.more ? `The last ${d.lines.length} lines` : `${count(d.lines.length, 'line', 'lines')}`} of ${d.path}.` });
-  const none = search ? `Nothing matches "${logFilter.search.trim()}"${logFilter.level === 'all' ? '' : ` in ${LEVEL_FILTERS[logFilter.level].toLowerCase()}`}.`
-    : logFilter.level === 'errors' ? 'No errors in these lines.' : logFilter.level === 'warnings' ? 'No warnings or errors in these lines.' : 'The log is empty.';
+  const note = el('p', { class: 'muted', text: tr`${d.more ? tr`The last ${d.lines.length} lines` : `${count(d.lines.length, tr`line`, tr`lines`)}`} of ${d.path}.` });
+  const none = search ? tr`Nothing matches "${logFilter.search.trim()}"${logFilter.level === 'all' ? '' : tr` in ${LEVEL_FILTERS[logFilter.level].toLowerCase()}`}.`
+    : logFilter.level === 'errors' ? tr`No errors in these lines.` : logFilter.level === 'warnings' ? tr`No warnings or errors in these lines.` : tr`The log is empty.`;
   box.replaceChildren(entries.length ? wrap : el('p', { class: 'muted', text: none }), note);
   if (toEnd) wrap.scrollTop = wrap.scrollHeight;
 }
 
 export async function openLogFile() {
   const r = await api('POST', '/api/log/open');
-  if (r.status !== 200) showToast(`Could not open the log: ${r.data.error ?? 'unknown error'}`, 'err');
+  if (r.status !== 200) showToast(tr`Could not open the log: ${said(r.data.error) ?? tr`unknown error`}`, 'err');
 }

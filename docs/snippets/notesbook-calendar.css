@@ -86,7 +86,17 @@
   color: var(--text-muted);
 }
 
-/* --- A note a habit links to (|linked): the rune drawn, as a small card at the end of the day's callout ------- */
+/* --- A note that begins with its own title ("# ...") doesn't show its file's name above it too ------------------- */
+
+.markdown-preview-sizer:has(> .mod-header + .el-h1, > .mod-header + .mod-frontmatter + .el-h1) > .mod-header > .inline-title {
+  display: none;
+}
+/* While editing, its place stays: Obsidian only keeps the lines near the screen, and the text would jump on scrolling. */
+.cm-sizer:has(.cm-content > .HyperMD-header-1:first-child, .cm-content > :first-child:not(.cm-line, .cm-gap) + .HyperMD-header-1) > .inline-title {
+  visibility: hidden;
+}
+
+/* --- A note a habit links to (|linked): the rune or card drawn, as a small card at the end of the day's callout - */
 
 .callout[data-callout-metadata~="linked"] {
   margin: 6px 0 0;
@@ -96,6 +106,30 @@
 .callout[data-callout-metadata~="linked"] .callout-title {
   font-size: var(--font-small);
 }
+/* A card with its picture: on the left, the name and the words beside it. */
+.callout[data-callout-metadata~="linked"]:has(.callout-content img) {
+  position: relative;
+  min-height: 118px;
+  padding-left: 88px;
+  /* The picture in its own colours, in the dark too. */
+  mix-blend-mode: normal;
+}
+.callout[data-callout-metadata~="linked"]:has(.callout-content img) .callout-content {
+  padding-left: 0;
+}
+.callout[data-callout-metadata~="linked"]:has(.callout-content img) .callout-icon {
+  display: none;
+}
+.callout[data-callout-metadata~="linked"] .callout-content img {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  width: 58px;
+  height: 96px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
 /* --- The day's agenda in the daily note (|day): events and tasks side by side ------------------------------- */
 
 /* Two columns: the events, then from the tasks' first heading (.nb-col) the tasks. On a phone or a narrow window, one

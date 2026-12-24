@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What a divider starts with: the template of its new notes, and the folders its page counts on. The template is a
+// choice of the window's (notebook.json); the notes there already stay as they are.
+
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { Config } from './config.ts';
+import { localDate } from './dates.ts';
+import { texts } from './i18n.ts';
+import { type PageKind, type Where, byName, folderLabel, mustBeDivider, saveTemplate, templatesChosen } from './notebook.ts';
+import { inside, under } from './notebookArea.ts';
+import { NoteError } from './noteEditor.ts';
+import { projectTemplate } from './settings/vaultRequirements.ts';
+import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
+
+type C = Where & Pick<Config, 'stateDir' | 'language'>;
+
+/** The project note NotesBook knows by itself, for a vault with no template for one. */
+export const OWN_PROJECT = 'project';
+/** The pages whose "New note" makes a plain one. The others make each kind of note from its own template. */
+export const WITH_TEMPLATE: readonly PageKind[] = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'health', 'spirit', 'misc'];
+/** The pages a new divider can have. Tasks, health and people show what the settings say, whatever the folder; the tabletop's begins with a game system's note. */
+export const NEW_KINDS: readonly PageKind[] = ['list', 'sheets', 'misc', 'projects', 'shelf', 'calendar', 'area', 'crafts', 'spirit'];
+
+/** The folders each page counts on, by the names it knows (notebook.ts, notebookCrafts.ts, notebookSpirit.ts, notebookDecks.ts). */
+const FOLDERS: Partial<Record<PageKind, Record<Config['language'], string[]>>> = {
+  area: { en: ['Inbox', 'Projects', 'Events', 'Meetings', 'Roles', 'Writing', 'Ideas'], pt: ['Inbox', 'Projetos', 'Eventos', 'Reuniões', 'Papéis', 'Escrita', 'Ideias'] },
+  crafts: { en: ['Projects', 'Patterns', 'Ideas', 'Materials'], pt: ['Projetos', 'Receitas', 'Ideias', 'Materiais'] },
+  spirit: { en: ['Runes', 'Tarot', 'Oracle cards', 'Wheel of the year', 'Practices', 'Study'], pt: ['Runas', 'Tarot', 'Oráculos', 'Roda do ano', 'Práticas', 'Estudo'] },
+};
+/** Spirituality's first folders are for what each person uses, or doesn't: they are asked about, and none is chosen beforehand. */
+export const SPIRIT_USES = ['runes', 'tarot', 'oracle', 'wheel'] as const;
+export const foldersFor = (kind: PageKind, language: Config['language']): string[] => FOLDERS[kind]?.[language === 'pt' ? 'pt' : 'en'] ?? [];
+/** Those of a page's folders that are made only when asked for. */
+export const askedFor = (kind: PageKind, language: Config['language']): string[] => (kind === 'spirit' ? foldersFor(kind, language).slice(0, SPIRIT_USES.length) : []);
+
+const key = (p: string) => p.split(/[\\/]/).filter(Boolean).join('/').normalize('NFC');
+
+/** The templates to choose from: the ones in the templates folder, without those NotesBook makes its own notes from. */
+export async function templateChoices(c: Where): Promise<{ template: string; name: string }[]> {
+  const folder = key(c.vault.templatesFolder);
+  if (!folder) return [];
+  const v = c.vault;
+  const own = new Set([v.dailyTemplate, v.reviewTemplate, v.monthReviewTemplate, v.yearReviewTemplate, v.trainingLog.template, ...v.monthlyNotes.map((m) => m.template)].filter(Boolean).map((t) => key(t).toLowerCase()));
+  return (await under(c.vaultPath, folder)).notes.filter((n) => !own.has(key(n).toLowerCase()))
+    .map((n) => ({ template: n, name: folderLabel(path.posix.basename(n).replace(/\.md$/i, '')).name })).sort((a, b) => byName(a.name, b.name));
+}
+
+export async function mustBeTemplate(c: Where, template: unknown): Promise<string> {
+  if (template === undefined || template === '') return '';
+  if (template === OWN_PROJECT || (await templateChoices(c)).some((t) => t.template === template)) return template as string;
+  throw new NoteError('This template is not in the vault any more. Choose another one.');
+}
+
+/** The template of a divider's new notes; '' for none. */
+export async function chooseTemplate(c: C, folder: unknown, template: unknown): Promise<void> {
+  const known = await mustBeDivider(c, folder);
+  await saveTemplate(c.stateDir, known, await mustBeTemplate(c, template));
+}
+
+/** Makes these of a page's folders in a divider, if they aren't there. */
+export async function addFolders(c: C, folder: unknown, kind: unknown, names: unknown): Promise<void> {
+  const known = await mustBeDivider(c, folder);
+  for (const name of mustBeFolders(c, kind, names)) await fs.mkdir(path.join(c.vaultPath, known, name), { recursive: true });
+}
+export function mustBeFolders(c: Pick<Config, 'language'>, kind: unknown, names: unknown): string[] {
+  const all = foldersFor(kind as PageKind, c.language);
+  if (names === undefined) return [];
+  if (!Array.isArray(names) || names.some((n) => !all.includes(n))) throw new NoteError('This page has no folder with that name.');
+  return names;
+}
+
+/** What Appearance offers for new dividers, and for those with no folders yet. */
+export async function dividerChoices(c: C, folders: string[]) {
+  const bare = await Promise.all(folders.map(async (f) => (f && !(await inside(c.vaultPath, f)).folders.length ? f : null)));
+  return {
+    kinds: NEW_KINDS, withTemplate: WITH_TEMPLATE, templates: await templateChoices(c),
+    folders: Object.fromEntries((Object.keys(FOLDERS) as PageKind[]).map((k) => [k, foldersFor(k, c.language)])),
+    asked: Object.fromEntries((Object.keys(FOLDERS) as PageKind[]).map((k) => [k, askedFor(k, c.language)])), bare: bare.filter((f) => f !== null),
+  };
+}
+
+/** A new note's text, from the divider's template. A template that is gone is said, and not taken for none. */
+export async function textFor(c: C, folder: unknown, now: Date): Promise<(name: string) => string> {
+  const chosen = typeof folder === 'string' ? (await templatesChosen(c.stateDir))[folder] : undefined;
+  if (!chosen) return () => '';
+  let template: string;
+  if (chosen === OWN_PROJECT) template = projectTemplate(texts(c.language), c.vault.dailyFolder);
+  else {
+    const file = await mustBeTemplate(c, chosen).catch(() => {
+      throw new NoteError('The template of this divider is not in the vault any more. Choose another one in Settings → Appearance.');
+    });
+    template = await fs.readFile(path.join(c.vaultPath, file), 'utf8');
+  }
+  const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
+  return (name) => fillTemplate(template, { title: name, date: localDate(now), now, ...formats });
+}

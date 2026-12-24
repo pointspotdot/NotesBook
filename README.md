@@ -2,13 +2,31 @@
 
 # NotesBook
 
-NotesBook brings your Google Calendar, your Google Tasks and your habits into your Obsidian vault, on your own PC.
-A small Windows service keeps today's daily note filled in, and an optional Android app adds the health data your
-habits use from your phone.
+NotesBook is a notebook for your days, on your own Windows PC: today's page with your agenda, tasks and habits, and a
+coloured divider for each part of your life. Your notes are plain Markdown files in a folder of yours, so
+[Obsidian](https://obsidian.md/) can open them too.
 
-![The settings page's Overview](docs/images/overview.png)
+It can bring in your Google Calendar and Google Tasks, and an optional Android app adds the health data your habits use
+from your phone.
+
+![The notebook open on Today, with habits, the agenda, tasks and the day's page, and the dividers at the side](docs/images/notebook.png)
 
 ## What it does
+
+### The notebook
+
+- **Today:** the day's habits, events and tasks, what you read, watched or listened to, and the day's page to write in.
+- **A divider for each folder** of your vault, with a page that suits it: a calendar for your days, a shelf of covers
+  for books and films, and pages for projects, crafts, tabletop games, health, people and more. You choose which to
+  show, and can make, rename and remove them.
+- **Writing** in any note, with images, a PDF open beside it, and templates of your own.
+- **Search** across all your notes.
+- **Light and dark**, in English or Portuguese.
+
+The notebook and Obsidian work on the same files: use one, the other, or both. See
+[Using the notebook](docs/notebook.md).
+
+### In the background
 
 Every few minutes while your PC is on:
 
@@ -24,17 +42,19 @@ Every few minutes while your PC is on:
   a **monthly and yearly review**: each habit's month or year, the tasks done, the projects started and finished, the
   media finished, the busiest days.
 - **Monthly notes** (health, training log) made at the start of each month.
-- **A settings window**, kept apart from your browser, a **tray icon** that shows when something needs you, and a **vault check**
+- **A tray icon** that opens the notebook, takes a quick note and shows when something needs you, and a **vault check**
   that sets up the templates and notes NotesBook needs, showing every change before it makes it.
 
-NotesBook only adds to your vault and keeps what you wrote: see [How NotesBook works](docs/how-it-works.md).
+On its own, NotesBook only adds to your vault and keeps what you wrote; only you change, move or rename your notes. See
+[How NotesBook works](docs/how-it-works.md).
 
 ## Requirements
 
 - **Windows** 10 or 11.
-- **[Obsidian](https://obsidian.md/)**, with a vault (or an empty folder for a new one).
-- **A Google account**, and about fifteen minutes to create your own Google Cloud project for it (free; the setup
-  walks you through it).
+- **Optional: [Obsidian](https://obsidian.md/)**, to open the same notes there. NotesBook starts a vault of its own
+  without it.
+- **Optional: a Google account**, for its events and tasks, and about fifteen minutes to create your own Google Cloud
+  project for it (free; the setup walks you through it).
 - **Optional: an Android phone** with Health Connect, for the phone app. The vault then has to reach the phone:
   through Syncthing (on the PC and the phone: it syncs the folder directly between them, with no account), a Git
   repository (the Git plugin), or another sync. See [Phone app](docs/phone-app.md).
@@ -44,9 +64,10 @@ NotesBook only adds to your vault and keeps what you wrote: see [How NotesBook w
 1. Download `NotesBook-Setup-<version>.exe` from the latest release on GitHub and run it. It installs for you only
    (no administrator rights), with its own copy of Node.js: nothing else to install. Windows SmartScreen may warn
    about an unknown publisher: **More info → Run anyway**.
-2. **Setup** opens in your browser: your vault, your Google client, and a name for your account.
-3. **Getting started** opens next, in the settings window: sign in to Google, choose your calendars and task lists,
-   let the vault check set up your vault, and, if you want, install the phone app.
+2. **A few questions** open in your browser: the language, where your notes go, the dividers and habits you want, and
+   whether to connect Google now or later.
+3. **Your notebook** opens in its own window. With Google, or with a vault you already had, **Getting started** shows what
+   is left: signing in, your calendars and task lists, the vault check and, if you want, the phone app.
 
 Step by step, with screenshots: [Getting started](docs/getting-started.md).
 
@@ -57,9 +78,11 @@ Step by step, with screenshots: [Getting started](docs/getting-started.md).
 | Guide | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Installing, the first-run setup, and the first day |
+| [Questions](docs/questions.md) | Short answers to what people ask most |
+| [Using the notebook](docs/notebook.md) | The dividers and their pages, Today, writing, images and PDFs |
 | [Google setup](docs/google-setup.md) | Your Google Cloud project and OAuth client, signing in, Workspace accounts |
 | [Phone app](docs/phone-app.md) | Installing and setting up the Android app, and how its data reaches the PC |
-| [The settings page](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
+| [Settings](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
 | [How NotesBook works](docs/how-it-works.md) | The agenda, event notes, task sync, the reviews, media |
 | [Obsidian settings](docs/obsidian-settings.md) | The plugins and settings NotesBook expects |
@@ -67,7 +90,8 @@ Step by step, with screenshots: [Getting started](docs/getting-started.md).
 | [Kits](docs/kits.md) | A convention for games, courses and manuals that come with a PDF |
 | [Troubleshooting](docs/troubleshooting.md) | When something doesn't arrive, or the tray icon is amber |
 
-The same guides are under **Help** on the settings page.
+The same guides are in the app, under **Settings → Help**, in English and in
+[Portuguese](docs/pt/).
 
 ## Privacy
 
@@ -76,17 +100,20 @@ The same guides are under **Help** on the settings page.
 - **Google:** NotesBook talks to Google directly, through a Google Cloud project that you create and own. It reads
   your calendar events and the list of your calendars (read-only), and reads and updates your tasks (to tick, add
   and edit them). Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`, encrypted by
-  Windows for your user; the client secret stays in your settings file and is never shown on the settings
-  page. You can remove NotesBook's access at any time
-  in your Google account's permissions.
+  Windows for your user; the client secret stays in your settings file and is never shown in
+  Settings. You can remove NotesBook's access at any time in your Google account's permissions.
+- **Books, films, music and other media:** to find a cover and the details, NotesBook sends the title, and the author,
+  artist or year when it helps, to public services such as Open Library, TMDB, MusicBrainz and Wikipedia. A link you
+  add for one is opened to read its title. What you write in the note is not sent. See
+  [How NotesBook works](docs/how-it-works.md) for which ones.
 - **Health Connect (phone app):** the app reads only the data types your habits use (for example steps, exercise and
   sleep), asks permission for each, and writes daily summaries into your vault on the phone. It never writes to
   Health Connect and sends nothing over the network; your vault's own sync (Syncthing, Git…) brings
   the files to the PC.
-- **The settings page** is served on `127.0.0.1` only, never on the network, and needs a one-time link from the tray
-  icon. It opens in a window of its own, which shares nothing with your browser.
+- **The notebook and its settings** are served on `127.0.0.1` only, never on the network, and need a one-time link from
+  the tray icon. They open in a window of their own, which shares nothing with your browser.
 - **Update check:** once a day, NotesBook asks GitHub's public API for the latest release, anonymously. You can turn
-  it off on the Notifications screen.
+  it off in **Settings → Notifications**.
 
 ## About this project
 

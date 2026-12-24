@@ -11,6 +11,8 @@
 #   on GitHub, a release page) opens in the default browser; obsidian:// links open Obsidian. Nothing else is followed.
 # - One window: started again, it hands the new link to the open window (which shows it and comes to the front).
 #   `startup.ts stop` (and so the installer, before it replaces the program's files) closes it.
+# - The notebook (/notebook, while it's being tried out) shows in the same window. As one writes in it, its page is asked
+#   before the window closes or goes elsewhere: it saves what's left, or asks (page/notebook.js, "In the window").
 # - Without the WebView2 SDK (webview2\, see scripts/fetch-webview2.ts) or the WebView2 Runtime, or if it can't start,
 #   the link opens in the default browser, as before.
 #
@@ -46,6 +48,7 @@ Add-Type -Namespace NotesBook -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
 [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int dwProcessId);
+[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
 '@
 
 $suffix = if ($Key) { "-$Key" } else { '' }
@@ -84,13 +87,31 @@ try {
 
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'NotesBook settings'
+$notebook = ([Uri]$Url).AbsolutePath -eq '/notebook'
+$name = if ($notebook) { 'NotesBook' } else { 'NotesBook settings' }
+$form.Text = $name
 $form.StartPosition = 'CenterScreen'
 $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.Size = New-Object System.Drawing.Size([Math]::Min(1280, $area.Width - 80), [Math]::Min(900, $area.Height - 80))
 $form.MinimumSize = New-Object System.Drawing.Size(640, 480)
 $icon = Join-Path (Split-Path $PSScriptRoot -Parent) 'assets\logo\notesbook.ico'
 if (Test-Path -LiteralPath $icon) { $form.Icon = New-Object System.Drawing.Icon($icon) }
+
+# The title bar is dark with a dark page: Windows makes it light for a program that doesn't say (20:
+# DWMWA_USE_IMMERSIVE_DARK_MODE; a Windows too old for it leaves the bar as it was). The page's own theme decides, and
+# Windows' app theme when the page follows it, or isn't there yet.
+$script:darkBar = $null
+function Set-Bar([string]$Theme) {
+  $dark = $Theme -eq 'dark'
+  if ($Theme -ne 'dark' -and $Theme -ne 'light') {
+    $dark = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme -eq 0
+  }
+  if ($dark -eq $script:darkBar) { return }
+  $script:darkBar = $dark
+  $value = [int]$dark
+  try { $null = [NotesBook.Win]::DwmSetWindowAttribute($form.Handle, 20, [ref]$value, 4) } catch { }
+}
+Set-Bar ''
 
 # Its own app in the taskbar, with NotesBook's icon and name: without an app ID of its own, the window is one of
 # powershell.exe's, and the taskbar shows PowerShell's icon. Set on the window before it's shown (the taskbar reads it
@@ -130,7 +151,8 @@ $relaunch = if (Test-Path -LiteralPath $node) {
   '"{0}" //B //Nologo //E:JScript "{1}" "{2}" "{3}"' -f (Join-Path $env:SystemRoot 'System32\wscript.exe'),
     (Join-Path $PSScriptRoot 'run-hidden.js'), $node, (Join-Path $PSScriptRoot 'settings.ts')
 } else { $null }
-try { [NotesBook.Taskbar]::SetApp($form.Handle, 'NotesBook.Settings', "$icon,0", 'NotesBook settings', $relaunch) } catch { }
+if ($relaunch -and $notebook) { $relaunch += ' "today"' }
+try { [NotesBook.Taskbar]::SetApp($form.Handle, 'NotesBook.Settings', "$icon,0", $name, $relaunch) } catch { }
 
 $view = New-Object Microsoft.Web.WebView2.WinForms.WebView2
 $view.Dock = [System.Windows.Forms.DockStyle]::Fill
@@ -162,6 +184,11 @@ $view.add_CoreWebView2InitializationCompleted({
     if (-not (& $isOurs $e.Uri)) {
       $e.Cancel = $true
       Open-Outside $e.Uri
+    } elseif (([Uri]$e.Uri).AbsolutePath -eq '/notebook/close') {
+      # How the notebook says that what was written is safe and the window may close (a page's own window.close() is
+      # refused once it has a history). The timer closes it, not the page's own event.
+      $e.Cancel = $true
+      $script:mayClose = $true
     }
   })
   # Links meant for a new tab or window: the service's in this window, the rest outside.
@@ -174,19 +201,68 @@ $view.add_CoreWebView2InitializationCompleted({
   $core.Navigate($Url)
 })
 
+# Asks the page something: its answer is looked for in the timer, as waiting for it here would stop the window.
+$script:asked = $null
+function Request-Page([string]$Script, [scriptblock]$Refused) {
+  try {
+    $script:asked = @{ Task = $view.CoreWebView2.ExecuteScriptAsync($Script); Until = (Get-Date).AddSeconds(3); Refused = $Refused }
+  } catch { & $Refused }
+}
+$closeNow = { $script:mayClose = $true; $form.Close() }
+
+# The window's X, or another program asking it to close (only Windows shutting down doesn't wait). A page that takes it from here says so (true) and closes the window itself, or stays because the
+# person chose to. The settings page, an error page or one that doesn't answer in 3 seconds: closed at once.
+$script:mayClose = $false
+$script:closeBy = $null
+$form.add_FormClosing({
+  param($sender, $e)
+  if ($script:mayClose -or $e.CloseReason -eq [System.Windows.Forms.CloseReason]::WindowsShutDown -or -not $view.CoreWebView2) { return }
+  $e.Cancel = $true
+  Request-Page 'Boolean(window.notesbookClose && window.notesbookClose())' $closeNow
+})
+
 # Another start handed over a link: show it here, in front. (Its origin may be new: the service restarted on
 # another port.)
+$script:ticks = 0
+$script:theme = $null
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 300
 $timer.add_Tick({
-  if ($closeSignal.WaitOne(0)) { $form.Close(); return }
+  if ($script:mayClose -or ($script:closeBy -and (Get-Date) -gt $script:closeBy)) { & $closeNow; return }
+  # The page's theme, which can change at any time: looked at about once a second.
+  $script:ticks++
+  if ($script:ticks % 3 -eq 0 -and $view.CoreWebView2 -and (-not $script:theme -or $script:theme.IsCompleted)) {
+    try {
+      if ($script:theme -and $script:theme.Status -eq 'RanToCompletion') { Set-Bar $script:theme.Result.Trim('"') }
+      $script:theme = $view.CoreWebView2.ExecuteScriptAsync("document.documentElement.dataset.theme || ''")
+    } catch { $script:theme = $null }
+  }
+  if ($closeSignal.WaitOne(0)) {
+    # startup.ts stop, or the installer: no questions, but the notebook gets a moment to save what was just written.
+    $script:closeBy = (Get-Date).AddSeconds(3)
+    Request-Page 'Boolean(window.notesbookSave && window.notesbookSave())' $closeNow
+    return
+  }
+  if ($script:asked) {
+    $a = $script:asked
+    if ($a.Task.IsCompleted) {
+      $script:asked = $null
+      if ($a.Task.IsFaulted -or $a.Task.IsCanceled -or $a.Task.Result -ne 'true') { & $a.Refused }
+    } elseif ((Get-Date) -gt $a.Until) {
+      $script:asked = $null
+      & $a.Refused
+    }
+    if ($script:mayClose) { return }
+  }
   if (-not $signal.WaitOne(0)) { return }
   try { $next = [IO.File]::ReadAllText($handoff).Trim() } catch { return }
   Remove-Item -LiteralPath $handoff -ErrorAction SilentlyContinue
   $o = Get-Origin $next
   if (-not $o -or -not $view.CoreWebView2) { return }
+  # An open notebook turns to the page itself, so nothing written is lost; anything else is loaded.
   $script:origin = $o
-  $view.CoreWebView2.Navigate($next)
+  $script:next = $next
+  Request-Page "Boolean(window.notesbookOpen && window.notesbookOpen($(ConvertTo-Json -InputObject $next -Compress)))" { $view.CoreWebView2.Navigate($script:next) }
   if ($form.WindowState -eq [System.Windows.Forms.FormWindowState]::Minimized) { $form.WindowState = [System.Windows.Forms.FormWindowState]::Normal }
   # To the front. When Windows still refuses the focus, a moment on top at least puts it above the other windows.
   $form.TopMost = $true

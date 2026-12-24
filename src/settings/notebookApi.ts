@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The notebook's requests (/api/notebook/…), behind the same checks as the settings page (server.ts).
+
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { type Config, loadConfig } from '../config.ts';
+import { NoteEditor, NoteError } from '../noteEditor.ts';
+import { localDate } from '../dates.ts';
+import * as notebook from '../notebook.ts';
+import { addToArea, readArea, sortInArea } from '../notebookArea.ts';
+import { habitChoices, habitGiven, linkChosen } from '../notebookDay.ts';
+import { addMedia, dayMedia } from '../notebookMedia.ts';
+import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
+import { addAppointment, medicationChanged, monthNoteSet, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
+import { phoneFiles } from '../vault/roles.ts';
+import { habitsNotePath } from '../vault/layout.ts';
+import { heatmaps } from '../notebookHeat.ts';
+import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
+import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
+import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
+import { addPerson, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
+import { dayLists } from '../notebookDays.ts';
+import { addDivider, archiveDivider, archived, finishMove, renameDivider, restoreDivider } from '../notebookFolders.ts';
+import { addGame, chooseOracle, oracleFor, oracles } from '../notebookGames.ts';
+import { MAX_IMAGE, addImage, imageIn } from '../notebookImages.ts';
+import { MAX_PDF, addPdf, linkName, onPage, readingOf, vaultPdfs, withBook } from '../notebookReading.ts';
+import { addToSystem, findBook, gameIn, readSystems, sortInSystem } from '../notebookSystems.ts';
+import { WITH_TEMPLATE, addFolders, chooseTemplate, dividerChoices, textFor } from '../notebookTemplates.ts';
+import { copyTemplate, heatHabits, makeTemplate, ownTemplates } from '../templateMaker.ts';
+import { addToList, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
+
+/** The biggest note that can be saved. */
+export const MAX_NOTE_REQUEST = 20_000_000;
+
+const SENDS_PDF = 'POST /api/notebook/attach';
+const SENDS_IMAGE = 'POST /api/notebook/add-image';
+/** The requests that send a file as it is, and not JSON, and how big it can be. */
+export const SENDS_FILE: Record<string, number> = { [SENDS_PDF]: MAX_PDF, [SENDS_IMAGE]: MAX_IMAGE };
+
+/** Runs a job while the service isn't refreshing, with the settings as they are then; it refreshes after. */
+export type Alone = <T>(job: () => Promise<T>) => Promise<T>;
+
+export class NotebookApi {
+  private editor: { vault: string; editor: NoteEditor } | null = null;
+
+  /** At the start: a folder that was being moved when NotesBook ended. */
+  finishMove(c: Config, configPath: string) {
+    return finishMove(c, { configPath, editor: this.editorFor(c) });
+  }
+
+  /** One editor for as long as the vault is the same: it remembers what it wrote. */
+  private editorFor(c: Config): NoteEditor {
+    if (this.editor?.vault !== c.vaultPath) {
+      this.editor = { vault: c.vaultPath, editor: new NoteEditor(c.vaultPath, path.join(c.stateDir, 'note-copies')) };
+    }
+    return this.editor.editor;
+  }
+
+  async handle(route: string, url: URL, body: any, c: Config, now: Date, json: (code: number, body: unknown) => void, send: (type: string, bytes: Buffer) => void, mode: { apart: boolean; readOnly: boolean; configPath?: string; alone?: Alone } = { apart: false, readOnly: false }): Promise<void> {
+    const text = (key: string): string => {
+      if (typeof body?.[key] !== 'string') throw new NoteError(`${key} is missing.`);
+      return body[key];
+    };
+    /** A change made here and not in the editor goes the same safe way, and never decides a conflict. */
+    const edit = async (note: string, to: (now: string) => string) => {
+      const before = await this.editorFor(c).open(note);
+      const done = before === null ? null : await this.editorFor(c).sync(note, before, to(before));
+      if (done?.state !== 'ok') throw new NoteError('This note has just changed. Try again.');
+    };
+    const change = async (note: string, to: (now: string) => string) => {
+      await edit(note, to);
+      return json(200, { ok: true });
+    };
+    /** Today's note, when the page still shows today: never a tick in the next day's after midnight. */
+    const sameDay = () => {
+      if (body?.date !== localDate(now)) throw new NoteError('A new day has started. Open Today again.');
+      return notebook.todayNote(c, now);
+    };
+    const asked = (key: string) => url.searchParams.get(key) ?? '';
+    try {
+      switch (route) {
+        case 'GET /api/notebook':
+          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, theme: c.theme, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), ...mode });
+        case 'POST /api/notebook/language':
+          await notebook.setWindowLanguage(c.stateDir, body?.language);
+          return json(200, { ok: true });
+        case 'POST /api/notebook/going':
+          await notebook.setGoingAs(c.stateDir, body?.going);
+          return json(200, { ok: true });
+        case 'POST /api/notebook/kind':
+          await notebook.setPageKind(c, body?.folder, body?.kind);
+          return json(200, { ok: true });
+        case 'POST /api/notebook/show':
+          await notebook.showDivider(c, body?.folder, body?.shown);
+          return json(200, { ok: true });
+        case 'GET /api/notebook/divider-choices':
+          return json(200, await dividerChoices(c, (await notebook.dividers(c)).map((d) => d.folder)));
+        case 'GET /api/notebook/templates':
+          return json(200, { templates: await ownTemplates(c), habits: heatHabits(c), withTemplate: WITH_TEMPLATE });
+        case 'POST /api/notebook/make-template':
+          return json(200, { note: await makeTemplate(c, body) });
+        case 'POST /api/notebook/copy-template':
+          return json(200, { note: await copyTemplate(c, body) });
+        case 'POST /api/notebook/template':
+          await chooseTemplate(c, body?.folder, body?.template);
+          return json(200, { ok: true });
+        case 'POST /api/notebook/divider-folders':
+          await addFolders(c, body?.folder, body?.kind, body?.folders);
+          return json(200, { ok: true });
+        case 'GET /api/notebook/archived':
+          return json(200, await archived(c));
+        case 'GET /api/notebook/note-folders':
+          return json(200, await noteFolders(c));
+        case 'POST /api/notebook/rename-note':
+        case 'POST /api/notebook/move-note':
+        case 'POST /api/notebook/archive-note':
+        case 'POST /api/notebook/back-note': {
+          const { configPath } = mode;
+          if (!configPath) throw new NoteError('The notes can’t be moved here.');
+          const change = ({ rename: renameNote, move: moveNoteTo, archive: archiveNote, back: putNoteBack } as Record<string, typeof renameNote>)[route.slice('POST /api/notebook/'.length, -'-note'.length)];
+          const { folder: note, ...done } = await (mode.alone ?? ((run) => run()))(async () => {
+            const settings = loadConfig(configPath);
+            return change(settings, body, { configPath, editor: this.editorFor(settings) }, now);
+          });
+          return json(200, { note, ...done });
+        }
+        case 'POST /api/notebook/add-divider':
+        case 'POST /api/notebook/rename-divider':
+        case 'POST /api/notebook/archive-divider':
+        case 'POST /api/notebook/restore-divider': {
+          const { configPath } = mode;
+          if (!configPath) throw new NoteError('The dividers can’t be changed here.');
+          const changes: Record<string, (c: Config, body: any, tools: { configPath: string; editor: NoteEditor }) => Promise<unknown>> = { add: addDivider, rename: renameDivider, archive: archiveDivider, restore: restoreDivider };
+          const change = changes[route.slice('POST /api/notebook/'.length, -'-divider'.length)];
+          const job = async () => {
+            const now = loadConfig(configPath);
+            return change(now, body, { configPath, editor: this.editorFor(now) });
+          };
+          return json(200, await (mode.alone ?? ((run) => run()))(job));
+        }
+        case 'GET /api/notebook/month':
+          return json(200, await notebook.calendarMonth(c, asked('folder'), asked('month')));
+        case 'GET /api/notebook/shelf':
+          return json(200, await notebook.shelves(c, asked('folder')));
+        case 'GET /api/notebook/sheets':
+          return json(200, await notebook.sheets(c, asked('folder')));
+        case 'GET /api/notebook/area':
+          return json(200, await readArea(c, asked('folder'), now));
+        case 'POST /api/notebook/add-note':
+          return json(200, { note: await addToArea(c, body, now) });
+        case 'POST /api/notebook/sort':
+          return json(200, { note: await sortInArea(c, body) });
+        case 'GET /api/notebook/days': {
+          const its = (await this.editorFor(c).open(asked('note'))) ?? '';
+          return json(200, [...(await dayLists(c, asked('note'), its)), ...(await heatmaps(c, its, now))]);
+        }
+        case 'GET /api/notebook/misc':
+          return json(200, await readMisc(c, asked('folder'), asked('q')));
+        case 'POST /api/notebook/add-misc':
+          return json(200, { note: await addMisc(c, body, await textFor(c, body?.divider, now)) });
+        case 'GET /api/notebook/spirit':
+          return json(200, await readSpirit(c, asked('folder'), now));
+        case 'GET /api/notebook/drawn':
+          return json(200, await drawnDays(c, asked('note'), now));
+        case 'GET /api/notebook/moon':
+          if (!notebook.isDate(asked('date'))) throw new NoteError('Choose the day.');
+          return json(200, { phase: moonOn(asked('date')) });
+        case 'POST /api/notebook/studying':
+          return await change(text('note'), (t) => studyingSet(t, body.value, body.was));
+        case 'POST /api/notebook/celebration':
+          return await change(text('note'), (t) => celebrationIn(t, body, c.language));
+        case 'POST /api/notebook/add-practice':
+          return json(200, { note: await addPractice(c, body, now) });
+        case 'POST /api/notebook/add-drawn':
+          return json(200, { note: await addDrawn(c, body) });
+        case 'POST /api/notebook/add-study':
+          return json(200, { note: await addStudy(c, body) });
+        case 'GET /api/notebook/people':
+          return json(200, await readPeople(c, now));
+        case 'GET /api/notebook/person': {
+          const content = await this.editorFor(c).open(asked('note'));
+          if (content === null) throw new NoteError('This note is not there any more.');
+          return json(200, await readPerson(c, asked('note'), content, now));
+        }
+        case 'POST /api/notebook/person':
+          return await change(text('note'), (t) => personSet(t, body));
+        case 'POST /api/notebook/add-person':
+          return json(200, { note: await addPerson(c, body, now) });
+        case 'GET /api/notebook/with':
+          return json(200, await readWith(c, notebook.todayNote(c, now)));
+        case 'POST /api/notebook/with': {
+          const day = sameDay();
+          if ((await this.editorFor(c).open(day)) === null) throw new NoteError('Today’s note isn’t there yet.');
+          const item = await whoToWrite(c, body, now);
+          if (item === null) return json(200, { unknown: true });
+          return await change(day, (t) => withSomeone(t, item));
+        }
+        case 'POST /api/notebook/without':
+          return await change(sameDay(), (t) => withoutSomeone(t, body?.name));
+        case 'GET /api/notebook/health':
+          return json(200, await readHealth(c, asked('folder'), asked('month'), now));
+        case 'GET /api/notebook/health-month':
+          return json(200, await readHealthMonth(c, asked('month'), now));
+        case 'POST /api/notebook/training': {
+          const { note, change: how } = await trainingChange(c, body, now);
+          return await change(note, how);
+        }
+        case 'POST /api/notebook/medication':
+          return await change(text('note'), (t) => medicationChanged(t, body, localDate(now)));
+        case 'POST /api/notebook/month-note':
+          return await change(text('note'), (t) => monthNoteSet(t, body));
+        case 'POST /api/notebook/add-appointment':
+          return json(200, { note: await addAppointment(c, body, now) });
+        case 'GET /api/notebook/crafts':
+          return json(200, await readCrafts(c, asked('folder'), now));
+        case 'GET /api/notebook/craft': {
+          const content = await this.editorFor(c).open(asked('note'));
+          if (content === null) throw new NoteError('This note is not there any more.');
+          return json(200, { craft: await craftOf(c, asked('note'), content, now) });
+        }
+        case 'POST /api/notebook/add-craft':
+          return json(200, { note: await addCraft(c, body, now) });
+        case 'POST /api/notebook/left-off': {
+          const { by, row, remember } = body ?? {};
+          await edit(text('note'), (t) => leftOffSet(t, { by, row, remember }, c.language));
+          return json(200, { craft: await craftOf(c, body.note, (await this.editorFor(c).open(body.note)) ?? '', now) });
+        }
+        case 'POST /api/notebook/photo': {
+          const image = text('image');
+          await imageIn(c, text('note'), image);
+          return await change(text('note'), (t) => withPhoto(t, image, c.language));
+        }
+        case 'GET /api/notebook/systems':
+          return json(200, await readSystems(c, asked('folder'), now));
+        case 'POST /api/notebook/add-play':
+          return json(200, { note: await addToSystem(c, body, now) });
+        case 'POST /api/notebook/add-game':
+          return json(200, { note: await addGame(c, body, now) });
+        case 'GET /api/notebook/oracles':
+          return json(200, await oracles(c, asked('folder'), asked('system')));
+        case 'GET /api/notebook/note-oracle': {
+          const content = await this.editorFor(c).open(asked('note'));
+          if (content === null) throw new NoteError('This note is not there any more.');
+          return json(200, await oracleFor(c, asked('note'), content));
+        }
+        case 'POST /api/notebook/oracle': {
+          const chosen = await chooseOracle(c, body);
+          return await change(chosen.note, chosen.change);
+        }
+        case 'POST /api/notebook/sort-play':
+          return json(200, { note: await sortInSystem(c, body) });
+        case 'POST /api/notebook/game':
+          return await change(text('note'), (t) => gameIn(t, body.state, localDate(now), c.language));
+        case 'GET /api/notebook/find-book':
+          return json(200, { book: await findBook(c, asked('name')) });
+        case 'GET /api/notebook/book': {
+          const { type, bytes } = await notebook.vaultBook(c, asked('book'));
+          // For the order by last use only: a book opens even if this can't be kept.
+          await notebook.bookOpened(c.stateDir, asked('book'), now).catch(() => {});
+          return send(type, bytes);
+        }
+        case 'GET /api/notebook/reading': {
+          const content = await this.editorFor(c).open(asked('note'));
+          if (content === null) throw new NoteError('This note is not there any more.');
+          return json(200, await readingOf(c, content));
+        }
+        case 'GET /api/notebook/pdfs':
+          return json(200, await vaultPdfs(c, asked('note')));
+        case 'POST /api/notebook/source': {
+          const name = body?.book === null ? null : await linkName(c, body?.book);
+          return await change(text('note'), (t) => withBook(t, name));
+        }
+        case 'POST /api/notebook/page':
+          return await change(text('note'), (t) => onPage(t, body.page, c.language));
+        case SENDS_IMAGE: {
+          // Only kept: the page writes its link where the cursor is.
+          const note = asked('note');
+          if (!Buffer.isBuffer(body) || (await this.editorFor(c).open(note)) === null) throw new NoteError('This note is not there any more.');
+          return json(200, { image: await addImage(c, note, url.searchParams.get('name') ?? '', body, now) });
+        }
+        case SENDS_PDF: {
+          // The PDF itself is what's sent; which note it's for comes in the address.
+          const note = asked('note');
+          if (!Buffer.isBuffer(body) || (await this.editorFor(c).open(note)) === null) throw new NoteError('This note is not there any more.');
+          const { book, made } = await addPdf(c, note, asked('name'), body);
+          try {
+            const name = await linkName(c, book);
+            await edit(note, (t) => withBook(t, name));
+          } catch (e) {
+            if (made) await fs.rm(path.join(c.vaultPath, book), { force: true });
+            throw e;
+          }
+          return json(200, { book });
+        }
+        case 'GET /api/notebook/projects':
+          return json(200, await notebook.projects(c, asked('folder'), now));
+        case 'POST /api/notebook/project':
+          return await change(text('note'), (t) => notebook.projectIn(t, body.state, localDate(now), c.language));
+        case 'POST /api/notebook/update':
+          return await change(text('note'), (t) => notebook.projectUpdated(t, body.text, localDate(now), c.language));
+        case 'GET /api/notebook/note-image': {
+          const { type, bytes } = await notebook.vaultImage(c, await imageIn(c, asked('note'), asked('name')));
+          return send(type, bytes);
+        }
+        case 'GET /api/notebook/image': {
+          const { type, bytes } = await notebook.vaultImage(c, asked('image'));
+          return send(type, bytes);
+        }
+        case 'POST /api/notebook/day':
+          return json(200, { note: await notebook.newDayNote(c, body?.date, now) });
+        case 'GET /api/notebook/divider':
+          return json(200, await notebook.chapters(c, asked('folder')));
+        case 'GET /api/notebook/search':
+          return json(200, await notebook.search(c, asked('q')));
+        case 'GET /api/notebook/note': {
+          const content = await this.editorFor(c).open(asked('note'));
+          return json(200, { text: content, ...(content !== null && url.searchParams.has('place') ? { place: await placeOf(c, asked('note'), now) } : {}) });
+        }
+        case 'POST /api/notebook/links':
+          return json(200, [...(await notebook.linkedNotes(c, text('note'), text('text'))), ...(await lockedLinks(c, text('text'))).map((l) => ({ ...l, locked: true }))]);
+        case 'POST /api/notebook/sync':
+          return json(200, await this.editorFor(c).sync(text('note'), text('base'), text('mine')));
+        case 'POST /api/notebook/put-back':
+          return json(200, { made: await this.editorFor(c).putBack(text('note'), text('mine')) });
+        case 'POST /api/notebook/new':
+          return json(200, { note: await notebook.newNote(c, body?.folder, body?.title, await textFor(c, body?.folder, now)) });
+        case 'GET /api/notebook/inbox':
+          return json(200, await notebook.inboxNotes(c));
+        case 'POST /api/notebook/inbox':
+          await notebook.addToInbox(c, body?.text, now);
+          return json(200, await notebook.inboxNotes(c));
+        case 'GET /api/notebook/media':
+          return json(200, await dayMedia(c, now));
+        case 'POST /api/notebook/media':
+          return json(200, await addMedia(c, body ?? {}, now, edit));
+        case 'GET /api/notebook/choices':
+          return json(200, await habitChoices(c, now));
+        case 'POST /api/notebook/habit': {
+          const value = linkChosen(body?.value, (await habitChoices(c, now))[body?.property]);
+          return await change(sameDay(), (t) => habitGiven(t, c.habits, body.property, value));
+        }
+        case 'POST /api/notebook/task':
+          await tickInDay(c, body, sameDay(), edit);
+          return json(200, { ok: true });
+        case 'GET /api/notebook/tasks':
+          return json(200, await readTaskPage(c, now));
+        case 'POST /api/notebook/tick':
+          await tickInList(c, body, now, edit);
+          return json(200, { ok: true });
+        case 'POST /api/notebook/add-task':
+          await addToList(c, body, edit);
+          return json(200, await readTaskPage(c, now));
+        case 'POST /api/notebook/file':
+          return json(200, { note: await notebook.fileNote(c, body?.note, body?.folder) });
+        default:
+          return json(404, { error: 'not found' });
+      }
+    } catch (e) {
+      if (!(e instanceof NoteError)) throw e;
+      json(422, { error: e.message });
+    }
+  }
+}

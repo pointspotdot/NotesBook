@@ -3,7 +3,8 @@
 // Opens the settings page in NotesBook's own window (the same as "Settings" in the tray menu). The Start menu's
 // "NotesBook settings" runs it.
 //
-//   npm run settings
+//   npm run settings [-- <screen>]     a screen's name, as in its address: today, vault, phone…; open: the notebook
+//                                      (the installer's last page)
 //
 // It asks the running service for a single-use link. When NotesBook isn't running (after Quit in the tray menu, say),
 // it starts it first, in the background as at login, with its tray icon.
@@ -37,7 +38,12 @@ function tell(message: string): void {
 }
 
 async function pageUrl(): Promise<string | null> {
-  return (await callService<{ url: string }>(dir, 'POST', '/page-token'))?.url ?? null;
+  const r = await callService<{ url: string; notebook?: boolean }>(dir, 'POST', '/page-token');
+  if (!r) return null;
+  // The notebook opens on the day: Settings is one of its dividers.
+  const asked = process.argv[2] === 'open' ? (r.notebook ? 'today' : '') : process.argv[2];
+  const screen = asked ?? (r.notebook ? 'settings' : '');
+  return /^[a-z]+$/.test(screen) ? `${r.url}#/${screen}` : r.url;
 }
 
 try {

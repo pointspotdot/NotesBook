@@ -2,7 +2,7 @@
 // The running service: one instance at a time, refresh, Quit, and the tray icon. With a fake refresh.
 
 import assert from 'node:assert/strict';
-import { promises as fs } from 'node:fs';
+import { existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -10,7 +10,8 @@ import { type Config, loadConfig } from '../src/config.ts';
 import { type ServiceStatus, callService } from '../src/control.ts';
 import { lockPath } from '../src/lock.ts';
 import { SCOPES } from '../src/google/oauth.ts';
-import { type RunningService, type ServiceOptions, nextRefreshMinutes, obsidianUri, previousRunNote, startService, statusPath } from '../src/service.ts';
+import { obsidianUri } from '../src/vault/obsidianUri.ts';
+import { type RunningService, type ServiceOptions, nextRefreshMinutes, previousRunNote, startService, statusPath } from '../src/service.ts';
 
 let dir: string;
 let configPath: string;
@@ -184,6 +185,18 @@ test("today's note as an obsidian:// link", () => {
   );
 });
 
+test("the theme is in the status for the tray's menu, and a change of it comes without a refresh", async () => {
+  await fs.writeFile(configPath, settings({ theme: 'dark' }));
+  await start();
+  const theme = async () => (await callService<any>(stateDir(), 'GET', '/status')).theme;
+  assert.equal(await theme(), 'dark');
+  await fs.writeFile(configPath, settings({ theme: 'light' }));
+  const until = Date.now() + 5000;
+  while ((await theme()) !== 'light' && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+  assert.equal(await theme(), 'light');
+  assert.equal(refreshes, 1);
+});
+
 test('the status has what needs attention, most urgent first, and the tray dot; the vault check runs once an hour', async () => {
   let checks = 0;
   await fs.mkdir(path.join(dir, 'NotesBook', '.obsidian'), { recursive: true });
@@ -246,4 +259,37 @@ test('the morning summary: in the status for the tray, from what the refresh rea
   await s.refreshed();
   const status = await callService<any>(stateDir(), 'GET', '/status');
   assert.deepEqual(status.morning, { id: 'morning:2026-12-19', text: '2 events today, the first at 10:00: Dentist. 1 task due today.' });
+});
+
+test('a divider gets another name between two refreshes, and the next one has the new folder', async () => {
+  const vault = path.join(dir, 'moving');
+  await fs.mkdir(path.join(vault, '.obsidian'), { recursive: true });
+  await fs.mkdir(path.join(vault, 'Daily'));
+  await fs.writeFile(configPath, JSON.stringify({ ...JSON.parse(await fs.readFile(configPath, 'utf8')), vaultPath: vault, vault: undefined }));
+  const seen: string[] = [];
+  let release = () => {};
+  const s = (await start({
+    notebook: true,
+    vaultCheck: async () => [],
+    refresh: async (config) => {
+      seen.push(config.vault.dailyFolder);
+      if (seen.length === 2) await new Promise<void>((done) => { release = done; });
+      return { warnings: [], needsSignIn: [] } as any;
+    },
+  }))!;
+  const url = new URL(s.pageUrl('/notebook'));
+  const page = await fetch(url, { redirect: 'manual' });
+  const cookie = page.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  const post = (what: string, body: object) => fetch(new URL(`/api/${what}`, url), { method: 'POST', headers: { cookie, origin: url.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  await callService(loadConfig(configPath).stateDir, 'POST', '/refresh');
+  while (seen.length < 2) await new Promise((r) => setTimeout(r, 10));
+  const renamed = post('notebook/rename-divider', { folder: 'Daily', name: 'Journal' });
+  await new Promise((r) => setTimeout(r, 150));
+  const waited = existsSync(path.join(vault, 'Daily'));
+  release();
+  assert.ok(waited, 'it waits for the refresh');
+  const res = await renamed;
+  assert.deepEqual([res.status, ((await res.json()) as any).folder], [200, 'Journal']);
+  while (seen.at(-1) !== 'Journal') await new Promise((r) => setTimeout(r, 10));
+  assert.ok(!existsSync(path.join(vault, 'Daily')));
 });

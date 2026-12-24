@@ -76,6 +76,25 @@ export function replaceDayMedia(text: string, field: DailyMediaField, item: stri
   return text.slice(0, at.start) + listLines(field, [...new Set(items.map((i) => (i === item ? by : i)))], eol) + text.slice(at.end);
 }
 
+/** The day's note with one more item in a list, unless it's there already; null without properties to add it to. */
+export function addDayMedia(text: string, field: DailyMediaField | 'making' | 'with', item: string): string | null {
+  const fm = entries(text);
+  if (!fm) return null;
+  const key = (s: string) => mediaKey((linkTarget(s) ?? s).split('/').at(-1)!);
+  const items = readListProperty(text, field);
+  if (items.some((i) => key(i) === key(item))) return text;
+  const at = fm.list.find((e) => e.key === field) ?? { start: fm.close, end: fm.close };
+  return text.slice(0, at.start) + listLines(field, [...items, item], text.includes('\r\n') ? '\r\n' : '\n') + text.slice(at.end);
+}
+
+/** The day's note without the items `is` picks in one of its lists. */
+export function dayListWithout(text: string, field: string, is: (item: string) => boolean): string {
+  const at = entries(text)?.list.find((e) => e.key === field);
+  const items = readListProperty(text, field);
+  if (!at || !items.some(is)) return text;
+  return text.slice(0, at.start) + listLines(field, items.filter((i) => !is(i)), text.includes('\r\n') ? '\r\n' : '\n') + text.slice(at.end);
+}
+
 // --- Bringing older notes over (the vault check's Fix) ----------------------------------------------------------
 
 interface Entry {

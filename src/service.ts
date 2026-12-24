@@ -10,7 +10,7 @@ import path from 'node:path';
 import { accountState } from './accounts.ts';
 import { attentionItems, attentionLevel, phoneAttention, readAttentionInputs } from './attention.ts';
 import { type DaySummary, morningSummary } from './morning.ts';
-import { type Config, reloadConfig } from './config.ts';
+import { type Config, reloadConfig, THEMES } from './config.ts';
 import { type ServiceStatus, serviceAnswers, startControl } from './control.ts';
 import { localDate } from './dates.ts';
 import { lockHolder, processExists, tryLock } from './lock.ts';
@@ -22,7 +22,12 @@ import { VaultIO } from './vault/io.ts';
 import { createCaptureNote } from './capture.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { dailyNotePath } from './vault/layout.ts';
+import { obsidianUri, vaultUri } from './vault/obsidianUri.ts';
 import { vaultFile } from './vault/roles.ts';
+import type { AgendaDay } from './agenda.ts';
+import { readToday } from './today.ts';
+import { type WindowLanguage, windowLanguage } from './notebook.ts';
+import { forTray } from './trayWords.ts';
 
 export interface RefreshResult {
   warnings: string[];
@@ -31,6 +36,8 @@ export interface RefreshResult {
   offline?: boolean;
   /** What's on today, as the refresh read it (for the morning summary); left out when Google couldn't be read. */
   today?: DaySummary;
+  /** The day's events and tasks, as the agenda has them (for the Today screen); left out when Google couldn't be read. */
+  day?: AgendaDay;
 }
 
 /**
@@ -59,8 +66,14 @@ export interface ServiceOptions {
   restart?: () => void;
   /** When NotesBook's files last changed (launch.ts codeStamp); missing: not watched. */
   codeStamp?: () => number;
+  /** Turns the notebook on (notebook.ts), while it's being tried out. */
+  notebook?: boolean;
+  /** Changes nothing in the vault or the settings (scripts/read-only.ts). `refresh` must not either. */
+  readOnly?: boolean;
+  /** With `readOnly`: the notes can be written in the notebook. Everything else stays as it is. */
+  writeNotes?: boolean;
   /** For tests: the settings page's Google calls, repo and docs folders. */
-  page?: Partial<Pick<PageDeps, 'google' | 'accounts' | 'repo' | 'docsDir' | 'now'>>;
+  page?: Partial<Pick<PageDeps, 'google' | 'accounts' | 'obsidian' | 'repo' | 'docsDir' | 'now'>>;
   /** For tests: what's known about an account's sign-in. */
   tokenInfo?: (account: string) => Promise<TokenInfo>;
   /** For tests: the clock, and the vault check (run at most once an hour). */
@@ -76,21 +89,15 @@ export interface RunningService {
   /** Resolves after each refresh (for tests). */
   refreshed: () => Promise<void>;
   /** A new single-use link to the settings page. */
-  pageUrl: () => string;
+  pageUrl: (page?: '/' | '/notebook') => string;
 }
 
 /** Is `pid` a running notesbook-os? A lock younger than a minute is trusted (the instance may still be starting). */
 export const isRunningInstance = (dir: string) => async (pid: number, ageMs: number) =>
   processExists(pid) && (ageMs < 60_000 || (await serviceAnswers(dir, pid)));
 
-/** Obsidian link to the Home note (a Vault structure role). */
+/** Obsidian link to the Home note (a Folders and notes role). */
 const homeUri = (config: Config) => obsidianUri(config.vaultPath, vaultFile(config.vaultPath, config.vault.homeNote));
-
-/** Obsidian link to a note, by vault name (the vault folder's name) and path in the vault without .md. */
-export function obsidianUri(vault: string, file: string): string {
-  const rel = path.relative(vault, file).split(path.sep).join('/').replace(/\.md$/i, '');
-  return `obsidian://open?vault=${encodeURIComponent(path.basename(vault))}&file=${encodeURIComponent(rel)}`;
-}
 
 /** Starts the service, or returns null if another instance is already running. */
 export async function startService(o: ServiceOptions): Promise<RunningService | null> {
@@ -122,16 +129,36 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     homeNoteUri: homeUri(config),
     logPath: logPath(dir),
     tray: config.tray,
+    theme: config.theme,
     attention: [],
     attentionLevel: null,
     balloons: config.notifications.balloons,
     version: PC_VERSION,
+    ...(o.notebook ? { notebook: true, vaultUri: vaultUri(config.vaultPath) } : {}),
   };
 
+  // The tray speaks the notebook's language. Read again each time the tray asks, for its next question.
+  let language: WindowLanguage = 'en';
+  const readLanguage = async () => {
+    if (o.notebook) language = await windowLanguage(dir).catch(() => language);
+  };
+  await readLanguage();
+  // The theme too: the settings are read again only when their file changed.
+  let themeFrom = 0;
+  const readTheme = async () => {
+    const { mtimeMs } = await fs.stat(o.configPath);
+    if (mtimeMs === themeFrom) return;
+    const { theme } = JSON.parse(await fs.readFile(o.configPath, 'utf8'));
+    themeFrom = mtimeMs;
+    status.theme = THEMES.includes(theme) ? theme : 'system';
+  };
+  /** The day's events and tasks, from the last refresh that could read Google (the Today screen). */
+  let agendaDay: AgendaDay | undefined;
   let wake = () => {};
   let stopped = false;
   const refreshWaiters: (() => void)[] = [];
   const signIn = (account: string): boolean => {
+    if (o.readOnly) return false;
     // The settings as they are now: an account may have just been added on the settings page.
     const current = reloadConfig(o.configPath, config, o.check).config;
     if (!current.accounts.some((a) => a.key === account)) return false;
@@ -145,11 +172,34 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     );
     return true;
   };
+  // A refresh and a move of the vault's folders never run together: the refresh would write in the old folder.
+  let busy: Promise<unknown> = Promise.resolve();
+  const hold = async (): Promise<() => void> => {
+    const before = busy;
+    let free = () => {};
+    busy = new Promise<void>((done) => { free = done; });
+    await before;
+    return free;
+  };
   const page = new SettingsPage({
+    alone: async (job) => {
+      const free = await hold();
+      try {
+        return await job();
+      } finally {
+        config = reloadConfig(o.configPath, config, o.check).config;
+        free();
+        wake();
+      }
+    },
+    notebook: o.notebook,
+    readOnly: o.readOnly,
+    writeNotes: o.writeNotes,
     configPath: o.configPath,
     status: () => status,
     signIn,
     refresh: () => wake(),
+    today: () => readToday({ config, io: new VaultIO(Boolean(o.readOnly), (m) => o.log.info(m)), log: o.log }, agendaDay, now(), Boolean(o.readOnly)),
     update: {
       installed: () => isInstalled(REPO),
       start: (release) => startUpdate({ release, appDir: REPO, stateDir: dir, from: PC_VERSION, log: (m) => o.log.info(m) }, o.fetch),
@@ -193,7 +243,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     status.attentionLevel = attentionLevel(items);
     status.balloons = config.notifications.balloons;
     // The phone app lists them too, and notifies for some (NotesBook.json goes to the phone with the vault).
-    if (!status.lastError && existsSync(config.vaultPath)) {
+    if (!o.readOnly && !status.lastError && existsSync(config.vaultPath)) {
       await writeNotesbookFile(config, new VaultIO(false, (m) => o.log.info(m)), phoneAttention(items)).catch((e) =>
         o.log.warn(`Could not write NotesBook.json: ${(e as Error).message}`),
       );
@@ -219,18 +269,19 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
   const control = await startControl(
     dir,
     {
-      status: () => (watchFiles(), status),
+      status: () => (watchFiles(), void readLanguage(), void readTheme().catch(() => {}), forTray(status, language)),
       refresh: () => wake(),
       signIn,
       quit: () => void stop().then(o.exit),
       ...(o.restart ? { restart: () => void stop().then(() => (o.log.info('Restarting.'), o.restart!(), o.exit())) } : {}),
       capture: async (input) => {
+        if (o.readOnly) return { error: 'This notebook only reads.' };
         const made = await createCaptureNote(config, new VaultIO(false, (m) => o.log.info(m)), input, o.now ? o.now() : new Date());
         if (made === null) return { error: 'The note could not be made.' };
         o.log.info(`${made.what.endsWith('there already') ? 'Opened' : 'Made'} ${made.rel} (${made.what}), from the tray`);
         // A new media note gets its card at once, not at the next refresh.
         if (made.what === 'a media note') wake();
-        return { uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, made.rel)) };
+        return { uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, made.rel)), note: made.rel };
       },
     },
     page,
@@ -255,7 +306,14 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
 
   void (async () => {
     let failures = 0;
+    if (o.notebook && !o.readOnly) {
+      await page.notebook.finishMove(config, o.configPath).then(
+        (done) => done && o.log.info(`Finished moving a folder to "${done.folder}".`),
+        (e) => o.log.warn(`A folder's move could not be finished: ${(e as Error).message}`),
+      );
+    }
     while (!stopped) {
+      const free = await hold();
       // Settings edits take effect on the next refresh; invalid ones keep the last valid settings.
       const reloaded = reloadConfig(o.configPath, config, o.check);
       const trayWasOn = config.tray;
@@ -264,12 +322,14 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       status.accounts = config.accounts.map((a) => a.key);
       status.todayNoteUri = obsidianUri(config.vaultPath, today());
       status.homeNoteUri = homeUri(config);
+      if (o.notebook) status.vaultUri = vaultUri(config.vaultPath);
       if (config.tray && !trayWasOn) o.startTray(config);
       try {
         const r = await o.refresh(config, reloaded.warning ? [reloaded.warning] : []);
         status.warnings = r.warnings;
         status.needsSignIn = r.needsSignIn;
         if (r.today) dayRead = r.today;
+        if (r.day) agendaDay = r.day;
         status.lastError = null;
         failures = r.offline ? failures + 1 : 0;
       } catch (e) {
@@ -279,9 +339,10 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       }
       await updateAccountStates();
       await updateAttention().catch((e) => o.log.warn(`Attention items: ${(e as Error).message}`));
+      free();
       // The morning summary, for the tray: shown once a day (it keeps the ids it showed).
       const attention = status.attention.filter((i) => i.level !== 'blue').length;
-      status.morning = morningSummary(config.notifications.morning, now(), dayRead, attention);
+      status.morning = morningSummary(config.notifications.morning, now(), dayRead, attention, language);
       status.lastRefresh = new Date().toISOString();
       if (!stopped) await writeStatus();
       refreshWaiters.splice(0).forEach((r) => r());
@@ -296,7 +357,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     }
   })();
 
-  return { status, stop, refreshed: () => new Promise((r) => refreshWaiters.push(r)), pageUrl: () => page.pageUrl() };
+  return { status, stop, refreshed: () => new Promise((r) => refreshWaiters.push(r)), pageUrl: (p) => page.pageUrl(p) };
 }
 
 /** The last status, written after every refresh (read by startup:status when the service isn't running). */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: saving a screen's part of the settings, and showing what was refused.
 
-import { $, api, count, el, inbox, markClean, SCREEN_NAMES, showToast, state } from './core.js';
+import { $, api, count, el, inbox, markClean, SCREEN_NAMES, showToast, state, said, tr } from './core.js';
 import { renderAccounts } from './accounts.js';
 import { renderCalendars } from './calendars.js';
 import { renderLists } from './tasks.js';
@@ -99,27 +99,27 @@ export function showErrors(errors, where, part) {
       target = document.querySelector(`[data-field="${CSS.escape(f)}"]`);
     }
     if (!target) {
-      unplaced.push(e.message);
+      unplaced.push(said(e.message));
       continue;
     }
     // A field in a closed part of the screen (a habit shown as one line) is opened first.
     target.closest('details:not([open])')?.setAttribute('open', '');
     target.classList.add('has-error');
-    target.insertAdjacentElement('afterend', el('div', { class: 'error', text: e.message }));
+    target.insertAdjacentElement('afterend', el('div', { class: 'error', text: said(e.message) }));
   }
   const n = errors.length;
-  const what = `${n} ${n === 1 ? 'problem' : 'problems'} to fix`;
-  if (unplaced.length) showToast(`${part ? 'Not saved: ' : ''}${unplaced.join(' ')}`, 'err');
+  const what = tr`${n} ${n === 1 ? tr`problem` : tr`problems`} to fix`;
+  if (unplaced.length) showToast(`${part ? tr`Not saved: ` : ''}${unplaced.join(' ')}`, 'err');
   const first = document.querySelector('.has-error');
   if (first) first.scrollIntoView({ block: 'center' });
-  if (part) document.querySelector(`.savebar[data-part="${part}"] .save-status`).textContent = `Not saved: ${what}.`;
+  if (part) document.querySelector(`.savebar[data-part="${part}"] .save-status`).textContent = tr`Not saved: ${what}.`;
 }
 
 export async function save(part) {
   const { value, where, newClientSecret, extra } = buildPart(part);
   const bar = document.querySelector(`.savebar[data-part="${part}"]`);
   bar.querySelector('.save').disabled = true;
-  bar.querySelector('.save-status').textContent = 'Saving…';
+  bar.querySelector('.save-status').textContent = tr`Saving…`;
   const r = await api('POST', '/api/settings', { part, value, version: state.versions[part], newClientSecret: newClientSecret || undefined, ...extra });
   if (r.status === 200) {
     clearErrors();
@@ -137,22 +137,22 @@ export async function save(part) {
     if (part === 'habits') renderHabits();
     if (part === 'apps') renderApps();
     if (part === 'notifications') renderNotifications();
-    markClean(part, 'Saved.');
+    markClean(part, tr`Saved.`);
     if (part === 'structure') {
       renderStructure();
       const n = state.roleWarnings.length;
-      if (n) document.querySelector('.savebar[data-part="structure"] .save-status').textContent = `Saved, with ${n} ${n === 1 ? 'warning' : 'warnings'}.`;
+      if (n) document.querySelector('.savebar[data-part="structure"] .save-status').textContent = tr`Saved, with ${n} ${n === 1 ? tr`warning` : tr`warnings`}.`;
       renderCalendars(); // the inbox may have changed
     }
-    showToast(`Saved. The previous settings are kept as config.json.bak. The service uses them at its next refresh (within ${count(state.settings.refreshMinutes ?? 5, 'minute', 'minutes')}).`);
+    showToast(tr`Saved. The previous settings are kept as config.json.bak. The service uses them at its next refresh (within ${count(state.settings.refreshMinutes ?? 5, tr`minute`, tr`minutes`)}).`);
     state.vault = null; // the check depends on the settings (mirror notes, habits note, folders)
     api('GET', '/api/accounts').then((a) => { state.accounts = a.data; renderAccounts(); }).catch(() => {});
   } else if (r.status === 409) {
     bar.querySelector('.save').disabled = false;
-    bar.querySelector('.save-status').textContent = 'Not saved.';
-    showToast(`Not saved: the ${SCREEN_NAMES[part]} settings were changed elsewhere since this page was opened. Reload the page and make your changes again.`, 'err');
+    bar.querySelector('.save-status').textContent = tr`Not saved.`;
+    showToast(tr`Not saved: the ${SCREEN_NAMES[part]} settings were changed elsewhere since this page was opened. Reload the page and make your changes again.`, 'err');
   } else {
     bar.querySelector('.save').disabled = false;
-    showErrors(r.data.errors ?? [{ field: '', message: r.data.error ?? 'Unknown error.' }], where, part);
+    showErrors(r.data.errors ?? [{ field: '', message: r.data.error ?? tr`Unknown error.` }], where, part);
   }
 }

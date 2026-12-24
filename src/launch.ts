@@ -103,8 +103,8 @@ export function codeStamp(app = appDir): number {
   return newest;
 }
 
-/** wscript.exe's arguments that open the settings page, starting NotesBook first if needed (the Start menu's entry). */
-export const settingsArgs = (node: string): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, path.join(appDir, 'scripts', 'settings.ts')];
+/** wscript.exe's arguments that open the settings page, or one of its screens, starting NotesBook first if needed (the Start menu's entries). */
+export const settingsArgs = (node: string, ...screen: string[]): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, path.join(appDir, 'scripts', 'settings.ts'), ...screen];
 
 export async function runningService(dir: string): Promise<ServiceStatus | null> {
   return callService<ServiceStatus>(dir, 'GET', '/status');
@@ -121,11 +121,13 @@ export async function startService(dir: string, waitMs = 20_000): Promise<StartR
   if (already) return { already: true, status: already };
   const saved = readStartupInfo()?.node;
   const node = saved && existsSync(saved) ? saved : findNode().node;
+  // Explorer starts it with the PC's own folders: a test, with folders of its own, starts it itself.
+  const testing = Boolean(process.env.NOTESBOOK_STARTUP_DIR);
   let shortcut: string | null = null;
   try {
     shortcut = shortcutPath();
   } catch {}
-  const { file, args } = launchCommand(node, shortcut && existsSync(shortcut) ? shortcut : null);
+  const { file, args } = launchCommand(node, shortcut && existsSync(shortcut) && !testing ? shortcut : null);
   spawn(file, args, { cwd: appDir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
   for (let waited = 0; waited < waitMs; waited += 500) {
     await new Promise((r) => setTimeout(r, 500));

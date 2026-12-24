@@ -52,8 +52,10 @@ class FakeTasks implements GoogleApi {
   async taskLists(account: string) {
     return Object.entries(this.lists).filter(([, l]) => l.account === account).map(([id, l]) => ({ id, title: l.title }));
   }
+  /** Tasks Google has but leaves out of its lists, as it does with the past days of a repeating one. */
+  unlisted = new Set<string>();
   async tasks(_a: string, listId: string, since: Date) {
-    return structuredClone(this.lists[listId].tasks.filter((t) => t.status !== 'completed' || new Date(t.completed!) >= since));
+    return structuredClone(this.lists[listId].tasks.filter((t) => !this.unlisted.has(t.id)).filter((t) => t.status !== 'completed' || new Date(t.completed!) >= since));
   }
   async getTask(_a: string, listId: string, taskId: string) {
     return structuredClone(this.lists[listId].tasks.find((t) => t.id === taskId) ?? null);
@@ -131,6 +133,7 @@ beforeEach(async () => {
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
     vaultSync: 'syncthing',
     syncCommand: '',
+    notebook: false,
     theme: 'system',
     taskLists: [
       { key: 'tarefas', account: 'personal', listId: 'L_tarefas', note: 'Tarefas', recurring: false },
@@ -387,6 +390,41 @@ test('an occurrence that disappears from Google leaves the mirror, without compl
   assert.equal(google.writes.length, 0, 'nothing sent to Google');
 });
 
+test('a past day Google no longer lists leaves the note when there is a newer one, and stays as it is in Google', async () => {
+  const day = (d: number) => ({ due: `2026-12-0${d}T00:00:00.000Z` });
+  const [old, ticked, lastOne] = [google.add('L_casa', 'Regar', day(1)), google.add('L_casa', 'Regar', day(2)), google.add('L_casa', 'Limpar', day(1))];
+  const once = google.add('L_tarefas', 'Ligar', day(1));
+  await run();
+  await edit(`${T}/Casa.md`, '- [ ] Regar 📅 2026-12-02', '- [x] Regar 📅 2026-12-02');
+  for (const t of [old, ticked, lastOne, once]) google.unlisted.add(t.id);
+  google.add('L_casa', 'Regar', day(3));
+  google.add('L_tarefas', 'Ligar', day(3));
+  await run();
+  assert.match(await mirror('Casa'), /^- \[ \] Limpar 📅 2026-12-01 🔁 %%t\d+%%\n- \[ \] Regar 📅 2026-12-03 🔁 %%t\d+%%\n- \[x\] Regar 📅 2026-12-02 🔁 %%t\d+%%\n$/, 'the last of its title and the ticked one stay');
+  assert.match(await mirror(), /Ligar 📅 2026-12-01.*\n.*Ligar 📅 2026-12-03/, 'two tasks of one name in a list that does not repeat are two tasks');
+  assert.deepEqual(google.writes, [`personal patch ${ticked.id} {"done":true}`], 'only the tick is sent');
+  await run();
+  await run();
+  assert.equal(google.writes.length, 1, 'its missing line is not taken as deleted');
+  assert.equal(old.status, 'needsAction');
+  google.unlisted.delete(old.id);
+  await run();
+  assert.match(await mirror('Casa'), /- \[ \] Regar 📅 2026-12-01/, 'listed again, it comes back');
+});
+
+test('a past day leaves for good even if its note was being changed at that moment', async () => {
+  const old = google.add('L_casa', 'Regar', { due: '2026-12-01T00:00:00.000Z' });
+  await run();
+  google.unlisted.add(old.id);
+  google.add('L_casa', 'Regar', { due: '2026-12-03T00:00:00.000Z' });
+  await run(false, new ChangedMeanwhile('Casa.md', (t) => `${t}my own words\n`));
+  await run();
+  await run();
+  assert.match(await mirror('Casa'), /^- \[ \] Regar 📅 2026-12-03 🔁 %%t\d+%%\n$/);
+  assert.ok((await read(`${T}/Casa.md`)).endsWith('my own words\n'));
+  assert.deepEqual(google.writes, []);
+});
+
 // --- Subtasks, the work account, failures, dry run ------------------------------------------
 
 test('subtasks are not synced, and the status line says so', async () => {
@@ -510,4 +548,46 @@ test('sync new lists: a dry run saves nothing', async () => {
   await run(true);
   assert.deepEqual(savedLists, []);
   assert.ok(!config.taskLists.some((l) => l.listId === 'L_d'));
+});
+
+/** A note changed by hand at the moment it was to be written: the first write to `name` fails. */
+class ChangedMeanwhile extends VaultIO {
+  private left = true;
+  private name: string;
+  private change: (text: string) => string;
+  constructor(name: string, change: (text: string) => string) {
+    super(false, () => {});
+    this.name = name;
+    this.change = change;
+  }
+  override async update(file: string, expected: string, next: string, what: string) {
+    if (this.left && file.endsWith(this.name)) {
+      this.left = false;
+      await fs.writeFile(file, this.change(await fs.readFile(file, 'utf8')));
+    }
+    return super.update(file, expected, next, what);
+  }
+}
+
+test("a new task from Google whose note changed while syncing is not taken as a line that was deleted", async () => {
+  google.add('L_tarefas', 'Pagar luz');
+  await run();
+  google.add('L_tarefas', 'Pagar gás');
+  await run(false, new ChangedMeanwhile('Tarefas.md', (t) => t.replace('- [ ] Pagar luz', '- [x] Pagar luz')));
+  await run();
+  assert.equal(google.find('Pagar gás')!.status, 'needsAction', 'still open in Google');
+  assert.equal(google.find('Pagar luz')!.status, 'completed', 'the tick made meanwhile counts');
+  assert.match(await mirror(), /- \[ \] Pagar gás %%t\d+%%/);
+});
+
+test('a task written in the note that changed while syncing is made only once', async () => {
+  google.add('L_tarefas', 'Pagar luz');
+  await run();
+  await edit(`${T}/Tarefas.md`, '%% vault-sync:end tarefas %%', '- [ ] Comprar pão\n%% vault-sync:end tarefas %%');
+  await run(false, new ChangedMeanwhile('Tarefas.md', (t) => t.replace('%% vault-sync:end tarefas %%', '- [ ] Comprar leite\n%% vault-sync:end tarefas %%')));
+  await run();
+  await run();
+  assert.deepEqual(google.writes.filter((x) => x.includes('insert')), ['personal insert Comprar pão', 'personal insert Comprar leite']);
+  assert.equal(google.find('Comprar pão')!.status, 'needsAction');
+  assert.equal((await mirror()).match(/Comprar pão/g)!.length, 1);
 });
