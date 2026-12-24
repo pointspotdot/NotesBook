@@ -174,8 +174,9 @@ export async function healthDays(config: Config, io: Pick<RefreshContext['io'], 
     days.push({
       date,
       ...(note !== null ? { note: dailyNote(config.vault, date).replace(/\.md$/i, '') } : {}),
-      // An entry made in the log for the phone's sessions (trainingMonth.ts) is those sessions, not one more.
-      workouts: [...training.filter((e) => e.date === date && e.routine !== sessions.join(' · ')).map((e) => e.routine || '🏋️'), ...sessions],
+      // An entry made in the log for the phone's sessions (trainingMonth.ts) is those sessions, not one more; the phone
+      // may have recorded others after it was made.
+      workouts: [...training.filter((e) => e.date === date && !(sessions.length && e.routine.split(' · ').every((s) => sessions.includes(s)))).map((e) => e.routine || '🏋️'), ...sessions],
       ...(p?.steps !== undefined ? { steps: p.steps } : {}),
       ...(s?.duration !== undefined ? { sleep: s.duration } : {}),
       ...(cycle?.days.has(date) ? { period: true } : {}),

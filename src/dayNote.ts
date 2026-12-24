@@ -2,14 +2,14 @@
 // The top of a daily note (%% vault-sync:start day %% … %% vault-sync:end day %%, above the agenda): a callout with the
 // day and its week, links to the day before and after (those that exist) and to the notes of the month and the week
 // (the Home's), each habit as a chip (done or not, with its streak on today's note), and the notes a habit links to
-// (the rune drawn, for example). Written in today's note and yesterday's (whose link to today appears then, and whose
+// (the rune drawn, for example, or a card with its picture). Written in today's note and yesterday's (whose link to today appears then, and whose
 // habits get their last values). A note without the markers is never written to: the Daily template has them.
 
 import { inlineText, noteLink } from './agenda.ts';
 import { addDays } from './dates.ts';
 import { type HabitRecord } from './habitRecords.ts';
-import { isDone, parseValue, readThresholds } from './habits.ts';
-import { habitChips, isoWeek, monthLinks, type TodayHabit } from './home.ts';
+import { readThresholds } from './habits.ts';
+import { habitChips, isoWeek, monthLinks, type TodayHabit, todayHabits } from './home.ts';
 import { type Texts, texts } from './i18n.ts';
 import { type Cycle, cycleDay, cycleLine, readCycle } from './cycle.ts';
 import type { RefreshContext } from './sync.ts';
@@ -17,6 +17,8 @@ import { readProperty } from './vault/frontmatter.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
 import { dailyNote, vaultFile } from './vault/roles.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
+import { type Cover, pictures } from './notebook.ts';
+import { deckOf, signOf } from './notebookDecks.ts';
 import { replaceSection } from './vault/sections.ts';
 
 export const DAY_SECTION = 'day';
@@ -34,7 +36,7 @@ export interface DaySummary {
   /** The day in the menstrual cycle, as a line (cycle.ts), when the vault reads it. */
   cycle?: string;
   /** A card for each linked note that says something of itself (noteSummary): the rune's meaning, say. */
-  cards?: { habit: string; link: string; title: string; summary: string }[];
+  cards?: { habit: string; link: string; note: string; title: string; summary: string; picture?: Cover }[];
 }
 
 const withoutMd = (rel: string) => rel.replace(/\\/g, '/').replace(/\.md$/i, '');
@@ -64,10 +66,13 @@ export function dayLines(s: DaySummary, date: string, t: Texts): string[] {
   const linked = s.linked.map((l) => ({ ...l, links: l.links.filter((k) => !carded.has(k)) })).filter((l) => l.links.length);
   if (linked.length) lines.push(`> - ${linked.map((l) => `${inlineText(l.habit)}: ${l.links.join(', ')}`).join(' · ')}`);
   for (const c of s.cards ?? []) {
-    lines.push('>', `> > [!quote|linked] ${inlineText(c.habit)} · ${linkWithTitle(c.link, c.title)}`, `> > ${c.summary}`);
+    lines.push('>', `> > [!quote|linked] ${inlineText(c.habit)} · ${linkWithTitle(c.link, c.title)}`, `> > ${[c.picture && pictureEmbed(c.picture), c.summary].filter(Boolean).join(' ')}`);
   }
   return lines;
 }
+
+/** Small beside its words: the snippet has it on the left, with them around it. */
+const pictureEmbed = (p: Cover) => ('image' in p ? `![[${p.image}|60]]` : `![60](<${p.url}>)`);
 
 /**
  * Fills the top of today's and yesterday's daily notes, those with the markers. `records` gives each habit's streak
@@ -80,29 +85,17 @@ export async function updateDayNotes(
   const t = texts(config.language ?? 'en');
   const exists = async (date: string) => (await io.read(dailyNotePath(config, date))) !== null;
   let thresholds: Map<string, number> | undefined;
-  let streaks: Map<string, HabitRecord> | undefined;
   let cycle: Promise<Cycle | undefined> | undefined;
   for (const date of [addDays(today, -1), today]) {
     const file = dailyNotePath(config, date);
     const text = await io.read(file);
     if (text === null || !text.includes(`%% vault-sync:start ${DAY_SECTION} %%`)) continue;
     thresholds ??= readThresholds(config.habits, await io.read(habitsNotePath(config)), '').values;
-    if (date === today) streaks ??= new Map((config.habits.length ? await records() : []).map((r) => [r.name, r]));
-    const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
     const summary: DaySummary = {
       before: (await exists(addDays(date, -1))) ? withoutMd(dailyNote(config.vault, addDays(date, -1))) : undefined,
       after: (await exists(addDays(date, 1))) ? withoutMd(dailyNote(config.vault, addDays(date, 1))) : undefined,
       links: await monthLinks(config, date),
-      habits: config.habits.map((h) => {
-        const record = date === today ? streaks?.get(h.name) : undefined;
-        return {
-          name: h.name,
-          done: isDone(h, parseValue(h.type, readProperty(text, h.property)), thresholds!),
-          rest: h.restDays?.includes(weekday) ?? false,
-          streak: record?.current ?? 0,
-          weeks: record?.weeks ?? false,
-        };
-      }),
+      habits: todayHabits(config.habits, text, date, thresholds, date === today && config.habits.length ? await records() : []),
       linked: config.habits
         .map((h) => ({ habit: h.name, links: valueLinks(readProperty(text, h.property)) }))
         .filter((l) => l.links.length),
@@ -117,9 +110,9 @@ export async function updateDayNotes(
   }
 }
 
-/** The cards of the linked notes that have a summary; a name in more than one place, or none, gets no card. */
-async function linkedCards(
-  config: Pick<RefreshContext['config'], 'vaultPath'>, io: Pick<RefreshContext['io'], 'read'>, linked: DaySummary['linked'],
+/** The cards of the linked notes that have a summary, or a picture if they are cards drawn; a name in more than one place, or none, gets no card. */
+export async function linkedCards(
+  config: Pick<RefreshContext['config'], 'vaultPath' | 'vault' | 'habits' | 'language'>, io: Pick<RefreshContext['io'], 'read'>, linked: DaySummary['linked'],
 ): Promise<DaySummary['cards']> {
   const wanted = linked.flatMap((l) => l.links.map((link) => ({ habit: l.habit, link, key: nameKey(link.slice(2, -2).split('|')[0]) })));
   if (!wanted.length) return [];
@@ -130,7 +123,9 @@ async function linkedCards(
     if (there.length !== 1) continue;
     const text = await io.read(vaultFile(config.vaultPath, there[0]));
     const { title, summary } = text === null ? {} : noteSummary(text);
-    if (summary) cards.push({ habit: w.habit, link: w.link, title: title ?? there[0].split('/').at(-1)!.replace(/\.md$/i, ''), summary: inlineSummary(summary) });
+    const deck = text !== null && deckOf(config, there[0]);
+    const picture = deck && !signOf(text) ? (await pictures(config, [{ note: there[0], text }]))[there[0]] : undefined;
+    if (summary || picture) cards.push({ habit: w.habit, link: w.link, note: there[0], title: title ?? there[0].split('/').at(-1)!.replace(/\.md$/i, ''), summary: inlineSummary(summary ?? ''), ...(picture ? { picture } : {}) });
   }
   return cards;
 }
@@ -148,7 +143,7 @@ export function noteSummary(text: string): { title?: string; summary?: string } 
   for (const l of lines.slice(h1 + 1)) {
     if (/^#{1,6} /.test(l)) break;
     const line = l.trim();
-    if (!line || line.startsWith('%%') || line.startsWith('![[') || line.startsWith('```')) {
+    if (!line || line.startsWith('%%') || line.startsWith('![[') || /^!\[[^\]]*\]\(\S+\)$/.test(line) || line.startsWith('```')) {
       if (para.length) break;
       continue;
     }

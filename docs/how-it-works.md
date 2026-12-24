@@ -1,7 +1,7 @@
 # How NotesBook works
 
 Every few minutes while the PC is on (every 5 by default; set on the General screen), NotesBook refreshes the vault.
-The paths below are the defaults; yours are set under Vault structure (see [Vault roles and
+The paths below are the defaults; yours are set under Folders and notes (see [Vault roles and
 habits](vault-roles-and-habits.md)).
 
 ## What a refresh does
@@ -93,7 +93,8 @@ not, with its streak; and the notes a habit links to (the rune drawn, a book):
 It's written in today's note and yesterday's, so yesterday's gets its link to today and its habits' last values;
 streaks are shown on today's only. A linked note that says something of itself gets a small card at the end: its `# `
 title and its first paragraph under it (before any `##`), as a rune's note with its meaning; one without, or a name
-in more than one place, stays a link in a line. A Daily template made by the vault check's Fix has the markers; in
+in more than one place, stays a link in a line. A tarot or oracle card shows its picture there too (see
+[Runes, tarot and other things you draw](notebook.md#runes-tarot-and-other-things-you-draw)). A Daily template made by the vault check's Fix has the markers; in
 your own, put these lines above the agenda's:
 
 ```
@@ -133,13 +134,25 @@ The event's description, as plain text.
 (For a series: "### Next dates", the dates of the next 8 weeks, with moved and cancelled ones marked.)
 %% vault-sync:end evento %%
 
+## Notes
+```
+
+- **NotesBook's:** the six properties (only while those lines exist; a property you delete stays deleted) and the
+  section between the markers, updated when the event changes in Google. **Yours:** everything else, never changed.
+- **`event_status`:** `scheduled`; `cancelled` when the event is cancelled or deleted; `ended` when a series ends.
+  Notes are never deleted or renamed.
+- **Move and rename freely:** notes are found by `event_id`. If the vault's cloud folder keeps files online only, set
+  the vault folder to always stay on this device, so finding a moved note doesn't download every note.
+- **Delete a note** and it's never created again. Once an event has passed, its note is no longer updated.
+
 ## Quick capture
 
 A new note in the inbox, without opening Obsidian first:
 
 - **On the PC:** the tray icon's menu → **New note in the inbox…**. A small window takes a title (optional) and a
   text: a link on the clipboard is put there for you. **Save and open** (or Ctrl+Enter) makes the note in the inbox
-  and opens it in Obsidian. Enter makes a new line.
+  and opens it in Obsidian. With the notebook on, the button is **Save**, and a notification says where the note is: click
+  it to open it. Enter makes a new line.
 - **On the phone:** share a link or a text to **NotesBook inbox**, or tap the widget's **＋**: see
   [The phone app](phone-app.md). It's made into a note at the PC's next refresh after it arrives.
 
@@ -164,17 +177,6 @@ at most a line of other text with it:
 
 **A link to a tabletop game being played** (YouTube, Twitch) makes a liveplay's note, or adds the episode to it: see
 [Liveplays](#liveplays).
-
-## Notes
-```
-
-- **NotesBook's:** the six properties (only while those lines exist; a property you delete stays deleted) and the
-  section between the markers, updated when the event changes in Google. **Yours:** everything else, never changed.
-- **`event_status`:** `scheduled`; `cancelled` when the event is cancelled or deleted; `ended` when a series ends.
-  Notes are never deleted or renamed.
-- **Move and rename freely:** notes are found by `event_id`. If the vault's cloud folder keeps files online only, set
-  the vault folder to always stay on this device, so finding a moved note doesn't download every note.
-- **Delete a note** and it's never created again. Once an event has passed, its note is no longer updated.
 
 ## Two-way task sync
 
@@ -206,7 +208,8 @@ On the **Tasks** screen, choose which Google Tasks lists to sync, each with a ta
 - **When both sides changed** between refreshes: a completed task stays completed; for the text and the date, Google's
   version wins, the status line says so, and the log keeps the vault's version.
 - **Recurring tasks** (🔁): Google's Tasks API can't see or set repetition, so for lists marked as recurring only
-  **ticks** go from the vault to Google; change their text or date in Google Tasks.
+  **ticks** go from the vault to Google; change their text or date in Google Tasks. A past day that Google no longer
+  lists leaves the list note when there is a newer one, without being completed in Google.
 - **Reopened tasks:** a task completed long ago, or completed by deleting its line, comes back to the list note if
   it's reopened in Google Tasks (by hand, or by a tool that reopens a task when there's something new to do).
 - **Subtasks** aren't synced: they stay in Google Tasks, and the status line mentions them.
@@ -254,7 +257,7 @@ have stays where it is, and the agenda's status line names it. This holds for ev
 
 In the first 7 days of a month, NotesBook makes the review of the month that ended, `Reviews/2026-11 Review.md`, from
 the monthly review template; in January, also the year's, `Reviews/2026 Review.md`, from the yearly review template.
-Each goes in the reviews folder, and each is on when its template is set (Vault structure, under Weekly review). As in
+Each goes in the reviews folder, and each is on when its template is set (Folders and notes, under Weekly review). As in
 the weekly review, the template's own sections are yours, and between its `review` markers NotesBook writes a summary,
 kept current during those 7 days, so a late phone sync for the last day still gets in. As in the weekly review, it's
 in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet styles like the Home's:
@@ -286,7 +289,7 @@ has none doesn't get one.
 
 ## The month's health
 
-A monthly note (Vault structure, Monthly notes) with `%% vault-sync:start health %%` and `%% vault-sync:end health %%`
+A monthly note (Folders and notes, Monthly notes) with `%% vault-sync:start health %%` and `%% vault-sync:end health %%`
 in its template gets, between them, the month's health, kept current through the month and its first 7 days after
 (for the last day's phone sync). In callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet
 styles like the Home's:
@@ -312,7 +315,7 @@ A note in the monthly note's folder, or the one above it (like a health hub), ca
 
 ### The training log's month
 
-A training log (Vault structure, Training log) whose template has `%% vault-sync:start training %%` and
+A training log (Folders and notes, Training log) whose template has `%% vault-sync:start training %%` and
 `%% vault-sync:end training %%` gets, between them, the month's sessions and time: by type (the most first), by week
 (from Monday, within the month), and last month's to compare. A day the phone recorded counts its workouts; the log's
 entries count on the other days, so a workout written down and recorded is one session.
@@ -331,7 +334,7 @@ read (below), the entry comes with the cycle's day filled in: `Cycle: day 12`.
 
 ### The menstrual cycle
 
-Off until you turn it on (Vault structure, Cycle). The days of the period come from:
+Off until you turn it on (Folders and notes, Cycle). The days of the period come from:
 
 - **the daily notes:** a property you name (like `period`), any value in it (`true`, `light`, `heavy`…) but empty,
   `false`, `no` or `0` making the day one of the period;
@@ -602,7 +605,8 @@ A Home made by the vault check's Fix has it; in any other Home, put these lines 
 
 When Google can't be read, the calendar stays as it was until the next refresh.
 
-To see each day as a card, copy [notesbook-calendar.css](snippets/notesbook-calendar.css) to the vault's
+To see each day as a card, turn on **NotesBook's look** in **Settings → Obsidian**, in the notebook. Or do it by hand:
+copy [notesbook-calendar.css](snippets/notesbook-calendar.css) to the vault's
 `.obsidian/snippets` folder and turn it on in Obsidian (**Settings → Appearance → CSS snippets**); a click anywhere
 on a day's card then opens its note. The same snippet makes each of today's habits a chip (the ones done in the accent
 colour) and keeps each part of today's lines whole, and makes cards of the ⏳ in progress and the areas, as many in

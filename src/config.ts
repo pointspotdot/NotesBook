@@ -119,6 +119,8 @@ export interface Config {
   syncCommand: string;
   /** The settings page's colours: "system" follows Windows. */
   theme: Theme;
+  /** The notebook (notebook.ts): the vault read and written in NotesBook's own window. Left out: off, while it's being tried out. */
+  notebook: boolean;
   /** The language of the text the service writes (see LANGUAGES). */
   language: Language;
 }
@@ -237,7 +239,8 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     });
   };
 
-  if (!Array.isArray(raw.accounts) || raw.accounts.length === 0) err('accounts', '"accounts" must list at least one account.');
+  // None yet: Google can be connected later (setup.ts). Its client is only needed with an account.
+  if (!Array.isArray(raw.accounts)) err('accounts', '"accounts" must be a list.');
   const accounts: AccountConfig[] = (Array.isArray(raw.accounts) ? raw.accounts : []).map((a: any, i: number) => {
     const key = str(a?.key, `accounts[${i}].key`);
     if (key && !/^[a-z0-9_-]+$/i.test(key)) err(`accounts[${i}].key`, `Account key "${key}" may only use letters, digits, - and _.`);
@@ -302,12 +305,16 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
   if (raw.syncCommand !== undefined && typeof raw.syncCommand !== 'string') err('syncCommand', '"syncCommand" must be text.');
   if (syncCommand && !COMMAND_ID.test(syncCommand)) err('syncCommand', `The sync command must be an Obsidian command id, like ${VAULT_SYNC.git.command} (got "${syncCommand}").`);
 
+  const client = (key: 'clientId' | 'clientSecret'): string => {
+    const v = raw.oauth?.[key];
+    return accounts.length || (v !== undefined && v !== '') ? str(v, `oauth.${key}`) : '';
+  };
   const config: Config = {
     vaultPath,
     stateDir: typeof raw.stateDir === 'string' && raw.stateDir ? raw.stateDir : localDataDir(),
     oauth: {
-      clientId: str(raw.oauth?.clientId, 'oauth.clientId'),
-      clientSecret: str(raw.oauth?.clientSecret, 'oauth.clientSecret'),
+      clientId: client('clientId'),
+      clientSecret: client('clientSecret'),
     },
     accounts,
     refreshMinutes: num(raw.refreshMinutes, 'refreshMinutes', 5, 1),
@@ -333,6 +340,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     vaultSync,
     syncCommand,
     language,
+    notebook: bool(raw.notebook, 'notebook', false),
     theme: raw.theme === undefined ? 'system' : THEMES.includes(raw.theme) ? raw.theme : (err('theme', '"theme" must be "system", "light" or "dark".'), 'system'),
   };
   return { config: errors.length ? null : config, errors };

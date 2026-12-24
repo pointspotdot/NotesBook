@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note lab</title>
+<style>
+:root{color-scheme:light dark;--desk:light-dark(#2c2c33,#131316);--paper:light-dark(#fffdf9,#26262c);--ink:light-dark(#2b2b31,#ece6da);--soft:light-dark(#5f5a63,#b0aaad);--line:light-dark(#d3c9b5,#55555f);--accent:light-dark(#a6472f,#e8876d);--on-accent:light-dark(#fff,#1b1b20);--ask:light-dark(#fdf0d8,#3a3428)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;background:var(--desk);color:var(--ink);font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 40px 36px;background:var(--paper);border-radius:10px;border-top:8px solid var(--accent)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+select,button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit}
+select{flex:1 1 280px;min-width:0;background:var(--paper)}
+#status{flex:none;color:var(--soft)}
+textarea{display:block;width:100%;min-height:60vh;margin-top:18px;padding:0;border:0;outline-offset:8px;background:transparent;color:inherit;font:18px/1.75 Georgia,serif;resize:vertical}
+#ask{margin-top:18px;padding:16px 20px;border-radius:8px;background:var(--ask)}
+#ask h2{margin:0 0 6px;font-size:18px}
+#ask p{margin:0 0 10px}
+.place{padding:12px 0;border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+.two pre{margin:4px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.5 Georgia,serif}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+[aria-pressed=true],.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button:disabled{opacity:.5}
+</style>
+<script type="module" src="/page.js"></script>
+</head>
+<body>
+<main>
+<header>
+<select id="notes" aria-label="Note"></select>
+<span id="status" role="status"></span>
+</header>
+<section id="ask" hidden></section>
+<textarea id="text" aria-label="The text of the note" spellcheck="false" disabled></textarea>
+</main>
+</body>
+</html>

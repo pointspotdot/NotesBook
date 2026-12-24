@@ -1,0 +1,171 @@
+# Perguntas
+
+Respostas curtas ao que mais se pergunta. Os nomes a negrito, como **Definições → Google**, dizem onde ir.
+
+## O caderno
+
+### O que acontece se eu fechar a janela?
+
+Não se perde nada. A janela fecha, e o NotesBook continua em segundo plano: atualiza o teu dia e avisa-te na mesma.
+Clica no ícone, junto ao relógio, para a abrires outra vez. Para o parares de vez, clica no ícone com o botão direito e
+escolhe **Sair (deixa de sincronizar)**.
+
+### Ainda preciso do Obsidian?
+
+Não. Podes começar um caderno aqui, e ler e escrever as tuas notas, sem nunca o instalares. É no Obsidian que continuas a
+apagar notas de vez, e é lá que os plugins dele funcionam, se os quiseres. Os dois usam os mesmos ficheiros, por isso podes
+passar de um para o outro quando quiseres.
+
+### Como ligo o caderno ao Obsidian?
+
+Em **Definições → Obsidian**. Mostra o que falta, acerta as definições do Obsidian por ti e leva-te a cada plugin a
+instalar. Abrir a pasta no Obsidian e instalar os plugins fica do teu lado.
+
+### Como guardo o que escrevo?
+
+Não precisas de o fazer: fica guardado um instante depois de parares de escrever, e o topo da nota di-lo. Se alguma
+coisa não ficar guardada, a nota também o diz, e a janela pergunta antes de fechar.
+
+### Porque não encontro uma pasta nos separadores?
+
+Um separador é uma pasta do primeiro nível do teu vault. Quando são muitas, as últimas ficam em **Mais**. Também pode
+estar desligado, em **Definições → Aspeto**. Duas ficam sempre de fora: a dos modelos, e a Inbox, que está na página
+Hoje.
+
+### Como escondo um separador?
+
+Desliga-o em **Definições → Aspeto**, e volta a ligá-lo lá quando o quiseres de volta. A pasta e as notas continuam no
+teu vault, e a pesquisa continua a encontrá-las.
+
+### Como mudo o nome de um separador, junto um novo ou removo um?
+
+Em **Definições → Aspeto**. **Mudar**, ao lado de um separador, dá-lhe outro nome ou remove-o, e **+ Novo separador** cria
+um. A pasta no teu vault também muda. Um separador removido vai para o Archive com as notas, e podes voltar a pô-lo aí.
+
+### Como mudo o nome de uma nota, a movo ou a arrumo?
+
+Abre-a e escolhe **⋯**, em cima: **Mudar o nome**, **Mover para…** ou **Arquivar**. As ligações para ela continuam a
+funcionar. Uma nota no Archive tem aí **Voltar a pôr**.
+
+### Como faço para as notas novas começarem com um modelo?
+
+Em **Definições → Aspeto**, escolhe **Mudar** ao lado do separador, e o modelo em **As notas novas começam com**. A lista
+tem as notas da tua pasta de modelos.
+
+### Como faço um modelo meu?
+
+Em **Definições → Aspeto → Modelos**, escolhe **+ Novo modelo**. Junta os campos que queres no topo (uma data, um estado,
+sim ou não) e as secções por baixo, e vê como fica uma nota nova. Também podes fazer uma cópia de um modelo que já
+tens. É uma nota na tua pasta de modelos, por isso podes mudá-la aqui ou no Obsidian; as notas já feitas com ele ficam
+como estão.
+
+### Como mudo a língua ou as cores?
+
+Em **Definições → Aspeto**. Também é lá que escolhes como é a página de cada separador. As tuas notas ficam como estão.
+
+### O que posso fazer em cada página?
+
+[Usar o caderno](notebook.md) tem uma parte para cada uma: tarefas, trabalhos manuais, RPG, saúde, pessoas e as outras.
+
+### Como aponto um filme que vi, ou um livro que li?
+
+Na página Hoje, em **Vi, li, joguei, ouvi, fiz**. Escolhe o que foi, escreve o título e clica em **Guardar**.
+
+### Como guardo uma runa ou uma carta de tarot por dia?
+
+Cria um hábito do tipo **texto** em **Definições → Hábitos**, chamado `Runa` ou `Tarot`. O campo aparece na página Hoje, e
+as cartas em si são notas numa pasta da página **Espiritualidade**.
+
+### Porque é que uma nota não abre?
+
+Há ficheiros que é a app do telemóvel que escreve, e mudá-los ia confundi-la. O que têm aparece na página **Saúde**. Uma
+nota encriptada só abre no Obsidian.
+
+## Google
+
+### Como junto uma conta Google?
+
+Vai a **Definições → Google → Contas**. Em **Adicionar conta**, dá-lhe um nome curto, como `work`, e clica em
+**Adicionar conta e iniciar sessão**. O navegador abre para iniciares sessão no Google. Se é a tua primeira conta, a
+mesma página pede antes um ficheiro da Google: [Preparar a Google](google-setup.md) mostra como o obter.
+
+### Porque é que o Google diz "Access blocked"?
+
+O teu projeto Google ainda está em testes, por isso só as contas da lista dele podem iniciar sessão. Junta a conta a
+essa lista: [Preparar a Google](google-setup.md) diz onde está.
+
+### Porque não vejo um calendário?
+
+Vai a **Definições → Google → Calendários**, liga o calendário e clica em **Guardar**. Se nem aparece, vê
+**Definições → Google → Contas**: a conta pode precisar que inicies sessão outra vez, ou que dês uma permissão. O que
+mudas no Google aparece depois da próxima atualização.
+
+### Porque não vejo as minhas tarefas?
+
+Vai a **Definições → Google → Tarefas**. Vê se **Tarefas** está ligado nessa conta, e se a lista que queres está
+escolhida.
+
+### Quando chega ao Google uma tarefa que marquei?
+
+Na próxima atualização, uns minutos depois. Para a enviares logo, clica no ícone junto ao relógio com o botão direito e
+escolhe **Atualizar agora**.
+
+### Como faço uma tarefa nova?
+
+Na página **Tarefas**: escreve-a, escolhe a lista e, se quiseres, um dia. Vai para o Google na próxima atualização. O
+NotesBook não cria eventos no calendário: isso faz-se no Google Calendar.
+
+## Hábitos e avisos
+
+### Como junto um hábito?
+
+Vai a **Definições → Hábitos**, clica em **Adicionar um hábito**, e guarda. Aparece na página Hoje quando a nota do dia
+o tiver.
+
+### Onde vejo como tem corrido um hábito?
+
+Escolhe **📊 Todos os hábitos**, ao lado dos hábitos na página Hoje. Cada hábito tem lá um mapa de calor do ano.
+
+### Como recebo menos avisos?
+
+Em **Definições → Avisos**, desliga os que não queres. O resumo da manhã também está lá, com a sua hora.
+
+### O que quer dizer o ponto nas Definições?
+
+Que alguma coisa precisa de ti, como iniciar sessão outra vez. **Definições → Início** diz o que é, com um botão que te
+leva lá.
+
+## O telemóvel
+
+### Como ponho o NotesBook no telemóvel?
+
+Vai a **Definições → Telemóvel → A app**, que tem a app e o que falta fazer. É só para Android.
+[App do telemóvel](phone-app.md) tem os passos todos.
+
+### Porque é que uma nota ainda não está no telemóvel?
+
+Não é o NotesBook que envia as notas para o telemóvel: é outro programa, o que está escolhido em **Definições →
+Telemóvel → Como o vault lá chega**. Vê se está a correr nos dois, e se ambos têm internet.
+
+## Quando alguma coisa corre mal
+
+### Alguma coisa não funciona. Por onde começo?
+
+Por **Definições → Início**: se o NotesBook souber o que se passa, di-lo aí. Se disser que está tudo bem, experimenta
+**Definições → Avançado → Verificação do vault**, que encontra o que falta e pode juntar quase tudo. Depois disso,
+[Resolução de problemas](troubleshooting.md) passa por cada problema.
+
+### Porque é que uma nota mostra dois textos e me pede para escolher?
+
+A mesma parte da nota foi mudada aqui e noutro lado, no Obsidian ou no telemóvel. Não se perdeu nada: fica com um, ou
+com os dois.
+
+### O NotesBook pode estragar as minhas notas?
+
+Ele acrescenta, e deixa ficar o que escreveste. Mesmo assim, tem uma cópia de segurança do vault, como de tudo o que
+te importa.
+
+### Como mudo para outro PC?
+
+**Definições → Avançado → Mudar de PC** guarda as tuas definições num ficheiro, e lê-as no PC novo. O vault copias tu,
+como qualquer pasta.

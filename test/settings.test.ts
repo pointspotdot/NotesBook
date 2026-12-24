@@ -3,7 +3,7 @@
 
 import { PC_VERSION } from '../src/updates.ts';
 import assert from 'node:assert/strict';
-import { promises as fs, readFileSync } from 'node:fs';
+import { existsSync, promises as fs, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -130,6 +130,7 @@ test('the page opens with a token from the tray, and only then', async () => {
     const fromTray = await callService<{ url: string; windowKey: string }>(dir, 'POST', '/page-token');
     assert.match(fromTray!.url, new RegExp(`^${base}/\\?t=`));
     assert.equal(fromTray!.windowKey, settingsWindowKey(dir), "and which settings window is this setup's");
+    assert.equal((fromTray as any).notebook, false);
     assert.equal((await fetch(`${base}/page-token`, { method: 'POST' })).status, 403);
   } finally {
     await control.close();
@@ -160,8 +161,8 @@ test('other host names and other origins are refused', async () => {
 
 // --- Settings API ---------------------------------------------------------------------------------
 
-async function withPage(fn: (call: (method: string, route: string, body?: unknown) => Promise<{ status: number; data: any }>, x: Awaited<ReturnType<typeof startPage>>) => Promise<void>) {
-  const x = await startPage();
+async function withPage(fn: (call: (method: string, route: string, body?: unknown) => Promise<{ status: number; data: any }>, x: Awaited<ReturnType<typeof startPage>>) => Promise<void>, extra: Parameters<typeof startPage>[0] = {}) {
+  const x = await startPage(extra);
   const cookie = await openPage(x.base, x.page);
   const call = async (method: string, route: string, body?: unknown) => {
     const res = await fetch(`${x.base}${route}`, {
@@ -304,9 +305,9 @@ test('each screen saves only its part: a change elsewhere is kept, a change to t
   });
 });
 
-// --- Vault structure ---------------------------------------------------------------------------------------
+// --- Folders and notes ---------------------------------------------------------------------------------------
 
-test("Vault structure: a file without a vault block shows a new user's layout; saving writes it as the block", async () => {
+test("Folders and notes: a file without a vault block shows a new user's layout; saving writes it as the block", async () => {
   const { vault: _, ...noBlock } = settings();
   await fs.writeFile(configPath, JSON.stringify(noBlock, null, 2));
   await withPage(async (call) => {
@@ -327,7 +328,7 @@ test("Vault structure: a file without a vault block shows a new user's layout; s
   });
 });
 
-test('Vault structure: a mistake is refused next to its field; a folder that exists is no warning', async () => {
+test('Folders and notes: a mistake is refused next to its field; a folder that exists is no warning', async () => {
   await fs.mkdir(path.join(vault, 'Journal'));
   await withPage(async (call) => {
     const before = await fs.readFile(configPath, 'utf8');
@@ -457,6 +458,27 @@ test('adding an account: a new key, then sign-in; it starts with everything off'
     assert.deepEqual(x.signIns, ['trabalho']);
     assert.deepEqual((await file()).accounts[2], { key: 'trabalho', taskSync: false, calendars: [] });
     assert.equal((await file()).oauth.clientSecret, SECRET);
+  });
+});
+
+test('the first account, with Google left for later in the setup: its client is asked for, and saved with it', async () => {
+  const raw = await file();
+  await fs.writeFile(configPath, JSON.stringify({ ...raw, accounts: [], taskLists: [], oauth: { clientId: '', clientSecret: '' } }));
+  await withPage(async (call, x) => {
+    const { roles } = (await call('GET', '/api/settings')).data;
+    await fs.mkdir(path.dirname(path.join(vault, roles.dailyTemplate)), { recursive: true });
+    await fs.writeFile(path.join(vault, roles.dailyTemplate), '');
+    const refused = await call('POST', '/api/accounts/add', { key: 'personal' });
+    assert.equal(refused.status, 400);
+    assert.deepEqual(refused.data.errors.map((e: any) => e.field), ['clientId', 'clientSecret']);
+    const client = { clientId: 'abc123.apps.googleusercontent.com', clientSecret: 'GOCSPX-super-secret-value' };
+    assert.equal((await call('POST', '/api/accounts/add', { key: 'personal', ...client })).status, 200);
+    assert.deepEqual([(await file()).oauth, (await file()).accounts], [client, [{ key: 'personal', taskSync: true, calendars: [] }]]);
+    assert.deepEqual(x.signIns, ['personal']);
+    assert.equal(existsSync(path.join(vault, (await call('GET', '/api/settings')).data.roles.tasksFolder)), true, 'a vault set up already gets what Google needs');
+    // Another one uses the same client, whatever is sent with it.
+    assert.equal((await call('POST', '/api/accounts/add', { key: 'work', clientId: 'other' })).status, 200);
+    assert.deepEqual((await file()).oauth, client);
   });
 });
 
@@ -679,6 +701,33 @@ test('Advanced URI installed and enabled: ✅', async () => {
   assert.ok(items.some((i) => i.status === 'ok' && i.title === 'Advanced URI installed and enabled'));
 });
 
+test('connecting Obsidian, as the page does it: refused while it is open, then written, with a copy', async () => {
+  await goodVault();
+  await fs.writeFile(path.join(vault, '.obsidian', 'app.json'), '{"vimMode":true}');
+  await fs.mkdir(path.join(dir, 'obsidian'), { recursive: true });
+  await fs.writeFile(path.join(dir, 'obsidian', 'obsidian.json'), JSON.stringify({ vaults: { abc123: { path: vault, open: true } } }));
+  let running = true;
+  await withPage(async (call) => {
+    const s = (await call('GET', '/api/obsidian/state')).data;
+    assert.deepEqual([s.known, s.open, s.settings.map((x: any) => x.id)], [true, true, ['newNotes', 'links', 'look']]);
+    const send = () => call('POST', '/api/obsidian/connect', { ids: ['links'], version: s.version });
+    assert.deepEqual(await send(), { status: 409, data: { ok: false, why: 'open' } });
+    running = false;
+    const r = await send();
+    assert.equal(r.status, 200);
+    assert.equal(await fs.readFile(path.join(r.data.backupDir, 'app.json'), 'utf8'), '{"vimMode":true}');
+    assert.deepEqual(JSON.parse(await fs.readFile(path.join(vault, '.obsidian', 'app.json'), 'utf8')), { vimMode: true, alwaysUpdateLinks: true });
+    assert.deepEqual(await send(), { status: 409, data: { ok: false, why: 'changed' } });
+  }, { obsidian: { env: { APPDATA: dir }, running: async () => running } });
+});
+
+test('no request of the page is written twice: the second would never answer', async () => {
+  const code = await fs.readFile(path.join(import.meta.dirname, '..', 'src', 'settings', 'server.ts'), 'utf8');
+  const all = [...code.matchAll(/case route === '([A-Z]+ [^']+)'/g)].map((m) => m[1]);
+  assert.ok(all.length > 30);
+  assert.deepEqual(all.filter((r, i) => all.indexOf(r) !== i), []);
+});
+
 test('the vault check never reads data.json and never writes anything', async () => {
   await goodVault();
   const read = fs.readFile;
@@ -738,7 +787,7 @@ test("monthly notes: a missing template or folder is a ⚠️ that says what to 
     ['Folder "40 💪 Saúde/Mensal" (for the monthly note "YYYY-MM Saúde")', undefined],
     ['Template "80 🧩 Templates/Treinos do mês.md" (for the training log)', undefined],
   ]);
-  assert.match(warns[1].detail!, /or change the template under Vault structure\.$/);
+  assert.match(warns[1].detail!, /or change the template under Folders and notes\.$/);
   const off = validateConfig({ ...settings(), vault: { ...PT_LAYOUT, monthlyNotes: [], trainingLog: { ...PT_LAYOUT.trainingLog, template: '' } } }).config!;
   assert.deepEqual((await checkVault(off)).filter((i) => i.status === 'warn'), []);
 });
@@ -971,6 +1020,14 @@ test('help pages: an indented code block belongs to its list item, and the list 
   assert.equal(html, '<ol><li>Build it:<pre><code>cd android\n.\\gradlew.bat x</code></pre></li><li>Copy it.</li><li>Open it.</li></ol>');
 });
 
+test("help pages: the lines after an item's code block are one paragraph", () => {
+  assert.equal(renderMarkdown('- One:\n\n  ```\n  x\n  ```\n\n  Then **two\n  words** more.\n'), '<ul><li>One:<pre><code>x</code></pre><p>Then <strong>two words</strong> more.</p></li></ul>');
+});
+
+test('help pages: a longer fence shows a code block inside it', () => {
+  assert.equal(renderMarkdown('````markdown\n## A\n```dataview\nLIST\n```\n````\n\nText.\n'), '<pre><code>## A\n```dataview\nLIST\n```</code></pre>\n<p>Text.</p>');
+});
+
 test('the help docs in docs/ are served, each with its title', async () => {
   await withPage(async (call) => {
     await fs.mkdir(path.join(dir, 'docs'));
@@ -978,6 +1035,15 @@ test('the help docs in docs/ are served, each with its title', async () => {
     await fs.writeFile(path.join(dir, 'docs', 'google-setup.md'), '# Google setup\n');
     const r = await call('GET', '/api/help');
     assert.deepEqual(r.data.map((d: any) => [d.name, d.title]), [['google-setup', 'Google setup'], ['troubleshooting', 'Troubleshooting']]);
+    // In Portuguese: the ones there are, and the others in English. No other language is a folder to read from.
+    await fs.mkdir(path.join(dir, 'docs', 'pt'));
+    await fs.writeFile(path.join(dir, 'docs', 'pt', 'troubleshooting.md'), '# Resolução de problemas\n');
+    const titles = async (language: string) => (await call('GET', `/api/help?language=${language}`)).data.map((d: any) => d.title);
+    assert.deepEqual(await titles('pt'), ['Google setup', 'Resolução de problemas']);
+    assert.deepEqual(await titles('..%2Fdocs%2Fpt'), ['Google setup', 'Troubleshooting']);
+    // The notebook's own guides are only there with the notebook.
+    await fs.writeFile(path.join(dir, 'docs', 'questions.md'), '# Questions\n');
+    assert.deepEqual(await titles('en'), ['Google setup', 'Troubleshooting']);
   });
 });
 
@@ -985,6 +1051,8 @@ test("the guides: every one in docs/ is a help page, and none has the developer'
   const docs = path.join(import.meta.dirname, '..', 'docs');
   const files = (await fs.readdir(docs)).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort();
   assert.deepEqual(files, [...HELP_DOCS].sort());
+  assert.deepEqual((await fs.readdir(path.join(docs, 'pt'))).sort(), files.map((n) => `${n}.md`), 'the same guides in Portuguese');
+  for (const n of files) assert.doesNotMatch(await fs.readFile(path.join(docs, 'pt', `${n}.md`), 'utf8'), /pessoal\b|no meu vault|\/(Diário|Saúde|Treino|Tarefas)\b/i, `pt/${n}`);
   for (const f of [...files.map((n) => path.join(docs, `${n}.md`)), path.join(docs, '..', 'README.md'), path.join(docs, '..', 'CONTRIBUTING.md')]) {
     const text = await fs.readFile(f, 'utf8');
     for (const personal of [/pessoal/i, /Diário|Saúde|Treino|Tarefas|Revisão|telemóvel/, /in my vault/i]) {
@@ -1049,6 +1117,36 @@ test('the QR code encoder (vendored) is served to the page, as a script', async 
   }
 });
 
+test('the notebook is only there when turned on, and only for the page opened with a token', async () => {
+  for (const notebook of [false, true]) {
+    const { page, control, base } = await startPage({ notebook });
+    try {
+      const cookie = await openPage(base, page);
+      const status = async (p: string, init: RequestInit = {}) => (await fetch(base + p, { ...init, headers: { cookie, ...init.headers } })).status;
+      for (const p of ['/notebook', '/notebook.css', '/screens.css', '/vendor/codemirror.js', '/page/notemerge.js', '/api/notebook']) assert.equal(await status(p), notebook ? 200 : 404, p);
+      if (!notebook) continue;
+      const html = await fetch(`${base}/notebook`, { headers: { cookie } });
+      const nonce = /'nonce-([^']{20,})'/.exec(html.headers.get('content-security-policy')!)![1];
+      assert.ok((await html.text()).includes(`content="${nonce}"`), 'the editor may add its styles');
+      assert.doesNotMatch((await fetch(base, { headers: { cookie } })).headers.get('content-security-policy')!, /nonce/);
+      assert.match(await (await fetch(`${base}/page/notemerge.js`, { headers: { cookie } })).text(), /export function mergeNotes\(/);
+      for (const note of ['../settings.json', 'C:/x.md', '.obsidian/x.md']) assert.equal(await status(`/api/notebook/note?note=${encodeURIComponent(note)}`), 422, note);
+      assert.equal(await status('/api/notebook/sync', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: base } }), 422);
+      const save = { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: 'https://example.com' } };
+      assert.equal(await status('/api/notebook/sync', save), 403, 'another site');
+      assert.notEqual((await fetch(`${base}/api/notebook`)).status, 200, 'without the session');
+      const opened = await fetch(page.pageUrl('/notebook'), { redirect: 'manual' });
+      assert.equal(opened.headers.get('location'), '/notebook');
+      // What the tray and the Start menu open.
+      const given = await callService<{ url: string; notebook: boolean }>(dir, 'POST', '/page-token');
+      assert.match(given!.url, /^http:\/\/127\.0\.0\.1:\d+\/notebook\?t=/);
+      assert.equal(given!.notebook, true);
+    } finally {
+      await control.close();
+    }
+  }
+});
+
 test("the page's modules are served as scripts, and nothing else under /page/", async () => {
   const { page, control, base } = await startPage();
   try {
@@ -1095,4 +1193,18 @@ test('Git conflict markers: only the three kinds of marker lines together', () =
   assert.equal(hasConflictMarkers('Title\n=======\n\ntext\n'), false, 'a Setext heading underline');
   assert.equal(hasConflictMarkers('> <<<<<<< quoted\n'), false);
   assert.equal(hasConflictMarkers('<<<<<<< HEAD\nonly one side'), false);
+});
+
+// --- Today --------------------------------------------------------------------------------------------
+
+test("the Today screen's data needs the page's session", async () => {
+  const x = await startPage({ today: async () => ({ date: '2026-12-01' }) as any });
+  try {
+    assert.equal((await fetch(`${x.base}/api/today`)).status, 403);
+    const cookie = await openPage(x.base, x.page);
+    const res = await fetch(`${x.base}/api/today`, { headers: { cookie } });
+    assert.deepEqual([res.status, await res.json()], [200, { date: '2026-12-01' }]);
+  } finally {
+    await x.control.close();
+  }
 });

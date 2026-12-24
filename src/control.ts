@@ -5,6 +5,8 @@
 // control.json in the state folder (in the user's own profile); every request must send the token
 // in the `X-NotesBook-Token` header. Requests from web pages (with an Origin header) are refused.
 
+import type { Theme } from './config.ts';
+import type { TrayWords } from './trayWords.ts';
 import type { UpdateCheck } from './updates.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { promises as fs } from 'node:fs';
@@ -13,6 +15,7 @@ import path from 'node:path';
 import type { AttentionItem, AttentionLevel } from './attention.ts';
 import type { SettingsPage } from './settings/server.ts';
 import { settingsWindowKey } from './paths.ts';
+import { listenLocally } from './localPort.ts';
 
 export interface ServiceStatus {
   pid: number;
@@ -31,7 +34,7 @@ export interface ServiceStatus {
   accountStates: { key: string; state: 'connected' | 'permission' | 'signin' }[];
   /** obsidian:// link to today's note. */
   todayNoteUri: string;
-  /** obsidian:// link to the Home note (Vault structure). */
+  /** obsidian:// link to the Home note (Folders and notes). */
   homeNoteUri: string;
   logPath: string;
   /** False when the tray icon is turned off in the settings: the tray then closes itself. */
@@ -46,6 +49,13 @@ export interface ServiceStatus {
   updates?: UpdateCheck | null;
   /** This PC's NotesBook version (the updater waits for the new one to answer). */
   version?: string;
+  /** The notebook is on (while it's being tried out): the tray offers Open NotesBook. */
+  notebook?: boolean;
+  /** The theme set in the settings: the tray's menu follows it. */
+  theme?: Theme;
+  /** With the notebook: obsidian:// link to the vault, and the tray's words in the notebook's language (trayWords.ts). */
+  vaultUri?: string;
+  words?: TrayWords;
   /** NotesBook's files changed since it started (a git pull, say): the tray offers Restart NotesBook. */
   filesChanged?: boolean;
   /** The morning summary to show now (morning.ts): the tray shows it once, as a balloon that opens today's note. */
@@ -59,8 +69,8 @@ export interface ControlHandlers {
   quit(): void;
   /** Stops, and starts again with the files as they are now. Missing: no /restart. */
   restart?(): void;
-  /** A new note in the inbox (the tray's "New note in the inbox"): an Obsidian link to it. Missing: no /capture. */
-  capture?(input: { title?: string; text?: string }): Promise<{ uri: string } | { error: string }>;
+  /** A new note in the inbox (the tray's "New note in the inbox"): an Obsidian link to it, and its path in the vault. Missing: no /capture. */
+  capture?(input: { title?: string; text?: string }): Promise<{ uri: string; note?: string } | { error: string }>;
 }
 
 export interface ControlInfo {
@@ -150,11 +160,10 @@ export async function startControl(
     }
     // A single-use link to the settings page (asked for by the tray icon or npm run settings), and which settings
     // window is this setup's.
-    if (req.method === 'POST' && url.pathname === '/page-token' && page) return send(200, { url: page.pageUrl(), windowKey: settingsWindowKey(dir) });
+    if (req.method === 'POST' && url.pathname === '/page-token' && page) return send(200, { ...page.link(), windowKey: settingsWindowKey(dir) });
     send(404, { error: 'not found' });
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const info: ControlInfo = { pid: process.pid, port: (server.address() as { port: number }).port, token };
+  const info: ControlInfo = { pid: process.pid, port: await listenLocally(server), token };
   page?.setPort(info.port);
 
   await fs.mkdir(dir, { recursive: true });

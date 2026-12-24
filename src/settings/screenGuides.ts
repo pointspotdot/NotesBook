@@ -8,8 +8,19 @@ import { renderMarkdown } from './markdown.ts';
 /** A guide's section: [doc name, its heading's text as written]. */
 type Section = readonly [doc: string, heading: string];
 
-/** Each screen's line in settings.md ("- **Calendars:** ...") and its sections. Screens left out have no panel. */
-export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] }> = {
+/**
+ * Each screen's line in settings.md ("- **Calendars:** ...") and its sections. Screens left out have no panel.
+ * Those without a label are the notebook's own (settingsmap.js), and so are the sections of `questions` and `notebook`:
+ * without the notebook those guides aren't there, and neither are the sections.
+ */
+export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[] }> = {
+  settings: { sections: [['questions', 'What does the dot on Settings mean?'], ['questions', "Something isn't working. Where do I start?"], ['questions', 'What happens if I close the window?']] },
+  obsidian: { sections: [['questions', 'How do I connect the notebook to Obsidian?'], ['obsidian-settings', 'What the notebook does, and what you do'], ['obsidian-settings', 'Community plugins']] },
+  look: { sections: [['questions', 'How do I hide a divider?'], ['notebook', 'The page of each divider'], ['notebook', 'The dividers'], ['questions', 'What can I do on each page?'], ['questions', "Why can't I find a folder among the dividers?"]] },
+  templates: { sections: [['questions', 'How do I make a template of my own?'], ['questions', 'How do I make new notes start from a template?']] },
+  advanced: { sections: [['questions', "Something isn't working. Where do I start?"], ['questions', 'How do I move to another PC?']] },
+  'general/phone': { sections: [['questions', "Why isn't a note on my phone yet?"], ['phone-app', 'How the vault reaches the phone']] },
+  'general/move': { sections: [['questions', 'How do I move to another PC?'], ['settings', 'Moving to another PC']] },
   welcome: {
     label: 'Getting started',
     sections: [
@@ -17,6 +28,7 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
       ['troubleshooting', 'Google refuses to sign in a new account ("Access blocked")'],
     ],
   },
+  today: { label: 'Today', sections: [['how-it-works', 'The agenda'], ['how-it-works', 'What a refresh does']] },
   overview: {
     label: 'Overview',
     sections: [
@@ -29,6 +41,7 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
   accounts: {
     label: 'Accounts',
     sections: [
+      ['questions', 'How do I add a Google account?'],
       ['troubleshooting', 'Google refuses to sign in a new account ("Access blocked")'],
       ['troubleshooting', 'Every week an account must sign in again'],
       ['troubleshooting', 'Every account must sign in again after going back to an older version'],
@@ -37,6 +50,7 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
   calendars: {
     label: 'Calendars',
     sections: [
+      ['questions', "Why don't I see a calendar?"],
       ['how-it-works', 'Calendar events create notes'],
       ['troubleshooting', "The settings page doesn't list my calendars"],
     ],
@@ -44,12 +58,15 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
   tasks: {
     label: 'Tasks',
     sections: [
+      ['questions', "Why don't I see my tasks?"],
+      ['questions', 'When does a task I ticked reach Google?'],
+      ['questions', 'How do I make a new task?'],
       ['how-it-works', 'Two-way task sync'],
       ['troubleshooting', "An account's tasks aren't in the agenda"],
     ],
   },
   structure: {
-    label: 'Vault structure',
+    label: 'Folders and notes',
     sections: [
       ['vault-roles-and-habits', 'Vault roles'],
       ['how-it-works', 'The weekly review'],
@@ -57,11 +74,12 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
       ['how-it-works', 'Media'],
     ],
   },
-  habits: { label: 'Habits', sections: [['vault-roles-and-habits', 'Habits']] },
-  apps: { label: 'Apps', sections: [['how-it-works', 'Media']] },
+  habits: { label: 'Habits', sections: [['questions', 'How do I add a habit?'], ['questions', 'Where do I see how a habit has been going?'], ['questions', 'How do I keep a rune or a tarot card each day?'], ['vault-roles-and-habits', 'Habits']] },
+  apps: { label: 'Media apps', sections: [['how-it-works', 'Media']] },
   notifications: {
     label: 'Notifications',
     sections: [
+      ['questions', 'How do I get fewer notifications?'],
       ['settings', 'The tray icon'],
       ['troubleshooting', 'The tray icon is amber'],
     ],
@@ -87,6 +105,7 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
   phone: {
     label: 'Phone',
     sections: [
+      ['questions', 'How do I put NotesBook on my phone?'],
       ['phone-app', 'Installing the app'],
       ['phone-app', 'Setting up the app'],
       ['troubleshooting', "The phone app's files haven't reached the PC"],
@@ -100,20 +119,48 @@ export const SCREEN_GUIDES: Record<string, { label: string; sections: Section[] 
 
 const lines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
 
-/** A section of a guide: from its heading (without it) to the next heading of the same level or above. */
-export function mdSection(md: string, heading: string): string | null {
-  const all = lines(md);
-  const at = all.findIndex((l) => /^#{1,6}\s/.test(l) && l.replace(/^#+\s+/, '').trim() === heading);
-  if (at < 0) return null;
-  const level = /^#+/.exec(all[at])![0].length;
-  let end = at + 1;
-  while (end < all.length && !(/^#{1,6}\s/.test(all[end]) && /^#+/.exec(all[end])![0].length <= level)) end++;
-  return all.slice(at + 1, end).join('\n').trim();
+/** A guide's headings: each one's line, level and text. What looks like one inside a code block isn't. */
+export function mdHeadings(md: string): { line: number; level: number; text: string }[] {
+  const out: { line: number; level: number; text: string }[] = [];
+  let fence = '';
+  lines(md).forEach((l, line) => {
+    const f = /^\s*(`{3,})/.exec(l)?.[1];
+    if (fence) {
+      if (f?.startsWith(fence)) fence = '';
+    } else if (f) fence = f;
+    else {
+      const h = /^(#{1,6})\s+(.*)$/.exec(l);
+      if (h) out.push({ line, level: h[1].length, text: h[2].trim() });
+    }
+  });
+  return out;
 }
 
+/** A section of a guide: from its heading (without it) to the next heading of the same level or above. */
+export function mdSection(md: string, heading: string): string | null {
+  const all = mdHeadings(md);
+  const h = all.find((x) => x.text === heading);
+  if (!h) return null;
+  const next = all.find((x) => x.line > h.line && x.level <= h.level);
+  return lines(md).slice(h.line + 1, next?.line).join('\n').trim();
+}
+
+/**
+ * A heading of a guide, as its translation has it: the one in the same place. Null when the two don't have the same
+ * headings (the test in screenGuides.test.ts sees that they do).
+ */
+export function headingIn(md: string, heading: string, translated: string): string | null {
+  const [from, to] = [mdHeadings(md), mdHeadings(translated)];
+  return from.length === to.length ? (to[from.findIndex((h) => h.text === heading)]?.text ?? null) : null;
+}
+
+/** The screens the settings guide lists under `heading`, by label, in order. */
+export const screenLabels = (settingsMd: string, heading = 'The screens') =>
+  [...(mdSection(settingsMd, heading) ?? '').matchAll(/^- \*\*([^*]+):\*\*/gm)].map((m) => m[1]);
+
 /** A screen's line in the settings guide's list of screens, without its label, as its own markdown. */
-export function screenLine(settingsMd: string, label: string): string | null {
-  const list = mdSection(settingsMd, 'The screens');
+export function screenLine(settingsMd: string, label: string, heading = 'The screens'): string | null {
+  const list = mdSection(settingsMd, heading);
   if (list === null) return null;
   const all = lines(list);
   const prefix = `- **${label}:**`;
@@ -137,17 +184,31 @@ export interface ScreenGuide {
   sections: { doc: string; docTitle: string; titleHtml: string; html: string }[];
 }
 
-/** Each screen's guide, from the docs (name → markdown, title). Sections a doc doesn't have are left out. */
-export function screenGuides(docs: Map<string, { md: string; title: string }>): Record<string, ScreenGuide> {
+type Docs = Map<string, { md: string; title: string }>;
+
+/**
+ * Each screen's guide, from the docs (name → markdown, title). Sections a doc doesn't have are left out.
+ * `shown` is the same docs in another language: what they don't have shows in English.
+ */
+export function screenGuides(docs: Docs, shown: Docs = docs): Record<string, ScreenGuide> {
   const settings = docs.get('settings')?.md ?? '';
+  const settingsShown = shown.get('settings')?.md ?? settings;
+  const listHeading = headingIn(settings, 'The screens', settingsShown);
+  const labels = screenLabels(settings);
+  const labelsShown = listHeading === null ? [] : screenLabels(settingsShown, listHeading);
   const out: Record<string, ScreenGuide> = {};
   for (const [screen, g] of Object.entries(SCREEN_GUIDES)) {
-    const about = screenLine(settings, g.label);
+    const label = g.label && labels.length === labelsShown.length ? labelsShown[labels.indexOf(g.label)] : undefined;
+    const about = (label && screenLine(settingsShown, label, listHeading!)) ?? (g.label ? screenLine(settings, g.label) : null);
     const sections: ScreenGuide['sections'] = [];
     for (const [doc, heading] of g.sections) {
-      const d = docs.get(doc);
-      const body = d ? mdSection(d.md, heading) : null;
-      if (d && body) sections.push({ doc, docTitle: d.title, titleHtml: renderMarkdown(heading).replace(/^<p>|<\/p>$/g, ''), html: renderMarkdown(body) });
+      const en = docs.get(doc);
+      if (!en) continue;
+      const other = shown.get(doc) ?? en;
+      const there = headingIn(en.md, heading, other.md);
+      const [d, title] = there === null ? [en, heading] : [other, there];
+      const body = mdSection(d.md, title);
+      if (body) sections.push({ doc, docTitle: d.title, titleHtml: renderMarkdown(title).replace(/^<p>|<\/p>$/g, ''), html: renderMarkdown(body) });
     }
     out[screen] = { about: about === null ? null : renderMarkdown(about), sections };
   }

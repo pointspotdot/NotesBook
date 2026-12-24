@@ -149,6 +149,7 @@ beforeEach(async () => {
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
     vaultSync: 'syncthing',
     syncCommand: '',
+    notebook: false,
     theme: 'system',
     taskLists: [],
     apps: [],

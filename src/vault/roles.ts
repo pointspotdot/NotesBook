@@ -141,5 +141,9 @@ export const phoneLogNote = (roles: VaultRoles, month: string) => join(roles.pho
 export const phoneDataNote = (roles: VaultRoles, label: string, month: string) =>
   join(roles.phone.folder, forMonth(roles.phone.dataFile, month).replaceAll(TYPE_TOKEN, label));
 export const phoneStatusNote = (roles: VaultRoles) => join(roles.phone.folder, roles.phone.statusFile);
+/** What the names of a monthly file match, whatever its month and its type. */
+export const anyMonth = (pattern: string) => new RegExp(`^${pattern.replace(/\\/g, '/').normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll(MONTH_TOKEN, '\\d{4}-\\d{2}').replaceAll('\\{type\\}', '.+')}$`, 'i');
+/** The files the phone app writes, and writes over: they are only to be read. */
+export const phoneFiles = (roles: VaultRoles): RegExp[] => [roles.phone.logFile, roles.phone.statusFile, roles.phone.dataFile].filter(Boolean).map((f) => anyMonth(join(roles.phone.folder, f)));
 export const trainingLogNote = (roles: VaultRoles, month: string) => forMonth(roles.trainingLog.note, month);
 export const mirrorNote = (roles: VaultRoles, listNote: string) => join(roles.tasksFolder, `${listNote}.md`);

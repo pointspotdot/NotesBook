@@ -1,11 +1,11 @@
 # Vault roles and habits
 
 NotesBook doesn't assume a layout for your vault. Everything it finds or creates is at a path you set: its **vault
-roles**, on the settings page's **Vault structure** screen. Your **habits** are set on the **Habits** screen.
+roles**, on the settings page's **Folders and notes** screen. Your **habits** are set on the **Habits** screen.
 
 ## Vault roles
 
-![The Vault structure screen](images/structure.png)
+![The Folders and notes screen](images/structure.png)
 
 Paths are relative to the vault folder, with `/` between folders. The defaults, for a new vault:
 

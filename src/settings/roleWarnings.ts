@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Vault structure screen's warnings: a folder or template its roles name that isn't in the vault.
+// The Folders and notes screen's warnings: a folder or template its roles name that isn't in the vault.
 // They never block saving (the folder may be on its way, or made next): the screen and the vault check show them.
 
 import { existsSync } from 'node:fs';
@@ -9,8 +9,8 @@ import { type VaultRoles, forMonth, vaultFile } from '../vault/roles.ts';
 
 const folderOf = (rel: string) => rel.split('/').slice(0, -1).join('/');
 
-/** One warning per role whose folder or note is missing, with the role's field (as in the vault block). */
-export function roleWarnings(vaultPath: string, roles: VaultRoles, month = localDate(new Date()).slice(0, 7)): FieldError[] {
+/** One warning per role whose folder or note is missing, with the role's field (as in the vault block). Without Google, not what only it needs. */
+export function roleWarnings(vaultPath: string, roles: VaultRoles, month = localDate(new Date()).slice(0, 7), google = true): FieldError[] {
   if (!vaultPath || !existsSync(vaultPath)) return [];
   const out: FieldError[] = [];
   const has = (rel: string) => existsSync(vaultFile(vaultPath, rel));
@@ -24,8 +24,10 @@ export function roleWarnings(vaultPath: string, roles: VaultRoles, month = local
   note('dailyTemplate', roles.dailyTemplate, "new daily notes are made from it. The vault check's Fix can create it.");
   folder('templatesFolder', roles.templatesFolder, "Obsidian's Templates plugin uses it.");
   folder('inboxFolder', roles.inboxFolder, 'notes for calendar events go there by default.');
-  folder('tasksFolder', roles.tasksFolder, "the task lists' mirror notes go there.");
-  note('eventTemplate', roles.eventTemplate, "notes for calendar events are made from it. The vault check's Fix can create it.");
+  if (google) {
+    folder('tasksFolder', roles.tasksFolder, "the task lists' mirror notes go there.");
+    note('eventTemplate', roles.eventTemplate, "notes for calendar events are made from it. The vault check's Fix can create it.");
+  }
   note('habitsNote', roles.habitsNote, "the step goals are read from it. The vault check's Fix can create it.");
   note('homeNote', roles.homeNote, "Open Home in the tray menu and the phone app opens it. The vault check's Fix can create it.");
   folder('reviewsFolder', roles.reviewsFolder, 'the weekly reviews are created in it.');

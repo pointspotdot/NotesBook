@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { type Texts, texts } from './i18n.ts';
 import {
+  type AgendaDay,
   type AgendaTask,
   type CalendarEvent,
   type GoogleTask,
@@ -87,7 +88,7 @@ export interface RefreshContext {
    * Filled in by the refresh: what the tray icon and startup:status show. `offline`: Google couldn't be read for the
    * agenda (no internet, for example), so the service tries again sooner.
    */
-  report?: { warnings: string[]; needsSignIn: string[]; offline?: boolean; today?: DaySummary };
+  report?: { warnings: string[]; needsSignIn: string[]; offline?: boolean; today?: DaySummary; day?: AgendaDay };
 }
 
 /** Runs one refresh. The caller saves the state afterwards (unless dry-run). */
@@ -496,7 +497,22 @@ async function refreshAgenda(
   // Read the note again now (treino may have changed it, the vault's sync may have brought a new copy).
   const text = await io.read(file);
   const sec = text === null ? null : findSection(text, AGENDA);
-  if (text === null || !sec) return tasks;
+  const agendaTask = (t: FetchedTask, id: string, checked = t.status === 'completed'): AgendaTask => ({
+    id,
+    title: t.title,
+    list: t.listTitle,
+    due: taskDueDate(t.due!),
+    checked,
+    recurring: config.taskLists.some((l) => l.account === t.account && l.listId === t.listId && l.recurring),
+  });
+  // For the Today screen: the same events and tasks as the agenda, also when the note has no agenda section.
+  const reportDay = (dayTasks: AgendaTask[]) => {
+    if (ctx.report) ctx.report.day = { date: today, readAt: ctx.now, events: eventsForDay(events, today), tasks: dayTasks, missing: config.accounts.map((a) => a.key).filter((a) => authFailed.has(a)) };
+  };
+  if (text === null || !sec) {
+    reportDay(tasks.filter((t) => showTask(t, today, false)).map((t) => agendaTask(t, '')));
+    return tasks;
+  }
 
   const ns = state.notes[today];
   const base = baseline(ns, sec.lines);
@@ -509,16 +525,10 @@ async function refreshAgenda(
     const known = findShortId(state, ref);
     if (!showTask(t, today, known !== undefined && listedNow.has(known))) continue;
     const id = shortId(state, ref);
-    agendaTasks.push({
-      id,
-      title: t.title,
-      list: t.listTitle,
-      due: taskDueDate(t.due!),
-      // A tick the user made that isn't sent yet wins over Google.
-      checked: pending.get(id) ?? t.status === 'completed',
-      recurring: config.taskLists.some((l) => l.account === t.account && l.listId === t.listId && l.recurring),
-    });
+    // A tick the user made that isn't sent yet wins over Google.
+    agendaTasks.push(agendaTask(t, id, pending.get(id)));
   }
+  reportDay(agendaTasks);
 
   // Keep lines Google can't account for right now: unsent ticks, and tasks of accounts that must sign in again.
   const shown = new Set(agendaTasks.map((t) => t.id));

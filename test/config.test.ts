@@ -94,7 +94,7 @@ test('edits to the settings take effect on the next refresh', async () => {
 
 test('invalid settings keep the last valid ones, with a warning', async () => {
   const first = loadConfig(file);
-  for (const bad of ['{ not json', JSON.stringify({ ...base, accounts: [] }), 'null']) {
+  for (const bad of ['{ not json', JSON.stringify({ ...base, accounts: 'none' }), 'null']) {
     await fs.writeFile(file, bad);
     const { config, warning } = reloadConfig(file, first);
     assert.equal(config, first);
@@ -203,4 +203,11 @@ test('config.example.json is valid settings', () => {
   const c = loadConfig(new URL('../config.example.json', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
   assert.equal(c.taskLists.length, 4);
   assert.ok(c.accounts.length > 0);
+});
+
+test('the notebook is off until the settings turn it on', () => {
+  const on = (notebook?: unknown) => validateConfig({ ...valid(), ...(notebook === undefined ? {} : { notebook }) });
+  assert.equal(on().config?.notebook, false);
+  assert.equal(on(true).config?.notebook, true);
+  assert.ok(on('yes').errors.some((e) => e.field === 'notebook'));
 });

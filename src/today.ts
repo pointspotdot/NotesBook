@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The day as data, for the Today screen of NotesBook's window: what the daily note's agenda and the Home's today
+// section say in Markdown. It only reads. Events and tasks are those of the last refresh that could read Google (kept
+// by the service, never on disk), or those in the day's note for a notebook that doesn't ask Google; everything else is read from the vault each time, so it's as the notes are now.
+
+import { type AgendaDay, type AgendaTask, type DayEvent, dayEvents, dayTasks, readTicks } from './agenda.ts';
+import type { Config } from './config.ts';
+import { localDate } from './dates.ts';
+import { linkedCards, valueLinks } from './dayNote.ts';
+import { readHabitRecords } from './habitRecords.ts';
+import { formatValue, type HabitType, parseValue, readThresholds } from './habits.ts';
+import { plain } from './notebook.ts';
+import { habitInput, noteAgenda, withTyped } from './notebookDay.ts';
+import { countNotes, monthLinks, type TodayHabit, todayHabits } from './home.ts';
+import type { Log } from './log.ts';
+import { type Project, projectsInProgress } from './projects.ts';
+import { listMediaNow } from './sync.ts';
+import { readProperty } from './vault/frontmatter.ts';
+import type { VaultIO } from './vault/io.ts';
+import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
+import { obsidianUri } from './vault/obsidianUri.ts';
+import { vaultFile } from './vault/roles.ts';
+import { findSection } from './vault/sections.ts';
+
+/** `uri`: an obsidian:// link to the note. */
+export interface TodayView {
+  /** YYYY-MM-DD */
+  date: string;
+  /** Today's note; null while there's none. */
+  note: { uri: string } | null;
+  /** Null when no refresh has read today's events and tasks yet. */
+  google: {
+    /** ISO: when they were read; left out when they come from the day's note. */
+    readAt?: string;
+    /** What the refresh that wrote them in the note warned of. */
+    says?: string;
+    /** Accounts that must sign in again: what they have isn't here. */
+    missing: string[];
+    events: (Omit<DayEvent, 'event'> & { title: string; calendar: string; uri?: string })[];
+    overdue: TodayTask[];
+    dueToday: TodayTask[];
+  } | null;
+  /** `value` and `target`: a number habit's, as the note writes them. `input`: one that can be filled in by hand, with what was `typed`.
+   * `card`: what the note a text links to says of itself, as at the top of the day's note (dayNote.ts). */
+  habits: (TodayHabit & { value?: string; target?: string; input?: HabitType; property?: string; typed?: string; ticked?: boolean; card?: { title: string; summary: string; uri: string } })[];
+  projects: { name: string; uri: string; lastUpdate?: Project['lastUpdate']; leftOff: string[] }[];
+  /** `total`: how many are in progress; `shown`: the most recently started. */
+  media: { total: number; shown: { name: string; status: string; start?: string; uri: string }[] };
+  /** The notes of the month and the week. */
+  links: { label: string; uri: string }[];
+  /** How many notes are in the inbox. */
+  inbox: number;
+}
+
+/** `id`: only for one with its line in the day's note, where it can be ticked. */
+export type TodayTask = Omit<AgendaTask, 'id'> & { id?: string };
+
+export async function readToday(
+  ctx: { config: Config; io: VaultIO; log: Log }, day: AgendaDay | undefined, now: Date, fromNote = false,
+): Promise<TodayView> {
+  const { config, io, log } = ctx;
+  const today = localDate(now);
+  const uri = (note: string) => obsidianUri(config.vaultPath, vaultFile(config.vaultPath, note));
+  const file = dailyNotePath(config, today);
+  const [note, habitsNote, records, projects, media, links, inbox] = await Promise.all([
+    io.read(file),
+    io.read(habitsNotePath(config)),
+    readHabitRecords(config, io, today),
+    projectsInProgress(config, io).catch((e): Project[] => {
+      log.warn(`Could not list the projects in progress: ${(e as Error).message}`);
+      return [];
+    }),
+    listMediaNow(ctx),
+    monthLinks(config, today),
+    countNotes(config.vaultPath, config.vault.inboxFolder),
+  ]);
+  const cards = note === null ? [] : await linkedCards(config, io, config.habits.filter((h) => h.type === 'text').map((h) => ({ habit: h.property, links: valueLinks(readProperty(note, h.property)).slice(0, 1) })));
+  const counted = note === null ? null : withTyped(config.habits, note);
+  const thresholds = readThresholds(config.habits, habitsNote, '').values;
+
+  return {
+    date: today,
+    note: note === null ? null : { uri: obsidianUri(config.vaultPath, file) },
+    // Yesterday's are no use after midnight: nothing until a refresh reads today's.
+    google: day?.date === today ? googleView(day, note, now, uri) : fromNote && note !== null ? noteView(note, today, now, uri) : null,
+    habits: todayHabits(config.habits, counted, today, thresholds, records).map((h, i) => {
+      const def = config.habits[i];
+      const by = note === null ? {} : habitInput(def, note);
+      const value = counted === null ? undefined : parseValue(def.type, readProperty(counted, def.property));
+      if (def.type === 'checkbox') return { ...h, ...by, ...('input' in by ? { ticked: value === true } : {}) };
+      if (def.type === 'text') {
+        const card = cards?.find((k) => k.habit === def.property);
+        return { ...h, ...by, ...(card ? { card: { title: plain(card.title), summary: plain(card.summary), uri: uri(card.note) } } : {}) };
+      }
+      const target = def.done.target && thresholds.get(def.done.target.property);
+      return { ...h, ...by, ...(value === undefined ? {} : { value: formatValue(value) }), ...(target === undefined ? {} : { target: formatValue(target) }) };
+    }),
+    projects: projects.map((p) => ({ name: p.name, uri: uri(p.note), ...(p.lastUpdate ? { lastUpdate: p.lastUpdate } : {}), leftOff: p.leftOff })),
+    media: {
+      total: media?.total ?? 0,
+      shown: (media?.shown ?? []).map((m) => ({ name: m.name, status: m.status, ...(m.start ? { start: m.start } : {}), uri: uri(m.note) })),
+    },
+    links: links.map((l) => ({ label: l.label, uri: uri(l.note) })),
+    inbox,
+  };
+}
+
+function noteView(note: string, today: string, now: Date, uri: (note: string) => string): TodayView['google'] {
+  const a = noteAgenda(note, today, `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+  if (!a) return null;
+  return {
+    missing: [], ...(a.says ? { says: a.says } : {}),
+    events: a.events.map(({ note: its, ...e }) => ({ ...e, ...(its ? { uri: uri(its) } : {}) })),
+    ...dayTasks(a.tasks, today),
+  };
+}
+
+function googleView(day: AgendaDay, note: string | null, now: Date, uri: (note: string) => string): NonNullable<TodayView['google']> {
+  // Ticked in the note since the refresh: shown as ticked already, before Google knows.
+  const ticks = readTicks((note === null ? null : findSection(note, 'agenda'))?.lines ?? []);
+  const { overdue, dueToday } = dayTasks(day.tasks.map((t) => ({ ...t, checked: ticks.get(t.id) ?? t.checked })), day.date);
+  const task = ({ id, ...t }: AgendaTask): TodayTask => (ticks.has(id) ? { id, ...t } : t);
+  return {
+    readAt: day.readAt.toISOString(),
+    missing: day.missing,
+    events: dayEvents(day.events, day.date, now).map(({ event, ...e }) => ({
+      ...e, title: event.title, calendar: event.calendar, ...(event.note ? { uri: uri(event.note) } : {}),
+    })),
+    overdue: overdue.map(task),
+    dueToday: dueToday.map(task),
+  };
+}

@@ -20,9 +20,29 @@ Windows Update. It's kept apart from your browser:
 If WebView2 is missing (it's part of Windows 11 and of Microsoft Edge), the settings open in your browser instead, as
 a tab.
 
+## In the notebook
+
+With the notebook on, as the installer leaves it, the settings are its last divider, by subject. The screens described below
+are the same, in these places:
+
+- **Settings → Start**: how things are and what needs you, with **Overview** and **Getting started**.
+- **Settings → Appearance**: the language, the theme, the dividers and the templates.
+- **Settings → Google**: the accounts, the calendars and the tasks.
+- **Settings → Obsidian**: what is missing for Obsidian to open the same notes.
+- **Settings → Habits**, **Settings → Notifications** and **Settings → Phone**.
+- **Settings → Advanced**: folders and notes, the vault check, the media apps, General, moving to another PC and the log.
+- **Settings → Help**: the questions and these guides.
+
+The box at the top looks for a setting by its name, or by another word for it, and in the help too. **About this screen**, at
+the top of a screen, has its explanation. The notebook's own page **Today** takes the place of the Today screen below.
+
 ## The screens
 
 - **Getting started:** what's left to set up, in order (see [Getting started](getting-started.md)).
+- **Today:** the day at a glance: your habits, today's events and tasks, the projects and media in progress, and links
+  to the notes of the day, the week and the month (they open in Obsidian). It only shows the day: tick tasks and fill
+  in habits in today's note, and they show here within a minute. Events and tasks come from the last refresh, whose
+  time is at the bottom; after NotesBook starts, they show once it has read Google. **Today** in the tray menu opens it.
 - **Overview:** each account's state, the last refresh and anything that needs attention, the phone's last sync, the
   vault check's count, and the version (this PC's, and the phone app's once it's in use), with **Update now** when
   there's a new one, and a note when a newer phone app is out. Each item links to the screen
@@ -46,15 +66,15 @@ a tab.
   from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
   lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
   doesn't change its tag or note.
-- **Vault structure:** where things are in the vault, in groups that fold (each one's line says what's set, or Off;
+- **Folders and notes:** where things are in the vault, in groups that fold (each one's line says what's set, or Off;
   a group with a warning opens and shows how many): see [Vault roles and habits](vault-roles-and-habits.md).
 - **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
   it. See [Vault roles and habits](vault-roles-and-habits.md).
-- **Apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub: one line each,
+- **Media apps:** your profiles on media apps (books, films, series, games, music), listed in the media hub: one line each,
   with **Open ↗** to check the address. The usual apps (StoryGraph, Letterboxd, Serializd…) are a click away: finish
   their address with your user name.
 - **Notifications:** which kinds of "needs attention" show (on the tray icon and its menu, the Overview and the phone
-  app), in groups that fold, as on Vault structure: broken (red), to do (amber) and ready (blue), each one's line saying
+  app), in groups that fold, as on Folders and notes: broken (red), to do (amber) and ready (blue), each one's line saying
   how many are shown. A kind's own setting is in its row (the phone's two thresholds, a streak at risk's days and
   time, the daily update check). The last
   group is the tray's Windows notifications and the morning summary.
@@ -121,13 +141,24 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
 
 - **What needs attention**, one line each, at the top: clicking one opens its note in Obsidian or its screen on the
   settings page;
-- **Open Home**, **Refresh now**, **Open today's note** (double-clicking the icon does the same), **Open log**;
+- **Today** (the day, in NotesBook's window), **Open Home**, **Refresh now**, **Open today's note** (double-clicking the icon does the same), **Open log**;
 - **Accounts**, only when an account needs something: **<account>: Sign in** or **<account>: Grant permission**;
 - **Settings**;
 - **Restart NotesBook (updated)**, only when NotesBook's own files changed while it was running (a `git pull` in its
   folder, say): the running NotesBook is still the old version until it restarts. A notification says so once;
 - **Quit**: stops NotesBook until you log in again, or until you open **NotesBook settings** from the Start menu,
   which starts it again.
+
+**With the notebook on**, the menu is shorter, in the notebook's language, and opens everything there:
+
+- one click on the icon, or **Open NotesBook**, brings the notebook forward as you left it, or opens it on Today;
+- **New note in the inbox…** saves the note and opens nothing: a notification says where it is, and clicking it opens
+  the note;
+- what needs attention, and the morning summary, open in the notebook;
+- **Open Obsidian** opens the vault there, when this PC has Obsidian;
+- the day's note and Home aren't in the menu, as Today has them, and the log is in **Settings → Advanced → Log**. **Open log**
+  comes back while the service is stopped;
+- **Quit (stops syncing)** stops NotesBook itself. Closing the notebook's window doesn't.
 
 Each amber or red item shows a Windows notification once.
 

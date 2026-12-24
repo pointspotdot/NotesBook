@@ -3,9 +3,71 @@
 
 
 export const $ = (sel) => document.querySelector(sel);
-export const SCREENS = ['welcome', 'overview', 'accounts', 'calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
-export const SCREEN_NAMES = { calendars: 'Calendars', tasks: 'Tasks', structure: 'Vault structure', habits: 'Habits', general: 'General' };
-/** The inbox folder, from Vault structure: where calendar notes go by default. */
+export const SCREENS = ['today', 'welcome', 'overview', 'accounts', 'calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
+
+// --- Language ----------------------------------------------------------------------------------------
+
+// The screens are written in English; the notebook shows them in its own language (settingswords.js). The words are
+// set before the screens' modules are read, as some keep theirs in constants.
+let words = null;
+let patterns = [];
+export function speak(locale, { PAGE, HTML, SERVICE }) {
+  words = { locale, PAGE, HTML };
+  // The longest first: the more it says, the surer it is the right one.
+  patterns = Object.entries(SERVICE)
+    .sort(([a], [b]) => b.replace(/\{\d\}/g, '').length - a.replace(/\{\d\}/g, '').length)
+    .map(([en, text]) => [new RegExp(`^${en.split(/\{\d\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([^]*?)')}$`), text]);
+}
+/** A phrase of the page's own, with its values put in: tr`Remove "${key}"?`. */
+export const tr = (parts, ...values) => {
+  const key = parts.reduce((all, p, i) => `${all}{${i - 1}}${p}`);
+  return (words?.PAGE[key] ?? key).replace(/\{(\d)\}/g, (all, i) => (i in values ? String(values[i]) : all));
+};
+/** Back to the top: of the window, or of the notebook's paper, which scrolls by itself. */
+export function toTop() {
+  window.scrollTo(0, 0);
+  for (const paper of document.querySelectorAll('.paper')) paper.scrollTop = 0;
+}
+
+/** A message from the service, which writes in English. What isn't known stays as it came. */
+export function said(message) {
+  for (const [en, text] of typeof message === 'string' ? patterns : []) {
+    const m = en.exec(message);
+    if (m) return text.replace(/\{(\d)(\*?)\}/g, (all, i, own) => (own ? said(m[Number(i) + 1]) : m[Number(i) + 1]) ?? all);
+  }
+  return message;
+}
+/** page.html's own words, before it's put in the page: whole elements where they're known, else the pieces of text. */
+export function sayHtml(node) {
+  if (!words) return;
+  const known = (text) => words.HTML[text.replace(/\s+/g, ' ').trim()];
+  for (const name of ['placeholder', 'aria-label']) {
+    const text = known(node.getAttribute(name) ?? '');
+    if (text) node.setAttribute(name, text);
+  }
+  const whole = known(node.innerHTML);
+  if (whole) node.innerHTML = whole;
+  else for (const c of node.childNodes) {
+    if (c.nodeType === Node.ELEMENT_NODE) sayHtml(c);
+    else if (c.nodeType === Node.TEXT_NODE && known(c.data)) c.data = c.data.replace(/\S[^]*\S|\S/, () => known(c.data));
+  }
+}
+/** What dates are written in: the notebook's language, or the browser's. */
+export const locale = () => words?.locale;
+/** What to ask the service for the guides in the same language. */
+export const helpLanguage = () => (words ? `?language=${words.locale.slice(0, 2)}` : '');
+
+/** The screens that are saved, by name. */
+export const SCREEN_NAMES = {
+  get calendars() { return tr`Calendars`; },
+  get tasks() { return tr`Tasks`; },
+  get structure() { return tr`Folders and notes`; },
+  get habits() { return tr`Habits`; },
+  get apps() { return tr`Media apps`; },
+  get notifications() { return tr`Notifications`; },
+  get general() { return tr`General`; },
+};
+/** The inbox folder, from Folders and notes: where calendar notes go by default. */
 export const inbox = () => state.roles?.inboxFolder ?? 'Inbox';
 
 /** Creates an element: el('div', { class: 'x', text: 'hi' }, child, …). */
@@ -31,7 +93,7 @@ export async function api(method, url, body) {
     credentials: 'same-origin',
   });
   if (res.status === 403) {
-    showToast('This page has expired. Open Settings from the NotesBook tray icon again.', 'err');
+    showToast(tr`This page has expired. Open Settings from the NotesBook tray icon again.`, 'err');
     throw new Error('expired');
   }
   return { status: res.status, data: await res.json().catch(() => ({})) };
@@ -46,7 +108,7 @@ export function showToast(text, kind = 'ok', { stay = kind === 'err' } = {}) {
   clearToast();
   const toast = el('div', { class: `toast ${kind}`, role: kind === 'err' ? 'alert' : null },
     el('span', { class: 'toast-text', text }),
-    el('button', { type: 'button', class: 'toast-close', 'aria-label': 'Close', text: '×', on: { click: clearToast } }));
+    el('button', { type: 'button', class: 'toast-close', 'aria-label': tr`Close`, text: '×', on: { click: clearToast } }));
   $('#toasts').append(toast);
   if (stay) return;
   const start = () => {
@@ -85,14 +147,14 @@ export function confirmDialog(title, body, ok, danger = false) {
   });
 }
 
-export const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-export const fmtTime = (iso) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const fmtDate = (iso) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+export const fmtTime = (iso) => new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** "1 minute", "5 minutes": a count with its word, singular or plural. */
 export const count = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 export function ago(hours) {
-  if (hours < 1) return `${Math.round(hours * 60)} min ago`;
-  if (hours < 48) return `${Math.round(hours)} h ago`;
-  return `${Math.round(hours / 24)} days ago`;
+  if (hours < 1) return tr`${Math.round(hours * 60)} min ago`;
+  if (hours < 48) return tr`${Math.round(hours)} h ago`;
+  return tr`${Math.round(hours / 24)} days ago`;
 }
 
 // --- Theme -------------------------------------------------------------------------------------------
@@ -116,7 +178,7 @@ export async function chooseTheme(theme) {
     if (state.settings) state.settings.theme = theme;
   } else {
     applyTheme(before);
-    showToast('Could not save the theme.', 'err');
+    showToast(tr`Could not save the theme.`, 'err');
   }
 }
 
@@ -125,9 +187,9 @@ export async function chooseTheme(theme) {
 export const state = {
   settings: null, // the settings as stored (without the client secret)
   versions: {}, // per part: calendars, tasks, structure, habits, general
-  roles: null, // the vault roles in effect (Vault structure), as stored
+  roles: null, // the vault roles in effect (Folders and notes), as stored
   roleWarnings: [], // folders and templates the stored roles name that aren't in the vault
-  structure: null, // the Vault structure screen's values, as on the page
+  structure: null, // the Folders and notes screen's values, as on the page
   habits: [], // the habits in effect, as stored
   habitCatalog: null, // the phone's data types and the choices, from the service
   habitsEdit: [], // the Habits screen's values, as on the page
@@ -147,9 +209,9 @@ export function markDirty(part) {
   state.dirty[part] = true;
   const bar = document.querySelector(`.savebar[data-part="${part}"]`);
   bar.querySelector('.save').disabled = false;
-  bar.querySelector('.save-status').textContent = 'Unsaved changes.';
+  bar.querySelector('.save-status').textContent = tr`Unsaved changes.`;
 }
-export function markClean(part, text = 'No changes.') {
+export function markClean(part, text = tr`No changes.`) {
   state.dirty[part] = false;
   const bar = document.querySelector(`.savebar[data-part="${part}"]`);
   bar.querySelector('.save').disabled = true;

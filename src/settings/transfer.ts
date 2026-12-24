@@ -184,7 +184,7 @@ export function importedSettings(local: any, file: SettingsExport): { next: any;
 }
 
 const PART_NAMES: Record<Part, string> = {
-  calendars: 'Calendars', tasks: 'Tasks', structure: 'Vault structure', habits: 'Habits', apps: 'Apps', notifications: 'Notifications', general: 'General',
+  calendars: 'Calendars', tasks: 'Tasks', structure: 'Folders and notes', habits: 'Habits', apps: 'Media apps', notifications: 'Notifications', general: 'General',
 };
 
 /** The settings paths that differ between two values (objects compared key by key, anything else as a whole). */

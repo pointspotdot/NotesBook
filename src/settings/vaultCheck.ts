@@ -15,6 +15,7 @@ import { vaultFile } from '../vault/roles.ts';
 import { syncCommand, VAULT_SYNC } from '../vaultSync.ts';
 import { BROKEN_KEYS_FIX, brokenKeyFiles, fixId, KITS_FIX, kitFiles, MEDIA_CARD_FIX, MEDIA_FIX, MEDIA_STATUS_FIX, DAILY_MEDIA_FIX, dailyMediaFiles, mediaCardFiles, mediaFiles, mediaStatusFiles, PROJECTS_FIX, projectFiles, PROJECT_DAYS_FIX, projectDaysFiles } from './fixes.ts';
 import { texts } from '../i18n.ts';
+import { coreOn, pluginsUsed } from '../obsidian.ts';
 import { analyse, noteRequirements, unknownMediaType } from './vaultRequirements.ts';
 
 export interface CheckItem {
@@ -29,12 +30,13 @@ export interface CheckItem {
 
 /**
  * Plugins the vault uses. An optional one that is missing is only ℹ️, with `why` it's worth having. `forCommand`: only
- * listed when the vault sync has a command for it to run (not with Syncthing, which needs none).
+ * listed when the vault sync has a command for it to run (not with Syncthing, which needs none). `forNotes`: only
+ * when the notes have something it shows.
  */
-const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recommended'; why?: string; forCommand?: true }[] = [
+const PLUGINS: { id: string; name: string; optional: false | 'optional' | 'recommended'; why?: string; forCommand?: true; forNotes?: true }[] = [
   { id: 'homepage', name: 'Homepage', optional: false },
-  { id: 'dataview', name: 'Dataview', optional: false },
-  { id: 'heatmap-tracker', name: 'Heatmap Tracker', optional: false },
+  { id: 'dataview', name: 'Dataview', optional: false, forNotes: true },
+  { id: 'heatmap-tracker', name: 'Heatmap Tracker', optional: false, forNotes: true },
   {
     id: 'obsidian-advanced-uri',
     name: 'Advanced URI',
@@ -90,59 +92,53 @@ const nfc = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').replace(
 /** Whether a folder or note setting of Obsidian's is `want` (missing counts as the vault's top). */
 const folderIs = (got: unknown, want: string) => nfc(got).replace(/^[\\/]+/, '') === nfc(want);
 
-export async function checkVault(config: Config): Promise<CheckItem[]> {
-  const vault = config.vaultPath;
-  const obs = path.join(vault, '.obsidian');
+type Add = (items: CheckItem[], group: CheckItem['group'], ok: boolean, title: string, fix: string) => void;
+/** What Obsidian needs to show the same vault: its plugins and its own settings. */
+async function obsidianItems(config: Config, obs: string, add: Add): Promise<CheckItem[]> {
   const items: CheckItem[] = [];
-  const add = (group: CheckItem['group'], ok: boolean, title: string, fix: string) =>
-    items.push({ group, status: ok ? 'ok' : 'warn', title, ...(ok ? {} : { detail: fix }) });
-
-  if (!existsSync(obs)) {
-    return [{ group: 'Core plugins', status: 'warn', title: 'The vault has an .obsidian folder', detail: 'Open this folder as a vault in Obsidian once (Open folder as vault).' }];
-  }
-
   // Community plugins: installed (has a manifest) and enabled (in community-plugins.json).
   const enabled: string[] = (await readJson(path.join(obs, 'community-plugins.json'))) ?? [];
   const command = syncCommand(config.vaultSync ?? 'syncthing', config.syncCommand);
+  const used = await pluginsUsed(config);
   for (const p of PLUGINS) {
     if (p.forCommand && !command) continue;
+    if (p.forNotes && !used.has(p.id)) continue;
     const installed = existsSync(path.join(obs, 'plugins', p.id, 'manifest.json'));
     const on = installed && enabled.includes(p.id);
     if (p.optional && !on) {
       items.push({ group: 'Community plugins', status: 'info', title: `${p.name} (${p.optional}) is not ${installed ? 'enabled' : 'installed'}`, detail: p.why });
       continue;
     }
-    add('Community plugins', on, `${p.name} installed and enabled`,
+    add(items, 'Community plugins', on, `${p.name} installed and enabled`,
       installed ? `Settings → Community plugins → turn on ${p.name}.` : `Settings → Community plugins → Browse → search "${p.name}" → Install, then Enable.`);
   }
   items.push(...(await syncItems(config, enabled)));
 
   // Core plugins. core-plugins.json is an object { id: true } in recent versions, a list of ids in older ones.
   const core = await readJson(path.join(obs, 'core-plugins.json'));
-  const coreOn = (id: string) => (Array.isArray(core) ? core.includes(id) : core?.[id] === true);
-  // Obsidian's own settings must agree with the vault roles (Vault structure on the settings page).
+  // Obsidian's own settings must agree with the vault roles (Folders and notes on the settings page).
   const roles = config.vault;
   const dailyTemplate = roles.dailyTemplate.replace(/\.md$/i, '');
   const templates = (await readJson(path.join(obs, 'templates.json'))) ?? {};
-  add('Core plugins', coreOn('templates') && folderIs(templates.folder, roles.templatesFolder), `Templates: template folder is "${roles.templatesFolder}"`,
+  add(items, 'Core plugins', coreOn(core, 'templates') && folderIs(templates.folder, roles.templatesFolder), `Templates: template folder is "${roles.templatesFolder}"`,
     `Settings → Core plugins → turn on Templates; then Settings → Templates → Template folder location: ${roles.templatesFolder}.`);
   const daily = (await readJson(path.join(obs, 'daily-notes.json'))) ?? {};
-  add('Core plugins', coreOn('daily-notes'), 'Daily notes is turned on', 'Settings → Core plugins → turn on Daily notes.');
-  add('Core plugins', folderIs(daily.folder, roles.dailyFolder), `Daily notes: new file location is "${roles.dailyFolder}"`,
+  add(items, 'Core plugins', coreOn(core, 'daily-notes'), 'Daily notes is turned on', 'Settings → Core plugins → turn on Daily notes.');
+  add(items, 'Core plugins', folderIs(daily.folder, roles.dailyFolder), `Daily notes: new file location is "${roles.dailyFolder}"`,
     `Settings → Daily notes → New file location: ${roles.dailyFolder}.`);
   // (Obsidian's default format, when none is set, is YYYY-MM-DD.)
-  add('Core plugins', (daily.format || 'YYYY-MM-DD') === roles.dailyFormat, `Daily notes: date format is ${roles.dailyFormat}`,
+  add(items, 'Core plugins', (daily.format || 'YYYY-MM-DD') === roles.dailyFormat, `Daily notes: date format is ${roles.dailyFormat}`,
     `Settings → Daily notes → Date format: ${roles.dailyFormat}.`);
-  add('Core plugins', folderIs(daily.template, dailyTemplate), `Daily notes: template is "${dailyTemplate}"`,
+  add(items, 'Core plugins', folderIs(daily.template, dailyTemplate), `Daily notes: template is "${dailyTemplate}"`,
     `Settings → Daily notes → Template file location: ${dailyTemplate}.`);
-  add('Core plugins', daily.autorun !== true, '"Open daily note on startup" is off',
+  add(items, 'Core plugins', daily.autorun !== true, '"Open daily note on startup" is off',
     'Settings → Daily notes → turn off "Open daily note on startup" (NotesBook creates the daily notes).');
   const app = (await readJson(path.join(obs, 'app.json'))) ?? {};
-  add('Core plugins', app.newFileLocation === 'folder' && folderIs(app.newFileFolderPath, roles.inboxFolder), `New notes go to "${roles.inboxFolder}"`,
+  add(items, 'Core plugins', app.newFileLocation === 'folder' && folderIs(app.newFileFolderPath, roles.inboxFolder), `New notes go to "${roles.inboxFolder}"`,
     `Settings → Files and links → Default location for new notes: In the folder specified below → ${roles.inboxFolder}.`);
   // An Obsidian setting, so no Fix: the agenda links events to their notes, and NotesBook only refreshes
   // today's agenda; Obsidian keeps the links in past days' notes right when a note is moved or renamed.
-  add('Core plugins', app.alwaysUpdateLinks === true, '"Automatically update internal links" is on',
+  add(items, 'Core plugins', app.alwaysUpdateLinks === true, '"Automatically update internal links" is on',
     "Settings → Files and links → turn on \"Automatically update internal links\": the agenda links each event to its note, and only today's agenda is refreshed, so Obsidian has to update the links in past days' notes when you move or rename an event note.");
 
   // Kits keep their PDF next to their index note: attachments in a subfolder of the note's folder (information only).
@@ -152,13 +148,28 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
       ? { group: 'Core plugins', status: 'ok', title: `Attachments go next to their note, in "${attachments}"` }
       : { group: 'Core plugins', status: 'info', title: 'Attachments go next to their note', detail: "Only for kits (Help → Kits), which keep their PDF with them: Settings → Files and links → Default location for new attachments → In subfolder under current folder → _files." },
   );
+  return items;
+}
+
+export async function checkVault(config: Config): Promise<CheckItem[]> {
+  const vault = config.vaultPath;
+  const roles = config.vault;
+  const obs = path.join(vault, '.obsidian');
+  const items: CheckItem[] = [];
+  const add: Add = (items, group, ok, title, fix) =>
+    void items.push({ group, status: ok ? 'ok' : 'warn', title, ...(ok ? {} : { detail: fix }) });
+
+  // Obsidian is one way to open the vault, not a need: without it, only the notes are checked.
+  if (!existsSync(obs)) {
+    items.push({ group: 'Core plugins', status: 'info', title: "Obsidian isn't used with this folder", detail: 'NotesBook works without it. To read the same notes there, open this folder in Obsidian (Open folder as vault): the plugins and settings that go with NotesBook are then listed here.' });
+  } else items.push(...(await obsidianItems(config, obs, add)));
 
   // Notes the service needs: from the one list of requirements (vaultRequirements.ts). What's missing
   // and can be added safely gets a fix ID: the page's "Fix" button.
   const tasksFolder = existsSync(vaultFile(vault, roles.tasksFolder));
   if (config.taskLists.length) {
-    add('Notes and folders', tasksFolder, `Folder "${roles.tasksFolder}" (for the task lists' mirror notes)`,
-      `Create the folder ${roles.tasksFolder} in the vault, or change the tasks folder under Vault structure.`);
+    add(items, 'Notes and folders', tasksFolder, `Folder "${roles.tasksFolder}" (for the task lists' mirror notes)`,
+      `Create the folder ${roles.tasksFolder} in the vault, or change the tasks folder under Folders and notes.`);
   }
   for (const req of noteRequirements(config)) {
     if (req.id.startsWith('mirror:') && !tasksFolder) continue;
@@ -342,27 +353,27 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
   const folders = new Set<string>();
   for (const a of config.accounts) for (const c of a.calendars) if (c.notes.kind === 'folder') folders.add(c.notes.folder);
   for (const f of folders) {
-    add('Notes and folders', existsSync(path.join(vault, ...f.split(/[\\/]/))), `Folder "${f}" (for calendar notes)`, `Create the folder ${f} in the vault.`);
+    add(items, 'Notes and folders', existsSync(path.join(vault, ...f.split(/[\\/]/))), `Folder "${f}" (for calendar notes)`, `Create the folder ${f} in the vault.`);
   }
-  // The other Vault structure folders (the tasks folder is checked above).
+  // The other Folders and notes folders (the tasks folder is checked above).
   const structure: [string, string][] = [[roles.dailyFolder, 'for the daily notes'], [roles.templatesFolder, 'for templates'], [roles.inboxFolder, 'the inbox']];
   for (const [f, what] of structure) {
     if (!f || folders.has(f)) continue;
-    add('Notes and folders', existsSync(vaultFile(vault, f)), `Folder "${f}" (${what})`, `Create the folder ${f} in the vault, or change it under Vault structure.`);
+    add(items, 'Notes and folders', existsSync(vaultFile(vault, f)), `Folder "${f}" (${what})`, `Create the folder ${f} in the vault, or change it under Folders and notes.`);
   }
 
-  // Monthly notes (Vault structure): made from their template, in a folder that must already exist.
+  // Monthly notes (Folders and notes): made from their template, in a folder that must already exist.
   for (const m of monthlyNotes(config, localDate(new Date()).slice(0, 7))) {
     const folder = m.note.split('/').slice(0, -1).join('/');
     if (folder) {
-      add('Notes and folders', existsSync(path.join(vault, ...folder.split('/'))), `Folder "${folder}" (for ${m.label})`,
-        `Create the folder ${folder} in the vault, or change the path under Vault structure.`);
+      add(items, 'Notes and folders', existsSync(path.join(vault, ...folder.split('/'))), `Folder "${folder}" (for ${m.label})`,
+        `Create the folder ${folder} in the vault, or change the path under Folders and notes.`);
     }
-    add('Notes and folders', existsSync(path.join(vault, ...m.template.split('/'))), `Template "${m.template}" (for ${m.label})`,
-      `Create the template ${m.template} in the vault, or change the template under Vault structure.`);
+    add(items, 'Notes and folders', existsSync(path.join(vault, ...m.template.split('/'))), `Template "${m.template}" (for ${m.label})`,
+      `Create the template ${m.template} in the vault, or change the template under Folders and notes.`);
   }
 
-  // The phone app's folder (Vault structure): only needed with the phone app, so missing is not a warning.
+  // The phone app's folder (Folders and notes): only needed with the phone app, so missing is not a warning.
   const phone = roles.phone.folder;
   if (existsSync(vaultFile(vault, phone))) {
     items.push({ group: 'Notes and folders', status: 'ok', title: `Folder "${phone}" (for the phone app's files)` });
@@ -380,7 +391,7 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         detail: "It didn't arrive whole. The app rewrites the last 7 days at each sync, so a recent month fills again; for an older one, delete the file (its days are lost from the habits) or copy it from the phone.",
       });
     }
-  } else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Vault structure.` });
+  } else items.push({ group: 'Notes and folders', status: 'info', title: `Folder "${phone}" (for the phone app's files) doesn't exist yet`, detail: `Create it if you use the NotesBook phone app, or change the phone folder under Folders and notes.` });
   return items;
 }
 

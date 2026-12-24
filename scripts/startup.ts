@@ -3,7 +3,8 @@
 // Starting notesbook-os at login, and controlling the background instance (current user, no admin rights).
 //
 //   npm run startup:install [-- --node <path>] [-- --start | --no-start]
-//                              also adds "NotesBook settings" to the Start menu (it starts NotesBook if needed)
+//                              also adds "NotesBook settings" to the Start menu (it starts NotesBook if needed), and
+//                              "NotesBook", which opens the notebook, when the settings turn it on
 //   npm run startup:uninstall
 //   npm run startup:status
 //   npm run startup:start      start it now in the background, as at login (through Explorer and the shortcut)
@@ -55,6 +56,19 @@ function startMenuFolder(): string {
 }
 function startMenuShortcutPath(): string {
   return path.join(startMenuFolder(), 'NotesBook settings.lnk');
+}
+
+/** The notebook's own entry: with no settings yet (the first run turns it on), or while they turn it on. */
+function notebookShortcutPath(): string {
+  return path.join(startMenuFolder(), 'NotesBook.lnk');
+}
+function notebookOn(): boolean {
+  if (!existsSync(defaultConfigPath())) return true;
+  try {
+    return loadConfig(defaultConfigPath()).notebook;
+  } catch {
+    return false;
+  }
 }
 
 /** Writes a Windows shortcut (.lnk). The values go through the environment, not the command. */
@@ -113,6 +127,9 @@ async function install(args: string[]): Promise<void> {
   const menu = startMenuShortcutPath();
   await fs.mkdir(path.dirname(menu), { recursive: true });
   writeShortcut(menu, wscript, settingsArgs(node), 'Open the NotesBook settings (starts NotesBook if it is not running)', appIcon);
+  const notebook = notebookOn();
+  if (notebook) writeShortcut(notebookShortcutPath(), wscript, settingsArgs(node, 'today'), 'Open NotesBook (starts it if it is not running)', appIcon);
+  else await fs.rm(notebookShortcutPath(), { force: true });
   await fs.mkdir(localDataDir(), { recursive: true });
   const info: StartupInfo = { node, nodeVersion: version, installedAt: new Date().toISOString() };
   await fs.writeFile(infoPath, JSON.stringify(info, null, 1));
@@ -122,6 +139,7 @@ async function install(args: string[]): Promise<void> {
   console.log('NotesBook will start hidden, with its tray icon, every time you log in.');
   console.log(`Start menu: ${menu}`);
   console.log('"NotesBook settings" in the Start menu opens the settings page, and starts NotesBook first if it is not running.');
+  if (notebook) console.log('"NotesBook" there opens the notebook.');
   if (!existsSync(defaultConfigPath())) console.warn(`\nWarning: no settings file at ${defaultConfigPath()} yet: copy config.example.json there and fill it in (see the README, Setup).`);
 
   if ((await running(stateDir())) !== null) {
@@ -134,10 +152,10 @@ async function install(args: string[]): Promise<void> {
 }
 
 async function uninstall(): Promise<void> {
-  const removed = [shortcutPath(), oldShortcutPath(), startMenuShortcutPath(), infoPath, oldLauncher].filter((f) => existsSync(f));
+  const removed = [shortcutPath(), oldShortcutPath(), startMenuShortcutPath(), notebookShortcutPath(), infoPath, oldLauncher].filter((f) => existsSync(f));
   for (const f of removed) await fs.rm(f);
-  // The tray's app ID (its balloons' name and icon), registered by scripts/tray.ps1.
-  try {
+  // The tray's app ID (its balloons' name and icon), registered by scripts/tray.ps1. Not in a test: it's the PC's.
+  if (!process.env.NOTESBOOK_STARTUP_DIR) try {
     execFileSync('reg.exe', ['delete', 'HKCU\\Software\\Classes\\AppUserModelId\\NotesBook.Tray', '/f'], { stdio: 'ignore', windowsHide: true });
   } catch {}
   // The Start menu folder too, once empty (the installer's "Uninstall NotesBook" may still be in it).

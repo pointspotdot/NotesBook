@@ -21,7 +21,7 @@ import type { Config } from './config.ts';
 import { type CalendarEvent, eventsForDay, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, noteLink, progressCards, projectLines } from './agenda.ts';
 import { addDays, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { AuthError } from './google/errors.ts';
-import { isDone, parseValue, readThresholds } from './habits.ts';
+import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
 import { dayMaking } from './making.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
 import type { Project } from './projects.ts';
@@ -306,6 +306,19 @@ export interface TodayHabit {
   weeks: boolean;
 }
 
+/** Each habit on a day, from its note (null: there's none) and the habits' records (habitRecords.ts), for the streaks. */
+export function todayHabits(habits: HabitDef[], note: string | null, date: string, thresholds: Map<string, number>, records: HabitRecord[]): TodayHabit[] {
+  const byName = new Map(records.map((r) => [r.name, r]));
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return habits.map((h) => ({
+    name: h.name,
+    done: note !== null && isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
+    rest: h.restDays?.includes(weekday) ?? false,
+    streak: byName.get(h.name)?.current ?? 0,
+    weeks: byName.get(h.name)?.weeks ?? false,
+  }));
+}
+
 /** What the Home's today section shows. */
 export interface TodaySummary {
   /** Today's events and tasks; left out when Google couldn't be read. */
@@ -325,7 +338,7 @@ export interface TodaySummary {
 }
 
 /** The notes directly in a vault folder (not in its subfolders); 0 when it can't be read. */
-async function countNotes(vaultPath: string, folder: string): Promise<number> {
+export async function countNotes(vaultPath: string, folder: string): Promise<number> {
   const entries = await fs.readdir(vaultFile(vaultPath, folder), { withFileTypes: true }).catch(() => []);
   return entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md')).length;
 }
@@ -523,19 +536,11 @@ export async function updateHomeDays(
   }
   if (hasToday) {
     const note = await io.read(dailyNotePath(config, today));
-    const streaks = new Map((config.habits.length ? await records() : []).map((r) => [r.name, r]));
-    const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
     const summary: TodaySummary = {
       google: read ? todayCounts(events, tasks, today, ctx.now) : undefined,
       inbox: await countNotes(config.vaultPath, config.vault.inboxFolder),
       links: await monthLinks(config, today),
-      habits: config.habits.map((h) => ({
-        name: h.name,
-        done: note !== null && isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
-        rest: h.restDays?.includes(weekday) ?? false,
-        streak: streaks.get(h.name)?.current ?? 0,
-        weeks: streaks.get(h.name)?.weeks ?? false,
-      })),
+      habits: todayHabits(config.habits, note, today, thresholds, config.habits.length ? await records() : []),
     };
     next = replaceSection(next, 'today', todayLines(summary, today, config, t)) ?? next;
   }

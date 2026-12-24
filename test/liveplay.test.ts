@@ -145,7 +145,7 @@ test("an address in the day's watching list: the note with its link, and the lis
   assert.equal(await read(daily), '---\nwatching:\n  - "[[The Long Night]]"\n  - "[[Moonfall - Embers]]"\n  - "https://youtu.be/w2"\n  - "[[By Hand]]"\nmood: 3\n---\nmine\n');
   const text = await read(NIGHT);
   assert.match(text, /^link: "https:\/\/www\.youtube\.com\/watch\?v=w1"$/m);
-  assert.match(text, /^start: 2026-12-20$/m);
+  assert.match(text, /^start: "2026-12-20"$/m);
   assert.ok(text.includes('- Watched on: 2026-12-20'));
   assert.ok(text.includes('# The Long Night\n\n`= choice(this.link, elink(this.link, "▶ Watch"), "")`\n'), text);
   const before = asked;

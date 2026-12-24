@@ -61,7 +61,7 @@ today's note: the line at the top of its agenda lists the warnings. The most com
 ## The phone app says the vault has no NotesBook.json, or no folder
 
 The phone app finds its folder through `NotesBook.json` at the vault root, which the service on the PC writes
-(from Vault structure → Phone app). If the app says it's missing, check that the service is running, that the file is
+(from Folders and notes → Phone app). If the app says it's missing, check that the service is running, that the file is
 in the vault folder on the PC, and that it reached the phone (open Obsidian on the PC, then on the phone). If the app
 names a folder that doesn't exist, create it in the vault (see below), or change the phone folder under Vault
 structure on the PC.

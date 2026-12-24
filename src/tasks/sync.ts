@@ -41,8 +41,9 @@ export interface TaskSyncState {
 
 export const emptyTaskSync = (): TaskSyncState => ({ tasks: {}, dropped: [], recurringTitles: {} });
 
-const MIRROR = 'tarefas';
-const OTHERS = 'outras';
+/** The sections of a list's note: its own tasks, and the ones written in other notes. */
+export const MIRROR = 'tarefas';
+export const OTHERS = 'outras';
 const KEEP_DONE_DAYS = 7;
 
 const abs = (vault: string, rel: string) => path.join(vault, ...rel.split('/')).normalize('NFC');
@@ -123,6 +124,25 @@ interface MirrorNote {
   othersModel: { id: string; done: boolean; title: string; due: string | null; note: string }[];
   /** Lines kept as they are (a new task not created yet, an unknown ID). */
   kept: string[];
+  /** Tasks made in Google now, whose lines have no ID in the note yet. */
+  made: { id: string; line: TaskLine }[];
+}
+
+/** Writes the IDs of the tasks just made on their lines, in the note as it is now. */
+async function giveIds(mirror: MirrorNote, io: RefreshContext['io']): Promise<void> {
+  for (let tries = 0; tries < 3; tries++) {
+    const text = await io.read(mirror.file);
+    const lines = text === null ? undefined : findSection(text, MIRROR)?.lines;
+    if (!lines) return;
+    for (const { id, line } of mirror.made) {
+      const at = lines.findIndex((l) => {
+        const t = /^\s/.test(l) ? null : parseTaskLine(l);
+        return t && !t.id && t.title === line.title && t.due === line.due;
+      });
+      if (at >= 0) lines[at] = updateTaggedLine(lines[at], { id });
+    }
+    if (await io.update(mirror.file, text!, replaceSection(text!, MIRROR, lines)!, `mirror note "${mirror.list.note}"`)) return;
+  }
 }
 
 export async function syncTasks(ctx: RefreshContext, warnings: string[], authFailed: Set<string>): Promise<void> {
@@ -163,6 +183,14 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     }
   }
   if (subtasks) warn(tx.subtasks(subtasks));
+  // The newest day of each task still in Google's lists, by list and title.
+  const newestDue = new Map<string, string>();
+  const titleIn = (list: TaskListConfig, title: string) => JSON.stringify([list.key, title]);
+  for (const { t, list } of fromGoogle.values()) {
+    const due = dueOf(t);
+    const key = titleIn(list, t.title);
+    if (due && due > (newestDue.get(key) ?? '')) newestDue.set(key, due);
+  }
 
   // 2. The vault: mirror notes and tagged lines.
   const mirrors = new Map<string, MirrorNote>();
@@ -190,7 +218,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       const t = parseTaskLine(l);
       if (t?.id) others.set(t.id, t.checked);
     }
-    mirrors.set(list.key, { list, file, text, tasks: mirrorSectionTasks(secT.lines), others, model: [], othersModel: [], kept: [] });
+    mirrors.set(list.key, { list, file, text, tasks: mirrorSectionTasks(secT.lines), others, model: [], othersModel: [], kept: [], made: [] });
   }
   const scan = await scanTagged(vault, [config.vault.tasksFolder, config.vault.templatesFolder]);
   if (!scan) {
@@ -212,6 +240,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
 
   const taggedUpdates: { line: TaggedLine; change: Parameters<typeof updateTaggedLine>[1] }[] = [];
   const vanishedTitles = new Map<string, Set<string>>();
+  let past = 0;
   let unsent = 0;
   const isRecurring = (list: TaskListConfig, title: string) => list.recurring || (ts.recurringTitles[list.key] ?? []).includes(title);
   const drop = (id: string) => {
@@ -271,6 +300,15 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
         log.info(`Task ${id} ("${base.title}") no longer exists in Google; no longer synced`);
         continue;
       }
+      // A past day of a repeating task: Google still has it open, but lists only a newer one. It leaves the note and
+      // stays as it is in Google. One ticked in the note is the user's word, and goes on to Google below.
+      const due = dueOf(g);
+      if (base.home === 'mirror' && homeLine && !homeLine.checked && g.status !== 'completed' && !g.parent && due
+        && isRecurring(list, g.title) && due < (newestDue.get(titleIn(list, g.title)) ?? '')) {
+        drop(id);
+        past++;
+        continue;
+      }
     }
     const gf = fieldsOf(g);
 
@@ -315,6 +353,8 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     }
   }
 
+  if (past) log.info(`${past} past days of repeating tasks, no longer in Google's lists, left the task notes; not completed in Google`);
+
   // 4. New tasks written in the vault.
   for (const mirror of mirrors.values()) {
     const { list } = mirror;
@@ -338,6 +378,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       const id = shortId(state, { account: list.account, listId: list.listId, taskId: t.id });
       ts.tasks[id] = { listKey: list.key, home: 'mirror', ...lineFields(line) };
       mirror.model.push({ id, ...lineFields(line), checked: line.checked, recurring: false });
+      mirror.made.push({ id, line });
     }
   }
   for (const line of newTagged) {
@@ -392,7 +433,13 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       log.info(`Updated mirror note ${mirror.list.note}`);
     } else {
       // The note changed meanwhile: remember what it still says, so it isn't taken as an edit.
+      const inNote = new Set(mirror.tasks.map((t) => t.id));
       for (const t of mirror.tasks) if (t.id && ts.tasks[t.id]) ts.tasks[t.id].pendingVault ??= lineFields(t);
+      // A task just made keeps its line, so it isn't made again; one that only came from Google was never in the note,
+      // and comes again next time: without its line it would be taken as deleted, and completed.
+      const made = new Set(mirror.made.map((m) => m.id));
+      for (const t of mirror.model) if (!inNote.has(t.id) && !made.has(t.id)) delete ts.tasks[t.id];
+      if (made.size) await giveIds(mirror, io);
       log.info(`Mirror note ${mirror.list.note} changed while syncing; it will be updated next time`);
       continue;
     }

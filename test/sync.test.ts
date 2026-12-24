@@ -125,6 +125,7 @@ beforeEach(async () => {
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
     vaultSync: 'syncthing',
     syncCommand: '',
+    notebook: false,
     theme: 'system',
     taskLists: [],
     apps: [],
@@ -1014,4 +1015,29 @@ test("a habit that follows the making list: a project in the day's list ticks it
   await fs.writeFile(notePath(), (await read()).replace(/^making: .*$/m, 'making: ["[[Scarf]]"]'));
   await run();
   assert.match(await read(), /^treino: true$/m, 'a project made');
+});
+
+test("the refresh reports the day's events and tasks, for the Today screen; not when Google couldn't be read", async () => {
+  google.events_ = [{ title: 'Reunião', allDay: false, start: new Date(2026, 10, 30, 18), end: new Date(2026, 10, 30, 19) }];
+  google.tasks_ = [
+    { id: 'A', title: 'Regar', status: 'needsAction', due: '2026-11-30T00:00:00.000Z' },
+    { id: 'B', title: 'Mais tarde', status: 'needsAction', due: '2026-12-05T00:00:00.000Z' },
+  ];
+  const run = async () => {
+    const report: NonNullable<Parameters<typeof refresh>[0]['report']> = { warnings: [], needsSignIn: [] };
+    await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report });
+    return report.day;
+  };
+  const day = (await run())!;
+  assert.equal(day.date, TODAY);
+  assert.deepEqual(day.events.map((e) => [e.title, e.calendar]), [['Reunião', 'Personal']]);
+  assert.deepEqual(day.tasks.map((t) => [t.title, t.list, t.checked]), [['Regar', 'Personal', false]]);
+
+  google.signedOut = true;
+  const out = (await run())!;
+  assert.deepEqual([out.missing, out.events], [['personal'], []]);
+
+  google.signedOut = false;
+  google.events = async () => { throw new Error('no internet'); };
+  assert.equal(await run(), undefined);
 });

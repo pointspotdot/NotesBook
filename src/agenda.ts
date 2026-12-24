@@ -239,6 +239,61 @@ export function eventTitle(e: Pick<CalendarEvent, 'title' | 'note'>, t: Texts = 
   return `[[${target}|${linkAlias(title)}]]`;
 }
 
+// --- The day, apart from how it's written: the agenda's callout and the Today screen (today.ts) both show this ---
+
+/** An event as the day shows it. */
+export interface DayEvent {
+  event: CalendarEvent;
+  /** `next`: the first timed event that isn't over (it may be under way). */
+  state: 'allDay' | 'over' | 'next' | 'later';
+  /** Timed events: when it starts (HH:MM), or the day it started, when that was before today. */
+  start?: string;
+  since?: string;
+  /** When it ends (HH:MM); left out when it goes on after today. */
+  end?: string;
+}
+
+/** The day's events in order (all-day ones first), each over, next or later as of `now`. */
+export function dayEvents(events: CalendarEvent[], today: string, now: Date): DayEvent[] {
+  const dayStart = startOfLocalDay(today);
+  const dayEnd = startOfLocalDay(addDays(today, 1));
+  const sorted = [...events].sort((x, y) => {
+    if (x.allDay !== y.allDay) return x.allDay ? -1 : 1;
+    if (!x.allDay) return x.start!.getTime() - y.start!.getTime() || x.title.localeCompare(y.title);
+    return x.title.localeCompare(y.title);
+  });
+  let nextMarked = false;
+  return sorted.map((event): DayEvent => {
+    if (event.allDay) return { event, state: 'allDay' };
+    const over = event.end!.getTime() <= now.getTime();
+    const state = over ? 'over' : nextMarked ? 'later' : 'next';
+    if (!over) nextMarked = true;
+    return {
+      event,
+      state,
+      ...(event.start! < dayStart ? { since: localDate(event.start!) } : { start: hhmm(event.start!) }),
+      ...(event.end! <= dayEnd ? { end: hhmm(event.end!) } : {}),
+    };
+  });
+}
+
+/** The day's tasks in order, those from before today apart. */
+export function dayTasks(tasks: AgendaTask[], today: string): { overdue: AgendaTask[]; dueToday: AgendaTask[] } {
+  const sorted = [...tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
+  return { overdue: sorted.filter((t) => t.due < today), dueToday: sorted.filter((t) => t.due >= today) };
+}
+
+/** What a refresh read from Google for the day's agenda (kept by the service, for the Today screen). */
+export interface AgendaDay {
+  /** YYYY-MM-DD */
+  date: string;
+  readAt: Date;
+  events: CalendarEvent[];
+  tasks: AgendaTask[];
+  /** Accounts that must sign in again: their events and tasks aren't here. */
+  missing: string[];
+}
+
 /** The headings of the layout before the callouts (still read in older notes: ticks are found by their task lines). */
 export const EVENTS_HEADING = '## 📅 Agenda';
 export const TASKS_HEADING = '## ✅ Tarefas';
@@ -276,17 +331,8 @@ export function renderAgenda(a: AgendaInput): string[] {
   const t = texts(a.language ?? 'en');
   const lines: string[] = [...statusLine(a.warnings)];
 
-  const dayStart = startOfLocalDay(a.today);
-  const dayEnd = startOfLocalDay(addDays(a.today, 1));
-  const now = a.now.getTime();
-  const events = [...a.events].sort((x, y) => {
-    if (x.allDay !== y.allDay) return x.allDay ? -1 : 1;
-    if (!x.allDay) return x.start!.getTime() - y.start!.getTime() || x.title.localeCompare(y.title);
-    return x.title.localeCompare(y.title);
-  });
-  const tasks = [...a.tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
-  const overdue = tasks.filter((t) => t.due < a.today);
-  const dueToday = tasks.filter((t) => t.due >= a.today);
+  const events = dayEvents(a.events, a.today, a.now);
+  const { overdue, dueToday } = dayTasks(a.tasks, a.today);
   const open = (ts: AgendaTask[]) => ts.filter((t) => !t.checked).length;
   const counts = [
     events.length ? t.events(events.length) : '',
@@ -296,24 +342,11 @@ export function renderAgenda(a: AgendaInput): string[] {
   // One callout for the day, in two columns (the snippet's `day`): its events, then its tasks.
   lines.push(`> [!calendar|day] 📅 ${t.agendaTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
   lines.push(q(`**📅 ${t.eventsHeading}**`));
-  let nextMarked = false;
-  for (const e of events) {
-    let when = t.allDay;
-    if (!e.allDay) {
-      const from = e.start! < dayStart ? t.since(t.dayMonth(localDate(e.start!))) : hhmm(e.start!);
-      when = e.end! <= dayEnd ? `${from}–${hhmm(e.end!)}` : from;
-    }
+  for (const { event: e, state, start, since, end } of events) {
+    const from = since ? t.since(t.dayMonth(since)) : start;
+    const when = state === 'allDay' ? t.allDay : end ? `${from}–${end}` : from;
     const text = `**${when}** · ${eventTitle(e, t)} · *${inlineText(e.calendar)}*`;
-    if (e.allDay) {
-      lines.push(q(`- ${text}`));
-      continue;
-    }
-    const over = e.end!.getTime() <= now;
-    if (over) lines.push(q(`- ~~${text}~~`));
-    else if (!nextMarked) {
-      lines.push(q(`- ▶ ${text}`));
-      nextMarked = true;
-    } else lines.push(q(`- ${text}`));
+    lines.push(q(state === 'over' ? `- ~~${text}~~` : state === 'next' ? `- ▶ ${text}` : `- ${text}`));
   }
 
   const taskLine = (k: AgendaTask) =>

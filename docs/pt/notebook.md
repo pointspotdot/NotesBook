@@ -1,0 +1,222 @@
+# Usar o caderno
+
+A janela do NotesBook mostra o teu vault como um caderno. As notas são os mesmos ficheiros que o Obsidian abre: nada é
+copiado nem mudado de sítio.
+
+## Os separadores
+
+Ao lado há um separador para cada pasta do primeiro nível do teu vault. **Hoje** vem sempre primeiro; **Definições** fica
+em baixo, com **Mais** logo acima quando há pastas a mais para mostrar.
+
+Um número no início do nome da pasta marca o seu lugar, e um emoji passa a ser a sua imagem: `35 🎨 Crafts` aparece como 🎨
+Crafts, depois das pastas com números abaixo de 35. Para mudares a ordem, muda os números no Obsidian.
+
+Em **Definições → Aspeto** também podes mudar os próprios separadores:
+
+- **Outro nome ou emoji**: escolhe **Mudar** ao lado do separador. A pasta no teu vault também muda de nome, e as ligações
+  para as notas, as definições do NotesBook e as do Obsidian acompanham. Se tiveres o Obsidian aberto, fecha-o e volta a
+  abri-lo a seguir. As definições dos plugins da comunidade do Obsidian não mudam: se algum usar a pasta, muda-a lá.
+- **Um novo**: escolhe **+ Novo separador**. Cria uma pasta no teu vault, e escolhes logo a página em que abre. Uma área, os
+  trabalhos manuais e a espiritualidade guardam cada coisa na sua pasta: aparecem ali, para escolheres quais criar. Na
+  espiritualidade, liga só o que usas.
+- **Com o que começam as notas novas**: uma nota nova pode começar com um dos modelos da tua pasta de modelos, com um
+  projeto simples ou em branco. Escolhes ao criar o separador, ou em **Mudar** nos que já tens. As notas que já existem
+  ficam como estão. Em algumas páginas, como pessoas ou trabalhos manuais, cada tipo de nota tem o seu modelo.
+- **Modelos teus**: em **Definições → Aspeto → Modelos** montas um novo com peças. Os campos ficam no topo: texto, uma
+  data, um número, sim ou não, ou uma escolha. As secções ficam por baixo: texto, tarefas, "Onde parei", os dias que
+  falam da nota, ou o mapa de calor de um hábito. Os campos aparecem no topo das notas de um separador com modelo. As
+  listas dos dias e do hábito preenchem-se sozinhas aqui, e no Obsidian com os plugins Dataview e Heatmap Tracker. Os
+  modelos com que o NotesBook faz as notas dele não estão na lista.
+- **Remover um**: escolhe **Mudar** e depois **Remover**. A pasta vai para o Archive do teu vault com todas as notas, e
+  **No Archive**, por baixo dos separadores, volta a pô-la. Uma pasta onde o NotesBook escreve, como a das notas do dia,
+  só se pode esconder.
+
+Não precisas de os ver todos: desliga os que não queres em **Definições → Aspeto**. Nada acontece à pasta nem às notas, e
+a pesquisa continua a encontrá-las.
+
+## A página de cada separador
+
+Cada separador abre numa página que combina com a pasta: um calendário para as notas do dia, uma estante de capas para
+livros e filmes, cartões para as pessoas, e assim por diante. O NotesBook escolhe uma sozinho, e podes escolher outra em
+**Definições → Aspeto**. Só muda a página, nunca as notas.
+
+| Página | O que mostra | Escolhida sozinha para |
+|---|---|---|
+| **Lista** | As notas e as pastas, por nome | Qualquer outra pasta |
+| **Calendário** | As notas que têm dia, por mês | As notas do dia |
+| **Estante** | Livros, filmes e outros, pelas capas | A pasta de media |
+| **Projetos** | Notas com um estado, e onde paraste | Uma pasta chamada `Projetos` |
+| **Folhas soltas** | Como cada nota começa | Uma pasta chamada `Ideias` |
+| **Consulta** | O que dizem as notas curtas, por nome | Uma pasta chamada `Diversos` ou `Referências` |
+| **Tarefas** | As tuas listas do Google Tasks juntas | A pasta com as notas das listas |
+| **Trabalhos manuais** | O que estás a fazer, com a fotografia e a carreira | Uma pasta com `Projetos` e `Receitas` ou `Materiais` lá dentro |
+| **RPG de mesa** | Cada sistema de jogo, com os seus jogos | Uma pasta com um sistema de jogo lá dentro |
+| **Saúde** | Passos, sono, treinos, medicação, consultas | A pasta com o registo de treinos ou os ficheiros do telemóvel |
+| **Pessoas** | Um cartão para cada pessoa, e os aniversários | A pasta das pessoas |
+| **Espiritualidade** | O que tiras, a roda do ano, as práticas | Uma pasta com duas das suas partes, como `Tarot` e `Práticas` |
+| **Área** | O que vem aí numa associação ou num trabalho | Uma pasta com partes como `Eventos` e `Reuniões` |
+
+Os nomes das pastas podem estar em português ou em inglês, com um número e um emoji antes.
+
+## Notas do dia, media e projetos
+
+- **Calendário:** clica num dia para abrir a nota. Um dia sem nota oferece **Criar a nota deste dia**. **📊 Todos os
+  hábitos**, no topo, abre a nota dos hábitos.
+- **Estante:** os títulos estão em **Agora**, **Quero**, **Terminados** e **Desisti**, pelo estado que está em cada nota. Com
+  mais do que um tipo, os botões no topo mostram só livros, só filmes, e assim por diante.
+- **Projetos:** cada cartão tem onde paraste, a última atualização e a próxima tarefa. Muda ali o estado, ou escolhe
+  **Juntar atualização** para dizeres o que fizeste. Um projeto parado diz há quantos dias. Vê
+  [Projetos](projects.md).
+
+## Tarefas
+
+As listas que escolheste em **Definições → Google → Tarefas**, juntas: atrasadas, hoje, a seguir e sem data. Marca uma
+tarefa, ou escreve uma nova com a lista e, se quiseres, um dia. As duas coisas vão para o Google na próxima atualização.
+
+**Antigas, ainda por marcar** são de antes de hoje e já não estão nas listas do Google. **Feitas há pouco** tem o que
+marcaste. Para veres só uma lista, escolhe-a no topo.
+
+## Trabalhos manuais
+
+O que estás a fazer vem primeiro, com a fotografia de cada um. As partes ficam em pastas chamadas `Projetos`, `Receitas`,
+`Ideias` e `Materiais`.
+
+- **A carreira:** o que se faz em carreiras, como o crochet ou o tricot, tem **−** e **+** para as contar, e **Lembrar** para
+  a próxima vez. Também estão no topo da nota do projeto, e ficam guardados no **Onde parei** dela.
+- **Um novo:** **+ Projeto** pergunta a técnica, para quem é e a receita: uma do teu vault, ou uma página da internet.
+- **A partir de uma receita:** **Começar um projeto**, ao lado da receita. Depois, **Abrir a receita** abre-a ao lado do que
+  estás a fazer.
+- **Fotografias:** **+ Fotografia** põe uma no projeto. A primeira é a imagem dele aqui.
+
+## RPG de mesa
+
+Cada sistema é uma pasta com uma nota do mesmo nome, que também tem esse nome na propriedade `system`. Para juntares um
+sistema, cria-os no Obsidian. O último que usaste vem primeiro.
+
+- **Um jogo:** **+ Jogo** pergunta o nome e como se joga, solo ou campanha. Fica com uma pasta e a sua nota, e o cartão tem o
+  estado, onde paraste, as sessões e as personagens.
+- **Sessões, personagens e one-shots:** os botões ao lado do sistema criam cada coisa na sua pasta, já ligada ao jogo.
+- **O oráculo:** um jogo a solo pode ter um, que responde no lugar de quem mestra: um simples criado aqui, uma nota ou um
+  PDF. **Abrir o oráculo** abre-o ao lado do jogo ou da sessão. Para escolheres outro, abre a nota do jogo e escolhe
+  **⋯** → **Mudar de oráculo**.
+- **Livros:** os PDFs do sistema, com o último que abriste primeiro.
+- **Para quem mestra:** as pastas e notas com `GM` ou `Segredo` no nome ficam fechadas neste título, para quem joga não as
+  ler sem querer.
+
+## Saúde
+
+- **Os últimos 7 dias:** os passos e o sono, e os hábitos de saúde para marcar. Os números vêm da app do telemóvel.
+- **O mês:** cada dia com os treinos, os passos e o sono. Em cada treino, escolhe a energia de 1 a 5 e escreve como correu:
+  vai para o registo de treinos.
+- **As notas do mês:** as medidas e como te sentiste, quando tens uma nota mensal com essas partes.
+- **Medicação:** **+ Mudança** aponta o que começaste, paraste ou mudaste, com o dia.
+- **Consultas:** **+ Consulta** cria a nota. O que queres perguntar aparece aqui até chegar o dia.
+
+Estas páginas mostram o que está escrito e mais nada: não dizem o que isso quer dizer para a tua saúde. Os ficheiros que
+a app do telemóvel escreve não se podem editar, por isso não abrem.
+
+## Pessoas
+
+Um cartão para cada pessoa, com o aniversário, como se conheceram e a última vez que estiveram juntas. **+ Pessoa** cria um,
+e **Mudar** corrige-o. Os próximos aniversários estão no topo.
+
+Os dias em comum vêm de **Com quem**, na página Hoje. Abre uma pessoa para veres todos os dias, e as notas que falam dela.
+
+## Uma associação ou um trabalho
+
+A página **Área** tem o que vem aí, os projetos e os papéis, os eventos passados, as reuniões, os textos e as ideias. Cada
+parte é uma pasta: `Eventos`, `Reuniões`, `Projetos`, `Papéis`, `Escrita`, `Ideias` e `Inbox`. Só aparecem as que existem, e
+os botões no topo criam uma nota em cada uma.
+
+O que está na `Inbox` dela tem **Arrumar em…**, para ir para uma das outras pastas. Um separador pode ter várias áreas, cada
+uma na sua pasta.
+
+## Runas, tarot e outras coisas que tiras
+
+A página **Espiritualidade** mostra o que tiras, a roda do ano, as tuas práticas e o teu estudo. Só tem as partes cujas
+pastas existem no separador, por isso não há nada para desligar.
+
+- **A pasta:** `Runas`, `Tarot`, `Oráculos`, `Lenormand`, `Ogham` ou `I Ching`, com uma nota para cada runa ou carta. Podes
+  ter mais do que uma. As tiragens com várias cartas ficam numa pasta lá dentro chamada `Tiragens`.
+- **Guardar a do dia:** cria um hábito do tipo **texto** em **Definições → Hábitos**, chamado `Tarot`, por exemplo.
+  Preenches no Hoje ou nesta página, e a página conta em quantos dias saiu cada uma.
+- **Qualquer outra coisa** também serve, quando a pasta e o hábito têm o mesmo nome: uma pasta `Dados` e um hábito `Dados`.
+- **Ordem e grupos:** as cartas de tarot vão por arcanos e naipes, pelos nomes (`O Louco`, `Ás de Copas`), e as runas pela
+  ordem habitual. Nas outras, escreve `numero` e `grupo` nas propriedades da nota, ou põe cada grupo numa pasta.
+- **O que cada uma mostra:** o sinal que tem na propriedade `simbolo` ou, sem ele, a primeira imagem da nota.
+
+## Notas curtas para consultar
+
+A página **Consulta** mostra o que diz cada nota curta, sem ser preciso abri-la: um tamanho, uma receita, um número de
+telefone. **+ Nota** escreve uma ali. Com muitas notas, uma caixa no topo procura só nestas. Uma nota encriptada mostra um
+cadeado, e abre no Obsidian.
+
+## A página Hoje
+
+O Hoje tem os hábitos, os eventos e as tarefas do dia, o texto da nota do dia, e a Inbox. O que marcas ou escreves aqui
+vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atualização.
+
+- **Hábitos:** clica num para o marcares, ou para escreveres o número. O que tiras ou escreves em cada dia tem um campo só
+  dele.
+- **Com quem:** as pessoas com quem estiveste. Um nome sem ficha pode ganhar uma ali, ou ficar só o nome.
+- **Vi, li, joguei, ouvi, fiz:** escolhe o que foi e escreve o título. Um título novo ganha uma nota, e a capa chega na
+  próxima atualização. Marca **Terminei** para lhe dares estrelas. Os dois botões pequenos mostram os títulos em cartões ou em
+  lista.
+- **Inbox:** para o que te vem à cabeça. Escreve agora, e depois **Arrumar em…** manda a nota para o separador certo.
+
+Para apontares alguma coisa sem abrir o caderno, clica com o botão direito no ícone, junto ao relógio, e escolhe **Nova nota
+na Inbox**.
+
+## Mapas de calor
+
+A nota dos hábitos tem um mapa de calor para cada hábito: um quadradinho por cada dia do ano, mais forte quando fizeste
+mais. Passa o rato por um para veres o dia, clica para abrires a nota desse dia, e usa as setas para os outros anos. Abre-se
+em **📊 Todos os hábitos**, ao lado dos hábitos no Hoje.
+
+## Escrever numa nota
+
+Clica no texto e escreve. Títulos, listas e ligações aparecem como se vão ler, e os sinais que os fazem mostram-se quando
+o cursor está lá. O que escreves fica guardado um instante depois de parares, e o topo da nota diz **Guardado**.
+
+- **Ctrl+B** põe a negrito e **Ctrl+I** em itálico. **Ctrl+Enter** marca uma tarefa.
+- **Índice**, no topo, leva-te a uma parte de uma nota comprida.
+- **⋯**, ao lado, tem o que se usa menos: as propriedades, juntar uma imagem ou um PDF, e abrir a nota no Obsidian.
+  **Mostrar tudo** mostra o texto da nota como está no ficheiro.
+
+No fim de uma nota estão aquelas a que ela se liga.
+
+## Imagens e PDFs
+
+- **Uma imagem:** cola-a, arrasta-a para o texto, ou escolhe **⋯** → **+ Imagem**.
+- **Um PDF:** escolhe **⋯** → **+ PDF**, e um do teu vault ou deste computador. Abre ao lado da nota, para poderes ler e
+  escrever ao mesmo tempo. Escreve em **Vou na página** a página onde vais, e **Abrir livro** volta a ela.
+
+Ambos ficam no teu vault, por isso o Obsidian também os tem.
+
+## Outro nome ou outro sítio para uma nota
+
+Abre a nota e escolhe **⋯**:
+
+- **Mudar o nome:** as ligações para a nota também ficam com o nome novo, em todas as tuas notas.
+- **Mover para…:** outro separador, ou uma pasta dentro dele. As ligações continuam a funcionar.
+- **Arquivar:** a nota vai para o Archive do teu vault. Nada é apagado. Para a teres de volta, abre-a lá e escolhe **⋯** →
+  **Voltar a pôr**.
+
+Se já houver uma nota com esse nome nesse sítio, nada muda, e o caderno avisa. Algumas notas ficam com o nome e o sítio que
+têm, porque é por eles que o NotesBook as encontra: as notas do dia, os modelos, as revisões, a nota de um jogo de mesa e
+outras assim.
+
+## Procurar
+
+A caixa no topo procura nos nomes e no texto de todas as tuas notas. Os acentos e as maiúsculas não contam, e com várias
+palavras encontra as notas que as têm todas.
+
+As **Definições** têm uma caixa só delas, que procura nas definições e na ajuda.
+
+## O caderno e o Obsidian
+
+Podes ter os dois abertos. O que mudas num aparece no outro em instantes. Se a mesma parte de uma nota foi mudada nos
+dois, o caderno mostra-te os dois textos e pergunta com qual queres ficar.
+
+Algumas coisas só se fazem no Obsidian: apagar notas de vez, e tudo o que os teus plugins fazem.
+As notas cifradas e os ficheiros que a app do telemóvel escreve não abrem no caderno.

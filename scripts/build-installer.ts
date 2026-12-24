@@ -2,7 +2,10 @@
 // build-installer.ts
 // Builds NotesBook-Setup-<version>.exe (installer/notesbook.iss, Inno Setup 6) into build/installer.
 //
-//   node scripts/build-installer.ts [--node-version 24.x.y]
+//   node scripts/build-installer.ts [--node-version 24.x.y] [--test]
+//
+// --test builds NotesBook-Test-Setup-<version>.exe instead: a separate "NotesBook Test", to try the installer on a PC
+// that has NotesBook (docs/dev/building-and-releasing.md).
 //
 // 1. Node: the official win-x64 zip of this Node version (or --node-version), from nodejs.org, checked against that
 //    release's SHASUMS256.txt. Kept in build/cache, so it's downloaded once. Only node.exe and its LICENSE are used.
@@ -25,6 +28,7 @@ const cache = path.join(build, 'cache');
 const out = path.join(build, 'installer');
 const stage = path.join(out, 'stage');
 const args = process.argv.slice(2);
+const test = args.includes('--test');
 const nodeVersion = (args.includes('--node-version') ? args[args.indexOf('--node-version') + 1] : process.versions.node).replace(/^v/, '');
 const version: string = JSON.parse(await fs.readFile(path.join(repo, 'package.json'), 'utf8')).version;
 
@@ -98,6 +102,8 @@ for (const d of await fs.readdir(path.join(repo, 'docs'), { withFileTypes: true 
   // The guides (the help pages); not docs/dev (developer notes) or docs/images (the screenshots, for GitHub).
   if (d.isFile() && d.name.endsWith('.md')) await copy(path.join(repo, 'docs', d.name), path.join(stage, 'docs', d.name));
 }
+await copy(path.join(repo, 'docs', 'pt'), path.join(stage, 'docs', 'pt')); // the same guides in Portuguese
+await copy(path.join(repo, 'docs', 'snippets'), path.join(stage, 'docs', 'snippets')); // the look in Obsidian (src/obsidian.ts)
 for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES', 'README.md']) if (existsSync(path.join(repo, f))) await copy(path.join(repo, f), path.join(stage, f));
 await copy(node.exe, path.join(stage, 'node', 'node.exe'));
 await copy(node.license, path.join(stage, 'node', 'LICENSE'));
@@ -112,7 +118,7 @@ await copy(path.join(repo, APK, apk), path.join(stage, APK, apk));
 const apkVersion: string = meta.elements[0].versionName;
 
 console.log(`Compiling the installer (Inno Setup: ${compiler})…`);
-execFileSync(compiler, ['/Qp', `/DAppVersion=${version}`, `/DStage=${stage}`, `/DOutDir=${out}`, path.join(repo, 'installer', 'notesbook.iss')], { stdio: 'inherit' });
-const setup = path.join(out, `NotesBook-Setup-${version}.exe`);
+execFileSync(compiler, ['/Qp', ...(test ? ['/DTest'] : []), `/DAppVersion=${version}`, `/DStage=${stage}`, `/DOutDir=${out}`, path.join(repo, 'installer', 'notesbook.iss')], { stdio: 'inherit' });
+const setup = path.join(out, `NotesBook${test ? '-Test' : ''}-Setup-${version}.exe`);
 const size = (await fs.stat(setup)).size;
 console.log(`\n${setup} (${(size / 1048576).toFixed(1)} MB): NotesBook ${version}, Node ${nodeVersion}, phone app ${apkVersion}.`);

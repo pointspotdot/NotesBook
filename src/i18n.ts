@@ -449,9 +449,9 @@ export const TEXTS: Record<Language, Texts> = {
       '## Entradas', '```dataview', 'TABLE WITHOUT ID file.link AS "Entrada", date AS "Data"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
       '## As minhas notas', '',
     ],
-    entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## O que aconteceu', '', '## Onde parei', 'Próximo: ', ''],
+    entryTemplate: ['---', 'kit: ', 'date: "{{date}}"', '---', '# {{title}}', '', '## O que aconteceu', '', '## Onde parei', 'Próximo: ', ''],
     liveplayTemplate: [
-      '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: a ver', 'episode: ', 'start: {{date:YYYY-MM-DD}}', 'end: ', 'rating: ', '---',
+      '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: a ver', 'episode: ', 'start: "{{date:YYYY-MM-DD}}"', 'end: ', 'rating: ', '---',
       '# {{title}}', '', '`= choice(this.link, elink(this.link, "▶ Ver"), "")`', '',
       '%% link: o vídeo ou a playlist (YouTube, Twitch…) · status: quero, a ver, visto, desisti · episode: o último que viste · rating: 1 a 5 %%', '',
       '## Onde parei', '', '## Episódios',
@@ -461,7 +461,7 @@ export const TEXTS: Record<Language, Texts> = {
     ],
     liveplay: { episodes: '## Episódios', episode: (n) => `Episódio ${n}`, link: 'Link', watchedOn: 'Visto em', comments: 'Comentários' },
     projectTemplate: [
-      '---', 'category: ', 'status: em curso', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
+      '---', 'category: ', 'status: em curso', 'started: "{{date:YYYY-MM-DD}}"', 'finished: ', '---',
       '# {{title}}', '',
       '%% category: de que tipo (croché, marcenaria, um curso…) · status: em curso, em pausa ou acabado · started, finished: AAAA-MM-DD %%', '',
       '## Onde parei', 'Passo: ', 'Lembrar: ', '',
@@ -701,9 +701,9 @@ export const TEXTS: Record<Language, Texts> = {
       '## Entries', '```dataview', 'TABLE WITHOUT ID file.link AS "Entry", date AS "Date"', 'WHERE kit = this.file.link', 'SORT date DESC', '```', '',
       '## My notes', '',
     ],
-    entryTemplate: ['---', 'kit: ', 'date: {{date}}', '---', '# {{title}}', '', '## What happened', '', '## Where I left off', 'Next: ', ''],
+    entryTemplate: ['---', 'kit: ', 'date: "{{date}}"', '---', '# {{title}}', '', '## What happened', '', '## Where I left off', 'Next: ', ''],
     liveplayTemplate: [
-      '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: watching', 'episode: ', 'start: {{date:YYYY-MM-DD}}', 'end: ', 'rating: ', '---',
+      '---', 'type: liveplay', 'system: ', 'channel: ', 'link: ', 'status: watching', 'episode: ', 'start: "{{date:YYYY-MM-DD}}"', 'end: ', 'rating: ', '---',
       '# {{title}}', '', '`= choice(this.link, elink(this.link, "▶ Watch"), "")`', '',
       '%% link: the video or the playlist (YouTube, Twitch…) · status: want, watching, watched, dropped · episode: the last one you watched · rating: 1 to 5 %%', '',
       '## Where I left off', '', '## Episodes',
@@ -713,7 +713,7 @@ export const TEXTS: Record<Language, Texts> = {
     ],
     liveplay: { episodes: '## Episodes', episode: (n) => `Episode ${n}`, link: 'Link', watchedOn: 'Watched on', comments: 'Comments' },
     projectTemplate: [
-      '---', 'category: ', 'status: in progress', 'started: {{date:YYYY-MM-DD}}', 'finished: ', '---',
+      '---', 'category: ', 'status: in progress', 'started: "{{date:YYYY-MM-DD}}"', 'finished: ', '---',
       '# {{title}}', '',
       '%% category: what kind (crochet, woodwork, a course…) · status: in progress, paused or finished · started, finished: YYYY-MM-DD %%', '',
       '## Where I left off', 'Step: ', 'Remember: ', '',

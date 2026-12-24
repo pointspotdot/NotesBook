@@ -134,7 +134,7 @@ tr.disabled td { color: var(--muted); }
 .field-warning { color: var(--warn); font-size: 13px; margin-top: 2px; }
 fieldset.group { border: 1px solid var(--line, #8884); border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
 fieldset.group legend { font-weight: 600; padding: 0 4px; }
-/* Vault structure: groups that fold, with what's set on their line; label and hint left, value right. */
+/* Folders and notes: groups that fold, with what's set on their line; label and hint left, value right. */
 .group-tools { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 4px; }
 .group-tools button { background: none; border: 0; padding: 2px 6px; color: var(--accent); font-size: 13px; }
 .group-tools button:hover { text-decoration: underline; }
@@ -353,3 +353,22 @@ table.log tr.log-err td { background: var(--errbg); }
 
 /* A checkbox's label with an input after it, on one line (the morning summary's time). */
 .inline-field { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* The Today screen: the day's cards, two side by side when there's room; habits as chips. */
+#today-date { font-size: 16px; font-weight: normal; }
+.today-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 12px; }
+.today-cards { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; }
+.day-list, .habit-chips { list-style: none; margin: 0; padding: 0; }
+.day-list li { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.day-list li:last-child { border-bottom: 0; }
+.day-list .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.day-list .when { flex: none; min-width: 6.5em; font-variant-numeric: tabular-nums; }
+.day-list .mark { flex: none; color: var(--muted); }
+.day-list .event-over .when, .day-list .event-over .what { color: var(--muted); }
+.day-list .event-next .when { font-weight: 600; }
+.day-list .task-done .title { color: var(--muted); text-decoration: line-through; }
+.day-list .task-done .mark { color: var(--ok); }
+.habit-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.habit-chip { padding: 3px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.habit-chip.done { border-color: var(--ok); }
+.habit-chip.done > :first-child { color: var(--ok); }

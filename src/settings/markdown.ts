@@ -31,7 +31,7 @@ export function renderMarkdown(md: string): string {
   const out: string[] = [];
   let para: string[] = [];
   /** An open list; each item's text, and blocks inside it (an indented code block). */
-  let list: { tag: 'ul' | 'ol'; start: number; items: { text: string; blocks: string[] }[] } | null = null;
+  let list: { tag: 'ul' | 'ol'; start: number; items: { text: string; blocks: (string | { text: string })[] }[] } | null = null;
   const flushPara = () => {
     if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`);
     para = [];
@@ -39,19 +39,21 @@ export function renderMarkdown(md: string): string {
   const flushList = () => {
     if (list) {
       const start = list.tag === 'ol' && list.start !== 1 ? ` start="${list.start}"` : '';
-      out.push(`<${list.tag}${start}>${list.items.map((i) => `<li>${inline(i.text)}${i.blocks.join('')}</li>`).join('')}</${list.tag}>`);
+      out.push(`<${list.tag}${start}>${list.items.map((i) => `<li>${inline(i.text)}${i.blocks.map((b) => (typeof b === 'string' ? b : `<p>${inline(b.text)}</p>`)).join('')}</li>`).join('')}</${list.tag}>`);
     }
     list = null;
   };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const fence = /^(\s*)```/.exec(line);
+    const fence = /^(\s*)(`{3,})/.exec(line);
     if (fence) {
       flushPara();
       const indent = fence[1].length;
       const code: string[] = [];
-      for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i].slice(Math.min(indent, lines[i].search(/\S|$/))));
+      // It ends at a fence as long as its own: a ```` block can show a ``` one.
+      const end = new RegExp(`^\\s*${fence[2]}`);
+      for (i++; i < lines.length && !end.test(lines[i]); i++) code.push(lines[i].slice(Math.min(indent, lines[i].search(/\S|$/))));
       const block = `<pre><code>${esc(code.join('\n'))}</code></pre>`;
       // Indented under a list item: it belongs to that item.
       if (list && indent > 0) list.items[list.items.length - 1].blocks.push(block);
@@ -94,7 +96,9 @@ export function renderMarkdown(md: string): string {
     }
     if (list && /^\s{2,}\S/.test(line)) {
       const item = list.items[list.items.length - 1];
-      if (item.blocks.length) item.blocks.push(`<p>${inline(line.trim())}</p>`);
+      const last = item.blocks.at(-1);
+      if (typeof last === 'object') last.text += ' ' + line.trim();
+      else if (last !== undefined) item.blocks.push({ text: line.trim() }); // what follows an item's code block
       else item.text += ' ' + line.trim(); // a list item's continuation line
       continue;
     }

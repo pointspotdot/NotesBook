@@ -15,14 +15,15 @@
     <aside class="sidebar">
       <div class="brand"><img src="/favicon.svg" alt="" width="28" height="28"><span>NotesBook</span></div>
       <nav id="nav">
+        <a href="#/today" data-screen="today">Today</a>
         <a href="#/welcome" data-screen="welcome">Getting started</a>
         <a href="#/overview" data-screen="overview">Overview</a>
         <a href="#/accounts" data-screen="accounts">Accounts</a>
         <a href="#/calendars" data-screen="calendars">Calendars</a>
         <a href="#/tasks" data-screen="tasks">Tasks</a>
-        <a href="#/structure" data-screen="structure">Vault structure</a>
+        <a href="#/structure" data-screen="structure">Folders and notes</a>
         <a href="#/habits" data-screen="habits">Habits</a>
-        <a href="#/apps" data-screen="apps">Apps</a>
+        <a href="#/apps" data-screen="apps">Media apps</a>
         <a href="#/notifications" data-screen="notifications">Notifications</a>
         <a href="#/general" data-screen="general">General</a>
         <a href="#/vault" data-screen="vault">Vault check</a>
@@ -47,6 +48,11 @@
         <div id="welcome"><p class="muted">Loading…</p></div>
       </section>
 
+      <section class="screen" id="screen-today" hidden>
+        <h1>Today <span id="today-date" class="muted"></span></h1>
+        <div id="today"><p class="muted">Loading…</p></div>
+      </section>
+
       <section class="screen" id="screen-overview" hidden>
         <h1>Overview</h1>
         <p class="muted">How NotesBook is doing: the accounts, the last refresh, what needs attention, the phone and the version. Each item links to the screen where it's fixed.</p>
@@ -58,6 +64,26 @@
         <p class="muted">The Google accounts NotesBook reads calendars and tasks from. Each signs in through your own Google Cloud project (its client is under General), and its sign-in stays on this PC.</p>
         <div id="accounts-list"><p class="muted">Loading…</p></div>
         <h2>Add account</h2>
+        <div id="new-client" hidden>
+          <p>First, a small Google Cloud project of your own, so nobody else's server is involved. It takes about ten minutes, once:
+            <a href="#/help/google-setup">Google setup</a> has the steps, and ends with a file to download.</p>
+          <div class="field">
+            <label for="new-client-file">The client's JSON file</label>
+            <input type="file" id="new-client-file" accept=".json,application/json">
+            <div class="hint" id="client-info" role="status">It stays on this PC.</div>
+          </div>
+          <details>
+            <summary>Or paste the client ID and secret</summary>
+            <div class="field">
+              <label for="new-client-id">Client ID</label>
+              <input type="text" id="new-client-id" data-field="clientId" autocomplete="off" spellcheck="false" class="wide">
+            </div>
+            <div class="field">
+              <label for="new-client-secret">Client secret</label>
+              <input type="password" id="new-client-secret" data-field="clientSecret" autocomplete="off" spellcheck="false" class="wide">
+            </div>
+          </details>
+        </div>
         <div class="add-account">
           <div class="field">
             <label for="new-account">Key</label>
@@ -82,13 +108,13 @@
       <section class="screen" id="screen-tasks" hidden>
         <h1>Tasks</h1>
         <p class="muted">Each account's <strong>Tasks</strong> switch, and which of its lists are synced. Synced lists get a mirror
-          note in the tasks folder (under Vault structure) and a tag: <code>- [ ] task #gtask/&lt;tag&gt;</code>.</p>
+          note in the tasks folder (under Folders and notes) and a tag: <code>- [ ] task #gtask/&lt;tag&gt;</code>.</p>
         <div id="tasklists-list"><p class="muted">Loading…</p></div>
         <div class="savebar" data-part="tasks"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
       </section>
 
       <section class="screen" id="screen-structure" hidden>
-        <h1>Vault structure</h1>
+        <h1>Folders and notes</h1>
         <p class="muted">Where NotesBook finds and creates things in the vault. Paths are relative to the vault folder, with / between folders.
           A folder or template that isn't there yet is a warning: saving still works. Each group's line says what's set: open it to change it.</p>
         <div id="structure-form"><p class="muted">Loading…</p></div>
@@ -98,16 +124,16 @@
       <section class="screen" id="screen-habits" hidden>
         <h1>Habits</h1>
         <p class="muted">Each habit is a property of the daily note. Its value comes from what you type in the note, from the phone app
-          (Health Connect) or from the training log. Targets and level thresholds are properties of the habits note (under Vault structure):
+          (Health Connect) or from the training log. Targets and level thresholds are properties of the habits note (under Folders and notes):
           the numbers here are only used while the note doesn't have them. The phone app reads only the data types the habits use.</p>
         <div id="habits-form"><p class="muted">Loading…</p></div>
         <div class="savebar" data-part="habits"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
       </section>
 
       <section class="screen" id="screen-apps" hidden>
-        <h1>Apps</h1>
+        <h1>Media apps</h1>
         <p class="muted">Your profiles on media apps (StoryGraph, Letterboxd, Serializd…). NotesBook lists them, grouped by type, in the media hub's
-          accounts section ("My accounts"), which the Home can show. It needs media on (Vault structure) and the hub's accounts markers (the vault check's Fix adds them).</p>
+          accounts section ("My accounts"), which the Home can show. It needs media on (Folders and notes) and the hub's accounts markers (the vault check's Fix adds them).</p>
         <div id="apps-form"><p class="muted">Loading…</p></div>
         <div class="savebar" data-part="apps"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
       </section>
