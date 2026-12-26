@@ -58,23 +58,25 @@ export type TodayTask = Omit<DayTask, 'id'> & { id?: string };
 
 export async function readToday(
   ctx: { config: Config; io: VaultIO; log: Log }, day: AgendaDay | undefined, now: Date, fromNote = false,
+  /** Another day, as its note has it: nothing of it is asked from Google or from the lists. */
+  today: string = localDate(now),
 ): Promise<TodayView> {
   const { config, io, log } = ctx;
-  const today = localDate(now);
+  const other = today !== localDate(now);
   const uri = (note: string) => obsidianUri(config.vaultPath, vaultFile(config.vaultPath, note));
   const file = dailyNotePath(config, today);
   const [note, habitsNote, records, projects, media, links, inbox, listed] = await Promise.all([
     io.read(file),
     io.read(habitsNotePath(config)),
     readHabitRecords(config, io, today),
-    projectsInProgress(config, io).catch((e): Project[] => {
+    other ? [] : projectsInProgress(config, io).catch((e): Project[] => {
       log.warn(`Could not list the projects in progress: ${(e as Error).message}`);
       return [];
     }),
-    listMediaNow(ctx),
+    other ? null : listMediaNow(ctx),
     monthLinks(config, today),
     countNotes(config.vaultPath, config.vault.inboxFolder),
-    listedTasks(config),
+    other ? new Map<string, PageTask>() : listedTasks(config),
   ]);
   const cards = note === null ? [] : await linkedCards(config, io, config.habits.filter((h) => h.type === 'text').map((h) => ({ habit: h.property, links: valueLinks(readProperty(note, h.property)).slice(0, 1) })));
   const counted = note === null ? null : withTyped(config.habits, note);
@@ -84,7 +86,7 @@ export async function readToday(
     date: today,
     note: note === null ? null : { uri: obsidianUri(config.vaultPath, file) },
     // Yesterday's are no use after midnight: nothing until a refresh reads today's.
-    google: day?.date === today ? googleView(day, note, listed, now, uri) : fromNote && note !== null ? noteView(note, listed, today, now, uri) : null,
+    google: other ? (note === null ? null : otherDay(noteView(note, listed, today, now, uri))) : day?.date === today ? googleView(day, note, listed, now, uri) : fromNote && note !== null ? noteView(note, listed, today, now, uri) : null,
     habits: todayHabits(config.habits, counted, today, thresholds, records).map((h, i) => {
       const def = config.habits[i];
       const by = note === null ? {} : habitInput(def, note);
@@ -105,6 +107,13 @@ export async function readToday(
     links: links.map((l) => ({ label: l.label, uri: uri(l.note) })),
     inbox,
   };
+}
+
+/** On another day nothing is over or next, and what a refresh warned of then no longer matters. */
+function otherDay(g: TodayView['google']): TodayView['google'] {
+  if (!g) return null;
+  const { says: _, ...rest } = g;
+  return { ...rest, events: g.events.map((e) => ({ ...e, state: e.state === 'allDay' ? e.state : 'later' })) };
 }
 
 function noteView(note: string, listed: Map<string, PageTask>, today: string, now: Date, uri: (note: string) => string): TodayView['google'] {

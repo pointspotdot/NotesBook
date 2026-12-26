@@ -29,6 +29,7 @@ import { docTitle, renderMarkdown } from './markdown.ts';
 import { makeForGoogle } from '../newVault.ts';
 import { connect, obsidianState, type World } from '../obsidian.ts';
 import { vaultFile } from '../vault/roles.ts';
+import { isDate } from '../notebook.ts';
 import { type Alone, MAX_NOTE_REQUEST, NotebookApi, SENDS_FILE } from './notebookApi.ts';
 import { screenGuides } from './screenGuides.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
@@ -104,8 +105,8 @@ export interface PageDeps {
   signIn: (account: string) => boolean;
   /** Asks the service to refresh now (after an account change). */
   refresh: () => void;
-  /** The day, for the Today screen (today.ts); left out by tests that don't need it. */
-  today?: () => Promise<TodayView>;
+  /** The day, for the Today screen (today.ts), or another one by its date; left out by tests that don't need it. */
+  today?: (date?: string) => Promise<TodayView>;
   /** Runs a change to the vault's folders between two refreshes (service.ts). */
   alone?: Alone;
   /** Turns the notebook on. For now only on the example vault (--dev). */
@@ -400,7 +401,8 @@ export class SettingsPage {
         return json(r.ok ? 200 : 400, r);
       }
       case route === 'GET /api/today':
-        return deps.today ? json(200, await deps.today()) : json(404, { error: 'not found' });
+        if (url.searchParams.has('date') && !isDate(url.searchParams.get('date')!)) return json(400, { error: 'unknown day' });
+        return deps.today ? json(200, await deps.today(url.searchParams.get('date') ?? undefined)) : json(404, { error: 'not found' });
       case route === 'GET /api/status': {
         const st = deps.status();
         return json(200, {

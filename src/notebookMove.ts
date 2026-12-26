@@ -7,7 +7,7 @@ import { phoneCapturesNote, safeName } from './capture.ts';
 import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
 import { usedBySettings } from './folderMove.ts';
-import { ARCHIVE, dividers, entries, filesIn, folderLabel, isSystem, noteOrigins } from './notebook.ts';
+import { ARCHIVE, dailyDate, dividers, entries, filesIn, folderLabel, isSystem, noteOrigins } from './notebook.ts';
 import { type Moved, type Tools, archiveMade, freeIn, moveNoteFile } from './notebookFolders.ts';
 import { NoteError } from './noteEditor.ts';
 import { phoneMovesNote } from './phoneMoves.ts';
@@ -49,6 +49,8 @@ export interface Place {
   stays: boolean;
   /** It's a day's own note. */
   day: boolean;
+  /** Which day, for a day's note. */
+  date?: string;
   archived: boolean;
   /** In the Archive: where it was, when that's known. */
   from: string | null;
@@ -56,7 +58,8 @@ export interface Place {
 export async function placeOf(c: Config, note: string, now: Date): Promise<Place> {
   const archived = archivedIn(note);
   const day = isDaily(c, note, now);
-  return { stays: day || (await isKept(c, note)), day, archived, from: archived ? ((await noteOrigins(c.stateDir))[note] ?? null) : null };
+  const date = day ? dailyDate(c, note) : undefined;
+  return { stays: day || (await isKept(c, note)), day, ...(date ? { date } : {}), archived, from: archived ? ((await noteOrigins(c.stateDir))[note] ?? null) : null };
 }
 
 interface Inside {

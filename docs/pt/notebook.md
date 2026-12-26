@@ -92,6 +92,9 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 
 - **Calendário:** clica num dia para abrir a nota. Um dia sem nota oferece **Criar a nota deste dia**. **📊 Todos os
   hábitos**, no topo, abre a nota dos hábitos.
+- **Um dia que já passou** abre como o Hoje, a partir do calendário, do Início ou de um link: os hábitos, o que escreveste,
+  a agenda e as tarefas, com quem estiveste e o que leste ou viste. O que mudas vai para a nota desse dia. **⋯** →
+  **Mostrar tudo** mostra a nota como está escrita, e outra vez volta atrás.
 - **Estante:** os títulos estão em **Agora**, **Quero**, **Terminados** e **Desisti**, pelo estado que está em cada nota. Com
   mais do que um tipo, os botões no topo mostram só livros, só filmes, e assim por diante. Os
   actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam.

@@ -200,7 +200,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     status: () => status,
     signIn,
     refresh: () => wake(),
-    today: () => readToday({ config, io: new VaultIO(Boolean(o.readOnly), (m) => o.log.info(m)), log: o.log }, agendaDay, now(), Boolean(o.readOnly)),
+    today: (date) => readToday({ config, io: new VaultIO(Boolean(o.readOnly), (m) => o.log.info(m)), log: o.log }, agendaDay, now(), Boolean(o.readOnly), date),
     update: {
       installed: () => isInstalled(REPO),
       start: (release) => startUpdate({ release, appDir: REPO, stateDir: dir, from: PC_VERSION, log: (m) => o.log.info(m) }, o.fetch),

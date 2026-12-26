@@ -5,10 +5,10 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { type Config, loadConfig } from '../config.ts';
 import { NoteEditor, NoteError } from '../noteEditor.ts';
-import { localDate } from '../dates.ts';
+import { addDays, localDate } from '../dates.ts';
 import * as notebook from '../notebook.ts';
 import { addToArea, readArea, sortInArea } from '../notebookArea.ts';
-import { habitChoices, habitGiven, linkChosen } from '../notebookDay.ts';
+import { habitChoices, habitGiven, linkChosen, withTyped } from '../notebookDay.ts';
 import { addMedia, dayMedia } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
 import { addAppointment, medicationChanged, monthNoteSet, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
@@ -86,12 +86,19 @@ export class NotebookApi {
       await edit(note, to);
       return json(200, { ok: true });
     };
-    /** Today's note, when the page still shows today: never a tick in the next day's after midnight. */
+    /** Today's note, when the page still shows today: never a tick in the next day's after midnight. `other`: the note of that day, whichever it is. */
     const sameDay = () => {
+      if (body?.other === true) return notebook.dailyNoteOf(c, body.date);
       if (body?.date !== localDate(now)) throw new NoteError('A new day has started. Open Today again.');
       return notebook.todayNote(c, now);
     };
     const asked = (key: string) => url.searchParams.get(key) ?? '';
+    /** Now, or the middle of another day asked for. */
+    const onDay = (date: unknown) => {
+      if (!date) return now;
+      notebook.dailyNoteOf(c, date);
+      return new Date(`${date}T12:00:00`);
+    };
     try {
       switch (route) {
         case 'GET /api/notebook':
@@ -218,7 +225,7 @@ export class NotebookApi {
         case 'POST /api/notebook/add-person':
           return json(200, { note: await addPerson(c, body, now) });
         case 'GET /api/notebook/with':
-          return json(200, await readWith(c, notebook.todayNote(c, now)));
+          return json(200, await readWith(c, notebook.todayNote(c, onDay(asked('date')))));
         case 'POST /api/notebook/with': {
           const day = sameDay();
           if ((await this.editorFor(c).open(day)) === null) throw new NoteError('Today’s note isn’t there yet.');
@@ -382,17 +389,20 @@ export class NotebookApi {
           await notebook.addToInbox(c, body?.text, now);
           return json(200, await notebook.inboxNotes(c));
         case 'GET /api/notebook/media':
-          return json(200, await dayMedia(c, now));
+          return json(200, await dayMedia(c, onDay(asked('date'))));
         case 'POST /api/notebook/media':
-          return json(200, await addMedia(c, body ?? {}, now, edit));
+          return json(200, await addMedia(c, body ?? {}, onDay(body?.date), edit));
         case 'GET /api/notebook/choices':
           return json(200, await habitChoices(c, now));
         case 'POST /api/notebook/habit': {
           const value = linkChosen(body?.value, (await habitChoices(c, now))[body?.property]);
-          return await change(sameDay(), (t) => habitGiven(t, c.habits, body.property, value));
+          // The service only joins the last days' values: before them, the final one is written here too.
+          const old = body?.other === true && body.date < addDays(localDate(now), -c.treinoLookbackDays);
+          const given = (t: string) => habitGiven(t, c.habits, body.property, value);
+          return await change(sameDay(), (t) => (old ? withTyped(c.habits.filter((h) => h.property === body.property), given(t)) : given(t)));
         }
         case 'POST /api/notebook/task':
-          await tickInDay(c, body, sameDay(), edit);
+          await tickInDay(c, body, sameDay(), edit, body.other === true && body.date !== localDate(now));
           return json(200, { ok: true });
         case 'GET /api/notebook/tasks':
           return json(200, await readTaskPage(c, now));

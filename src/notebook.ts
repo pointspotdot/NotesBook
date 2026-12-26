@@ -279,6 +279,10 @@ export async function moveNote(c: Where, from: NoteItem, dir: string): Promise<s
 }
 
 export const todayNote = (c: Where, now: Date) => dailyNote(c.vault, localDate(now));
+export function dailyNoteOf(c: Where, date: unknown): string {
+  if (typeof date !== 'string' || !isDate(date)) throw new NoteError('Unknown day.');
+  return dailyNote(c.vault, date);
+}
 
 /** What the window remembers: for now in the state folder, apart from the settings. */
 export const LANGUAGES = ['en', 'pt'] as const;
@@ -570,7 +574,7 @@ export function dateSaid(c: Where, text: string): string | undefined {
 
 /** The daily notes' paths and their dates, for any name format: the dates are named, as the names can't be read back. */
 let dailyNames: { format: string; dates: Map<string, string> } | null = null;
-function dailyDate(c: Where, note: string): string | undefined {
+export function dailyDate(c: Where, note: string): string | undefined {
   const format = `${c.vault.dailyFolder}\n${c.vault.dailyFormat}`;
   if (dailyNames?.format !== format) {
     const dates = new Map<string, string>();

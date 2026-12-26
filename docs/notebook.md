@@ -93,6 +93,9 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 
 - **Calendar:** click a day to open its note. A day without one offers **Make this day's note**. **📊 All habits**, at the
   top, opens the habits note.
+- **A day that has passed** opens as Today does, from the calendar, from Home or from a link: its habits, what you wrote,
+  its agenda and tasks, who you were with and what you read or watched. What you change goes into that day's note. **⋯** →
+  **Show everything** shows the note as it is written, and again goes back.
 - **Shelf:** titles are in **Now**, **Want**, **Finished** and **Dropped**, by the status in each note. With more than one
   kind, the buttons at the top show only books, only films and so on. The
   actual plays kept with your tabletop games are here too, with the game they play.

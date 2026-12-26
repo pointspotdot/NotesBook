@@ -192,12 +192,15 @@ export async function tickInList(c: Where, body: any, now: Date, edit: Edit): Pr
   if (there) await edit(day, (t) => taskTicked(t, body.id, there.title, body.checked)).catch(expected);
 }
 
-/** The same from the day: the tick there is the one that counts. */
-export async function tickInDay(c: Where, body: any, day: string, edit: Edit): Promise<void> {
+/**
+ * The same from the day: the tick there is the one that counts. `past`: another day's, whose task's number may be
+ * another task's by now, so its list only follows when the words are the same too.
+ */
+export async function tickInDay(c: Where, body: any, day: string, edit: Edit, past = false): Promise<void> {
   await edit(day, (t) => taskTicked(t, body.id, body.title, body.checked));
   for (const l of c.taskLists) {
     const note = mirrorNote(c.vault, l.note);
-    const there = listTasks(await read(c, note), l.key).find((t) => t.id === body.id);
+    const there = listTasks(await read(c, note), l.key).find((t) => t.id === body.id && (!past || [t.title, t.raw].includes(body.title)));
     if (!there) continue;
     return void (await edit(note, (t) => listTicked(t, body.id, there.title, body.checked)).catch(expected));
   }

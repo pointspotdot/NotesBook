@@ -8,7 +8,7 @@ import { OWN } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
-import { dayParts } from './dayparts.js';
+import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { asksOf, left } from './notefilters.js';
 import { isFieldName, noteFields, offersIn, withField, withNewField } from './notefields.js';
@@ -543,7 +543,7 @@ async function showCalendar(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), topOf(book.today) === folder ? habitsLink('p') : null, el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, arrow('›', w.monthAfter, 1), back), grid, under, rest);
 }
 
-const longDay = (date) => localDay(date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+const longDay = (date) => localDay(date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', ...(date.startsWith(dayOf(new Date()).slice(0, 4)) ? {} : { year: 'numeric' }) }).replace(/^./, (c) => c.toUpperCase());
 
 /** A month, Monday first. A day with a note opens it; one without says so, and offers to make it. */
 function monthGrid(month, days, pickEmpty) {
@@ -1778,7 +1778,7 @@ async function showPeople(folder, mine) {
 }
 
 /** Who was there today: the day's names, and a line to add one. */
-function withPart(date, mine) {
+function withPart(date, mine, other = false) {
   const box = el('section', { hidden: true });
   const says = el('p', { class: 'soft', role: 'status' });
   const here = el('ul', { class: 'chips with-today', 'aria-label': w.withWhom });
@@ -1786,7 +1786,7 @@ function withPart(date, mine) {
   const name = el('input', { type: 'text', 'aria-label': w.personName, placeholder: w.personName, list: 'people-names', maxlength: 80, autocomplete: 'off' });
   let shown = '';
   const show = async () => {
-    const d = await ask('/api/notebook/with').catch(() => null);
+    const d = await ask(`/api/notebook/with?date=${other ? date : ''}`).catch(() => null);
     if (!d || mine !== turn) return;
     box.hidden = !d.there || (book.readOnly && !d.today.length);
     makes = d.makes;
@@ -1803,7 +1803,7 @@ function withPart(date, mine) {
     if (sending) return;
     sending = true;
     try {
-      const { unknown } = await ask(`/api/notebook/${what}`, { date, ...sent });
+      const { unknown } = await ask(`/api/notebook/${what}`, { date, other, ...sent });
       says.className = 'soft';
       if (unknown) {
         const as = (text, how) => el('button', { type: 'button', class: 'button small', text, on: { click: () => void send('with', { ...sent, how }) } });
@@ -2290,12 +2290,16 @@ function newField(offers, add) {
   if (!offers.length) name.focus();
 }
 
+/** The day's note shown as any other, with all that is in it. */
+let wholeDay = '';
+
 async function showNote(note, mine) {
   if (closed(note)) throw new Error(w.phoneOwn);
   const daysIn = () => ask(`/api/notebook/days?note=${encodeURIComponent(note)}`).catch(() => []);
   const [{ text, place }, found] = await Promise.all([ask(`/api/notebook/note?place&note=${encodeURIComponent(note)}`), daysIn()]);
   if (text === null) throw new Error(w.notThere);
   if (mine !== turn) return;
+  if (place.date && wholeDay !== note) return showToday(mine, { note, date: place.date, place });
   const folder = topOf(note);
   const d = divider(folder);
   const title = note.split('/').at(-1).replace(/\.md$/i, '');
@@ -2339,7 +2343,7 @@ async function showNote(note, mine) {
   const pdf = reading(note, mine, () => live?.sync());
   const oracle = noteOracle(note, mine, () => live?.sync());
   // What the page shows by itself isn't said again in the text, until everything is asked for.
-  let everything = false;
+  let everything = Boolean(place.date);
   let days = found;
   let leftOffAbove = false;
   let tidyFor;
@@ -2383,6 +2387,10 @@ async function showNote(note, mine) {
       yaml.focus({ preventScroll: true });
     } }]),
     { text: w.showEverything, on: everything, run: () => {
+      if (place.date) {
+        wholeDay = '';
+        return void route(true);
+      }
       everything = !everything;
       tidy();
     } },
@@ -2573,7 +2581,7 @@ async function showTasks(folder, mine) {
     notes.length ? el('details', { class: 'fold' }, el('summary', { text: w.listNotes }), notes.map(chapter)) : null);
 }
 
-function tasks(g, change, again) {
+function tasks(g, change, again, past = false) {
   if (!book.google) return el('p', { class: 'soft', text: w.noGoogleTasks });
   if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
   const one = (late) => (t) => {
@@ -2589,7 +2597,7 @@ function tasks(g, change, again) {
   if (!g.overdue.length && !g.dueToday.length) return el('p', { class: 'soft', text: w.noTasks });
   return [
     ...(g.overdue.length ? [el('strong', { class: 'small', text: w.overdue }), ...g.overdue.map(one(true))] : []),
-    ...(g.dueToday.length ? [g.overdue.length ? el('strong', { class: 'small', text: w.dueToday }) : null, ...g.dueToday.map(one(false))] : []),
+    ...(g.dueToday.length ? [g.overdue.length ? el('strong', { class: 'small', text: past ? w.dueThen : w.dueToday }) : null, ...g.dueToday.map(one(false))] : []),
   ];
 }
 /** A number of the notes' as the language writes it: 0,9 in Portuguese. */
@@ -2723,13 +2731,15 @@ function dayTop(d, change, choices) {
   ].filter(Boolean);
 }
 /** The day's events and tasks, side by side. */
-function dayPlans(d, change, again) {
+function dayPlans(d, change, again, past = false) {
+  // Only today's agenda is written: another day without one has none coming.
+  if (past && !(book.google && d.google)) return [];
   const g = book.google ? d.google : null;
   const open = g ? [...g.overdue, ...g.dueToday].filter((t) => !t.checked).length : 0;
   return [
     d.google?.says ? el('p', { class: 'soft', text: d.google.says }) : null,
     d.google?.missing.length ? el('p', { class: 'soft' }, `${w.missing(d.google.missing.join(', '))} `, el('a', { href: '#/accounts', text: w.accounts })) : null,
-    el('div', { class: 'two' }, folding('agenda', w.agenda, g ? g.events.filter((e) => e.state !== 'over').length : 0, agenda(d.google)).box, folding('tasks', w.tasks, open, tasks(d.google, change, again)).box),
+    el('div', { class: 'two' }, folding('agenda', w.agenda, g && !past ? g.events.filter((e) => e.state !== 'over').length : 0, past && !g.events.length ? el('p', { class: 'soft', text: w.noEventsThen }) : agenda(d.google)).box, folding('tasks', w.tasks, open, past && !g.overdue.length && !g.dueToday.length ? el('p', { class: 'soft', text: w.noTasksThen }) : tasks(d.google, change, again, past)).box),
   ].filter(Boolean);
 }
 
@@ -2800,8 +2810,8 @@ function inboxPart(notes, mine) {
   return box;
 }
 
-/** What was watched, read, played or listened to today: what the day's note has, and a line to add to it. */
-function mediaPart(mine) {
+/** What was watched, read, played or listened to today, or on another `date`: what the day's note has, and a line to add to it. */
+function mediaPart(mine, date = '') {
   const has = titlesAs();
   let shown = '';
   const says = el('p', { class: 'soft', role: 'status' });
@@ -2809,7 +2819,7 @@ function mediaPart(mine) {
   const part = folding('media', w.dayMedia, 0, inside, has.choose);
   let known = [];
   const show = async () => {
-    const all = await ask('/api/notebook/media').catch(() => null);
+    const all = await ask(`/api/notebook/media?date=${date}`).catch(() => null);
     if (!all || mine !== turn) return;
     known = all.known;
     // Only where there are games to have been played.
@@ -2849,7 +2859,7 @@ function mediaPart(mine) {
     e.preventDefault();
     add.disabled = true;
     try {
-      const { note, made } = await ask('/api/notebook/media', { kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value, ...(isPlay() ? { system: system.value } : {}) });
+      const { note, made } = await ask('/api/notebook/media', { date, kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value, ...(isPlay() ? { system: system.value } : {}) });
       says.className = 'soft';
       says.replaceChildren(!made ? w.mediaThere : isPlay() ? w.playMade : w.mediaMade, ' ', el('a', { href: to.note(note), text: note.split('/').at(-1).replace(/\.md$/i, '') }));
       title.value = stars.value = system.value = '';
@@ -2867,11 +2877,16 @@ function mediaPart(mine) {
   return { box: part.box, show };
 }
 
-async function showToday(mine) {
+/** Today; or `other`, a day's note opened as one: { note, date, place }. */
+async function showToday(mine, other = null) {
+  const address = `/api/today${other ? `?date=${other.date}` : ''}`;
   // The notebook's own answer has the day's note: after midnight it is another one.
-  const [d, inbox, now, choices] = await Promise.all([ask('/api/today'), ask('/api/notebook/inbox'), ask('/api/notebook'), ask('/api/notebook/choices')]);
+  const [d, inbox, now, choices] = await Promise.all([ask(address), other ? null : ask('/api/notebook/inbox'), ask('/api/notebook'), ask('/api/notebook/choices')]);
   book = now;
-  const { text } = await ask(`/api/notebook/note?note=${encodeURIComponent(book.today)}`);
+  const note = other?.note ?? book.today;
+  const past = other !== null && other.date !== dayOf(new Date());
+  const { text } = await ask(`/api/notebook/note?note=${encodeURIComponent(note)}`);
+  if (other && text === null) throw new Error(w.notThere);
   if (mine !== turn) return;
   let changing = 0;
   let before = Promise.resolve();
@@ -2881,7 +2896,7 @@ async function showToday(mine) {
     changing++;
     before = before.then(async () => {
       try {
-        await ask(`/api/notebook/${what}`, { date: d.date, ...sent });
+        await ask(`/api/notebook/${what}`, { date: d.date, other: other !== null, ...sent });
         topSays.textContent = '';
         await again(from);
       } catch (e) {
@@ -2893,7 +2908,7 @@ async function showToday(mine) {
     return before;
   };
   const top = el('div', {}, dayTop(d, change, choices));
-  const plans = el('div', {}, dayPlans(d, change, (from) => again(from)));
+  const plans = el('div', {}, dayPlans(d, change, (from) => again(from), past));
   // Leaving a field saves it: the day isn't drawn again under a click that is still being made.
   let held = false;
   for (const part of [top, plans]) {
@@ -2903,18 +2918,37 @@ async function showToday(mine) {
     });
   }
   const says = el('p', { class: 'status bad', role: 'status' });
-  const body = timed(writing(w.dayText, book.today, says, mine), book.today, says);
+  const body = timed(writing(w.dayText, note, says, mine), note, says);
   const status = el('span', { class: 'status', role: 'status' });
   const question = el('section', { class: 'ask', hidden: true });
-  const media = text === null ? null : mediaPart(mine);
-  const people = text === null ? null : withPart(d.date, mine);
-  turnTo('today', 'c0', el('h1', { text: localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()) }), top, topSays,
+  const media = text === null ? null : mediaPart(mine, other?.date);
+  const people = text === null ? null : withPart(d.date, mine, other !== null);
+  const folder = topOf(note);
+  const back = other && wayBack(note);
+  const showAll = () => {
+    wholeDay = note;
+    void route(true);
+  };
+  const more = other && dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
+    ...(book.readOnly ? [] : [{ text: w.addFile, run: () => askFiles(body) }]), { text: w.showEverything, run: showAll }, { text: w.openObsidian, href: obsidian(note) },
+    ...(book.readOnly ? [] : placeItems(note, other.place, back))]);
+  const rest = el('p', { class: 'soft', hidden: true }, `${w.moreInDay} `, el('button', { type: 'button', class: 'plain', text: w.showEverything, on: { click: showAll } }));
+  const links = el('div', {});
+  // The days beside it, its week and its month: the card at the top of the note links them.
+  const near = other && /^%% vault-sync:start day %%[^]*?^(.*\[\[.*)$[^]*?^%% vault-sync:end day %%/m.exec(text)?.[1];
+  if (near) void ask('/api/notebook/links', { note, text: near }).then((found) => {
+    const open = found.filter((l) => !l.locked && !closed(l.note));
+    if (open.length) links.replaceChildren(el('h2', { text: w.linked }), el('div', { class: 'links' }, open.map((l) => el('a', { class: colour(topOf(l.note)), href: to.note(l.note), text: l.name }))));
+  }, () => {});
+  const name = other ? longDay(d.date) : localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+  turnTo(other ? `in:${folder}` : 'today', other ? `note ${colour(folder)}` : 'c0',
+    other ? el('div', { class: 'head' }, el('div', { class: 'top' }, back, el('div', { class: 'tools' }, more)), el('div', { class: 'named' }, el('h1', { text: name }))) : el('h1', { text: name }), top, topSays,
     el('div', { class: 'top day-top' }, el('h2', { text: w.theDay }), text === null ? null : el('span', { class: 'inline' }, ...(book.readOnly ? [] : [el('button', { type: 'button', class: 'plain small', text: w.addTime, title: 'Ctrl+;', on: { click: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) } }),
       el('button', { type: 'button', class: 'plain small', text: w.addImage, on: { click: () => askImages(body) } })]), status)), question,
-    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, plans, people?.box, media?.box, inboxPart(inbox, mine));
+    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, rest, plans, people?.box, media?.box, inbox && inboxPart(inbox, mine), links);
   /** `from`: what was just changed here; none for the look every minute. */
   const again = async (from = null) => {
-    const next = await ask('/api/today').catch(() => null);
+    const next = await ask(address).catch(() => null);
     if (!next || mine !== turn) return;
     if (next.date !== d.date || (text === null && next.note)) return void route(true);
     for (let i = 0; held && i < 40; i++) await new Promise((done) => setTimeout(done, 50));
@@ -2924,7 +2958,7 @@ async function showToday(mine) {
     if (!typing && (from || !changing)) {
       const key = (top.contains(on) || plans.contains(on)) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.ariaLabel)?.property}`);
       top.replaceChildren(...dayTop(next, change, choices));
-      plans.replaceChildren(...dayPlans(next, change, again));
+      plans.replaceChildren(...dayPlans(next, change, again, past));
       if (key) [top, plans].flatMap((part) => [...part.querySelectorAll('[data-key]')]).find((x) => x.dataset.key === key)?.focus();
     }
     void media?.show();
@@ -2933,8 +2967,9 @@ async function showToday(mine) {
   todayTimer = setInterval(() => document.hidden || void again(), 60_000);
   if (text === null) return;
   let kept = '';
-  live = new LiveNote({ note: book.today, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => route(true),
-    changed: (_, parts) => {
+  live = new LiveNote({ note, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (other ? (location.hash = back.hash) : route(true)),
+    changed: (whole, parts) => {
+      rest.hidden = !other || !(besides(whole) || (past && !(book.google && d.google) && agendaIn(whole)));
       // A habit or a task changed in the note: shown without waiting for the minute.
       const now = parts.before + (parts.after ?? '');
       if (kept && kept !== now) void again();
@@ -3327,6 +3362,7 @@ async function route(again = false) {
     return;
   }
   const hash = location.hash || '#/today';
+  if (hash !== shownHash) wholeDay = '';
   live = null;
   clearInterval(todayTimer);
   const mine = ++turn;

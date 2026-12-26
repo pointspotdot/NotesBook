@@ -111,3 +111,15 @@ test('projects in progress, the inbox count, and nothing written to the vault', 
   assert.equal(v.inbox, 1);
   assert.deepEqual(await files(), before);
 });
+
+test("another day is as its note has it: nothing over or next, and no task taken out by its list", async () => {
+  const of = (date: string) => readToday({ config, io: new VaultIO(false, () => {}), log: quiet }, day(), at(12), false, date);
+  await write(dailyNotePath(config, '2026-11-20'), `---\nread: true\n---\n%% vault-sync:start agenda %%\n> [!calendar|agenda] 📅 Agenda\n> ⚠️ NotesBook: sign in again\n> - ~~**09:00–10:00** · Dentist · *Personal*~~\n> - **20:00–22:00** · Dinner · *Personal*\n>\n> - [ ] Call · *Home* %%t1%%\n> - [x] Post · *Home* · 18 Nov %%t2%%\n%% vault-sync:end agenda %%\n`);
+  const v = await of('2026-11-20');
+  assert.equal(v.date, '2026-11-20');
+  assert.equal(v.habits.find((h) => h.name === 'Read')?.done, true);
+  assert.deepEqual(v.google?.events.map((e) => [e.title, e.state]), [['Dentist', 'later'], ['Dinner', 'later']]);
+  assert.deepEqual([v.google?.dueToday.map((t) => [t.id, t.checked]), v.google?.overdue.map((t) => [t.id, t.due, t.checked]), v.google?.says], [[['t1', false]], [['t2', '2026-11-18', true]], undefined]);
+  const none = await of('2026-11-19');
+  assert.deepEqual([none.note, none.google], [null, null]);
+});

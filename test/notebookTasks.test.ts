@@ -164,3 +164,19 @@ test('a tick is in the list and in the day, whichever it was made in; a list wit
   assert.ok(page.noDate.some((t) => t.title === 'Buy bread' && !t.id));
   await assert.rejects(tickInList(c, { list: 'other', ...task }, now, edit), NoteError);
 });
+
+test("a past day's tick reaches the list only when the number is still that task's", async () => {
+  const day = 'Daily/2026-12-01.md';
+  const list = path.join(c.vaultPath, 'Tasks/Home.md');
+  const kept = await fs.readFile(list, 'utf8');
+  await fs.writeFile(list, NOTE);
+  const lines = (title: string) => ['%% vault-sync:start agenda %%', ...renderAgenda({ today: '2026-12-01', now, language: 'en', warnings: [], kept: [], events: [], tasks: [{ id: 't7', title, list: 'Home', due: '2026-12-01', checked: false }] } as any), '%% vault-sync:end agenda %%', ''].join('\n');
+  const edit = async (note: string, to: (t: string) => string) => fs.writeFile(path.join(c.vaultPath, note), to(await fs.readFile(path.join(c.vaultPath, note), 'utf8')));
+  for (const [title, reaches] of [['Something else', false], ['Paint', true]] as const) {
+    await fs.writeFile(path.join(c.vaultPath, day), lines(title));
+    await tickInDay(c, { id: 't7', title, checked: true }, day, edit, true);
+    assert.match(await fs.readFile(path.join(c.vaultPath, day), 'utf8'), /\[x\]/);
+    assert.equal(/\[x\] Paint/.test(await fs.readFile(list, 'utf8')), reaches);
+  }
+  await fs.writeFile(list, kept);
+});

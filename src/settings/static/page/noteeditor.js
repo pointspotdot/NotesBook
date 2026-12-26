@@ -24,7 +24,7 @@ const span = (name, open, close, before) => ({
 /** `%%` opened and not closed on its line: an aside, up to the line that closes it. */
 const opensAside = (cx, line) => cx.depth === 1 && /^ {0,3}%%(?!.*%%)/.test(line.text);
 const obsidian = {
-  defineNodes: ['WikiLink', 'Embed', 'Comment2', 'Highlight', 'HighlightMark', { name: 'Aside', block: true }],
+  defineNodes: ['WikiLink', 'Embed', 'Comment2', 'Highlight', 'HighlightMark', { name: 'Aside', block: true }, { name: 'CardTitle', block: true }],
   parseBlock: [{
     name: 'Aside', before: 'IndentedCode',
     parse(cx, line) {
@@ -37,6 +37,17 @@ const obsidian = {
       }
     },
     endLeaf: opensAside,
+  }, {
+    // A card's title (`> [!tip] …`) is a line of its own, so that a table right below it is one.
+    name: 'CardTitle', before: 'LinkReference',
+    parse(cx, line) {
+      if (cx.parentType().name !== 'Blockquote' || !/^\[![^\]\n]+\]/.test(line.text.slice(line.pos))) return false;
+      const from = cx.lineStart + line.pos;
+      const text = line.text.slice(line.pos);
+      cx.addElement(cx.elt('CardTitle', from, from + text.length, cx.parser.parseInline(text, from)));
+      cx.nextLine();
+      return true;
+    },
   }],
   parseInline: [
     span('Embed', '![[', ']]', 'Image'),
@@ -58,6 +69,16 @@ export const language = () => markdown({ base: markdownLanguage, extensions: [ob
 
 const INLINE = { StrongEmphasis: 'strong', Emphasis: 'em', Strikethrough: 'strike', InlineCode: 'code', Highlight: 'highlight' };
 const SIGNS = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'HighlightMark']);
+/** The HTML that only changes how letters look, as NotesBook's cards and some notes have it. */
+const LETTERS = /^<\/?(b|strong|i|em|u|s|del|mark|small|span|sub|sup)(\s[^>]*)?>$/i;
+const HTML_LOOKS = { b: 'strong', strong: 'strong', i: 'em', em: 'em', s: 'strike', del: 'strike', mark: 'highlight' };
+/** `%%t12%%`: what NotesBook knows a task by, when the day's tasks were a plain list. */
+const TASK_CODE = /^%%t\d+%%$/;
+/** In a card, `%%…%%` is never words of the note: only NotesBook writes there. */
+const inQuote = (node) => {
+  for (let n = node.parent; n; n = n.parent) if (n.name === 'Blockquote') return true;
+  return false;
+};
 const OPENS = /^(https?|obsidian):\/\//i;
 const IMAGE = /\.(png|jpe?g|webp|gif|avif)$/i;
 /** A size as Obsidian writes it, after the last bar: "300" or "300x200". */
@@ -84,16 +105,20 @@ const NO_PIPS = new Set(['FencedCode', 'CodeBlock', 'InlineCode', 'Comment2', 'A
 
 /**
  * A table's rows, each with its cells (between the bars), and how wide each column is, in %. The line of dashes has no
- * cells. Null for one that is left as it's written: inside a quote or a list.
+ * cells. Null for one that is left as it's written: inside a list. In a quote (`quoted`), as NotesBook's cards have
+ * them, a row starts after the quote's signs, and names that are all empty aren't shown.
  */
 function grid(doc, node) {
-  if (node.parent?.name !== 'Document') return null;
+  const quoted = node.parent?.name === 'Blockquote';
+  if (!quoted && node.parent?.name !== 'Document') return null;
   const rows = [];
   const wide = [];
   for (let part = node.firstChild; part; part = part.nextSibling) {
-    const { from, to } = doc.lineAt(part.from);
+    if (part.name === 'QuoteMark') continue;
+    const { from: line, to } = doc.lineAt(part.from);
+    const from = quoted ? part.from : line;
     if (part.name === 'TableDelimiter') {
-      rows.push({ from, to, dashes: true, cells: [], bars: [] });
+      rows.push({ line, from, to, dashes: true, cells: [], bars: [] });
       continue;
     }
     const bars = part.getChildren('TableDelimiter').map((b) => b.from);
@@ -109,10 +134,11 @@ function grid(doc, node) {
       const words = doc.sliceString(c.from, c.to).trim().replace(/\[\[(?:[^\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/\*\*|\[(?=[○●])/g, '');
       if (head || i < wide.length) wide[i] = Math.min(30, Math.max(wide[i] ?? 6, words.length));
     });
-    rows.push({ from, to, head, cells, bars });
+    if (quoted && head && !/[^|\s]/.test(doc.sliceString(from, to))) rows.push({ line, from, to, dashes: true, cells: [], bars: [] });
+    else rows.push({ line, from, to, head, cells, bars });
   }
   const all = wide.reduce((a, b) => a + b, 0);
-  return { from: node.from, to: node.to, rows, widths: wide.map((n) => Math.floor((n / all) * 9950) / 100) };
+  return { from: node.from, to: node.to, quoted, rows, widths: wide.map((n) => Math.floor((n / all) * 9950) / 100) };
 }
 
 /** The table at this place, the row and the cell (-1 between two), or null. */
@@ -122,6 +148,8 @@ function cellAt(state, pos) {
   for (let n = syntaxTree(state).resolveInner(line.from, 1); n; n = n.parent) {
     if (n.name !== 'Table') continue;
     const table = grid(state.doc, n);
+    // The keys that go from cell to cell are for a table of one's own.
+    if (table?.quoted) return null;
     const row = table ? table.rows.findIndex((r) => r.from === line.from) : -1;
     return row < 0 ? null : { table, row, cell: table.rows[row].cells.findIndex((c) => c.from <= pos && c.to >= pos) };
   }
@@ -314,10 +342,10 @@ export function looks(state, from, to, touched, tree = syntaxTree(state)) {
         if (!raw) out.push({ from: start, to: text, box: true, ticked });
       } else if (!raw) out.push({ from: start, to: text, bullet: true });
     } else if (name === 'Blockquote') {
-      if (node.parent?.name === 'Blockquote') return;
       const first = doc.lineAt(node.from);
-      const callout = /^[ \t]*>[ \t]*\[!([^\]\n]+)\][+-]?[ \t]*/.exec(first.text);
-      lines(node, callout ? 'quote callout' : 'quote');
+      const callout = /^[ \t]*(?:>[ \t]*)+\[!([^\]\n]+)\][+-]?[ \t]*/.exec(first.text);
+      // One inside another has only its title: the look is the outer one's.
+      if (node.parent?.name !== 'Blockquote') lines(node, callout ? 'quote callout' : 'quote');
       if (callout) {
         out.push({ from: first.from, to: first.from, line: 'title' });
         // Without a title of its own, its kind is the title.
@@ -338,7 +366,7 @@ export function looks(state, from, to, touched, tree = syntaxTree(state)) {
       if (!table) return void lines(node, 'mono');
       for (const row of table.rows) {
         if (row.to < from || row.from > to) continue;
-        out.push({ from: row.from, to: row.from, line: row.dashes ? 'dashes' : row.head ? 'cells names' : 'cells' });
+        out.push({ from: row.line, to: row.line, line: row.dashes ? 'dashes' : row.head ? 'cells names' : 'cells' });
         if (row.dashes) hide(row.from, row.to);
         for (const bar of row.bars) hide(bar, bar + 1);
         row.cells.forEach((c, i) => {
@@ -355,7 +383,20 @@ export function looks(state, from, to, touched, tree = syntaxTree(state)) {
       if (!image || doc.lineAt(node.from).to < node.to) return void out.push({ from: node.from, to: node.to, text: 'sign' });
       const width = /^\d{1,4}$/.test(said('width')) ? { width: Number(said('width')) } : {};
       out.push({ from: node.from, to: node.to, image: { ...image, alt: said('alt'), ...width, ...(/^left$/i.test(said('align')) ? { left: true } : {}) }, raw: touched(node.from, node.to) });
-    } else if (name === 'Comment2' || name === 'HTMLTag' || name === 'Comment') out.push({ from: node.from, to: node.to, text: 'sign' });
+    } else if (name === 'HTMLTag' && LETTERS.test(doc.sliceString(node.from, node.to))) {
+      // `<b>`, `<span class="nb-habit">`: how the letters between them look, and not something to read.
+      if (touched(node.from, node.to)) out.push({ from: node.from, to: node.to, text: 'sign' });
+      else hide(node.from, node.to);
+      const [, tag, rest] = /^<(\w+)([^>]*)>/.exec(doc.sliceString(node.from, node.to)) ?? [];
+      const look = tag && (HTML_LOOKS[tag.toLowerCase()] ?? (/\bnb-habit\b/.test(rest) ? (/\bnb-done\b/.test(rest) ? 'habit done' : 'habit') : ''));
+      if (!look) return;
+      for (let n = node.nextSibling; n; n = n.nextSibling) {
+        if (n.name !== 'HTMLTag' || doc.sliceString(n.from, n.to).toLowerCase() !== `</${tag.toLowerCase()}>`) continue;
+        if (n.from > node.to) out.push({ from: node.to, to: n.from, text: look });
+        return;
+      }
+    } else if (name === 'Comment2' && (inQuote(node) || TASK_CODE.test(doc.sliceString(node.from, node.to))) && !lineTouched(node.from)) hide(node.from, node.to);
+    else if (name === 'Comment2' || name === 'HTMLTag' || name === 'Comment') out.push({ from: node.from, to: node.to, text: 'sign' });
   } });
   for (const m of doc.sliceString(from, to).matchAll(PIP)) {
     const at = from + m.index;

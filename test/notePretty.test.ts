@@ -59,8 +59,26 @@ test('a table is drawn as cells: the bars and the line of dashes are hidden, and
   const cells = looksOf(text).filter((x: any) => x.cell);
   assert.equal(cells.length, 6);
   assert.ok(Math.abs(cells[0].cell + cells[1].cell - 99.5) < 0.1);
-  // Inside a quote it stays as it's written.
-  assert.equal(looksOf('> | A |\n> |---|\n> | x |').filter((x: any) => x.cell).length, 0);
+  // Inside a list it stays as it's written.
+  assert.deepEqual(looksOf('- a\n\n  | A | B |\n  |---|---|\n  | x | y |').filter((x: any) => x.cell), []);
+});
+
+test("NotesBook's cards are read as cards: no HTML, no task's code, a card in another and a table under a title", () => {
+  const habits = '> [!tip|today] 📔 Day\n> - <span class="nb-habit">○ Read</span> <span class="nb-habit nb-done">✓ Water</span>';
+  assert.equal(seen(habits), '📔 Day\n• ○ Read ✓ Water');
+  assert.deepEqual(looksOf(habits).filter((x: any) => x.text).map((x: any) => x.text), ['habit', 'habit done']);
+  assert.equal(seen('> <b class="nb-col">Late</b>\n> - [ ] Wash 🔁 %%abc123%%'), 'Late\n☐ Wash 🔁 ');
+  assert.equal(seen('- [x] Wash %%t12%%'), '☑ Wash ', 'also in the plain list older days have');
+  assert.equal(seen('a <b>b</b>', 4), 'a <b>b', 'a sign comes back where the cursor is');
+  assert.equal(seen('Said %%by me%%'), 'Said %%by me%%', 'outside a card a comment is words of the note');
+  const inner = '> [!tip] Day\n> > [!quote|linked] Rune · [[Fehu]]\n> > start';
+  assert.equal(seen(inner), 'Day\nRune · Fehu\nstart');
+  assert.deepEqual(lineClasses(inner, 13).sort(), ['quote callout', 'title']);
+  const table = '> [!example|now] Now · 2\n> |  |  |\n> |:-:|:-:|\n> | **[[A]]**<br>*book* | [[B]] |';
+  assert.equal(looksOf(table).filter((x: any) => x.cell).length, 2, 'names that are all empty are not cells');
+  assert.deepEqual([lineClasses(table, 25), lineClasses(table, 35)], [['quote callout', 'dashes'], ['quote callout', 'dashes']]);
+  assert.ok(!/\|/.test(seen(table)));
+  assert.deepEqual(links(table), [{ note: 'A' }, { note: 'B' }]);
 });
 
 test('places to mark are drawn, but not in an aside or in code', () => {

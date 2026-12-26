@@ -10,7 +10,8 @@ import { texts } from '../src/i18n.ts';
 import { projectDaysBlock } from '../src/making.ts';
 import { dayLists } from '../src/notebookDays.ts';
 import { ALL_DAY_MEDIA } from '../src/dailyMedia.ts';
-import { DEFAULT_ROLES } from '../src/vault/roles.ts';
+import { NotebookApi } from '../src/settings/notebookApi.ts';
+import { DEFAULT_ROLES, dailyNote } from '../src/vault/roles.ts';
 
 test('the lists NotesBook writes get their days, and any other query is left alone', async (t) => {
   const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'nb-days-'));
@@ -34,4 +35,34 @@ test('the lists NotesBook writes get their days, and any other query is left alo
   assert.deepEqual([list.withWhom, list.days], ['Who with', [{ date: '2027-03-09', note: '50 Journal/2027-03-09.md', with: [{ note: '60 People/Friends/Ana.md', name: 'Ana' }] }]]);
   assert.ok(media.includes(list.query));
   for (const text of [block.replace('making', 'kit'), block.replace('50 Journal', 'Other'), `${block.slice(0, -4)}\nLIMIT 3\n\`\`\``, block.replace('dataview', 'js')]) assert.deepEqual(await dayLists(c, 'Projects/Shawl.md', text), []);
+});
+
+test('a page of another day writes in that day, and one of today never in the next', async () => {
+  const vaultPath = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-other-day-'));
+  try {
+    const habits = [{ name: 'Water', property: 'water', type: 'number', sources: [{ kind: 'phone', phone: 'water' }, { kind: 'manual' }], combine: 'max', done: { when: 'filled' } }];
+    const c: any = { vaultPath, stateDir: path.join(vaultPath, '.state'), vault: structuredClone(DEFAULT_ROLES), habits, accounts: [], taskLists: [], language: 'en', treinoLookbackDays: 14 };
+    const now = new Date(2027, 2, 10, 9);
+    const file = (date: string) => path.join(vaultPath, dailyNote(c.vault, date));
+    await fs.mkdir(path.dirname(file('2027-03-10')), { recursive: true });
+    for (const date of ['2027-01-05', '2027-03-08', '2027-03-10']) await fs.writeFile(file(date), '---\nwater:\nwater_manual:\nwith: []\n---\n');
+    const api = new NotebookApi();
+    const send = async (route: string, body: any) => {
+      let code = 0;
+      await api.handle(`POST /api/notebook/${route}`, new URL('http://x/'), body, c, now, (n) => { code = n; }, () => {});
+      return code;
+    };
+    const read = (date: string) => fs.readFile(file(date), 'utf8');
+    assert.equal(await send('habit', { date: '2027-03-08', property: 'water', value: '2' }), 422, 'a page left open since then');
+    assert.equal(await send('habit', { date: '2027-03-08', other: true, property: 'water', value: '2' }), 200);
+    assert.match(await read('2027-03-08'), /^water: *\nwater_manual: 2$/m, 'the service joins the last days');
+    assert.equal(await send('habit', { date: '2027-01-05', other: true, property: 'water', value: '2' }), 200);
+    assert.match(await read('2027-01-05'), /^water: 2\nwater_manual: 2$/m, 'nobody else would');
+    assert.equal(await send('with', { date: '2027-03-08', other: true, name: 'Ana', how: 'name' }), 200);
+    assert.match(await read('2027-03-08'), /Ana/);
+    assert.equal(await send('habit', { date: '../x', other: true, property: 'water', value: '2' }), 422);
+    assert.doesNotMatch(await read('2027-03-10'), /2|Ana/);
+  } finally {
+    await fs.rm(vaultPath, { recursive: true, force: true });
+  }
 });
