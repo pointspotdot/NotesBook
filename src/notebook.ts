@@ -290,7 +290,7 @@ const windowFile = (stateDir: string) => path.join(stateDir, 'notebook.json');
 export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc'] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; origins?: unknown }> {
+async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; origins?: unknown }> {
   const saved = await fs.readFile(windowFile(stateDir), 'utf8').then(JSON.parse).catch(() => null);
   return saved && typeof saved === 'object' ? saved : {};
 }
@@ -364,6 +364,23 @@ export async function setPageAs(stateDir: string, page: unknown, as: unknown): P
   await saveWindow(stateDir, ({ lists }) => {
     const others = (Array.isArray(lists) ? lists : []).filter((p) => p !== page);
     return { lists: as === 'list' ? [...others, page] : others };
+  });
+}
+
+/** What was chosen last to find a section's notes by, and their order (notebookFilters.ts). */
+export async function filtersLeft(stateDir: string, folder: string): Promise<{ by: Record<string, string>; sort: string }> {
+  const { filters } = await windowSettings(stateDir);
+  const its = filters?.[folder] as { by?: unknown; sort?: unknown } | undefined;
+  return { by: its?.by && typeof its.by === 'object' ? (its.by as Record<string, string>) : {}, sort: typeof its?.sort === 'string' ? its.sort : '' };
+}
+
+export async function setFilters(c: Where & Pick<Config, 'stateDir'>, body: any): Promise<void> {
+  const folder = await mustBeDivider(c, body?.folder);
+  const by = Object.entries(body?.by ?? {}).filter((x): x is [string, string] => typeof x[1] === 'string' && x[1] !== '' && x[1].length <= 200 && x[0].length <= 100).slice(0, 30);
+  const sort = typeof body?.sort === 'string' ? body.sort.slice(0, 110) : '';
+  await saveWindow(c.stateDir, ({ filters }) => {
+    const { [folder]: _, ...others } = filters ?? {};
+    return { filters: by.length || sort ? { ...others, [folder]: { by: Object.fromEntries(by), sort } } : others };
   });
 }
 
@@ -480,6 +497,7 @@ export async function windowMoved(c: Where & Pick<Config, 'stateDir' | 'taskList
     ...(now.kinds ? { kinds: its(now.kinds) } : {}),
     ...(now.templates ? { templates: Object.fromEntries(Object.entries(its(now.templates)).map(([k, t]) => [k, typeof t === 'string' ? movedPath(t, move) : t])) } : {}),
     ...(now.books && typeof now.books === 'object' ? { books: its(now.books as Record<string, unknown>) } : {}),
+    ...(now.filters ? { filters: its(now.filters) } : {}),
     // In the Archive it is no divider: back from there, it shows.
     hidden: turnedOff(now).map((f) => movedPath(f, move)).filter((f) => !f.includes('/')),
     origins: originsAfter(originsIn(now), move),

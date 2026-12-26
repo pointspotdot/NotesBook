@@ -26,7 +26,7 @@ Em **Definições → Aspeto** também podes mudar os próprios separadores:
   ficam como estão. Em algumas páginas, como pessoas ou trabalhos manuais, cada tipo de nota tem o seu modelo.
 - **Modelos teus**: em **Definições → Aspeto → Modelos** montas um novo com peças. Os campos ficam no topo: texto, uma
   data, um número, sim ou não, ou uma escolha. As secções ficam por baixo: texto, tarefas, "Onde parei", os dias que
-  falam da nota, ou o mapa de calor de um hábito. Os campos aparecem no topo das notas de um separador com modelo. As
+  falam da nota, ou o mapa de calor de um hábito. As
   listas dos dias e do hábito preenchem-se sozinhas aqui, e no Obsidian com os plugins Dataview e Heatmap Tracker. Os
   modelos com que o NotesBook faz as notas dele não estão na lista.
 - **Remover um**: escolhe **Mudar** e depois **Remover**. A pasta vai para o Archive do teu vault com todas as notas, e
@@ -61,14 +61,25 @@ superior direito mostram-nos em lista, e cada página fica como a deixaste.
 
 Os nomes das pastas podem estar em português ou em inglês, com um número e um emoji antes.
 
+Numa página **Lista** ou **Folhas soltas**, as notas encontram-se pelos campos. Quando pelo menos duas notas têm um
+estado, um sim ou não, ou estrelas, aparece por cima uma lista para cada um: escolhe **feita**, ou três estrelas ou mais,
+e só essas ficam. A **Ordem** põe-nas por nome, por estrelas ou por uma data. O que escolhes fica para a próxima vez, e
+**Limpar** tira-o. A **Estante** tem o mesmo para as estrelas.
+
+**Criar esta lista no Obsidian**, ao lado, faz uma Base na pasta do separador, com uma vista para cada estado, para
+abrires lá. Precisa do Obsidian 1.9 ou mais recente, com o plugin de base **Bases** ligado. Só é feita uma vez: muda-a lá
+como quiseres, e as tuas notas não mudam.
+
 ## Início: tudo de relance
 
 O **Início** só lê as tuas notas, e não diz o nome de nenhum evento nem de nenhuma tarefa. A nota Início do teu vault é
 outra coisa, e fica como está. De cima para baixo:
 
-- **Hoje, numa linha:** os hábitos feitos, quando é o próximo evento e quantas tarefas faltam. Clica nela para ires
-  ao Hoje.
+- **O dia:** a data de hoje é o título da página. Por baixo estão os hábitos feitos, quando é o próximo evento e quantas
+  tarefas faltam. Clica aí, ou em **Abrir o Hoje**, para ires ao Hoje.
 - **Em curso:** as capas do que andas a ler, a ver, a jogar ou a ouvir, e depois os teus projetos.
+- **As tuas páginas noutras apps:** um link para cada uma das que tens em **Definições → Avançado → Apps de media**, como o
+  StoryGraph ou o Letterboxd. Abre no navegador. A nota Home do vault tem-nas numa linha, por baixo dos cartões.
 - **O mês:** cada dia tem um sinal para o que está na nota: ✏️ escreveste, 📖 leste, 🎬 viste, 🎮 jogaste, 🎵 ouviste, 🧶
   fizeste alguma coisa ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
   outros meses, e um dia abre a nota dele.
@@ -210,6 +221,12 @@ o cursor está lá. O que escreves fica guardado um instante depois de parares, 
 - **Ctrl+B** põe a negrito e **Ctrl+I** em itálico. **Ctrl+Enter** marca uma tarefa.
 - **+ Hora**, em **⋯** e por cima do texto do dia, ou **Ctrl+;**, escreve a hora onde está o cursor, e também a data
   quando a nota não é de um dia. Segue os formatos dos Modelos do Obsidian, quando os definiste.
+- **Campos:** o que uma nota tem mesmo no topo, como o estado, uma data ou as estrelas, aparece por baixo do nome, em
+  caixas para preencher e estrelas para clicar. Clica na última estrela dada para as tirares todas. Num trabalho manual,
+  **Todos os campos** mostra o que o cartão já diz.
+- **+ Campo**, ao lado deles e em **⋯**, junta um que a nota não tem: os que esse tipo de nota costuma ter, como a data
+  de fim de um livro, estrelas, ou um teu, com nome e tipo. No Obsidian são as propriedades da nota, que lá se veem e
+  mudam sem configurar nada.
 - **Índice**, no topo, leva-te a uma parte de uma nota comprida.
 - **⋯**, ao lado, tem o que se usa menos: as propriedades, juntar uma imagem, um PDF ou um ficheiro, e abrir a
   nota no Obsidian.
@@ -232,7 +249,7 @@ No fim de uma nota estão aquelas a que ela se liga.
 O NotesBook guarda uma cópia no teu vault, numa pasta `_files` ao lado da nota, por isso o Obsidian também a tem. Um
 ficheiro pode ter até 300 MB. Se o teu vault vai para o telemóvel, os ficheiros também vão.
 
-## Outro nome ou outro sítio para uma nota
+## Outro nome ou outro sítio para uma nota, ou apagá-la
 
 Abre a nota e escolhe **⋯**:
 
@@ -240,6 +257,13 @@ Abre a nota e escolhe **⋯**:
 - **Mover para…:** outro separador, ou uma pasta dentro dele. As ligações continuam a funcionar.
 - **Arquivar:** a nota vai para o Archive do teu vault. Nada é apagado. Para a teres de volta, abre-a lá e escolhe **⋯** →
   **Voltar a pôr**.
+- **Apagar:** a nota vai para o lixo do teu vault, a pasta `.trash`, e **Anular** trá-la de volta durante uns momentos. Se
+  outras notas tiverem ligações para ela, diz quantas: essas ligações ficam, mas sem destino. As fotografias e os
+  ficheiros dela ficam onde estão.
+
+O NotesBook nunca esvazia o lixo. Para recuperares uma nota mais tarde, tira-a de `.trash` no Explorador de Ficheiros: nem
+o Obsidian nem o caderno mostram essa pasta. O Obsidian também a usa, quando nas definições dele os ficheiros apagados vão
+para o lixo do vault.
 
 Se já houver uma nota com esse nome nesse sítio, nada muda, e o caderno avisa. Algumas notas ficam com o nome e o sítio que
 têm, porque é por eles que o NotesBook as encontra: as notas do dia, os modelos, as revisões, a nota de um jogo de mesa e
@@ -257,5 +281,5 @@ As **Definições** têm uma caixa só delas, que procura nas definições e na 
 Podes ter os dois abertos. O que mudas num aparece no outro em instantes. Se a mesma parte de uma nota foi mudada nos
 dois, o caderno mostra-te os dois textos e pergunta com qual queres ficar.
 
-Algumas coisas só se fazem no Obsidian: apagar notas de vez, e tudo o que os teus plugins fazem.
+O que os teus plugins fazem só se faz no Obsidian.
 As notas cifradas e os ficheiros que a app do telemóvel escreve não abrem no caderno.

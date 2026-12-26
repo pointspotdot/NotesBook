@@ -27,8 +27,7 @@ In **Settings → Appearance** you can also change the sections themselves:
   they are. On some pages, such as people or crafts, each kind of note has its own template.
 - **Templates of your own**: **Settings → Appearance → Templates** puts a new one together from pieces. Fields go at the
   top: text, a date, a number, yes or no, or a choice. The parts of the note go below: text, tasks, "Where I left off",
-  the days that mention the note, or a habit's heatmap. The fields show at the top of the notes of a section that has a
-  template. The lists fill themselves in here, and in Obsidian with the Dataview and Heatmap Tracker plugins. The
+  the days that mention the note, or a habit's heatmap. The lists fill themselves in here, and in Obsidian with the Dataview and Heatmap Tracker plugins. The
   templates NotesBook makes its own notes from aren't in the list.
 - **Remove one**: choose **Change**, then **Remove**. Its folder goes to your vault's Archive with all its notes, and
   **In the Archive**, below the sections, puts it back. A folder NotesBook writes in, like the one with your daily
@@ -62,13 +61,25 @@ show them as a list instead, and each page stays as you left it.
 
 The folders' names can be in English or Portuguese, with a number and an emoji before them.
 
+On a **List** or **Loose sheets** page, the notes can be found by their fields. When at least two notes have a status, a
+yes or no, or stars, a list for each shows above them: choose **made**, or three stars or more, and only those stay.
+**Order** puts them by name, by stars or by a date. What you choose is kept for the next time, and **Clear** takes it off.
+The **Shelf** has the same for stars.
+
+**Make this list in Obsidian**, beside them, makes a Base in the section's folder, with a view for each status, to open
+there. It needs Obsidian 1.9 or later with its **Bases** core plugin on. It is made once: change it there as you like, and
+your notes don't change.
+
 ## Home: everything at a glance
 
 **Home** only reads your notes, and names none of your events or tasks. The Home note in your vault is another thing,
 and stays as it is. From the top:
 
-- **Today, in a line:** the habits done, when the next event is and how many tasks are left. Click it to go to Today.
+- **The day:** today's date is the page's title. Under it are the habits done, when the next event is and how many tasks
+  are left. Click them, or **Open Today**, to go to Today.
 - **In progress:** the covers of what you're reading, watching, playing or listening to, then your projects.
+- **Your pages on other apps:** a link for each one in **Settings → Advanced → Media apps**, such as StoryGraph or Letterboxd. It opens in
+  your browser. The vault's Home note has them on one line, under the cards.
 - **The month:** each day has a sign for what's in its note: ✏️ you wrote, 📖 read, 🎬 watched, 🎮 played, 🎵 listened, 🧶
   made something or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
   and a day opens its note.
@@ -211,6 +222,12 @@ when the cursor is there. What you write is saved a moment after you stop, and t
 - **Ctrl+B** makes bold and **Ctrl+I** italics. **Ctrl+Enter** ticks a task.
 - **+ Time**, in **⋯** and above the day's text, or **Ctrl+;**, writes the time where the cursor is, with the date as
   well when the note isn't a day's. It follows the formats of Obsidian's Templates, when you set them.
+- **Fields:** what a note has at its very top, such as a status, a date or a rating, shows below its name in boxes to fill
+  in, with stars to click. Click the last star given to take them all away. In a craft project, **All fields** shows
+  what its card says already.
+- **+ Field**, beside them and in **⋯**, adds one the note hasn't: those its kind of note has, such as the end date of a
+  book, stars, or one of your own with its name and kind. In Obsidian they are the note's properties, to see and change
+  there with nothing to set up.
 - **Contents**, at the top, goes to a part of a long note.
 - **⋯**, beside it, has what is used less: the properties, adding an image, a PDF or a file, and opening the note in
   Obsidian.
@@ -232,7 +249,7 @@ At the end of a note are the ones it links to.
 NotesBook keeps a copy in your vault, in a `_files` folder beside the note, so Obsidian has it too. A file can have up to
 300 MB. If your vault goes to your phone, so do the files in it.
 
-## Another name or place for a note
+## Another name or place for a note, or deleting it
 
 Open the note and choose **⋯**:
 
@@ -240,6 +257,11 @@ Open the note and choose **⋯**:
 - **Move to…:** another section, or a folder in it. The links keep working.
 - **Archive:** the note goes to the Archive in your vault. Nothing is deleted. To have it back, open it there and choose
   **⋯** → **Put back**.
+- **Delete:** the note goes to your vault's trash, the `.trash` folder, and **Undo** brings it back for a moment. If other
+  notes link to it, it says how many: those links stay, and lead nowhere. Its photos and files stay where they are.
+
+NotesBook never empties the trash. To get a note back later, move it out of `.trash` in File Explorer: Obsidian and the
+notebook don't show that folder. Obsidian uses it too, when **Deleted files** in its settings is the vault's trash.
 
 If there is already a note with that name there, nothing is changed, and it says so. Some notes keep their name and place,
 because NotesBook finds them by it: the daily notes, the templates, the reviews, a tabletop game's own note and the like.
@@ -256,5 +278,5 @@ several words it finds the notes that have all of them.
 You can have both open. What you change in one shows in the other within moments. If the same part of a note was changed in
 both, the notebook shows you the two texts and asks which to keep.
 
-Some things are only done in Obsidian: deleting notes for good, and whatever your plugins do. Encrypted notes and the files
-the phone app writes don't open in the notebook.
+Whatever your plugins do is only done in Obsidian. Encrypted notes and the files the phone app writes don't open in the
+notebook.

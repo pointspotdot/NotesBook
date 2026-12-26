@@ -47,6 +47,19 @@ class Prefs(context: Context) {
         get() = p.getStringSet("lists", null)?.toSet().orEmpty()
         set(v) = p.edit().putStringSet("lists", v).apply()
 
+    private var filters: Set<String>
+        get() = p.getStringSet("filters", null)?.toSet().orEmpty()
+        set(v) = p.edit().putStringSet("filters", v).apply()
+
+    /** What was chosen last to find a section's notes by, and their order. */
+    fun chosenIn(folder: String): os.notesbook.health.log.Chosen {
+        val its = filters.map { it.split('\t') }.filter { it.size == 3 && it[0] == folder }.associate { it[1] to it[2] }
+        return os.notesbook.health.log.Chosen(its - "", its[""].orEmpty())
+    }
+    fun choose(folder: String, c: os.notesbook.health.log.Chosen) {
+        filters = filters.filter { it.substringBefore('\t') != folder }.toSet() + (c.by + ("" to c.sort)).filterValues(String::isNotEmpty).map { (k, v) -> "$folder\t$k\t$v" }
+    }
+
     /** The section last opened, which keeps its tab below Home and Today. */
     var lastSection: String?
         get() = p.getString("lastSection", null)

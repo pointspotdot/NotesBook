@@ -109,7 +109,7 @@ test('another folder: what the note links to still opens, and a name that is tak
 test('to the Archive and back, also after its divider or the note itself got another name', async () => {
   await write('Archive/Scarf.md', 'an older one');
   assert.equal((await archiveNote(c(), { note: 'Crafts/Scarf.md' }, tools, NOW)).folder, 'Archive/Scarf 2.md');
-  assert.deepEqual(await placeOf(c(), 'Archive/Scarf 2.md', NOW), { stays: false, archived: true, from: 'Crafts/Scarf.md' });
+  assert.deepEqual(await placeOf(c(), 'Archive/Scarf 2.md', NOW), { stays: false, day: false, archived: true, from: 'Crafts/Scarf.md' });
   assert.match(await read('Daily/2026-12-01.md'), /\[\[Scarf 2\]\]/);
   await assert.rejects(archiveNote(c(), { note: 'Archive/Scarf 2.md' }, tools, NOW), /already/);
   // One that was put there by hand.

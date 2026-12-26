@@ -24,8 +24,14 @@ project itself. They may still apply when the Workspace account signs in: see st
 
 **Google Auth Platform** (called **APIs & Services → OAuth consent screen** in older consoles):
 
-- **Branding:** app name `NotesBook` (what Google shows when you sign in). **Support email** and **developer
-  contact:** your own address.
+- **Branding:** only three boxes need filling in. Google may ask for them one at a time the first time, under **Get
+  started**; later they're on the **Branding** page:
+  - **App name:** `NotesBook`, or any name you'll recognise.
+  - **User support email:** choose your own address from the list.
+  - **Developer contact information:** your own address again. Google writes there if something changes in the project.
+  - **All the rest:** leave it empty. The **logo**, the **App domain** links (home page, privacy policy, terms of service)
+    and the **Authorized domains** are for apps that Google verifies, and yours doesn't need that (see step 5). A logo
+    may even start a verification. Then **Save**.
 - **Audience:** **External**, so that any of your accounts can sign in.
 - **Data access (scopes):** add these three:
   - `https://www.googleapis.com/auth/calendar.events.readonly` (read your events)

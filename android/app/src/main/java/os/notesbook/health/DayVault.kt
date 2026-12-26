@@ -11,6 +11,9 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import os.notesbook.health.log.NoteFilters
+import os.notesbook.health.log.NoteFields
+import os.notesbook.health.log.Facts
 import os.notesbook.health.log.Attached
 import os.notesbook.health.log.Box
 import os.notesbook.health.log.Closed
@@ -64,6 +67,7 @@ import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.ListTask
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
+import os.notesbook.health.log.Trash
 import os.notesbook.health.log.SETTINGS_FILE_NAME
 import java.io.File
 import java.lang.ref.SoftReference
@@ -286,9 +290,12 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val words = layout?.media ?: return emptyMap<String, Uri>() to emptyMap()
         val notes = layout?.dividers.orEmpty().filter { it.kind in listOf("shelf", "crafts", "projects") }.flatMap { d -> notes(d.folder).filter { DayNote.key(it.name) in names } }
         val kinds = notes.mapNotNull { n -> once("kind ${words.hashCode()}", n) { t -> words.keys["type"]?.let { DayNote.property(t, it) }?.let(words::kind) }?.let { DayNote.key(n.name) to it } }.toMap()
+        // A project has the sign of its section.
+        val sections = layout?.dividers.orEmpty().filter { it.kind == "crafts" || it.kind == "projects" }.map { it.folder }
+        val places = notes.mapNotNull { n -> sections.find { n.path.startsWith("$it/") }?.let { DayNote.key(n.name) to it } }.toMap()
         val said = notes.mapNotNull { n -> once("cover ${words.hashCode()}", n) { t -> words.keys["cover"]?.let { DayNote.property(t, it) }?.trim()?.takeIf(String::isNotEmpty) ?: Shelf.firstImage(t) }?.let { n.path to it } }
         val plays = plays().filter { DayNote.key(it.name) in names }
-        return pictures(said + plays.mapNotNull { t -> t.cover?.let { t.path to it } }).mapKeys { DayNote.key(it.key.removeSuffix(".md")) } to plays.associate { DayNote.key(it.name) to it.kind } + kinds
+        return pictures(said + plays.mapNotNull { t -> t.cover?.let { t.path to it } }).mapKeys { DayNote.key(it.key.removeSuffix(".md")) } to places + plays.associate { DayNote.key(it.name) to it.kind } + kinds
     }
 
     /** The projects in progress or paused, by name. */
@@ -381,6 +388,12 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val read = notes.together { n -> once("sheet", n) { Sheets.read(n.path, it) } }
         val changed = notes.associate { it.path to it.changed }
         return if (looks) Sheets.toLookIn(divider.folder, read, all(divider.folder).filter { !it.second && Sheets.locked(it.first) }.map { it.first }, changed) else Sheets.loose(divider.folder, read, changed)
+    }
+
+    /** What the notes of a section can be found by. */
+    fun facts(notes: List<Listed>, divider: Divider): Facts {
+        val template = templateOf(divider, "${divider.folder}/.md")
+        return NoteFilters.facts(NoteFields.of("", template), notes.together { n -> once("fields ${template.hashCode()}", n) { n.path to NoteFields.of(n.path, it, template = template) } })
     }
 
     /** The page of an association or a job. */
@@ -814,21 +827,63 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val here = note.substringBeforeLast('/', "")
         if (here == to) return note
         val parent = if (here.isEmpty()) Doc(rootId, "", true) else find(here) ?: throw NoSuchNote()
-        val title = doc.name.dropLast(3)
-        val taken = (children(dir.id) + children(parent.id).filter { it.id != doc.id }).map { nfc(it.name).lowercase() }.toSet()
-        val there = children(dir.id).map { nfc(it.name).lowercase() }.toSet()
-        val name = if (nfc("$title.md").lowercase() !in there) title else (2..99).map { "$title $it" }.first { nfc("$it.md").lowercase() !in taken }
+        val name = shift(doc, parent, dir, doc.name.dropLast(3))
+        KNOWN.keys.removeIf { it.endsWith(" $note") }
+        return "$to/$name.md"
+    }
+
+    /** Moves the file itself to another folder, as [title] or with a number after it when that's taken. Returns the name it got. */
+    private fun shift(doc: Doc, parent: Doc, dir: Doc, title: String): String {
+        fun key(name: String) = nfc(name).lowercase()
+        val there = children(dir.id).map { key(it.name) }.toSet()
+        val here = children(parent.id).filter { it.id != doc.id }.map { key(it.name) }.toSet()
+        // It has one name on the way, free on both sides.
+        val way = Trash.free(title, there + if (doc.name == "$title.md") emptySet() else here, ::key)
         var at = uri(doc)
-        if (name != title) at = DocumentsContract.renameDocument(resolver, at, "$name.md") ?: at
+        if ("$way.md" != doc.name) at = DocumentsContract.renameDocument(resolver, at, "$way.md") ?: at
         try {
             DocumentsContract.moveDocument(resolver, at, uri(parent), uri(dir)) ?: error("${doc.name} can't be moved.")
         } catch (e: Exception) {
-            if (name != title) runCatching { DocumentsContract.renameDocument(resolver, at, doc.name) }
+            if ("$way.md" != doc.name) runCatching { DocumentsContract.renameDocument(resolver, at, doc.name) }
             throw e
         }
         LISTED = null
+        return way
+    }
+
+    /** How many other notes link to this one. */
+    fun linksTo(note: String): Int {
+        val all = listed()
+        val paths = all.map { it.path }
+        return all.together { n -> n.path.takeIf { it != note && Trash.links(runCatching { read(Doc(n.doc(), n.name, false)) }.getOrDefault(""), it, note, paths) } }.size
+    }
+
+    /** Takes a note to the vault's trash, as the PC does. Returns its name there. */
+    fun trash(note: String): String = synchronized(LOCK) {
+        notMoving(note)
+        if (layout?.moves?.stays(note) != false) throw Refused(Refusal.NOT_BY_HAND)
+        val doc = find(note)?.takeIf { !it.isFolder } ?: throw NoSuchNote()
+        val here = note.substringBeforeLast('/', "")
+        val parent = if (here.isEmpty()) Doc(rootId, "", true) else find(here) ?: throw NoSuchNote()
+        val bin = folder(Trash.FOLDER)
+        check(bin.name == Trash.FOLDER) { "The trash can't be made." }
+        val name = shift(doc, parent, bin, doc.name.dropLast(3))
         KNOWN.keys.removeIf { it.endsWith(" $note") }
-        return "$to/$name.md"
+        return name
+    }
+
+    /** Takes it out of the trash, to where it was, if no other note has its place by now. */
+    fun untrash(name: String, note: String) = synchronized(LOCK) {
+        if (has(note)) throw NameTaken()
+        val doc = find("${Trash.FOLDER}/$name.md")?.takeIf { !it.isFolder } ?: throw NoSuchNote()
+        val bin = find(Trash.FOLDER) ?: throw NoSuchNote()
+        val here = note.substringBeforeLast('/', "")
+        val title = note.substringAfterLast('/').dropLast(3)
+        val dir = if (here.isEmpty()) Doc(rootId, "", true) else folder(here)
+        val got = shift(doc, bin, dir, title)
+        // An older one with its name is in the trash too: it takes its own back only here.
+        if (got != title) find(listOf(here, "$got.md").filter(String::isNotEmpty).joinToString("/"))?.let { DocumentsContract.renameDocument(resolver, uri(it), "$title.md") }
+        LISTED = null
     }
 
     /** A divider's folders, its own first: where a new note can go. */
@@ -848,6 +903,12 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val text = NoteText.fill(template.replace("\r\n", "\n"), name, LocalDateTime.now(), layout?.dateFormat, layout?.timeFormat)
         writeNew(dir, name, text)
         return if (folder.isEmpty()) "$name.md" else "$folder/$name.md"
+    }
+
+    /** The text a note of this kind starts from, by where it is; empty when none is known. */
+    fun templateOf(divider: Divider, note: String): String {
+        val make = divider.makes.filter { note.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length } ?: divider.makes.firstOrNull().takeIf { divider.kind == "shelf" }
+        return (divider.templateText ?: divider.template?.let(::read) ?: make?.templateText ?: make?.template?.let(::read)).orEmpty()
     }
 
     /** Makes a note of one of the kinds the divider's page makes, in its folder. Returns its path. */

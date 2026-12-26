@@ -4,6 +4,7 @@
 // vault's sync (Syncthing, Git...: see vaultSync.ts) carries it to the phone like any other file.
 
 import { readStatusProperty } from './phoneLog.ts';
+import { appsByType } from '../apps.ts';
 import type { Config } from '../config.ts';
 import type { VaultIO } from './io.ts';
 import { phoneStatusPath } from './layout.ts';
@@ -29,7 +30,7 @@ import { texts } from '../i18n.ts';
 export const NOTESBOOK_FILE = 'NotesBook.json';
 
 /** The settings NotesBook.json is made from (the ones left out: as in a settings file without them). */
-export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<Pick<Config, 'language' | 'vaultSync' | 'syncCommand' | 'taskLists' | 'tickLookbackDays'>>;
+export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<Pick<Config, 'language' | 'vaultSync' | 'syncCommand' | 'taskLists' | 'tickLookbackDays' | 'apps'>>;
 
 /**
  * What NotesBook.json says for these settings. Kept in step with test/fixtures/notesbook.json.
@@ -46,6 +47,7 @@ export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<P
  * habits it shows and where their marks are, and where the period's days are, when the cycle is read.
  * `dividers`: the notebook's, in its order and without the ones turned off, for the app's tabs. `templates`: the
  * Templates plugin's formats, when it has its own, for the new notes the app makes from a divider's template.
+ * `apps`: the user's own pages on media apps, for the app's Home.
  * `inbox`: the inbox's folder, for the app to list its notes and file them in the sections.
  * `moves`: what the app needs to ask for another name or place for a note, and how those went (phoneMoves.ts).
  */
@@ -64,7 +66,8 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   const command = syncCommand(method, c.syncCommand);
   const sync = { method, ...(command ? { command } : {}) };
   const inbox = c.vault.inboxFolder.split(/[\\/]/).filter(Boolean).join('/');
-  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
+  const apps = appsByType(c.apps, c.language ?? 'en');
+  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), ...(apps.length ? { apps } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
 }
 
 /**

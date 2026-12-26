@@ -31,7 +31,7 @@ export interface Tools {
 
 const MAX_NAME = 60;
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
-const LOCKED = ['EBUSY', 'EPERM', 'EACCES'];
+export const LOCKED = ['EBUSY', 'EPERM', 'EACCES'];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const same = (a: string, b: string) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
 const journal = (stateDir: string) => path.join(stateDir, 'folder-move.json');
@@ -162,7 +162,7 @@ export async function moveNoteFile(c: Config, move: Move, tools: Tools): Promise
 }
 
 /** The note's file: a second name for it, which fails if the name is taken; then the first name goes. */
-async function renameNoteFile(from: string, to: string): Promise<void> {
+export async function renameNoteFile(from: string, to: string): Promise<void> {
   if (same(from, to)) return fs.rename(from, to);
   try {
     await fs.link(from, to);

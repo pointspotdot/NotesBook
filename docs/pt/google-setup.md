@@ -27,8 +27,14 @@ ao projeto. Podem ainda aplicar-se quando a conta do Workspace inicia sessão: v
 
 **Google Auth Platform** (chamado **APIs & Services → OAuth consent screen** em consolas mais antigas):
 
-- **Branding:** nome da app `NotesBook` (é o que a Google mostra quando inicias sessão). **Support email** e **developer
-  contact:** o teu próprio endereço.
+- **Branding:** só é preciso preencher três campos. Da primeira vez, a Google pode pedi-los um a um, em **Get started**;
+  depois ficam na página **Branding**:
+  - **App name:** `NotesBook`, ou outro nome que reconheças.
+  - **User support email:** escolhe o teu próprio endereço na lista.
+  - **Developer contact information:** outra vez o teu endereço. É para lá que a Google escreve se algo mudar no projeto.
+  - **Tudo o resto:** deixa vazio. O **logótipo**, os links de **App domain** (página inicial, política de privacidade,
+    termos de serviço) e os **Authorized domains** são para apps que a Google verifica, e a tua não precisa disso (vê o
+    passo 5). Um logótipo pode até dar início a uma verificação. No fim, **Save**.
 - **Audience:** **External**, para qualquer das tuas contas poder iniciar sessão.
 - **Data access (scopes):** junta estes três:
   - `https://www.googleapis.com/auth/calendar.events.readonly` (ler os teus eventos)

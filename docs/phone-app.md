@@ -50,8 +50,11 @@ sync.
 **Home** is the first tab at the bottom, the same as on the PC. It only reads your notes: the vault's own
 Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 
-- **Today, in a line:** the habits done, when the next event is and how many tasks are left. Tap it to go to Today.
+- **The day:** today's date is the page's title. Under it are the habits done, when the next event is and how many tasks
+  are left. Tap them, or the arrow beside them, to go to Today.
 - **In progress:** the covers of what you're reading, watching, playing or listening to, then your projects.
+- **Your pages on other apps:** a link for each one set on the PC, in **Settings → Advanced → Media apps**. It
+  opens in that app, if the phone has it and it takes the address, or in the browser.
 - **The month:** each day has a sign for what's in its note: ✏️ you wrote, 📖 read, 🎬 watched, 🎮 played, 🎵 listened, 🧶
   made something or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
   and a day opens its note.
@@ -90,6 +93,14 @@ with an arrow, at the top, opens it in Obsidian.
   the line where the cursor is. In a list, Enter begins the next item, and Enter in an empty one ends it. Two quick taps on the page open it too. The clock writes the time where the
   cursor is, with the date as well when the note isn't a day's. **✓** saves it, and **✕** leaves it, asking first when there is something to
   save.
+- **Fields:** what a note has at its very top, such as a status, a date, a rating or an author, shows below its name, and
+  a tap fills it in or changes it: a list for a status, stars to tap, a calendar for a day, or your own words. Tap the
+  last star given to take them all away. Only that line of the note changes. A field with a link opens it, and the pencil
+  beside it changes it. In a project, **Fields** shows what its card says already. **+ Field**, beside them and in **⋯**, adds one the note
+  hasn't: one its kind of note has, stars, or one of your own. In Obsidian it is one of the note's properties.
+- **Finding notes by a field:** above the notes of a plain list or of loose sheets, a button for each status, yes or no,
+  or stars leaves only the ones you choose, and **↕** changes the order. The shelf has it for stars. The app keeps what
+  you chose, apart from the PC.
 - **Boxes:** tap one to tick it, without opening the note to write.
 - **+** makes a new note in the section. Where the PC's page makes several kinds, the app asks which: a project, a
   pattern or an idea in crafts, a session or a character in each game, a film or a book in media, and so on. The note
@@ -100,7 +111,7 @@ with an arrow, at the top, opens it in Obsidian.
 **The shelf**, in the media section, has your books, films and other titles by their covers, on the same shelves as on
 the PC: **Now**, **Want**, **Finished**, **Dropped** and, without a status, **On the shelf**. The buttons at the top
 show one kind only. Tap a shelf's name to fold it; the finished and the dropped start folded. Tap a cover to read its
-note, and use the pencil there to change its status or its stars.
+note, and tap its status, its stars or its days there to change them.
 
 The app has no internet access, so the PC gets the covers: at each refresh it puts a small copy of the new ones in
 `covers`, in the phone app's folder in the vault, and they come with the vault's sync. Until then, and for a title
@@ -236,7 +247,10 @@ templates, don't have **⋯**. Neither does any note while NotesBook on the PC i
 **A day's note** opens as the day does in **Today**, to tick its habits and fill in what's missing; the pencil writes in
 its notes. A task of a day more than two weeks back is ticked in its list: the PC no longer reads that day's.
 
-Deleting notes stays in Obsidian, for now.
+**Deleting a note.** **Delete**, in the same **⋯**, takes it to the vault's trash, the `.trash` folder, at once and with the
+PC off too. **Undo** brings it back for a moment. If other notes link to it, the app says how many: those links stay, and
+lead nowhere. Nothing empties the trash: see
+[Another name or place for a note](notebook.md#another-name-or-place-for-a-note-or-deleting-it).
 
 A note that looks like a game master's asks before it opens. The sections come from the PC, in `NotesBook.json`: with an
 older NotesBook there, only Today shows.

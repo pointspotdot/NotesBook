@@ -42,6 +42,17 @@ enum class Closed { DAY, LIST, PHONE }
 /** A synced list of tasks, and its note in the vault. */
 data class DayTaskList(val name: String, val note: String)
 
+/** One of the user's pages on a media app, with its type's sign. */
+data class AppPage(val icon: String, val name: String, val url: String) {
+    companion object {
+        /** Only pages of the web: nothing else is opened from the vault's file. */
+        fun of(o: Any?): List<AppPage> = (o as? List<*>).orEmpty().mapNotNull { a ->
+            val m = a as? Map<*, *> ?: return@mapNotNull null
+            AppPage(m["icon"] as? String ?: "", m["name"] as? String ?: return@mapNotNull null, m["url"] as? String ?: return@mapNotNull null).takeIf { it.name.isNotBlank() && Regex("^https?://[^/]", RegexOption.IGNORE_CASE).containsMatchIn(it.url) }
+        }
+    }
+}
+
 /**
  * Where the day's note is, and what it doesn't say of the habits and the task lists: NotesBook.json's "day", which the
  * PC writes (src/vault/notesbookFile.ts).
@@ -77,6 +88,8 @@ data class DayLayout(
     val moves: MoveLayout? = null,
     /** The inbox's folder; null from an older NotesBook on the PC. */
     val inbox: String? = null,
+    /** The user's own pages on media apps, for Home. */
+    val apps: List<AppPage> = emptyList(),
 ) {
     /** A day's note, as a path in the vault; null when its name has something this app doesn't know (a locale's week). */
     fun note(date: LocalDate): String? = format(date, format)?.let { listOf(folder.trim('/'), "$it.md").filter(String::isNotEmpty).joinToString("/") }
@@ -204,7 +217,7 @@ data class DayLayout(
             if (folder.isNotEmpty() && !inside(folder)) return null
             return DayLayout(folder, format, path("habitsNote"), path("peopleFolder"), lists, habits, if (day["language"] == "pt") "pt" else "en", dividers, ((file["phone"] as? Map<*, *>)?.get("folder") as? String).orEmpty().replace('\\', '/').trim('/'), formats?.get("dateFormat") as? String, formats?.get("timeFormat") as? String, (day["tickDays"] as? Double)?.toInt() ?: 14, MediaWords.of(file["media"], ::inside),
                 (day["template"] as? String)?.replace('\\', '/')?.takeIf(::inside), (day["dateKey"] as? String)?.takeIf(String::isNotBlank), (day["staleDays"] as? Double)?.toInt()?.takeIf { it > 0 } ?: 30, HealthWords.of(file["health"], ::inside), if (file["language"] == "en") "en" else "pt",
-                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, inbox = (file["inbox"] as? String)?.takeIf(::inside), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git")
+                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, inbox = (file["inbox"] as? String)?.takeIf(::inside), apps = AppPage.of(file["apps"]), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git")
         }
     }
 }

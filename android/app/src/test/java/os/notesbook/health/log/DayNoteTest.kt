@@ -24,6 +24,13 @@ class DayNoteTest {
         assertEquals("an older NotesBook on the PC", emptyList<Divider>(), DayLayout.parse("""{"day":{"folder":"Journal","format":"YYYY-MM-DD"}}""")!!.dividers)
     }
 
+    @Test fun `the pages on media apps, and only the web's`() {
+        assertEquals(listOf(AppPage("📚", "StoryGraph", "https://app.example/me")), layout.apps)
+        val of = AppPage.of(listOf(mapOf("name" to "A", "url" to "intent://x"), mapOf("name" to "B", "url" to "file:///a"), mapOf("name" to " ", "url" to "https://a.example"), "x", mapOf("name" to "C", "url" to "http://a.example")))
+        assertEquals(listOf(AppPage("", "C", "http://a.example")), of)
+        assertEquals(emptyList<AppPage>(), AppPage.of(null))
+    }
+
     @Test fun `any note's words, to read`() {
         val text = """
             ---

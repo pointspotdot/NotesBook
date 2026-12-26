@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package os.notesbook.health
 
+import os.notesbook.health.log.FieldKind
 import os.notesbook.health.log.Closed
 import os.notesbook.health.log.MoveKind
 import os.notesbook.health.log.Refusal
@@ -26,7 +27,7 @@ data class SeenWords(val did: Map<String, String>, val finished: String, val rat
 data class HomeWords(
     val home: String, val nothingOn: String, val habitsDone: (Int, Int) -> String, val nextAt: (String) -> String, val noMore: String, val left: (Int) -> String,
     val month: String, val signs: Map<String, String>, val monthMeans: String, val streaks: String, val days: (Int) -> String, val weeks: (Int) -> String, val best: (String) -> String, val noStreak: String,
-    val before: String, val noneBefore: String, val noDay: String,
+    val before: String, val noneBefore: String, val noDay: String, val openToday: String,
 )
 
 /** What is said of a note's other name or place, which the PC gives it. */
@@ -34,6 +35,7 @@ data class MoveWords(
     val more: String, val rename: String, val renameText: String, val move: String, val moveTo: (String) -> String, val whichFolder: String, val noFolder: String, val only: String,
     val archive: String, val archiveAsk: (String) -> String, val archiveText: String, val back: String, val backAsk: (String) -> String, val backText: (String) -> String,
     val waits: Map<MoveKind, (String) -> String>, val waitsMore: String, val notAnyMore: String, val arriving: String, val stayed: (String) -> String, val fine: String,
+    val delete: String, val deleteAsk: (String) -> String, val deleteText: String, val deleteLinks: (Int) -> String, val deleted: (String) -> String, val undo: String,
 )
 
 /** What the search in all the notes says. */
@@ -59,6 +61,13 @@ data class ViewWords(
     val more: String, val history: String, val meaning: String, val thisYear: (Int) -> String, val noHabits: String,
     val cards: String, val list: String,
 )
+
+/** The fields at the top of a note. */
+data class FieldWords(val all: String, val fill: (String) -> String, val yes: String, val no: String,
+    val add: String, val new: String, val other: String, val name: String, val kind: String, val kinds: Map<FieldKind, String>, val nameIs: String, val filter: FilterWords)
+
+/** What is said above a list, to find its notes by their fields. */
+data class FilterWords(val any: String, val latest: String, val shelf: String, val byName: String, val by: (String, Boolean) -> String, val order: String, val stars: (Int) -> String, val more: String, val none: String)
 
 /** What is said of the photos and files in the notes. */
 data class FileWords(
@@ -100,7 +109,7 @@ data class Words(
     val cancelled: String, val notLeft: String, val lastSession: String, val sessionsBefore: String, val noStatus: String, val oracle: String, val openOracle: String, val changeOracle: String,
     val newGame: String, val gameName: String, val solo: String, val campaign: String, val simpleOracle: String, val noOracle: String,
     val spirit: SpiritWords,
-    val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords,
+    val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords, val fields: FieldWords,
 ) {
     companion object {
         fun of(language: String?): Words = if ((language ?: Locale.getDefault().language) == "pt") PT else EN
@@ -125,7 +134,7 @@ data class Words(
                 Refusal.NO_MARKERS to "This list's note has lost its markers. The vault check, on the PC, can put them back.",
                 Refusal.TASK_SIGNS to "A task can't have 📅, 🔁 or #gtask in its text.", Refusal.EMPTY to "Write something first.", Refusal.NO_PROJECT to "There is no project in progress with this name.", Refusal.TWO_PROJECTS to "More than one project has this name.",
                 Refusal.NO_SYSTEM to "Choose the game it plays.", Refusal.TWO_PLAYS to "More than one actual play has this name. Write it in the day's note, on the PC.",
-                Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
+                Refusal.FIELD_THERE to "This note has it already.", Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
                 Refusal.NO_ENDING to "This file has no ending in its name (.docx, .mp3…), and a link needs one.", Refusal.IS_A_NOTE to "This file is a note: copy it to one of the folders of your vault.",
                 Refusal.NOTE_CHANGED to "The note has just changed. Look at it again.",
                 Refusal.HALF_SECTION to "One of the %% vault-sync %% lines was changed or taken out. NotesBook finds its part of the note by them: put it back as it was, or take the whole part out.",
@@ -135,7 +144,7 @@ data class Words(
             ),
             "This note isn't in the vault on this phone.",
             "Loose notes",
-            "Tap a note to read it, and the pencil at the top to write in it. Deleting a note is done in Obsidian, so that nothing is lost by a slip of the finger.",
+            "Tap a note to read it, and the pencil at the top to write in it. To rename, move, archive or delete it, open it and tap ⋯.",
             mapOf(
                 "calendar" to "These are the vault's notes, by day: the events of other days are in Google Calendar.", "shelf" to "The covers come from the PC, as this app has no access to the internet: a new one shows here once the PC has refreshed and the vault has synced.",
  
@@ -200,7 +209,7 @@ data class Words(
                 { if (it == 0) "no tasks left" else if (it == 1) "1 task left" else "$it tasks left" },
                 "The month", mapOf("wrote" to "Wrote", "reading" to "Read", "watching" to "Watched", "playing" to "Played", "listening" to "Listened", "making" to "Made", "with" to "Was with someone"),
                 "The line is the habits done. Tap a day to open it.", "Days in a row", { if (it == 1) "1 day" else "$it days" }, { if (it == 1) "1 week" else "$it weeks" },
-                { "best $it" }, "none now", "On this day", "Nothing written on this day in other years yet.", "Today's note isn't here yet.",
+                { "best $it" }, "none now", "On this day", "Nothing written on this day in other years yet.", "Today's note isn't here yet.", "Open Today",
             ),
             MoveWords(
                 "More for this note", "Rename", "The PC changes it, so the links to this note get the new name too.", "Move to…", { "Move $it" }, "Which folder", "In no folder", "This section has no other folder.",
@@ -212,6 +221,8 @@ data class Words(
                 ),
                 "It changes once the PC is on and your vault has synced. Until then, you can't write in it here.", "Cancel the change",
                 "The PC has changed this note. The change still has to reach this phone.", { "The PC couldn't change this note. $it" }, "OK",
+                "Delete", { "Delete $it?" }, "The note goes to your vault's trash, the .trash folder, which NotesBook never empties. Its photos and files stay where they are.",
+                { if (it == 1) "One note links to it: that link will lead nowhere." else "$it notes link to it: those links will lead nowhere." }, { "$it is in the vault's trash." }, "Undo",
             ),
             FileWords(
                 "Add a photo or a file", "+ File", "Choose a file", "Saving the file…", "The file is in the note.", "The file wasn't saved",
@@ -224,6 +235,9 @@ data class Words(
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
             TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day."),
             ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List"),
+            FieldWords("Fields", { "Fill in: $it" }, "yes", "no", "+ Field", "A new field", "Another one…", "Name of the field", "Kind",
+                mapOf(FieldKind.TEXT to "Text or a number", FieldKind.DAY to "Date", FieldKind.CHECK to "Yes or no"), "Only letters, numbers, spaces and dashes, starting with a letter.",
+                FilterWords("Any", "Last changed", "As usual", "Name", { f, stars -> if (stars) "$f, most first" else "$f, latest first" }, "Order", { "★".repeat(it) + if (it < 5) " or more" else "" }, "More filters", "No notes like that.")),
         )
 
         val PT = Words(
@@ -246,7 +260,7 @@ data class Words(
                 Refusal.NO_MARKERS to "A nota desta lista perdeu as marcas. A verificação do vault, no PC, pode repô-las.",
                 Refusal.TASK_SIGNS to "Uma tarefa não pode ter 📅, 🔁 ou #gtask no texto.", Refusal.EMPTY to "Escreve alguma coisa primeiro.", Refusal.NO_PROJECT to "Não há nenhum projeto em curso com este nome.", Refusal.TWO_PROJECTS to "Há mais do que um projeto com este nome.",
                 Refusal.NO_SYSTEM to "Escolhe que jogo é.", Refusal.TWO_PLAYS to "Há mais do que um actual play com este nome. Escreve-o na nota do dia, no PC.",
-                Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
+                Refusal.FIELD_THERE to "Esta nota já o tem.", Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
                 Refusal.NO_ENDING to "Este ficheiro não tem terminação no nome (.docx, .mp3…), e uma ligação precisa dela.", Refusal.IS_A_NOTE to "Este ficheiro é uma nota: copia-o para uma das pastas do teu vault.",
                 Refusal.NOTE_CHANGED to "A nota acabou de mudar. Vê outra vez.",
                 Refusal.HALF_SECTION to "Uma das linhas %% vault-sync %% foi mudada ou apagada. É por elas que o NotesBook encontra a sua parte da nota: põe-na como estava, ou apaga a parte toda.",
@@ -256,7 +270,7 @@ data class Words(
             ),
             "Esta nota não está no vault deste telemóvel.",
             "Notas soltas",
-            "Toca numa nota para a ler, e no lápis em cima para escreveres nela. Apagar uma nota faz-se no Obsidian, para que nada se perca com um toque sem querer.",
+            "Toca numa nota para a ler, e no lápis em cima para escreveres nela. Para lhe mudares o nome, a moveres, arquivares ou apagares, abre-a e toca em ⋯.",
             mapOf(
                 "calendar" to "Isto são as notas do vault, por dia: os eventos dos outros dias estão no Google Calendar.", "shelf" to "As capas vêm do PC, porque esta app não tem acesso à internet: uma nova aparece aqui depois de o PC atualizar e o vault sincronizar.",
  
@@ -321,7 +335,7 @@ data class Words(
                 { if (it == 0) "sem tarefas por fazer" else if (it == 1) "1 tarefa por fazer" else "$it tarefas por fazer" },
                 "O mês", mapOf("wrote" to "Escrevi", "reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz", "with" to "Estive com alguém"),
                 "A linha são os hábitos feitos. Toca num dia para o abrir.", "Dias seguidos", { if (it == 1) "1 dia" else "$it dias" }, { if (it == 1) "1 semana" else "$it semanas" },
-                { "melhor $it" }, "nenhum agora", "Neste dia", "Ainda não há nada escrito neste dia noutros anos.", "A nota de hoje ainda não está aqui.",
+                { "melhor $it" }, "nenhum agora", "Neste dia", "Ainda não há nada escrito neste dia noutros anos.", "A nota de hoje ainda não está aqui.", "Abrir o Hoje",
             ),
             MoveWords(
                 "Mais para esta nota", "Mudar o nome", "É o PC que o muda, para as ligações para esta nota ficarem também com o nome novo.", "Mover para…", { "Mover $it" }, "Que pasta", "Em nenhuma pasta", "Este separador não tem outra pasta.",
@@ -333,6 +347,8 @@ data class Words(
                 ),
                 "Muda quando o PC estiver ligado e o vault sincronizar. Até lá, não podes escrever nela aqui.", "Cancelar a mudança",
                 "O PC já mudou esta nota. Falta a mudança chegar a este telemóvel.", { "O PC não pôde mudar esta nota. $it" }, "Está bem",
+                "Apagar", { "Apagar $it?" }, "A nota vai para o lixo do teu vault, a pasta .trash, que o NotesBook nunca esvazia. As fotografias e os ficheiros dela ficam onde estão.",
+                { if (it == 1) "Uma nota tem uma ligação para ela, que fica sem destino." else "$it notas têm ligações para ela, que ficam sem destino." }, { "$it está no lixo do vault." }, "Anular",
             ),
             FileWords(
                 "Juntar uma fotografia ou um ficheiro", "+ Ficheiro", "Escolher um ficheiro", "A guardar o ficheiro…", "O ficheiro está na nota.", "O ficheiro não ficou guardado",
@@ -345,6 +361,9 @@ data class Words(
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
             TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia."),
             ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista"),
+            FieldWords("Campos", { "Preencher: $it" }, "sim", "não", "+ Campo", "Um campo novo", "Outro…", "Nome do campo", "Tipo",
+                mapOf(FieldKind.TEXT to "Texto ou número", FieldKind.DAY to "Data", FieldKind.CHECK to "Sim ou não"), "Só letras, números, espaços e traços, a começar por uma letra.",
+                FilterWords("Qualquer", "Últimas mudadas", "A de sempre", "Nome", { f, stars -> if (stars) "$f, mais primeiro" else "$f, recentes primeiro" }, "Ordem", { "★".repeat(it) + if (it < 5) " ou mais" else "" }, "Mais filtros", "Nenhuma nota assim.")),
         )
     }
 }

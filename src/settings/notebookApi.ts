@@ -16,7 +16,10 @@ import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { heatmaps } from '../notebookHeat.ts';
 import { homeMonth, readHome } from '../notebookHome.ts';
+import { makeBase, readFilters } from '../notebookFilters.ts';
+import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
+import { deleteNote, linksTo, undoDelete } from '../notebookTrash.ts';
 import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
@@ -129,6 +132,12 @@ export class NotebookApi {
           return json(200, { text: await notebook.stamp(c, asked('note'), now) });
         case 'GET /api/notebook/note-folders':
           return json(200, await noteFolders(c));
+        case 'GET /api/notebook/links-to':
+          return json(200, { count: await linksTo(c, asked('note')) });
+        case 'POST /api/notebook/delete-note':
+          return json(200, await (mode.alone ?? ((run) => run()))(() => deleteNote(c, body, now)));
+        case 'POST /api/notebook/undo-delete':
+          return json(200, await (mode.alone ?? ((run) => run()))(() => undoDelete(c, body)));
         case 'POST /api/notebook/rename-note':
         case 'POST /api/notebook/move-note':
         case 'POST /api/notebook/archive-note':
@@ -347,6 +356,17 @@ export class NotebookApi {
         case 'GET /api/notebook/note': {
           const content = await this.editorFor(c).open(asked('note'));
           return json(200, { text: content, ...(content !== null && url.searchParams.has('place') ? { place: await placeOf(c, asked('note'), now) } : {}) });
+        }
+        case 'GET /api/notebook/filters':
+          return json(200, await readFilters(c, asked('folder')));
+        case 'POST /api/notebook/filters':
+          await notebook.setFilters(c, body);
+          return json(200, { ok: true });
+        case 'POST /api/notebook/base':
+          return json(200, { base: await makeBase(c, body?.folder) });
+        case 'GET /api/notebook/fields': {
+          const content = await this.editorFor(c).open(asked('note'));
+          return json(200, content === null ? {} : await knownFields(c, asked('note'), content));
         }
         case 'POST /api/notebook/links':
           return json(200, [...(await notebook.linkedNotes(c, text('note'), text('text'))), ...(await lockedLinks(c, text('text'))).map((l) => ({ ...l, locked: true }))]);

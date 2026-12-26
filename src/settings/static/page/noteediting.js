@@ -112,6 +112,14 @@ export class LiveNote {
     return before + (yaml === null ? '' : this.yaml.value) + between + this.body.value + after;
   }
 
+  /** Gives a note without properties a place for them, for the box to fill in. False when they are there, but were never closed. */
+  begin() {
+    if (this.parts.yaml !== null) return true;
+    if (/^---\n/.test(this.parts.body)) return false;
+    this.parts = { ...this.parts, before: `---\n`, yaml: '', between: '\n---\n' };
+    return true;
+  }
+
   put(text) {
     this.parts = this.split(text);
     show(this.body, this.parts.body);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// One note's name and place: another name, another folder, the Archive, and back from it. Nothing is ever deleted or
-// written over. The moving itself, with all that names the note, is the same as a folder's (notebookFolders.ts).
+// One note's name and place: another name, another folder, the Archive, and back from it. Nothing is written over,
+// or deleted here (that is notebookTrash.ts). The moving itself, with all that names the note, is the same as a folder's (notebookFolders.ts).
 
 import path from 'node:path';
 import { phoneCapturesNote, safeName } from './capture.ts';
@@ -47,13 +47,16 @@ export async function isKept(c: Config, note: string): Promise<boolean> {
 export interface Place {
   /** It keeps its name and place. */
   stays: boolean;
+  /** It's a day's own note. */
+  day: boolean;
   archived: boolean;
   /** In the Archive: where it was, when that's known. */
   from: string | null;
 }
 export async function placeOf(c: Config, note: string, now: Date): Promise<Place> {
   const archived = archivedIn(note);
-  return { stays: await staysPut(c, note, now), archived, from: archived ? ((await noteOrigins(c.stateDir))[note] ?? null) : null };
+  const day = isDaily(c, note, now);
+  return { stays: day || (await isKept(c, note)), day, archived, from: archived ? ((await noteOrigins(c.stateDir))[note] ?? null) : null };
 }
 
 interface Inside {
@@ -76,7 +79,7 @@ export async function noteFolders(c: Config): Promise<{ folder: string; name: st
   return Promise.all(to.map(async ({ folder, name, icon }) => ({ folder, name, icon, inside: await inside(folder, 0) })));
 }
 
-async function mustMove(c: Config, note: unknown, now: Date): Promise<string> {
+export async function mustMove(c: Config, note: unknown, now: Date): Promise<string> {
   if (typeof note === 'string' && /\.md$/i.test(note)) {
     for await (const f of filesIn(c.vaultPath, '')) {
       if (f !== note) continue;

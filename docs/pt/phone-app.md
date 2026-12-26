@@ -51,8 +51,11 @@ sincronização dos dados de saúde.
 O **Início** é o primeiro separador em baixo, tal como no PC. Só lê as tuas notas: a nota Início do
 próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para baixo:
 
-- **Hoje, numa linha:** os hábitos feitos, quando é o próximo evento e quantas tarefas faltam. Toca nela para ires ao Hoje.
+- **O dia:** a data de hoje é o título da página. Por baixo estão os hábitos feitos, quando é o próximo evento e quantas
+  tarefas faltam. Toca aí, ou na seta ao lado, para ires ao Hoje.
 - **Em curso:** as capas do que andas a ler, a ver, a jogar ou a ouvir, e depois os teus projetos.
+- **As tuas páginas noutras apps:** um link para cada uma das que tens no PC, em **Definições → Avançado → Apps de
+  media**. Abre nessa app, se o telemóvel a tiver e ela aceitar o endereço, ou no navegador.
 - **O mês:** cada dia tem um sinal para o que está na nota: ✏️ escreveste, 📖 leste, 🎬 viste, 🎮 jogaste, 🎵 ouviste, 🧶
   fizeste alguma coisa ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
   outros meses, e um dia abre a nota dele.
@@ -91,6 +94,15 @@ cima, abre-a no Obsidian.
   pequeno, e outra para nenhum), **negrito**, **itálico**, uma **lista** ou uma **lista com caixas**: do que está
   selecionado, ou da palavra ou da linha onde está o cursor. Numa lista, o Enter começa o ponto seguinte, e num ponto vazio acaba-a. Dois toques rápidos na página também a abrem. O relógio escreve a hora onde está o
   cursor, e também a data quando a nota não é de um dia. **✓** guarda, e **✕** sai, perguntando antes quando há alguma coisa por guardar.
+- **Campos:** o que uma nota tem mesmo no topo, como o estado, uma data, as estrelas ou o autor, aparece por baixo do nome,
+  e um toque preenche-o ou muda-o: uma lista para o estado, estrelas para tocar, um calendário para um dia, ou palavras
+  tuas. Toca na última estrela dada para as tirares todas. Só essa linha da nota muda. Um campo com uma ligação abre-a, e o
+  lápis ao lado muda-o. Num projeto, **Campos** mostra o que o cartão já diz. **+ Campo**, ao lado deles e em **⋯**,
+  junta um que a nota não tem: um dos que esse tipo de nota costuma ter, estrelas, ou um teu. No Obsidian é uma das
+  propriedades da nota.
+- **Encontrar notas por um campo:** por cima das notas de uma lista simples ou das folhas soltas, um botão para cada
+  estado, sim ou não, ou estrelas deixa só as que escolheres, e **↕** muda a ordem. A estante tem-no para as estrelas. A
+  app guarda o que escolheste, à parte do PC.
 - **Caixas:** toca numa para a marcares, sem abrir a nota para escrever.
 - **+** cria uma nota nova no separador. Onde a página do PC cria vários tipos, a app pergunta qual: um projeto, uma
   receita ou uma ideia nos trabalhos manuais, uma sessão ou uma personagem em cada jogo, um filme ou um livro nos media,
@@ -101,7 +113,7 @@ cima, abre-a no Obsidian.
 **A estante**, no separador dos media, tem os teus livros, filmes e outros títulos pelas capas, nas mesmas prateleiras do
 PC: **Agora**, **Quero**, **Terminados**, **Desisti** e, quando não têm estado, **Na estante**. Os botões em cima mostram
 só um tipo. Toca no nome de uma prateleira para a dobrares; a dos terminados e a do que desististe começam dobradas. Toca
-numa capa para leres a nota, e usa lá o lápis para mudares o estado ou as estrelas.
+numa capa para leres a nota, e toca lá no estado, nas estrelas ou nos dias para os mudares.
 
 A app não tem acesso à internet, por isso é o PC que vai buscar as capas: em cada atualização põe uma cópia pequena das
 novas em `covers`, na pasta da app do telemóvel no vault, e elas chegam com a sincronização. Até lá, e quando um título
@@ -237,7 +249,10 @@ têm o **⋯**. Também nenhuma nota o tem enquanto o NotesBook do PC for uma ve
 **A nota de um dia** abre como o dia no **Hoje**, para marcares os hábitos e preencheres o que falta; o lápis escreve
 nas notas. Uma tarefa de um dia com mais de duas semanas marca-se na lista dela: o PC já não lê a desse dia.
 
-Apagar notas faz-se no Obsidian, para já.
+**Apagar uma nota.** **Apagar**, no mesmo **⋯**, leva-a para o lixo do vault, a pasta `.trash`, logo e mesmo com o PC
+desligado. **Anular** trá-la de volta durante uns momentos. Se outras notas tiverem ligações para ela, a app diz quantas:
+essas ligações ficam, mas sem destino. Nada esvazia o lixo: vê
+[Outro nome ou outro sítio para uma nota](notebook.md#outro-nome-ou-outro-sítio-para-uma-nota-ou-apagá-la).
 
 Uma nota que pareça ser de quem conduz um jogo pergunta antes de abrir. Os separadores vêm do PC, no `NotesBook.json`:
 com um NotesBook mais antigo no PC, só aparece o Hoje.
