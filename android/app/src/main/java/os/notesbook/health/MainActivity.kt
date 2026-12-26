@@ -268,6 +268,8 @@ class MainActivity : ComponentActivity() {
 
     private var shown: Shown? = null
     private var dividers: List<Divider> = emptyList()
+    /** The synced lists in the settings' order, which gives each its colour. */
+    @Volatile private var syncedLists: List<DayTaskList> = emptyList()
 
     /** Where the notebook is open: a divider's folder (null: Today), and the note of it being read, or written (a day's: filled in, as in Today; [text]: what is written in it). */
     private data class Place(val folder: String? = null, val note: String? = null, val writing: Boolean = false, val text: Boolean = false, /** Opened from Today, from Home or from another note, which is where it goes back to. */ val from: Place? = null,
@@ -578,6 +580,7 @@ class MainActivity : ComponentActivity() {
         else {
             if (prefs.language != layout.language) prefs.language = layout.language
             if (prefs.written != layout.written) prefs.written = layout.written
+            syncedLists = layout.lists
             // The search finds notes that are in no divider too: the inbox's, or in one turned off.
             val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
             (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
@@ -2717,26 +2720,29 @@ class MainActivity : ComponentActivity() {
     /** Every synced list together, by when each task is due; the old ones and the done start folded. */
     private fun tasks(v: Notes, p: TaskPage) {
         val only = onlyList?.takeIf { o -> p.lists.any { it.note == o } }
-        if (p.lists.size > 1) choices(listOf(null to words.allLists) + p.lists.map { it.note to it.name }, only) { onlyList = it; redraw(v) }
+        val open = p.groups.filterKeys { it != "old" && it != "done" }.values.flatten().filter { !it.checked }
+        if (p.lists.size > 1) page.addView(Flow(this, dp(8)).apply {
+            for ((note, name) in listOf(null to words.allLists) + p.lists.map { it.note to it.name }) addView(listButton(note, name, open.count { note == null || it.list == note }, note == only) { onlyList = note; redraw(v) })
+        }, column(16))
         var any = false
         for (g in TaskPage.GROUPS) {
             val all = p.groups[g].orEmpty().filter { only == null || it.list == only }
             if (all.isEmpty()) continue
             any = true
             val folds = g == "old" || g == "done"
-            if (!folding("tasks-$g", words.taskGroups.getValue(g), if (g == "done") all.size else all.count { !it.checked }, folds)) continue
+            val done = all.count { it.checked }
+            if (!folding("tasks-$g", words.taskGroups.getValue(g), if (g == "done") all.size else all.size - done, folds, says = if (g == "today" && done > 0) words.taskPen.doneOf(done, all.size) else null)) continue
             if (g == "old") quiet(words.oldTasks)
-            for (t in all) taskLine(t, dated = g != "today", late = g == "overdue", named = only == null)
+            for (t in all) taskLine(t, dated = g != "today", late = g == "overdue")
         }
         if (!any) quiet(words.noTasksHere)
     }
 
-    private fun taskLine(t: ListTask, dated: Boolean, late: Boolean, named: Boolean) {
-        fun day(d: String) = runCatching { shortDay(LocalDate.parse(d)) }.getOrDefault(d)
+    private fun taskLine(t: ListTask, dated: Boolean, late: Boolean) {
         val below = listOfNotNull(
-            t.listName.takeIf { named }, t.due?.takeIf { dated }?.let(::day), t.from, t.older.size.takeIf { it > 0 }?.let(words.older), words.notSent.takeIf { t.id == null },
-        ).joinToString(" · ").ifEmpty { null }
-        page.addView(boxRow(t.title, below, t.checked, if (late && !t.checked) C.warn else soft, onEdit = { editTask(t) }.takeIf { t.changes }, onTick = t.id?.let { id -> { on ->
+            t.from, t.older.size.takeIf { it > 0 }?.let(words.older), words.notSent.takeIf { t.id == null },
+        )
+        page.addView(taskRow(t.title, t.list, t.listName, below, t.repeats, t.due?.takeIf { dated }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, late && !t.checked, t.checked, onEdit = { editTask(t) }.takeIf { t.changes }, onTick = t.id?.let { id -> { on ->
             // It stays where it was, struck through, until the page is opened again.
             if (on) ticked += id
             change { it.tickTask(id, t.title, t.list, on) }
@@ -2749,6 +2755,78 @@ class MainActivity : ComponentActivity() {
                 taps(Color.TRANSPARENT, 8) { maxLines = if (maxLines == 2) Int.MAX_VALUE else 2 }
             }, column().apply { marginStart = dp(30) })
         }
+    }
+
+    /** The colours of the lists, by their place among the synced ones: the PC has the same (notebook.css, .l0 to .l7). */
+    private val listInks by lazy {
+        listOf(ink(0xD06A3C, 0xEC935F), ink(0x6D63C4, 0xA59DF0), ink(0x1D8F78, 0x55C4AB), ink(0xB8860B, 0xE6BD66), ink(0xC2487A, 0xEE8DB3), ink(0x2F77B5, 0x7DB9EA), ink(0x7A8B2A, 0xB9CB62), ink(0x7D5A44, 0xC79F86))
+    }
+    private fun listInk(note: String?, name: String) = TaskPage.place(syncedLists, note, name).let { if (it < 0) edge else listInks[it % listInks.size] }
+    private fun dot(colour: Int) = View(this).apply { background = shape(colour, 5); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    /** Shows one list alone, or all: its colour, its name and how many tasks it still has. */
+    private fun listButton(note: String?, name: String, left: Int, on: Boolean, onPick: () -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(44)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        isSelected = on
+        contentDescription = if (left > 0) "$name, $left" else name
+        if (note != null) addView(dot(listInk(note, name)), LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(7) })
+        addView(text(name, 15f, if (on) paper else C.text), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        if (left > 0) addView(text("$left", 15f, if (on) paper else soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(7) })
+        taps(if (on) C.text else Color.TRANSPARENT, 22, if (on) null else edge, onPick)
+    }
+
+    /**
+     * A task: a circle to tick, its words with its list below, and its day at the edge. Only the circle ticks it: a tap on the
+     * rest changes it. [below] is said after the list.
+     */
+    private fun taskRow(title: String, list: String?, listName: String, below: List<String>, repeats: Boolean, due: LocalDate?, late: Boolean, checked: Boolean, onEdit: (() -> Unit)?, onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(56)
+        val near = due?.let { day ->
+            val n = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), day)
+            when {
+                late && n in -30..-1 -> words.taskPen.ago(-n)
+                n == 1L -> words.taskPen.tomorrow.lowercase(words.locale)
+                n in 2..13 -> day.format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3) + ", " + shortDay(day)
+                else -> shortDay(day)
+            }
+        }
+        val said = listOf(listName) + below + listOfNotNull(words.taskPen.again.takeIf { repeats })
+        addView(CheckBox(this@MainActivity).apply {
+            buttonDrawable = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_checked), getDrawable(R.drawable.ic_task_done)?.mutate())
+                addState(intArrayOf(), getDrawable(R.drawable.ic_task_open)?.mutate())
+            }
+            buttonTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(C.ok, edge))
+            setPadding(0, 0, 0, 0)
+            isChecked = checked
+            isEnabled = onTick != null
+            contentDescription = title
+            setOnCheckedChangeListener { _, on -> onTick?.invoke(on) }
+        }, LinearLayout.LayoutParams(dp(40), dp(48)).apply { marginStart = -dp(4) })
+        addView(LinearLayout(this@MainActivity).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(title, 16f, if (checked) soft else C.text).apply { if (checked) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
+                addView(LinearLayout(this@MainActivity).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(dot(listInk(list, listName)), LinearLayout.LayoutParams(dp(9), dp(9)).apply { marginEnd = dp(6) })
+                    addView(text((listOf(listName + if (repeats) " ↻" else "") + below).joinToString(" · "), 13f, soft))
+                })
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            near?.let {
+                addView(text(it, 13f, if (late) ink(0x8F2F1B, 0xFFB5A3) else C.text).apply {
+                    setPadding(dp(10), dp(3), dp(10), dp(3))
+                    background = shape(if (late) ink(0xFBE4DE, 0x4A2A24) else ink(0xF3ECDD, 0x303038), 12)
+                }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
+            }
+            contentDescription = (listOf(if (onEdit != null) words.taskPen.change(title) else title) + said + listOfNotNull(near)).joinToString(", ")
+            onEdit?.let { edit -> taps(Color.TRANSPARENT, 8, onTap = edit) }
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
 
     /** Buttons to show only one thing of a page, the first for all. */
@@ -3393,14 +3471,18 @@ class MainActivity : ComponentActivity() {
     private fun heading(s: String) = page.addView(text(s, 18f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(26))
 
     /** A heading that folds what's under it, and keeps it so; folded, it says how many are [left]. True: what's under it shows. */
-    private fun folding(key: String, name: String, left: Int, /** Whether it starts folded. */ folds: Boolean = false, /** With the choice of a list or cards. */ shows: Boolean = false): Boolean {
+    private fun folding(key: String, name: String, left: Int, /** Whether it starts folded. */ folds: Boolean = false, /** With the choice of a list or cards. */ shows: Boolean = false, /** Said beside its name while it's open. */ says: String? = null): Boolean {
         val turned = key in prefs.folded
         val folded = turned != folds
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(48)
-            addView(text(name, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            if (says == null || folded) addView(text(name, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            else {
+                addView(text(name, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+                addView(text(says, 14f, soft), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
+            }
             if (folded && left > 0) addView(text("$left", 14f, face = Typeface.DEFAULT_BOLD).apply {
                 gravity = Gravity.CENTER
                 minWidth = dp(28)
@@ -3414,7 +3496,7 @@ class MainActivity : ComponentActivity() {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(30), dp(30)))
             ViewCompat.setAccessibilityHeading(this, true)
-            contentDescription = if (folded && left > 0) "$name, $left" else name
+            contentDescription = if (folded && left > 0) "$name, $left" else if (says != null) "$name, $says" else name
             ViewCompat.setStateDescription(this, if (folded) words.folded else words.unfolded)
             taps(Color.TRANSPARENT, 8) {
                 prefs.folded = if (turned) prefs.folded - key else prefs.folded + key
@@ -3471,7 +3553,8 @@ class MainActivity : ComponentActivity() {
                 for (e in agenda.events) page.addView(event(e), column(8))
             }
             val tasks = d.tasks(agenda.tasks)
-            if (folding("tasks", words.tasks, tasks.count { !it.first.checked })) {
+            val done = tasks.count { it.first.checked }
+            if (folding("tasks", words.tasks, tasks.size - done, says = if (done > 0) words.taskPen.doneOf(done, tasks.size) else null)) {
                 if (tasks.isEmpty()) quiet(words.noTasks)
                 for ((t, says) in tasks) page.addView(task(d, t, says), column())
             }
@@ -3609,8 +3692,12 @@ class MainActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
 
-    private fun task(d: Day, t: DayTask, /** What its list says of it now. */ says: DayTask) =
-        boxRow(says.title, t.list + (says.due?.let { " · ${words.since} $it" } ?: ""), t.checked, if (says.due != null && !t.checked) C.warn else soft, onEdit = d.listed[t.id]?.takeIf { it.changes && !t.checked }?.let { l -> { editTask(l) } }) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
+    private fun task(d: Day, t: DayTask, /** What its list says of it now. */ says: DayTask): View {
+        val l = d.listed[t.id]
+        val due = says.due?.let { l?.due?.let { day -> runCatching { LocalDate.parse(day) }.getOrNull() } ?: TaskPage.written(it, d.date) }?.takeIf { it < d.date }
+        // On another day, how long ago it was due then says nothing now.
+        return taskRow(says.title, l?.list, t.list, emptyList(), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = l?.takeIf { it.changes && !t.checked }?.let { { editTask(it) } }) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
+    }
 
     /** A box to tick, its words, and what's said below them. */
     private fun boxRow(title: String, below: String?, checked: Boolean, belowColour: Int, /** The title with its links. */ said: CharSequence = title, /** Its pencil, when it can be changed. */ onEdit: (() -> Unit)? = null, /** Null for one that can't be ticked yet. */ onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
@@ -3720,8 +3807,8 @@ class MainActivity : ComponentActivity() {
         if (lists.isEmpty()) return say(words.noLists)
         val title = field().apply { hint = words.whatTask }
         val list = choice(lists.map { it.name }, picked)
-        var due: LocalDate? = null
-        val day = dueOn(null) { due = it }
+        var due: LocalDate? = TaskPage.nearDays(LocalDate.now())[addsOn]
+        val day = dueOn(due) { due = it; TaskPage.nearDays(LocalDate.now()).indexOf(it).takeIf { i -> i >= 0 }?.let { i -> addsOn = i } }
         val below = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(day, column())
@@ -3732,25 +3819,32 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Picks a task's day, and takes it out. */
-    private fun dueOn(first: LocalDate?, onPick: (LocalDate?) -> Unit) = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        var date = first
-        val none = barButton(R.drawable.ic_close, words.taskPen.noDay) {}.apply { setColorFilter(C.text) }
-        val day = text("", 16f).apply { gravity = Gravity.CENTER_VERTICAL; minHeight = dp(48); setPadding(dp(14), dp(8), dp(14), dp(8)) }
-        fun says() {
-            day.text = date?.let { "${words.day}: ${longDay(it)}" } ?: words.dueOn
-            none.visibility = if (date == null) View.GONE else View.VISIBLE
+    /** The day last given to a new task: its place in [TaskPage.nearDays]. */
+    private var addsOn = 0
+
+    /** Picks a task's day: one of the near ones, none, or another from the calendar. */
+    private fun dueOn(first: LocalDate?, onPick: (LocalDate?) -> Unit) = Flow(this, dp(8)).apply {
+        val today = LocalDate.now()
+        val near = TaskPage.nearDays(today).zip(listOf(words.today, words.taskPen.tomorrow, words.taskPen.nextWeek, words.taskGroups.getValue("noDate")))
+        fun draw(now: LocalDate?) {
+            removeAllViews()
+            fun button(name: String, on: Boolean, says: String, onTap: () -> Unit) = addView(text(name, 15f, if (on) paper else C.text).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(44)
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                isSelected = on
+                contentDescription = says
+                taps(if (on) C.text else Color.TRANSPARENT, 22, if (on) null else edge, onTap)
+            })
+            fun pick(to: LocalDate?) { onPick(to); draw(to) }
+            for ((date, name) in near) button(name, date == now, listOfNotNull(name, date?.let(::longDay)).joinToString(", ")) { pick(date) }
+            val other = now?.takeIf { d -> near.none { it.first == d } }
+            button(other?.let(::longDay) ?: "${words.taskPen.otherDay}…", other != null, other?.let(::longDay) ?: words.taskPen.otherDay) {
+                val at = now ?: today
+                DatePickerDialog(this@MainActivity, { _, y, month, dayOfMonth -> pick(LocalDate.of(y, month + 1, dayOfMonth)) }, at.year, at.monthValue - 1, at.dayOfMonth).show()
+            }
         }
-        fun pick(to: LocalDate?) { date = to; onPick(to); says() }
-        day.taps(Color.TRANSPARENT, 8, edge) {
-            val at = date ?: LocalDate.now()
-            DatePickerDialog(this@MainActivity, { _, y, month, dayOfMonth -> pick(LocalDate.of(y, month + 1, dayOfMonth)) }, at.year, at.monthValue - 1, at.dayOfMonth).show()
-        }
-        none.setOnClickListener { pick(null) }
-        addView(day, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(none, LinearLayout.LayoutParams(dp(48), dp(48)))
-        says()
+        draw(first)
     }
 
     /** Changes a task's words and its day, in its list's note: the PC sends them to Google. */

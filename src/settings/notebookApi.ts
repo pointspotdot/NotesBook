@@ -102,7 +102,7 @@ export class NotebookApi {
     try {
       switch (route) {
         case 'GET /api/notebook':
-          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), ...mode });
+          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), ...mode });
         case 'POST /api/notebook/language':
           await notebook.setWindowLanguage(c.stateDir, body?.language);
           return json(200, { ok: true });

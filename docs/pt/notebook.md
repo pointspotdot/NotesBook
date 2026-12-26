@@ -105,14 +105,18 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 ## Tarefas
 
 As listas que escolheste em **Definições → Google → Tarefas**, juntas: atrasadas, hoje, a seguir e sem data. Marca uma
-tarefa, ou escreve uma nova com a lista e, se quiseres, um dia. As duas coisas vão para o Google na próxima atualização.
+tarefa, ou escreve uma nova com a lista e o dia: **Hoje**, **Amanhã**, **Próxima semana** (a segunda-feira), **Sem data**
+ou **Outro dia**. As duas coisas vão para o Google na próxima atualização.
 
-O lápis ao lado de uma tarefa, aqui e no **Hoje**, muda o texto e o dia dela; limpa o dia para a deixares sem data. Uma
-tarefa que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o
+Cada lista tem uma cor, a mesma aqui e no **Hoje**. Os botões no topo mostram uma lista sozinha, com quantas tarefas ainda
+tem. O dia está à direita de cada tarefa, a vermelho quando já passou.
+
+O lápis, que aparece quando apontas para uma tarefa ou chegas a ela com o teclado, muda o texto e o dia dela, aqui e no
+**Hoje**. Uma tarefa que se repete (↻) muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o
 dia, também tiver mudado no Google antes da atualização, fica o do Google.
 
 **Antigas, ainda por marcar** são de antes de hoje e já não estão nas listas do Google. **Feitas há pouco** tem o que
-marcaste. Para veres só uma lista, escolhe-a no topo.
+marcaste.
 
 ## Trabalhos manuais
 

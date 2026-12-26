@@ -219,11 +219,15 @@ primeiras palavras de cada dia em que escreveste e, depois, as notas sem dia. Os
 Calendar: a app mostra os que estão na nota de cada dia.
 
 **O separador das listas de tarefas** junta todas as tuas listas, pela data de cada tarefa: atrasadas, hoje, a seguir e
-sem data. Os botões em cima mostram só uma lista. Marca uma tarefa e ela fica ali, riscada, até voltares a abrir a
-página; **+** junta uma nova, à lista que estás a ver. As antigas e as feitas há pouco estão dobradas no fim. O Google
+sem data. Cada lista tem a sua cor, a mesma do PC. Os botões em cima mostram só uma lista, e dizem quantas tarefas lhe
+faltam. O dia está à direita, a vermelho quando já passou, e **↻** marca uma tarefa que se repete.
+
+Toca no círculo para marcar uma tarefa: ela fica ali, riscada, até voltares a abrir a página. **+** junta uma nova, à
+lista que estás a ver. Começa com hoje escolhido, e depois com a última escolha que fizeste. As antigas e as feitas há pouco estão dobradas no fim. O Google
 sabe do que fizeste quando o vault sincronizar e o PC atualizar.
 
-O lápis ao lado de uma tarefa, aqui e no **Hoje**, muda o texto e o dia dela, ou tira-lhe o dia com o **×**. Uma tarefa
+Toca no texto de uma tarefa, aqui e no **Hoje**, para o mudares, ou ao dia dela: **Hoje**, **Amanhã**, **Próxima semana**
+(a segunda-feira), **Sem data**, ou **Outro dia…** no calendário. Uma tarefa
 que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
 também tiver mudado no Google antes de o PC atualizar, fica o do Google.
 

@@ -101,6 +101,18 @@ test("a text that links a note shows what the note says of itself", async () => 
   assert.equal((await read()).habits.at(-1)!.card, undefined);
 });
 
+test("a task says which synced list it's in, by its number or by the list's name", async () => {
+  config.taskLists = [{ key: 'home', account: 'a', listId: 'H', note: 'Home', recurring: false }, { key: 'club', account: 'a', listId: 'C', note: 'Club', recurring: false }];
+  await write(path.join(vault, config.vault.tasksFolder, 'Club.md'), `%% vault-sync:start tarefas %%\n- [ ] Renew the passport 📅 2026-11-28 %%t2%%\n%% vault-sync:end tarefas %%\n`);
+  const tasks = [{ id: 't1', title: 'Water the plants', list: '🏠: Home', due: TODAY, checked: false }, { id: 't2', title: 'Renew the passport', list: 'Another name', due: '2026-11-28', checked: false }, { id: 't3', title: 'Read', list: 'Not synced', due: TODAY, checked: false }];
+  const g = (await read(day({ tasks })))!.google!;
+  await write(dailyNotePath(config, TODAY), '%% vault-sync:start agenda %%\n> - [ ] a · *b* %%t1%%\n> - [ ] a · *b* %%t2%%\n%% vault-sync:end agenda %%\n');
+  const noted = (await read(day({ tasks })))!.google!;
+  assert.deepEqual(noted.dueToday.map((t) => t.key), ['home', undefined]);
+  assert.equal(noted.overdue[0].key, 'club');
+  assert.equal(g.dueToday.find((t) => t.title === 'Read')?.key, undefined);
+});
+
 test('projects in progress, the inbox count, and nothing written to the vault', async () => {
   await write(path.join(vault, 'Projects', 'Scarf.md'), '---\nstatus: in progress\n---\n# Scarf\n\n## Where I left off\nStep: 12\n');
   await write(path.join(vault, config.vault.inboxFolder, 'Idea.md'), 'x');

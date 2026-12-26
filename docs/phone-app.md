@@ -217,13 +217,16 @@ first words of each day you wrote in, and then the notes of no day. The events o
 app shows the ones in each day's note.
 
 **The task lists' section** puts all your lists together, by when each task is due: overdue, today, next and with no
-date. The buttons at the top show only one list. Tick a task and it stays there, crossed out, until you open the page
-again; **+** adds one, to the list you're looking at. The old ones and the ones done lately are folded at the end. Google
-has what you did once the vault has synced and the PC has refreshed.
+date. Each list has its colour, the same as on the PC. The buttons at the top show only one list, and say how many tasks
+each still has. The day is at the right, in red when it has passed, and **↻** marks a task that repeats.
 
-The pencil beside a task, here and in **Today**, changes its words and its day, or takes the day out with the **×**. A task
-that repeats is changed in Google Tasks, and one written in another note is changed in that note. If a task's words, or
-its day, changed in Google too before the PC refreshed, Google's stay.
+Tap the circle to tick a task: it stays there, crossed out, until you open the page again. **+** adds one, to the list
+you're looking at. It starts with today chosen, and then with the choice you last made. The old ones and the ones done
+lately are folded at the end. Google has what you did once the vault has synced and the PC has refreshed.
+
+Tap a task's words, here and in **Today**, to change them or its day: **Today**, **Tomorrow**, **Next week** (its Monday),
+**No date**, or **Another day…** from the calendar. A task that repeats is changed in Google Tasks, and one written in
+another note is changed in that note. If a task's words, or its day, changed in Google too before the PC refreshed, Google's stay.
 
 **Nothing you write is lost.** When the note changed somewhere else while you were writing, on the PC or in Obsidian,
 the app joins the two; when both changed the same place, it shows both and asks which one stays. What you're writing is

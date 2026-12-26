@@ -202,6 +202,40 @@ label.line { cursor: pointer; }
 .pencil { flex: none; margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--soft); cursor: pointer; }
 .pencil::before { content: ""; width: 18px; height: 18px; background: currentcolor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .pencil:hover { color: var(--ink); }
+/* A task: its words with the list below, and its day at the edge. */
+.task { min-height: 48px; border-bottom: 1px solid var(--line); }
+.tasks .task { border: 0; }
+.task .line { align-items: center; padding: 6px 0; }
+.task .what > * { display: block; }
+.task .of-list { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; line-height: 1.35; }
+.task .line input { appearance: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border: 2px solid var(--edge); border-radius: 50%; background: var(--field); }
+.task .line input:hover { border-color: var(--done); }
+.task .line input:checked { border-color: var(--done); background: var(--done); }
+.task .line input:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--paper); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+@media (forced-colors: active) { .task .line input { appearance: auto; } .task .line input::after { display: none; } }
+.task-head { margin: 10px 0 0; }
+.task .pencil { opacity: 0; }
+.task:hover .pencil, .task:focus-within .pencil { opacity: 1; }
+@media (hover: none) { .task .pencil { opacity: 1; } }
+.day-tag { flex: none; padding: 2px 10px; border-radius: 12px; background: var(--hover); font-size: 14px; white-space: nowrap; }
+.day-tag.late { background: light-dark(#fbe4de, #4a2a24); color: light-dark(#8f2f1b, #ffb5a3); }
+.list-dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--l, var(--edge)); }
+.l0 { --l: light-dark(#d06a3c, #ec935f); }
+.l1 { --l: light-dark(#6d63c4, #a59df0); }
+.l2 { --l: light-dark(#1d8f78, #55c4ab); }
+.l3 { --l: light-dark(#b8860b, #e6bd66); }
+.l4 { --l: light-dark(#c2487a, #ee8db3); }
+.l5 { --l: light-dark(#2f77b5, #7db9ea); }
+.l6 { --l: light-dark(#7a8b2a, #b9cb62); }
+.l7 { --l: light-dark(#7d5a44, #c79f86); }
+/* All four in one line of the dialog. */
+.near-days { gap: 6px; margin: 12px 0; }
+.near-days .button { padding: 0 11px; }
+.of-lists { margin: 12px 0 4px; }
+.of-lists .button { display: inline-flex; align-items: center; gap: 7px; border-radius: 20px; }
+.of-lists .button span:last-child:empty { display: none; }
+.of-lists [aria-pressed="true"] .soft { color: inherit; }
+.how-done { font-weight: 400; font-size: 15px; }
 .extra { max-height: 320px; margin: 0 0 12px 30px; overflow: auto; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .adding input[type="text"] { flex: 1 1 200px; }
 .adding input[type="date"] { flex: 0 0 160px; }

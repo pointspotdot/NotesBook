@@ -48,7 +48,8 @@ data class StartWords(val start: String, val craft: String, val forWhom: String,
 data class PenWords(val contents: String, val time: String, val byList: String, val title: String, val bold: String, val italic: String, val list: String, val boxes: String)
 
 /** Changing a task: its words and its day. */
-data class TaskWords(val change: (String) -> String, val title: String, val noDay: String, val repeats: String, val inNote: (String) -> String, val moved: (String) -> String, val dayless: String)
+data class TaskWords(val change: (String) -> String, val title: String, val noDay: String, val repeats: String, val inNote: (String) -> String, val moved: (String) -> String, val dayless: String,
+    /** A day before today, by how many. */ val ago: (Long) -> String, val tomorrow: String, val nextWeek: String, val otherDay: String, val again: String, val doneOf: (Int, Int) -> String)
 
 /** What files a note of the inbox. */
 data class InboxWords(val fileIn: String, val file: (String) -> String, val filed: (String) -> String)
@@ -233,7 +234,8 @@ data class Words(
             PenWords("Contents", "Add the time", "Ticked by what you added to this day.", "Heading", "Bold", "Italics", "List", "List with boxes"),
             LinkWords("Linked to", { "There is no other note called “$it” on this phone." }),
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
-            TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day."),
+            TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day.",
+                { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }),
             ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List"),
             FieldWords("Fields", { "Fill in: $it" }, "yes", "no", "+ Field", "A new field", "Another one…", "Name of the field", "Kind",
                 mapOf(FieldKind.TEXT to "Text or a number", FieldKind.DAY to "Date", FieldKind.CHECK to "Yes or no"), "Only letters, numbers, spaces and dashes, starting with a letter.",
@@ -359,7 +361,8 @@ data class Words(
             PenWords("Índice", "Juntar a hora", "Marcado pelo que juntaste a este dia.", "Título", "Negrito", "Itálico", "Lista", "Lista com caixas"),
             LinkWords("Ligada a", { "Não há outra nota chamada “$it” neste telemóvel." }),
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
-            TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia."),
+            TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia.",
+                { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }),
             ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista"),
             FieldWords("Campos", { "Preencher: $it" }, "sim", "não", "+ Campo", "Um campo novo", "Outro…", "Nome do campo", "Tipo",
                 mapOf(FieldKind.TEXT to "Texto ou número", FieldKind.DAY to "Data", FieldKind.CHECK to "Sim ou não"), "Só letras, números, espaços e traços, a começar por uma letra.",

@@ -106,14 +106,17 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 ## Tasks
 
 The lists you chose in **Settings → Google → Tasks**, together: overdue, today, next and without a date. Tick a task,
-or write a new one with its list and, if you like, a day. Both go to Google at the next update.
+or write a new one with its list and its day: **Today**, **Tomorrow**, **Next week** (its Monday), **No date** or
+**Another day**. Both go to Google at the next update.
 
-The pencil beside a task, here and in **Today**, changes its words and its day; clear the day to leave it without one. A
-task that repeats is changed in Google Tasks, and one written in another note is changed in that note. If a task's words,
+Each list has a colour, the same here and in **Today**. The buttons at the top show one list alone, with how many tasks it
+still has. The day is at the right of each task, in red when it has passed.
+
+The pencil, which shows when you point at a task or reach it with the keyboard, changes its words and its day, here and in
+**Today**. A task that repeats (↻) is changed in Google Tasks, and one written in another note is changed in that note. If a task's words,
 or its day, changed in Google too before the update, Google's stay.
 
-**Old ones, still open** are from before today and are no longer in Google's lists. **Done lately** has what you ticked. To
-see only one list, choose it at the top.
+**Old ones, still open** are from before today and are no longer in Google's lists. **Done lately** has what you ticked.
 
 ## Crafts
 

@@ -112,8 +112,17 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
             t to t.copy(title = if (DayNote.plain(t.title) == l.title) t.title else l.title, due = t.due?.takeIf { l.due != today.toString() })
         }
 
+        /** The days a task is most often given: today, tomorrow, next week's Monday, and none. The PC has the same. */
+        fun nearDays(today: LocalDate): List<LocalDate?> = listOf(today, today.plusDays(1), today.plusDays(8L - today.dayOfWeek.value), null)
+
+        /** A list's place among the synced ones, for its colour; the day only has its name in Google, with other signs. -1 for one that isn't there. */
+        fun place(lists: List<DayTaskList>, note: String?, name: String): Int {
+            fun letters(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC).lowercase().filter(Char::isLetterOrDigit)
+            return lists.indexOfFirst { it.note == note }.takeIf { it >= 0 } ?: lists.indexOfFirst { letters(it.name) == letters(name) }
+        }
+
         /** "22 Dec", as the day's agenda writes a day before today, in either language. */
-        private fun written(text: String, today: LocalDate): LocalDate {
+        fun written(text: String, today: LocalDate): LocalDate {
             val m = Regex("""^(\d{1,2}) (\p{L}{3})""").find(text) ?: return today
             val month = MONTHS.map { it.indexOf(m.groupValues[2].lowercase()) }.firstOrNull { it >= 0 } ?: return today
             return (today.year downTo today.year - 1).firstNotNullOfOrNull { y -> runCatching { LocalDate.of(y, month + 1, m.groupValues[1].toInt()) }.getOrNull()?.takeIf { it < today } } ?: today
