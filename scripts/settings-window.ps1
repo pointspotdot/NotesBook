@@ -11,6 +11,7 @@
 #   on GitHub, a release page) opens in the default browser; obsidian:// links open Obsidian. Nothing else is followed.
 # - One window: started again, it hands the new link to the open window (which shows it and comes to the front).
 #   `startup.ts stop` (and so the installer, before it replaces the program's files) closes it.
+# - It opens where it was left, with the size it had (place.json in DataDir), or in the middle when that screen is gone.
 # - The notebook (/notebook, while it's being tried out) shows in the same window. As one writes in it, its page is asked
 #   before the window closes or goes elsewhere: it saves what's left, or asks (page/notebook.js, "In the window").
 # - Without the WebView2 SDK (webview2\, see scripts/fetch-webview2.ts) or the WebView2 Runtime, or if it can't start,
@@ -49,6 +50,10 @@ Add-Type -Namespace NotesBook -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
 [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int dwProcessId);
 [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
+[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint otherwise);
+[DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
 '@
 
 $suffix = if ($Key) { "-$Key" } else { '' }
@@ -85,6 +90,18 @@ try {
   exit 0
 }
 
+# Sharp text on an enlarged display (125%, 150%...): without this Windows draws the window small and stretches it. Said
+# before any window is made. -4: each monitor's own scale (Windows 10 1703 and later); older ones know only the main one's.
+$aware = $false
+try { $aware = [NotesBook.Win]::SetProcessDpiAwarenessContext([IntPtr](-4)) } catch { }
+if (-not $aware) { try { $null = [NotesBook.Win]::SetProcessDPIAware() } catch { } }
+# Sizes are in the screen's own dots from here on, so the window's are multiplied by the main monitor's scale.
+$scale = 1.0
+try {
+  $dpi = [uint32]96; $dpiY = [uint32]96
+  if ([NotesBook.Win]::GetDpiForMonitor([NotesBook.Win]::MonitorFromWindow([IntPtr]::Zero, 1), 0, [ref]$dpi, [ref]$dpiY) -eq 0) { $scale = $dpi / 96 }
+} catch { }
+
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $form = New-Object System.Windows.Forms.Form
 $notebook = ([Uri]$Url).AbsolutePath -eq '/notebook'
@@ -92,8 +109,49 @@ $name = if ($notebook) { 'NotesBook' } else { 'NotesBook settings' }
 $form.Text = $name
 $form.StartPosition = 'CenterScreen'
 $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$form.Size = New-Object System.Drawing.Size([Math]::Min(1280, $area.Width - 80), [Math]::Min(900, $area.Height - 80))
-$form.MinimumSize = New-Object System.Drawing.Size(640, 480)
+$form.Size = New-Object System.Drawing.Size([int][Math]::Min(1280 * $scale, $area.Width - 80 * $scale), [int][Math]::Min(900 * $scale, $area.Height - 80 * $scale))
+
+# Where it was left, or $null when it can't be there: its title bar has to be on one of the screens ($Areas: each one's
+# working area, X Y Width Height), to be moved by. A window beside the screen's edge reaches a little over it.
+function Select-Place($Left, $Areas, [double]$Scale) {
+  foreach ($n in 'x', 'y', 'width', 'height') { if ($Left.$n -isnot [int]) { return $null } }
+  if ($Left.width -lt 200 -or $Left.height -lt 200) { return $null }
+  $edge = 16 * $Scale
+  foreach ($a in $Areas) {
+    $seen = [Math]::Min($Left.x + $Left.width, $a.X + $a.Width) - [Math]::Max($Left.x, $a.X)
+    if ($seen -lt 200 * $Scale -or $Left.y -lt $a.Y - $edge -or $Left.y -gt $a.Y + $a.Height - 60 * $Scale) { continue }
+    return @{
+      x = $Left.x; y = $Left.y; maximized = $Left.maximized -eq $true
+      width = [int][Math]::Min($Left.width, $a.Width + $edge); height = [int][Math]::Min($Left.height, $a.Height + $edge)
+    }
+  }
+  return $null
+}
+$placeFile = Join-Path $DataDir 'place.json'
+$script:place = ''
+$script:placeSaved = ''
+$left = $null
+try {
+  $areas = [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { $_.WorkingArea }
+  $left = Select-Place ([IO.File]::ReadAllText($placeFile) | ConvertFrom-Json) $areas $scale
+} catch { }
+if ($left) {
+  $form.StartPosition = 'Manual'
+  $form.Bounds = New-Object System.Drawing.Rectangle($left.x, $left.y, $left.width, $left.height)
+}
+# Kept once it's still, so also when Windows shuts down or the window is stopped. A minimized one says nothing new.
+function Save-Place([switch]$Now) {
+  if ($form.WindowState -eq [System.Windows.Forms.FormWindowState]::Minimized) { return }
+  $maximized = $form.WindowState -eq [System.Windows.Forms.FormWindowState]::Maximized
+  $b = if ($maximized) { $form.RestoreBounds } else { $form.Bounds }
+  $is = ConvertTo-Json -Compress ([ordered]@{ x = $b.X; y = $b.Y; width = $b.Width; height = $b.Height; maximized = $maximized })
+  $still = $Now -or $is -eq $script:place
+  $script:place = $is
+  if (-not $still -or $is -eq $script:placeSaved) { return }
+  try { [IO.File]::WriteAllText($placeFile, $is); $script:placeSaved = $is } catch { }
+}
+$form.MinimumSize = New-Object System.Drawing.Size([int](640 * $scale), [int](480 * $scale))
+if ($left -and $left.maximized) { $form.WindowState = [System.Windows.Forms.FormWindowState]::Maximized }
 $icon = Join-Path (Split-Path $PSScriptRoot -Parent) 'assets\logo\notesbook.ico'
 if (Test-Path -LiteralPath $icon) { $form.Icon = New-Object System.Drawing.Icon($icon) }
 
@@ -216,6 +274,7 @@ $script:mayClose = $false
 $script:closeBy = $null
 $form.add_FormClosing({
   param($sender, $e)
+  Save-Place -Now
   if ($script:mayClose -or $e.CloseReason -eq [System.Windows.Forms.CloseReason]::WindowsShutDown -or -not $view.CoreWebView2) { return }
   $e.Cancel = $true
   Request-Page 'Boolean(window.notesbookClose && window.notesbookClose())' $closeNow
@@ -231,6 +290,7 @@ $timer.add_Tick({
   if ($script:mayClose -or ($script:closeBy -and (Get-Date) -gt $script:closeBy)) { & $closeNow; return }
   # The page's theme, which can change at any time: looked at about once a second.
   $script:ticks++
+  if ($script:ticks % 3 -eq 0) { Save-Place }
   if ($script:ticks % 3 -eq 0 -and $view.CoreWebView2 -and (-not $script:theme -or $script:theme.IsCompleted)) {
     try {
       if ($script:theme -and $script:theme.Status -eq 'RanToCompletion') { Set-Bar $script:theme.Result.Trim('"') }
@@ -263,7 +323,8 @@ $timer.add_Tick({
   $script:origin = $o
   $script:next = $next
   Request-Page "Boolean(window.notesbookOpen && window.notesbookOpen($(ConvertTo-Json -InputObject $next -Compress)))" { $view.CoreWebView2.Navigate($script:next) }
-  if ($form.WindowState -eq [System.Windows.Forms.FormWindowState]::Minimized) { $form.WindowState = [System.Windows.Forms.FormWindowState]::Normal }
+  # 9, SW_RESTORE: maximized again when it was.
+  if ($form.WindowState -eq [System.Windows.Forms.FormWindowState]::Minimized) { $null = [NotesBook.Win]::ShowWindow($form.Handle, 9) }
   # To the front. When Windows still refuses the focus, a moment on top at least puts it above the other windows.
   $form.TopMost = $true
   $form.TopMost = $false
@@ -273,7 +334,7 @@ $timer.add_Tick({
 
 $form.add_Shown({
   # Started hidden (run-hidden.js, so no console flashes), Windows hides the first window shown too: show it now.
-  $null = [NotesBook.Win]::ShowWindow($form.Handle, 5)
+  $null = [NotesBook.Win]::ShowWindow($form.Handle, $(if ($left -and $left.maximized) { 3 } else { 5 }))
   $null = [NotesBook.Win]::SetForegroundWindow($form.Handle)
   $timer.Start()
   $null = $view.EnsureCoreWebView2Async($null)

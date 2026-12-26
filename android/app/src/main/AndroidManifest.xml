@@ -28,18 +28,25 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.NotesBook">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.NotesBook.Notebook">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!-- The health data's sync and its settings: behind the notebook's More. -->
+        <activity
+            android:name=".SyncActivity"
+            android:exported="true">
             <!-- Health Connect shows the app's explanation from here (Android 13 and older). -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
@@ -51,18 +58,25 @@
             android:name="ViewPermissionUsageActivity"
             android:exported="true"
             android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".SyncActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
 
+        <!-- Does nothing: turned on and off with the dark mode, so the home screen reads the icon again (LauncherIcon). -->
+        <activity-alias
+            android:name=".IconNight"
+            android:enabled="false"
+            android:exported="false"
+            android:targetActivity=".SyncActivity" />
+
         <!-- Quick capture: a link or a text shared from another app (or the widget's +), for the PC's inbox. -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
-            android:label="NotesBook inbox"
+            android:label="@string/share_name"
             android:theme="@style/Theme.NotesBook.Capture"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -90,6 +104,17 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <!-- Where the phone's camera app puts a photo for this one: only that file, only when it's asked for. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
 
         <!-- The home screen widget: the last sync, steps today, a tap to sync. Redrawn when the app is updated as well,
              since the launcher otherwise keeps showing its initial layout until the next sync. -->

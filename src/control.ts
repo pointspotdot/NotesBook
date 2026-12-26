@@ -5,7 +5,7 @@
 // control.json in the state folder (in the user's own profile); every request must send the token
 // in the `X-NotesBook-Token` header. Requests from web pages (with an Origin header) are refused.
 
-import type { Theme } from './config.ts';
+import type { NotesIn, Theme } from './config.ts';
 import type { TrayWords } from './trayWords.ts';
 import type { UpdateCheck } from './updates.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -53,6 +53,8 @@ export interface ServiceStatus {
   notebook?: boolean;
   /** The theme set in the settings: the tray's menu follows it. */
   theme?: Theme;
+  /** With the notebook: "obsidian" when the notes are read and written there, and the tray opens it. */
+  notesIn?: NotesIn;
   /** With the notebook: obsidian:// link to the vault, and the tray's words in the notebook's language (trayWords.ts). */
   vaultUri?: string;
   words?: TrayWords;

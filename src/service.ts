@@ -10,7 +10,7 @@ import path from 'node:path';
 import { accountState } from './accounts.ts';
 import { attentionItems, attentionLevel, phoneAttention, readAttentionInputs } from './attention.ts';
 import { type DaySummary, morningSummary } from './morning.ts';
-import { type Config, reloadConfig, THEMES } from './config.ts';
+import { type Config, NOTES_IN, reloadConfig, THEMES } from './config.ts';
 import { type ServiceStatus, serviceAnswers, startControl } from './control.ts';
 import { localDate } from './dates.ts';
 import { lockHolder, processExists, tryLock } from './lock.ts';
@@ -27,7 +27,7 @@ import { vaultFile } from './vault/roles.ts';
 import type { AgendaDay } from './agenda.ts';
 import { readToday } from './today.ts';
 import { type WindowLanguage, windowLanguage } from './notebook.ts';
-import { forTray } from './trayWords.ts';
+import { forTray, noticesIn } from './trayWords.ts';
 
 export interface RefreshResult {
   warnings: string[];
@@ -134,7 +134,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     attentionLevel: null,
     balloons: config.notifications.balloons,
     version: PC_VERSION,
-    ...(o.notebook ? { notebook: true, vaultUri: vaultUri(config.vaultPath) } : {}),
+    ...(o.notebook ? { notebook: true, notesIn: config.notesIn, vaultUri: vaultUri(config.vaultPath) } : {}),
   };
 
   // The tray speaks the notebook's language. Read again each time the tray asks, for its next question.
@@ -143,14 +143,15 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     if (o.notebook) language = await windowLanguage(dir).catch(() => language);
   };
   await readLanguage();
-  // The theme too: the settings are read again only when their file changed.
+  // The theme too, and where the notes are read: the settings are read again only when their file changed.
   let themeFrom = 0;
   const readTheme = async () => {
     const { mtimeMs } = await fs.stat(o.configPath);
     if (mtimeMs === themeFrom) return;
-    const { theme } = JSON.parse(await fs.readFile(o.configPath, 'utf8'));
+    const { theme, notesIn } = JSON.parse(await fs.readFile(o.configPath, 'utf8'));
     themeFrom = mtimeMs;
     status.theme = THEMES.includes(theme) ? theme : 'system';
+    if (o.notebook) status.notesIn = NOTES_IN.includes(notesIn) ? notesIn : 'notesbook';
   };
   /** The day's events and tasks, from the last refresh that could read Google (the Today screen). */
   let agendaDay: AgendaDay | undefined;
@@ -242,9 +243,10 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     status.attention = items.map((i) => ('note' in i.open ? { ...i, uri: obsidianUri(config.vaultPath, vaultFile(config.vaultPath, i.open.note)) } : i));
     status.attentionLevel = attentionLevel(items);
     status.balloons = config.notifications.balloons;
-    // The phone app lists them too, and notifies for some (NotesBook.json goes to the phone with the vault).
+    // The phone app lists them too, and notifies for some (NotesBook.json goes to the phone with the vault), in the
+    // notebook's language, as the app is.
     if (!o.readOnly && !status.lastError && existsSync(config.vaultPath)) {
-      await writeNotesbookFile(config, new VaultIO(false, (m) => o.log.info(m)), phoneAttention(items)).catch((e) =>
+      await writeNotesbookFile(config, new VaultIO(false, (m) => o.log.info(m)), phoneAttention(noticesIn(items, await windowLanguage(dir).catch(() => 'en' as const)))).catch((e) =>
         o.log.warn(`Could not write NotesBook.json: ${(e as Error).message}`),
       );
     }
@@ -314,6 +316,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     }
     while (!stopped) {
       const free = await hold();
+      if (o.notebook && !o.readOnly) await page.notebook.phoneMoves(o.configPath, now(), o.log).catch((e) => o.log.warn(`What the phone asked for its notes wasn't done: ${(e as Error).message}`));
       // Settings edits take effect on the next refresh; invalid ones keep the last valid settings.
       const reloaded = reloadConfig(o.configPath, config, o.check);
       const trayWasOn = config.tray;

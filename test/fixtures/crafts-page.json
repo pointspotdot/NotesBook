@@ -1,0 +1,731 @@
+{
+ "divider": "35 🎨 Making",
+ "today": "2027-03-10",
+ "notes": {
+  "35 🎨 Making/Projects/Scarf.md": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+  "35 🎨 Making/Projects/Old/Socks.md": "---\ncraft: Tricot\nstatus: em pausa\npattern: https://example.com/a_(b)\n---\n",
+  "35 🎨 Making/Projects/Box.md": "---\ncraft: sewing\nstatus: Finished\nfinished: 2027-02-01\npattern: \"[[Wave.pdf]]\"\n---\n![a](_files/My%20box.png)\n",
+  "35 🎨 Making/Projects/Bag.md": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+  "35 🎨 Making/Projects/Quilt.md": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+  "35 🎨 Making/Projects/Loose.md": "x",
+  "35 🎨 Making/Patterns/Leaf.md": "---\ncraft: Crochet\ndifficulty: easy\ndesigner: \"[[Ana]]\"\nsource: \"[[Leaf.pdf]]\"\n---\n",
+  "35 🎨 Making/Patterns/10 rows.md": "",
+  "35 🎨 Making/Patterns/9 rows.md": "",
+  "35 🎨 Making/Ideas/Hat.md": "A green one",
+  "35 🎨 Making/Materials/Yarn.md": ""
+ },
+ "changed": {
+  "35 🎨 Making/Projects/Scarf.md": "2027-03-01",
+  "35 🎨 Making/Projects/Old/Socks.md": "2027-03-02",
+  "35 🎨 Making/Projects/Box.md": "2027-03-03",
+  "35 🎨 Making/Projects/Bag.md": "2027-03-04",
+  "35 🎨 Making/Projects/Quilt.md": "2027-03-05",
+  "35 🎨 Making/Projects/Loose.md": "2027-03-06",
+  "35 🎨 Making/Patterns/Leaf.md": "2027-03-01",
+  "35 🎨 Making/Patterns/10 rows.md": "2027-03-02",
+  "35 🎨 Making/Patterns/9 rows.md": "2027-03-03",
+  "35 🎨 Making/Ideas/Hat.md": "2027-03-04",
+  "35 🎨 Making/Materials/Yarn.md": "2027-03-05"
+ },
+ "days": {
+  "2027-03-08": [
+   "[[Scarf]]",
+   "[[Projects/Quilt|Quilt]]"
+  ],
+  "2027-03-09": [
+   "[[Scarf]]"
+  ],
+  "2026-01-01": [
+   "[[Scarf]]"
+  ],
+  "2027-03-11": [
+   "[[Quilt]]"
+  ]
+ },
+ "pdfs": [
+  "35 🎨 Making/Patterns/_files/Leaf.pdf",
+  "35 🎨 Making/Patterns/_files/Wave.pdf"
+ ],
+ "projects": [
+  {
+   "note": "35 🎨 Making/Projects/Scarf.md",
+   "state": "now",
+   "status": "in progress",
+   "craft": "crochet",
+   "tools": "Hook 3mm",
+   "materials": "green yarn",
+   "for": "Ana",
+   "started": "2027-03-01",
+   "finished": null,
+   "row": "12 of 40",
+   "remember": "two **chains**",
+   "leftOff": [
+    "Half a ball left"
+   ],
+   "update": [
+    "2027-03-04",
+    "the leaves"
+   ],
+   "pattern": {
+    "at": "35 🎨 Making/Patterns/Leaf.md"
+   },
+   "days": 2,
+   "used": "2027-03-09",
+   "photo": true
+  },
+  {
+   "note": "35 🎨 Making/Projects/Quilt.md",
+   "state": "other",
+   "status": "someday",
+   "craft": "sewing",
+   "tools": "",
+   "materials": "",
+   "for": "",
+   "started": null,
+   "finished": null,
+   "row": null,
+   "remember": "",
+   "leftOff": [],
+   "update": null,
+   "pattern": {
+    "text": "Nowhere"
+   },
+   "days": 0,
+   "used": "2027-03-05",
+   "photo": false
+  },
+  {
+   "note": "35 🎨 Making/Projects/Bag.md",
+   "state": "finished",
+   "status": "done",
+   "craft": "",
+   "tools": "",
+   "materials": "",
+   "for": "",
+   "started": null,
+   "finished": null,
+   "row": "",
+   "remember": "",
+   "leftOff": [],
+   "update": null,
+   "pattern": {
+    "text": "from a friend"
+   },
+   "days": 0,
+   "used": "2027-03-04",
+   "photo": false
+  },
+  {
+   "note": "35 🎨 Making/Projects/Old/Socks.md",
+   "state": "paused",
+   "status": "em pausa",
+   "craft": "Tricot",
+   "tools": "",
+   "materials": "",
+   "for": "",
+   "started": null,
+   "finished": null,
+   "row": "",
+   "remember": "",
+   "leftOff": [],
+   "update": null,
+   "pattern": {
+    "url": "https://example.com/a_(b)"
+   },
+   "days": 0,
+   "used": "2027-03-02",
+   "photo": false
+  },
+  {
+   "note": "35 🎨 Making/Projects/Box.md",
+   "state": "finished",
+   "status": "Finished",
+   "craft": "sewing",
+   "tools": "",
+   "materials": "",
+   "for": "",
+   "started": null,
+   "finished": "2027-02-01",
+   "row": null,
+   "remember": "",
+   "leftOff": [],
+   "update": null,
+   "pattern": {
+    "at": "35 🎨 Making/Patterns/_files/Wave.pdf"
+   },
+   "days": 0,
+   "used": "2027-03-03",
+   "photo": true
+  }
+ ],
+ "patterns": [
+  {
+   "at": "35 🎨 Making/Patterns/9 rows.md",
+   "name": "9 rows",
+   "craft": "",
+   "difficulty": "",
+   "designer": ""
+  },
+  {
+   "at": "35 🎨 Making/Patterns/10 rows.md",
+   "name": "10 rows",
+   "craft": "",
+   "difficulty": "",
+   "designer": ""
+  },
+  {
+   "at": "35 🎨 Making/Patterns/Leaf.md",
+   "name": "Leaf",
+   "craft": "Crochet",
+   "difficulty": "easy",
+   "designer": "Ana"
+  },
+  {
+   "at": "35 🎨 Making/Patterns/_files/Wave.pdf",
+   "name": "Wave",
+   "craft": "",
+   "difficulty": "",
+   "designer": ""
+  }
+ ],
+ "left": [
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "by": 1,
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 13 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "by": -20,
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 0 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "row": " 5  of 9 ",
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 5 of 9\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "remember": "a\n $& b ",
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: a $& b\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "by": 1,
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 13 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "by": -20,
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 0 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "row": " 5  of 9 ",
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 5 of 9\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "remember": "a\n $& b ",
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: a $& b\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "by": 1,
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira: 1\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "by": -20,
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira: 0\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "row": " 5  of 9 ",
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira: 5 of 9\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "remember": "a\n $& b ",
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar: a $& b\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "by": 1,
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira: 1\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "by": -20,
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira: 0\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "row": " 5  of 9 ",
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira: 5 of 9\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "remember": "a\n $& b ",
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar: a $& b\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "by": 1,
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Where I left off\nRow: 1\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "by": -20,
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Where I left off\nRow: 0\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "row": " 5  of 9 ",
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Where I left off\nRow: 5 of 9\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "remember": "a\n $& b ",
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Where I left off\nRemember: a $& b\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "by": 1,
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Onde parei\nCarreira: 1\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "by": -20,
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Onde parei\nCarreira: 0\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "row": " 5  of 9 ",
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Onde parei\nCarreira: 5 of 9\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "remember": "a\n $& b ",
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Onde parei\nLembrar: a $& b\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "en",
+   "by": 1,
+   "after": "# A\n\n## Where I left off\nRow: 3\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "en",
+   "by": -20,
+   "after": "# A\n\n## Where I left off\nRow: 0\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "en",
+   "row": " 5  of 9 ",
+   "after": "# A\n\n## Where I left off\nRow: 5 of 9\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "en",
+   "remember": "a\n $& b ",
+   "after": "# A\n\n## Where I left off\nRow: 2\nRemember: a $& b\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "pt",
+   "by": 1,
+   "after": "# A\n\n## Where I left off\nRow: 3\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "pt",
+   "by": -20,
+   "after": "# A\n\n## Where I left off\nRow: 0\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "pt",
+   "row": " 5  of 9 ",
+   "after": "# A\n\n## Where I left off\nRow: 5 of 9\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "pt",
+   "remember": "a\n $& b ",
+   "after": "# A\n\n## Where I left off\nRow: 2\nLembrar: a $& b\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "en",
+   "by": 1,
+   "after": "# A\n\n## Where I left off\nRow: 1\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "en",
+   "by": -20,
+   "after": "# A\n\n## Where I left off\nRow: 0\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "en",
+   "row": " 5  of 9 ",
+   "after": "# A\n\n## Where I left off\nRow: 5 of 9\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "en",
+   "remember": "a\n $& b ",
+   "after": "# A\n\n## Where I left off\nRemember: a $& b\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "pt",
+   "by": 1,
+   "after": "# A\n\n## Onde parei\nCarreira: 1\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "pt",
+   "by": -20,
+   "after": "# A\n\n## Onde parei\nCarreira: 0\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "pt",
+   "row": " 5  of 9 ",
+   "after": "# A\n\n## Onde parei\nCarreira: 5 of 9\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "pt",
+   "remember": "a\n $& b ",
+   "after": "# A\n\n## Onde parei\nLembrar: a $& b\n"
+  },
+  {
+   "text": "",
+   "language": "en",
+   "by": 1,
+   "after": "\n## Where I left off\nRow: 1\n"
+  },
+  {
+   "text": "",
+   "language": "en",
+   "by": -20,
+   "after": "\n## Where I left off\nRow: 0\n"
+  },
+  {
+   "text": "",
+   "language": "en",
+   "row": " 5  of 9 ",
+   "after": "\n## Where I left off\nRow: 5 of 9\n"
+  },
+  {
+   "text": "",
+   "language": "en",
+   "remember": "a\n $& b ",
+   "after": "\n## Where I left off\nRemember: a $& b\n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "by": 1,
+   "after": "\n## Onde parei\nCarreira: 1\n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "by": -20,
+   "after": "\n## Onde parei\nCarreira: 0\n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "row": " 5  of 9 ",
+   "after": "\n## Onde parei\nCarreira: 5 of 9\n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "remember": "a\n $& b ",
+   "after": "\n## Onde parei\nLembrar: a $& b\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "en",
+   "by": 1,
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Where I left off\nRow: 1\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "en",
+   "by": -20,
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Where I left off\nRow: 0\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "en",
+   "row": " 5  of 9 ",
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Where I left off\nRow: 5 of 9\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "en",
+   "remember": "a\n $& b ",
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Where I left off\nRemember: a $& b\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "pt",
+   "by": 1,
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Onde parei\nCarreira: 1\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "pt",
+   "by": -20,
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Onde parei\nCarreira: 0\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "pt",
+   "row": " 5  of 9 ",
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Onde parei\nCarreira: 5 of 9\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "pt",
+   "remember": "a\n $& b ",
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Onde parei\nLembrar: a $& b\n"
+  }
+ ],
+ "photos": [
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n\n## Photos\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "after": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n\n## Fotografias\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Photos\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "after": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n\n## Fotografias\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "en",
+   "after": "# A\n\n## Where I left off\nRow: 2\n\n## Photos\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "# A\n\n## Where I left off\nRow: 2\n",
+   "language": "pt",
+   "after": "# A\n\n## Where I left off\nRow: 2\n\n## Fotografias\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "en",
+   "after": "# A\n\n## Photos\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "# A\n",
+   "language": "pt",
+   "after": "# A\n\n## Fotografias\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "",
+   "language": "en",
+   "after": "\n\n## Photos\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "after": "\n\n## Fotografias\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "en",
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Photos\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "---\nstatus: x\n---\n# A\n\ntext\n\n\n",
+   "language": "pt",
+   "after": "---\nstatus: x\n---\n# A\n\ntext\n\n## Fotografias\n![[A 1.jpg]]\n"
+  },
+  {
+   "text": "# A\n\n## Photos\n![[1.png]]\n\n## Days\nx\n",
+   "language": "en",
+   "after": "# A\n\n## Photos\n![[1.png]]\n![[A 1.jpg]]\n\n## Days\nx\n"
+  },
+  {
+   "text": "# A\n\n## Photos\n![[1.png]]\n\n## Days\nx\n",
+   "language": "pt",
+   "after": "# A\n\n## Photos\n![[1.png]]\n![[A 1.jpg]]\n\n## Days\nx\n"
+  },
+  {
+   "text": "## Fotos\n\n",
+   "language": "en",
+   "after": "## Fotos\n![[A 1.jpg]]\n\n"
+  },
+  {
+   "text": "## Fotos\n\n",
+   "language": "pt",
+   "after": "## Fotos\n![[A 1.jpg]]\n\n"
+  }
+ ],
+ "states": [
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "state": "now",
+   "after": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "state": "paused",
+   "after": "---\ncraft: crochet\nstatus: paused\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "en",
+   "state": "finished",
+   "after": "---\ncraft: crochet\nstatus: finished\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\nfinished: 2027-03-10\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "state": "now",
+   "after": "---\ncraft: crochet\nstatus: em curso\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "state": "paused",
+   "after": "---\ncraft: crochet\nstatus: em pausa\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n",
+   "language": "pt",
+   "state": "finished",
+   "after": "---\ncraft: crochet\nstatus: acabado\npattern: \"[[Leaf]]\"\ntools: Hook 3mm\nmaterials: \"[[Materials/Yarn|green yarn]]\"\nstarted: 2027-03-01\nfor: Ana\nfinished: 2027-03-10\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "state": "now",
+   "after": "---\ncraft: true\nstatus: in progress\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "state": "paused",
+   "after": "---\ncraft: true\nstatus: paused\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "en",
+   "state": "finished",
+   "after": "---\ncraft: true\nstatus: finished\npattern: from a friend\nfinished: 2027-03-10\n---\n## Onde parei\nCarreira:\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "state": "now",
+   "after": "---\ncraft: true\nstatus: em curso\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "state": "paused",
+   "after": "---\ncraft: true\nstatus: em pausa\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n",
+   "language": "pt",
+   "state": "finished",
+   "after": "---\ncraft: true\nstatus: acabado\npattern: from a friend\nfinished: 2027-03-10\n---\n## Onde parei\nCarreira:\nLembrar:\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "state": "now",
+   "after": "---\ncraft: sewing\nstatus: in progress\npattern: \"[[Nowhere]]\"\n---\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "state": "paused",
+   "after": "---\ncraft: sewing\nstatus: paused\npattern: \"[[Nowhere]]\"\n---\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "en",
+   "state": "finished",
+   "after": "---\ncraft: sewing\nstatus: finished\npattern: \"[[Nowhere]]\"\nfinished: 2027-03-10\n---\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "state": "now",
+   "after": "---\ncraft: sewing\nstatus: em curso\npattern: \"[[Nowhere]]\"\n---\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "state": "paused",
+   "after": "---\ncraft: sewing\nstatus: em pausa\npattern: \"[[Nowhere]]\"\n---\n"
+  },
+  {
+   "text": "---\ncraft: sewing\nstatus: someday\npattern: \"[[Nowhere]]\"\n---\n",
+   "language": "pt",
+   "state": "finished",
+   "after": "---\ncraft: sewing\nstatus: acabado\npattern: \"[[Nowhere]]\"\nfinished: 2027-03-10\n---\n"
+  }
+ ]
+}

@@ -151,6 +151,8 @@ beforeEach(async () => {
     syncCommand: '',
     notebook: false,
     theme: 'system',
+    notesIn: 'notesbook',
+    openIn: 'window',
     taskLists: [],
     apps: [],
     tmdbKey: '',

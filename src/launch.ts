@@ -19,6 +19,7 @@ import { type ServiceStatus, callService } from './control.ts';
 import { localDataDir, settingsWindowKey } from './paths.ts';
 
 export { settingsWindowKey };
+import type { OpenIn } from './config.ts';
 import type { StartupInfo } from './startupStatus.ts';
 
 export const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -173,13 +174,26 @@ export function closeSettingsWindow(stateDir: string): void {
 
 /**
  * Opens a page of the service (a single-use link to 127.0.0.1): in NotesBook's own window (WebView2) when it can,
- * otherwise in the default browser. The window itself falls back to the browser when the WebView2 Runtime is missing.
+ * otherwise, or when the settings say so, in the default browser. The window itself falls back to the browser when the WebView2 Runtime is missing.
  */
-export function openSettings(url: string, stateDir: string): 'window' | 'browser' {
-  if (hasSettingsWindow()) {
+export function openSettings(url: string, stateDir: string, openIn: OpenIn = 'window'): OpenIn {
+  if (openIn === 'window' && hasSettingsWindow()) {
     spawn(wscript, settingsWindowArgs(url, stateDir), { detached: true, stdio: 'ignore', windowsHide: true }).unref();
     return 'window';
   }
-  spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  openLink(url);
   return 'browser';
+}
+
+/** Opens a link in the program Windows has for it: the browser, or Obsidian. */
+export const openLink = (url: string): void => spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+
+/** True when this PC has a program for obsidian:// links. */
+export function hasObsidian(): boolean {
+  try {
+    execFileSync('reg.exe', ['query', 'HKCR\\obsidian', '/ve'], { stdio: 'ignore', windowsHide: true });
+    return true;
+  } catch {
+    return false;
+  }
 }

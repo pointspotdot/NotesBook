@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
+import { localDate } from '../src/dates.ts';
 import * as nb from '../src/notebook.ts';
 import { addToSystem, findBook, gameIn, readSystems, sortInSystem } from '../src/notebookSystems.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -128,4 +129,69 @@ test('a divider with a system in it gets this page, and books are only PDFs of t
   assert.equal((await nb.vaultBook(c, book)).type, 'application/pdf');
   await write('.hidden/x.pdf');
   for (const bad of ['../x.pdf', '.hidden/x.pdf', `${SOLO}/Moonfall Solo.md`, 'C:\\x.pdf']) await assert.rejects(nb.vaultBook(c, bad), /not a book/);
+});
+
+test("the phone app's games are these ones", async () => {
+  await write(`${G}/Moonfall/Rules/Moonfall oracle.md`);
+  await write(`${SOLO}/Moonfall Solo.md`, '---\nstatus: paused\nplay: solo\noracle: "[[Moonfall oracle]]"\n---\n## Where I left off\nScene: the harbour\nNext: ask the *captain*\n\n## Updates\n- 2027-02-03 · Found the [[Lantern]]\n', '2027-01-05');
+  await write(`${SOLO}/Sessions/2027-02-20 Captain.md`, '---\ntime: "21:00"\n---\n');
+  await write(`${SOLO}/Sessions/Notes of the crew.md`, '', '2027-02-10');
+  await write(`${SOLO}/Sessions/2027-04-01 The storm.md`, '---\ntime: "21:00"\nlocation: "At home"\n---\n');
+  await write(`${G}/Moonfall/Tidal Court/Tidal Court.md`, '---\nstatus: in progress\noracle: "[[Tide_Tables.pdf]]"\n---\n', '2027-01-03');
+  await write(`${G}/Moonfall/Tidal Court/Characters/Rui.md`);
+  await write(`${G}/Moonfall/Tidal Court/Map.md`);
+  await write('Library/Tide_Tables.pdf', '%PDF');
+  await write(`${G}/Moonfall/Liveplays/The long night.md`, '---\nstatus: watching\n---\n');
+  await write(`${G}/Moonfall/Characters/Eva.md`);
+  await write(`${G}/Moonfall/2027-03-10 Bridge.md`);
+  await write(`${G}/Moonfall/2027-01-20 Mill.md`);
+  await write(`${G}/Moonfall/Moonfall GM notes.md`);
+  await write(`${G}/Quiet Pond/Sessions/1846-05.md`, '', '2027-02-16');
+  await write(`${G}/Quiet Pond/Rules/How to play.md`);
+  await write(`${G}/Árvore Oca/Árvore Oca.md`, '---\nsystem: arvore oca\nstatus: x\n---\n', '2026-12-01');
+  await write(`${G}/Not a system/Not a system.md`);
+  await write(`${G}/Lighthouse.md`, '---\ndate: 2027-03-20\nevent_status: cancelled\n---\n');
+  await write(`${G}/2027-03-02 Kite.md`);
+  await write('Daily/2027-02-25.md', '---\nmaking:\n  - "[[Tidal Court]]"\n---\n');
+  await write('Daily/2027-03-01.md', '---\nplaying:\n  - "[[Quiet Pond (TTRPG)]]"\n---\n');
+  const p = await page();
+  const files: Record<string, string> = {};
+  const changed: Record<string, string> = {};
+  const folders: string[] = [];
+  const pdfs: string[] = [];
+  const everything = await fs.readdir(vault, { withFileTypes: true, recursive: true });
+  for (const e of everything.sort((a, b) => (path.join(a.parentPath, a.name) < path.join(b.parentPath, b.name) ? -1 : 1))) {
+    const full = path.join(e.parentPath, e.name);
+    const rel = path.relative(vault, full).replaceAll('\\', '/');
+    if (e.isDirectory()) folders.push(rel);
+    else if (rel.endsWith('.pdf')) pdfs.push(rel);
+    else {
+      files[rel] = await read(rel);
+      changed[rel] = localDate((await fs.stat(full)).mtime);
+    }
+  }
+  const dated = (n: any) => ({ note: n.note, name: n.name, date: n.date ?? null, time: n.time ?? '', place: n.place ?? '', cancelled: n.cancelled ?? false });
+  const notes = (list: { note: string }[]) => list.map((n) => n.note);
+  const got = {
+    divider: G, today: '2027-03-10', stale: c.vault.staleProjectDays, event: { date: 'date', time: 'time', place: 'location', status: 'event_status', cancelled: 'cancelled' }, files, changed, folders, pdfs,
+    coming: p.coming.map(dated), toFile: p.toFile.map(dated),
+    systems: p.systems.map((s) => ({
+      name: s.name, folder: s.folder, note: s.note, used: s.used, oneShots: s.oneShots.map(dated), characters: notes(s.characters), liveplays: s.liveplays.map((l) => [l.note, l.status]),
+      books: s.books.map((b) => [b.book, b.name]), notes: notes(s.notes), gm: notes(s.gm),
+      games: s.games.map((g) => ({
+        name: g.name, folder: g.folder, note: g.note, state: g.state, status: g.status, leftOff: g.leftOff, update: g.update ? [g.update.date, g.update.text] : null, still: g.still ?? null, used: g.used,
+        sessions: g.sessions.map(dated), characters: notes(g.characters), notes: notes(g.notes), gm: notes(g.gm),
+        oracle: g.oracle && g.oracle !== 'ask' ? ('note' in g.oracle ? g.oracle.note : g.oracle.book) : null, asks: g.oracle === 'ask',
+      })),
+    })),
+    states: ['---\ntype: kit\n---\nText\n', 'Text\n', '---\nstatus: finished\nfinished: 2027-01-01\n---\n'].flatMap((text) => (['now', 'paused', 'finished'] as const).map((state) => ({ text, state, after: gameIn(text, state, '2027-03-10', 'en') }))),
+  };
+  // What the example is there to try.
+  assert.deepEqual(names(p.systems), ['Quiet Pond', 'Moonfall', 'Árvore Oca']);
+  assert.deepEqual([names(p.coming), names(p.toFile)], [['Bridge', 'Lighthouse', 'The storm'], ['Kite']]);
+  assert.deepEqual(p.systems[1].games.map((g) => g.oracle), [{ book: 'Library/Tide_Tables.pdf' }, { note: `${G}/Moonfall/Rules/Moonfall oracle.md` }]);
+  const file = path.join(import.meta.dirname, 'fixtures', 'games-page.json');
+  const json = `${JSON.stringify(got, null, 1)}\n`;
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, json);
+  assert.equal((await fs.readFile(file, 'utf8')).replaceAll('\r\n', '\n'), json, 'run it with UPDATE_FIXTURES=1, then the app\'s tests');
 });

@@ -133,7 +133,7 @@ beforeEach(async () => {
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
     vaultSync: 'syncthing',
     syncCommand: '',
-    notebook: false,
+    notebook: false, notesIn: 'notesbook', openIn: 'window',
     theme: 'system',
     taskLists: [
       { key: 'tarefas', account: 'personal', listId: 'L_tarefas', note: 'Tarefas', recurring: false },

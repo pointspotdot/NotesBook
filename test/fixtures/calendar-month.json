@@ -1,0 +1,116 @@
+{
+ "folder": "Days",
+ "month": "2026-12",
+ "notes": {
+  "Days/2026-12-19.md": "---\nread: true\n---\n%% vault-sync:start agenda %%\n- Dentist\n%% vault-sync:end agenda %%\n\n## What I did\nSaw **Dune** with [[People/Sam|Sam]].\n- [ ] \n- walked\n1. first\n> quoted\n---\n",
+  "Days/2026-12-20.md": "## What I did\n%% only a comment %%\n```\ncode\n```\n",
+  "Days/2026-12-21.md": "🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words \r\n",
+  "Days/2026-11-30.md": "before",
+  "Days/2026-12-19 Dinner.md": "",
+  "Days/2026-12-19 10 Later.md": "",
+  "Days/2026-12-19 9 Sooner.md": "",
+  "Days/2026-13-45.md": "",
+  "Days/12026-12-19.md": "",
+  "Days/Trip.md": "---\ndate: \"2026-12-24T10:00\"\n---\n",
+  "Days/Ideas/Loose.md": "x",
+  "Days/2026/12/09-12-2026.md": "hello",
+  "Days/2026/11/09-11-2026.md": "no"
+ },
+ "cases": [
+  {
+   "format": "YYYY-MM-DD",
+   "dateKey": "date",
+   "days": [
+    {
+     "date": "2026-12-19",
+     "note": "Days/2026-12-19.md",
+     "text": "Saw Dune with Sam. · walked · first",
+     "others": [
+      "Days/2026-12-19 9 Sooner.md",
+      "Days/2026-12-19 10 Later.md",
+      "Days/2026-12-19 Dinner.md"
+     ]
+    },
+    {
+     "date": "2026-12-20",
+     "note": "Days/2026-12-20.md",
+     "text": "",
+     "others": []
+    },
+    {
+     "date": "2026-12-21",
+     "note": "Days/2026-12-21.md",
+     "text": "🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words 🌙 long words…",
+     "others": []
+    },
+    {
+     "date": "2026-12-24",
+     "note": null,
+     "text": null,
+     "others": [
+      "Days/Trip.md"
+     ]
+    }
+   ],
+   "undated": [
+    "Days/12026-12-19.md",
+    "Days/2026-13-45.md",
+    "Days/2026/11/09-11-2026.md",
+    "Days/2026/12/09-12-2026.md",
+    "Days/Ideas/Loose.md"
+   ]
+  },
+  {
+   "format": "YYYY/MM/DD-MM-YYYY",
+   "dateKey": "date",
+   "days": [
+    {
+     "date": "2026-12-09",
+     "note": "Days/2026/12/09-12-2026.md",
+     "text": "hello",
+     "others": []
+    },
+    {
+     "date": "2026-12-19",
+     "note": null,
+     "text": null,
+     "others": [
+      "Days/2026-12-19.md",
+      "Days/2026-12-19 9 Sooner.md",
+      "Days/2026-12-19 10 Later.md",
+      "Days/2026-12-19 Dinner.md"
+     ]
+    },
+    {
+     "date": "2026-12-20",
+     "note": null,
+     "text": null,
+     "others": [
+      "Days/2026-12-20.md"
+     ]
+    },
+    {
+     "date": "2026-12-21",
+     "note": null,
+     "text": null,
+     "others": [
+      "Days/2026-12-21.md"
+     ]
+    },
+    {
+     "date": "2026-12-24",
+     "note": null,
+     "text": null,
+     "others": [
+      "Days/Trip.md"
+     ]
+    }
+   ],
+   "undated": [
+    "Days/12026-12-19.md",
+    "Days/2026-13-45.md",
+    "Days/Ideas/Loose.md"
+   ]
+  }
+ ]
+}

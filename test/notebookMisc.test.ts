@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
-import { dividerPages } from '../src/notebook.ts';
+import { dividerPages, sheets } from '../src/notebook.ts';
 import { addMisc, lockedLinks, readMisc } from '../src/notebookMisc.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
@@ -28,6 +28,40 @@ beforeEach(async () => {
   await write(`${D}/🏠 Home/Lâmpada.md`, 'E27, warm\n');
 });
 afterEach(() => fs.rm(vault, { recursive: true, force: true }));
+
+test('the phone app shows the same sheets, loose or to look things up in', async () => {
+  const texts = [
+    '---\ntags: x\n---\n# Sheet 0\n\n## In it\n- Leeks\n1. **Beans**\n- [ ] Buy [[Bread|bread]]\n- [x] Salt\n> [!tip] Slow\n> is fine\n\n---\n| a | b |\n%% hidden %%\n![[x.png]]\nEnd\n',
+    'é'.repeat(400), 'a\n'.repeat(9), 'a\n'.repeat(10), `${'word '.repeat(40)}\n${'more '.repeat(40)}\nlast`, '🌱'.repeat(330), '```\ncode\n```\r\nWith returns\r\n* [-] Moved\r\n', '',
+  ];
+  for (const [i, text] of texts.entries()) await write(`${D}/${i % 2 ? '10 Second' : '2 First'}/Sheet ${i}.md`, text);
+  await write(`${D}/2 First/Deep/Note.md`, 'Warm [light](https://example.com)\n');
+  await write(`${D}/🏠 Home/Door code.encrypted`, 'SEALED');
+  const all = (await fs.readdir(path.join(vault, D), { recursive: true, withFileTypes: true }))
+    .map((e) => ({ dir: e.isDirectory(), at: path.relative(vault, path.join(e.parentPath, e.name)).replaceAll('\\', '/') }));
+  const paths = (dir: boolean) => all.filter((e) => e.dir === dir).map((e) => e.at).sort();
+  const files: Record<string, string> = {};
+  const changed: Record<string, number> = {};
+  for (const [i, at] of paths(false).entries()) {
+    // An encrypted note's words are never written down, not even here.
+    files[at] = at.endsWith('.md') ? await fs.readFile(path.join(vault, at), 'utf8') : '';
+    // Two by two at the same time, for their names to say which comes first.
+    changed[at] = Date.UTC(2027, 0, 1 + Math.floor(i / 2), 12);
+    await fs.utimes(path.join(vault, at), new Date(changed[at]), new Date(changed[at]));
+  }
+  type Said = { note: string; lines: { text: string; as?: string }[]; cut: boolean };
+  const said = (notes: Said[]) => notes.map((n) => [n.note, n.lines.map((l) => [l.as ?? null, l.text]), n.cut]);
+  const looked: Record<string, unknown> = {};
+  for (const q of ['', 'WINDOW', 'lampada', 'warm e27', 'reader-one', 'code', 'light', 'nothing at all']) {
+    const p = await readMisc(c, D, q);
+    looked[q] = { guides: p.guides.map((g) => g.note), all: p.all, groups: p.groups.filter((g) => g.notes.length || g.locked.length).map((g) => [g.name, said(g.notes), g.locked.map((l) => [l.file, l.name])]) };
+  }
+  const page = { divider: D, files, changed, loose: (await sheets(c, D)).map((ch) => [ch.name, said(ch.notes)]), looked };
+  const file = new URL('./fixtures/sheets-page.json', import.meta.url);
+  const json = `${JSON.stringify(page, null, 1)}\n`;
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, json);
+  assert.deepEqual(JSON.parse(json), JSON.parse(await fs.readFile(file, 'utf8')), 'run it with UPDATE_FIXTURES=1, then the tests of the app');
+});
 
 test('the page: by folder and by name, the guide apart, an encrypted note only a name', async () => {
   assert.equal((await dividerPages(c)).find((d) => d.folder === D)!.kind, 'misc');

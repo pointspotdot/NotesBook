@@ -1141,6 +1141,20 @@ test('the notebook is only there when turned on, and only for the page opened wi
       const given = await callService<{ url: string; notebook: boolean }>(dir, 'POST', '/page-token');
       assert.match(given!.url, /^http:\/\/127\.0\.0\.1:\d+\/notebook\?t=/);
       assert.equal(given!.notebook, true);
+      // Only as a service, and in the browser: chosen on the page, and what opens NotesBook is told.
+      const choose = (body: object) => status('/api/opens', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', Origin: base } });
+      const told = async () => {
+        const { notesIn, openIn, vaultUri } = (await callService<any>(dir, 'POST', '/page-token'))!;
+        return [notesIn, openIn, vaultUri.startsWith('obsidian://')];
+      };
+      assert.deepEqual(await told(), ['notesbook', 'window', true]);
+      assert.equal(await choose({ notesIn: 'obsidian' }), 200);
+      assert.deepEqual(await told(), ['obsidian', 'window', true]);
+      assert.equal(await choose({ openIn: 'browser' }), 200);
+      assert.deepEqual(await told(), ['obsidian', 'browser', true]);
+      assert.equal(await choose({ openIn: 'a file' }), 400);
+      const book: any = await (await fetch(`${base}/api/notebook`, { headers: { cookie } })).json();
+      assert.deepEqual([book.notesIn, book.openIn], ['obsidian', 'browser']);
     } finally {
       await control.close();
     }

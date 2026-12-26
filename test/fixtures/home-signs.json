@@ -1,0 +1,53 @@
+[
+ {
+  "text": "",
+  "signs": []
+ },
+ {
+  "text": "---\nread: true\n---\n",
+  "signs": []
+ },
+ {
+  "text": "---\nread: true\n---\n\n## Notes\n\n",
+  "signs": []
+ },
+ {
+  "text": "---\nread: true\n---\n\n## Notes\nSoup, and a long walk.\n",
+  "signs": [
+   "wrote"
+  ]
+ },
+ {
+  "text": "%% vault-sync:start tasks %%\n- [ ] Post the letter\n%% vault-sync:end tasks %%\n",
+  "signs": []
+ },
+ {
+  "text": "---\nreading: []\nwatching:\nmaking:\n---\n",
+  "signs": []
+ },
+ {
+  "text": "---\nreading:\n  - \"[[Blue Harbour]]\"\nwatching: [\"[[Slow Trains]]\"]\n---\n",
+  "signs": [
+   "reading",
+   "watching"
+  ]
+ },
+ {
+  "text": "---\nplaying:\n  - \"[[Moss]]\"\nlistening:\n  - A radio play\nmaking:\n  - \"[[Green blanket]]\"\nwith:\n  - \"[[Ana Example]]\"\n---\nHome late.\n",
+  "signs": [
+   "wrote",
+   "playing",
+   "listening",
+   "making",
+   "with"
+  ]
+ },
+ {
+  "text": "---\r\nlistening:\r\n  - \"[[Tides]]\"\r\n---\r\n\r\n## Who with\r\n- [[Rui Example]]\r\n",
+  "signs": [
+   "wrote",
+   "listening",
+   "with"
+  ]
+ }
+]

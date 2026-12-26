@@ -31,7 +31,7 @@ Settings → **Community plugins** → desliga o Restricted mode se ele pergunta
 - **Dataview**: usado pelas notas principais, pelas notas de media e pelos kits.
 - **Heatmap Tracker**: os mapas de calor dos hábitos, na nota dos hábitos.
 - **Advanced URI** (recomendado quando a sincronização do vault tem um comando, como o Git; com o Syncthing não é
-  preciso): deixa o **Open Home** da app do telemóvel correr também esse comando, como o **Commit-and-sync** do plugin
+  preciso): deixa o **Abrir a Home** da app do telemóvel correr também esse comando, como o **Commit-and-sync** do plugin
   Git. A verificação do vault só o lista nesse caso.
 - **Meld Encrypt** (opcional): para cifrar partes privadas das notas.
 

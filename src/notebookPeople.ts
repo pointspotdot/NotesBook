@@ -19,6 +19,7 @@ import { templatesOf } from './notebookSystems.ts';
 import { NoteError } from './noteEditor.ts';
 import { eolOf, inPart, oneLine, partOf, withProperties } from './noteParts.ts';
 import { readListProperty, readProperty } from './vault/frontmatter.ts';
+import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 type C = Where & Pick<Config, 'language'>;
@@ -233,6 +234,16 @@ export function personSet(text: string, body: any): string {
   return withProperties(text, values);
 }
 
+const PERSON = /^(person|pessoa)$/i;
+const personText = (language: Config['language']) => `---\nbirthday: \nhow_we_met: \n---\n# {{title}}\n\n## ${language === 'pt' ? 'Coisas a lembrar' : 'Things to remember'}\n`;
+
+/** What addPerson makes, for the phone app. */
+export async function peopleMakes(c: C): Promise<Make[]> {
+  const folder = tidy(c.vault.peopleFolder);
+  const own = (await templatesOf(c)).find((t) => PERSON.test(t.name));
+  return folder ? [{ kind: 'person', folder, ...(own?.text ? { template: own.note } : { templateText: personText(c.language) }), once: true }] : [];
+}
+
 /** Makes a person's note from the Person template, or a plain one. Returns its path. */
 export async function addPerson(c: C, body: any, now: Date): Promise<string> {
   const folder = tidy(c.vault.peopleFolder);
@@ -240,8 +251,7 @@ export async function addPerson(c: C, body: any, now: Date): Promise<string> {
   const name = safeName(oneLine(body?.name, 80)).replace(/^[\s.]+/, '').replace(/[[\]]/g, '').trim();
   if (!name) throw new NoteError('Write a name first.');
   if ((await peopleNotes(c)).some((p) => nameKey(p.note) === nameKey(name))) throw new NoteError('There is a note with this name already.');
-  const template = (await templatesOf(c)).find((t) => /^(person|pessoa)$/i.test(t.name))?.text
-    || `---\nbirthday: \nhow_we_met: \n---\n# {{title}}\n\n## ${c.language === 'pt' ? 'Coisas a lembrar' : 'Things to remember'}\n`;
+  const template = (await templatesOf(c)).find((t) => PERSON.test(t.name))?.text || personText(c.language);
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
   const make = (title: string) => personSet(fillTemplate(template, { title, date: localDate(now), now, ...formats }), body);
   make(name); // so that a birthday that can't be read says so before anything is made

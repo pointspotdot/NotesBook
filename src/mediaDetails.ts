@@ -3,7 +3,7 @@
 // template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Open
 // Library, or Google Books when Open Library has nothing or can't be reached (neither needs a key), films and series on TMDB
 // (with the key from the Apps screen), games on IGDB (with a Twitch app's client ID and secret, from the Apps screen
-// too), albums on MusicBrainz, podcasts on gpodder.net and musical artists on Deezer (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
+// too), albums on MusicBrainz, the covers of tabletop games on Wikipedia (no key), podcasts on gpodder.net and musical artists on Deezer (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
 // developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote. The card, between the markers, shows the
 // note's properties as they are, so a value you correct shows there at the next refresh. When the name matches more
 // than one title, or none, nothing is guessed: the card says so, and a year or an author written in the note tries
@@ -46,6 +46,8 @@ export type MediaKind = 'book' | 'film' | 'series' | 'game' | 'music' | 'podcast
 const KINDS: MediaKind[] = ['book', 'film', 'series', 'game', 'music', 'podcast', 'artist'];
 /** By media type (the language's mediaTypes' order), its kind: a TTRPG and other have none. */
 const KIND_OF_TYPE: (MediaKind | null)[] = ['book', 'film', 'series', 'game', null, 'music', 'podcast', 'artist', null];
+
+const TTRPG = 4;
 
 /** What a lookup found, as the note's properties hold it. */
 export interface MediaDetails {
@@ -188,6 +190,30 @@ export async function wikipediaBook(title: string, creator: string | undefined, 
     }
   }
   return undefined;
+}
+
+/** What a tabletop game's name can have after it, on Wikipedia or in a note's name, and that isn't its name. */
+const RPG_ENDING = /\s*(?:\((?:[^()]*\b(?:role-?playing|rpg|ttrpg|game|jogo)\b[^()]*)\)|[:,–-]?\s*(?:the\s+)?(?:tabletop\s+)?(?:role-?\s?playing game|rpg|ttrpg))\s*$/i;
+const rpgName = (s: string) => norm(s.replace(RPG_ENDING, ''));
+
+/**
+ * A tabletop roleplaying game's cover, from its article on the English Wikipedia (no key): one with exactly its name,
+ * that says it's a role-playing game. A cover is kept there apart from the free images, so a picture of anything else,
+ * such as its author's, isn't taken for one.
+ */
+export async function lookUpTtrpg(title: string, http: Http): Promise<Lookup> {
+  const name = title.replace(RPG_ENDING, '').trim() || title;
+  const ask = async (q: Record<string, string>): Promise<any[]> => {
+    const params = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', redirects: '1', prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', ...q });
+    return (await getJson(http, `https://en.wikipedia.org/w/api.php?${params}`))?.query?.pages ?? [];
+  };
+  const isIt = (p: any) => rpgName(String(p.title ?? '')) === norm(name) && /\b(role-?\s?playing|rpg)\b/i.test(String(p.description ?? '')) && !/\bvideo\b/i.test(p.description);
+  const plain = name.replace(/\|/g, ' ');
+  let found = (await ask({ titles: [plain, `${plain} (role-playing game)`, `${plain} (tabletop role-playing game)`, `${plain} RPG`].join('|') })).filter(isIt);
+  if (!found.length) found = (await ask({ generator: 'search', gsrsearch: `"${plain.replace(/"/g, ' ')}" tabletop role-playing game`, gsrlimit: '6' })).filter(isIt);
+  if (!found.length) return { none: true };
+  const cover = found.map((p) => String(p.thumbnail?.source ?? '').replace(/\?.*$/, '')).find((u) => /^https:\/\/[a-z]+\.wikimedia\.org\/wikipedia\/en\//.test(u));
+  return cover ? { found: { cover } } : { none: true };
 }
 
 /** A book on Open Library or Google Books (lookUpBookAnywhere, before Wikipedia). */
@@ -484,6 +510,26 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
     if (read === null || !findSection(read, CARD)) continue;
     let text: string = read;
     const kind = mediaKind(text, t);
+    // A tabletop game's card is its sessions (ttrpg.ts): only its cover is looked up.
+    if (!kind && mediaType(readProperty(text, mediaKeys(t).type) ?? '', t) === t.mediaTypes[TTRPG] && !(readProperty(text, detailKeys(t).cover) ?? '').trim()) {
+      const title = path.basename(rel, '.md').normalize('NFC');
+      const query = `v1|ttrpg|${title}`;
+      const seen = lookups[rel];
+      if (budget <= 0 || offline.has('wikipedia') || (seen?.query === query && !(seen.result === 'error' && now.getTime() - Date.parse(seen.at) > RETRY_AFTER_MS))) continue;
+      budget--;
+      try {
+        const r = await lookUpTtrpg(title, http);
+        lookups[rel] = { query, result: 'found' in r ? 'found' : 'none', at: now.toISOString() };
+        log.info(`Looked up ${rel}: ${lookups[rel].result}`);
+        const next = 'found' in r ? fillDetails(text, r.found, t) : null;
+        if (next) await io.update(file, text, next, 'cover');
+      } catch (e) {
+        offline.add('wikipedia');
+        lookups[rel] = { query, result: 'error', at: now.toISOString() };
+        log.warn(`Cover not looked up (${rel}): ${(e as Error).message}`);
+      }
+      continue;
+    }
     if (!kind) continue;
     const before = text;
     let filled = false;

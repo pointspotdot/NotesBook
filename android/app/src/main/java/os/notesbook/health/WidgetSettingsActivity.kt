@@ -47,10 +47,10 @@ class WidgetSettingsActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             setPadding(0, 0, 0, dp(4))
         })
-        content.addView(slider("Background", prefs.widgetBackgroundOpacity) { prefs.widgetBackgroundOpacity = it })
-        content.addView(slider("Cards (when it's tall)", prefs.widgetCardOpacity) { prefs.widgetCardOpacity = it })
+        content.addView(slider(prefs.say("Background"), prefs.widgetBackgroundOpacity) { prefs.widgetBackgroundOpacity = it })
+        content.addView(slider(prefs.say("Cards (when it's tall)"), prefs.widgetCardOpacity) { prefs.widgetCardOpacity = it })
         content.addView(TextView(this).apply {
-            text = "0% is fully see-through: only the text and the buttons show over the wallpaper."
+            text = prefs.say("0% is fully see-through: only the text and the buttons show over the wallpaper.")
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             alpha = 0.7f
             setPadding(0, dp(10), 0, dp(6))
@@ -59,7 +59,7 @@ class WidgetSettingsActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
             addView(Button(this@WidgetSettingsActivity).apply {
-                text = "Reset"
+                text = prefs.say("Reset")
                 setOnClickListener {
                     prefs.widgetBackgroundOpacity = 100
                     prefs.widgetCardOpacity = 100
@@ -67,7 +67,7 @@ class WidgetSettingsActivity : Activity() {
                     recreate()
                 }
             })
-            addView(Button(this@WidgetSettingsActivity).apply { text = "Done"; setOnClickListener { finish() } })
+            addView(Button(this@WidgetSettingsActivity).apply { text = prefs.say("Done"); setOnClickListener { finish() } })
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         setContentView(content)
         // At the top and without dimming the home screen, so the widget below shows each change as it's made.

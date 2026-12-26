@@ -18,8 +18,25 @@ Update. Está separada do teu browser:
   Obsidian. O início de sessão da Google também abre no browser, como a Google quer.
 - **Uma só janela.** **Settings** outra vez traz a janela aberta para a frente, no ecrã que pediste (se o Windows
   mantiver outro programa à frente, o botão do NotesBook na barra de tarefas pisca).
+- **Onde a deixaste.** Abre com o tamanho e no sítio que tinha, também num segundo ecrã, e maximizada se estava assim.
+  Quando esse ecrã não está ligado, abre ao centro.
 
-Se faltar o WebView2 (faz parte do Windows 11 e do Microsoft Edge), as definições abrem no browser, num separador.
+Se faltar o WebView2 (faz parte do Windows 11 e do Microsoft Edge), as definições abrem no browser, num separador. Se
+preferires o browser, escolhe-o em **Definições → Aspeto**, em **Abrir em**: a partir daí, o NotesBook abre lá.
+
+### Só como serviço, com o Obsidian
+
+Se lês e escreves as tuas notas no Obsidian, o NotesBook pode ficar por trás dele. Em **Definições → Aspeto**, em
+**Usar**, escolhe **Só como serviço, com o Obsidian**:
+
+- O NotesBook continua a sincronizar, a preencher o dia e a mandar avisos, como antes.
+- A janela dele tem só as Definições, sem os separadores do caderno. Uma ligação para uma nota abre o Obsidian.
+- O duplo clique no ícone ao lado do relógio, ou **NotesBook** no menu Iniciar, abre o Obsidian. Com o botão direito
+  tens também **Abrir a nota de hoje** e **Definições**.
+- Os avisos abrem a nota no Obsidian.
+
+Escolhe lá **Como o meu caderno** para teres o caderno de volta, como o deixaste. A app do telemóvel fica como está. Num
+PC sem o Obsidian, abrem as Definições.
 
 ## No caderno
 
@@ -27,7 +44,7 @@ Com o caderno ligado, como o instalador o deixa, as definições são o último 
 abaixo são os mesmos, nestes sítios:
 
 - **Definições → Início**: como estão as coisas e o que precisa de ti, com o **Resumo** e os **Primeiros passos**.
-- **Definições → Aspeto**: a língua, o tema, os separadores e os modelos.
+- **Definições → Aspeto**: a língua, o tema, como usas o NotesBook, os separadores e os modelos.
 - **Definições → Google**: as contas, os calendários e as tarefas.
 - **Definições → Obsidian**: o que falta para o Obsidian abrir as mesmas notas.
 - **Definições → Hábitos**, **Definições → Avisos** e **Definições → Telemóvel**.

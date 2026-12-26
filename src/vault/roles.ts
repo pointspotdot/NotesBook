@@ -141,6 +141,8 @@ export const phoneLogNote = (roles: VaultRoles, month: string) => join(roles.pho
 export const phoneDataNote = (roles: VaultRoles, label: string, month: string) =>
   join(roles.phone.folder, forMonth(roles.phone.dataFile, month).replaceAll(TYPE_TOKEN, label));
 export const phoneStatusNote = (roles: VaultRoles) => join(roles.phone.folder, roles.phone.statusFile);
+/** Where the PC keeps the covers for the phone app, which can't get them from the internet (phoneCovers.ts). */
+export const phoneCoversFolder = (roles: VaultRoles) => join(roles.phone.folder, 'covers');
 /** What the names of a monthly file match, whatever its month and its type. */
 export const anyMonth = (pattern: string) => new RegExp(`^${pattern.replace(/\\/g, '/').normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll(MONTH_TOKEN, '\\d{4}-\\d{2}').replaceAll('\\{type\\}', '.+')}$`, 'i');
 /** The files the phone app writes, and writes over: they are only to be read. */

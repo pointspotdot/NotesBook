@@ -8,7 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { type Http, cardLines, fillDetails, lookUpBook, lookUpBookAnywhere, lookUpGame, lookUpGoogleBook, lookUpScreen, mediaQuery, synopsis, updateMediaNotes, wikipediaBook } from '../src/mediaDetails.ts';
+import { type Http, cardLines, fillDetails, lookUpBook, lookUpBookAnywhere, lookUpGame, lookUpGoogleBook, lookUpScreen, lookUpTtrpg, mediaQuery, synopsis, updateMediaNotes, wikipediaBook } from '../src/mediaDetails.ts';
 import { applyFixes, cardEdits, previewFixes } from '../src/settings/fixes.ts';
 import { applyInsertions } from '../src/settings/vaultRequirements.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
@@ -420,4 +420,24 @@ test("a book's synopsis from Wikipedia: the article its search finds that starts
   const withAbout = fakeWeb([[/openlibrary\.org\/search/, { docs: [EARTHSEA] }], [/openlibrary\.org\/works/, { description: 'From Open Library.' }]]);
   await lookUpBookAnywhere(book, 'en', withAbout);
   assert.ok(!withAbout.asked.some((a) => a.url.includes('wikipedia')), 'a synopsis already: Wikipedia not asked');
+});
+
+test("a tabletop game's cover comes from the article with its name, and is never another picture", async () => {
+  const page = (title: string, description: string, source?: string) => ({ title, description, ...(source ? { thumbnail: { source } } : {}) });
+  const cover = 'https://upload.wikimedia.org/wikipedia/en/0/08/Cover.jpg';
+  const asked: string[] = [];
+  const web = (direct: object[], searched: object[] = []): Http => async (url) => {
+    asked.push(url);
+    return { ok: true, status: 200, json: async () => ({ query: { pages: url.includes('generator=search') ? searched : direct } }) };
+  };
+  const rpg = 'Tabletop role-playing game';
+  assert.deepEqual(await lookUpTtrpg('Paper Moons (ttrpg)', web([page('Paper Moons', '1973 film', cover), page('Paper Moons (role-playing game)', rpg, `${cover}?utm_source=x`)])), { found: { cover } });
+  assert.equal(asked.length, 1);
+  assert.match(decodeURIComponent(asked[0].replace(/\+/g, ' ')), /titles=Paper Moons\|/);
+  // Found by searching, with the words that aren't its name.
+  assert.deepEqual(await lookUpTtrpg('Paper Moons', web([], [page('Paper Moons Module 3', rpg, cover), page('Paper Moons: The Roleplaying Game', 'Horror role-playing game', cover)])), { found: { cover } });
+  // Another game, a video game, a photo of its author, and nothing at all.
+  for (const p of [page('Paper Moons Module 3', rpg, cover), page('Paper Moons', 'Role-playing video game', cover), page('Paper Moons', rpg, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Author.jpg/500px-Author.jpg'), page('Paper Moons', rpg)]) {
+    assert.deepEqual(await lookUpTtrpg('Paper Moons', web([p], [p])), { none: true });
+  }
 });

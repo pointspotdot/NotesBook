@@ -278,7 +278,7 @@ export function dayEvents(events: CalendarEvent[], today: string, now: Date): Da
 }
 
 /** The day's tasks in order, those from before today apart. */
-export function dayTasks(tasks: AgendaTask[], today: string): { overdue: AgendaTask[]; dueToday: AgendaTask[] } {
+export function dayTasks<T extends AgendaTask>(tasks: T[], today: string): { overdue: T[]; dueToday: T[] } {
   const sorted = [...tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
   return { overdue: sorted.filter((t) => t.due < today), dueToday: sorted.filter((t) => t.due >= today) };
 }

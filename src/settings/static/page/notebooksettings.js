@@ -131,6 +131,8 @@ function settingsItems() {
   for (const x of placesToFind(words)) add(x.place, x.text, x);
   add('look', words.language, { hint: words.languageText });
   add('look', words.theme, { hint: Object.values(words.themes).join(', ') });
+  add('look', words.opens.notesIn, { hint: Object.values(words.opens.notesIns).join(', ') });
+  add('look', words.opens.openIn, { hint: Object.values(words.opens.openIns).join(', ') });
   add('look', words.pages, { hint: words.pagesText });
   for (const node of document.querySelectorAll('#own-look .named > :first-child')) add('look', nameIn(node), { node, hint: node.nextSibling.textContent });
   for (const [screen, query] of Object.entries(FIELDS)) {

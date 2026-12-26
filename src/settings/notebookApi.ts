@@ -15,37 +15,49 @@ import { addAppointment, medicationChanged, monthNoteSet, readHealth, readHealth
 import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { heatmaps } from '../notebookHeat.ts';
+import { homeMonth, readHome } from '../notebookHome.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
+import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
 import { addPerson, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
 import { dayLists } from '../notebookDays.ts';
 import { addDivider, archiveDivider, archived, finishMove, renameDivider, restoreDivider } from '../notebookFolders.ts';
 import { addGame, chooseOracle, oracleFor, oracles } from '../notebookGames.ts';
+import { MAX_FILE, addFile, fileIn, openFile } from '../notebookFiles.ts';
 import { MAX_IMAGE, addImage, imageIn } from '../notebookImages.ts';
 import { MAX_PDF, addPdf, linkName, onPage, readingOf, vaultPdfs, withBook } from '../notebookReading.ts';
 import { addToSystem, findBook, gameIn, readSystems, sortInSystem } from '../notebookSystems.ts';
 import { WITH_TEMPLATE, addFolders, chooseTemplate, dividerChoices, textFor } from '../notebookTemplates.ts';
+import { doPhoneMoves } from '../phoneMoves.ts';
 import { copyTemplate, heatHabits, makeTemplate, ownTemplates } from '../templateMaker.ts';
-import { addToList, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
+import { addToList, changeInList, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
 
 /** The biggest note that can be saved. */
 export const MAX_NOTE_REQUEST = 20_000_000;
 
 const SENDS_PDF = 'POST /api/notebook/attach';
 const SENDS_IMAGE = 'POST /api/notebook/add-image';
+const SENDS_ANY = 'POST /api/notebook/add-file';
 /** The requests that send a file as it is, and not JSON, and how big it can be. */
-export const SENDS_FILE: Record<string, number> = { [SENDS_PDF]: MAX_PDF, [SENDS_IMAGE]: MAX_IMAGE };
+export const SENDS_FILE: Record<string, number> = { [SENDS_PDF]: MAX_PDF, [SENDS_IMAGE]: MAX_IMAGE, [SENDS_ANY]: MAX_FILE };
 
 /** Runs a job while the service isn't refreshing, with the settings as they are then; it refreshes after. */
 export type Alone = <T>(job: () => Promise<T>) => Promise<T>;
 
 export class NotebookApi {
   private editor: { vault: string; editor: NoteEditor } | null = null;
+  /** Overridable in tests. */
+  openFile = openFile;
 
   /** At the start: a folder that was being moved when NotesBook ended. */
   finishMove(c: Config, configPath: string) {
     return finishMove(c, { configPath, editor: this.editorFor(c) });
+  }
+
+  /** The names and places asked for on the phone. Nothing else may be at work in the vault meanwhile. */
+  phoneMoves(configPath: string, now: Date, log: Parameters<typeof doPhoneMoves>[3]) {
+    return doPhoneMoves(() => loadConfig(configPath), (c) => ({ configPath, editor: this.editorFor(c) }), now, log);
   }
 
   /** One editor for as long as the vault is the same: it remembers what it wrote. */
@@ -80,12 +92,16 @@ export class NotebookApi {
     try {
       switch (route) {
         case 'GET /api/notebook':
-          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, theme: c.theme, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), ...mode });
+          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), ...mode });
         case 'POST /api/notebook/language':
           await notebook.setWindowLanguage(c.stateDir, body?.language);
           return json(200, { ok: true });
         case 'POST /api/notebook/going':
-          await notebook.setGoingAs(c.stateDir, body?.going);
+          if (body?.page === undefined) await notebook.setGoingAs(c.stateDir, body?.going);
+          else await notebook.setPageAs(c.stateDir, body.page, body.going);
+          return json(200, { ok: true });
+        case 'POST /api/notebook/folded':
+          await notebook.setFolded(c.stateDir, body?.part, body?.folded);
           return json(200, { ok: true });
         case 'POST /api/notebook/kind':
           await notebook.setPageKind(c, body?.folder, body?.kind);
@@ -109,6 +125,8 @@ export class NotebookApi {
           return json(200, { ok: true });
         case 'GET /api/notebook/archived':
           return json(200, await archived(c));
+        case 'GET /api/notebook/stamp':
+          return json(200, { text: await notebook.stamp(c, asked('note'), now) });
         case 'GET /api/notebook/note-folders':
           return json(200, await noteFolders(c));
         case 'POST /api/notebook/rename-note':
@@ -129,7 +147,7 @@ export class NotebookApi {
         case 'POST /api/notebook/archive-divider':
         case 'POST /api/notebook/restore-divider': {
           const { configPath } = mode;
-          if (!configPath) throw new NoteError('The dividers can’t be changed here.');
+          if (!configPath) throw new NoteError('The sections can’t be changed here.');
           const changes: Record<string, (c: Config, body: any, tools: { configPath: string; editor: NoteEditor }) => Promise<unknown>> = { add: addDivider, rename: renameDivider, archive: archiveDivider, restore: restoreDivider };
           const change = changes[route.slice('POST /api/notebook/'.length, -'-divider'.length)];
           const job = async () => {
@@ -138,10 +156,14 @@ export class NotebookApi {
           };
           return json(200, await (mode.alone ?? ((run) => run()))(job));
         }
+        case 'GET /api/notebook/home':
+          return json(200, await readHome(c, now));
+        case 'GET /api/notebook/home-month':
+          return json(200, await homeMonth(c, asked('month'), now));
         case 'GET /api/notebook/month':
           return json(200, await notebook.calendarMonth(c, asked('folder'), asked('month')));
         case 'GET /api/notebook/shelf':
-          return json(200, await notebook.shelves(c, asked('folder')));
+          return json(200, await shelfPage(c, asked('folder')));
         case 'GET /api/notebook/sheets':
           return json(200, await notebook.sheets(c, asked('folder')));
         case 'GET /api/notebook/area':
@@ -278,6 +300,16 @@ export class NotebookApi {
           if (!Buffer.isBuffer(body) || (await this.editorFor(c).open(note)) === null) throw new NoteError('This note is not there any more.');
           return json(200, { image: await addImage(c, note, url.searchParams.get('name') ?? '', body, now) });
         }
+        case SENDS_ANY: {
+          const note = asked('note');
+          if (!Buffer.isBuffer(body) || (await this.editorFor(c).open(note)) === null) throw new NoteError('This note is not there any more.');
+          return json(200, { file: await addFile(c, note, asked('name'), body) });
+        }
+        case 'POST /api/notebook/open-file': {
+          const { file, opens } = await fileIn(c, text('note'), text('name'));
+          this.openFile(file, opens);
+          return json(200, { opens });
+        }
         case SENDS_PDF: {
           // The PDF itself is what's sent; which note it's for comes in the address.
           const note = asked('note');
@@ -349,6 +381,9 @@ export class NotebookApi {
           return json(200, { ok: true });
         case 'POST /api/notebook/add-task':
           await addToList(c, body, edit);
+          return json(200, await readTaskPage(c, now));
+        case 'POST /api/notebook/change-task':
+          await changeInList(c, body, edit);
           return json(200, await readTaskPage(c, now));
         case 'POST /api/notebook/file':
           return json(200, { note: await notebook.fileNote(c, body?.note, body?.folder) });

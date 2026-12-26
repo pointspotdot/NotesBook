@@ -4,8 +4,8 @@
 //
 //   node scripts/build-icons.mjs
 //
-// - Android: vector drawables for the adaptive launcher icon (foreground, monochrome) and the header logo,
-//   converted from the SVGs here, plus legacy and round PNG launcher icons.
+// - Android: vector drawables for the notifications' icon and the header logo, converted from the SVGs here, and the
+//   launcher icon as PNGs with no background, one for the light mode and one for the dark.
 // - The tray icon: PNGs of the small logo at 16, 20, 24, 32, 40 and 48 px (scripts/tray.ps1 picks the size
 //   for the display scaling and draws the status dot on top).
 // - The Windows icon (assets/logo/notesbook.ico), for the Start menu entry, the login shortcut, the installer and
@@ -24,8 +24,6 @@ const logoDir = path.join(repo, 'assets', 'logo');
 const res = path.join(repo, 'android', 'app', 'src', 'main', 'res');
 const LOGO = path.join(logoDir, 'notesbook-logo.svg');
 const SMALL = path.join(logoDir, 'notesbook-logo-small.svg');
-const ANDROID_PREVIEW = path.join(logoDir, 'notesbook-android-icon.svg');
-const ICON_BACKGROUND = '#EDE6D6';
 
 // --- SVG → Android vector drawable ---------------------------------------------------------------------
 // Only what the logos use: rect (with rx), path, line; fill, stroke, stroke-width, stroke-linecap.
@@ -210,30 +208,22 @@ const small = shapes(SMALL);
 
 // The header logo (48 dp on a dark background): the small logo, made for small sizes and dark backgrounds.
 vector('ic_logo', 48, 100, vectorPaths(small, '    '));
-// Adaptive icon layers.
-vector('ic_launcher_foreground', 108, 108, adaptiveGroup(logo, vectorPaths(logo, '        ')));
+// The notifications' small icon, which Android fills with one colour.
 vector('ic_launcher_monochrome', 108, 108, adaptiveGroup(logo, monochrome(logo)));
-write(path.join(res, 'values', 'ic_launcher_colors.xml'), `${HEADER}<resources>\n    <color name="ic_launcher_background">${ICON_BACKGROUND}</color>\n</resources>\n`);
-const adaptive = `${HEADER}<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
-</adaptive-icon>
-`;
-write(path.join(res, 'mipmap-anydpi-v26', 'ic_launcher.xml'), adaptive);
-write(path.join(res, 'mipmap-anydpi-v26', 'ic_launcher_round.xml'), adaptive);
 
-// Legacy launcher icons (launchers that don't use adaptive icons): the rounded square of the Android
-// preview, and a round one with the notebook scaled to fit the circle.
+// The launcher icon: the notebook alone, with no background. That's why it's a plain picture and not an adaptive icon,
+// whose background Android paints black where it's see-through. With the screen's dark mode the cover is light, as the
+// dark one would be lost on a dark screen.
+const NIGHT = { '#FFFFFF': '#3A3A42', '#CFC5AE': '#8A8A96', '#3A3A42': '#EDE6D6', '#2C2C33': '#CFC5AE' };
+const recoloured = readFileSync(LOGO, 'utf8').replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/#[0-9A-F]{6}\b/g, (c) => NIGHT[c] ?? c);
+const NIGHT_LOGO = path.join(tmp, 'night.svg');
+writeFileSync(NIGHT_LOGO, recoloured);
 const b = bounds(logo);
 for (const [dir, px] of [['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192]]) {
-  render(img(ANDROID_PREVIEW, 0, 0, px), px, path.join(res, `mipmap-${dir}`, 'ic_launcher.png'));
-  // Round: the logo's box inside the circle (same rule as the adaptive safe zone).
-  const scale = (px / 2 - px * 0.06) / Math.hypot(b.w / 2, b.h / 2); // logo units → px
-  const w = 100 * scale;
-  const round = `<div style="left:0;top:0;width:${px}px;height:${px}px;border-radius:50%;background:${ICON_BACKGROUND}"></div>`
-    + img(LOGO, px / 2 - b.cx * scale, px / 2 - b.cy * scale, w);
-  render(round, px, path.join(res, `mipmap-${dir}`, 'ic_launcher_round.png'));
+  const scale = (px * 0.96) / Math.max(b.w, b.h); // logo units to px, with a little air
+  for (const [mode, file] of [['', LOGO], ['night-', NIGHT_LOGO]]) {
+    render(img(file, px / 2 - b.cx * scale, px / 2 - b.cy * scale, 100 * scale), px, path.join(res, `mipmap-${mode}${dir}`, 'ic_launcher.png'));
+  }
   console.log('rendered', `mipmap-${dir}`, px);
 }
 

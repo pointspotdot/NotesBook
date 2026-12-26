@@ -1,0 +1,13 @@
+[
+  { "what": "changes in different places", "base": "a\nb\nc\nd", "mine": "A\nb\nc\nd", "theirs": "a\nb\nc\nD", "pieces": [["A", "b", "c", "D"]] },
+  { "what": "lines added in two places", "base": "a\nb", "mine": "a\nmine\nb", "theirs": "a\nb\ntheirs", "pieces": [["a", "mine", "b", "theirs"]] },
+  { "what": "lines next to each other", "base": "a\nb", "mine": "a!\nb", "theirs": "a\nb!", "pieces": [["a!", "b!"]] },
+  { "what": "one side alone", "base": "a", "mine": "b", "theirs": "a", "pieces": [["b"]] },
+  { "what": "the same on both sides", "base": "a\nb", "mine": "a\nnew\nb", "theirs": "a\nnew\nb", "pieces": [["a", "new", "b"]] },
+  { "what": "an empty note", "base": "", "mine": "", "theirs": "", "pieces": [[""]] },
+  { "what": "the same line twice", "base": "a\nb\nc", "mine": "a\nmine\nc", "theirs": "a\ntheirs\nc", "pieces": [["a"], { "base": ["b"], "mine": ["mine"], "theirs": ["theirs"] }, ["c"]] },
+  { "what": "only the line both changed is asked about", "base": "a\nb\nc", "mine": "a\nmine\nc", "theirs": "a\ntheirs\nc too", "pieces": [["a"], { "base": ["b"], "mine": ["mine"], "theirs": ["theirs"] }, ["c too"]] },
+  { "what": "both at the end", "base": "a", "mine": "a\nmine", "theirs": "a\ntheirs", "pieces": [["a"], { "base": [], "mine": ["mine"], "theirs": ["theirs"] }] },
+  { "what": "a line taken out that the other changed", "base": "a\nb\nc", "mine": "a\nc", "theirs": "a\nb!\nc", "pieces": [["a"], { "base": ["b"], "mine": [], "theirs": ["b!"] }, ["c"]] },
+  { "what": "several changes on each side", "base": "1\n2\n3\n4\n5\n6\n7\n8", "mine": "1\n2x\n3\n5\n6\n7\nnew\n8", "theirs": "0\n1\n2\n3\n4\n5\n6y\n7\n8", "pieces": [["0", "1", "2x", "3", "5", "6y", "7", "new", "8"]] }
+]

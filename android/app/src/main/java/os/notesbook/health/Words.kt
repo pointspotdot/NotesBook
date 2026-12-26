@@ -1,0 +1,350 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package os.notesbook.health
+
+import os.notesbook.health.log.Closed
+import os.notesbook.health.log.MoveKind
+import os.notesbook.health.log.Refusal
+import java.util.Locale
+
+/** What the page of the runes and cards says. */
+data class SpiritWords(
+    val runes: String, val lately: String, val aett: (String) -> String, val cameUp: (Int) -> String, val count: String, val daysDrawn: String, val notDrawn: String,
+    val suits: Map<String, String>, val none: Map<String, String>, val keep: (String) -> String,
+    val wheel: String, val next: String, val around: String, val addCelebration: String, val sabbat: String, val year: String, val whatDid: String,
+    val practices: String, val practiceKind: String, val study: String, val studying: String,
+)
+
+/** What the page of an association or a job says. */
+data class AreaWords(
+    val none: String, val inbox: String, val projects: String, val roles: String, val past: Map<String, String>, val changed: (String) -> String, val toDo: (Int) -> String,
+)
+
+/** What was watched, read, played, listened to or made, to add to a day. */
+data class SeenWords(val did: Map<String, String>, val finished: String, val rating: String, val noStars: String, val whichProject: String, val whichSystem: String, val newNote: String, val newPlay: String)
+
+/** What the page of everything at a glance says. */
+data class HomeWords(
+    val home: String, val nothingOn: String, val habitsDone: (Int, Int) -> String, val nextAt: (String) -> String, val noMore: String, val left: (Int) -> String,
+    val month: String, val signs: Map<String, String>, val monthMeans: String, val streaks: String, val days: (Int) -> String, val weeks: (Int) -> String, val best: (String) -> String, val noStreak: String,
+    val before: String, val noneBefore: String, val noDay: String,
+)
+
+/** What is said of a note's other name or place, which the PC gives it. */
+data class MoveWords(
+    val more: String, val rename: String, val renameText: String, val move: String, val moveTo: (String) -> String, val whichFolder: String, val noFolder: String, val only: String,
+    val archive: String, val archiveAsk: (String) -> String, val archiveText: String, val back: String, val backAsk: (String) -> String, val backText: (String) -> String,
+    val waits: Map<MoveKind, (String) -> String>, val waitsMore: String, val notAnyMore: String, val arriving: String, val stayed: (String) -> String, val fine: String,
+)
+
+/** What the search in all the notes says. */
+data class FindWords(val find: String, val clear: String, val hint: String, val found: (Int) -> String, val first: (Int) -> String, val none: (String) -> String)
+
+/** What is asked to start a project from a pattern. */
+data class StartWords(val start: String, val craft: String, val forWhom: String, val from: (String) -> String)
+
+/** What is said while a note is written or a habit is tapped. */
+data class PenWords(val contents: String, val time: String, val byList: String, val title: String, val bold: String, val italic: String, val list: String, val boxes: String)
+
+/** Changing a task: its words and its day. */
+data class TaskWords(val change: (String) -> String, val title: String, val noDay: String, val repeats: String, val inNote: (String) -> String, val moved: (String) -> String, val dayless: String)
+
+/** What files a note of the inbox. */
+data class InboxWords(val fileIn: String, val file: (String) -> String, val filed: (String) -> String)
+
+/** What is said of a note's links to others. */
+data class LinkWords(val linked: String, val none: (String) -> String)
+
+/** What the bar below, the habits' page and the ways to show a page say. */
+data class ViewWords(
+    val more: String, val history: String, val meaning: String, val thisYear: (Int) -> String, val noHabits: String,
+    val cards: String, val list: String,
+)
+
+/** What is said of the photos and files in the notes. */
+data class FileWords(
+    val add: String, val addFile: String, val chooseFile: String, val saving: String, val saved: String, val notSaved: String,
+    val gone: String, val noApp: String, val noImage: (String) -> String, val runs: String, val image: String,
+)
+
+/** What the sheets of short notes say. */
+data class SheetWords(val empty: String, val look: String, val none: (String) -> String, val locked: String)
+
+/** What the notebook's screens say, in its language on the PC; before the vault is read, the phone's. */
+data class Words(
+    val locale: Locale, val today: String, val dividers: String, val refresh: String, val settings: String, val openObsidian: String, val habits: String, val agenda: String, val allDay: List<String>,
+    val nothingToday: String, val tasks: String, val noTasks: String, val since: String, val media: String, val with: String, val page: String, val writeHere: String,
+    val agendaWaits: String, val add: String, val quickNote: String, val task: String, val mediaAdd: String, val withAdd: String,
+    val kinds: Map<String, String>, val save: String, val cancel: String, val list: String, val whatTask: String, val whatMedia: String, val who: String,
+    val filledByPc: String, val done: String, val notDone: String, val target: String,
+    val chooseVault: String, val chooseVaultButton: String, val updatePc: String, val noNote: String, val noNoteGit: String, val cantRead: String, val noLists: String, val noObsidian: String,
+    val captureTitle: String, val captureName: String, val captureText: String, val captureHint: String, val captureSave: String, val captureSaved: String, val notSaved: String,
+    val refused: Map<Refusal, String>, val gone: String,
+    val loose: String, val onlyRead: String, val onPc: Map<String, String>, val showAll: String, val empty: String, val emptyNote: String, val back: String,
+    val gmAsk: String, val gmOpen: String,
+    val write: String, val keepWriting: String, val discard: String, val leaveAsk: String, val bothChanged: String, val yours: String, val inNote: String, val keepBoth: String,
+    val takenOut: String, val joined: String, val draftBack: String, val newNote: String, val noteName: String, val fromTemplate: String, val plainNote: String, val noTemplate: String,
+    val makes: Map<String, String>, val emptyNew: String, val day: String, val nameTaken: String,
+    val closed: Map<Closed, String>, val oddNote: String, val unfolded: String, val folded: String,
+    val shelves: Map<String, String>, val titles: Map<String, String>, val allKinds: String, val stars: (Int) -> String, val otherNotes: String,
+    val birthdays: String, val inDays: (Long) -> String, val turns: (Int) -> String, val lastTogether: String, val together: String, val speaksOf: String, val noPeople: String, val reading: String,
+    val takeOut: (String) -> String, val personFacts: String, val birthdayField: String, val howMet: String, val routine: String, val goals: String,
+    val taskGroups: Map<String, String>, val allLists: String, val older: (Int) -> String, val notSent: String, val oldTasks: String, val noTasksHere: String, val dueOn: String,
+    val noNoteYet: String, val makeDay: String, val thisMonth: String, val monthBefore: String, val monthAfter: String, val written: String, val dotMeans: String,
+    val states: Map<String, String>, val waiting: String, val nothingOn: String, val row: String, val rowBack: String, val rowOn: String, val remember: String, val rememberWhat: String,
+    val openPattern: String, val patterns: String, val forWhom: (String) -> String, val finishedOn: (String) -> String, val daysOn: (Int) -> String, val finishedOnes: String, val addPhoto: String, val takePhoto: String, val choosePhoto: String, val savingPhoto: String, val photoSaved: String, val photoNotSaved: String, val tryAgain: String, val noCamera: String, val addUpdate: String, val whatDone: String, val leftOff: String, val tasksDone: (Int, Int) -> String, val still: (Long) -> String, val noProjects: String,
+    val lastWeek: String, val steps: String, val sleep: String, val workouts: String, val aWorkout: String, val monthLegend: String, val period: String, val openDay: String, val notRecorded: String, val noneRecorded: String, val meanOf: (String, Int) -> String,
+    val workoutsCount: (Int) -> String, val noWorkouts: String, val energy: String, val howItWent: String, val noLog: String,
+    val monthNotes: (String) -> String, val howFelt: String, val medication: String, val addChange: String, val whatChanged: String, val medChanges: List<String>, val medicine: String, val medMore: String, val nothingWritten: String,
+    val appointments: String, val addAppointment: String, val specialty: String, val noAppointments: String, val toAsk: String, val nextSteps: String, val pastOnes: String, val openIt: String, val unsaved: String, val nowSays: String, val lastUpdate: String, val status: String,
+    val nextGames: String, val noNextGames: String, val toFile: String, val lastUsed: String, val aboutSystem: (String) -> String, val gameBooks: String, val characters: String, val forGm: String,
+    val cancelled: String, val notLeft: String, val lastSession: String, val sessionsBefore: String, val noStatus: String, val oracle: String, val openOracle: String, val changeOracle: String,
+    val newGame: String, val gameName: String, val solo: String, val campaign: String, val simpleOracle: String, val noOracle: String,
+    val spirit: SpiritWords,
+    val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords,
+) {
+    companion object {
+        fun of(language: String?): Words = if ((language ?: Locale.getDefault().language) == "pt") PT else EN
+
+        val EN = Words(
+            Locale.ENGLISH, "Today", "Sections", "Refresh", "Settings", "Open in Obsidian", "Habits", "Agenda", listOf("all day", "dia todo"),
+            "Nothing on the agenda.", "Tasks", "No tasks for today.", "since", "Read, watched, played, listened, made", "With", "Notes", "Write something about the day…",
+            "The PC hasn't written today's agenda yet.", "Add", "Quick note", "Task", "Something I read, watched, played, heard or made", "Someone I was with",
+            mapOf("reading" to "Read", "watching" to "Watched", "playing" to "Played", "listening" to "Listened to", "making" to "Made"),
+            "Save", "Cancel", "List", "What is there to do?", "Title", "Name",
+            "The PC fills this one in.", "done", "not done", "goal",
+            "Choose the folder of your vault, the one Obsidian opens on this phone.", "Choose the vault",
+            "NotesBook on the PC is older than this app, or hasn't refreshed since you updated it. Once it has, and the vault has synced, your day is here.",
+            "Today's note isn't in the vault on this phone yet, and it can't be made here. The PC makes it, or Obsidian does when you open today's note.",
+            "Today's note isn't in the vault on this phone yet. The PC may have made it already: bring in its changes with Git first, so that there aren't two.",
+            "The vault can't be read", "There are no synced task lists yet: choose them in NotesBook on the PC.", "Obsidian isn't installed on this phone.",
+            "New note in the inbox", "Title (optional)", "Text", "It goes to the PC with the app's other files, and becomes a note in the inbox there.", "Save to the inbox",
+            "Saved. It reaches the PC's inbox with the next sync.", "Not saved",
+            mapOf(
+                Refusal.NOT_BY_HAND to "The PC fills this one in.", Refusal.MOVING to "This note is waiting for the PC to change its name or place. Open it to cancel that.", Refusal.NOT_A_NUMBER to "This has to be a number.",
+                Refusal.NO_PROPERTIES to "Today's note has no properties to write this in.", Refusal.TASK_CHANGED to "The agenda has just changed. Look at it again.",
+                Refusal.NO_MARKERS to "This list's note has lost its markers. The vault check, on the PC, can put them back.",
+                Refusal.TASK_SIGNS to "A task can't have 📅, 🔁 or #gtask in its text.", Refusal.EMPTY to "Write something first.", Refusal.NO_PROJECT to "There is no project in progress with this name.", Refusal.TWO_PROJECTS to "More than one project has this name.",
+                Refusal.NO_SYSTEM to "Choose the game it plays.", Refusal.TWO_PLAYS to "More than one actual play has this name. Write it in the day's note, on the PC.",
+                Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
+                Refusal.NO_ENDING to "This file has no ending in its name (.docx, .mp3…), and a link needs one.", Refusal.IS_A_NOTE to "This file is a note: copy it to one of the folders of your vault.",
+                Refusal.NOTE_CHANGED to "The note has just changed. Look at it again.",
+                Refusal.HALF_SECTION to "One of the %% vault-sync %% lines was changed or taken out. NotesBook finds its part of the note by them: put it back as it was, or take the whole part out.",
+                Refusal.OLD_TASK to "The PC no longer reads this day's tasks. Tick it in its list.",
+                Refusal.LINE_SAYS_MORE to "Take this name out in the day's text: its line says more.", Refusal.NOT_A_BIRTHDAY to "Write the birthday as 17/11 or 17/11/1990.",
+                Refusal.KEPT_NAME to "This name is for another kind of folder: choose another one.", Refusal.NOT_A_YEAR to "Write the year with four numbers.",
+            ),
+            "This note isn't in the vault on this phone.",
+            "Loose notes",
+            "Tap a note to read it, and the pencil at the top to write in it. Deleting a note is done in Obsidian, so that nothing is lost by a slip of the finger.",
+            mapOf(
+                "calendar" to "These are the vault's notes, by day: the events of other days are in Google Calendar.", "shelf" to "The covers come from the PC, as this app has no access to the internet: a new one shows here once the PC has refreshed and the vault has synced.",
+ 
+                "tasks" to "What you tick, add or change here reaches Google once the vault has synced and the PC has refreshed.",
+                "systems" to "Reading a PDF beside a note is done in the notebook on the PC.",
+                "people" to "Who you were with is written in a day: with + in Today.",
+            ),
+            "Show all", "No notes here on this phone yet.", "This note has nothing written yet.", "Back",
+            "This looks like a game master's note, with secrets of the game. Open it?", "Open",
+            "Write", "Keep writing", "Discard", "What you wrote isn't saved.", "This changed somewhere else while you were writing. Which one stays?", "Yours", "In the note now", "Keep both",
+            "(taken out)", "Saved, together with what changed meanwhile.", "This is what you were writing. It isn't saved yet.", "New note", "Name", "Starts from your template",
+            "On the PC, each kind of note here starts from its own template. This one starts empty.", "This template isn't in the vault on this phone.",
+            mapOf(
+                "events" to "Event", "meetings" to "Meeting", "writing" to "Text", "ideas" to "Idea", "session" to "Session", "character" to "Character", "oneshot" to "One-shot",
+                "project" to "Project", "pattern" to "Pattern", "idea" to "Idea", "appointment" to "Appointment", "person" to "Person", "practice" to "Practice", "rune" to "Rune", "card" to "Card", "thing" to "Note", "study" to "Study note",
+                "book" to "Book", "film" to "Film", "series" to "Series", "game" to "Game", "ttrpg" to "TTRPG", "liveplay" to "Actual play", "music" to "Music", "podcast" to "Podcast", "other" to "Other",
+            ),
+            "Another note", "Day", "There's a note with this name already.",
+            mapOf(
+                Closed.DAY to "NotesBook fills in the days' notes as it goes. The pencil opens the day as in Today, to tick, fill in and write.",
+                Closed.LIST to "This list is kept the same as Google's: tick its tasks here, and add new ones with + in Today or in the lists' section.",
+                Closed.PHONE to "This app writes this file by itself.",
+            ),
+            "This note has line ends this app would change, so it's written in Obsidian.", "Open", "Closed",
+            mapOf("now" to "Now", "want" to "Want", "done" to "Finished", "dropped" to "Dropped", "none" to "On the shelf"),
+            mapOf("book" to "Books", "film" to "Films", "series" to "Series", "game" to "Games", "ttrpg" to "TTRPGs", "liveplay" to "Actual plays", "music" to "Music", "podcast" to "Podcasts", "artist" to "Artists", "other" to "Other"),
+            "All", { "$it out of 5" }, "Other notes",
+            "Next birthdays", { if (it == 0L) "today" else if (it == 1L) "tomorrow" else "in $it days" }, { "turns $it" }, "Last together", "Days together", "In these notes", "No one here yet.", "Reading the notes…",
+            { "Take $it out of this day" }, "Birthday and how you met", "Birthday (17/11 or 17/11/1990)", "How you met", "Routine", "Goals",
+            mapOf("overdue" to "Overdue", "today" to "Today", "next" to "Next", "noDate" to "No date", "old" to "Old ones, still open", "done" to "Done lately"),
+            "All lists", { "$it older" }, "goes to Google at the PC's next refresh", "From before today, and no longer in Google's lists.", "No tasks here.", "Day (optional)",
+            "no note yet", "Make this day's note", "This month", "The month before", "The month after", "Written this month", "A filled day has a note. The dot: you wrote in it, or it has other notes.",
+            mapOf("now" to "In progress", "paused" to "Paused", "finished" to "Finished"), "Waiting", "Nothing on the go.", "Row", "One row back", "One more row", "Remember", "What to remember next time",
+            "Open pattern", "Patterns", { "for $it" }, { "finished $it" }, { "worked on $it days" }, "Finished", "+ Photo", "Take a photo", "Choose from the phone", "Saving the photo…", "The photo is in the note.", "The photo wasn't saved", "Try again", "There is no camera app on this phone.", "+ Update", "What did you do?", "Where I left off",
+            { done, all -> "$done of $all ${if (all == 1) "task" else "tasks"} done" }, { "$it days without changes" },
+            "No projects here yet: a note needs a status in its properties, such as “in progress”.",
+            "The last 7 days", "Steps", "Sleep", "Workouts", "Workout", "first the steps, then the sleep", "Period", "Open this day's note", "not recorded", "Nothing recorded.", { mean, n -> "$mean on average, with $n of 7 days recorded" },
+            { "$it ${if (it == 1) "workout" else "workouts"}" }, "No workouts this month.", "Energy", "How it went", "This month has no training log, so there is nowhere to write how they went.",
+            { "Notes for $it" }, "How I felt", "Medication", "+ Change", "What changed", listOf("Started", "Stopped", "Changed the dose"), "Name of the medication", "Dose, or why (optional)", "Nothing written here yet.",
+            "Appointments", "+ Appointment", "Specialty (optional)", "No appointments coming.", "To ask", "Next steps", "Past appointments", "Open the note", "Not saved yet: tap to try again.", "The note now says", "Last update", "Status",
+            "Coming up", "No games with a day ahead.", "Played, to file in a system", "Last used", { "About $it" }, "Books", "Characters", "For the GM",
+            "cancelled", "Where I left off: nothing written yet.", "Last session", "Earlier sessions", "No status", "Oracle", "Open the oracle", "Change oracle",
+            "Game", "The name of the game", "Solo", "Campaign", "A simple oracle (a new note)", "None: it has its own rules",
+            SpiritWords(
+                "Runes", "Lately", { "$it’s aett" }, { "drawn on $it ${if (it == 1) "day" else "days"}" }, "The number is on how many days each one was drawn.", "Days drawn", "Not drawn yet.",
+                mapOf("major" to "Major arcana", "wands" to "Wands", "cups" to "Cups", "swords" to "Swords", "pentacles" to "Pentacles"),
+                mapOf("runes" to "No runes yet: each one is a note here.", "other" to "Nothing here yet: each one is a note.", "cards" to "No cards yet: each one is a note here."),
+                { "To keep what you draw each day, make a habit of the text type called “$it” on the PC." },
+                "Wheel of the year", "Next", "around", "+ Celebration", "Which sabbat", "Year", "What I did", "Practices", "Type (optional)", "Study", "Studying",
+            ),
+            AreaWords(
+                "Nothing with a day ahead.", "Inbox", "Projects", "Roles", mapOf("events" to "Past events", "meetings" to "Meetings", "writing" to "Writing", "ideas" to "Ideas"),
+                { "Changed $it" }, { "$it to do" },
+            ),
+            SheetWords("Nothing written yet.", "Look in these notes", { "No notes with “$it”." }, "Encrypted: NotesBook doesn’t read it. A tap opens it in Obsidian."),
+            SeenWords(
+                mapOf("film" to "🎬 Watched a film", "series" to "📺 Watched a series", "book" to "📖 Read", "game" to "🎮 Played", "ttrpg" to "🎲 Played a TTRPG", "liveplay" to "🎭 Watched an actual play", "liveplayHeard" to "🎭 Listened to an actual play", "music" to "🎵 Listened to an album", "podcast" to "🎙️ Listened to a podcast", "artist" to "🎤 Listened to an artist", "project" to "🧶 Worked on a project"),
+                "Finished", "Rating", "No stars", "Which project", "Which game", "A title without a note gets one. Its cover comes at the PC's next refresh.", "One without a note gets one, with the others of its game.",
+            ),
+            HomeWords(
+                "Home", "Nothing on the go: what you're reading, watching or making shows here.", { n, of -> "$n of $of habits" }, { "next event at $it" }, "no more events",
+                { if (it == 0) "no tasks left" else if (it == 1) "1 task left" else "$it tasks left" },
+                "The month", mapOf("wrote" to "Wrote", "reading" to "Read", "watching" to "Watched", "playing" to "Played", "listening" to "Listened", "making" to "Made", "with" to "Was with someone"),
+                "The line is the habits done. Tap a day to open it.", "Days in a row", { if (it == 1) "1 day" else "$it days" }, { if (it == 1) "1 week" else "$it weeks" },
+                { "best $it" }, "none now", "On this day", "Nothing written on this day in other years yet.", "Today's note isn't here yet.",
+            ),
+            MoveWords(
+                "More for this note", "Rename", "The PC changes it, so the links to this note get the new name too.", "Move to…", { "Move $it" }, "Which folder", "In no folder", "This section has no other folder.",
+                "Archive", { "Archive $it?" }, "The PC takes the note to the Archive. Nothing is deleted, the links to it keep working, and you can put it back.",
+                "Put back", { "Put $it back?" }, { "The PC takes it back to where it was: $it." },
+                mapOf(
+                    MoveKind.RENAME to { "Waiting for the PC, to be called “$it”." }, MoveKind.MOVE to { "Waiting for the PC, to go to $it." },
+                    MoveKind.ARCHIVE to { _ -> "Waiting for the PC, to go to the Archive." }, MoveKind.BACK to { _ -> "Waiting for the PC, to go back to where it was." },
+                ),
+                "It changes once the PC is on and your vault has synced. Until then, you can't write in it here.", "Cancel the change",
+                "The PC has changed this note. The change still has to reach this phone.", { "The PC couldn't change this note. $it" }, "OK",
+            ),
+            FileWords(
+                "Add a photo or a file", "+ File", "Choose a file", "Saving the file…", "The file is in the note.", "The file wasn't saved",
+                "This file isn't on this phone.", "There is no app on this phone for this file.", { "The image “$it” isn't on this phone." }, "This kind of file isn't opened from a note.", "Image",
+            ),
+            StartWords("Start a project", "Craft (crochet, knitting…)", "Who it is for", { "Pattern: $it" }),
+            FindWords("Search", "Clear", "Search your notes", { if (it == 1) "1 note" else "$it notes" }, { "The first $it notes" }, { "No notes with “$it”." }),
+            PenWords("Contents", "Add the time", "Ticked by what you added to this day.", "Heading", "Bold", "Italics", "List", "List with boxes"),
+            LinkWords("Linked to", { "There is no other note called “$it” on this phone." }),
+            InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
+            TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day."),
+            ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List"),
+        )
+
+        val PT = Words(
+            Locale.forLanguageTag("pt-PT"), "Hoje", "Separadores", "Atualizar", "Definições", "Abrir no Obsidian", "Hábitos", "Agenda", listOf("dia todo", "all day"),
+            "Nada na agenda.", "Tarefas", "Sem tarefas para hoje.", "desde", "Li, vi, joguei, ouvi, fiz", "Com", "Notas", "Escreve alguma coisa sobre o dia…",
+            "O PC ainda não escreveu a agenda de hoje.", "Juntar", "Nota rápida", "Tarefa", "O que li, vi, joguei, ouvi ou fiz", "Com quem estive",
+            mapOf("reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz"),
+            "Guardar", "Cancelar", "Lista", "O que há para fazer?", "Título", "Nome",
+            "Este é o PC que preenche.", "feito", "por fazer", "objetivo",
+            "Escolhe a pasta do teu vault, a que o Obsidian abre neste telemóvel.", "Escolher o vault",
+            "O NotesBook do PC é mais antigo do que esta app, ou ainda não atualizou desde que o mudaste. Quando o fizer, e o vault sincronizar, o teu dia aparece aqui.",
+            "A nota de hoje ainda não está no vault deste telemóvel, e não dá para a criar aqui. Cria-a o PC, ou o Obsidian, quando abres a nota do dia.",
+            "A nota de hoje ainda não está no vault deste telemóvel. O PC pode já a ter criado: traz primeiro as mudanças com o Git, para não ficarem duas.",
+            "Não consigo ler o vault", "Ainda não há listas de tarefas sincronizadas: escolhe-as no NotesBook do PC.", "O Obsidian não está instalado neste telemóvel.",
+            "Nota nova na inbox", "Título (opcional)", "Texto", "Vai para o PC com os outros ficheiros da app, e lá torna-se uma nota na inbox.", "Guardar na inbox",
+            "Guardado. Chega à inbox do PC na próxima sincronização.", "Não ficou guardado",
+            mapOf(
+                Refusal.NOT_BY_HAND to "Este é o PC que preenche.", Refusal.MOVING to "Esta nota está à espera de que o PC lhe mude o nome ou o sítio. Abre-a para cancelares isso.", Refusal.NOT_A_NUMBER to "Isto tem de ser um número.",
+                Refusal.NO_PROPERTIES to "A nota de hoje não tem propriedades onde escrever isto.", Refusal.TASK_CHANGED to "A agenda acabou de mudar. Vê outra vez.",
+                Refusal.NO_MARKERS to "A nota desta lista perdeu as marcas. A verificação do vault, no PC, pode repô-las.",
+                Refusal.TASK_SIGNS to "Uma tarefa não pode ter 📅, 🔁 ou #gtask no texto.", Refusal.EMPTY to "Escreve alguma coisa primeiro.", Refusal.NO_PROJECT to "Não há nenhum projeto em curso com este nome.", Refusal.TWO_PROJECTS to "Há mais do que um projeto com este nome.",
+                Refusal.NO_SYSTEM to "Escolhe que jogo é.", Refusal.TWO_PLAYS to "Há mais do que um actual play com este nome. Escreve-o na nota do dia, no PC.",
+                Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
+                Refusal.NO_ENDING to "Este ficheiro não tem terminação no nome (.docx, .mp3…), e uma ligação precisa dela.", Refusal.IS_A_NOTE to "Este ficheiro é uma nota: copia-o para uma das pastas do teu vault.",
+                Refusal.NOTE_CHANGED to "A nota acabou de mudar. Vê outra vez.",
+                Refusal.HALF_SECTION to "Uma das linhas %% vault-sync %% foi mudada ou apagada. É por elas que o NotesBook encontra a sua parte da nota: põe-na como estava, ou apaga a parte toda.",
+                Refusal.OLD_TASK to "O PC já não lê as tarefas deste dia. Marca-a na lista dela.",
+                Refusal.LINE_SAYS_MORE to "Tira este nome no texto do dia: a linha dele diz mais.", Refusal.NOT_A_BIRTHDAY to "Escreve o aniversário como 17/11 ou 17/11/1990.",
+                Refusal.KEPT_NAME to "Este nome é de outro tipo de pasta: escolhe outro.", Refusal.NOT_A_YEAR to "Escreve o ano com quatro algarismos.",
+            ),
+            "Esta nota não está no vault deste telemóvel.",
+            "Notas soltas",
+            "Toca numa nota para a ler, e no lápis em cima para escreveres nela. Apagar uma nota faz-se no Obsidian, para que nada se perca com um toque sem querer.",
+            mapOf(
+                "calendar" to "Isto são as notas do vault, por dia: os eventos dos outros dias estão no Google Calendar.", "shelf" to "As capas vêm do PC, porque esta app não tem acesso à internet: uma nova aparece aqui depois de o PC atualizar e o vault sincronizar.",
+ 
+                "tasks" to "O que marcas, juntas ou mudas aqui chega ao Google depois de o vault sincronizar e o PC atualizar.",
+                "systems" to "Ler um PDF ao lado de uma nota faz-se no caderno, no PC.",
+                "people" to "Com quem estiveste escreve-se num dia: com o + do Hoje.",
+            ),
+            "Mostrar todas", "Ainda não há notas aqui neste telemóvel.", "Esta nota ainda não tem nada escrito.", "Voltar",
+            "Esta parece ser uma nota de quem conduz o jogo, com segredos. Abrir?", "Abrir",
+            "Escrever", "Continuar a escrever", "Deitar fora", "O que escreveste não está guardado.", "Isto mudou noutro sítio enquanto escrevias. Qual fica?", "O teu", "Na nota, agora", "Ficar com os dois",
+            "(apagado)", "Guardado, com o que mudou entretanto.", "Isto é o que estavas a escrever. Ainda não está guardado.", "Nota nova", "Nome", "Começa com o teu modelo",
+            "No PC, cada tipo de nota começa aqui com o seu próprio modelo. Esta começa vazia.", "Este modelo não está no vault deste telemóvel.",
+            mapOf(
+                "events" to "Evento", "meetings" to "Reunião", "writing" to "Texto", "ideas" to "Ideia", "session" to "Sessão", "character" to "Personagem", "oneshot" to "One-shot",
+                "project" to "Projeto", "pattern" to "Receita", "idea" to "Ideia", "appointment" to "Consulta", "person" to "Pessoa", "practice" to "Prática", "rune" to "Runa", "card" to "Carta", "thing" to "Nota", "study" to "Nota de estudo",
+                "book" to "Livro", "film" to "Filme", "series" to "Série", "game" to "Jogo", "ttrpg" to "RPG", "liveplay" to "Actual play", "music" to "Música", "podcast" to "Podcast", "other" to "Outro",
+            ),
+            "Outra nota", "Dia", "Já existe uma nota com este nome.",
+            mapOf(
+                Closed.DAY to "O NotesBook vai preenchendo as notas dos dias. O lápis abre o dia como no Hoje, para marcares, preencheres e escreveres.",
+                Closed.LIST to "Esta lista está sempre igual à do Google: marca aqui as tarefas, e junta novas com o + do Hoje ou do separador das listas.",
+                Closed.PHONE to "É esta app que escreve este ficheiro sozinha.",
+            ),
+            "Esta nota tem fins de linha que esta app mudaria, por isso escreve-se no Obsidian.", "Aberto", "Fechado",
+            mapOf("now" to "Agora", "want" to "Quero", "done" to "Terminados", "dropped" to "Desisti", "none" to "Na estante"),
+            mapOf("book" to "Livros", "film" to "Filmes", "series" to "Séries", "game" to "Jogos", "ttrpg" to "RPGs", "liveplay" to "Actual plays", "music" to "Música", "podcast" to "Podcasts", "artist" to "Artistas", "other" to "Outros"),
+            "Tudo", { "$it em 5" }, "Outras notas",
+            "Próximos aniversários", { if (it == 0L) "hoje" else if (it == 1L) "amanhã" else "daqui a $it dias" }, { "faz $it" }, "Última vez juntos", "Dias em comum", "Nestas notas", "Ainda não há ninguém aqui.", "A ler as notas…",
+            { "Tirar $it deste dia" }, "Aniversário e como se conheceram", "Aniversário (17/11 ou 17/11/1990)", "Como se conheceram", "Rotina", "Objetivos",
+            mapOf("overdue" to "Atrasadas", "today" to "Hoje", "next" to "A seguir", "noDate" to "Sem data", "old" to "Antigas, ainda por marcar", "done" to "Feitas há pouco"),
+            "Todas as listas", { if (it == 1) "1 antiga" else "$it antigas" }, "vai para o Google na próxima atualização do PC", "De antes de hoje, e já fora das listas do Google.", "Sem tarefas aqui.", "Dia (opcional)",
+            "ainda sem nota", "Criar a nota deste dia", "Este mês", "O mês anterior", "O mês seguinte", "Escrito neste mês", "Um dia preenchido tem nota. O ponto: escreveste nela, ou há outras notas desse dia.",
+            mapOf("now" to "Em curso", "paused" to "Em pausa", "finished" to "Acabado"), "À espera", "Nada em curso.", "Carreira", "Menos uma carreira", "Mais uma carreira", "Lembrar", "O que lembrar da próxima vez",
+            "Abrir a receita", "Receitas", { "para $it" }, { "acabado a $it" }, { "$it dias de trabalho" }, "Acabados", "+ Fotografia", "Tirar uma fotografia", "Escolher do telemóvel", "A guardar a fotografia…", "A fotografia está na nota.", "A fotografia não ficou guardada", "Tentar outra vez", "Não há uma app de câmara neste telemóvel.", "+ Atualização", "O que fizeste?", "Onde parei",
+            { done, all -> "$done de $all ${if (all == 1) "tarefa feita" else "tarefas feitas"}" }, { "$it dias sem mudanças" },
+            "Ainda não há projetos aqui: a nota precisa de um estado (status) nas propriedades, como “em curso”.",
+            "Os últimos 7 dias", "Passos", "Sono", "Treinos", "Treino", "primeiro os passos, depois o sono", "Período", "Abrir a nota deste dia", "sem registo", "Sem registos.", { mean, n -> "$mean em média, com $n de 7 dias registados" },
+            { "$it ${if (it == 1) "treino" else "treinos"}" }, "Sem treinos neste mês.", "Energia", "Como correu", "Este mês não tem registo de treinos, por isso não há onde escrever como correram.",
+            { "Notas de $it" }, "Como me senti", "Medicação", "+ Mudança", "O que mudou", listOf("Comecei", "Parei", "Mudei a dose"), "Nome do medicamento", "Dose, ou porquê (opcional)", "Ainda não há nada escrito aqui.",
+            "Consultas", "+ Consulta", "Especialidade (opcional)", "Sem consultas marcadas.", "Para perguntar", "Próximos passos", "Consultas passadas", "Abrir a nota", "Ainda não ficou guardado: toca para tentar outra vez.", "A nota agora diz", "Última atualização", "Estado",
+            "O que vem aí", "Sem jogos com data pela frente.", "Jogados, por arrumar num sistema", "Último uso", { "Sobre $it" }, "Livros", "Personagens", "Para quem mestra",
+            "cancelado", "Onde parei: ainda sem nada escrito.", "Última sessão", "Sessões anteriores", "Sem estado", "Oráculo", "Abrir o oráculo", "Mudar de oráculo",
+            "Jogo", "O nome do jogo", "Solo", "Campanha", "Um oráculo simples (uma nota nova)", "Nenhum: tem regras próprias",
+            SpiritWords(
+                "Runas", "Últimas", { "Aett de $it" }, { "saiu em $it ${if (it == 1) "dia" else "dias"}" }, "O número diz em quantos dias saiu cada uma.", "Dias em que saiu", "Ainda não saiu.",
+                mapOf("major" to "Arcanos maiores", "wands" to "Paus", "cups" to "Copas", "swords" to "Espadas", "pentacles" to "Ouros"),
+                mapOf("runes" to "Ainda sem runas: cada uma é uma nota aqui.", "other" to "Ainda sem nada: cada coisa é uma nota aqui.", "cards" to "Ainda sem cartas: cada uma é uma nota aqui."),
+                { "Para guardar o que tiras em cada dia, cria no PC um hábito do tipo texto chamado “$it”." },
+                "Roda do ano", "A seguir", "por volta de", "+ Celebração", "Que sabbat", "Ano", "O que fiz", "Práticas", "Tipo (opcional)", "Estudo", "A estudar",
+            ),
+            AreaWords(
+                "Nada com data pela frente.", "Caixa de entrada", "Projetos", "Papéis", mapOf("events" to "Eventos passados", "meetings" to "Reuniões", "writing" to "Escrita", "ideas" to "Ideias"),
+                { "Mudou: $it" }, { "$it por fazer" },
+            ),
+            SheetWords("Ainda sem nada escrito.", "Procurar nestas notas", { "Nenhuma nota com “$it”." }, "Encriptada: o NotesBook não a lê. Um toque abre-a no Obsidian."),
+            SeenWords(
+                mapOf("film" to "🎬 Vi um filme", "series" to "📺 Vi uma série", "book" to "📖 Li", "game" to "🎮 Joguei", "ttrpg" to "🎲 Joguei RPG de mesa", "liveplay" to "🎭 Vi um actual play", "liveplayHeard" to "🎭 Ouvi um actual play", "music" to "🎵 Ouvi um álbum", "podcast" to "🎙️ Ouvi um podcast", "artist" to "🎤 Ouvi um artista", "project" to "🧶 Trabalhei num projeto"),
+                "Terminei", "Avaliação", "Sem estrelas", "Que projeto", "Que jogo", "Um título sem nota fica com uma. A capa vem na próxima atualização do PC.", "Um sem nota fica com uma, junto dos outros do mesmo jogo.",
+            ),
+            HomeWords(
+                "Início", "Nada em curso: o que estás a ler, a ver ou a fazer aparece aqui.", { n, of -> "$n de $of hábitos" }, { "próximo evento às $it" }, "sem mais eventos",
+                { if (it == 0) "sem tarefas por fazer" else if (it == 1) "1 tarefa por fazer" else "$it tarefas por fazer" },
+                "O mês", mapOf("wrote" to "Escrevi", "reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz", "with" to "Estive com alguém"),
+                "A linha são os hábitos feitos. Toca num dia para o abrir.", "Dias seguidos", { if (it == 1) "1 dia" else "$it dias" }, { if (it == 1) "1 semana" else "$it semanas" },
+                { "melhor $it" }, "nenhum agora", "Neste dia", "Ainda não há nada escrito neste dia noutros anos.", "A nota de hoje ainda não está aqui.",
+            ),
+            MoveWords(
+                "Mais para esta nota", "Mudar o nome", "É o PC que o muda, para as ligações para esta nota ficarem também com o nome novo.", "Mover para…", { "Mover $it" }, "Que pasta", "Em nenhuma pasta", "Este separador não tem outra pasta.",
+                "Arquivar", { "Arquivar $it?" }, "O PC leva a nota para o Archive. Nada é apagado, as ligações continuam a funcionar, e podes voltar a pô-la no sítio.",
+                "Voltar a pôr", { "Voltar a pôr $it no sítio?" }, { "O PC leva-a para onde estava: $it." },
+                mapOf(
+                    MoveKind.RENAME to { "À espera do PC, para se chamar “$it”." }, MoveKind.MOVE to { "À espera do PC, para ir para $it." },
+                    MoveKind.ARCHIVE to { _ -> "À espera do PC, para ir para o Archive." }, MoveKind.BACK to { _ -> "À espera do PC, para voltar para onde estava." },
+                ),
+                "Muda quando o PC estiver ligado e o vault sincronizar. Até lá, não podes escrever nela aqui.", "Cancelar a mudança",
+                "O PC já mudou esta nota. Falta a mudança chegar a este telemóvel.", { "O PC não pôde mudar esta nota. $it" }, "Está bem",
+            ),
+            FileWords(
+                "Juntar uma fotografia ou um ficheiro", "+ Ficheiro", "Escolher um ficheiro", "A guardar o ficheiro…", "O ficheiro está na nota.", "O ficheiro não ficou guardado",
+                "Este ficheiro não está neste telemóvel.", "Não há uma app neste telemóvel para este ficheiro.", { "A imagem “$it” não está neste telemóvel." }, "Este tipo de ficheiro não se abre a partir de uma nota.", "Imagem",
+            ),
+            StartWords("Começar um projeto", "Técnica (crochet, tricot…)", "Para quem é", { "Receita: $it" }),
+            FindWords("Procurar", "Limpar", "Procurar nas tuas notas", { if (it == 1) "1 nota" else "$it notas" }, { "As primeiras $it notas" }, { "Nenhuma nota com “$it”." }),
+            PenWords("Índice", "Juntar a hora", "Marcado pelo que juntaste a este dia.", "Título", "Negrito", "Itálico", "Lista", "Lista com caixas"),
+            LinkWords("Ligada a", { "Não há outra nota chamada “$it” neste telemóvel." }),
+            InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
+            TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia."),
+            ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista"),
+        )
+    }
+}

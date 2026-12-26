@@ -143,7 +143,7 @@ test('a removed one goes to the Archive with its notes, and comes back', async (
 test("a folder NotesBook writes in isn't removed, nor the Archive", async () => {
   await write('Clubs/Books/A.md');
   for (const folder of ['Daily', 'Clubs']) await assert.rejects(archiveDivider(c(), { folder }, tools), /of its own/);
-  await assert.rejects(archiveDivider(c(), { folder: '95 📦 Archive' }, tools), /removed dividers go/);
+  await assert.rejects(archiveDivider(c(), { folder: '95 📦 Archive' }, tools), /removed sections go/);
   await write('Loose.md');
   await assert.rejects(archiveDivider(c(), { folder: '' }, tools), /no folder/);
   // A calendar's folder keeps its notes with another name.

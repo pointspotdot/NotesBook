@@ -11,13 +11,14 @@ import type { ServiceStatus } from '../control.ts';
 import type { TodayView } from '../today.ts';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, promises as fs } from 'node:fs';
+import { existsSync, promises as fs, readFileSync } from 'node:fs';
 import type http from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type AccountState, SCOPE_NAMES, checkAccount } from '../accounts.ts';
-import { type Config, THEMES, loadConfig, validateConfig } from '../config.ts';
+import { vaultUri } from '../vault/obsidianUri.ts';
+import { type Config, NOTES_IN, type NotesIn, OPEN_IN, type OpenIn, THEMES, loadConfig, validateConfig } from '../config.ts';
 import type { EventInfo } from '../events.ts';
 import { googleApi } from '../google/api.ts';
 import { calendarPreview } from './calendarPreview.ts';
@@ -78,10 +79,10 @@ const NOTEBOOK_DOCS = ['questions', 'notebook'];
  * What may still be sent when the notebook only reads: finding the notes a text links to, and how this window looks
  * (kept with the window, not in the vault or the settings). Anything new is refused until it is listed here.
  */
-const READS = new Set(['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going']);
+const READS = new Set(['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going', '/api/notebook/folded']);
 const ONLY_READS = 'This notebook only reads for now: nothing was changed.';
 /** What writes notes, and nothing else. */
-const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-craft', 'left-off', 'photo', 'training', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc'].map((r) => `/api/notebook/${r}`));
+const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-file', 'add-craft', 'left-off', 'photo', 'training', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc'].map((r) => `/api/notebook/${r}`));
 const ONLY_NOTES = 'This notebook only writes notes for now: the settings were not changed.';
 
 /** What the page shows of the running service. */
@@ -235,9 +236,17 @@ export class SettingsPage {
   }
 
   /** What the tray and the Start menu open: the notebook when it's on, or else the settings page. */
-  link(): { url: string; notebook: boolean } {
+  link(): { url: string; notebook: boolean; notesIn: NotesIn; openIn: OpenIn; vaultUri?: string } {
     const notebook = Boolean(this.deps.notebook);
-    return { url: this.pageUrl(notebook ? '/notebook' : '/'), notebook };
+    let raw: any = {};
+    try {
+      raw = JSON.parse(readFileSync(this.deps.configPath, 'utf8'));
+    } catch {}
+    return {
+      url: this.pageUrl(notebook ? '/notebook' : '/'), notebook,
+      notesIn: notebook && raw.notesIn === 'obsidian' ? 'obsidian' : 'notesbook', openIn: raw.openIn === 'browser' ? 'browser' : 'window',
+      ...(notebook && typeof raw.vaultPath === 'string' ? { vaultUri: vaultUri(raw.vaultPath) } : {}),
+    };
   }
 
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
@@ -382,6 +391,12 @@ export class SettingsPage {
       case route === 'POST /api/theme': {
         if (!THEMES.includes(body?.theme)) return json(400, { error: 'unknown theme' });
         const r = await editSettings(deps.configPath, (raw) => void (raw.theme = body.theme));
+        return json(r.ok ? 200 : 400, r);
+      }
+      case route === 'POST /api/opens': {
+        const { notesIn, openIn } = body ?? {};
+        if ((notesIn !== undefined && !NOTES_IN.includes(notesIn)) || (openIn !== undefined && !OPEN_IN.includes(openIn))) return json(400, { error: 'unknown choice' });
+        const r = await editSettings(deps.configPath, (raw) => void Object.assign(raw, notesIn && { notesIn }, openIn && { openIn }));
         return json(r.ok ? 200 : 400, r);
       }
       case route === 'GET /api/today':

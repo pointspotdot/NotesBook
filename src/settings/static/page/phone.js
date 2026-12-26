@@ -45,7 +45,7 @@ export async function loadPhone() {
           el('li', {}, el('strong', { text: tr`Vault folder:` }), tr` in the app, Change vault folder → the vault's folder on the phone.`),
           el('li', {}, el('strong', { text: tr`Health Connect permissions:` }), tr` allow them, and access in the background if offered.`),
           el('li', {}, el('strong', { text: tr`Battery:` }), tr` NotesBook → Battery → Unrestricted, so the background syncs run.`),
-          el('li', {}, el('strong', { text: 'Open Home' }), tr` in the app, once: its files go to this PC, and this card shows it.`)),
+          el('li', {}, el('strong', { text: tr`Open Home` }), tr` in the app, once: its files go to this PC, and this card shows it.`)),
         el('p', { class: 'muted' }, tr`All of it in `, help(tr`Setting up the app`, tr`Phone app`), '.'));
 
   // Obsidian on this PC: with a sync plugin, the service's notes reach the phone only while it's open.

@@ -1,0 +1,453 @@
+{
+ "habits": [
+  {
+   "name": "Read",
+   "property": "read",
+   "type": "checkbox",
+   "when": "ticked",
+   "target": null,
+   "restDays": [],
+   "perWeek": null
+  },
+  {
+   "name": "Craft",
+   "property": "craft",
+   "type": "checkbox",
+   "when": "ticked",
+   "target": null,
+   "restDays": [],
+   "perWeek": 2
+  },
+  {
+   "name": "Run",
+   "property": "run",
+   "type": "checkbox",
+   "when": "ticked",
+   "target": null,
+   "restDays": [
+    0,
+    6
+   ],
+   "perWeek": null
+  },
+  {
+   "name": "Swim",
+   "property": "swim",
+   "type": "checkbox",
+   "when": "ticked",
+   "target": null,
+   "restDays": [
+    0
+   ],
+   "perWeek": 1
+  },
+  {
+   "name": "Steps",
+   "property": "steps",
+   "type": "number",
+   "when": "atLeast",
+   "target": {
+    "property": "steps_goal",
+    "default": 5000
+   },
+   "restDays": [],
+   "perWeek": null
+  },
+  {
+   "name": "Sweets",
+   "property": "sweets",
+   "type": "checkbox",
+   "when": "unticked",
+   "target": null,
+   "restDays": [],
+   "perWeek": null
+  }
+ ],
+ "goals": {
+  "steps_goal": 6000
+ },
+ "first": "2026-10-16",
+ "notes": [
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: false\ncraft: true\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: true\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: false\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: true\nrest: true\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: true\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: false\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  null,
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: false\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: false\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: false\ncraft: true\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: true\n---\n",
+  "---\nread: false\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\nrest: true\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: true\n---\n",
+  "---\nread: true\ncraft: true\nrun: false\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: false\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 900\nsweets: true\n---\n",
+  null,
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: false\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: false\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 900\nsweets: true\nrest: true\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: false\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: true\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 900\nsweets: true\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: false\nswim: false\nsteps: 6200\nsweets: true\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: false\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: false\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: false\ncraft: false\nrun: false\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\nrest: true\n---\n",
+  null,
+  "---\nread: true\ncraft: false\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: true\nrun: false\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: false\ncraft: false\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: false\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 6200\nsweets: true\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: false\nswim: true\nsteps: 900\nsweets: true\n---\n",
+  "---\nread: true\ncraft: true\nrun: true\nswim: true\nsteps: 6200\nsweets: false\n---\n",
+  "---\nread: false\ncraft: true\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: true\nswim: false\nsteps: 900\nsweets: false\n---\n",
+  "---\nread: true\ncraft: false\nrun: false\nswim: true\nsteps: 6200\nsweets: false\n---\n"
+ ],
+ "records": [
+  {
+   "name": "Read",
+   "current": 2,
+   "best": 12,
+   "weeks": false
+  },
+  {
+   "name": "Craft",
+   "current": 1,
+   "best": 7,
+   "weeks": true
+  },
+  {
+   "name": "Run",
+   "current": 7,
+   "best": 11,
+   "weeks": false
+  },
+  {
+   "name": "Swim",
+   "current": 3,
+   "best": 3,
+   "weeks": true
+  },
+  {
+   "name": "Steps",
+   "current": 1,
+   "best": 12,
+   "weeks": false
+  },
+  {
+   "name": "Sweets",
+   "current": 4,
+   "best": 9,
+   "weeks": false
+  }
+ ],
+ "days": [
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 5
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 2,
+   "of": 2
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 5
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  null,
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 5
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 2,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 4
+  },
+  {
+   "done": 4,
+   "of": 5
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 5
+  },
+  {
+   "done": 5,
+   "of": 5
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  null,
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 5
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 3
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 5
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 2,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 4
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 2,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 4
+  },
+  null,
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 5,
+   "of": 6
+  },
+  {
+   "done": 2,
+   "of": 5
+  },
+  {
+   "done": 6,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 3,
+   "of": 6
+  },
+  {
+   "done": 4,
+   "of": 6
+  }
+ ]
+}

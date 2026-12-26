@@ -143,8 +143,8 @@ object ScreenText {
 
     /** The main screen's line when setup isn't done, pointing to Settings; null when it is. */
     fun setupHint(vaultChosen: Boolean, healthGranted: Boolean): String? = when {
-        !vaultChosen -> "Choose the vault folder in Settings"
-        !healthGranted -> "Allow Health Connect in Settings"
+        !vaultChosen -> "Choose the vault folder, under Connection"
+        !healthGranted -> "Allow Health Connect, under Connection"
         else -> null
     }
 
@@ -179,6 +179,22 @@ object ScreenText {
     fun noteLink(vaultName: String?, note: String): String {
         val file = note.removeSuffix(".md").removeSuffix(".MD")
         return if (vaultName == null) "obsidian://open" else "obsidian://open?vault=${encode(vaultName)}&file=${encode(file)}"
+    }
+
+    private val GM = Regex("(^|[\\s_-])gm([\\s_-]|$)|secret|segredo", RegexOption.IGNORE_CASE)
+
+    /** A game master's note, by its name or its folders' (as src/notebookSystems.ts tells them): asked about before it opens. */
+    fun gmOnly(path: String): Boolean = path.split("/").any { GM.containsMatchIn(it.replace(Regex("\\.md$", RegexOption.IGNORE_CASE), "")) }
+
+    /** Names in the order people expect: "2" before "10". */
+    fun natural(a: String, b: String): Int {
+        val parts = Regex("\\d+|\\D+")
+        val (x, y) = parts.findAll(a.lowercase()).map { it.value }.toList() to parts.findAll(b.lowercase()).map { it.value }.toList()
+        for ((p, q) in x.zip(y)) {
+            val n = if (p[0].isDigit() && q[0].isDigit()) p.toBigInteger().compareTo(q.toBigInteger()) else p.compareTo(q)
+            if (n != 0) return n
+        }
+        return x.size - y.size
     }
 
     /** Percent-encodes a URI query value as UTF-8 (letters, digits and -._~ stay; spaces become %20). */

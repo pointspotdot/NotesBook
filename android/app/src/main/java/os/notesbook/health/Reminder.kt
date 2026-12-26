@@ -60,8 +60,8 @@ object Reminder {
         if (vault != null && runCatching { vault.syncsByItself() }.getOrDefault(false)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Send files to the PC", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "After a background sync that changed the app's files: tap to open Obsidian and send them."
+            NotificationChannel(CHANNEL, prefs.say("Send files to the PC"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = prefs.say("After a background sync that changed the app's files: tap to open Obsidian and send them.")
             },
         )
         val (link, sends) = obsidianLink(context, prefs)
@@ -71,8 +71,8 @@ object Reminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("New health data for the PC")
-            .setContentText(if (sends) "Tap to open Obsidian and send it." else "Tap to open Obsidian, then sync the vault there.")
+            .setContentTitle(prefs.say("New health data for the PC"))
+            .setContentText(prefs.say(if (sends) "Tap to open Obsidian and send it." else "Tap to open Obsidian, then sync the vault there."))
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)

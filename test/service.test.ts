@@ -71,7 +71,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   for (const s of running) await s.stop();
-  await fs.rm(dir, { recursive: true, force: true });
+  // A refresh the test didn't wait for may still be writing: try again.
+  await fs.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
 const stateDir = () => path.join(dir, 'state');
@@ -185,6 +186,17 @@ test("today's note as an obsidian:// link", () => {
   );
 });
 
+test('with the notes in Obsidian, the tray is told at once', async () => {
+  await fs.writeFile(configPath, settings({ notesIn: 'obsidian' }));
+  await start({ notebook: true, readOnly: true, vaultCheck: async () => [] });
+  const where = async () => (await callService<any>(stateDir(), 'GET', '/status')).notesIn;
+  assert.equal(await where(), 'obsidian');
+  await fs.writeFile(configPath, settings());
+  const until = Date.now() + 5000;
+  while ((await where()) !== 'notesbook' && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+  assert.equal(await where(), 'notesbook');
+});
+
 test("the theme is in the status for the tray's menu, and a change of it comes without a refresh", async () => {
   await fs.writeFile(configPath, settings({ theme: 'dark' }));
   await start();
@@ -259,6 +271,19 @@ test('the morning summary: in the status for the tray, from what the refresh rea
   await s.refreshed();
   const status = await callService<any>(stateDir(), 'GET', '/status');
   assert.deepEqual(status.morning, { id: 'morning:2026-12-19', text: '2 events today, the first at 10:00: Dentist. 1 task due today.' });
+});
+
+test('what the phone asked for its notes is done before the refresh', async () => {
+  const vault = path.join(dir, 'asked');
+  const phone = path.join(vault, 'Health', 'Phone');
+  for (const d of [path.join(vault, '.obsidian'), path.join(vault, 'Ideas'), phone]) await fs.mkdir(d, { recursive: true });
+  await fs.writeFile(path.join(vault, 'Ideas', 'Wool.md'), 'x');
+  await fs.writeFile(path.join(phone, 'Changes to notes (phone).md'), '- {"id":"a","do":"rename","note":"Ideas/Wool.md","name":"Yarn"}\n');
+  await fs.writeFile(configPath, JSON.stringify({ ...JSON.parse(await fs.readFile(configPath, 'utf8')), vaultPath: vault, vault: undefined, language: 'en' }));
+  let there = false;
+  await start({ notebook: true, vaultCheck: async () => [], refresh: async () => (there = existsSync(path.join(vault, 'Ideas', 'Yarn.md')), { warnings: [], needsSignIn: [] }) as any });
+  assert.ok(there);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(vault, 'NotesBook.json'), 'utf8')).moves.done, [{ id: 'a', note: 'Ideas/Yarn.md' }]);
 });
 
 test('a divider gets another name between two refreshes, and the next one has the new folder', async () => {

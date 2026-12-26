@@ -247,6 +247,7 @@ export async function previewImport(configPath: string, data: unknown): Promise<
   const changes = PARTS.filter((p) => hash(partOf(local, p)) !== hash(partOf(next, p))).map((p) => PART_NAMES[p]);
   if ((local.theme ?? 'system') !== (next.theme ?? 'system')) changes.push('Theme');
   if ((local.tray ?? true) !== (next.tray ?? true) && !changes.includes('General')) changes.push('General');
+  if (((local.notesIn ?? 'notesbook') !== (next.notesIn ?? 'notesbook') || (local.openIn ?? 'window') !== (next.openIn ?? 'window')) && !changes.includes('General')) changes.push('General');
   const here = typeof local.vaultPath === 'string' ? await readObsidianSettings(local.vaultPath) : null;
   return {
     ok: errors.length === 0,

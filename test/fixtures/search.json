@@ -1,0 +1,158 @@
+{
+ "notes": [
+  {
+   "note": "A/Pão de forma.md",
+   "text": "Farinha e água.",
+   "changed": 950
+  },
+  {
+   "note": "A/Compras.md",
+   "text": "---\nday: 1\n---\nx x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x comprar farinha\n\n- para o PÃO de sábado, e depois depois depois depois depois depois depois depois depois depois depois depois depois depois depois depois depois depois depois depois ",
+   "changed": 960
+  },
+  {
+   "note": "B/C/Forma nova.md",
+   "text": "Um pão, de novo.",
+   "changed": 970
+  },
+  {
+   "note": "B/pao 10.md",
+   "text": "",
+   "changed": 800
+  },
+  {
+   "note": "B/pao 9.md",
+   "text": "",
+   "changed": 800
+  },
+  {
+   "note": "Straße İx.md",
+   "text": "Ünïcode ß · 日本 🎨 fim",
+   "changed": 990
+  },
+  {
+   "note": "Loose.md",
+   "text": "café com leite",
+   "changed": 995
+  }
+ ],
+ "cases": [
+  {
+   "q": "pao",
+   "found": [
+    {
+     "note": "A/Pão de forma.md",
+     "around": ""
+    },
+    {
+     "note": "B/pao 9.md",
+     "around": ""
+    },
+    {
+     "note": "B/pao 10.md",
+     "around": ""
+    },
+    {
+     "note": "B/C/Forma nova.md",
+     "around": "Um pão, de novo."
+    },
+    {
+     "note": "A/Compras.md",
+     "around": "x x x x x x x comprar farinha - para o PÃO de sábado, e depois depois depois depois depois depois depois depois depois depois depois depois"
+    }
+   ]
+  },
+  {
+   "q": "PÃO forma",
+   "found": [
+    {
+     "note": "A/Pão de forma.md",
+     "around": ""
+    },
+    {
+     "note": "B/C/Forma nova.md",
+     "around": "Um pão, de novo."
+    }
+   ]
+  },
+  {
+   "q": "forma pao de",
+   "found": [
+    {
+     "note": "A/Pão de forma.md",
+     "around": ""
+    },
+    {
+     "note": "B/C/Forma nova.md",
+     "around": "Um pão, de novo."
+    }
+   ]
+  },
+  {
+   "q": "sabado farinha",
+   "found": [
+    {
+     "note": "A/Compras.md",
+     "around": "x x x x x x x x x x x x x x x x comprar farinha - para o PÃO de sábado, e depois depois depois depois depois depois depois depois depois de"
+    }
+   ]
+  },
+  {
+   "q": "café",
+   "found": [
+    {
+     "note": "Loose.md",
+     "around": "café com leite"
+    }
+   ]
+  },
+  {
+   "q": "strasse",
+   "found": []
+  },
+  {
+   "q": "straße",
+   "found": [
+    {
+     "note": "Straße İx.md",
+     "around": ""
+    }
+   ]
+  },
+  {
+   "q": "ix",
+   "found": [
+    {
+     "note": "Straße İx.md",
+     "around": ""
+    }
+   ]
+  },
+  {
+   "q": "日本 fim",
+   "found": [
+    {
+     "note": "Straße İx.md",
+     "around": "Ünïcode ß · 日本 🎨 fim"
+    }
+   ]
+  },
+  {
+   "q": "unicode",
+   "found": [
+    {
+     "note": "Straße İx.md",
+     "around": "Ünïcode ß · 日本 🎨 fim"
+    }
+   ]
+  },
+  {
+   "q": "nada disto",
+   "found": []
+  },
+  {
+   "q": "  ",
+   "found": []
+  }
+ ]
+}

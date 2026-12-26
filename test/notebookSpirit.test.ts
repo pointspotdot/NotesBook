@@ -11,7 +11,7 @@ import { dayLines, linkedCards } from '../src/dayNote.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { habitChoices } from '../src/notebookDay.ts';
 import { deckKind, tarotCard } from '../src/notebookDecks.ts';
-import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, keptAsSpirit, moonNames, moonOn, readSpirit, studyingSet } from '../src/notebookSpirit.ts';
+import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, keptAsSpirit, moonNames, moonOn, phoneSpirit, readSpirit, studyingSet } from '../src/notebookSpirit.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 let vault: string;
@@ -118,6 +118,50 @@ test('tarot, oracles and a deck of one’s own: in order, by suit, with their pi
 
   assert.equal(await addDrawn(c, { divider: D, deck: `${D}/Oracle cards`, title: 'Fox' }), `${D}/Oracle cards/Fox.md`);
   for (const deck of [`${D}/Study`, 'Daily', '../x', undefined]) await assert.rejects(addDrawn(c, { divider: D, deck, title: 'Fox' }), /not in the vault/);
+});
+
+test('the phone app shows the same page, and writes the same', async () => {
+  c.habits.push({ name: 'Card of the day', property: 'card', type: 'text', sources: [{ kind: 'manual' }] } as any);
+  await write(`${D}/Tarot/Cups/Two of Cups.md`, '![[two.png]]\n');
+  await write(`${D}/Tarot/Cups/Ace of Cups.md`);
+  await write(`${D}/Tarot/Major/The Star.md`, '---\nsign: ★\n---\n');
+  await write(`${D}/Tarot/My card.md`);
+  await write(`${D}/Tarot/Readings/2026-12-01 Three cards.md`);
+  await write(`${D}/Oracle cards/Owl.md`, '---\nnumber: 2\ngroup: Birds\n---\n');
+  await write(`${D}/Oracle cards/Wolf.md`, '---\nnumber: 1\nsign: abcdef\n---\n');
+  await write(`${D}/Runes/Guide.md`, '---\ntype: guide\n---\n');
+  await write(`${D}/Wheel of the Year/Lughnasadh.md`, SABBAT('1 de agosto'));
+  await write(`${D}/Wheel of the Year/Mine.md`, '');
+  await write('Daily/2026-12-19.md', '---\ncard: "[[The Star]]"\nrune: "[[Fehu]]"\n---\n');
+  await write('Daily/2026-12-18.md', '---\ncard: "[[Nobody]]"\nrune: \n---\n');
+  const p = await readSpirit(c, D, NOW);
+  const files: Record<string, string> = {};
+  for (const e of await fs.readdir(vault, { recursive: true, withFileTypes: true })) {
+    const note = path.relative(vault, path.join(e.parentPath, e.name)).replaceAll('\\', '/');
+    if (e.isFile() && note.endsWith('.md')) files[note] = await read(note);
+  }
+  const drawn = await Promise.all([`${D}/Runes/Fehu.md`, `${D}/Runes/Blank.md`, `${D}/Oracle cards/Owl.md`, `${D}/Study/Leaves.md`, `${D}/Tarot/Readings/2026-12-01 Three cards.md`].map(async (note) => ({ note, days: (await drawnDays(c, note, NOW))?.map((d) => d.date) ?? null })));
+  const sabbats = [SABBAT('1 May'), '## Celebrations\r\n\r\n## After\r\nx', '# X\n', '# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2025 · Dois\n\n## Fim\n'];
+  const celebrations = sabbats.flatMap((text) => [['2026', 'Fire', 'Warm.\n\n# loud'], ['2025', '# Rest', ''], ['2027', '', 'Only words'], ['26', 'x', ''], ['2026', ' ', ' ']].map(([year, did, how]) => {
+    let after: string | null = null;
+    try { after = celebrationIn(text, { year, did, how }, 'pt'); } catch { /* refused */ }
+    return { text, year, did, how, after };
+  }));
+  const studying = [['## Now\r\n- Studying: \r\n- Next: \r\n', 'Bind  runes', ''], ['* a estudar: x\n', '', 'x'], ['- Studying: x', 'y', 'z']].map(([text, value, was]) => {
+    let after: string | null = null;
+    try { after = studyingSet(text, value, was); } catch { /* refused */ }
+    return { text, value, was, after };
+  });
+  const said = {
+    divider: D, today: '2026-12-23', files, spirit: await phoneSpirit(c, D),
+    decks: p.decks.map((d) => ({ folder: d.folder, name: d.name, kind: d.kind, habit: d.habit ?? null, all: d.all.map((x) => [x.note, x.name, x.sign, x.group, x.suit ?? null, x.days]), drawn: d.drawn.map((x) => [x.date, x.note]) })),
+    wheel: p.wheel!.map((s) => [s.note, s.name, s.next ?? null, s.around, s.year, s.last ?? null]), practices: p.practices!.map((n) => [n.note, n.name, n.date ?? null, n.type, n.moon]),
+    study: p.study!.map((n) => n.note), studying: p.studying, drawn, celebrations, written: studying,
+  };
+  const file = new URL('./fixtures/spirit-page.json', import.meta.url);
+  const json = `${JSON.stringify(said, null, 1)}\n`;
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, json);
+  assert.deepEqual(JSON.parse(json), JSON.parse(await fs.readFile(file, 'utf8')), 'run it with UPDATE_FIXTURES=1, then the app\'s tests');
 });
 
 test('a celebration goes in by its year, the newest first, and the hint stays', () => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { addDayMedia } from '../src/dailyMedia.ts';
 import { addMedia, dayMedia, type Seen } from '../src/notebookMedia.ts';
+import { shelfPage } from '../src/notebookPlays.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 const NOW = new Date(2026, 11, 23, 21);
@@ -36,6 +37,26 @@ test('a film watched: its note from the template, finished, with stars, and in t
   assert.deepEqual((await dayMedia(c, NOW)).today, [{ note: 'Media/Films/Past Lives.md', name: 'Past Lives', kind: 'film', status: 'watched', rating: 4 }]);
   await write('Media/Films/Past Lives.md', (await read('Media/Films/Past Lives.md')).replace('link:', 'cover: https://covers.example.com/1.jpg'));
   assert.deepEqual((await dayMedia(c, NOW)).today[0].cover, { url: 'https://covers.example.com/1.jpg' });
+});
+
+test('the phone app writes the same in a title there already', async () => {
+  const notes = {
+    want: '---\ntype: X\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n', going: '---\ntype: X\nstatus: STATUS\nstart: 2026-12-01\n---\n',
+    done: '---\ntype: X\nstatus: DONE\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n', bare: '---\ntype: X\n---\nMine',
+  };
+  const words: Record<string, [string, string]> = { liveplay: ['watching', 'watched'], liveplayHeard: ['listening', 'listened'], film: ['watching', 'watched'], series: ['watching', 'watched'], book: ['reading', 'read'], game: ['playing', 'played'], ttrpg: ['playing', 'played'], music: ['listening', 'listened'], podcast: ['listening', 'listened'], artist: ['listening', 'listened'] };
+  const said: object[] = [];
+  for (const [kind, [now, done]] of Object.entries(words)) for (const [what, text] of Object.entries(notes)) for (const [finished, rating] of [[false, 0], [true, 0], [true, 4]] as const) {
+    const before = text.replace('X', kind.replace('Heard', '')).replace('STATUS', now).replace('DONE', done);
+    const note = `Media/${kind} ${what} ${finished} ${rating}.md`;
+    await write(note, before);
+    await add({ kind, title: note.slice(6, -3), finished, rating });
+    said.push({ kind, finished, rating, before, after: await read(note) });
+  }
+  const file = new URL('./fixtures/seen.json', import.meta.url);
+  const json = `${JSON.stringify(said, null, 1)}\n`;
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, json);
+  assert.deepEqual(JSON.parse(json), JSON.parse(await fs.readFile(file, 'utf8')), 'run it with UPDATE_FIXTURES=1, then the tests of the app');
 });
 
 test('one there already goes on, or is finished, and keeps its text', async () => {
@@ -104,4 +125,36 @@ test('an item goes to its list, in the line endings of the note', () => {
   assert.equal(addDayMedia('---\r\nreading: ["[[A]]"]\r\nx: 1\r\n---\r\n', 'reading', '[[B]]'), '---\r\nreading:\r\n  - "[[A]]"\r\n  - "[[B]]"\r\nx: 1\r\n---\r\n');
   const same = '---\nreading: ["[[Books/A|a]]"]\n---\n';
   assert.equal(addDayMedia(same, 'reading', '[[A]]'), same);
+});
+
+test('an actual play: its note goes in the game, from the template, and in what was watched or listened to', async () => {
+  await assert.rejects(add({ kind: 'liveplay', title: 'The Long Night', system: 'Moonfall' }), /Choose the game/, 'there are no games');
+  await write('RPG/Moonfall/Moonfall.md', '---\nsystem: Moonfall\n---\n');
+  await assert.rejects(add({ kind: 'liveplay', title: 'The Long Night' }), /Choose the game/);
+  const night = 'RPG/Moonfall/Liveplays/The Long Night.md';
+  assert.deepEqual(await add({ kind: 'liveplayHeard', title: 'The Long Night', system: 'moonfall' }), { note: night, made: true });
+  assert.match(await read(night), /^---\ntype: liveplay\nsystem: "?Moonfall"?\n[^]*status: listening\n[^]*start: 2026-12-23\nend:\s*\nrating:/);
+  assert.match(await read(DAY), /listening:\n {2}- "\[\[The Long Night\]\]"\n---/);
+  // Known by now: its game is in its note.
+  assert.deepEqual(await add({ kind: 'liveplay', title: 'the long night', finished: true, rating: 4 }), { note: night, made: false });
+  assert.match(await read(night), /status: watched\n[^]*start: 2026-12-23\nend: 2026-12-23\nrating: 4\n/);
+  // A film has the name already: the game's goes before it.
+  assert.equal((await add({ kind: 'liveplay', title: 'Emma', system: 'Moonfall' })).note, 'RPG/Moonfall/Liveplays/Moonfall - Emma.md');
+  const { known, systems, today } = await dayMedia(c, NOW);
+  assert.deepEqual(systems, ['Moonfall']);
+  assert.deepEqual(known.filter((k) => k.kind === 'liveplay').map((k) => [k.name, k.system]), [['Moonfall - Emma', 'Moonfall'], ['The Long Night', 'Moonfall']]);
+  assert.deepEqual(today.map((x) => [x.name, x.kind, x.status, x.rating]), [['The Long Night', 'liveplay', 'watched', 4], ['Moonfall - Emma', 'liveplay', 'watching', undefined]]);
+});
+
+test('the first shelf has the actual plays of the games, with their game', async () => {
+  const here = { ...c, stateDir: path.join(vault, '.state'), taskLists: [] };
+  await write('RPG/Moonfall/Moonfall.md', '---\nsystem: Moonfall\n---\n');
+  await write('RPG/Moonfall/Liveplays/Embers.md', '---\nstatus: listening\nstart: 2026-12-20\n---\n');
+  await write('RPG/Moonfall/Liveplays/Liveplays.md', 'What to look for\n');
+  await write('RPG/Moonfall/Sessions/One.md', 'Ours\n');
+  await write('.state/notebook.json', JSON.stringify({ kinds: { Media: 'shelf', Other: 'shelf', RPG: 'systems' } }));
+  await write('Other/Tea.md', '---\ntype: book\n---\n');
+  const plays = async (folder: string) => (await shelfPage(here, folder)).shelves.flatMap((s) => s.items.filter((i) => i.kind === 'liveplay').map((i) => ({ shelf: s.shelf, ...i })));
+  assert.deepEqual(await plays('Media'), [{ shelf: 'now', note: 'RPG/Moonfall/Liveplays/Embers.md', name: 'Embers', kind: 'liveplay', creator: 'Moonfall', day: '2026-12-20' }]);
+  assert.deepEqual(await plays('Other'), []);
 });

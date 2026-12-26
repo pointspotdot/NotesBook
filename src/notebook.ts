@@ -205,6 +205,18 @@ export async function linkedNotes(c: Where, note: string, text: string): Promise
   return [...hits].map((n) => ({ note: n, name: path.posix.basename(n).replace(/\.md$/i, ''), folder: n.includes('/') ? n.split('/')[0] : '' }));
 }
 
+/** How a link names a note: by its name, or by its whole path when another note has the same, or the one to be made (`coming`) will. Null when it isn't there. */
+export async function linkTo(c: Where, note: string, coming = ''): Promise<string | null> {
+  const same = (n: string) => n.replace(/\.md$/i, '').normalize('NFC').toLowerCase();
+  const [full, name] = [same(note), same(path.posix.basename(note))];
+  let found: string | null = null, others = same(coming) === name ? 1 : 0;
+  for await (const n of notesIn(c.vaultPath, '')) {
+    if (same(n) === full) found = n;
+    else if (same(path.posix.basename(n)) === name) others++;
+  }
+  return found && (others ? found : path.posix.basename(found)).replace(/\.md$/i, '');
+}
+
 /** Makes an empty note in a divider's folder, never over another one. Returns its path in the vault. */
 export async function newNote(c: Where, folder: unknown, title: unknown, text: (name: string) => string = () => ''): Promise<string> {
   const name = safeName(typeof title === 'string' ? title : '').replace(/^[\s.]+/, '');
@@ -278,7 +290,7 @@ const windowFile = (stateDir: string) => path.join(stateDir, 'notebook.json');
 export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc'] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; origins?: unknown }> {
+async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; origins?: unknown }> {
   const saved = await fs.readFile(windowFile(stateDir), 'utf8').then(JSON.parse).catch(() => null);
   return saved && typeof saved === 'object' ? saved : {};
 }
@@ -300,7 +312,7 @@ const turnedOff = ({ hidden }: WindowSettings): string[] => (Array.isArray(hidde
 
 /** Shows a divider, or hides it: the folder and its notes stay as they are. */
 export async function showDivider(c: Where & Pick<Config, 'stateDir'>, folder: unknown, shown: unknown): Promise<void> {
-  if (typeof shown !== 'boolean') throw new NoteError('Say whether the divider shows.');
+  if (typeof shown !== 'boolean') throw new NoteError('Say whether the section shows.');
   const known = await mustBeDivider(c, folder);
   await saveWindow(c.stateDir, (now) => ({ hidden: [...turnedOff(now).filter((f) => f !== known), ...(shown ? [] : [known])] }));
 }
@@ -339,6 +351,36 @@ export async function goingAs(stateDir: string): Promise<Going> {
 export async function setGoingAs(stateDir: string, going: unknown): Promise<void> {
   if (!GOING.includes(going as Going)) throw new NoteError('Unknown way to show it.');
   await saveWindow(stateDir, { going });
+}
+
+/** The pages left as a list, by their folder; Home's covers are `home-now`. */
+export async function pagesAsList(stateDir: string): Promise<string[]> {
+  const { lists } = await windowSettings(stateDir);
+  return Array.isArray(lists) ? lists.filter((p) => typeof p === 'string') : [];
+}
+
+export async function setPageAs(stateDir: string, page: unknown, as: unknown): Promise<void> {
+  if (typeof page !== 'string' || !page || page.length > 300 || !GOING.includes(as as Going)) throw new NoteError('Unknown way to show it.');
+  await saveWindow(stateDir, ({ lists }) => {
+    const others = (Array.isArray(lists) ? lists : []).filter((p) => p !== page);
+    return { lists: as === 'list' ? [...others, page] : others };
+  });
+}
+
+/** The parts of Today and of Home that can be folded, and which of them were left so. */
+export const FOLDS = ['agenda', 'tasks', 'media', 'home-now', 'home-month', 'home-streaks', 'home-before'] as const;
+
+export async function foldedParts(stateDir: string): Promise<string[]> {
+  const { folded } = await windowSettings(stateDir);
+  return Array.isArray(folded) ? FOLDS.filter((part) => folded.includes(part)) : [];
+}
+
+export async function setFolded(stateDir: string, part: unknown, folded: unknown): Promise<void> {
+  if (!(FOLDS as readonly unknown[]).includes(part) || typeof folded !== 'boolean') throw new NoteError('Unknown part of Today.');
+  await saveWindow(stateDir, (now) => {
+    const others = (Array.isArray(now.folded) ? now.folded : []).filter((p) => p !== part);
+    return { folded: folded ? [...others, part] : others };
+  });
 }
 
 /** When each book was last opened here, by its path in the vault. */
@@ -557,6 +599,12 @@ export async function newDayNote(c: Where, date: unknown, now: Date): Promise<st
   return note;
 }
 
+/** The time to write in a note, in the vault's own format; with the day too, in a note that isn't a day's. */
+export async function stamp(c: Where, note: string, now: Date): Promise<string> {
+  const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
+  return fillTemplate(dailyDate(c, note) ? '{{time}}' : '{{date}} {{time}}', { title: '', date: localDate(now), now, ...formats });
+}
+
 // --- Shelf ---------------------------------------------------------------------------------------------------
 
 /** In this order: what's going on, what's wanted, what's finished, what was dropped, and what doesn't say. */
@@ -571,7 +619,8 @@ export type Cover = { url: string } | { image: string };
 export interface ShelfItem {
   note: string;
   name: string;
-  kind: (typeof MEDIA_KINDS)[number];
+  /** `liveplay`: a tabletop game watched or listened to, whose `creator` is the game's system (liveplay.ts). */
+  kind: (typeof MEDIA_KINDS)[number] | 'liveplay';
   cover?: Cover;
   creator?: string;
   /** 1 to 5. */
@@ -632,21 +681,48 @@ export async function pictures(c: Where & Pick<Config, 'language'>, notes: { not
   return found;
 }
 
-/** A divider's notes about books, films and the like (those with a type or a cover), by shelf; and the others, by chapter. */
-export async function shelves(c: Where & Pick<Config, 'language'>, folder: string): Promise<{ shelves: { shelf: Shelf; items: ShelfItem[] }[]; others: Chapter[] }> {
+/** A liveplay's own properties: the same in every language, as its template has them. */
+export const PLAY_KEYS = { status: 'status', start: 'start', end: 'end', rating: 'rating' };
+
+/** A tabletop game watched or listened to, and the game's system. */
+export interface Play {
+  note: string;
+  text: string;
+  system: string;
+}
+
+/** A divider's notes about books, films and the like (those with a type or a cover), by shelf; and the others, by chapter. `plays` join them. */
+export async function shelves(c: Where & Pick<Config, 'language'>, folder: string, plays: Play[] = []): Promise<{ shelves: { shelf: Shelf; items: ShelfItem[] }[]; others: Chapter[] }> {
   const t = texts(c.language);
   const k = { ...mediaKeys(t), ...detailKeys(t) };
-  const status = (text: string): Shelf => {
-    const v = (readProperty(text, k.status) ?? '').trim().toLowerCase();
+  const status = (text: string, key: string): Shelf => {
+    const v = (readProperty(text, key) ?? '').trim().toLowerCase();
     const s = t.mediaStatus;
     return s.now.includes(v) ? 'now' : v === s.want ? 'want' : s.done.includes(v) ? 'done' : v === s.dropped ? 'dropped' : 'none';
   };
   const inVault = imagesOf(c);
   const by = new Map<Shelf, ShelfItem[]>(SHELVES.map((s) => [s, []]));
   const others: Chapter[] = [];
+  const put = async (note: string, name: string, kind: ShelfItem['kind'], text: string, creator: string, keys = PLAY_KEYS) => {
+    const get = (key: string) => (readProperty(text, key) ?? '').trim();
+    const shelf = status(text, keys.status);
+    const cover = await coverSaid(get(k.cover), inVault);
+    const rating = Math.round(Number(get(keys.rating).replace(',', '.')));
+    const day = get(shelf === 'done' || shelf === 'dropped' ? keys.end : keys.start).slice(0, 10);
+    by.get(shelf)!.push({
+      note, name, kind,
+      ...(cover ? { cover } : {}),
+      ...(creator && !/^[[{]/.test(creator) ? { creator } : {}),
+      ...(rating >= 1 && rating <= 5 ? { rating } : {}),
+      ...(isDate(day) ? { day } : {}),
+    });
+  };
+  const isPlay = new Set(plays.map((p) => p.note));
+  for (const p of plays) await put(p.note, path.posix.basename(p.note).replace(/\.md$/i, ''), 'liveplay', p.text, p.system);
   for (const ch of await chapters(c, folder)) {
     const rest: NoteItem[] = [];
     for (const n of ch.notes) {
+      if (isPlay.has(n.note)) continue;
       const text = await fs.readFile(path.join(c.vaultPath, n.note), 'utf8').catch(() => '');
       const get = (key: string) => (readProperty(text, key) ?? '').trim();
       const type = mediaType(get(k.type), t);
@@ -655,18 +731,7 @@ export async function shelves(c: Where & Pick<Config, 'language'>, folder: strin
         rest.push(n);
         continue;
       }
-      const shelf = status(text);
-      const cover = await coverSaid(said, inVault);
-      const rating = Math.round(Number(get(k.rating).replace(',', '.')));
-      const day = get(shelf === 'done' || shelf === 'dropped' ? k.end : k.start).slice(0, 10);
-      const creator = get(k.creator).replace(/!?\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1');
-      by.get(shelf)!.push({
-        note: n.note, name: n.name, kind: MEDIA_KINDS[type === null ? -1 : t.mediaTypes.indexOf(type)] ?? 'other',
-        ...(cover ? { cover } : {}),
-        ...(creator && !/^[[{]/.test(creator) ? { creator } : {}),
-        ...(rating >= 1 && rating <= 5 ? { rating } : {}),
-        ...(isDate(day) ? { day } : {}),
-      });
+      await put(n.note, n.name, MEDIA_KINDS[type === null ? -1 : t.mediaTypes.indexOf(type)] ?? 'other', text, get(k.creator).replace(/!?\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1'), k);
     }
     if (rest.length) others.push({ name: ch.name, notes: rest });
   }

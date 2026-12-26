@@ -46,9 +46,12 @@ import { updateDiscographies } from './discography.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { mergeReviewConflicts } from './reviewConflicts.ts';
+import { mergeDayConflicts, rememberDays } from './dayConflicts.ts';
+import { mergeNoteConflicts, rememberNotes } from './noteConflicts.ts';
 import { fillPeriodReviews, makePeriodReviews } from './periodReview.ts';
 import { type DaySummary, daySummary } from './morning.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
+import { savePhoneCovers } from './phoneCovers.ts';
 import { addNewTaskLists } from './tasks/newLists.ts';
 import { syncTasks } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
@@ -65,6 +68,7 @@ import {
   phoneLogPath,
   trainingLogPath,
 } from './vault/layout.ts';
+import { habitChoices } from './notebookDay.ts';
 import { type DataDay, type PhoneDay, parseDataFile, parsePhoneLog } from './vault/phoneLog.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
 import { trainingDates } from './vault/treino.ts';
@@ -97,10 +101,14 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   const today = localDate(ctx.now);
   const warnings: string[] = [...(ctx.warnings ?? [])];
 
-  for (const date of daysBack(today, config.tickLookbackDays)) {
-    for (const name of await conflictCopies(config, date)) {
-      warnings.push(texts(ctx.config.language).conflictCopy(name));
-    }
+  // First of all: a day's conflict copy may hold what was written, or ticked, on the phone.
+  const days = daysBack(today, config.tickLookbackDays);
+  const conflicted = await mergeDayConflicts(ctx, days, warnings);
+  await rememberDays(ctx, days);
+  const allNotes = (what: () => Promise<void>) => what().catch((e) => log.warn(`The notes' conflict copies weren't looked at: ${(e as Error).message}`));
+  await allNotes(() => mergeNoteConflicts(ctx, days, warnings));
+  await allNotes(() => rememberNotes(ctx, days));
+  for (const date of days) {
     // With Git, a merge that stopped leaves both sides in the note, between conflict markers.
     if (config.vaultSync === 'git') {
       const file = dailyNotePath(config, date);
@@ -110,7 +118,8 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
 
   try {
-    await writeNotesbookFile(config, io);
+    const choices = await habitChoices(config, ctx.now).catch(() => null);
+    await writeNotesbookFile(config, io, undefined, choices ? Object.fromEntries(Object.entries(choices).map(([k, all]) => [k, all.map((x) => x.link)])) : undefined);
   } catch (e) {
     log.warn(`NotesBook.json not written: ${(e as Error).message}`);
   }
@@ -148,7 +157,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`TTRPG sessions not updated: ${(e as Error).stack ?? e}`);
   }
   await createMonthlyNotes(ctx, today, warnings);
-  await updateDerivedHabits(ctx, today, warnings);
+  await updateDerivedHabits(ctx, today, warnings, conflicted);
   try {
     await updateEventNotes(ctx, warnings);
   } catch (e) {
@@ -228,6 +237,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   } catch (e) {
     log.warn(`Monthly or yearly review not updated: ${(e as Error).stack ?? e}`);
   }
+  try {
+    await savePhoneCovers(ctx);
+  } catch (e) {
+    log.warn(`Covers for the phone not saved: ${(e as Error).stack ?? e}`);
+  }
 
   warnings.push(...attentionWarnings(authFailed, unsent, texts(ctx.config.language)));
   if (ctx.report) {
@@ -235,6 +249,9 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     ctx.report.needsSignIn = [...authFailed];
   }
 
+  await rememberDays(ctx, days);
+  // Again, for what this refresh wrote in them.
+  await allNotes(() => rememberNotes(ctx, days));
   if (io.dryRun) {
     for (const w of warnings) io.print(`[dry-run] warning: ${w}`);
   } else {
@@ -267,6 +284,8 @@ async function createTodayNote(ctx: RefreshContext, today: string): Promise<void
   }
   const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
   const content = fillTemplate(template, { title: today, date: today, now: ctx.now, ...formats });
+  // What it starts from, in case the phone makes one too before they sync (dayConflicts.ts).
+  if (!io.dryRun) (ctx.state.dayMade ??= {})[today] = [content];
   if (existing === null) {
     if (await io.create(file, content)) log.info(`Created ${file}`);
   } else if (await io.update(file, existing, content, 'the empty note filled from the template')) {
@@ -275,7 +294,7 @@ async function createTodayNote(ctx: RefreshContext, today: string): Promise<void
 }
 
 /** Sets the habits with automatic sources (phone, training log) in the daily notes of today and the past few days. */
-async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings: string[]): Promise<void> {
+async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings: string[], conflicted: Set<string>): Promise<void> {
   const { config, io, log, state } = ctx;
   const habits = config.habits.filter(isAutomatic);
   if (!habits.length) return;
@@ -329,7 +348,9 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
     const inputs = await monthInputs(date.slice(0, 7));
     const written = state.habitWrites?.[date] ?? {};
     const media = await dayMedia(text);
-    const day = habitDay(habits, text, date, (s) => sourceValue(s, date, inputs, media), thresholds, written, texts(ctx.config.language));
+    // After a conflict, the note may hold the service's own earlier values.
+    const earlier = conflicted.has(date) ? state.habitEarlier?.[date] : undefined;
+    const day = habitDay(habits, text, date, (s) => sourceValue(s, date, inputs, media), thresholds, written, texts(ctx.config.language), earlier);
     warnings.push(...day.warnings);
     // Values go only into properties the note has (as always); a value typed over one, kept as "<property>_manual",
     // may add that property, so it's never lost.
@@ -349,7 +370,13 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
     // later from its template) never got it, so its value there later isn't one typed over the service's.
     const final = next ?? text;
     const owned = Object.fromEntries(Object.entries(day.owned).filter(([k, v]) => readProperty(final, k)?.trim() === v));
-    if (!io.dryRun && Object.keys(owned).length) (state.habitWrites ??= {})[date] = { ...written, ...owned };
+    if (!io.dryRun && Object.keys(owned).length) {
+      (state.habitWrites ??= {})[date] = { ...written, ...owned };
+      for (const [k, v] of Object.entries(owned)) {
+        const seen = ((state.habitEarlier ??= {})[date] ??= {});
+        if (!seen[k]?.includes(v)) seen[k] = [...(seen[k] ?? []), v].slice(-100);
+      }
+    }
   }
 }
 

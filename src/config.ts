@@ -121,6 +121,10 @@ export interface Config {
   theme: Theme;
   /** The notebook (notebook.ts): the vault read and written in NotesBook's own window. Left out: off, while it's being tried out. */
   notebook: boolean;
+  /** Where the notes are read and written: "obsidian" leaves NotesBook as the service behind it, with only its Settings. */
+  notesIn: NotesIn;
+  /** What NotesBook's pages open in: a window of its own, or the browser. */
+  openIn: OpenIn;
   /** The language of the text the service writes (see LANGUAGES). */
   language: Language;
 }
@@ -134,6 +138,10 @@ export type Language = (typeof LANGUAGES)[number];
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
+export const NOTES_IN = ['notesbook', 'obsidian'] as const;
+export type NotesIn = (typeof NOTES_IN)[number];
+export const OPEN_IN = ['window', 'browser'] as const;
+export type OpenIn = (typeof OPEN_IN)[number];
 
 export interface TaskListConfig {
   /** The #gtask/<key> tag. */
@@ -341,6 +349,8 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     syncCommand,
     language,
     notebook: bool(raw.notebook, 'notebook', false),
+    notesIn: raw.notesIn === undefined ? 'notesbook' : NOTES_IN.includes(raw.notesIn) ? raw.notesIn : (err('notesIn', '"notesIn" must be "notesbook" or "obsidian".'), 'notesbook'),
+    openIn: raw.openIn === undefined ? 'window' : OPEN_IN.includes(raw.openIn) ? raw.openIn : (err('openIn', '"openIn" must be "window" or "browser".'), 'window'),
     theme: raw.theme === undefined ? 'system' : THEMES.includes(raw.theme) ? raw.theme : (err('theme', '"theme" must be "system", "light" or "dark".'), 'system'),
   };
   return { config: errors.length ? null : config, errors };

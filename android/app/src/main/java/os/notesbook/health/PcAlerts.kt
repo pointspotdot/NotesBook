@@ -33,19 +33,19 @@ object PcAlerts {
         val notify = if (Widget.placed(context)) fresh.filter { it.kind !in WidgetText.STATUS_KINDS } else fresh
         if (notify.isEmpty() || !prefs.notifyPc || !Reminder.canNotify(context)) return
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "From the PC", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "When the PC says the phone's files haven't reached it, or that this week's review is ready."
+            NotificationChannel(CHANNEL, prefs.say("From the PC"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = prefs.say("When the PC says the phone's files haven't reached it, or that this week's review is ready.")
             },
         )
         for (item in notify) {
-            val open = link(context, prefs, item)?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) } ?: Intent(context, MainActivity::class.java)
+            val open = link(context, prefs, item)?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) } ?: Intent(context, SyncActivity::class.java)
             val tap = PendingIntent.getActivity(
                 context, item.id.hashCode(), open,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val notification = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(if (item.kind == "review") "Weekly review" else "NotesBook on the PC")
+                .setContentTitle(prefs.say(if (item.kind == "review") "Weekly review" else "NotesBook on the PC"))
                 .setContentText(item.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(item.text))
                 .setContentIntent(tap)

@@ -6,6 +6,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import os.notesbook.health.log.DataType
+import os.notesbook.health.log.MoveRequest
+import os.notesbook.health.log.Moves
 import os.notesbook.health.log.PcAlert
 import os.notesbook.health.log.PhoneLayout
 import os.notesbook.health.log.SETTINGS_FILE_NAME
@@ -19,8 +21,8 @@ const val ADVANCED_URI = "obsidian-advanced-uri"
 /**
  * Access to the vault folder chosen with Android's folder picker. It reads `NotesBook.json` at the
  * vault root (written by the NotesBook service on the PC) to know the app's folder and file names.
- * The only files it ever writes are the app's own monthly log, data, status and captures files in that folder; it never
- * creates folders and never touches any other file.
+ * The only files it ever writes are the app's own monthly log, data, status, captures and requests files in that folder; it never
+ * creates folders and never touches any other file. (The day's note is DayVault's.)
  */
 class VaultWriter(private val context: Context, treeUri: Uri) {
 
@@ -88,9 +90,12 @@ class VaultWriter(private val context: Context, treeUri: Uri) {
     /** An error message if the chosen folder doesn't look like the vault, otherwise null. */
     fun checkVault(): String? {
         val root = root ?: return "The chosen folder can't be opened. Choose the vault folder again."
-        if (child(root, ".obsidian") == null) return "The chosen folder has no .obsidian folder: choose the vault itself."
+        // NotesBook.json is enough: a notebook made without Obsidian has no .obsidian.
+        if (settingsText == null && child(root, ".obsidian") == null) return "The chosen folder has no NotesBook.json: choose the vault itself."
         val layout = loaded.first ?: return loaded.second
         if (appDir() == null) {
+            // A new notebook without the health section doesn't have the app's folder yet.
+            if (hasSettingsFile && makeAppDir()) return null
             return if (hasSettingsFile) {
                 "The vault has no folder ${layout.folderPath}: create it, or change the phone folder under Vault structure in NotesBook's settings on the PC."
             } else {
@@ -130,6 +135,14 @@ class VaultWriter(private val context: Context, treeUri: Uri) {
 
     fun writeCaptures(content: String) = write(layout.capturesFile, content)
 
+    /** Changes what the PC is asked to do with notes' names and places. */
+    fun changeMoves(to: (List<MoveRequest>) -> List<MoveRequest>) = synchronized(Moves) {
+        val file = layout.movesFile ?: error("The PC's NotesBook doesn't do this yet.")
+        val now = Moves.parse(read(file))
+        val next = to(now)
+        if (next != now) write(file, Moves.file(next))
+    }
+
     /** Writes the app's status file (the settings page on the PC reads it). */
     fun writeStatus(content: String) = write(layout.statusFile, content)
 
@@ -162,6 +175,16 @@ class VaultWriter(private val context: Context, treeUri: Uri) {
     private fun appDir(): DocumentFile? {
         val layout = loaded.first ?: return null
         return layout.folder.fold(root) { dir, name -> dir?.let { child(it, name) } }?.takeIf { it.isDirectory }
+    }
+
+    /** Makes the app's folder in the vault, with the ones above it; false when Android refuses. */
+    private fun makeAppDir(): Boolean {
+        val layout = loaded.first ?: return false
+        return try {
+            layout.folder.fold(root) { dir, name -> dir?.let { child(it, name) ?: it.createDirectory(name) } }?.isDirectory == true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** A child by name, comparing in NFC (names with accents and emoji may be stored either way). */

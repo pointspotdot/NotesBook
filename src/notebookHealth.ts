@@ -15,7 +15,7 @@ import { texts } from './i18n.ts';
 import { yaml } from './mediaDetails.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
 import { type NoteItem, byName, createIn, fold, folderLabel, isDate, mustBeDivider, newestFirst, said, windowLanguage } from './notebook.ts';
-import { inside, itemsOf, under } from './notebookArea.ts';
+import { inside, itemsOf, under, templateNamed } from './notebookArea.ts';
 import { NoteError } from './noteEditor.ts';
 import { eolOf, inPart, oneLine, partOf, typed, withoutAsides } from './noteParts.ts';
 import { monthPeriod } from './periodReview.ts';
@@ -25,6 +25,7 @@ import { VaultIO } from './vault/io.ts';
 import { habitsNotePath } from './vault/layout.ts';
 import { parsePhoneLog, type PhoneDay } from './vault/phoneLog.ts';
 import { anyMonth, phoneFiles, phoneLogNote, trainingLogNote } from './vault/roles.ts';
+import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 const NAMES = {
@@ -189,17 +190,26 @@ export function monthNoteSet(text: string, body: any): string {
 
 export interface Appointment extends NoteItem { date: string; specialty: string; questions: string[]; next: string[] }
 
+const APPOINTMENT = /^(appointment|consulta)$/i;
+const appointmentText = (pt: boolean) => ['---', 'date: ', 'specialty: ', '---', '# {{title}}', '', ...(pt ? ['## Perguntas a fazer', '', '## O que foi dito', '', '## Próximos passos'] : ['## Questions to ask', '', '## What was said', '', '## Next steps']), ''].join('\n');
+const appointmentsIn = async (c: Config, divider: string) =>
+  (await inside(c.vaultPath, divider)).folders.find((f) => NAMES.appointments.test(label(f))) ?? `${divider}/${c.language === 'pt' ? 'Consultas' : 'Appointments'}`;
+
+/** What addAppointment makes, for the phone app. */
+export async function healthMakes(c: Config, divider: string): Promise<Make[]> {
+  const template = await templateNamed(c, APPOINTMENT);
+  return [{ kind: 'appointment', folder: await appointmentsIn(c, divider), ...(template ? { template } : { templateText: appointmentText(c.language === 'pt') }), dated: true, set: { date: '{{date:YYYY-MM-DD}}' } }];
+}
+
 /** Makes an appointment's note, its day first, from its template if there is one. Returns its path. */
 export async function addAppointment(c: Config, body: any, now: Date): Promise<string> {
   const divider = await mustBeDivider(c, body?.divider);
   const title = safeName(oneLine(body?.title, 80)).replace(/^[\s.]+/, '');
   if (!title) throw new NoteError('Give the note a name.');
   if (!isDate(body?.date)) throw new NoteError('Choose a day.');
-  const pt = c.language === 'pt';
-  const dir = (await inside(c.vaultPath, divider)).folders.find((f) => NAMES.appointments.test(label(f))) ?? `${divider}/${pt ? 'Consultas' : 'Appointments'}`;
-  const templates = c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/');
-  const file = templates ? (await inside(c.vaultPath, templates)).notes.find((n) => /^(appointment|consulta)$/i.test(label(n))) : undefined;
-  const template = (file && (await read(c, file))) || ['---', 'date: ', 'specialty: ', '---', '# {{title}}', '', ...(pt ? ['## Perguntas a fazer', '', '## O que foi dito', '', '## Próximos passos'] : ['## Questions to ask', '', '## What was said', '', '## Next steps']), ''].join('\n');
+  const dir = await appointmentsIn(c, divider);
+  const file = await templateNamed(c, APPOINTMENT);
+  const template = (file && (await read(c, file))) || appointmentText(c.language === 'pt');
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
   return createIn(c, dir, `${body.date} ${title}`, (name) => {
     const text = fillTemplate(template, { title: name, date: body.date, now, ...formats });

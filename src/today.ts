@@ -11,6 +11,7 @@ import { readHabitRecords } from './habitRecords.ts';
 import { formatValue, type HabitType, parseValue, readThresholds } from './habits.ts';
 import { plain } from './notebook.ts';
 import { habitInput, noteAgenda, withTyped } from './notebookDay.ts';
+import { type DayTask, listedTasks, type PageTask, tasksNow } from './notebookTasks.ts';
 import { countNotes, monthLinks, type TodayHabit, todayHabits } from './home.ts';
 import type { Log } from './log.ts';
 import { type Project, projectsInProgress } from './projects.ts';
@@ -53,7 +54,7 @@ export interface TodayView {
 }
 
 /** `id`: only for one with its line in the day's note, where it can be ticked. */
-export type TodayTask = Omit<AgendaTask, 'id'> & { id?: string };
+export type TodayTask = Omit<DayTask, 'id'> & { id?: string };
 
 export async function readToday(
   ctx: { config: Config; io: VaultIO; log: Log }, day: AgendaDay | undefined, now: Date, fromNote = false,
@@ -62,7 +63,7 @@ export async function readToday(
   const today = localDate(now);
   const uri = (note: string) => obsidianUri(config.vaultPath, vaultFile(config.vaultPath, note));
   const file = dailyNotePath(config, today);
-  const [note, habitsNote, records, projects, media, links, inbox] = await Promise.all([
+  const [note, habitsNote, records, projects, media, links, inbox, listed] = await Promise.all([
     io.read(file),
     io.read(habitsNotePath(config)),
     readHabitRecords(config, io, today),
@@ -73,6 +74,7 @@ export async function readToday(
     listMediaNow(ctx),
     monthLinks(config, today),
     countNotes(config.vaultPath, config.vault.inboxFolder),
+    listedTasks(config),
   ]);
   const cards = note === null ? [] : await linkedCards(config, io, config.habits.filter((h) => h.type === 'text').map((h) => ({ habit: h.property, links: valueLinks(readProperty(note, h.property)).slice(0, 1) })));
   const counted = note === null ? null : withTyped(config.habits, note);
@@ -82,7 +84,7 @@ export async function readToday(
     date: today,
     note: note === null ? null : { uri: obsidianUri(config.vaultPath, file) },
     // Yesterday's are no use after midnight: nothing until a refresh reads today's.
-    google: day?.date === today ? googleView(day, note, now, uri) : fromNote && note !== null ? noteView(note, today, now, uri) : null,
+    google: day?.date === today ? googleView(day, note, listed, now, uri) : fromNote && note !== null ? noteView(note, listed, today, now, uri) : null,
     habits: todayHabits(config.habits, counted, today, thresholds, records).map((h, i) => {
       const def = config.habits[i];
       const by = note === null ? {} : habitInput(def, note);
@@ -105,21 +107,21 @@ export async function readToday(
   };
 }
 
-function noteView(note: string, today: string, now: Date, uri: (note: string) => string): TodayView['google'] {
+function noteView(note: string, listed: Map<string, PageTask>, today: string, now: Date, uri: (note: string) => string): TodayView['google'] {
   const a = noteAgenda(note, today, `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
   if (!a) return null;
   return {
     missing: [], ...(a.says ? { says: a.says } : {}),
     events: a.events.map(({ note: its, ...e }) => ({ ...e, ...(its ? { uri: uri(its) } : {}) })),
-    ...dayTasks(a.tasks, today),
+    ...dayTasks(tasksNow(a.tasks, listed, today), today),
   };
 }
 
-function googleView(day: AgendaDay, note: string | null, now: Date, uri: (note: string) => string): NonNullable<TodayView['google']> {
+function googleView(day: AgendaDay, note: string | null, listed: Map<string, PageTask>, now: Date, uri: (note: string) => string): NonNullable<TodayView['google']> {
   // Ticked in the note since the refresh: shown as ticked already, before Google knows.
   const ticks = readTicks((note === null ? null : findSection(note, 'agenda'))?.lines ?? []);
-  const { overdue, dueToday } = dayTasks(day.tasks.map((t) => ({ ...t, checked: ticks.get(t.id) ?? t.checked })), day.date);
-  const task = ({ id, ...t }: AgendaTask): TodayTask => (ticks.has(id) ? { id, ...t } : t);
+  const { overdue, dueToday } = dayTasks(tasksNow(day.tasks.map((t) => ({ ...t, checked: ticks.get(t.id) ?? t.checked })), listed, day.date), day.date);
+  const task = ({ id, ...t }: DayTask): TodayTask => (ticks.has(id) ? { id, ...t } : t);
   return {
     readAt: day.readAt.toISOString(),
     missing: day.missing,

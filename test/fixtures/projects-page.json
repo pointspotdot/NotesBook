@@ -1,0 +1,301 @@
+{
+ "today": "2027-03-10",
+ "stale": 30,
+ "notes": {
+  "Projects/Shelf.md": "---\nstatus: in progress\ncategory: \"[[Home/DIY|DIY]]\"\nstarted: 2027-03-01\n---\n# Shelf\n\n## Where I left off\n%% a tip %%\nStep:\n- [ ] Sand **it**\n1. Row: 3\n\n## Updates\n%% newest first %%\n- 2027-01-02 · Bought [[Wood|the wood]]\n- 2026-12-01 - Drew it\n\n## To do\n- [x] Measure\n- [ ] Cut [[Wood|the wood]] %% twice %%\n> - [ ] quoted\n- [ ]\n",
+  "Projects/Course.md": "---\nstatus: em curso\n---\n%%\n- [ ] hidden\n%%\n```\n- [ ] code\n```\n%% vault-sync:start x %%\n- [ ] of the PC\n%% vault-sync:end x %%\n\n1. [X] Enrol\n  * [ ]  Read *one*\n",
+  "Projects/Seen.md": "---\nstatus: In Progress\n---\n## Updates\n- 2026-11-01 · x\n",
+  "Projects/Deep/Garden.md": "---\nstatus: on hold\nstarted: soon\n---\n- [x] Dig\n",
+  "Projects/Idea.md": "---\nstatus: Some day\n---\n",
+  "Projects/Idea 2.md": "---\nstatus: some day\n---\n",
+  "Projects/Idea 10.md": "---\nstatus: waiting\n---\n",
+  "Projects/Box.md": "---\nstatus: done\nfinished: 2027-02-01\n---\n",
+  "Projects/Bag.md": "---\nstatus: Acabado\nfinished: \n---\n",
+  "Projects/Lamp.md": "---\nstatus: finished\nfinished: 2027-02-20\n---\n",
+  "Projects/Loose.md": "- [ ] no status"
+ },
+ "changed": {
+  "Projects/Shelf.md": "2027-03-01",
+  "Projects/Course.md": "2027-03-02",
+  "Projects/Seen.md": "2027-03-03",
+  "Projects/Deep/Garden.md": "2027-03-04",
+  "Projects/Idea.md": "2027-03-05",
+  "Projects/Idea 2.md": "2027-03-06",
+  "Projects/Idea 10.md": "2027-03-01",
+  "Projects/Box.md": "2027-03-02",
+  "Projects/Bag.md": "2027-03-03",
+  "Projects/Lamp.md": "2027-03-04",
+  "Projects/Loose.md": "2027-03-05"
+ },
+ "days": {
+  "2027-03-08": [
+   "[[Projects/Seen|it]]"
+  ],
+  "2027-03-09": [
+   "Course"
+  ],
+  "2027-01-01": [
+   "[[Shelf]]"
+  ],
+  "2027-03-11": [
+   "[[Shelf]]"
+  ]
+ },
+ "groups": [
+  {
+   "state": "now",
+   "status": "In Progress",
+   "items": [
+    {
+     "note": "Projects/Course.md",
+     "status": "em curso",
+     "category": "",
+     "started": null,
+     "finished": null,
+     "leftOff": [],
+     "update": null,
+     "done": 1,
+     "tasks": 2,
+     "next": "Read one",
+     "still": null
+    },
+    {
+     "note": "Projects/Seen.md",
+     "status": "In Progress",
+     "category": "",
+     "started": null,
+     "finished": null,
+     "leftOff": [],
+     "update": [
+      "2026-11-01",
+      "x"
+     ],
+     "done": 0,
+     "tasks": 0,
+     "next": null,
+     "still": null
+    },
+    {
+     "note": "Projects/Shelf.md",
+     "status": "in progress",
+     "category": "DIY",
+     "started": "2027-03-01",
+     "finished": null,
+     "leftOff": [
+      "Sand it",
+      "Row: 3"
+     ],
+     "update": [
+      "2027-01-02",
+      "Bought the wood"
+     ],
+     "done": 1,
+     "tasks": 3,
+     "next": "Sand it",
+     "still": 67
+    }
+   ]
+  },
+  {
+   "state": "other",
+   "status": "some day",
+   "items": [
+    {
+     "note": "Projects/Idea 2.md",
+     "status": "some day",
+     "category": "",
+     "started": null,
+     "finished": null,
+     "leftOff": [],
+     "update": null,
+     "done": 0,
+     "tasks": 0,
+     "next": null,
+     "still": null
+    },
+    {
+     "note": "Projects/Idea.md",
+     "status": "Some day",
+     "category": "",
+     "started": null,
+     "finished": null,
+     "leftOff": [],
+     "update": null,
+     "done": 0,
+     "tasks": 0,
+     "next": null,
+     "still": null
+    }
+   ]
+  },
+  {
+   "state": "other",
+   "status": "waiting",
+   "items": [
+    {
+     "note": "Projects/Idea 10.md",
+     "status": "waiting",
+     "category": "",
+     "started": null,
+     "finished": null,
+     "leftOff": [],
+     "update": null,
+     "done": 0,
+     "tasks": 0,
+     "next": null,
+     "still": null
+    }
+   ]
+  },
+  {
+   "state": "paused",
+   "status": "on hold",
+   "items": [
+    {
+     "note": "Projects/Deep/Garden.md",
+     "status": "on hold",
+     "category": "",
+     "started": null,
+     "finished": null,
+     "leftOff": [],
+     "update": null,
+     "done": 1,
+     "tasks": 1,
+     "next": null,
+     "still": null
+    }
+   ]
+  },
+  {
+   "state": "finished",
+   "status": "finished",
+   "items": [
+    {
+     "note": "Projects/Bag.md",
+     "status": "Acabado",
+     "category": "",
+     "started": null,
+     "finished": null,
+     "leftOff": [],
+     "update": null,
+     "done": 0,
+     "tasks": 0,
+     "next": null,
+     "still": null
+    },
+    {
+     "note": "Projects/Lamp.md",
+     "status": "finished",
+     "category": "",
+     "started": null,
+     "finished": "2027-02-20",
+     "leftOff": [],
+     "update": null,
+     "done": 0,
+     "tasks": 0,
+     "next": null,
+     "still": null
+    },
+    {
+     "note": "Projects/Box.md",
+     "status": "done",
+     "category": "",
+     "started": null,
+     "finished": "2027-02-01",
+     "leftOff": [],
+     "update": null,
+     "done": 0,
+     "tasks": 0,
+     "next": null,
+     "still": null
+    }
+   ]
+  }
+ ],
+ "updates": [
+  {
+   "text": "---\nstatus: in progress\ncategory: \"[[Home/DIY|DIY]]\"\nstarted: 2027-03-01\n---\n# Shelf\n\n## Where I left off\n%% a tip %%\nStep:\n- [ ] Sand **it**\n1. Row: 3\n\n## Updates\n%% newest first %%\n- 2027-01-02 · Bought [[Wood|the wood]]\n- 2026-12-01 - Drew it\n\n## To do\n- [x] Measure\n- [ ] Cut [[Wood|the wood]] %% twice %%\n> - [ ] quoted\n- [ ]\n",
+   "language": "en",
+   "said": " Cut\n the $& wood ",
+   "after": "---\nstatus: in progress\ncategory: \"[[Home/DIY|DIY]]\"\nstarted: 2027-03-01\n---\n# Shelf\n\n## Where I left off\n%% a tip %%\nStep:\n- [ ] Sand **it**\n1. Row: 3\n\n## Updates\n%% newest first %%\n- 2027-03-10 · Cut the $& wood\n- 2027-01-02 · Bought [[Wood|the wood]]\n- 2026-12-01 - Drew it\n\n## To do\n- [x] Measure\n- [ ] Cut [[Wood|the wood]] %% twice %%\n> - [ ] quoted\n- [ ]\n"
+  },
+  {
+   "text": "---\nstatus: in progress\ncategory: \"[[Home/DIY|DIY]]\"\nstarted: 2027-03-01\n---\n# Shelf\n\n## Where I left off\n%% a tip %%\nStep:\n- [ ] Sand **it**\n1. Row: 3\n\n## Updates\n%% newest first %%\n- 2027-01-02 · Bought [[Wood|the wood]]\n- 2026-12-01 - Drew it\n\n## To do\n- [x] Measure\n- [ ] Cut [[Wood|the wood]] %% twice %%\n> - [ ] quoted\n- [ ]\n",
+   "language": "pt",
+   "said": " Cut\n the $& wood ",
+   "after": "---\nstatus: in progress\ncategory: \"[[Home/DIY|DIY]]\"\nstarted: 2027-03-01\n---\n# Shelf\n\n## Where I left off\n%% a tip %%\nStep:\n- [ ] Sand **it**\n1. Row: 3\n\n## Updates\n%% newest first %%\n- 2027-03-10 · Cut the $& wood\n- 2027-01-02 · Bought [[Wood|the wood]]\n- 2026-12-01 - Drew it\n\n## To do\n- [x] Measure\n- [ ] Cut [[Wood|the wood]] %% twice %%\n> - [ ] quoted\n- [ ]\n"
+  },
+  {
+   "text": "---\nstatus: In Progress\n---\n## Updates\n- 2026-11-01 · x\n",
+   "language": "en",
+   "said": " Cut\n the $& wood ",
+   "after": "---\nstatus: In Progress\n---\n## Updates\n- 2027-03-10 · Cut the $& wood\n- 2026-11-01 · x\n"
+  },
+  {
+   "text": "---\nstatus: In Progress\n---\n## Updates\n- 2026-11-01 · x\n",
+   "language": "pt",
+   "said": " Cut\n the $& wood ",
+   "after": "---\nstatus: In Progress\n---\n## Updates\n- 2027-03-10 · Cut the $& wood\n- 2026-11-01 · x\n"
+  },
+  {
+   "text": "---\nstatus: Acabado\nfinished: \n---\n",
+   "language": "en",
+   "said": " Cut\n the $& wood ",
+   "after": "---\nstatus: Acabado\nfinished: \n---\n\n## Updates\n- 2027-03-10 · Cut the $& wood\n"
+  },
+  {
+   "text": "---\nstatus: Acabado\nfinished: \n---\n",
+   "language": "pt",
+   "said": " Cut\n the $& wood ",
+   "after": "---\nstatus: Acabado\nfinished: \n---\n\n## Atualizações\n- 2027-03-10 · Cut the $& wood\n"
+  },
+  {
+   "text": "## Atualizações",
+   "language": "en",
+   "said": " Cut\n the $& wood ",
+   "after": "## Atualizações\n- 2027-03-10 · Cut the $& wood"
+  },
+  {
+   "text": "## Atualizações",
+   "language": "pt",
+   "said": " Cut\n the $& wood ",
+   "after": "## Atualizações\n- 2027-03-10 · Cut the $& wood"
+  },
+  {
+   "text": "## Updates\n%% a tip %%",
+   "language": "en",
+   "said": " Cut\n the $& wood ",
+   "after": "## Updates\n%% a tip %%\n- 2027-03-10 · Cut the $& wood"
+  },
+  {
+   "text": "## Updates\n%% a tip %%",
+   "language": "pt",
+   "said": " Cut\n the $& wood ",
+   "after": "## Updates\n%% a tip %%\n- 2027-03-10 · Cut the $& wood"
+  },
+  {
+   "text": "## Updates\n\n- 2027-01-01 · x\n",
+   "language": "en",
+   "said": " Cut\n the $& wood ",
+   "after": "## Updates\n- 2027-03-10 · Cut the $& wood\n\n- 2027-01-01 · x\n"
+  },
+  {
+   "text": "## Updates\n\n- 2027-01-01 · x\n",
+   "language": "pt",
+   "said": " Cut\n the $& wood ",
+   "after": "## Updates\n- 2027-03-10 · Cut the $& wood\n\n- 2027-01-01 · x\n"
+  },
+  {
+   "text": "",
+   "language": "en",
+   "said": " Cut\n the $& wood ",
+   "after": "\n\n## Updates\n- 2027-03-10 · Cut the $& wood\n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "said": " Cut\n the $& wood ",
+   "after": "\n\n## Atualizações\n- 2027-03-10 · Cut the $& wood\n"
+  }
+ ]
+}

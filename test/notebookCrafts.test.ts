@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
-import { dividerPages } from '../src/notebook.ts';
+import { dividerPages, projectIn } from '../src/notebook.ts';
 import { addCraft, craftOf, leftOffIn, leftOffSet, readCrafts, withPhoto } from '../src/notebookCrafts.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
@@ -96,6 +96,49 @@ test('a new project comes from its template and follows a pattern of the vault o
   await fs.rm(path.join(vault, 'Templates'), { recursive: true });
   assert.match(await read(await add({ title: 'Four' })), /status: in progress\n[^]*started: "2027-03-10"\n[^]*Row: \n/);
   for (const [body, says] of [[{ title: ' ' }, /a name/], [{ url: 'javascript:x' }, /web address/], [{ pattern: 'No.md' }, /not in the vault/], [{ kind: 'x' }, /not in the vault/], [{ divider: 'Daily' }, /not in the vault/]] as const) await assert.rejects(add(body), says);
+});
+
+// The phone app makes the same page of the same notes (CraftsTest.kt).
+// After a change that is meant: UPDATE_FIXTURES=1 node --test test/notebookCrafts.test.ts
+test('the page the phone app has to make too', async () => {
+  const notes: Record<string, string> = {
+    [`${G}/Projects/Scarf.md`]: '---\ncraft: crochet\nstatus: in progress\npattern: "[[Leaf]]"\ntools: Hook 3mm\nmaterials: "[[Materials/Yarn|green yarn]]"\nstarted: 2027-03-01\nfor: Ana\n---\n# Scarf\n\n## Where I left off\n%% a tip %%\n- Row / round: 12 of 40\nRemember: two **chains**\n- [ ] Half a ball left\nStep:\n\n## Updates\n%% - YYYY-MM-DD · what %%\n- 2027-03-02 · started\n- 2027-03-04 · the [[Leaf|leaves]]\n- 2027-03-04 · more\n\n## Photos\n![[Scarf.png|300]]\n',
+    [`${G}/Projects/Old/Socks.md`]: '---\ncraft: Tricot\nstatus: em pausa\npattern: https://example.com/a_(b)\n---\n',
+    [`${G}/Projects/Box.md`]: '---\ncraft: sewing\nstatus: Finished\nfinished: 2027-02-01\npattern: "[[Wave.pdf]]"\n---\n![a](_files/My%20box.png)\n',
+    [`${G}/Projects/Bag.md`]: '---\ncraft: true\nstatus: done\npattern: from a friend\n---\n## Onde parei\nCarreira:\nLembrar:\n',
+    [`${G}/Projects/Quilt.md`]: '---\ncraft: sewing\nstatus: someday\npattern: "[[Nowhere]]"\n---\n', [`${G}/Projects/Loose.md`]: 'x',
+    [`${G}/Patterns/Leaf.md`]: '---\ncraft: Crochet\ndifficulty: easy\ndesigner: "[[Ana]]"\nsource: "[[Leaf.pdf]]"\n---\n', [`${G}/Patterns/10 rows.md`]: '', [`${G}/Patterns/9 rows.md`]: '',
+    [`${G}/Ideas/Hat.md`]: 'A green one', [`${G}/Materials/Yarn.md`]: '',
+  };
+  const days = { '2027-03-08': ['[[Scarf]]', '[[Projects/Quilt|Quilt]]'], '2027-03-09': ['[[Scarf]]'], '2026-01-01': ['[[Scarf]]'], '2027-03-11': ['[[Quilt]]'] };
+  await fs.rm(path.join(vault, G), { recursive: true });
+  for (const pdf of ['Leaf', 'Wave']) await write(`${G}/Patterns/_files/${pdf}.pdf`, '%PDF');
+  for (const image of ['Scarf.png', 'My box.png']) await write(`${G}/Projects/_files/${image}`);
+  const changed: Record<string, string> = {};
+  for (const [i, [n, text]] of Object.entries(notes).entries()) {
+    await write(n, text);
+    changed[n] = `2027-03-0${1 + (i % 6)}`;
+    const at = new Date(`${changed[n]}T12:00:00`);
+    await fs.utimes(path.join(vault, n), at, at);
+  }
+  for (const [d, made] of Object.entries(days)) await write(`Daily/${d}.md`, `---\nmaking:\n${made.map((m) => `  - "${m}"\n`).join('')}---\n`);
+  const page = await readCrafts(c, G, NOW);
+  const pattern = (p: any) => p && (p.url ? { url: p.url } : p.note || p.book ? { at: p.note ?? p.book } : { text: p.text });
+  const said = [notes[`${G}/Projects/Scarf.md`], notes[`${G}/Projects/Bag.md`], notes[`${G}/Projects/Quilt.md`], '# A\n\n## Where I left off\nRow: 2\n', '# A\n', '', '---\nstatus: x\n---\n# A\n\ntext\n\n\n'];
+  const now = {
+    divider: G, today: '2027-03-10', notes, changed, days, pdfs: ['Leaf', 'Wave'].map((n) => `${G}/Patterns/_files/${n}.pdf`),
+    projects: page.projects.map((p) => ({
+      note: p.note, state: p.state, status: p.status, craft: p.craft, tools: p.tools, materials: p.materials, for: p.forWhom, started: p.started ?? null, finished: p.finished ?? null,
+      row: p.row, remember: p.remember, leftOff: p.leftOff, update: p.update ? [p.update.date, p.update.text] : null, pattern: pattern(p.pattern), days: p.days, used: p.used, photo: Boolean(p.cover),
+    })),
+    patterns: page.patterns,
+    left: said.flatMap((text) => (['en', 'pt'] as const).flatMap((language) => [{ by: 1 }, { by: -20 }, { row: ' 5  of 9 ' }, { remember: 'a\n $& b ' }].map((to) => ({ text, language, ...to, after: leftOffSet(text, to, language) })))),
+    photos: [...said, '# A\n\n## Photos\n![[1.png]]\n\n## Days\nx\n', '## Fotos\n\n'].flatMap((text) => (['en', 'pt'] as const).map((language) => ({ text, language, after: withPhoto(text, 'A 1.jpg', language) }))),
+    states: said.slice(0, 3).flatMap((text) => (['en', 'pt'] as const).flatMap((language) => ['now', 'paused', 'finished'].map((state) => ({ text, language, state, after: projectIn(text, state, '2027-03-10', language) })))),
+  };
+  const file = new URL('./fixtures/crafts-page.json', import.meta.url);
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(now, null, 1)}\n`);
+  assert.deepEqual(JSON.parse(JSON.stringify(now)), JSON.parse(await fs.readFile(file, 'utf8')));
 });
 
 test("a day's tick for a craft habit isn't a project", async () => {

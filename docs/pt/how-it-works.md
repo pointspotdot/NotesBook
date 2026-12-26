@@ -9,9 +9,9 @@ Geral, à parte da língua do caderno.
 
 ## O que faz uma atualização
 
-1. **Cria a nota diária de hoje** a partir do modelo, se ainda não existir, ou preenche-a se lá estiver vazia (o
-   Obsidian pode criar uma vazia quando ainda não consegue ler o modelo). Nunca para outros dias. Se existir uma cópia
-   de conflito da nota de hoje, espera.
+1. **Cria a nota diária de hoje** a partir do modelo, se ainda não existir (a app do telemóvel pode tê-la criado
+   antes), ou preenche-a se lá estiver vazia (o Obsidian pode criar uma vazia quando ainda não consegue ler o modelo).
+   Nunca para outros dias. Se existir uma cópia de conflito da nota de hoje, espera.
 2. **Cria as notas mensais deste mês** (o registo de treino, a nota da saúde) a partir dos modelos, se não existirem,
    ou preenche-as se lá estiverem vazias (o Obsidian cria uma vazia quando segues uma ligação para ela antes disso).
    Só o mês atual; uma nota com alguma coisa nunca é tocada, e nunca se criam pastas.
@@ -165,7 +165,7 @@ Uma nota nova na Inbox, sem abrir primeiro o Obsidian:
   (opcional) e um texto: uma ligação que esteja copiada já lá vem. **Save and open** (ou Ctrl+Enter) cria a nota na
   Inbox e abre-a no Obsidian. Com o caderno ligado, o botão é **Guardar**, e uma notificação diz onde ficou a nota: clica
   nela para a abrires. Enter faz uma linha nova.
-- **No telemóvel:** partilha uma ligação ou um texto com **NotesBook inbox**, ou toca no **＋** do widget: vê [App do
+- **No telemóvel:** partilha uma ligação ou um texto com a **Inbox do NotesBook**, ou toca no **＋** do widget: vê [App do
   telemóvel](phone-app.md). Passa a nota na atualização seguinte do PC, depois de lá chegar.
 
 A nota fica com o nome do título; sem ele, com a primeira linha do texto, o site e a página de uma ligação, ou "Nota
@@ -535,9 +535,10 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
   descarregado para o vault. A sinopse é cortada no fim de uma frase, a cerca de 600 caracteres; nos filmes e séries
   está na língua do vault quando o TMDB a tem, e em inglês se não. Os cartões feitos antes de haver sinopses recebem
   uma na atualização seguinte, uma só vez.
-- **Os RPG de mesa** (`ttrpg`, em português `rpg`) não são procurados: os sites que os listam não oferecem uma forma
-  que uma app como esta possa usar. Escreve tu a `cover` (o endereço de uma imagem) e o resto: a nota principal dos
-  media, a galeria e as revisões mostram-nos como aos outros.
+- **Os RPG de mesa** (`ttrpg`, em português `rpg`) recebem a capa do artigo deles na
+  [Wikipedia](https://www.wikipedia.org) em inglês, uma vez; sem chave. Só serve um artigo com o nome do jogo, que diga
+  que é um RPG: um jogo sem artigo fica sem capa até escreveres tu a `cover` (o endereço de uma imagem), como o
+  resto. A nota principal dos media, a galeria e as revisões mostram-nos como aos outros.
   - **As sessões:** as notas que têm uma ligação para a nota do RPG e uma data, no nome (`2026-12-12 Session 4`) ou
     numa propriedade `date`. Uma nota diária cuja lista `playing` (ou a antiga `media`) tem o jogo também conta. Cada
     dia conta uma vez, a nota própria antes da diária, e as ligações nas secções do próprio NotesBook (a agenda, as
@@ -678,6 +679,8 @@ RPG/Moonfall/
 
 Não és tu que crias a nota: o NotesBook fá-la, na pasta `Liveplays` do sistema, quando fazes uma destas coisas.
 
+- **Junta-o no caderno,** no **Hoje**: escolhe **Vi um actual play** ou **Ouvi um actual play**, escreve o título e escolhe
+  o jogo. No telemóvel também.
 - **Escreve-o no `watching` do dia,** com o sistema e um traço: `[[Moonfall - The Long Night]]` (qualquer dos lados
   primeiro). A atualização seguinte cria a nota, a contar desse dia. Para ficar também com o endereço, cola lá o
   endereço do vídeo, ou a seguir ao nome (`Moonfall - The Long Night https://youtu.be/…`): é lido como um partilhado
@@ -691,6 +694,9 @@ Não és tu que crias a nota: o NotesBook fá-la, na pasta `Liveplays` do sistem
 - **Uma ligação que ele não reconhece** vai para a Inbox, como qualquer outra: um vídeo que não diz o sistema, por
   exemplo, ou cuja descrição fala de vários. Para a teres como liveplay, em qualquer site, dá à captura um título como
   o de cima: `Moonfall - The Long Night`.
+
+No caderno chamam-se **Actual plays**, e estão na estante com os teus filmes e livros. Uma nota numa pasta `Liveplays`
+conta como um mesmo sem `type: liveplay`.
 
 **Os teus sistemas** são as notas com o mesmo nome da sua pasta, e com esse nome também na propriedade `system`:
 `RPG/Moonfall/Moonfall.md` com `system: Moonfall`. Sem isso, o NotesBook não sabe para onde vai um liveplay.
@@ -717,14 +723,25 @@ SORT start DESC
 ```
 
 Assistir não é jogar: um liveplay não conta como uma das sessões do jogo. Depois de ter nota, põe a ligação para ela,
-pelo nome, no `watching` de qualquer dia. Um nome sem nota e sem sistema passa a ser um filme ou uma série na pasta
+pelo nome, no `watching` de qualquer dia, ou no `listening` quando o ouviste. Um nome sem nota e sem sistema passa a ser um filme ou uma série na pasta
 dos media.
 
 ## Cópias de conflito
 
 Quando uma nota muda em dois dispositivos antes de sincronizarem, a sincronização guarda as duas versões: a segunda
 como uma cópia, tipo `2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) ou
-`2026-12-01-DESKTOP-ABC123.md` (alguns serviços na nuvem). O NotesBook nunca apaga a cópia de uma nota diária;
-lista-as na linha de estado, e não cria a nota de hoje enquanto existir uma cópia dela. A cópia de uma revisão é antes
-juntada a ela (vê [A revisão semanal](#a-revisão-semanal)). Outras notas com o nome do dia, como
+`2026-12-01-DESKTOP-ABC123.md` (alguns serviços na nuvem). Acontece mais quando mudas a nota do dia no telemóvel
+enquanto o PC a atualiza.
+
+Na atualização seguinte, o NotesBook junta a cópia de uma nota diária à nota: fica o que escreveste, preencheste ou
+marcaste dos dois lados, e os valores que ele próprio escreve (passos, sono, agenda) voltam a ser escritos. Depois tira
+a cópia do vault, para a pasta conflict-copies da pasta de estado, com a nota como estava antes. Quando os dois lados
+mudaram a mesma linha, não sabe qual queres: a cópia fica onde está, e a linha de estado diz qual é. A nota de hoje não
+é criada enquanto existir uma cópia dela sem ela. Quando a app do telemóvel e o PC criaram os dois a nota de hoje antes
+de sincronizarem, ambas partiram do modelo, e fica o que escreveste de cada lado.
+
+Com o Syncthing, a cópia de qualquer outra nota é juntada à nota da mesma forma: fica o que mudou de cada lado. Para
+saber o que cada lado mudou, o NotesBook guarda as últimas versões de cada nota na pasta de estado (`note-versions`), só
+neste PC. Uma cópia que não consegue juntar fica ao lado da nota, e a linha de estado diz qual é. A cópia de uma revisão também é juntada (vê
+[A revisão semanal](#a-revisão-semanal)). Outras notas com o nome do dia, como
 `2026-12-01 Dentist.md`, não são cópias. Vê [Resolução de problemas](troubleshooting.md).

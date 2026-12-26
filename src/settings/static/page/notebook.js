@@ -2,13 +2,14 @@
 // The notebook: the vault's folders as dividers, their notes, and the day. One page per hash route (#/today,
 // #/in/<folder>, #/note/<note>, #/find/<words>, #/settings and the settings' screens: #/accounts, #/help/<guide>…). Everything from the vault goes in as text, never as HTML.
 
-import { $, SCREENS, anyDirty, applyTheme, chooseTheme, confirmDialog, el, showToast, state, toTop } from './core.js';
+import { $, SCREENS, anyDirty, api, applyTheme, chooseTheme, confirmDialog, el, showToast, state, toTop } from './core.js';
 import { closeScreens, leaveScreen, openScreens, showAdvanced, showHome, showScreen, toDo } from './notebooksettings.js';
 import { OWN } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
-import { LiveNote, dayParts, edits, noteParts } from './noteediting.js';
+import { dayParts } from './dayparts.js';
+import { LiveNote, edits, noteParts } from './noteediting.js';
 import { noteFields, withField } from './notefields.js';
 import { WORDS } from './notebookwords.js';
 
@@ -29,6 +30,8 @@ let turn = 0;
 let shownHash = '';
 /** Where a book was opened from: its way back. */
 let beforeBook = '';
+/** The note that was opened from Home, which goes back there. */
+let fromHome = '';
 let todayTimer;
 /** The part of a note that says where its project was left off. */
 const LEFT_OFF = /^#{1,6} +(?:where i left off|onde parei|onde fiquei)[ \t]*\n(?:(?!#{1,6} ).*\n?)*/im;
@@ -71,6 +74,7 @@ const obsidian = (note) => `obsidian://open?vault=${encodeURIComponent(book.vaul
 /** The note an obsidian:// link opens. */
 const noteOf = (uri) => `${new URL(uri).searchParams.get('file')}.md`;
 
+const inObsidian = () => book.notesIn === 'obsidian';
 function tabs(on) {
   const tab = (cls, icon, label, attrs) => el(attrs.href ? 'a' : 'button', { class: `tab ${cls}`, ...(attrs.href ? {} : { type: 'button' }), ...attrs },
     icon ? el('span', { class: 'icon', 'aria-hidden': 'true', text: icon }) : null, el('span', { class: 'label', text: label }));
@@ -89,7 +93,9 @@ function tabs(on) {
   low[0].classList.add('low');
   if (attention) low.at(-1).append(el('span', { class: 'dot', role: 'img', 'aria-label': w.attention }));
   $('#dividers').setAttribute('aria-label', w.dividers);
-  $('#dividers').replaceChildren(tab('c0', '📖', w.today, { href: '#/today', 'aria-current': on === 'today' ? 'page' : null }), ...shown.filter((d) => !d.more).map(folder), ...low);
+  // The notes are read and written in Obsidian: only the Settings are here.
+  if (inObsidian()) return $('#dividers').replaceChildren(low.at(-1));
+  $('#dividers').replaceChildren(tab('at-home', '🏠', w.home, { href: '#/home', 'aria-current': on === 'home' ? 'page' : null }), tab('c0', '📖', w.today, { href: '#/today', 'aria-current': on === 'today' ? 'page' : null }), ...shown.filter((d) => !d.more).map(folder), ...low);
 }
 
 /** Puts a page in place: its colour, its divider, its content. */
@@ -99,6 +105,35 @@ function turnTo(on, cls, ...content) {
   page.className = `paper ${cls}`;
   page.replaceChildren(...content.flat().filter(Boolean));
   tabs(on);
+  // Every page with covers or cards can be a list too, and stays as it was left.
+  const top = on.startsWith('in:') && page.querySelector('.shelf, .projects, .person-cards, .made, .sheets') && page.querySelector('.top > h1');
+  if (top) top.parentNode.after(el('div', { class: 'view-as' }, cardsOrList(on.slice(3), page)));
+}
+
+/** The two icons: as cards or as a list. `chosen` is told which; `now()` says how it is. */
+function chooseAs(now, chosen) {
+  const draw = () => {
+    for (const b of choose.children) b.setAttribute('aria-pressed', String(b.value === now()));
+  };
+  const choose = el('div', { class: 'choices show-as', role: 'group', 'aria-label': w.showAs }, ['cards', 'list'].map((as) =>
+    el('button', { type: 'button', class: 'button', value: as, title: as === 'list' ? w.kinds.list : w.cards, 'aria-label': as === 'list' ? w.kinds.list : w.cards, on: { click: () => {
+      chosen(as);
+      draw();
+    } } })));
+  draw();
+  return choose;
+}
+/** For a page, or a part of one, whose covers and cards the style turns into lines. */
+function cardsOrList(name, box) {
+  const now = () => (book.lists.includes(name) ? 'list' : 'cards');
+  const draw = () => box.classList.toggle('as-list', now() === 'list');
+  draw();
+  return chooseAs(now, (going) => {
+    book.lists = [...book.lists.filter((p) => p !== name), ...(going === 'list' ? [name] : [])];
+    draw();
+    // When it can't be kept, it's still as chosen until the window closes.
+    ask('/api/notebook/going', { page: name, going }).catch(() => {});
+  });
 }
 const failed = (e) => el('p', { class: 'soft', text: e instanceof TypeError ? w.failed : e.message });
 
@@ -120,15 +155,31 @@ async function keepImage(note, file) {
   return got.image;
 }
 
+/** The images shown in a text; what sounds or moves, which Obsidian plays there; and what has a file's ending. */
+const DRAWN = /^image\/(png|jpeg|gif|webp|avif)$/;
+const PLAYS = /\.(mp3|m4a|wav|ogg|oga|opus|flac|mp4|m4v|mov|mkv|webm|3gp)$/i;
+const FILE = /\.(?=\w*[a-z])[a-z\d]{2,12}$/i;
+
+/** Keeps any file next to a note, and gives its link: an image is shown in the text, another is a name to click. */
+async function keepFile(note, file) {
+  if (DRAWN.test(file.type)) return `![[${await keepImage(note, file)}]]`;
+  if (file.size > 300_000_000) throw new Error(w.fileTooBig);
+  const res = await fetch(`/api/notebook/add-file?note=${encodeURIComponent(note)}&name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+  const got = await res.json().catch(() => ({ error: w.expired }));
+  if (!res.ok) throw new Error(w[got.error] ?? got.error);
+  return `${PLAYS.test(got.file) ? '!' : ''}[[${got.file}]]`;
+}
+
 /** Where a note is written. A link in it opens its note here, and a web address in the browser. `mine` is null for a note that stays when the page turns. */
 const writing = (label, note, says, mine) => new NoteBox({ label, task: w.toDo, mark: w.marked, pictures: {
   from: note, none: (name) => w.noImage(name), src: (name) => `/api/notebook/note-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(name)}`,
-}, keep: async (file) => {
-  says.textContent = '';
+}, keep: async (file, first) => {
+  // One that couldn't be kept is still said while the others go in.
+  if (first) says.textContent = '';
   try {
-    return await keepImage(note, file);
+    return await keepFile(note, file);
   } catch (e) {
-    says.textContent = e instanceof TypeError ? w.failed : e.message;
+    says.textContent = [says.textContent, `${file.name}: ${e instanceof TypeError ? w.failed : e.message}`].filter(Boolean).join(' ');
     says.scrollIntoView({ block: 'nearest' });
     return null;
   }
@@ -151,16 +202,30 @@ const writing = (label, note, says, mine) => new NoteBox({ label, task: w.toDo, 
     if (found?.locked) el('a', { href: obsidian(found.file) }).click();
     else if (found && closed(found.note)) says.textContent = w.phoneOwn;
     else if (found) location.hash = to.note(found.note);
-    else says.textContent = w.noNote(link.note);
+    else if (FILE.test(link.note.replace(/#.*$/, ''))) {
+      const { opens } = await ask('/api/notebook/open-file', { note, name: link.note });
+      if (!opens && (mine === null || mine === turn)) says.textContent = w.inItsFolder;
+    } else says.textContent = w.noNote(link.note);
   } catch (e) {
     says.textContent = e instanceof TypeError ? w.failed : e.message;
   }
 } });
 
-/** Asks for images from the computer, for a text. */
-function askImages(body) {
-  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp,image/avif', multiple: true, on: { change: () => body.images([...file.files]) } });
+/** Asks for files from the computer, for a text: images only, or any. */
+function askFiles(body, accept) {
+  const file = el('input', { type: 'file', ...(accept ? { accept } : {}), multiple: true, on: { change: () => body.files([...file.files]) } });
   file.click();
+}
+
+/** Writes the time where the cursor is; Ctrl+; does it too. */
+const addTime = async (body, note) => body.write((await ask(`/api/notebook/stamp?note=${encodeURIComponent(note)}`)).text);
+/** An editor whose Ctrl+; writes the time. */
+function timed(body, note, says) {
+  body.addEventListener('stamp', (e) => {
+    e.preventDefault();
+    addTime(body, note).catch((err) => { says.textContent = err instanceof TypeError ? w.failed : err.message; });
+  });
+  return body;
 }
 
 /** A button with a list under it: `items()` gives [{ text, run, href, deep, on }] each time it opens. */
@@ -432,7 +497,7 @@ function emptyDay(date) {
     } } }), says);
 }
 
-const ICONS = { book: '📖', film: '🎬', series: '📺', game: '🎮', ttrpg: '🎲', music: '🎵', podcast: '🎙️', artist: '🎤', project: '🧶', other: '✨' };
+const ICONS = { book: '📖', film: '🎬', series: '📺', game: '🎮', ttrpg: '🎲', liveplay: '🎭', music: '🎵', podcast: '🎙️', artist: '🎤', project: '🧶', other: '✨' };
 const ON_SHELF = 24;
 /** The kind each shelf was left showing. */
 const shown = new Map();
@@ -1760,6 +1825,10 @@ function placeBeside() {
       placeBeside();
       beside.querySelector('[aria-pressed="true"]').focus();
     } } }))) : el('strong', { text: kept.title }),
+    el('span', { class: 'sides', role: 'group', 'aria-label': w.sideOfNote }, SIDES.map((s) => el('button', { type: 'button', class: s, title: w.sides[s], 'aria-label': w.sides[s], 'aria-pressed': String(s === side), on: { click: () => {
+      toSide(s);
+      for (const b of beside.querySelectorAll('.sides button')) b.setAttribute('aria-pressed', String(b.classList.contains(s)));
+    } } }))),
     el('a', { href: kept === held.book ? to.book(kept.file, kept.at) : to.note(kept.file), text: w.wholePage }),
     el('button', { type: 'button', text: w.closeBook, on: { click: () => {
       letGo(kept === held.book ? 'book' : 'note');
@@ -1771,10 +1840,23 @@ function placeBeside() {
 }
 roomBeside.addEventListener('change', placeBeside);
 
+/** Where it opens, seen from the note. Only the layout changes: a PDF moved in the page would be read again from its start. */
+const SIDES = ['left', 'right', 'top', 'bottom'];
+let side = 'right';
+function toSide(to) {
+  side = SIDES.includes(to) ? to : 'right';
+  beside.parentElement.dataset.side = side;
+  between.setAttribute('aria-orientation', upright() ? 'vertical' : 'horizontal');
+  localStorage.setItem('bookSide', side);
+}
+/** Whether the two are side by side, with the line between them upright. */
+const upright = () => side === 'left' || side === 'right';
+toSide(localStorage.getItem('bookSide'));
+
 /** The book's part of the room, in %. */
 function share(percent) {
   const n = Math.round(Math.min(75, Math.max(25, percent)));
-  beside.style.setProperty('--share', n / 100);
+  beside.parentElement.style.setProperty('--share', n / 100);
   between.setAttribute('aria-valuenow', n);
   localStorage.setItem('bookShare', n);
 }
@@ -1785,15 +1867,17 @@ between.addEventListener('pointerdown', (e) => {
 });
 between.addEventListener('pointermove', (e) => {
   if (!between.hasPointerCapture(e.pointerId)) return;
-  const right = beside.getBoundingClientRect().right;
-  share(((right - e.clientX) / (right - $('main').getBoundingClientRect().left)) * 100);
+  const [a, b] = [beside.getBoundingClientRect(), $('main').getBoundingClientRect()];
+  const [from, to, at] = upright() ? [Math.min(a.left, b.left), Math.max(a.right, b.right), e.clientX] : [Math.min(a.top, b.top), Math.max(a.bottom, b.bottom), e.clientY];
+  const before = ((at - from) / (to - from)) * 100;
+  share(side === 'left' || side === 'top' ? before : 100 - before);
 });
 between.addEventListener('lostpointercapture', () => document.body.classList.remove('moving'));
 between.addEventListener('keydown', (e) => {
-  const way = { ArrowLeft: 5, ArrowRight: -5 }[e.key];
+  const way = (upright() ? { ArrowLeft: -5, ArrowRight: 5 } : { ArrowUp: -5, ArrowDown: 5 })[e.key];
   if (!way) return;
   e.preventDefault();
-  share(Number(between.getAttribute('aria-valuenow')) + way);
+  share(Number(between.getAttribute('aria-valuenow')) + (side === 'left' || side === 'top' ? way : -way));
 });
 
 /** A PDF of the vault, in the browser's own reader. */
@@ -1967,6 +2051,7 @@ function noteOracle(note, mine, saved) {
 /** From a note to its divider's page, or to Today. */
 const isTemplate = (note) => Boolean(book.templatesFolder) && note.normalize('NFC').startsWith(`${book.templatesFolder.normalize('NFC')}/`);
 function wayBack(note) {
+  if (fromHome && fromHome === shownHash) return el('a', { class: 'plain', href: '#/home', text: `← ${w.home}` });
   if (isTemplate(note)) return el('a', { class: 'plain', href: '#/templates', text: `← ${w.places.templates}` });
   const d = divider(topOf(note));
   return el('a', { class: 'plain', href: d ? to.folder(d.folder) : '#/today', text: `← ${d ? nameOf(d) : w.today}` });
@@ -2083,7 +2168,7 @@ async function showNote(note, mine) {
   } }) : null;
   const status = el('span', { class: 'status', role: 'status' });
   const says = el('p', { class: 'status bad', role: 'status' });
-  const body = writing(w.text, note, says, mine);
+  const body = timed(writing(w.text, note, says, mine), note, says);
   const question = el('section', { class: 'ask', hidden: true });
   const links = el('div', {});
   const pdf = reading(note, mine, () => live?.sync());
@@ -2122,7 +2207,7 @@ async function showNote(note, mine) {
     return all.map((h) => ({ text: h.text, deep: h.level - top, run: () => body.goTo(h.at) }));
   });
   const more = dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
-    ...pdf.more(), ...oracle.more(), ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askImages(body) }]),
+    ...pdf.more(), ...oracle.more(), ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askFiles(body, 'image/png,image/jpeg,image/gif,image/webp,image/avif') }, { text: w.addFile, run: () => askFiles(body) }, { text: w.addTime, run: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) }]),
     ...(live?.parts.yaml === null ? [] : [{ text: w.properties, on: !details.hidden, run: () => {
       details.hidden = !details.hidden;
       if (details.hidden) return;
@@ -2188,6 +2273,39 @@ function agenda(g) {
 /** A task's title. One that is only emojis isn't crossed out when done, which would hide it: it fades. */
 const titled = (title) => el('span', { class: /\p{L}|\p{N}/u.test(title) ? '' : 'signs', text: title });
 
+/** The pencil of a task still to do, in its list's note. `was`: { id, list, title, due, repeats } there; `done` gets the lists' page as it is then. */
+const pencil = (was, name, done) => {
+  const button = el('button', { type: 'button', class: 'pencil', title: w.changeIt, 'aria-label': `${w.changeIt}: ${name}`, 'data-key': `pencil ${was.id}`, on: { click: () => {
+    if (was.repeats) return sayHere(w.taskRepeats);
+    const title = el('input', { type: 'text', maxlength: 500, value: was.title, autocomplete: 'off' });
+    const due = el('input', { type: 'date', value: was.due ?? '' });
+    const says = el('p', { class: 'status bad', role: 'status' });
+    const save = el('button', { class: 'button main', text: w.save });
+    const cancel = el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } });
+    const submit = async (e) => {
+      e.preventDefault();
+      if (save.disabled) return;
+      // A day half written isn't one taken out.
+      if (due.validity.badInput) return void due.reportValidity();
+      save.disabled = cancel.disabled = true;
+      try {
+        const page = await ask('/api/notebook/change-task', { list: was.list, id: was.id, was: { title: was.title, due: was.due ?? '' }, title: title.value, due: due.value });
+        box.close();
+        await done(page, button);
+      } catch (err) {
+        says.textContent = err instanceof TypeError ? w.failed : err.message;
+      }
+      save.disabled = cancel.disabled = false;
+    };
+    const box = el('dialog', { class: 'sure place-note', 'aria-label': w.changeTask, on: { cancel: (e) => save.disabled && e.preventDefault(), close: () => box.remove() } },
+      el('h2', { text: w.changeTask }), el('form', { on: { submit } }, el('label', {}, w.taskWords, title), el('label', {}, w.dueOn, due), says, el('div', { class: 'choices' }, save, cancel)));
+    page.append(box); // where the notebook's own look is
+    box.showModal();
+    title.focus();
+  } } });
+  return button;
+};
+
 /** Which list the tasks page was left on. */
 let onlyList = '';
 let addsTo = '';
@@ -2242,7 +2360,8 @@ async function showTasks(folder, mine) {
       t.older && opens(w.older(t.older.length), el('p', { class: 'extra soft', text: w.olderOf(t.older.map(day).join(' · ')) })),
       t.details && opens(w.details, el('p', { class: 'extra' }, t.details.split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? el('a', { href: x, target: '_blank', rel: 'noopener noreferrer', text: x }) : x)))),
     ].filter(Boolean);
-    return el('li', {}, el('div', { class: 'one' }, top, t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0])), more.map((m) => m[1]));
+    return el('li', {}, el('div', { class: 'one' }, top, t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
+      t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null), more.map((m) => m[1]));
   };
   const group = (at) => {
     const all = p[at].filter((t) => !onlyList || t.list === onlyList);
@@ -2286,7 +2405,7 @@ async function showTasks(folder, mine) {
     notes.length ? el('details', { class: 'fold' }, el('summary', { text: w.listNotes }), notes.map(chapter)) : null);
 }
 
-function tasks(g, change) {
+function tasks(g, change, again) {
   if (!book.google) return el('p', { class: 'soft', text: w.noGoogleTasks });
   if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
   const one = (late) => (t) => {
@@ -2294,9 +2413,10 @@ function tasks(g, change) {
     if (!t.id || book.readOnly) {
       return el('div', { class: `line${t.checked ? ' ticked' : ''}` }, el('span', { class: 'mark', role: 'img', 'aria-label': t.checked ? w.done : w.toDo, text: t.checked ? '✓' : '○' }), about);
     }
-    const box = el('input', { type: 'checkbox', 'data-key': `task ${t.id}`, on: { change: () => change('task', { id: t.id, title: t.title, checked: box.checked }, box) } });
+    const box = el('input', { type: 'checkbox', 'data-key': `task ${t.id}`, on: { change: () => change('task', { id: t.id, title: t.said ?? t.title, checked: box.checked }, box) } });
     box.checked = t.checked;
-    return el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, about);
+    const line = el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, about);
+    return t.pen ? el('div', { class: 'one' }, line, pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from))) : line;
   };
   if (!g.overdue.length && !g.dueToday.length) return el('p', { class: 'soft', text: w.noTasks });
   return [
@@ -2401,15 +2521,44 @@ function habitField(h, change, choices) {
 }
 /** The way to the note with the habits' heatmaps, when there is one. */
 const habitsLink = (tag) => (book.habits ? el(tag, { class: 'to-habits' }, el('a', { href: to.note(book.habits), text: `📊 ${w.allHabits}` })) : null);
+/** A part of Today whose title folds it, and stays so; folded, it says how many are `left`. */
+function folding(part, name, left, inside, beside = null) {
+  const count = el('span', { class: 'how-many' });
+  const body = el('div', { id: `part-${part}` }, inside);
+  const button = el('button', { type: 'button', 'data-key': `fold ${part}`, 'aria-controls': body.id, on: { click: () => {
+    const folded = !book.folded.includes(part);
+    book.folded = [...book.folded.filter((p) => p !== part), ...(folded ? [part] : [])];
+    draw();
+    // When it can't be kept, it's still as chosen until the window closes.
+    ask('/api/notebook/folded', { part, folded }).catch(() => {});
+  } } }, el('span', { class: 'fold-mark', 'aria-hidden': 'true' }), name, count);
+  const draw = (now = left) => {
+    left = now;
+    const folded = book.folded.includes(part);
+    button.setAttribute('aria-expanded', String(!folded));
+    count.textContent = folded && left ? left : '';
+    body.hidden = folded;
+    if (beside) beside.hidden = folded;
+  };
+  draw();
+  return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el('h2', {}, button), beside), body), draw };
+}
 function dayTop(d, change, choices) {
   const fields = d.habits.filter((h) => h.input === 'text' && (h.typed || !book.readOnly));
   const chips = d.habits.filter((h) => !fields.includes(h));
   return [
     chips.length ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, change)), habitsLink('li')) : null,
     ...fields.map((h) => habitField(h, change, choices)),
+  ].filter(Boolean);
+}
+/** The day's events and tasks, side by side. */
+function dayPlans(d, change, again) {
+  const g = book.google ? d.google : null;
+  const open = g ? [...g.overdue, ...g.dueToday].filter((t) => !t.checked).length : 0;
+  return [
     d.google?.says ? el('p', { class: 'soft', text: d.google.says }) : null,
     d.google?.missing.length ? el('p', { class: 'soft' }, `${w.missing(d.google.missing.join(', '))} `, el('a', { href: '#/accounts', text: w.accounts })) : null,
-    el('div', { class: 'two' }, el('section', {}, el('h2', { text: w.agenda }), agenda(d.google)), el('section', {}, el('h2', { text: w.tasks }), tasks(d.google, change))),
+    el('div', { class: 'two' }, folding('agenda', w.agenda, g ? g.events.filter((e) => e.state !== 'over').length : 0, agenda(d.google)).box, folding('tasks', w.tasks, open, tasks(d.google, change, again)).box),
   ].filter(Boolean);
 }
 
@@ -2429,15 +2578,13 @@ function titlesAs() {
     titles = all;
     choose.hidden = !all.length;
     body.replaceChildren(...(!all.length ? [] : [book.going === 'list' ? el('ul', { class: 'list' }, all.map(line)) : el('ul', { class: 'cards' }, all.map(card))]));
-    for (const b of choose.children) b.setAttribute('aria-pressed', String(b.value === book.going));
   };
-  const choose = el('div', { class: 'choices show-as', role: 'group', 'aria-label': w.showAs }, ['cards', 'list'].map((as) =>
-    el('button', { type: 'button', class: 'button', value: as, title: as === 'list' ? w.kinds.list : w.cards, 'aria-label': as === 'list' ? w.kinds.list : w.cards, on: { click: () => {
-      book.going = as;
-      draw();
-      // When it can't be kept, it's still as chosen until the window closes.
-      ask('/api/notebook/going', { going: as }).catch(() => {});
-    } } })));
+  const choose = chooseAs(() => book.going, (going) => {
+    book.going = going;
+    draw();
+    // When it can't be kept, it's still as chosen until the window closes.
+    ask('/api/notebook/going', { going }).catch(() => {});
+  });
   return { choose, body, draw };
 }
 
@@ -2487,22 +2634,32 @@ function mediaPart(mine) {
   const has = titlesAs();
   let shown = '';
   const says = el('p', { class: 'soft', role: 'status' });
-  const box = el('section', {}, el('div', { class: 'top' }, el('h2', { text: w.dayMedia }), has.choose));
+  const inside = el('div', {});
+  const part = folding('media', w.dayMedia, 0, inside, has.choose);
   let known = [];
   const show = async () => {
     const all = await ask('/api/notebook/media').catch(() => null);
     if (!all || mine !== turn) return;
     known = all.known;
+    // Only where there are games to have been played.
+    if (all.systems.length && plays[0].parentNode !== kind) kind.querySelector('[value="ttrpg"]').after(...plays);
+    if (all.systems.length !== system.length - 1) system.replaceChildren(el('option', { value: '', text: w.whichSystem }), ...all.systems.map((s) => el('option', { value: s, text: s })));
     const names = [...new Set(known.map((k) => k.name))];
     if (names.length !== titles.children.length) titles.replaceChildren(...names.map((name) => el('option', { value: name })));
     // Drawn again only when something changed, so that the covers don't blink.
     if (shown !== (shown = JSON.stringify(all.today))) has.draw(all.today);
+    part.draw(all.today.length);
   };
   const titles = el('datalist', { id: 'media-titles' });
   const kind = el('select', { 'aria-label': w.whichKind, on: { change: () => fits(true) } }, Object.entries(w.did).map(([k, text]) => el('option', { value: k, text })));
+  const plays = Object.entries(w.didPlay).map(([k, text]) => el('option', { value: k, text }));
+  const isPlay = () => Object.hasOwn(w.didPlay, kind.value);
+  const system = el('select', { 'aria-label': w.whichSystem }, el('option', { value: '', text: w.whichSystem }));
   const title = el('input', { type: 'text', 'aria-label': w.mediaTitle, placeholder: w.mediaTitle, list: 'media-titles', autocomplete: 'off', on: { input: () => {
     const same = known.filter((k) => k.name.toLowerCase() === title.value.trim().toLowerCase());
-    if (same.length !== 1 || same[0].kind === kind.value || !w.did[same[0].kind]) return;
+    if (same.length !== 1) return;
+    if (same[0].kind === 'liveplay') system.value = same[0].system ?? '';
+    if (same[0].kind === (isPlay() ? 'liveplay' : kind.value) || !(w.did[same[0].kind] ?? w.didPlay[same[0].kind])) return;
     kind.value = same[0].kind;
     fits(true);
   } } });
@@ -2512,6 +2669,7 @@ function mediaPart(mine) {
   /** An album is heard in a day, an artist is never finished, and a project's end is said in its note: nothing to tick. A film is nearly always seen whole. */
   const fits = (chosen) => {
     if (chosen) finished.checked = kind.value === 'film';
+    system.hidden = !isPlay();
     ended.hidden = ['music', 'artist', 'project'].includes(kind.value);
     stars.hidden = kind.value !== 'music' && (ended.hidden || !finished.checked);
   };
@@ -2520,22 +2678,22 @@ function mediaPart(mine) {
     e.preventDefault();
     add.disabled = true;
     try {
-      const { note, made } = await ask('/api/notebook/media', { kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value });
+      const { note, made } = await ask('/api/notebook/media', { kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value, ...(isPlay() ? { system: system.value } : {}) });
       says.className = 'soft';
-      says.replaceChildren(made ? w.mediaMade : w.mediaThere, ' ', el('a', { href: to.note(note), text: note.split('/').at(-1).replace(/\.md$/i, '') }));
-      title.value = stars.value = '';
+      says.replaceChildren(!made ? w.mediaThere : isPlay() ? w.playMade : w.mediaMade, ' ', el('a', { href: to.note(note), text: note.split('/').at(-1).replace(/\.md$/i, '') }));
+      title.value = stars.value = system.value = '';
       await show();
     } catch (err) {
       says.className = 'status bad';
       says.textContent = err instanceof TypeError ? w.failed : err.message;
     }
     add.disabled = false;
-  } } }, kind, title, titles, ended, stars, add);
+  } } }, kind, title, titles, system, ended, stars, add);
   fits(true);
   has.draw();
   void show();
-  box.append(...(book.readOnly ? [] : [form]), says, has.body);
-  return { box, show };
+  inside.append(...(book.readOnly ? [] : [form]), says, has.body);
+  return { box: part.box, show };
 }
 
 async function showToday(mine) {
@@ -2564,21 +2722,25 @@ async function showToday(mine) {
     return before;
   };
   const top = el('div', {}, dayTop(d, change, choices));
+  const plans = el('div', {}, dayPlans(d, change, (from) => again(from)));
   // Leaving a field saves it: the day isn't drawn again under a click that is still being made.
   let held = false;
-  top.addEventListener('pointerdown', () => {
-    held = true;
-    addEventListener('pointerup', () => setTimeout(() => { held = false; }, 50), { once: true });
-  });
+  for (const part of [top, plans]) {
+    part.addEventListener('pointerdown', () => {
+      held = true;
+      addEventListener('pointerup', () => setTimeout(() => { held = false; }, 50), { once: true });
+    });
+  }
   const says = el('p', { class: 'status bad', role: 'status' });
-  const body = writing(w.dayText, book.today, says, mine);
+  const body = timed(writing(w.dayText, book.today, says, mine), book.today, says);
   const status = el('span', { class: 'status', role: 'status' });
   const question = el('section', { class: 'ask', hidden: true });
   const media = text === null ? null : mediaPart(mine);
   const people = text === null ? null : withPart(d.date, mine);
   turnTo('today', 'c0', el('h1', { text: localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()) }), top, topSays,
-    el('div', { class: 'top' }, el('h2', { text: w.theDay }), text === null ? null : el('span', { class: 'inline' }, book.readOnly ? null : el('button', { type: 'button', class: 'plain small', text: w.addImage, on: { click: () => askImages(body) } }), status)), question,
-    text === null ? el('p', { class: 'soft', text: w.noDay }) : body.dom, says, people?.box, media?.box, inboxPart(inbox, mine));
+    el('div', { class: 'top day-top' }, el('h2', { text: w.theDay }), text === null ? null : el('span', { class: 'inline' }, ...(book.readOnly ? [] : [el('button', { type: 'button', class: 'plain small', text: w.addTime, title: 'Ctrl+;', on: { click: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) } }),
+      el('button', { type: 'button', class: 'plain small', text: w.addImage, on: { click: () => askImages(body) } })]), status)), question,
+    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, plans, people?.box, media?.box, inboxPart(inbox, mine));
   /** `from`: what was just changed here; none for the look every minute. */
   const again = async (from = null) => {
     const next = await ask('/api/today').catch(() => null);
@@ -2589,9 +2751,10 @@ async function showToday(mine) {
     const typing = [...top.querySelectorAll('.chips form, form.open')].some((f) => !f.contains(from)) || (on !== from && top.contains(on) && on.matches('.said input') && on.value !== on.defaultSaid);
     // Not while a value is being typed or saved, unless it's what was saved; and the keyboard stays where it was.
     if (!typing && (from || !changing)) {
-      const key = top.contains(on) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.ariaLabel)?.property}`);
+      const key = (top.contains(on) || plans.contains(on)) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.ariaLabel)?.property}`);
       top.replaceChildren(...dayTop(next, change, choices));
-      if (key) [...top.querySelectorAll('[data-key]')].find((x) => x.dataset.key === key)?.focus();
+      plans.replaceChildren(...dayPlans(next, change, again));
+      if (key) [top, plans].flatMap((part) => [...part.querySelectorAll('[data-key]')]).find((x) => x.dataset.key === key)?.focus();
     }
     void media?.show();
     void people?.show();
@@ -2602,8 +2765,9 @@ async function showToday(mine) {
   live = new LiveNote({ note: book.today, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => route(true),
     changed: (_, parts) => {
       // A habit or a task changed in the note: shown without waiting for the minute.
-      if (kept && kept !== parts.before) void again();
-      kept = parts.before;
+      const now = parts.before + (parts.after ?? '');
+      if (kept && kept !== now) void again();
+      kept = now;
     } });
 }
 
@@ -2795,6 +2959,119 @@ function sayAfter() {
   if (said) showToast(said.left.length ? `${said.text} ${w.linksLeft(said.left)}` : said.text, 'ok', { stay: said.left.length > 0 });
 }
 
+// --- Home ----------------------------------------------------------------------------------------------------
+
+const DAY_SIGNS = { wrote: '✏️', reading: '📖', watching: '🎬', playing: '🎮', listening: '🎵', making: '🧶', with: '👥' };
+/** How many covers Home shows before it's asked for them all. */
+const GOING_SHOWN = 7;
+/** The month Home was left on. */
+let homeAt = '';
+
+/** Everything at a glance (notebookHome.ts). It names no event or task: it may be shown to others. */
+async function showGlance(mine) {
+  const [h, d, now] = await Promise.all([ask('/api/notebook/home'), ask('/api/today').catch(() => null), ask('/api/notebook')]);
+  if (mine !== turn) return;
+  book = now;
+  const own = h.days.find((x) => x.date === h.today);
+  const clock = new Date().toTimeString().slice(0, 5);
+  const g = book.google ? d?.google : null;
+  const next = g?.events.filter((e) => e.state !== 'over' && e.start > clock).map((e) => e.start).sort()[0];
+  const says = own ? [own.of && w.habitsDone(own.done, own.of), g && (next ? w.nextAt(next) : w.noMore), g && w.tasksLeft([...g.overdue, ...g.dueToday].filter((t) => !t.checked).length)].filter(Boolean).join(' · ') : w.noDay;
+  const covers = el('ul', { class: 'shelf' }, h.going.slice(0, GOING_SHOWN).map((i) => onShelf(i, 'now')));
+  const all = h.going.length > GOING_SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(h.going.length), on: { click: () => {
+    covers.append(...h.going.slice(GOING_SHOWN).map((i) => onShelf(i, 'now')));
+    all.remove();
+    covers.children[GOING_SHOWN].querySelector('a').focus();
+  } } }) : null;
+  const inside = el('div', {}, h.going.length ? [covers, all] : el('p', { class: 'soft', text: w.nothingOn }));
+  const going = folding('home-now', w.goingOn, h.going.length, inside, h.going.length ? cardsOrList('home-now', inside) : null).box;
+  const run = (r) => el('li', {}, el('span', { text: r.name }), el('span', { class: 'run' }, r.current ? `🔥 ${w.runOf(r.current, r.weeks)}` : el('span', { class: 'soft', text: w.noStreak }),
+    r.best > r.current ? el('span', { class: 'soft', text: w.bestRun(w.runOf(r.best, r.weeks)) }) : null));
+  turnTo('home', 'at-home', el('h1', { text: w.home }),
+    el('a', { class: 'glance', href: '#/today' }, el('strong', { text: longDay(h.today) }), el('span', { class: 'soft', text: says })),
+    going,
+    el('div', { class: 'two glances' }, folding('home-month', w.theMonth, 0, glanceMonth(h, mine)).box,
+      el('div', {}, h.records.length ? folding('home-streaks', w.streaks, h.records.filter((r) => r.current).length, el('ul', { class: 'runs' }, h.records.map(run))).box : null,
+        folding('home-before', w.thisDay, h.before.length, h.before.length
+          ? el('ul', { class: 'years' }, h.before.map((b) => el('li', {}, el('a', { href: to.note(b.note) }, el('strong', { text: b.date.slice(0, 4) }), el('span', { text: b.text })))))
+          : el('p', { class: 'soft', text: w.noneBefore })).box)));
+}
+
+/** The month: a sign for each thing a day has, and a line as long as the share of its habits done. */
+function glanceMonth(h, mine) {
+  const title = el('strong', { 'aria-live': 'polite' });
+  const room = el('div', {});
+  const says = el('p', { class: 'status bad', role: 'status' });
+  let asked = 0;
+  let month = '';
+  const bar = (share) => {
+    const done = el('span', {});
+    done.style.width = `${Math.round(100 * share)}%`;
+    return el('span', { class: 'glance-bar' }, done);
+  };
+  const cell = (day, known) => {
+    const date = dayOf(day);
+    if (!date.startsWith(month)) return el('td', {});
+    const it = known.get(date);
+    const isToday = date === h.today;
+    const inside = [el('span', { class: 'glance-number', text: String(day.getDate()) }), el('span', { class: 'glance-signs' }, (it?.signs ?? []).map((s) => el('span', { text: DAY_SIGNS[s] }))), it?.of ? bar(it.done / it.of) : null];
+    const label = [longDay(date), ...(it ? [...it.signs.map((s) => w.signs[s]), it.of ? w.habitsDone(it.done, it.of) : ''] : [w.noNoteYet])].filter(Boolean).join(', ');
+    return el('td', { 'aria-current': isToday ? 'date' : null }, it || isToday ? el('a', { href: isToday ? '#/today' : to.note(it.note), 'aria-label': label, title: label }, inside) : el('div', {}, inside));
+  };
+  const draw = (m) => {
+    month = m.month;
+    title.textContent = localDay(`${month}-01`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
+    after.disabled = month >= h.today.slice(0, 7);
+    const known = new Map(m.days.map((x) => [x.date, x]));
+    const [y, mo] = month.split('-').map(Number);
+    const lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
+    const weeks = Math.ceil((lead + new Date(y, mo, 0).getDate()) / 7);
+    const days = (week) => [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(y, mo - 1, 1 - lead + week * 7 + i, 12));
+    const named = (x) => x.toLocaleDateString(locale(), { weekday: 'long' });
+    room.replaceChildren(el('table', { class: 'glance-month' },
+      el('thead', {}, el('tr', {}, days(0).map((x) => el('th', { scope: 'col', abbr: named(x), text: named(x).slice(0, 3) })))),
+      el('tbody', {}, Array.from({ length: weeks }, (_, i) => el('tr', {}, days(i).map((x) => cell(x, known)))))));
+  };
+  const go = async (goal) => {
+    const now = ++asked;
+    try {
+      const m = await ask(`/api/notebook/home-month?month=${goal}`);
+      if (mine !== turn || now !== asked) return;
+      says.textContent = '';
+      homeAt = m.month;
+      draw(m);
+    } catch (e) {
+      says.textContent = e instanceof TypeError ? w.failed : e.message;
+    }
+  };
+  const by = (n) => {
+    const [y, mo] = month.split('-').map(Number);
+    return dayOf(new Date(y, mo - 1 + n, 1)).slice(0, 7);
+  };
+  const arrow = (text, label, n) => el('button', { type: 'button', class: 'plain heat-arrow', 'aria-label': label, title: label, text, on: { click: () => void go(by(n)) } });
+  const after = arrow('›', w.monthAfter, 1);
+  draw(h);
+  // Back from a note of another month: that month again.
+  if (homeAt && homeAt < month) void go(homeAt);
+  return [el('div', { class: 'heat-top' }, arrow('‹', w.monthBefore, -1), title, after), room, says,
+    el('p', { class: 'glance-key soft' }, Object.entries(DAY_SIGNS).map(([s, sign]) => el('span', { text: `${sign} ${w.signs[s]}` })), h.records.length ? el('span', {}, bar(0.6), w.barMeans) : null)];
+}
+
+/** Keeps where the notes are read, or what NotesBook opens in; the page follows the first at once. */
+async function opens(choice) {
+  const r = await api('POST', '/api/opens', choice).catch(() => null);
+  if (r?.status !== 200) {
+    showToast(w.failed, 'err');
+    return showSettings('look', '', turn);
+  }
+  Object.assign(book, choice);
+  if (choice.notesIn) {
+    find.hidden = inObsidian();
+    tabs('settings');
+  }
+  showToast(w.opens.saved, 'ok');
+}
+
 async function showSettings(kind, sub, mine) {
   await openScreens(screens, book.language);
   const [old, choices] = kind === 'look' && !book.readOnly ? await Promise.all([ask('/api/notebook/archived').catch(() => []), ask('/api/notebook/divider-choices').catch(() => null)]) : [[], null];
@@ -2808,6 +3085,11 @@ async function showSettings(kind, sub, mine) {
     }),
     el('p', { class: 'muted', text: w.languageText }),
     choose(w.theme, state.settings?.theme ?? book.theme ?? 'system', Object.entries(w.themes), chooseTheme),
+    ...(book.readOnly ? [] : [el('h2', { text: w.opens.title }),
+      choose(w.opens.notesIn, book.notesIn, Object.entries(w.opens.notesIns), (notesIn) => opens({ notesIn })),
+      el('p', { class: 'muted', text: w.opens.notesInText }),
+      choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => opens({ openIn })),
+      el('p', { class: 'muted', text: w.opens.openInText })]),
     el('h2', { text: w.pages }), el('p', { class: 'muted', text: w.pagesText }),
     el('div', { class: 'kinds' }, book.dividers.map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
@@ -2832,6 +3114,7 @@ async function load() {
   document.documentElement.lang = book.language;
   $('#only-reads').hidden = !book.readOnly;
   $('#only-reads').textContent = w.readsOnly;
+  find.hidden = inObsidian();
   find.placeholder = w.search;
   find.setAttribute('aria-label', w.search);
   applyTheme(book.theme ?? 'system');
@@ -2853,6 +3136,13 @@ async function mayLeave() {
 
 async function route(again = false) {
   if (location.hash === '#/open') history.replaceState(null, '', '#/today');
+  if (inObsidian() && !inSettings(kindOf(location.hash || '#/today'))) {
+    // A link to a note, or to the day: Obsidian opens it, and the Settings stay as they are.
+    const [, kind, ...rest] = location.hash.split('/');
+    const note = kind === 'note' ? decodeURIComponent(rest.join('/')) : kind === 'today' && shownHash ? book.today : '';
+    history.replaceState(null, '', shownHash || '#/settings');
+    if (note) location.href = obsidian(note);
+  }
   if (leaving || ((location.hash || '#/today') === shownHash && !again)) return;
   if (!(await mayLeave())) {
     if (location.hash !== shownHash) history.replaceState(null, '', shownHash);
@@ -2864,6 +3154,9 @@ async function route(again = false) {
   const mine = ++turn;
   const wasSettings = inSettings(kindOf(shownHash));
   if (kindOf(hash) === 'book' && kindOf(shownHash) !== 'book') beforeBook = shownHash;
+  if (kindOf(hash) === 'note' && kindOf(shownHash) === 'home') fromHome = hash;
+  // A book opened from the note doesn't take its way back.
+  else if (kindOf(hash) !== 'book' && hash !== fromHome) fromHome = '';
   shownHash = hash;
   placeBeside();
   const [, kind, ...rest] = hash.split('/');
@@ -2881,12 +3174,13 @@ async function route(again = false) {
     else if (kind === 'book') showBook(what);
     else if (kind === 'find') await showFound(what, mine);
     else if (inSettings(kind)) await showSettings(kind, what, mine);
+    else if (kind === 'home') await showGlance(mine);
     else await showToday(mine);
   } catch (e) {
     if (mine !== turn) return;
     // A note that doesn't open still has its way back.
     const d = kind === 'note' ? divider(topOf(what)) : null;
-    turnTo(d ? `in:${d.folder}` : '', d ? colour(d.folder) : 'grey', kind === 'today' ? null : wayBack(kind === 'note' ? what : ''), failed(e));
+    turnTo(d ? `in:${d.folder}` : '', d ? colour(d.folder) : 'grey', kind === 'today' || kind === 'home' ? null : wayBack(kind === 'note' ? what : ''), failed(e));
   }
   if (mine !== turn || kind === 'find' || again) return;
   toTop();

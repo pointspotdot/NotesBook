@@ -1,44 +1,48 @@
 # Using the notebook
 
 NotesBook's window shows your vault as a notebook. The notes are the same files that Obsidian opens: nothing is copied
-or moved.
+or moved. To keep Obsidian as the only place for your notes, see
+[Only as a service, with Obsidian](settings.md#only-as-a-service-with-obsidian).
 
-## The dividers
+## The sections
 
-On the side is a divider for each folder at the top of your vault. **Today** always comes first; **Settings** stays at the
-bottom, with **More** just above it when there are too many folders to show.
+On the side is a section for each folder at the top of your vault. **Home** and **Today** always come first;
+**Settings** stays at the bottom, with **More** just above it when there are too many folders to show. NotesBook opens on
+**Today**.
 
 A number at the start of a folder's name sets its place, and an emoji becomes its picture: `35 🎨 Crafts` shows as 🎨
 Crafts, after the folders numbered below 35. To change the order, change the numbers in Obsidian.
 
-In **Settings → Appearance** you can also change the dividers themselves:
+In **Settings → Appearance** you can also change the sections themselves:
 
-- **Another name or emoji**: choose **Change** beside the divider. Its folder in your vault gets the new name too, and the
-  links to its notes, NotesBook's settings and Obsidian's own follow. If Obsidian is open, close it and open it again
-  afterwards. The settings of Obsidian's community plugins aren't changed: if one names the folder, change it there.
-- **A new one**: choose **+ New divider**. It makes a folder in your vault, and you choose there the page it opens on. An
-  area, crafts and spirituality keep each thing in its own folder: they are listed for you to choose which to make. For
-  spirituality, turn on only what you use.
+- **Another name or emoji**: choose **Change** beside the section. Its folder in your vault gets the new name too, and
+  the links to its notes, NotesBook's settings and Obsidian's own follow. If Obsidian is open, close it and open it
+  again afterwards. The settings of Obsidian's community plugins aren't changed: if one names the folder, change it
+  there.
+- **A new one**: choose **+ New section**. It makes a folder in your vault, and you choose there the page it opens on.
+  An area, crafts and spirituality keep each thing in its own folder: they are listed for you to choose which to make.
+  For spirituality, turn on only what you use.
 - **What new notes start from**: a new note can start from one of the templates in your templates folder, from a simple
-  project, or blank. Choose it for a new divider, or with **Change** for one you have. The notes already there stay as they
-  are. On some pages, such as people or crafts, each kind of note has its own template.
-- **Templates of your own**: **Settings → Appearance → Templates** puts a new one together from pieces. Fields go at
-  the top: text, a date, a number, yes or no, or a choice. Sections go below: text, tasks, "Where I left off", the
-  days that mention the note, or a habit's heatmap. The fields show at the top of the notes of a divider that has a
+  project, or blank. Choose it for a new section, or with **Change** for one you have. The notes already there stay as
+  they are. On some pages, such as people or crafts, each kind of note has its own template.
+- **Templates of your own**: **Settings → Appearance → Templates** puts a new one together from pieces. Fields go at the
+  top: text, a date, a number, yes or no, or a choice. The parts of the note go below: text, tasks, "Where I left off",
+  the days that mention the note, or a habit's heatmap. The fields show at the top of the notes of a section that has a
   template. The lists fill themselves in here, and in Obsidian with the Dataview and Heatmap Tracker plugins. The
   templates NotesBook makes its own notes from aren't in the list.
 - **Remove one**: choose **Change**, then **Remove**. Its folder goes to your vault's Archive with all its notes, and
-  **In the Archive**, below the dividers, puts it back. A folder NotesBook writes in, like the one with your daily notes,
-  can only be hidden.
+  **In the Archive**, below the sections, puts it back. A folder NotesBook writes in, like the one with your daily
+  notes, can only be hidden.
 
 You don't have to see them all: turn off the ones you don't want in **Settings → Appearance**. Nothing happens to the
 folder or its notes, and searching still finds them.
 
-## The page of each divider
+## The page of each section
 
-Each divider opens on a page that suits its folder: a calendar for the daily notes, a shelf of covers for books and
+Each section opens on a page that suits its folder: a calendar for the daily notes, a shelf of covers for books and
 films, cards for people, and so on. NotesBook picks one by itself, and you can choose another in **Settings →
-Appearance**. Only the page changes, never the notes.
+Appearance**. Only the page changes, never the notes. Where there are covers or cards, two small icons at the top right
+show them as a list instead, and each page stays as you left it.
 
 | Page | What it shows | Chosen by itself for |
 |---|---|---|
@@ -58,12 +62,29 @@ Appearance**. Only the page changes, never the notes.
 
 The folders' names can be in English or Portuguese, with a number and an emoji before them.
 
+## Home: everything at a glance
+
+**Home** only reads your notes, and names none of your events or tasks. The Home note in your vault is another thing,
+and stays as it is. From the top:
+
+- **Today, in a line:** the habits done, when the next event is and how many tasks are left. Click it to go to Today.
+- **In progress:** the covers of what you're reading, watching, playing or listening to, then your projects.
+- **The month:** each day has a sign for what's in its note: ✏️ you wrote, 📖 read, 🎬 watched, 🎮 played, 🎵 listened, 🧶
+  made something or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
+  and a day opens its note.
+- **Days in a row:** for each habit, how long it has been kept up and the best so far, in weeks when its goal is by the
+  week.
+- **On this day:** the first words you wrote on this date in other years.
+
+Click a part's name to fold it. A note opened from Home has **← Home** to go back.
+
 ## Daily notes, media and projects
 
 - **Calendar:** click a day to open its note. A day without one offers **Make this day's note**. **📊 All habits**, at the
   top, opens the habits note.
 - **Shelf:** titles are in **Now**, **Want**, **Finished** and **Dropped**, by the status in each note. With more than one
-  kind, the buttons at the top show only books, only films and so on.
+  kind, the buttons at the top show only books, only films and so on. The
+  actual plays kept with your tabletop games are here too, with the game they play.
 - **Projects:** each card has where you left off, the last update and the next task. Change its status there, or choose
   **Add an update** to say what you did. A project that has stood still says for how many days. See
   [Projects](projects.md).
@@ -72,6 +93,10 @@ The folders' names can be in English or Portuguese, with a number and an emoji b
 
 The lists you chose in **Settings → Google → Tasks**, together: overdue, today, next and without a date. Tick a task,
 or write a new one with its list and, if you like, a day. Both go to Google at the next update.
+
+The pencil beside a task, here and in **Today**, changes its words and its day; clear the day to leave it without one. A
+task that repeats is changed in Google Tasks, and one written in another note is changed in that note. If a task's words,
+or its day, changed in Google too before the update, Google's stay.
 
 **Old ones, still open** are from before today and are no longer in Google's lists. **Done lately** has what you ticked. To
 see only one list, choose it at the top.
@@ -129,13 +154,13 @@ The page **Area** has what is coming, the projects and roles, the past events, t
 is a folder: `Events`, `Meetings`, `Projects`, `Roles`, `Writing`, `Ideas` and `Inbox`. Only the ones that exist show, and
 the buttons at the top make a note in each.
 
-What is in its `Inbox` has **File in…**, to send it to one of the other folders. A divider can have several areas, each in a
-folder of its own.
+What is in its `Inbox` has **File in…**, to send it to one of the other folders. A section can have several areas, each
+in a folder of its own.
 
 ## Runes, tarot and other things you draw
 
 The page **Spirituality** shows what you draw, the wheel of the year, your practices and your study. It has only the parts
-whose folders are in the divider, so there is nothing to turn off.
+whose folders are in the section, so there is nothing to turn off.
 
 - **Its folder:** `Runes`, `Tarot`, `Oracle cards`, `Lenormand`, `Ogham` or `I Ching`, with a note for each rune or card. You
   can have more than one. Readings with several cards go in a folder inside it called `Readings`.
@@ -154,15 +179,20 @@ and opens in Obsidian.
 
 ## The Today page
 
-Today has the habits, the day's events and tasks, the text of the day's note, and the Inbox. What you tick or write here goes
+Today has the habits, the text of the day's note, the day's events and tasks, and the Inbox. What you tick or write here goes
 to the day's note, and ticked tasks go to Google at the next update.
 
 - **Habits:** click one to tick it, or to write its number. What you draw or write each day has a field of its own.
+- **The day's text:** your notes on the day, saved as you write.
+- **Agenda and Tasks:** click the title to fold a part, and again to open it. Folded, it says how many events are still on
+  or to come, or how many tasks are left to do. What you watched, read and played folds too. NotesBook keeps them as you
+  left them.
 - **Who with:** the people you were with. A name without a note can get one there, or stay as only a name.
 - **Watched, read, played, listened, made:** choose what it was and write the title. A new title gets its own note, and its
-  cover comes at the next update. Tick **Finished** to give it stars. The two small buttons show the titles as cards or as
+  cover comes at the next update. Tick **Finished** to give it stars. For an actual play, say if you
+  watched it or listened to it and which game it is: its note goes with that game. The two small buttons show the titles as cards or as
   a list.
-- **Inbox:** for what comes to mind. Write it now, and **File in…** sends it to its divider later.
+- **Inbox:** for what comes to mind. Write it now, and **File in…** sends it to its section later.
 
 To write something down without opening the notebook, right-click its icon, next to the clock, and choose **New note in the
 inbox**.
@@ -179,26 +209,35 @@ Click in the text and write. Titles, lists and links look the way they will read
 when the cursor is there. What you write is saved a moment after you stop, and the top of the note says **Saved**.
 
 - **Ctrl+B** makes bold and **Ctrl+I** italics. **Ctrl+Enter** ticks a task.
+- **+ Time**, in **⋯** and above the day's text, or **Ctrl+;**, writes the time where the cursor is, with the date as
+  well when the note isn't a day's. It follows the formats of Obsidian's Templates, when you set them.
 - **Contents**, at the top, goes to a part of a long note.
-- **⋯**, beside it, has what is used less: the properties, adding an image or a PDF, and opening the note in Obsidian.
+- **⋯**, beside it, has what is used less: the properties, adding an image, a PDF or a file, and opening the note in
+  Obsidian.
   **Show everything** shows the note's text as it is in the file.
 
 At the end of a note are the ones it links to.
 
-## Pictures and PDFs
+## Pictures, PDFs and files
 
 - **A picture:** paste it, drag it into the text, or choose **⋯** → **+ Image**.
 - **A PDF:** choose **⋯** → **+ PDF**, and one from your vault or from this PC. It opens beside the note, so you can read and
-  write at the same time. Write the page you are on in **On page**, and **Open book** goes back to it.
+  write at the same time. The four small icons above it put it to the left or right of the note, above it or below it, and the
+  notebook keeps your choice. Drag the line between the two to give one more room. Write the page you are on in **On page**, and **Open book** goes back to it.
 
-Both are kept in your vault, so Obsidian has them too.
+- **Any other file:** drag it into the text, or choose **⋯** → **+ File**: a document, a spreadsheet, a recording. Its
+  link opens it in the program your PC has for it. A program, or a kind of file NotesBook doesn't know, is only shown in
+  its folder.
+
+NotesBook keeps a copy in your vault, in a `_files` folder beside the note, so Obsidian has it too. A file can have up to
+300 MB. If your vault goes to your phone, so do the files in it.
 
 ## Another name or place for a note
 
 Open the note and choose **⋯**:
 
 - **Rename:** the links to the note get the new name too, in all your notes.
-- **Move to…:** another divider, or a folder in it. The links keep working.
+- **Move to…:** another section, or a folder in it. The links keep working.
 - **Archive:** the note goes to the Archive in your vault. Nothing is deleted. To have it back, open it there and choose
   **⋯** → **Put back**.
 

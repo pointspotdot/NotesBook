@@ -85,6 +85,12 @@ To try the installer on a PC that has NotesBook, `npm run build:installer -- --t
 Run it with folders of its own in the environment (`APPDATA`, `LOCALAPPDATA`, `USERPROFILE`, `NOTESBOOK_STARTUP_DIR` and
 `NOTESBOOK_START_MENU_DIR`) and with `/DIR=`; without them, it would use the real settings and shortcuts.
 
+## The wiki
+
+Its pages and pictures are in `docs/wiki`: change them here, then copy the folder over a clone of
+`https://github.com/pointspotdot/NotesBook.wiki.git` and push it. The pictures come from an example notebook, never a
+real one.
+
 ## A release
 
 ```powershell

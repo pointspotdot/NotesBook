@@ -30,9 +30,10 @@ class ShareActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val words = Words.of(Prefs(this).language)
         val vaultUri = Prefs(this).vaultUri
         if (vaultUri == null) {
-            Toast.makeText(this, "Choose the vault in NotesBook first.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, Prefs(this).say("Choose the vault in NotesBook first."), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -41,33 +42,33 @@ class ShareActivity : Activity() {
 
         val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt() }
         val title = EditText(this).apply {
-            hint = "Title (optional)"
+            hint = words.captureName
             setText(subject)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             isSingleLine = true
         }
         val text = EditText(this).apply {
-            hint = "Text"
+            hint = words.captureText
             setText(shared)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             minLines = 3
             maxLines = 8
             gravity = Gravity.TOP or Gravity.START
         }
-        val save = Button(this).apply { this.text = "Save to the inbox" }
-        val cancel = Button(this).apply { this.text = "Cancel"; setOnClickListener { finish() } }
+        val save = Button(this).apply { this.text = words.captureSave }
+        val cancel = Button(this).apply { this.text = words.cancel; setOnClickListener { finish() } }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(8))
             addView(TextView(this@ShareActivity).apply {
-                this.text = "New note in the inbox"
+                this.text = words.captureTitle
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                 setPadding(0, 0, 0, dp(8))
             })
             addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(text, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(TextView(this@ShareActivity).apply {
-                this.text = "It goes to the PC with the app's other files, and becomes a note in the inbox there."
+                this.text = words.captureHint
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 alpha = 0.7f
                 setPadding(0, dp(6), 0, dp(6))
@@ -95,7 +96,7 @@ class ShareActivity : Activity() {
                     vault.writeCaptures(Captures.withNew(vault.readCaptures(), capture, now))
                 }.exceptionOrNull()
                 runOnUiThread {
-                    val msg = if (problem == null) "Saved. It reaches the PC's inbox with the next sync." else "Not saved: ${problem.message}"
+                    val msg = if (problem == null) words.captureSaved else "${words.notSaved}: ${problem.message}"
                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                     if (problem == null) finish() else save.isEnabled = true
                 }

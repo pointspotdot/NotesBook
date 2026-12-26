@@ -30,6 +30,14 @@
         <item name="android:visibility">gone</item>
     </style>
 
+    <!-- The notebook (MainActivity): its cover behind the bars, dark in both. -->
+    <style name="Theme.NotesBook.Notebook">
+        <item name="android:windowBackground">@color/nb_desk</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <color name="nb_desk">#2C2C33</color>
     <color name="nb_background">#F6F2EA</color>
     <color name="nb_coral">#A6472F</color>
 </resources>

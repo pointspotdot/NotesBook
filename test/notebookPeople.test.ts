@@ -65,6 +65,25 @@ test('a person’s note: the days together, and the notes that speak of them', a
   assert.equal(await readPerson(c, 'Books/Leaf.md', '', NOW), null);
 });
 
+// The phone app says the same (AboutPersonTest.kt). After a change that is meant: UPDATE_FIXTURES=1 node --test test/notebookPeople.test.ts
+test('what the phone app has to say of a person too', async () => {
+  const note = `${P}/Ana.md`;
+  const all = (await fs.readdir(vault, { recursive: true })).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.md') && !f.startsWith('Templates/')).sort();
+  const got = (await readPerson(c, note, await read(note), NOW))!;
+  const notes = Object.fromEntries(await Promise.all(all.map(async (f) => [f, await read(f)])));
+  const texts = ['---\naniversario: \n---\nx\n', '---\r\nbirthday: 3/4\r\nhow_we_met: "Book Club: spring"\r\n---\r\nx\r\n', '# Bia\n', '---\nbroken\n', '---\nbirthday: "[[17]] of May"\ncomo_nos_conhecemos:\n---\n'];
+  const typed = [{ birthday: ' 17/11/1990 ' }, { birthday: '' }, { birthday: 'soon' }, { birthday: '3 de abril', met: 'At  the "Club"' }, { met: '' }, { met: 'Book Club: spring' }, { met: '-a walk' }, { birthday: '31/2' }, { birthday: '29/2' }, { birthday: '--11-17', met: 'C:\\x: "y"' }];
+  const facts = texts.flatMap((text) => typed.map((x) => {
+    let after: string | null = null;
+    try { after = personSet(text, x); } catch {}
+    return { text, birthday: null, met: null, ...x, after };
+  }));
+  const now = { facts, today: '2027-03-10', folder: P, note, notes, next: got.person.next, days: got.days, mentions: got.mentions.map((m) => m.note).sort() };
+  const file = new URL('./fixtures/person-page.json', import.meta.url);
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(now, null, 1)}\n`);
+  assert.deepEqual(JSON.parse(JSON.stringify(now)), JSON.parse(await fs.readFile(file, 'utf8')));
+});
+
 test('someone goes in the day once, in its list or under its heading, and comes out again', () => {
   const list = '---\r\nread: true\r\n---\r\n## Notes\r\nx\r\n';
   const one = withSomeone(list, '[[Ana]]');

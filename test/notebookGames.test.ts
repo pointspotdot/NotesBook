@@ -6,8 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
-import { addGame, chooseOracle, oracleFor, oracles } from '../src/notebookGames.ts';
-import { addToSystem, readSystems } from '../src/notebookSystems.ts';
+import { addGame, chooseOracle, newGames, oracleFor, oracles } from '../src/notebookGames.ts';
+import { addToSystem, readSystems, systemMakes } from '../src/notebookSystems.ts';
 import { ANSWERS, TWISTS, WORDS, oracleNote } from '../src/oracle.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
@@ -105,6 +105,48 @@ test("a game's oracle is at hand in its own note, in its folder and in the notes
   assert.deepEqual((await of('Daily/Day.md')).oracle, { note: oracle });
   assert.equal((await of(`${M}/Moonfall Solo/Sessions/Two.md`)).oracle, 'ask');
   for (const other of [oracle, `${M}/Moonfall.md`, `${G}/Quiet Pond/Sessions/Three.md`]) assert.deepEqual(await of(other), { oracle: null, game: null });
+});
+
+test('the phone app makes the same games', async () => {
+  await write('Templates/Session.md', '---\ncampaign: \n---\n');
+  await write('Templates/Moonfall character.md', '# {{title}}\n');
+  await write(`${M}/Old/Old.md`);
+  await write(`${M}/Old/🔎 Investigators/A.md`);
+  await write(`${M}/Rules/Tools/Cards.md`);
+  await write(`${G}/Lanterns/Lanterns.md`, '---\nsystem: Lanterns\n---\n');
+  await write(`${G}/Lanterns/Dice.md`, '---\ntype: Oracle\n---\n');
+  await write(`${G}/Lanterns/Rulebook.pdf`, '%PDF');
+  await write(`${G}/Lanterns/Atlas.pdf`, '%PDF');
+  const all = async () => (await fs.readdir(vault, { recursive: true, withFileTypes: true })).map((e) => `${path.relative(vault, path.join(e.parentPath, e.name)).replaceAll('\\', '/')}${e.isDirectory() ? '/' : ''}`).sort();
+  const cases: object[] = [];
+  for (const kit of [null, '---\ntype: kit\nsystem: Mine\nplay: \n---\n# {{title}}\n{{date}}\n', '# {{title}}\n']) {
+    if (kit !== null) await write('Templates/Kit.md', kit);
+    const makes = await newGames(c, G);
+    for (const [system, play, oracle] of [[M, 'solo', 'new'], [M, 'solo', 'none'], [M, 'solo', `${M}/Rules/Tools/Cards.md`], [`${G}/Lanterns`, 'solo', `${G}/Lanterns/Dice.md`], [`${G}/Lanterns`, 'solo', `${G}/Lanterns/Atlas.pdf`], [M, 'solo', `${M}/Rules/_files/Rulebook.pdf`], [`${G}/Lanterns`, 'campaign', 'new']]) {
+      const before = await all();
+      const { notes, pdfs } = await oracles(c, G, system);
+      const note = await addGame(c, { divider: G, system, title: 'The Lake', play, oracle }, NOW);
+      const made = (await all()).filter((f) => !before.includes(f));
+      cases.push({ makes, kit, files: before.filter((f) => !f.endsWith('/')), types: { [`${G}/Lanterns/Dice.md`]: 'Oracle' }, system, play, oracle, choices: [...notes, ...pdfs].map((n) => n.at), note, text: await read(note), made, then: (await systemMakes(c, G)).filter((m) => m.group?.endsWith(' / The Lake')), oracleText: oracle === 'new' && play === 'solo' ? await read(`${M}/Rules/Tools/Moonfall oracle.md`) : null });
+      await fs.rm(path.join(vault, path.posix.dirname(note)), { recursive: true });
+      await fs.rm(path.join(vault, `${M}/Rules/Tools/Moonfall oracle.md`), { force: true });
+    }
+  }
+  // Another oracle for a game there already.
+  const chosen: object[] = [];
+  for (const before of ['---\nplay: solo\n---\nText\n', '---\r\noracle: "[[Cards]]"\r\nplay: solo\r\n---\r\nText\r\n', 'Text\n']) for (const oracle of ['new', 'none', `${M}/Rules/Tools/Cards.md`, `${M}/Rules/_files/Rulebook.pdf`]) {
+    await write(`${M}/Old/Old.md`, before);
+    const files = (await all()).filter((f) => !f.endsWith('/'));
+    const { note, change } = await chooseOracle(c, { divider: G, system: M, game: `${M}/Old`, oracle });
+    chosen.push({ note, before, oracle, files, after: change(before) });
+    await fs.rm(path.join(vault, `${M}/Rules/Tools/Moonfall oracle.md`), { force: true });
+  }
+  assert.deepEqual((await newGames(c, G))!.systems.map((s) => [s.folder, s.folders]), [[`${G}/Lanterns`, ['Sessions', 'Characters']], [M, ['Sessions', '🔎 Investigators']]], 'not the system that is a single game');
+  assert.equal(await newGames(c, 'Other'), null);
+  const file = new URL('./fixtures/new-games.json', import.meta.url);
+  const json = `${JSON.stringify({ divider: G, cases, chosen }, null, 1)}\n`;
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, json);
+  assert.deepEqual(JSON.parse(json), JSON.parse(await fs.readFile(file, 'utf8')), 'run it with UPDATE_FIXTURES=1, then the app\'s tests');
 });
 
 test('the simple oracle: every number has one answer, and a yes is likelier when it should be', () => {

@@ -1,0 +1,483 @@
+{
+ "divider": "65 🌙 Inner life",
+ "today": "2026-12-23",
+ "files": {
+  "Daily/2026-12-18.md": "---\ncard: \"[[Nobody]]\"\nrune: \n---\n",
+  "Daily/2026-12-19.md": "---\ncard: \"[[The Star]]\"\nrune: \"[[Fehu]]\"\n---\n",
+  "Daily/2026-12-20.md": "---\nrune: \"[[Algiz]]\"\n---\n",
+  "Daily/2026-12-21.md": "---\nrune: \"[[Runes/Algiz|the elk]]\"\n---\n[[Fehu]]\n",
+  "Daily/2026-12-22.md": "---\nrune: Algiz\n---\n",
+  "Daily/2026-12-23.md": "---\nrune: \"[[65 🌙 Inner life/Runes/Fehu|Fehu]]\"\n---\n",
+  "Daily/2026-12-30.md": "---\nrune: \"[[Fehu]]\"\n---\n",
+  "65 🌙 Inner life/Guide.md": "---\ntype: guide\n---\n- Studying: no\n",
+  "65 🌙 Inner life/Hub.md": "## Now\n- Studying: The futhark\n- Next sabbat: \n",
+  "65 🌙 Inner life/Wheel of the Year/Imbolc.md": "---\nwhen: 1 February\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n### 2026 · Candles\n",
+  "65 🌙 Inner life/Wheel of the Year/Lughnasadh.md": "---\nwhen: 1 de agosto\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+  "65 🌙 Inner life/Wheel of the Year/Mine.md": "",
+  "65 🌙 Inner life/Wheel of the Year/Yule.md": "---\nwhen: winter solstice (around 21 December)\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+  "65 🌙 Inner life/Tarot/My card.md": "",
+  "65 🌙 Inner life/Tarot/Readings/2026-12-01 Three cards.md": "",
+  "65 🌙 Inner life/Tarot/Major/The Star.md": "---\nsign: ★\n---\n",
+  "65 🌙 Inner life/Tarot/Cups/Ace of Cups.md": "",
+  "65 🌙 Inner life/Tarot/Cups/Two of Cups.md": "![[two.png]]\n",
+  "65 🌙 Inner life/Study/Leaves.md": "",
+  "65 🌙 Inner life/Runes/Algiz.md": "---\nrune: ᛉ\naett: Heimdall\n---\n",
+  "65 🌙 Inner life/Runes/Blank.md": "",
+  "65 🌙 Inner life/Runes/Fehu.md": "---\nrune: ᚠ\naett: Freyr\n---\n",
+  "65 🌙 Inner life/Runes/Guide.md": "---\ntype: guide\n---\n",
+  "65 🌙 Inner life/Practices/2026-12-01 Quiet.md": "---\ndate: 2026-12-01\ntype: Meditation\nmoon_phase: Last quarter\n---\n",
+  "65 🌙 Inner life/Practices/2026-12-09 Dark.md": "---\ndate: 2026-12-09\n---\n",
+  "65 🌙 Inner life/Oracle cards/Owl.md": "---\nnumber: 2\ngroup: Birds\n---\n",
+  "65 🌙 Inner life/Oracle cards/Wolf.md": "---\nnumber: 1\nsign: abcdef\n---\n",
+  "65 🌙 Inner life/Old/Letter.md": ""
+ },
+ "spirit": {
+  "decks": [
+   {
+    "folder": "65 🌙 Inner life/Runes",
+    "name": "Runes",
+    "kind": "runes",
+    "habit": "rune",
+    "notes": [
+     {
+      "note": "65 🌙 Inner life/Runes/Fehu.md",
+      "group": "Freyr"
+     },
+     {
+      "note": "65 🌙 Inner life/Runes/Algiz.md",
+      "group": "Heimdall"
+     },
+     {
+      "note": "65 🌙 Inner life/Runes/Blank.md"
+     }
+    ]
+   },
+   {
+    "folder": "65 🌙 Inner life/Oracle cards",
+    "name": "Oracle cards",
+    "kind": "cards",
+    "habit": "card",
+    "notes": [
+     {
+      "note": "65 🌙 Inner life/Oracle cards/Wolf.md"
+     },
+     {
+      "note": "65 🌙 Inner life/Oracle cards/Owl.md",
+      "group": "Birds"
+     }
+    ]
+   },
+   {
+    "folder": "65 🌙 Inner life/Tarot",
+    "name": "Tarot",
+    "kind": "tarot",
+    "habit": "card",
+    "notes": [
+     {
+      "note": "65 🌙 Inner life/Tarot/Major/The Star.md",
+      "suit": "major"
+     },
+     {
+      "note": "65 🌙 Inner life/Tarot/Cups/Ace of Cups.md",
+      "suit": "cups"
+     },
+     {
+      "note": "65 🌙 Inner life/Tarot/Cups/Two of Cups.md",
+      "suit": "cups"
+     },
+     {
+      "note": "65 🌙 Inner life/Tarot/My card.md"
+     }
+    ]
+   }
+  ],
+  "keys": [
+   [
+    "rune",
+    "rune"
+   ],
+   [
+    "rune_manual",
+    "rune"
+   ],
+   [
+    "card",
+    "card"
+   ],
+   [
+    "card_manual",
+    "card"
+   ]
+  ],
+  "wheel": "65 🌙 Inner life/Wheel of the Year",
+  "practices": "65 🌙 Inner life/Practices",
+  "study": "65 🌙 Inner life/Study"
+ },
+ "decks": [
+  {
+   "folder": "65 🌙 Inner life/Runes",
+   "name": "Runes",
+   "kind": "runes",
+   "habit": "rune",
+   "all": [
+    [
+     "65 🌙 Inner life/Runes/Fehu.md",
+     "Fehu",
+     "ᚠ",
+     "Freyr",
+     null,
+     2
+    ],
+    [
+     "65 🌙 Inner life/Runes/Algiz.md",
+     "Algiz",
+     "ᛉ",
+     "Heimdall",
+     null,
+     2
+    ],
+    [
+     "65 🌙 Inner life/Runes/Blank.md",
+     "Blank",
+     "",
+     "",
+     null,
+     0
+    ]
+   ],
+   "drawn": [
+    [
+     "2026-12-23",
+     "65 🌙 Inner life/Runes/Fehu.md"
+    ],
+    [
+     "2026-12-21",
+     "65 🌙 Inner life/Runes/Algiz.md"
+    ],
+    [
+     "2026-12-20",
+     "65 🌙 Inner life/Runes/Algiz.md"
+    ],
+    [
+     "2026-12-19",
+     "65 🌙 Inner life/Runes/Fehu.md"
+    ]
+   ]
+  },
+  {
+   "folder": "65 🌙 Inner life/Oracle cards",
+   "name": "Oracle cards",
+   "kind": "cards",
+   "habit": "card",
+   "all": [
+    [
+     "65 🌙 Inner life/Oracle cards/Wolf.md",
+     "Wolf",
+     "abcd",
+     "",
+     null,
+     0
+    ],
+    [
+     "65 🌙 Inner life/Oracle cards/Owl.md",
+     "Owl",
+     "",
+     "Birds",
+     null,
+     0
+    ]
+   ],
+   "drawn": []
+  },
+  {
+   "folder": "65 🌙 Inner life/Tarot",
+   "name": "Tarot",
+   "kind": "tarot",
+   "habit": "card",
+   "all": [
+    [
+     "65 🌙 Inner life/Tarot/Major/The Star.md",
+     "The Star",
+     "★",
+     "",
+     "major",
+     1
+    ],
+    [
+     "65 🌙 Inner life/Tarot/Cups/Ace of Cups.md",
+     "Ace of Cups",
+     "",
+     "",
+     "cups",
+     0
+    ],
+    [
+     "65 🌙 Inner life/Tarot/Cups/Two of Cups.md",
+     "Two of Cups",
+     "",
+     "",
+     "cups",
+     0
+    ],
+    [
+     "65 🌙 Inner life/Tarot/My card.md",
+     "My card",
+     "",
+     "",
+     null,
+     0
+    ]
+   ],
+   "drawn": [
+    [
+     "2026-12-19",
+     "65 🌙 Inner life/Tarot/Major/The Star.md"
+    ]
+   ]
+  }
+ ],
+ "wheel": [
+  [
+   "65 🌙 Inner life/Wheel of the Year/Imbolc.md",
+   "Imbolc",
+   "2027-02-01",
+   false,
+   2026,
+   "2026 · Candles"
+  ],
+  [
+   "65 🌙 Inner life/Wheel of the Year/Lughnasadh.md",
+   "Lughnasadh",
+   "2027-08-01",
+   false,
+   2026,
+   null
+  ],
+  [
+   "65 🌙 Inner life/Wheel of the Year/Yule.md",
+   "Yule",
+   "2027-12-21",
+   true,
+   2026,
+   null
+  ],
+  [
+   "65 🌙 Inner life/Wheel of the Year/Mine.md",
+   "Mine",
+   null,
+   false,
+   2026,
+   null
+  ]
+ ],
+ "practices": [
+  [
+   "65 🌙 Inner life/Practices/2026-12-09 Dark.md",
+   "Dark",
+   "2026-12-09",
+   "",
+   ""
+  ],
+  [
+   "65 🌙 Inner life/Practices/2026-12-01 Quiet.md",
+   "Quiet",
+   "2026-12-01",
+   "Meditation",
+   "Last quarter"
+  ]
+ ],
+ "study": [
+  "65 🌙 Inner life/Study/Leaves.md"
+ ],
+ "studying": {
+  "note": "65 🌙 Inner life/Hub.md",
+  "text": "The futhark"
+ },
+ "drawn": [
+  {
+   "note": "65 🌙 Inner life/Runes/Fehu.md",
+   "days": [
+    "2026-12-23",
+    "2026-12-19"
+   ]
+  },
+  {
+   "note": "65 🌙 Inner life/Runes/Blank.md",
+   "days": []
+  },
+  {
+   "note": "65 🌙 Inner life/Oracle cards/Owl.md",
+   "days": null
+  },
+  {
+   "note": "65 🌙 Inner life/Study/Leaves.md",
+   "days": null
+  },
+  {
+   "note": "65 🌙 Inner life/Tarot/Readings/2026-12-01 Three cards.md",
+   "days": null
+  }
+ ],
+ "celebrations": [
+  {
+   "text": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+   "year": "2026",
+   "did": "Fire",
+   "how": "Warm.\n\n# loud",
+   "after": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n\n### 2026 · Fire\nWarm.\n\n\\# loud\n"
+  },
+  {
+   "text": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+   "year": "2025",
+   "did": "# Rest",
+   "how": "",
+   "after": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n\n### 2025 · # Rest\n"
+  },
+  {
+   "text": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+   "year": "2027",
+   "did": "",
+   "how": "Only words",
+   "after": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n\n### 2027\nOnly words\n"
+  },
+  {
+   "text": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+   "year": "26",
+   "did": "x",
+   "how": "",
+   "after": null
+  },
+  {
+   "text": "---\nwhen: 1 May\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+   "year": "2026",
+   "did": " ",
+   "how": " ",
+   "after": null
+  },
+  {
+   "text": "## Celebrations\r\n\r\n## After\r\nx",
+   "year": "2026",
+   "did": "Fire",
+   "how": "Warm.\n\n# loud",
+   "after": "## Celebrations\r\n### 2026 · Fire\r\nWarm.\r\n\r\n\\# loud\r\n\r\n## After\r\nx\r\n"
+  },
+  {
+   "text": "## Celebrations\r\n\r\n## After\r\nx",
+   "year": "2025",
+   "did": "# Rest",
+   "how": "",
+   "after": "## Celebrations\r\n### 2025 · # Rest\r\n\r\n## After\r\nx\r\n"
+  },
+  {
+   "text": "## Celebrations\r\n\r\n## After\r\nx",
+   "year": "2027",
+   "did": "",
+   "how": "Only words",
+   "after": "## Celebrations\r\n### 2027\r\nOnly words\r\n\r\n## After\r\nx\r\n"
+  },
+  {
+   "text": "## Celebrations\r\n\r\n## After\r\nx",
+   "year": "26",
+   "did": "x",
+   "how": "",
+   "after": null
+  },
+  {
+   "text": "## Celebrations\r\n\r\n## After\r\nx",
+   "year": "2026",
+   "did": " ",
+   "how": " ",
+   "after": null
+  },
+  {
+   "text": "# X\n",
+   "year": "2026",
+   "did": "Fire",
+   "how": "Warm.\n\n# loud",
+   "after": "# X\n\n## Celebrações\n### 2026 · Fire\nWarm.\n\n\\# loud\n"
+  },
+  {
+   "text": "# X\n",
+   "year": "2025",
+   "did": "# Rest",
+   "how": "",
+   "after": "# X\n\n## Celebrações\n### 2025 · # Rest\n"
+  },
+  {
+   "text": "# X\n",
+   "year": "2027",
+   "did": "",
+   "how": "Only words",
+   "after": "# X\n\n## Celebrações\n### 2027\nOnly words\n"
+  },
+  {
+   "text": "# X\n",
+   "year": "26",
+   "did": "x",
+   "how": "",
+   "after": null
+  },
+  {
+   "text": "# X\n",
+   "year": "2026",
+   "did": " ",
+   "how": " ",
+   "after": null
+  },
+  {
+   "text": "# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2025 · Dois\n\n## Fim\n",
+   "year": "2026",
+   "did": "Fire",
+   "how": "Warm.\n\n# loud",
+   "after": "# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2026 · Fire\nWarm.\n\n\\# loud\n\n### 2025 · Dois\n\n## Fim\n"
+  },
+  {
+   "text": "# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2025 · Dois\n\n## Fim\n",
+   "year": "2025",
+   "did": "# Rest",
+   "how": "",
+   "after": "# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2025 · Dois\n\n\\# Rest\n\n## Fim\n"
+  },
+  {
+   "text": "# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2025 · Dois\n\n## Fim\n",
+   "year": "2027",
+   "did": "",
+   "how": "Only words",
+   "after": "# X\n\n## Celebrações\n### 2027 · Um\na\n\nOnly words\n\n### 2025 · Dois\n\n## Fim\n"
+  },
+  {
+   "text": "# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2025 · Dois\n\n## Fim\n",
+   "year": "26",
+   "did": "x",
+   "how": "",
+   "after": null
+  },
+  {
+   "text": "# X\n\n## Celebrações\n### 2027 · Um\na\n\n### 2025 · Dois\n\n## Fim\n",
+   "year": "2026",
+   "did": " ",
+   "how": " ",
+   "after": null
+  }
+ ],
+ "written": [
+  {
+   "text": "## Now\r\n- Studying: \r\n- Next: \r\n",
+   "value": "Bind  runes",
+   "was": "",
+   "after": "## Now\r\n- Studying: Bind runes\r\n- Next: \r\n"
+  },
+  {
+   "text": "* a estudar: x\n",
+   "value": "",
+   "was": "x",
+   "after": "* a estudar: \n"
+  },
+  {
+   "text": "- Studying: x",
+   "value": "y",
+   "was": "z",
+   "after": null
+  }
+ ]
+}

@@ -125,7 +125,7 @@ beforeEach(async () => {
     apkFolder: path.join(os.tmpdir(), 'notesbook-os-apk'),
     vaultSync: 'syncthing',
     syncCommand: '',
-    notebook: false,
+    notebook: false, notesIn: 'notesbook', openIn: 'window',
     theme: 'system',
     taskLists: [],
     apps: [],
@@ -607,6 +607,59 @@ test('with Git, a daily note left with conflict markers is reported (and not wit
   await run();
   assert.ok(!(await read()).includes('conflito do Git'), 'resolved: the warning goes');
 });
+
+for (const phoneKept of [true, false]) {
+  test(`a conflict copy of the day's note is joined with it, the sync having kept the ${phoneKept ? "phone's" : "PC's"}: nothing lost, nothing taken as typed`, async () => {
+    const walked = (n: number) => writeFileIn(phoneFile(), `### 2026-11-30\n- Passos: ${n}\n`);
+    const copyName = `${TODAY}.sync-conflict-20261130-142501-ABCDEFG.md`;
+    const copy = path.join(path.dirname(notePath()), copyName);
+    await run();
+    await walked(190);
+    await run();
+    const before = await read();
+    assert.equal(prop(before, 'passos'), '190');
+    const onPhone = before.replace(/^agua: 0$/m, 'agua: 2').replace('- [ ] ', '- [x] ').replace('## O que fiz\n', '## O que fiz\nUma linha do telemóvel\n');
+    await walked(1948);
+    await run();
+    const onPc = await read();
+    await fs.writeFile(notePath(), phoneKept ? onPhone : onPc);
+    await fs.writeFile(copy, phoneKept ? onPc : onPhone);
+    await run();
+    const text = await read();
+    assert.equal(prop(text, 'agua'), '2');
+    assert.equal(prop(text, 'passos'), '1948');
+    assert.ok(!text.includes('passos_manual'), text);
+    assert.equal(text.split('Uma linha do telemóvel').length, 2);
+    assert.equal(google.sent.length, 1, 'the tick reaches Google');
+    assert.ok(!text.includes('⚠️ NotesBook'), text);
+    assert.deepEqual((await fs.readdir(path.dirname(copy))).filter((n) => n.includes('conflict')), [], 'the copy left the vault');
+    assert.ok((await fs.readdir(path.join(config.stateDir, 'conflict-copies'))).includes(copyName));
+  });
+}
+
+for (const phoneKept of [true, false]) {
+  test(`the phone and the PC each made today's note, the sync having kept the ${phoneKept ? "phone's" : "PC's"}: one note, with what was written on both`, async () => {
+    const copy = path.join(path.dirname(notePath()), `${TODAY}.sync-conflict-20261130-142501-ABCDEFG.md`);
+    await run();
+    const made = JSON.parse(JSON.stringify(state.dayMade))[TODAY][0] as string;
+    const write = (text: string, line: string) => text.replace('## O que fiz\n', `## O que fiz\n${line}\n`);
+    await fs.writeFile(notePath(), write(await read(), 'Uma linha do PC'));
+    await run();
+    const onPc = await read();
+    const onPhone = write(made, 'Uma linha do telemóvel').replace(/^agua: 0$/m, 'agua: 2');
+    await fs.writeFile(notePath(), phoneKept ? onPhone : onPc);
+    await fs.writeFile(copy, phoneKept ? onPc : onPhone);
+    await run();
+    const text = await read();
+    for (const line of ['Uma linha do PC', 'Uma linha do telemóvel']) assert.equal(text.split(line).length, 2, text);
+    assert.equal(prop(text, 'agua'), '2');
+    assert.ok(!text.includes('⚠️ NotesBook'), text);
+    await assert.rejects(fs.access(copy));
+    const settled = await read();
+    await run();
+    assert.equal(await read(), settled);
+  });
+}
 
 test("today's note is not created while a conflict copy of it exists", async () => {
   const copy = path.join(path.dirname(notePath()), `${TODAY}-DESKTOP-PC.md`);

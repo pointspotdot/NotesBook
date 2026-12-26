@@ -19,6 +19,7 @@ import { type DatedNote, datedNotes, inside, itemsOf, latest, soonest, under } f
 import { NoteError } from './noteEditor.ts';
 import { readProperty, setOrAddProperties, setProperties } from './vault/frontmatter.ts';
 import { dailyNote } from './vault/roles.ts';
+import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 /** What the folders of a system or a game are for, by their names in either language. */
@@ -91,13 +92,14 @@ export const nameOf = (note: string) => last(note).replace(/\.md$/i, '');
 export const read = (c: Where, rel: string) => fs.readFile(path.join(c.vaultPath, rel), 'utf8').catch(() => '');
 
 interface Template {
+  note: string;
   name: string;
   text: string;
 }
 export async function templatesOf(c: Where): Promise<Template[]> {
   const folder = c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/');
   if (!folder) return [];
-  return Promise.all((await inside(c.vaultPath, folder)).notes.map(async (n) => ({ name: folderLabel(nameOf(n).normalize('NFC')).name, text: await read(c, n) })));
+  return Promise.all((await inside(c.vaultPath, folder)).notes.map(async (n) => ({ note: n, name: folderLabel(nameOf(n).normalize('NFC')).name, text: await read(c, n) })));
 }
 const speaksOf = (t: Template, system: string) => fold(`${t.name}\n${t.text}`).includes(fold(system));
 
@@ -275,6 +277,57 @@ export async function knownSystem(c: Where, divider: unknown, system: unknown): 
   return folder;
 }
 
+const folderFor = async (c: Where, home: string, is: RegExp, otherwise: string) => (await inside(c.vaultPath, home)).folders.find((f) => is.test(label(f))) ?? `${home}/${otherwise}`;
+const homes = (language: Config['language']) => (language === 'pt' ? { sessions: 'Sessões', characters: 'Personagens' } : { sessions: 'Sessions', characters: 'Characters' });
+const ONE_SHOT = /^one-?shot$/i;
+/** What a new note says of its system and its game, where the template leaves it empty. */
+const saysOf = (system: string, game?: { note: string }): Record<string, string> => {
+  const link = game && `"[[${nameOf(game.note)}]]"`;
+  return { system: yaml(last(system)), ...(link ? { kit: link, game: link, campaign: link } : {}) };
+};
+
+/** A game's session and, with a folder for them, its characters. */
+function makesIn(c: Where & Pick<Config, 'language'>, templates: Template[], system: string, note: string, alone: boolean, before: number, sessions: string, characters: string | null): Make[] {
+  const name = last(system);
+  const game = folderLabel(nameOf(note)).name;
+  const group = alone ? name : `${name} / ${game}`;
+  const { template, dated } = sessionTemplate(templates, name);
+  const its = characters === null ? undefined : characterTemplate(templates, name, !alone);
+  const fill = saysOf(system, { note });
+  return [
+    { kind: 'session', group, folder: sessions, ...(template ? { template: template.note } : {}), ...(dated ? { dated: true, day: [c.vault.propertyNames.eventDate], title: `${game} ${c.language === 'pt' ? 'Sessão' : 'Session'} ${before + 1}` } : {}), fill },
+    ...(its ? [{ kind: 'character', group, folder: characters!, template: its.note, fill }] : []),
+  ];
+}
+/** The same for a game that isn't there yet, named {{game}}, in the folders it will have. */
+export const makesOfNew = async (c: Where & Pick<Config, 'language'>, system: string, [sessions, characters]: string[]): Promise<Make[]> =>
+  makesIn(c, await templatesOf(c), system, '{{game}}.md', false, 0, `${system}/{{game}}/${sessions}`, `${system}/{{game}}/${characters}`);
+
+/** What addToSystem makes, for the phone app: the systems by name, each with its games after it. */
+export async function systemMakes(c: Where & Pick<Config, 'language'>, divider: string): Promise<Make[]> {
+  const { folders } = await inside(c.vaultPath, divider);
+  const templates = await templatesOf(c);
+  const from = (t: Template | undefined) => (t ? { template: t.note } : {});
+  const date = { dated: true, day: [c.vault.propertyNames.eventDate] };
+  const out: Make[] = [];
+  for (const system of folders) {
+    if (!(await isSystem(c, system))) continue;
+    const name = last(system);
+    const { games, alone } = await layout(c, system);
+    const character = characterTemplate(templates, name, false);
+    if (!alone && character) out.push({ kind: 'character', group: name, folder: await folderFor(c, system, CHARACTERS, homes(c.language).characters), ...from(character), fill: saysOf(system) });
+    out.push({ kind: 'oneshot', group: name, folder: system, ...from(templates.find((t) => ONE_SHOT.test(t.name))), ...date, fill: saysOf(system) });
+    for (const g of games) {
+      const folder = async (is: RegExp, otherwise: string) => folderFor(c, g.folder, is, otherwise);
+      const before = (await under(c.vaultPath, g.folder)).notes.filter((n) => n.slice(g.folder.length + 1).split('/').slice(0, -1).some((f) => SESSIONS.test(label(f)))).length;
+      const takesCharacters = (await inside(c.vaultPath, g.folder)).folders.some((f) => CHARACTERS.test(label(f)));
+      out.push(...makesIn(c, templates, system, g.note, alone, before, await folder(SESSIONS, homes(c.language).sessions), takesCharacters ? await folder(CHARACTERS, '') : null));
+    }
+  }
+  const ideas = folders.find((f) => sectionOf(last(f)) === 'ideas');
+  return [...(ideas ? [{ kind: 'ideas', group: folderLabel(last(ideas)).name, folder: ideas }] : []), ...out];
+}
+
 /** Makes a session, a character, a one-shot or an idea, in its folder and from its template, already linked to its game. Returns its path. */
 export async function addToSystem(c: Where & Pick<Config, 'language'>, body: any, now: Date): Promise<string> {
   const title = safeName(typeof body?.title === 'string' ? body.title : '').replace(/^[\s.]+/, '');
@@ -291,8 +344,6 @@ export async function addToSystem(c: Where & Pick<Config, 'language'>, body: any
   const game = body.game ? games.find((g) => g.folder === body.game) : undefined;
   if (body.game && !game) throw gone();
   const templates = await templatesOf(c);
-  const folderFor = async (home: string, is: RegExp, otherwise: string) => (await inside(c.vaultPath, home)).folders.find((f) => is.test(label(f))) ?? `${home}/${otherwise}`;
-  const pt = c.language === 'pt';
   let dir: string;
   let template: Template | undefined;
   let day = '';
@@ -300,12 +351,12 @@ export async function addToSystem(c: Where & Pick<Config, 'language'>, body: any
     const own = sessionTemplate(templates, last(system));
     template = own.template;
     if (own.dated) day = String(body.date || today);
-    dir = await folderFor(game.folder, SESSIONS, pt ? 'Sessões' : 'Sessions');
+    dir = await folderFor(c, game.folder, SESSIONS, homes(c.language).sessions);
   } else if (body.kind === 'character') {
     template = characterTemplate(templates, last(system), Boolean(game) && !alone);
-    dir = await folderFor(game?.folder ?? system, CHARACTERS, pt ? 'Personagens' : 'Characters');
+    dir = await folderFor(c, game?.folder ?? system, CHARACTERS, homes(c.language).characters);
   } else if (body.kind === 'oneshot') {
-    template = templates.find((t) => /^one-?shot$/i.test(t.name));
+    template = templates.find((t) => ONE_SHOT.test(t.name));
     day = String(body.date ?? '');
     dir = system;
   } else throw gone();
@@ -316,8 +367,7 @@ export async function addToSystem(c: Where & Pick<Config, 'language'>, body: any
     let text = fillTemplate(template?.text ?? '', { title: name, date: day || today, now, ...formats });
     if (day) text = readProperty(text, c.vault.propertyNames.eventDate) === day ? text : setOrAddProperties(text, { [c.vault.propertyNames.eventDate]: day }) ?? `---\n${c.vault.propertyNames.eventDate}: ${day}\n---\n${text}`;
     // The properties the template leaves empty for it, and only those.
-    const link = game && `"[[${nameOf(game.note)}]]"`;
-    const empty = Object.entries({ system: yaml(last(system)), ...(link ? { kit: link, game: link, campaign: link } : {}) }).filter(([k]) => readProperty(text, k)?.trim() === '');
+    const empty = Object.entries(saysOf(system, game)).filter(([k]) => readProperty(text, k)?.trim() === '');
     return setProperties(text, Object.fromEntries(empty)) ?? text;
   });
 }
