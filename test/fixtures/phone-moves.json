@@ -1,0 +1,140 @@
+{
+ "text": "Blue, é azul.\r\nTwo\n",
+ "asked": [
+  {
+   "id": "a1",
+   "at": "2026-12-25T11:00:00Z",
+   "do": "rename",
+   "note": "Crafts/Scarf.md",
+   "name": "The \"blue\" one",
+   "text": "86a13a56528eacadf9aa33d076166d6e44ed101059391e1fe3302a4db04b1926"
+  },
+  {
+   "id": "a2",
+   "at": "2026-12-25T11:01:00Z",
+   "do": "move",
+   "note": "Crafts/Winter/Hat.md",
+   "folder": "Ideas"
+  },
+  {
+   "id": "a3",
+   "at": "2026-12-25T11:02:00Z",
+   "do": "archive",
+   "note": "Ideas/Wool.md"
+  },
+  {
+   "id": "a4",
+   "at": "2026-12-25T11:03:00Z",
+   "do": "back",
+   "note": "Archive/Old.md"
+  }
+ ],
+ "lines": [
+  "- {\"id\":\"a1\",\"at\":\"2026-12-25T11:00:00Z\",\"do\":\"rename\",\"note\":\"Crafts/Scarf.md\",\"name\":\"The \\\"blue\\\" one\",\"text\":\"86a13a56528eacadf9aa33d076166d6e44ed101059391e1fe3302a4db04b1926\"}",
+  "- {\"id\":\"a2\",\"at\":\"2026-12-25T11:01:00Z\",\"do\":\"move\",\"note\":\"Crafts/Winter/Hat.md\",\"folder\":\"Ideas\"}",
+  "- {\"id\":\"a3\",\"at\":\"2026-12-25T11:02:00Z\",\"do\":\"archive\",\"note\":\"Ideas/Wool.md\"}",
+  "- {\"id\":\"a4\",\"at\":\"2026-12-25T11:03:00Z\",\"do\":\"back\",\"note\":\"Archive/Old.md\"}"
+ ],
+ "settings": {
+  "phone": {
+   "folder": "Health/Phone",
+   "logFile": "YYYY-MM Phone log.md",
+   "statusFile": "Phone app status.md",
+   "capturesFile": "Shared notes (phone).md",
+   "dataTypes": [
+    "steps",
+    "exercise",
+    "hydration"
+   ],
+   "dataFiles": {
+    "hydration": "YYYY-MM Hydration (phone).md"
+   }
+  },
+  "day": {
+   "language": "en",
+   "folder": "Daily",
+   "format": "YYYY-MM-DD",
+   "template": "Templates/Daily.md",
+   "dateKey": "date",
+   "event": {
+    "time": "time",
+    "place": "location",
+    "status": "event_status",
+    "cancelled": "cancelled"
+   },
+   "habitsNote": "Habits.md",
+   "peopleFolder": "People",
+   "lists": [],
+   "habits": [],
+   "tickDays": 14,
+   "staleDays": 30
+  },
+  "dividers": [
+   {
+    "folder": "Crafts",
+    "name": "Crafts",
+    "icon": "",
+    "kind": "list"
+   },
+   {
+    "folder": "Health",
+    "name": "Health",
+    "icon": "",
+    "kind": "health"
+   },
+   {
+    "folder": "Ideas",
+    "name": "Ideas",
+    "icon": "",
+    "kind": "sheets"
+   },
+   {
+    "folder": "Archive",
+    "name": "Archive",
+    "icon": "",
+    "kind": "list",
+    "archive": true
+   },
+   {
+    "folder": "",
+    "name": "",
+    "icon": "",
+    "kind": "list"
+   }
+  ],
+  "moves": {
+   "file": "Changes to notes (phone).md",
+   "stays": {
+    "folders": [
+     "Templates",
+     "Reviews"
+    ],
+    "notes": [
+     "Habits.md"
+    ]
+   },
+   "notTo": [
+    "Templates",
+    "Tasks",
+    "Health/Phone"
+   ],
+   "from": {
+    "Archive/Wool.md": "Ideas/Wool.md"
+   },
+   "done": [
+    {
+     "id": "a1",
+     "why": "A note can’t have this name. Make it shorter, or leave out signs like / : ? # and a full stop at the end."
+    },
+    {
+     "id": "a2",
+     "note": "Ideas/Hat.md"
+    },
+    {
+     "id": "a3",
+     "note": "Archive/Wool.md"
+    }
+   ]
+  }
+ }
+}

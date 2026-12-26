@@ -1,0 +1,2903 @@
+{
+ "settings": {
+  "version": 1,
+  "language": "en",
+  "phone": {
+   "folder": "Health/Phone",
+   "logFile": "YYYY-MM Phone log.md",
+   "statusFile": "Phone app status.md",
+   "capturesFile": "Shared notes (phone).md",
+   "dataTypes": [
+    "steps"
+   ],
+   "dataFiles": {}
+  },
+  "home": "Home.md",
+  "inbox": "Inbox",
+  "day": {
+   "folder": "Journal",
+   "format": "YYYY/MM/YYYY-MM-DD dddd [Week] WW",
+   "template": "Templates/Daily.md",
+   "dateKey": "date",
+   "event": {
+    "time": "time",
+    "place": "location",
+    "status": "event_status",
+    "cancelled": "cancelled"
+   },
+   "habitsNote": "Habits.md",
+   "peopleFolder": "People",
+   "lists": [
+    {
+     "name": "Home",
+     "note": "Tasks/Home.md"
+    }
+   ],
+   "habits": [
+    {
+     "name": "Read",
+     "property": "read",
+     "input": "read",
+     "type": "checkbox",
+     "combine": "any",
+     "when": "ticked"
+    },
+    {
+     "name": "Water",
+     "property": "water",
+     "input": "water",
+     "type": "number",
+     "combine": "highest",
+     "when": "atLeast",
+     "target": {
+      "property": "water_goal",
+      "default": 2
+     }
+    },
+    {
+     "name": "Steps",
+     "property": "steps",
+     "type": "number",
+     "combine": "highest",
+     "when": "atLeast",
+     "target": {
+      "property": "steps_goal",
+      "default": 6000
+     }
+    },
+    {
+     "name": "Workout",
+     "property": "workout",
+     "input": "workout_manual",
+     "type": "checkbox",
+     "combine": "any",
+     "when": "ticked"
+    },
+    {
+     "name": "Sleep",
+     "property": "sleep",
+     "input": "sleep_manual",
+     "type": "number",
+     "combine": "highest",
+     "when": "filled"
+    },
+    {
+     "name": "Pages",
+     "property": "pages",
+     "input": "pages_manual",
+     "type": "number",
+     "combine": "sum",
+     "when": "filled"
+    },
+    {
+     "name": "Rune",
+     "property": "rune",
+     "input": "rune",
+     "type": "text",
+     "combine": "any",
+     "when": "filled",
+     "choices": [
+      "[[Algiz]]",
+      "[[Runes/Isa|Isa]]"
+     ]
+    },
+    {
+     "name": "Sugar",
+     "property": "sugar",
+     "input": "sugar",
+     "type": "checkbox",
+     "combine": "any",
+     "when": "unticked"
+    },
+    {
+     "name": "Books",
+     "property": "books",
+     "input": "books_manual",
+     "lists": [
+      "reading"
+     ],
+     "type": "checkbox",
+     "combine": "any",
+     "when": "ticked"
+    }
+   ],
+   "staleDays": 30
+  },
+  "sync": {
+   "method": "syncthing"
+  }
+ },
+ "days": [
+  {
+   "date": "2026-12-23",
+   "note": "Journal/2026/12/2026-12-23 Wednesday Week 52.md"
+  },
+  {
+   "date": "2027-01-01",
+   "note": "Journal/2027/01/2027-01-01 Friday Week 53.md"
+  },
+  {
+   "date": "2026-02-05",
+   "note": "Journal/2026/02/2026-02-05 Thursday Week 06.md"
+  }
+ ],
+ "notes": [
+  {
+   "name": "full",
+   "text": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n",
+   "reads": {
+    "habits": [
+     {
+      "value": "false",
+      "done": false
+     },
+     {
+      "value": "1.5",
+      "done": false
+     },
+     {
+      "value": "4210",
+      "done": true
+     },
+     {
+      "value": "true",
+      "done": true
+     },
+     {
+      "value": "7.5",
+      "done": true
+     },
+     {
+      "value": "12",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "false",
+      "done": true
+     },
+     {
+      "value": "true",
+      "done": true
+     }
+    ],
+    "events": [
+     {
+      "title": "Holiday · *really*",
+      "calendar": "Book_Club",
+      "over": false
+     },
+     {
+      "title": "Trip",
+      "calendar": "personal",
+      "over": false
+     },
+     {
+      "title": "Dentist",
+      "calendar": "personal",
+      "over": true
+     },
+     {
+      "title": "Dinner",
+      "calendar": "personal",
+      "over": false
+     }
+    ],
+    "tasks": [
+     {
+      "id": "t1",
+      "title": "Renew [x] · *now*",
+      "list": "Home",
+      "checked": false
+     },
+     {
+      "id": "t2",
+      "title": "Water the plants",
+      "list": "Home",
+      "checked": true
+     },
+     {
+      "id": "t3",
+      "title": "Water the plants",
+      "list": "My · list",
+      "checked": false
+     }
+    ],
+    "reading": [
+     "[[A Made-up Book]]"
+    ],
+    "watching": [],
+    "with": [
+     "Ana",
+     "Rui, the tall one",
+     "Rita"
+    ]
+   }
+  },
+  {
+   "name": "windows",
+   "text": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n",
+   "reads": {
+    "habits": [
+     {
+      "value": "true",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "8",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "true",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     }
+    ],
+    "events": [
+     {
+      "title": "Holiday · *really*",
+      "calendar": "Book_Club",
+      "over": false
+     },
+     {
+      "title": "Trip",
+      "calendar": "personal",
+      "over": false
+     },
+     {
+      "title": "Dentist",
+      "calendar": "personal",
+      "over": true
+     },
+     {
+      "title": "Dinner",
+      "calendar": "personal",
+      "over": false
+     }
+    ],
+    "tasks": [
+     {
+      "id": "t1",
+      "title": "Renew [x] · *now*",
+      "list": "Home",
+      "checked": false
+     },
+     {
+      "id": "t2",
+      "title": "Water the plants",
+      "list": "Home",
+      "checked": true
+     },
+     {
+      "id": "t3",
+      "title": "Water the plants",
+      "list": "My · list",
+      "checked": false
+     }
+    ],
+    "reading": [],
+    "watching": [
+     "[[One Film]]"
+    ],
+    "with": []
+   }
+  },
+  {
+   "name": "bare",
+   "text": "---\ntitle: x\n---\nOnly words.",
+   "reads": {
+    "habits": [
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     }
+    ],
+    "events": null,
+    "tasks": null,
+    "reading": [],
+    "watching": [],
+    "with": []
+   }
+  },
+  {
+   "name": "plain",
+   "text": "No properties here.\n",
+   "reads": {
+    "habits": [
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     }
+    ],
+    "events": null,
+    "tasks": null,
+    "reading": [],
+    "watching": [],
+    "with": []
+   }
+  },
+  {
+   "name": "people",
+   "text": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n",
+   "reads": {
+    "habits": [
+     {
+      "value": "true",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     }
+    ],
+    "events": null,
+    "tasks": null,
+    "reading": [],
+    "watching": [],
+    "with": [
+     "Ana",
+     "Rita",
+     "Zé"
+    ]
+   }
+  },
+  {
+   "name": "peopleWindows",
+   "text": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n",
+   "reads": {
+    "habits": [
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": false
+     },
+     {
+      "value": "",
+      "done": true
+     },
+     {
+      "value": "",
+      "done": false
+     }
+    ],
+    "events": null,
+    "tasks": null,
+    "reading": [],
+    "watching": [],
+    "with": [
+     "Ana",
+     "Rita"
+    ]
+   }
+  }
+ ],
+ "changes": [
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "read",
+    "true"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: true\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "read",
+    "false"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "water",
+    "2"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 2\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "water",
+    " 2,25 "
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 2.25\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "water",
+    ""
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: \nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "water",
+    "much"
+   ],
+   "after": null
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "water",
+    "-1"
+   ],
+   "after": null
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "steps",
+    "9000"
+   ],
+   "after": null
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "workout",
+    "false"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: \nworkout_manual: false\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "workout",
+    "true"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "6"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: \nsleep_manual: 6\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "9"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 9\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "sleep",
+    ""
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: \nsleep_manual: \npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "pages",
+    "5"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 5\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    "algiz"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune: \"[[Algiz]]\"\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Isa"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune: \"[[Runes/Isa|Isa]]\"\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Algiz, reversed"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune: Algiz, reversed\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    "a: b # c"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune: \"a: b # c\"\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    "true"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune: \"true\"\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    "say \"so\""
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune: 'say \"so\"'\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    "1 [x]"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune: \"1 [x]\"\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "rune",
+    ""
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "true"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: true\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "false"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "task",
+   "args": [
+    "t1",
+    "Renew [x] · *now*",
+    "true"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [x] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "false"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [ ] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "true"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "task",
+   "args": [
+    "t1",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "full",
+   "do": "task",
+   "args": [
+    "t9",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "full",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[A Made-up Book]]"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "item",
+   "args": [
+    "reading",
+    "a made-up book"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[Another \"Book\"]]"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\n  - \"[[Another \\\"Book\\\"]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "item",
+   "args": [
+    "watching",
+    "[[A Film, Part 2]]"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching:\n  - \"[[A Film, Part 2]]\"\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "item",
+   "args": [
+    "making",
+    "[[A Scarf]]"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\nmaking:\n  - \"[[A Scarf]]\"\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "with",
+   "args": [
+    "Ana"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "with",
+   "args": [
+    "rita"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "with",
+   "args": [
+    "[[Marta]]"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n- [[Marta]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "with",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n- Zé\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "without",
+   "args": [
+    "ana"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith:\n  - \"Rui, the tall one\"\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "without",
+   "args": [
+    "Rui, the tall one"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith:\n  - \"Ana\"\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "without",
+   "args": [
+    "Rita"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "without",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
+   "do": "without",
+   "args": [
+    "Nobody"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 1 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n> - [ ] Water the plants · *My · list* %%t3%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "read",
+    "true"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "read",
+    "false"
+   ],
+   "after": "---\r\nread: false\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "water",
+    "2"
+   ],
+   "after": "---\r\nread: true\r\nwater: 2\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "water",
+    " 2,25 "
+   ],
+   "after": "---\r\nread: true\r\nwater: 2.25\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "water",
+    ""
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "water",
+    "much"
+   ],
+   "after": null
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "water",
+    "-1"
+   ],
+   "after": null
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "steps",
+    "9000"
+   ],
+   "after": null
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "workout",
+    "false"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nworkout_manual: false\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "workout",
+    "true"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nworkout_manual: true\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "6"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: \r\nsleep_manual: 6\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "9"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual: 9\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "sleep",
+    ""
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "pages",
+    "5"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\npages_manual: 5\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "algiz"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nrune: \"[[Algiz]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Isa"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nrune: \"[[Runes/Isa|Isa]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Algiz, reversed"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nrune: Algiz, reversed\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "a: b # c"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nrune: \"a: b # c\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "true"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nrune: \"true\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "say \"so\""
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nrune: 'say \"so\"'\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "1 [x]"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nrune: \"1 [x]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "rune",
+    ""
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "true"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "false"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: false\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "task",
+   "args": [
+    "t1",
+    "Renew [x] · *now*",
+    "true"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [x] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "false"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [ ] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "true"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "task",
+   "args": [
+    "t1",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "windows",
+   "do": "task",
+   "args": [
+    "t9",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "windows",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[A Made-up Book]]"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nreading:\r\n  - \"[[A Made-up Book]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "item",
+   "args": [
+    "reading",
+    "a made-up book"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nreading:\r\n  - \"a made-up book\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[Another \"Book\"]]"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nreading:\r\n  - \"[[Another \\\"Book\\\"]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "item",
+   "args": [
+    "watching",
+    "[[A Film, Part 2]]"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching:\r\n  - \"[[One Film]]\"\r\n  - \"[[A Film, Part 2]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "item",
+   "args": [
+    "making",
+    "[[A Scarf]]"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nmaking:\r\n  - \"[[A Scarf]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "with",
+   "args": [
+    "Ana"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nwith:\r\n  - \"Ana\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "with",
+   "args": [
+    "rita"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nwith:\r\n  - \"rita\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "with",
+   "args": [
+    "[[Marta]]"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nwith:\r\n  - \"[[Marta]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "with",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nwith:\r\n  - \"Zé\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "without",
+   "args": [
+    "ana"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "without",
+   "args": [
+    "Rui, the tall one"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "without",
+   "args": [
+    "Rita"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "without",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "without",
+   "args": [
+    "Nobody"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 1 atrasada · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n>\r\n> **✅ Tarefas**\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "read",
+    "true"
+   ],
+   "after": "---\ntitle: x\nread: true\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "read",
+    "false"
+   ],
+   "after": "---\ntitle: x\nread: false\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "water",
+    "2"
+   ],
+   "after": "---\ntitle: x\nwater: 2\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "water",
+    " 2,25 "
+   ],
+   "after": "---\ntitle: x\nwater: 2.25\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "water",
+    ""
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "water",
+    "much"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "water",
+    "-1"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "steps",
+    "9000"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "workout",
+    "false"
+   ],
+   "after": "---\ntitle: x\nworkout_manual: false\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "workout",
+    "true"
+   ],
+   "after": "---\ntitle: x\nworkout_manual: true\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "6"
+   ],
+   "after": "---\ntitle: x\nsleep_manual: 6\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "9"
+   ],
+   "after": "---\ntitle: x\nsleep_manual: 9\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "sleep",
+    ""
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "pages",
+    "5"
+   ],
+   "after": "---\ntitle: x\npages_manual: 5\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    "algiz"
+   ],
+   "after": "---\ntitle: x\nrune: \"[[Algiz]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Isa"
+   ],
+   "after": "---\ntitle: x\nrune: \"[[Runes/Isa|Isa]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Algiz, reversed"
+   ],
+   "after": "---\ntitle: x\nrune: Algiz, reversed\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    "a: b # c"
+   ],
+   "after": "---\ntitle: x\nrune: \"a: b # c\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    "true"
+   ],
+   "after": "---\ntitle: x\nrune: \"true\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    "say \"so\""
+   ],
+   "after": "---\ntitle: x\nrune: 'say \"so\"'\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    "1 [x]"
+   ],
+   "after": "---\ntitle: x\nrune: \"1 [x]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "rune",
+    ""
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "true"
+   ],
+   "after": "---\ntitle: x\nsugar: true\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "false"
+   ],
+   "after": "---\ntitle: x\nsugar: false\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "task",
+   "args": [
+    "t1",
+    "Renew [x] · *now*",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "false"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "task",
+   "args": [
+    "t1",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "task",
+   "args": [
+    "t9",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "bare",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[A Made-up Book]]"
+   ],
+   "after": "---\ntitle: x\nreading:\n  - \"[[A Made-up Book]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "item",
+   "args": [
+    "reading",
+    "a made-up book"
+   ],
+   "after": "---\ntitle: x\nreading:\n  - \"a made-up book\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[Another \"Book\"]]"
+   ],
+   "after": "---\ntitle: x\nreading:\n  - \"[[Another \\\"Book\\\"]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "item",
+   "args": [
+    "watching",
+    "[[A Film, Part 2]]"
+   ],
+   "after": "---\ntitle: x\nwatching:\n  - \"[[A Film, Part 2]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "item",
+   "args": [
+    "making",
+    "[[A Scarf]]"
+   ],
+   "after": "---\ntitle: x\nmaking:\n  - \"[[A Scarf]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "with",
+   "args": [
+    "Ana"
+   ],
+   "after": "---\ntitle: x\nwith:\n  - \"Ana\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "with",
+   "args": [
+    "rita"
+   ],
+   "after": "---\ntitle: x\nwith:\n  - \"rita\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "with",
+   "args": [
+    "[[Marta]]"
+   ],
+   "after": "---\ntitle: x\nwith:\n  - \"[[Marta]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "with",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\ntitle: x\nwith:\n  - \"Zé\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "without",
+   "args": [
+    "ana"
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "without",
+   "args": [
+    "Rui, the tall one"
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "without",
+   "args": [
+    "Rita"
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "without",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "bare",
+   "do": "without",
+   "args": [
+    "Nobody"
+   ],
+   "after": "---\ntitle: x\n---\nOnly words."
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "read",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "read",
+    "false"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "water",
+    "2"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "water",
+    " 2,25 "
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "water",
+    ""
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "water",
+    "much"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "water",
+    "-1"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "steps",
+    "9000"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "workout",
+    "false"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "workout",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "6"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "9"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "sleep",
+    ""
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "pages",
+    "5"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    "algiz"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Isa"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Algiz, reversed"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    "a: b # c"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    "say \"so\""
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    "1 [x]"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "rune",
+    ""
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "false"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "task",
+   "args": [
+    "t1",
+    "Renew [x] · *now*",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "false"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "task",
+   "args": [
+    "t1",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "task",
+   "args": [
+    "t9",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[A Made-up Book]]"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "item",
+   "args": [
+    "reading",
+    "a made-up book"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[Another \"Book\"]]"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "item",
+   "args": [
+    "watching",
+    "[[A Film, Part 2]]"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "item",
+   "args": [
+    "making",
+    "[[A Scarf]]"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "with",
+   "args": [
+    "Ana"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "with",
+   "args": [
+    "rita"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "with",
+   "args": [
+    "[[Marta]]"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "with",
+   "args": [
+    "Zé"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "without",
+   "args": [
+    "ana"
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "plain",
+   "do": "without",
+   "args": [
+    "Rui, the tall one"
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "plain",
+   "do": "without",
+   "args": [
+    "Rita"
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "plain",
+   "do": "without",
+   "args": [
+    "Zé"
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "plain",
+   "do": "without",
+   "args": [
+    "Nobody"
+   ],
+   "after": "No properties here.\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "read",
+    "true"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "read",
+    "false"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: false\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "water",
+    "2"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nwater: 2\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "water",
+    " 2,25 "
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nwater: 2.25\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "water",
+    ""
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "water",
+    "much"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "water",
+    "-1"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "steps",
+    "9000"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "workout",
+    "false"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nworkout_manual: false\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "workout",
+    "true"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nworkout_manual: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "6"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nsleep_manual: 6\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "9"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nsleep_manual: 9\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "sleep",
+    ""
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "pages",
+    "5"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\npages_manual: 5\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    "algiz"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nrune: \"[[Algiz]]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Isa"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nrune: \"[[Runes/Isa|Isa]]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Algiz, reversed"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nrune: Algiz, reversed\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    "a: b # c"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nrune: \"a: b # c\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    "true"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nrune: \"true\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    "say \"so\""
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nrune: 'say \"so\"'\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    "1 [x]"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nrune: \"1 [x]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "rune",
+    ""
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "true"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nsugar: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "false"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nsugar: false\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "task",
+   "args": [
+    "t1",
+    "Renew [x] · *now*",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "false"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "task",
+   "args": [
+    "t1",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "task",
+   "args": [
+    "t9",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[A Made-up Book]]"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nreading:\n  - \"[[A Made-up Book]]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "item",
+   "args": [
+    "reading",
+    "a made-up book"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nreading:\n  - \"a made-up book\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[Another \"Book\"]]"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nreading:\n  - \"[[Another \\\"Book\\\"]]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "item",
+   "args": [
+    "watching",
+    "[[A Film, Part 2]]"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nwatching:\n  - \"[[A Film, Part 2]]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "item",
+   "args": [
+    "making",
+    "[[A Scarf]]"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\nmaking:\n  - \"[[A Scarf]]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "with",
+   "args": [
+    "Ana"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "with",
+   "args": [
+    "rita"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "with",
+   "args": [
+    "[[Marta]]"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n- [[Marta]]\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "with",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "without",
+   "args": [
+    "ana"
+   ],
+   "after": "---\nwith:\n  - \"Rita\"\nread: true\n---\n## Com quem\n- Zé\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "without",
+   "args": [
+    "Rui, the tall one"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "without",
+   "args": [
+    "Rita"
+   ],
+   "after": null
+  },
+  {
+   "note": "people",
+   "do": "without",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
+   "do": "without",
+   "args": [
+    "Nobody"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "read",
+    "true"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nread: true\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "read",
+    "false"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nread: false\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "water",
+    "2"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nwater: 2\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "water",
+    " 2,25 "
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nwater: 2.25\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "water",
+    ""
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "water",
+    "much"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "water",
+    "-1"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "steps",
+    "9000"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "workout",
+    "false"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nworkout_manual: false\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "workout",
+    "true"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nworkout_manual: true\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "6"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nsleep_manual: 6\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "sleep",
+    "9"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nsleep_manual: 9\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "sleep",
+    ""
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "pages",
+    "5"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\npages_manual: 5\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "algiz"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nrune: \"[[Algiz]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Isa"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nrune: \"[[Runes/Isa|Isa]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "Algiz, reversed"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nrune: Algiz, reversed\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "a: b # c"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nrune: \"a: b # c\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "true"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nrune: \"true\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "say \"so\""
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nrune: 'say \"so\"'\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    "1 [x]"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nrune: \"1 [x]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "rune",
+    ""
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "true"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nsugar: true\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "habit",
+   "args": [
+    "sugar",
+    "false"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nsugar: false\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "task",
+   "args": [
+    "t1",
+    "Renew [x] · *now*",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "false"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "task",
+   "args": [
+    "t2",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "task",
+   "args": [
+    "t1",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "task",
+   "args": [
+    "t9",
+    "Water the plants",
+    "true"
+   ],
+   "after": null
+  },
+  {
+   "note": "peopleWindows",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[A Made-up Book]]"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nreading:\r\n  - \"[[A Made-up Book]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "item",
+   "args": [
+    "reading",
+    "a made-up book"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nreading:\r\n  - \"a made-up book\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "item",
+   "args": [
+    "reading",
+    "[[Another \"Book\"]]"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nreading:\r\n  - \"[[Another \\\"Book\\\"]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "item",
+   "args": [
+    "watching",
+    "[[A Film, Part 2]]"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nwatching:\r\n  - \"[[A Film, Part 2]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "item",
+   "args": [
+    "making",
+    "[[A Scarf]]"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\nmaking:\r\n  - \"[[A Scarf]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "with",
+   "args": [
+    "Ana"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "with",
+   "args": [
+    "rita"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "with",
+   "args": [
+    "[[Marta]]"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n- [[Marta]]\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "with",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n- Zé\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "without",
+   "args": [
+    "ana"
+   ],
+   "after": "---\r\nwith: []\r\n---\r\n## Who with\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "without",
+   "args": [
+    "Rui, the tall one"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "without",
+   "args": [
+    "Rita"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "without",
+   "args": [
+    "Zé"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "without",
+   "args": [
+    "Nobody"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  }
+ ],
+ "names": [
+  {
+   "title": "A Film: Part 2",
+   "name": "A Film Part 2"
+  },
+  {
+   "title": " [x] / y #z ",
+   "name": "x y z"
+  },
+  {
+   "title": "..hidden. ",
+   "name": "hidden"
+  },
+  {
+   "title": "long long long long long long long long long long long long long long long long long long long long ",
+   "name": "long long long long long long long long long long long long long long long long"
+  },
+  {
+   "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "title": "Olá, você?",
+   "name": "Olá, você"
+  }
+ ],
+ "tasks": [
+  {
+   "text": "# Home\n%% vault-sync:start tarefas %%\n- [ ] Old one %%g:abc123%%\n%% vault-sync:end tarefas %%\nafter\n",
+   "title": "Buy  milk",
+   "after": "# Home\n%% vault-sync:start tarefas %%\n- [ ] Old one %%g:abc123%%\n- [ ] Buy milk\n%% vault-sync:end tarefas %%\nafter\n"
+  },
+  {
+   "text": "# Home\n%% vault-sync:start tarefas %%\n- [ ] Old one %%g:abc123%%\n%% vault-sync:end tarefas %%\nafter\n",
+   "title": "100%% sure",
+   "after": "# Home\n%% vault-sync:start tarefas %%\n- [ ] Old one %%g:abc123%%\n- [ ] 100% sure\n%% vault-sync:end tarefas %%\nafter\n"
+  },
+  {
+   "text": "# Home\n%% vault-sync:start tarefas %%\n- [ ] Old one %%g:abc123%%\n%% vault-sync:end tarefas %%\nafter\n",
+   "title": " ",
+   "after": null
+  },
+  {
+   "text": "# Home\n%% vault-sync:start tarefas %%\n- [ ] Old one %%g:abc123%%\n%% vault-sync:end tarefas %%\nafter\n",
+   "title": "Pay 📅 2026-12-24",
+   "after": null
+  },
+  {
+   "text": "# Home\r\n%% vault-sync:start tarefas %%\r\n- [ ] Old one %%g:abc123%%\r\n%% vault-sync:end tarefas %%\r\nafter\r\n",
+   "title": "Buy  milk",
+   "after": "# Home\r\n%% vault-sync:start tarefas %%\r\n- [ ] Old one %%g:abc123%%\r\n- [ ] Buy milk\r\n%% vault-sync:end tarefas %%\r\nafter\r\n"
+  },
+  {
+   "text": "# Home\r\n%% vault-sync:start tarefas %%\r\n- [ ] Old one %%g:abc123%%\r\n%% vault-sync:end tarefas %%\r\nafter\r\n",
+   "title": "100%% sure",
+   "after": "# Home\r\n%% vault-sync:start tarefas %%\r\n- [ ] Old one %%g:abc123%%\r\n- [ ] 100% sure\r\n%% vault-sync:end tarefas %%\r\nafter\r\n"
+  },
+  {
+   "text": "# Home\r\n%% vault-sync:start tarefas %%\r\n- [ ] Old one %%g:abc123%%\r\n%% vault-sync:end tarefas %%\r\nafter\r\n",
+   "title": " ",
+   "after": null
+  },
+  {
+   "text": "# Home\r\n%% vault-sync:start tarefas %%\r\n- [ ] Old one %%g:abc123%%\r\n%% vault-sync:end tarefas %%\r\nafter\r\n",
+   "title": "Pay 📅 2026-12-24",
+   "after": null
+  }
+ ]
+}

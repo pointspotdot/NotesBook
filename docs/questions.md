@@ -26,20 +26,20 @@ install. You open the folder in Obsidian and install the plugins yourself.
 You don't have to: it is saved a moment after you stop typing, and the top of the note says so. If something could not
 be saved, the note says that too, and the window asks before it closes.
 
-### Why can't I find a folder among the dividers?
+### Why can't I find a folder among the sections?
 
-A divider is a folder at the top of your vault. When there are many, the last ones are under **More**. It may also be
+A section is a folder at the top of your vault. When there are many, the last ones are under **More**. It may also be
 turned off, in **Settings → Appearance**. Two folders are always left out: the one with your templates, and the Inbox,
 which is on the Today page.
 
-### How do I hide a divider?
+### How do I hide a section?
 
 Turn it off in **Settings → Appearance**, and turn it on there when you want it back. The folder and its notes stay in
 your vault, and searching still finds them.
 
-### How do I rename, add or remove a divider?
+### How do I rename, add or remove a section?
 
-In **Settings → Appearance**. **Change**, beside a divider, gives it another name or removes it, and **+ New divider**
+In **Settings → Appearance**. **Change**, beside a section, gives it another name or removes it, and **+ New section**
 makes one. The folder in your vault changes too. A removed one goes to the Archive with its notes, and you can put it back
 there.
 
@@ -50,8 +50,8 @@ Archive has **Put back** in the same place.
 
 ### How do I make new notes start from a template?
 
-In **Settings → Appearance**, choose **Change** beside the divider, and the template in **New notes start from**. The list
-has the notes in your templates folder.
+In **Settings → Appearance**, choose **Change** beside the section, and the template in **New notes start from**. The
+list has the notes in your templates folder.
 
 ### How do I make a template of my own?
 
@@ -62,8 +62,8 @@ with it stay as they are.
 
 ### How do I change the language or the colours?
 
-In **Settings → Appearance**. You can also choose there what the page of each divider looks like. Your notes stay as they
-are.
+In **Settings → Appearance**. You can also choose there what the page of each section looks like. Your notes stay as
+they are.
 
 ### What can I do on each page?
 

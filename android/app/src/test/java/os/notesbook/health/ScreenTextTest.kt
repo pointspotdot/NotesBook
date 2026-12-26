@@ -60,9 +60,15 @@ class ScreenTextTest {
     }
 
     @Test fun `the main screen points to Settings until the vault and Health Connect are set up`() {
-        assertEquals("Choose the vault folder in Settings", ScreenText.setupHint(vaultChosen = false, healthGranted = false))
-        assertEquals("Allow Health Connect in Settings", ScreenText.setupHint(vaultChosen = true, healthGranted = false))
+        assertEquals("Choose the vault folder, under Connection", ScreenText.setupHint(vaultChosen = false, healthGranted = false))
+        assertEquals("Allow Health Connect, under Connection", ScreenText.setupHint(vaultChosen = true, healthGranted = false))
         assertNull(ScreenText.setupHint(vaultChosen = true, healthGranted = true))
+    }
+
+    @Test fun `folders go in the order people expect, and a game master's notes are known by their names`() {
+        assertEquals(listOf("", "2 Yarn", "10 Hooks", "Patterns"), listOf("Patterns", "10 Hooks", "", "2 Yarn").sortedWith(ScreenText::natural))
+        for (gm in listOf("Games/A Game/GM/Plot.md", "Games/A Game/The secret.md", "Jogos/Segredos/A.md", "Games/gm notes.md")) assertEquals(gm, true, ScreenText.gmOnly(gm))
+        for (other in listOf("Games/A Game/Session 1.md", "Crafts/Segment.md", "Games/Sigma.md")) assertEquals(other, false, ScreenText.gmOnly(other))
     }
 
     @Test fun obsidianLinkWithAdvancedUriRunsTheSyncCommand() {

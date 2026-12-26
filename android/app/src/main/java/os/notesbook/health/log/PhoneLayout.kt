@@ -29,6 +29,8 @@ data class PhoneLayout(
     val language: FileLanguage = FileLanguage.PT,
     /** What's shared to the app, for the PC's inbox (Captures.kt). An older NotesBook.json names none: the default. */
     val capturesFile: String = DEFAULT_CAPTURES_FILE,
+    /** What the app asks the PC to do with notes' names and places (Moves.kt); null when the PC does none. */
+    val movesFile: String? = null,
 ) {
 
     init {
@@ -38,6 +40,7 @@ data class PhoneLayout(
         require(isFileName(logFile) && MONTH_TOKEN in logFile) { "the phone log file \"$logFile\" must be a .md name with YYYY-MM in it" }
         require(isFileName(statusFile) && MONTH_TOKEN !in statusFile) { "the phone status file \"$statusFile\" must be a .md name" }
         require(isFileName(capturesFile) && MONTH_TOKEN !in capturesFile && nfc(capturesFile) != nfc(statusFile)) { "the phone captures file \"$capturesFile\" must be a .md name of its own" }
+        movesFile?.let { m -> require(isFileName(m) && MONTH_TOKEN !in m && nfc(m) !in listOf(nfc(statusFile), nfc(capturesFile))) { "the phone file \"$m\" must be a .md name of its own" } }
         for ((type, name) in dataFiles) {
             require(!type.inLog && isFileName(name) && MONTH_TOKEN in name) { "the ${type.key} file \"$name\" must be a .md name with YYYY-MM in it" }
         }
@@ -69,7 +72,7 @@ data class PhoneLayout(
     /** True only for the app's own files (compared in NFC, as file systems may differ). */
     fun isOwnedFileName(name: String): Boolean {
         val n = nfc(name)
-        if (n == nfc(statusFile) || n == nfc(capturesFile)) return true
+        if (n == nfc(statusFile) || n == nfc(capturesFile) || n == movesFile?.let(::nfc)) return true
         return ownedNames.any { (pattern, regex) ->
             val m = regex.matchEntire(n) ?: return@any false
             val month = m.groupValues[2].toInt()
@@ -176,7 +179,7 @@ data class PhoneLayout(
             }.toMap()
             val language = FileLanguage.of((root as Map<*, *>)["language"] as? String)
             val captures = phone["capturesFile"] as? String ?: DEFAULT_CAPTURES_FILE
-            return PhoneLayout(if (folder.isEmpty()) emptyList() else folder.split("/"), text("logFile"), text("statusFile"), types, files, language, captures)
+            return PhoneLayout(if (folder.isEmpty()) emptyList() else folder.split("/"), text("logFile"), text("statusFile"), types, files, language, captures, (root["moves"] as? Map<*, *>)?.get("file") as? String)
         }
     }
 }

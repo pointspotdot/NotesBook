@@ -40,13 +40,13 @@ const numberOf = (folder: string) => /^\s*(\d+)[\s._-]+/.exec(folder);
 
 /** A folder's name from what was typed, with the number that keeps its place. */
 function named(body: any, number: string): string {
-  if (typeof body?.name !== 'string' || (body.icon !== undefined && typeof body.icon !== 'string')) throw new NoteError('Give the divider a name.');
+  if (typeof body?.name !== 'string' || (body.icon !== undefined && typeof body.icon !== 'string')) throw new NoteError('Give the section a name.');
   let name = body.name.normalize('NFC').trim();
   let icon = (body.icon ?? '').normalize('NFC').trim();
   const typed = folderLabel(name);
   // The emoji typed with the name.
   if (!icon && typed.icon && !numberOf(name)) ({ name, icon } = typed);
-  if (!name) throw new NoteError('Give the divider a name.');
+  if (!name) throw new NoteError('Give the section a name.');
   if (name.length > MAX_NAME) throw new NoteError('This name is too long.');
   if (safeName(name) !== name.replace(/\s+/g, ' ') || RESERVED.test(name)) throw new NoteError('A folder can’t have this name. Leave out signs like / : ? # and a full stop at the end.');
   const folder = `${number}${icon ? `${icon} ` : ''}${name.replace(/\s+/g, ' ')}`;
@@ -106,7 +106,7 @@ const archiveOf = async (c: Pick<Config, 'vaultPath'>) => (await topFolders(c)).
 
 export async function archiveDivider(c: Config, body: any, tools: Tools): Promise<Moved> {
   const from = await realDivider(c, body?.folder);
-  if (ARCHIVE.test(folderLabel(from).name)) throw new NoteError('The Archive is where the removed dividers go. You can hide it instead.');
+  if (ARCHIVE.test(folderLabel(from).name)) throw new NoteError('The Archive is where the removed sections go. You can hide it instead.');
   if (usedBySettings(c, from)) throw new NoteError('NotesBook keeps notes of its own in this folder, so it can’t be removed. You can hide it instead.');
   return moveFolder(c, { from, to: await freeIn(c, await archiveMade(c), from) }, tools);
 }

@@ -1,0 +1,340 @@
+[
+ {
+  "make": {
+   "kind": "events",
+   "group": "River",
+   "folder": "10 Causes/River/Events",
+   "template": "Templates/Event.md",
+   "dated": true,
+   "day": [
+    "date"
+   ]
+  },
+  "template": "---\ndate:\nplace: \n---\n# {{title}}\n",
+  "date": "2027-03-12",
+  "note": "10 Causes/River/Events/2027-03-12 A new one.md",
+  "text": "---\ndate: 2027-03-12\nplace: \n---\n# 2027-03-12 A new one\n"
+ },
+ {
+  "make": {
+   "kind": "meetings",
+   "group": "River",
+   "folder": "10 Causes/River/Meetings",
+   "template": "Templates/🗣️ Meeting.md",
+   "dated": true,
+   "day": [
+    "date"
+   ]
+  },
+  "template": "# {{title}}\n{{date:D MMMM}}\n",
+  "date": "2027-03-12",
+  "note": "10 Causes/River/Meetings/2027-03-12 A new one.md",
+  "text": "---\ndate: 2027-03-12\n---\n# 2027-03-12 A new one\n12 March\n"
+ },
+ {
+  "make": {
+   "kind": "ideas",
+   "group": "River",
+   "folder": "10 Causes/River/Ideas"
+  },
+  "note": "10 Causes/River/Ideas/A new one.md",
+  "text": ""
+ },
+ {
+  "make": {
+   "kind": "writing",
+   "group": "Trees",
+   "folder": "10 Causes/Trees/Writing"
+  },
+  "note": "10 Causes/Trees/Writing/A new one.md",
+  "text": ""
+ },
+ {
+  "make": {
+   "kind": "ideas",
+   "group": "Ideas",
+   "folder": "20 Games/Ideas"
+  },
+  "note": "20 Games/Ideas/A new one.md",
+  "text": ""
+ },
+ {
+  "make": {
+   "kind": "character",
+   "group": "Lanterns",
+   "folder": "20 Games/Lanterns/Characters",
+   "template": "Templates/Lanterns character.md",
+   "fill": {
+    "system": "Lanterns"
+   }
+  },
+  "template": "---\ntype: character\nsystem: \nkit: set\n---\n# {{title}}\n",
+  "note": "20 Games/Lanterns/Characters/A new one.md",
+  "text": "---\ntype: character\nsystem: Lanterns\nkit: set\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "oneshot",
+   "group": "Lanterns",
+   "folder": "20 Games/Lanterns",
+   "template": "Templates/One-shot.md",
+   "dated": true,
+   "day": [
+    "date"
+   ],
+   "fill": {
+    "system": "Lanterns"
+   }
+  },
+  "template": "---\nsystem:\n---\n# {{title}}\n",
+  "date": "2027-03-12",
+  "note": "20 Games/Lanterns/2027-03-12 A new one.md",
+  "text": "---\nsystem: Lanterns\ndate: 2027-03-12\n---\n# 2027-03-12 A new one\n"
+ },
+ {
+  "make": {
+   "kind": "session",
+   "group": "Lanterns / The Harbour",
+   "folder": "20 Games/Lanterns/The Harbour/Sessions",
+   "template": "Templates/Session.md",
+   "dated": true,
+   "day": [
+    "date"
+   ],
+   "title": "The Harbour Session 2",
+   "fill": {
+    "system": "Lanterns",
+    "kit": "\"[[The Harbour]]\"",
+    "game": "\"[[The Harbour]]\"",
+    "campaign": "\"[[The Harbour]]\""
+   }
+  },
+  "template": "---\ndate: \"{{date}}\"\nsystem: \ncampaign: \n---\n# {{title}} at {{time}}\n",
+  "date": "2027-03-12",
+  "note": "20 Games/Lanterns/The Harbour/Sessions/2027-03-12 A new one.md",
+  "text": "---\ndate: \"2027-03-12\"\nsystem: Lanterns\ncampaign: \"[[The Harbour]]\"\n---\n# 2027-03-12 A new one at 09:05\n"
+ },
+ {
+  "make": {
+   "kind": "character",
+   "group": "Lanterns / The Harbour",
+   "folder": "20 Games/Lanterns/The Harbour/Characters",
+   "template": "Templates/Lanterns character.md",
+   "fill": {
+    "system": "Lanterns",
+    "kit": "\"[[The Harbour]]\"",
+    "game": "\"[[The Harbour]]\"",
+    "campaign": "\"[[The Harbour]]\""
+   }
+  },
+  "template": "---\ntype: character\nsystem: \nkit: set\n---\n# {{title}}\n",
+  "note": "20 Games/Lanterns/The Harbour/Characters/A new one.md",
+  "text": "---\ntype: character\nsystem: Lanterns\nkit: set\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "template": "Templates/Craft project.md",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "template": "---\ncraft: \nstarted: {{date:DD/MM/YYYY}}\n---\n# {{title}}\n\n## Photos\n",
+  "note": "30 Crafts/Projects/A new one.md",
+  "text": "---\ncraft: \nstarted: 2027-03-10\nstatus: in progress\n---\n# A new one\n\n## Photos\n"
+ },
+ {
+  "make": {
+   "kind": "pattern",
+   "folder": "30 Crafts/Patterns",
+   "templateText": "---\ncraft: \ndesigner: \nsource: \ndifficulty: \n---\n# {{title}}\n\n## Notes and changes\n"
+  },
+  "note": "30 Crafts/Patterns/A new one.md",
+  "text": "---\ncraft: \ndesigner: \nsource: \ndifficulty: \n---\n# A new one\n\n## Notes and changes\n"
+ },
+ {
+  "make": {
+   "kind": "idea",
+   "folder": "30 Crafts/Ideas"
+  },
+  "note": "30 Crafts/Ideas/A new one.md",
+  "text": ""
+ },
+ {
+  "make": {
+   "kind": "appointment",
+   "folder": "40 Health/Appointments",
+   "templateText": "---\ndate: \nspecialty: \n---\n# {{title}}\n\n## Questions to ask\n\n## What was said\n\n## Next steps\n",
+   "dated": true,
+   "set": {
+    "date": "{{date:YYYY-MM-DD}}"
+   }
+  },
+  "date": "2027-03-12",
+  "note": "40 Health/Appointments/2027-03-12 A new one.md",
+  "text": "---\ndate: 2027-03-12\nspecialty: \n---\n# 2027-03-12 A new one\n\n## Questions to ask\n\n## What was said\n\n## Next steps\n"
+ },
+ {
+  "make": {
+   "kind": "person",
+   "folder": "People",
+   "template": "Templates/Person.md",
+   "once": true
+  },
+  "template": "---\nbirthday: \n---\n# {{title}}\n",
+  "note": "People/A new one.md",
+  "text": "---\nbirthday: \n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "practice",
+   "folder": "65 Spirit/Practices",
+   "template": "Templates/Practice.md",
+   "dated": true,
+   "set": {
+    "date": "{{date:YYYY-MM-DD}}"
+   },
+   "moon": {
+    "key": "lua",
+    "names": [
+     "New moon",
+     "Waxing crescent",
+     "First quarter",
+     "Waxing gibbous",
+     "Full moon",
+     "Waning gibbous",
+     "Last quarter",
+     "Waning crescent"
+    ]
+   }
+  },
+  "template": "---\r\ndate: \"{{date}}\"\r\nlua: \r\n---\r\n# {{title}}\r\n",
+  "date": "2027-03-12",
+  "note": "65 Spirit/Practices/2027-03-12 A new one.md",
+  "text": "---\ndate: 2027-03-12\nlua: Waxing crescent\n---\n# 2027-03-12 A new one\n"
+ },
+ {
+  "make": {
+   "kind": "study",
+   "folder": "65 Spirit/Study"
+  },
+  "note": "65 Spirit/Study/A new one.md",
+  "text": ""
+ },
+ {
+  "make": {
+   "kind": "book",
+   "folder": "Media",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "book"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/A new one.md",
+  "text": "---\ntype: book\nstatus: want\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "film",
+   "folder": "Media/Films",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "film"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/Films/A new one.md",
+  "text": "---\ntype: film\nstatus: want\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "series",
+   "folder": "Media",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "series"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/A new one.md",
+  "text": "---\ntype: series\nstatus: want\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "game",
+   "folder": "Media",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "game"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/A new one.md",
+  "text": "---\ntype: game\nstatus: want\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "ttrpg",
+   "folder": "Media",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "ttrpg"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/A new one.md",
+  "text": "---\ntype: ttrpg\nstatus: want\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "music",
+   "folder": "Media/Music",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "music"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/Music/A new one.md",
+  "text": "---\ntype: music\nstatus: want\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "podcast",
+   "folder": "Media/Podcasts",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "podcast"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/Podcasts/A new one.md",
+  "text": "---\ntype: podcast\nstatus: want\n---\n# A new one\n"
+ },
+ {
+  "make": {
+   "kind": "other",
+   "folder": "Media",
+   "template": "Templates/Media.md",
+   "once": true,
+   "set": {
+    "type": "other"
+   }
+  },
+  "template": "---\ntype: \nstatus: want\n---\n# {{title}}\n",
+  "note": "Media/A new one.md",
+  "text": "---\ntype: other\nstatus: want\n---\n# A new one\n"
+ }
+]

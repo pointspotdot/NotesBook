@@ -84,10 +84,11 @@ deixa sincronizar dos dois lados.
 
 Quando uma nota muda dos dois lados antes de sincronizarem, a sincronização guarda as duas versões: a segunda como uma
 cópia, tipo `2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) ou `2026-12-01-DESKTOP-ABC123.md`
-(alguns serviços na nuvem). O NotesBook nunca as apaga; lista-as na linha de estado da agenda, e não cria a nota de
-hoje enquanto existir uma cópia dela. Outras notas com o nome do dia, como `2026-12-01 Dentist.md`, não são cópias.
+(alguns serviços na nuvem). O NotesBook junta sozinho a cópia à nota (a de uma nota diária sempre, a de qualquer outra com o Syncthing), na atualização seguinte, e tira
+a cópia do vault, para a pasta conflict-copies da pasta de estado. As que não consegue juntar, porque os dois lados
+mudaram a mesma linha, deixa-as, e lista-as na linha de estado da agenda. Outras notas com o nome do dia, como `2026-12-01 Dentist.md`, não são cópias.
 
-Para resolver: abre as duas, copia para a nota o que quiseres da cópia, e apaga a cópia. Para teres menos conflitos:
+Para resolver uma da lista: abre as duas, copia para a nota o que quiseres da cópia, e apaga a cópia. Para teres menos conflitos:
 edita de um lado de cada vez, quando puderes, e deixa sincronizar antes de trocares.
 
 ## Os ficheiros da app do telemóvel não chegaram ao PC
@@ -95,8 +96,8 @@ edita de um lado de cada vez, quando puderes, e deixa sincronizar antes de troca
 A app do telemóvel volta a escrever o seu ficheiro de estado sempre que corre, e com a sincronização em segundo plano
 ligada corre de poucas em poucas horas. Por isso, quando nenhum dos ficheiros dela muda no vault do PC há mais de 6
 horas (muda-se em Notificações), o ecrã Telemóvel avisa: o mais provável é os ficheiros ainda estarem no telemóvel.
-Para resolver: na app do NotesBook no telemóvel, toca em **Open Home**, e verifica no Syncthing, no telemóvel e no PC,
-que os dois estão ligados. Com o Git e o plugin Advanced URI, Open Home corre o **Commit-and-sync**; sem ele, corre **Commit-and-sync**
+Para resolver: na app do NotesBook no telemóvel, toca em **Abrir a Home**, e verifica no Syncthing, no telemóvel e no PC,
+que os dois estão ligados. Com o Git e o plugin Advanced URI, Abrir a Home corre o **Commit-and-sync**; sem ele, corre **Commit-and-sync**
 na paleta de comandos.
 
 Os ficheiros levam uns minutos a chegar (com o Git, só enquanto o Obsidian corre no PC); depois clica em **Verificar
@@ -107,12 +108,12 @@ correr em segundo plano: põe a bateria do Syncthing-Fork em **Sem restrições*
 em Wi-Fi ou a carregar. Os plugins de sincronização no telemóvel não reparam em ficheiros escritos fora do Obsidian,
 como os da app do NotesBook: o Git só os envia quando corre. Para não teres de te lembrar:
 
-- Com o Git, instala o plugin **Advanced URI** no Obsidian do telemóvel: o **Open Home** da app passa também a enviar
+- Com o Git, instala o plugin **Advanced URI** no Obsidian do telemóvel: o **Abrir a Home** da app passa também a enviar
   os ficheiros (**Sincronização do vault**, no ecrã Geral, diz como).
-- Com o Git, ou outra sincronização que precise do Obsidian aberto, liga **Remind me to send files to the PC** na app:
-  depois de uma sincronização em segundo plano que mudou os ficheiros, uma notificação faz o mesmo que Open Home
+- Com o Git, ou outra sincronização que precise do Obsidian aberto, liga **Lembrar-me de enviar os ficheiros para o PC** na app:
+  depois de uma sincronização em segundo plano que mudou os ficheiros, uma notificação faz o mesmo que Abrir a Home
   quando lhe tocas. Com o Syncthing a app esconde-a: não há nada para enviar à mão. Com o widget do NotesBook no ecrã
-  principal, é a linha de estado dele que o diz (**Not on the PC yet · tap ↗ to send it**).
+  principal, é a linha de estado dele que o diz (**Ainda não está no PC · toca em ↗ para enviar**).
 
 Vê [App do telemóvel](phone-app.md).
 

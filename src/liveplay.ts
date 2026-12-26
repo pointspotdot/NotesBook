@@ -37,20 +37,28 @@ interface LiveplayNote {
 const base = (note: string) => note.split('/').at(-1)!.replace(/\.md$/i, '');
 const plain = (v: string | undefined) => (v ?? '').trim().replace(/^(["'])(.*)\1$/, '$2').replace(/^\[\[(?:[^\]|]*[|/])?([^\]]*)\]\]$/, '$1').trim();
 
-/** The vault's systems (the longest names first, so "Moonfall Zero" isn't taken for "Moonfall"), and its liveplays. */
-export async function systemsAndLiveplays(config: VaultConfig, io: Pick<VaultIO, 'read'>): Promise<{ systems: System[]; liveplays: LiveplayNote[] }> {
+/** A note in a Liveplays folder is one too, unless it says it's something else or is the folder's own. */
+const isLiveplay = (parts: string[], type: string) =>
+  type.toLowerCase() === 'liveplay' || (!type && /(^|[^\p{L}])liveplays$/iu.test(parts.at(-2) ?? '') && norm(parts.at(-1)!) !== norm(parts.at(-2)!));
+
+/** The systems of the vault, or of the notes `among` (the longest names first, so "Moonfall Zero" isn't taken for "Moonfall"), and the liveplays. */
+export async function systemsAndLiveplays(config: VaultConfig, io: Pick<VaultIO, 'read'>, among?: string[]): Promise<{ systems: System[]; liveplays: LiveplayNote[] }> {
   const systems: System[] = [];
   const liveplays: LiveplayNote[] = [];
-  for (const note of await vaultNotes(config)) {
+  for (const note of among ?? (await vaultNotes(config))) {
     const text = await io.read(vaultFile(config.vaultPath, `${note}.md`));
     if (text === null) continue;
-    if (plain(readProperty(text, 'type')).toLowerCase() === 'liveplay') liveplays.push({ rel: `${note}.md`, text });
     const parts = note.split('/');
+    if (isLiveplay(parts, plain(readProperty(text, 'type')))) liveplays.push({ rel: `${note}.md`, text });
     const name = parts.at(-1)!;
     if (norm(name) && parts.at(-2) === name && norm(plain(readProperty(text, 'system'))) === norm(name)) systems.push({ name, folder: parts.slice(0, -1).join('/') });
   }
   return { systems: systems.sort((a, b) => b.name.length - a.name.length), liveplays };
 }
+
+/** The system a liveplay's note says, or the one whose folder it's in. */
+export const systemOf = (l: LiveplayNote, systems: System[]): string =>
+  plain(readProperty(l.text, 'system')) || (systems.find((s) => l.rel.startsWith(`${s.folder}/`))?.name ?? '');
 
 /** "Moonfall - The Long Night", either side first: the system and the liveplay's name; null when neither is a system. */
 export function systemAndName(title: string, systems: System[]): { system: System; name: string } | null {

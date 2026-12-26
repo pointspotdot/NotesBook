@@ -15,6 +15,7 @@ import {
 import { readTaskPage } from './notebookTasks.ts';
 import { NoteError } from './noteEditor.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
+import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 export interface DatedNote extends NoteItem {
@@ -199,10 +200,35 @@ export async function readArea(c: Where & Pick<Config, 'taskLists'>, divider: st
   return { areas, others: others.sort((a, b) => byName(a.name, b.name)), tasks };
 }
 
+/** The areas of a divider and the folders of each part, for the phone app to show the same page. */
+export interface PhoneArea { folder: string; name: string; sections: Partial<Record<Section, string[]>> }
+export const phoneAreas = async (c: Where, divider: string): Promise<PhoneArea[]> =>
+  (await findAreas(c.vaultPath, divider)).areas.map((a) => ({ folder: a.folder, name: a.folder === divider ? '' : label(a.folder), sections: Object.fromEntries(a.sections) }));
+
 /** The template of each kind of note, by its name in the templates folder, in either language. */
 const TEMPLATES: Record<Made, RegExp> = {
   events: /^(event|evento)$/i, meetings: /^(meeting|reuni[ãa]o)$/i, writing: /^(text|writing|texto)$/i, ideas: /^(idea|ideia)$/i,
 };
+
+/** A template by its name in the templates folder. */
+export async function templateNamed(c: Where, is: RegExp): Promise<string | undefined> {
+  const folder = c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/');
+  return folder ? (await inside(c.vaultPath, folder)).notes.find((n) => is.test(folderLabel(path.posix.basename(n).replace(/\.md$/i, '').normalize('NFC')).name)) : undefined;
+}
+
+/** What addToArea makes, for the phone app. */
+export async function areaMakes(c: Where, divider: string): Promise<Make[]> {
+  const { areas } = await findAreas(c.vaultPath, divider);
+  const out: Make[] = [];
+  for (const a of areas) for (const kind of MADE) {
+    const folder = a.sections.get(kind)?.[0];
+    if (!folder) continue;
+    const template = await templateNamed(c, TEMPLATES[kind]);
+    const day = kind === 'events' || kind === 'meetings';
+    out.push({ kind, ...(areas.length > 1 ? { group: label(a.folder) } : {}), folder, ...(template ? { template } : {}), ...(day ? { dated: true, day: [c.vault.propertyNames.eventDate] } : {}) });
+  }
+  return out;
+}
 
 async function areaOf(c: Where, divider: unknown, area: unknown) {
   const top = await mustBeDivider(c, divider);
@@ -221,8 +247,7 @@ export async function addToArea(c: Where, body: any, now: Date): Promise<string>
   const day = kind === 'events' || kind === 'meetings' ? String(body.date ?? '') : '';
   if ((kind === 'events' || kind === 'meetings') && !isDate(day)) throw new NoteError('Choose the day.');
 
-  const folder = c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/');
-  const file = folder ? (await inside(c.vaultPath, folder)).notes.find((n) => TEMPLATES[kind].test(folderLabel(path.posix.basename(n).replace(/\.md$/i, '').normalize('NFC')).name)) : undefined;
+  const file = await templateNamed(c, TEMPLATES[kind]);
   const template = file ? await fs.readFile(path.join(c.vaultPath, file), 'utf8') : '';
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
   const key = c.vault.propertyNames.eventDate;

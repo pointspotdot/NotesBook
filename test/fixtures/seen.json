@@ -1,0 +1,842 @@
+[
+ {
+  "kind": "liveplay",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: liveplay\nstatus: watching\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: liveplay\nstatus: watching\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "liveplay",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\n---\nMine",
+  "after": "---\ntype: liveplay\nstatus: watching\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\n---\nMine",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "liveplay",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\n---\nMine",
+  "after": "---\ntype: liveplay\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: liveplay\nstatus: listening\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: liveplay\nstatus: listening\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: liveplay\n---\nMine",
+  "after": "---\ntype: liveplay\nstatus: listening\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: liveplay\n---\nMine",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "liveplayHeard",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: liveplay\n---\nMine",
+  "after": "---\ntype: liveplay\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "film",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: film\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: film\nstatus: watching\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: film\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: film\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "film",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: film\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: film\nstatus: watching\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: film\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: film\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "film",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: film\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: film\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: film\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "film",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: film\n---\nMine",
+  "after": "---\ntype: film\nstatus: watching\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: film\n---\nMine",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "film",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: film\n---\nMine",
+  "after": "---\ntype: film\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "series",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: series\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: series\nstatus: watching\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: series\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: series\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "series",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: series\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: series\nstatus: watching\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: series\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: series\nstatus: watching\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "series",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: series\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: series\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: series\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "series",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: series\n---\nMine",
+  "after": "---\ntype: series\nstatus: watching\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: series\n---\nMine",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "series",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: series\n---\nMine",
+  "after": "---\ntype: series\nstatus: watched\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "book",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: book\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: book\nstatus: reading\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: book\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: book\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "book",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: book\nstatus: reading\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: book\nstatus: reading\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: book\nstatus: reading\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: book\nstatus: reading\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "book",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: book\nstatus: read\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: book\nstatus: read\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: book\nstatus: read\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "book",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: book\n---\nMine",
+  "after": "---\ntype: book\nstatus: reading\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: book\n---\nMine",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "book",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: book\n---\nMine",
+  "after": "---\ntype: book\nstatus: read\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "game",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: game\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: game\nstatus: playing\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: game\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: game\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "game",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: game\nstatus: playing\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: game\nstatus: playing\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: game\nstatus: playing\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: game\nstatus: playing\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "game",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: game\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: game\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: game\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "game",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: game\n---\nMine",
+  "after": "---\ntype: game\nstatus: playing\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: game\n---\nMine",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "game",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: game\n---\nMine",
+  "after": "---\ntype: game\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: ttrpg\nstatus: playing\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: ttrpg\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\nstatus: playing\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: ttrpg\nstatus: playing\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\nstatus: playing\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: ttrpg\nstatus: playing\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: ttrpg\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\n---\nMine",
+  "after": "---\ntype: ttrpg\nstatus: playing\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: ttrpg\n---\nMine",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "ttrpg",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: ttrpg\n---\nMine",
+  "after": "---\ntype: ttrpg\nstatus: played\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "music",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: music\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: music\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: music\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "music",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: music\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: music\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: music\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "music",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: music\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: music\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: music\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "music",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: music\n---\nMine",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: music\n---\nMine",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "music",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: music\n---\nMine",
+  "after": "---\ntype: music\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "podcast",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: podcast\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: podcast\nstatus: listening\nstart: 2026-12-23\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: podcast\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: podcast\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: podcast\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: podcast\nstatus: listening\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: podcast\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-12-01\nend: 2026-12-23\n---\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: podcast\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-12-01\nend: 2026-12-23\nrating: 4\n---\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: podcast\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: podcast\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: podcast\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 4\n---\n"
+ },
+ {
+  "kind": "podcast",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: podcast\n---\nMine",
+  "after": "---\ntype: podcast\nstatus: listening\nstart: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: podcast\n---\nMine",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\n---\nMine"
+ },
+ {
+  "kind": "podcast",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: podcast\n---\nMine",
+  "after": "---\ntype: podcast\nstatus: listened\nstart: 2026-12-23\nend: 2026-12-23\nrating: 4\n---\nMine"
+ },
+ {
+  "kind": "artist",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: artist\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: artist\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: artist\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: artist\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: artist\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n",
+  "after": "---\ntype: artist\nstatus: want\nstart:\nend:\nrating:\n---\nMine\n"
+ },
+ {
+  "kind": "artist",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: artist\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: artist\nstatus: listening\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: artist\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: artist\nstatus: listening\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: artist\nstatus: listening\nstart: 2026-12-01\n---\n",
+  "after": "---\ntype: artist\nstatus: listening\nstart: 2026-12-01\n---\n"
+ },
+ {
+  "kind": "artist",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: artist\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: artist\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: artist\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: artist\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: artist\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n",
+  "after": "---\ntype: artist\nstatus: listened\nstart: 2026-01-02\nend: 2026-01-03\nrating: 2\n---\n"
+ },
+ {
+  "kind": "artist",
+  "finished": false,
+  "rating": 0,
+  "before": "---\ntype: artist\n---\nMine",
+  "after": "---\ntype: artist\n---\nMine"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 0,
+  "before": "---\ntype: artist\n---\nMine",
+  "after": "---\ntype: artist\n---\nMine"
+ },
+ {
+  "kind": "artist",
+  "finished": true,
+  "rating": 4,
+  "before": "---\ntype: artist\n---\nMine",
+  "after": "---\ntype: artist\n---\nMine"
+ }
+]

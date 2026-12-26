@@ -5,8 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { renderAgenda } from '../src/agenda.ts';
+import { noteAgenda } from '../src/notebookDay.ts';
 import { NoteError } from '../src/noteEditor.ts';
-import { addToList, listAdded, listTasks, listTicked, readTaskPage, taskPage, tickInDay, tickInList } from '../src/notebookTasks.ts';
+import { addToList, changeInList, listAdded, listChanged, listedTasks, listTasks, tasksNow, listTicked, readTaskPage, taskPage, tickInDay, tickInList } from '../src/notebookTasks.ts';
+import { parseTaskLine, updateTaggedLine } from '../src/tasks/lines.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 const TODAY = '2026-12-23';
@@ -29,7 +31,7 @@ const ids = (l: { id?: string; title: string }[]) => l.map((t) => t.id ?? t.titl
 
 test("a list's note is read with its details and the tasks written in other notes", () => {
   const all = listTasks(NOTE, 'home');
-  assert.deepEqual(all[0], { id: 't1', title: 'Call Sam', list: 'home', due: '2026-12-20', checked: false, details: 'Bring the papers\n\n- [ ] not a task' });
+  assert.deepEqual(all[0], { id: 't1', title: 'Call Sam', list: 'home', due: '2026-12-20', checked: false, details: 'Bring the papers\n\n- [ ] not a task', raw: 'Call [[Sam|Sam]]' });
   assert.deepEqual(all.at(-1), { id: 't10', title: 'Buy wool', list: 'home', checked: false, from: { note: 'Projects/Scarf.md', name: 'Scarf' } });
   assert.equal(all.length, 11);
 });
@@ -41,6 +43,33 @@ test('what Google no longer lists goes under the newest of its title, or apart w
   assert.deepEqual(p.old[0].older, ['2026-12-04']);
   const none = taskPage([], listTasks(NOTE, 'home'), null, TODAY);
   assert.deepEqual([none.overdue, none.today, none.old].map(ids), [['t6', 't1'], ['t4'], []], "without the day's agenda, only the repeats are put together");
+});
+
+// The phone app makes the same page of the same notes (TaskPageTest.kt).
+// After a change that is meant: UPDATE_FIXTURES=1 node --test test/notebookTasks.test.ts
+test('the page the phone app has to make too', async () => {
+  const day = agenda;
+  const work = ['# Work', '%% vault-sync:start tarefas %%', '- [ ] Vitamins 📅 2026-12-10 %%t20%%', '- [ ] Vitamins 📅 2026-12-22 %%t21%%', '- [x] Vitamins 📅 2026-12-23 %%t22%%', '- [ ] **Write** #urgent #gtask/work ⏳ soon %%t23%%', '%% vault-sync:end tarefas %%', ''].join('\n');
+  const lists = [{ key: 'home', name: 'Home' }, { key: 'work', name: 'Work' }];
+  const tasks = [...listTasks(NOTE, 'home'), ...listTasks(work, 'work')];
+  const page = (withDay: boolean) => {
+    const p = taskPage(lists, tasks, withDay ? noteAgenda(day, TODAY, '00:00')!.tasks : null, TODAY);
+    return Object.fromEntries((['overdue', 'today', 'next', 'noDate', 'old', 'done'] as const).map((g) => [g, p[g].map((t) =>
+      ({ id: t.id ?? null, title: t.title, list: t.list, due: t.due ?? null, checked: t.checked, details: t.details ?? null, from: t.from?.name ?? null, older: t.older ?? [] }))]));
+  };
+  const ticks = [['home', 't4', '🍽️🫧'], ['home', 't10', 'Buy wool'], ['work', 't23', 'Write #urgent ⏳ soon']].map(([list, id, title]) => ({ list, id, title, text: listTicked(list === 'home' ? NOTE : work, id, title, true) }));
+  // A task changed on the phone: the line the sync itself would write.
+  const changes = ([['home', 't1', 'Call [[Sam|Sam]]', '2026-12-28'], ['home', 't1', 'Call Sam at noon', '2026-12-20'], ['home', 't7', 'Paint', null], ['home', 't8', 'Someday', '2027-02-01'],
+    ['home', 't8', 'Some  day', null], ['work', 't23', '**Write** #urgent ⏳ soon', '2027-01-04'], ['work', 't23', 'Write ⏳ later', '2027-01-04'], ['work', 't20', 'Vitamins D', '2026-12-31']] as const).map(([list, id, title, due]) => {
+    const note = list === 'home' ? NOTE : work;
+    const line = note.split('\n').find((l) => l.endsWith(`%%${id}%%`))!;
+    assert.ok(parseTaskLine(line)?.title);
+    return { list, id, title, due, text: note.replace(line, updateTaggedLine(line, { title: title.replace(/\s+/g, ' '), due })) };
+  });
+  const now = { today: TODAY, changes, notes: { home: NOTE, work }, day, withDay: page(true), withoutDay: page(false), ticks, added: listAdded(work, 'Call  the bank', '2027-01-05') };
+  const file = new URL('./fixtures/task-page.json', import.meta.url);
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(now, null, 1)}\n`);
+  assert.deepEqual(JSON.parse(JSON.stringify(now)), JSON.parse(await fs.readFile(file, 'utf8')));
 });
 
 test('one still to do is never hidden under one that is done, and a tick waiting in the day counts', () => {
@@ -61,6 +90,38 @@ test('a tick changes its box and nothing else', () => {
   assert.throws(() => listTicked(NOTE, 't4', 'Another', true), NoteError);
   assert.throws(() => listTicked(NOTE, undefined, 'Just added', true), NoteError);
   assert.throws(() => listTicked(NOTE, 't4', '🍽️🫧', 'yes'), NoteError);
+});
+
+test('a task changed is its line, as the sync would write it; not one that repeats, or that has changed meanwhile', () => {
+  const was = { title: 'Call [[Sam|Sam]]', due: '2026-12-20' };
+  const old = '- [ ] Call [[Sam|Sam]] 📅 2026-12-20 %%t1%%';
+  assert.ok(NOTE.includes(old));
+  for (const [title, due, line] of [[was.title, '2026-12-28', '- [ ] Call [[Sam|Sam]] 📅 2026-12-28 %%t1%%'], [' Call  Sam ', '', '- [ ] Call Sam %%t1%%'], [was.title, '', '- [ ] Call [[Sam|Sam]] %%t1%%']]) {
+    assert.equal(listChanged(NOTE, 't1', was, title, due), NOTE.replace(old, line));
+  }
+  assert.equal(listChanged(NOTE, 't8', { title: 'Someday', due: '' }, 'Someday', '2027-02-01'), NOTE.replace('Someday %%t8%%', 'Someday 📅 2027-02-01 %%t8%%'));
+  for (const [title, due] of [['', ''], ['a', '2026-13-40'], ['a 📅 2026-12-01', ''], ['a 🔁', ''], ['a #gtask/home', '']]) assert.throws(() => listChanged(NOTE, 't1', was, title, due), NoteError, title);
+  assert.throws(() => listChanged(NOTE, 't1', { ...was, due: '' }, 'a', ''), /just changed/);
+  assert.throws(() => listChanged(NOTE, undefined, { title: 'Just added' }, 'a', ''), /just changed/);
+  assert.throws(() => listChanged(NOTE, 't4', { title: '🍽️🫧', due: '2026-12-23' }, 'a', ''), /repeats/);
+});
+
+test('today says what the lists say now, and its ticks still find the task in both', async () => {
+  const day = noteAgenda(agenda, TODAY, '00:00')!.tasks;
+  const now1 = (over: object) => tasksNow(day, new Map(listTasks(NOTE, 'home').filter((t) => t.id).map((t) => [t.id!, t.id === 't1' ? { ...t, ...over } : t])), TODAY);
+  assert.deepEqual(now1({}).map((t) => [t.id, t.due, t.said, t.pen]), [['t1', '2026-12-20', 'Call [[Sam|Sam]]', { list: 'home', title: 'Call [[Sam|Sam]]', due: '2026-12-20' }], ['t4', TODAY, undefined, { list: 'home', title: '🍽️🫧', due: TODAY, repeats: true }]]);
+  assert.deepEqual([now1({ due: '2026-12-28' }), now1({ due: undefined })].map((p) => p.map((t) => t.id)), [['t4'], ['t4']]);
+  assert.deepEqual([now1({ title: 'Call Ann', due: TODAY })[0]].map((t) => [t.title, t.said, t.due]), [['Call Ann', 'Call [[Sam|Sam]]', TODAY]]);
+
+  await fs.writeFile(file('Tasks/Home.md'), NOTE);
+  await fs.writeFile(file(`Daily/${TODAY}.md`), agenda);
+  await changeInList(c, { list: 'home', id: 't1', was: { title: 'Call [[Sam|Sam]]', due: '2026-12-20' }, title: 'Call Ann', due: TODAY }, edit);
+  assert.equal((await listedTasks(c)).get('t1')?.title, 'Call Ann');
+  const both = async () => [await fs.readFile(file('Tasks/Home.md'), 'utf8'), await fs.readFile(file(`Daily/${TODAY}.md`), 'utf8')].map((t) => /\[x\] Call/.test(t));
+  await tickInList(c, { list: 'home', id: 't1', title: 'Call Ann', checked: true }, now, edit);
+  assert.deepEqual(await both(), [true, true]);
+  await tickInDay(c, { id: 't1', title: 'Call [[Sam|Sam]]', checked: false }, `Daily/${TODAY}.md`, edit);
+  assert.deepEqual(await both(), [false, false]);
 });
 
 test('a task added is one line at the end of the list', () => {

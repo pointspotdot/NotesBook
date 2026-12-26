@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_name">Inbox do NotesBook</string>
+    <string name="about">Lê do Health Connect os dados que os teus hábitos usam (passos e treinos, e sono, água ou outros se os juntares no NotesBook do PC) e escreve-os em ficheiros mensais no teu vault, na pasta escolhida lá. Do Health Connect só lê, nunca lá escreve. Nas tuas notas, a app escreve só o que marcas, escreves ou juntas no caderno, e nada sai do telemóvel.</string>
+    <string name="license">NotesBook %1$s · software livre, com a licença GNU General Public License, versão 3 ou posterior. Código e licença: o repositório do NotesBook no GitHub.</string>
+    <string name="widget_description">A última sincronização do telemóvel, se já está no PC, e o que precisa de atenção no PC.</string>
+    <string name="widget_nothing">Nada precisa de atenção no PC.</string>
+</resources>

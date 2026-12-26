@@ -14,15 +14,16 @@ import { madeIn, namesProject } from './making.ts';
 import { yaml } from './mediaDetails.ts';
 import {
   type Chapter, type Cover, type NoteItem, type ProjectItem, type ProjectState, type Where, byName, createIn, entries, fold, folderLabel, isDate,
-  linkedNotes, mustBeDivider, newestFirst, pictures, projectItem, said, sheetLines,
+  linkedNotes, linkTo, mustBeDivider, newestFirst, pictures, projectItem, said, sheetLines,
 } from './notebook.ts';
-import { inside, itemsOf, under } from './notebookArea.ts';
+import { inside, itemsOf, under, templateNamed } from './notebookArea.ts';
 import { linkName } from './notebookReading.ts';
 import { findBook } from './notebookSystems.ts';
 import { NoteError } from './noteEditor.ts';
 import { LEFT_OFF_HEADING } from './projects.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { dailyNote } from './vault/roles.ts';
+import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 type C = Where & Pick<Config, 'language'>;
@@ -189,8 +190,9 @@ const about = (text: string) => ({ craft: words(text, 'craft'), tools: words(tex
 export async function patternOf(c: Where, note: string, text: string): Promise<PatternLink | null> {
   const v = said(text, 'pattern');
   if (!v) return null;
-  const url = /^(?:\[[^\]]*\]\()?(https?:\/\/[^\s)]+)\)?$/i.exec(v)?.[1];
-  if (url) return { url };
+  // On its own, or as [words](address); an address may have a ")" of its own.
+  const web = /^(?:\[[^\]]*\]\((https?:\/\/\S+)\)|(https?:\/\/\S+))$/i.exec(v);
+  if (web) return { url: web[1] ?? web[2] };
   const target = linkTarget(v);
   if (target && /\.pdf$/i.test(target)) {
     const book = await findBook(c, target);
@@ -299,6 +301,21 @@ const own = (language: Config['language']) => {
   };
 };
 
+const going = (language: Config['language']) => (language === 'pt' ? 'em curso' : 'in progress');
+
+/** What addCraft makes, for the phone app. */
+export async function craftMakes(c: C, divider: string): Promise<Make[]> {
+  const { folder } = await partsOf(c, divider);
+  const out: Make[] = [];
+  for (const kind of Object.keys(KINDS) as MadeCraft[]) {
+    const dir = folder(KINDS[kind].part);
+    if (!dir) continue;
+    const template = await templateNamed(c, KINDS[kind].template);
+    out.push({ kind, folder: dir, ...(template ? { template } : own(c.language)[kind] ? { templateText: own(c.language)[kind] } : {}), ...(kind === 'project' ? { day: ['started'], need: { status: going(c.language) } } : {}) });
+  }
+  return out;
+}
+
 /** Makes a project, a pattern or an idea in its folder, from its template if there is one. Returns its path. */
 export async function addCraft(c: C, body: any, now: Date): Promise<string> {
   const kind = Object.hasOwn(KINDS, String(body?.kind)) ? (body.kind as MadeCraft) : undefined;
@@ -318,14 +335,12 @@ export async function addCraft(c: C, body: any, now: Date): Promise<string> {
     const at = String(body.pattern);
     if (/\.pdf$/i.test(at)) pattern = `"[[${await linkName(c, at)}]]"`;
     else {
-      const [found] = await linkedNotes(c, '', `[[${at.replace(/\.md$/i, '')}]]`);
-      if (!found) throw new NoteError('This pattern is not in the vault any more.');
-      const [short] = await linkedNotes(c, '', `[[${found.name}]]`);
-      pattern = `"[[${short?.note === found.note ? found.name : found.note.replace(/\.md$/i, '')}]]"`;
+      const link = /[[\]|#^"\\]/.test(at) ? null : await linkTo(c, at, title);
+      if (!link) throw new NoteError('This pattern is not in the vault any more.');
+      pattern = `"[[${link}]]"`;
     }
   }
-  const templates = c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/');
-  const file = templates ? (await inside(c.vaultPath, templates)).notes.find((n) => KINDS[kind].template.test(folderLabel(nameOf(n).normalize('NFC')).name)) : undefined;
+  const file = await templateNamed(c, KINDS[kind].template);
   const template = file ? await read(c, file) : own(c.language)[kind];
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
   const today = localDate(now);
@@ -339,7 +354,7 @@ export async function addCraft(c: C, body: any, now: Date): Promise<string> {
       if (line(body.for)) values.for = yaml(line(body.for));
       if (!isDate((readProperty(text, 'started') ?? '').trim())) values.started = today;
       // Without a status it wouldn't be a project.
-      if (!readProperty(text, 'status')?.trim()) values.status = c.language === 'pt' ? 'em curso' : 'in progress';
+      if (!readProperty(text, 'status')?.trim()) values.status = going(c.language);
     }
     if (!Object.keys(values).length) return text;
     return setOrAddProperties(text, values) ?? `---\n${Object.entries(values).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n${text}`;

@@ -237,6 +237,8 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
 export const isAutomatic = (h: HabitDef) => h.sources.some((s) => s.kind !== 'manual');
 export const acceptsManual = (h: HabitDef) => h.sources.some((s) => s.kind === 'manual');
 export const manualProperty = (h: HabitDef) => `${h.property}_manual`;
+/** The property that is the user's to fill in; undefined when the habit is only filled in by itself. */
+export const usersProperty = (h: HabitDef) => (!isAutomatic(h) ? h.property : acceptsManual(h) ? manualProperty(h) : undefined);
 
 /** The daily-note properties the habits use, with the value a new note starts with. */
 export function dailyProperties(habits: HabitDef[]): [string, string][] {
@@ -391,6 +393,7 @@ export interface DayResult {
  * The values the service writes in one daily note. `written` is what it wrote there last time (property → value),
  * so a final value that differs from it was typed by the user: it moves to "<property>_manual" (if that's empty),
  * or, if that already has a different value, nothing is written for the habit and a warning says so.
+ * `earlier`: after a conflict, all the values the service wrote; the sync may have put one back, and it isn't typed.
  */
 export function habitDay(
   habits: HabitDef[],
@@ -400,6 +403,7 @@ export function habitDay(
   thresholds: Map<string, number>,
   written: Record<string, string> = {},
   t: Texts = TEXTS.pt,
+  earlier: Record<string, string[]> = {},
 ): DayResult {
   const values: Record<string, string> = {};
   const owned: Record<string, string> = {};
@@ -410,7 +414,8 @@ export function habitDay(
     const manualKey = manualProperty(h);
     let manualRaw = readProperty(note, manualKey);
     const last = written[h.property];
-    if (last !== undefined && current !== undefined && current.trim() !== '' && current.trim() !== last) {
+    const old = current !== undefined && earlier[h.property]?.includes(current.trim());
+    if (last !== undefined && current !== undefined && current.trim() !== '' && current.trim() !== last && !old) {
       // Typed over the service's value: keep it, as the manual value.
       if (manualRaw === undefined || manualRaw.trim() === '' || manualRaw.trim() === current.trim()) {
         values[manualKey] = current.trim();

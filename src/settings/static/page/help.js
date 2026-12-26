@@ -113,7 +113,7 @@ function clearSearch() {
 
 /** What each guide is for, in the list under the questions. */
 const guideTexts = () => ({
-  notebook: tr`What each page does, the dividers, writing, pictures and PDFs.`,
+  notebook: tr`What each page does, the sections, writing, pictures and PDFs.`,
   'getting-started': tr`From installing to the first day, step by step.`,
   'google-setup': tr`The Google project NotesBook signs in through.`,
   'phone-app': tr`Installing the Android app, and how the vault reaches the phone.`,

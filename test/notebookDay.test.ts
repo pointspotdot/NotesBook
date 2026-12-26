@@ -145,3 +145,13 @@ test('a text habit whose days link a note: the notes of its folder to choose, wr
     await fs.rm(vault, { recursive: true, force: true });
   }
 });
+
+test("a book in the day's list ticks the habit that follows books at once, without the refresh", () => {
+  const h: HabitDef = { name: 'Read', property: 'read', type: 'checkbox', combine: 'any', done: { when: 'ticked' }, sources: [{ kind: 'manual' }, { kind: 'media', mediaType: 'book' }] };
+  const alone: HabitDef = { ...h, name: 'Craft', property: 'craft', sources: [{ kind: 'making' }] };
+  const note = (lists: string) => `---\nread: false\nread_manual: false\ncraft:\n${lists}---\n`;
+  const said = (text: string) => [h, alone].map((x) => readProperty(withTyped([h, alone], text), x.property));
+  assert.deepEqual(said(note('reading:\n  - "[[Dune]]"\n')), ['true', '']);
+  assert.deepEqual(said(note('watching:\n  - "[[Dune]]"\nmaking:\n  - Scarf\n')), ['false', 'true']);
+  assert.deepEqual(said(note('reading: []\n')), ['false', '']);
+});

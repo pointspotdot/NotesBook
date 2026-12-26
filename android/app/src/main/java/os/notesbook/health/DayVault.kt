@@ -1,0 +1,976 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package os.notesbook.health
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import os.notesbook.health.log.Attached
+import os.notesbook.health.log.Box
+import os.notesbook.health.log.Closed
+import os.notesbook.health.log.Games
+import os.notesbook.health.log.GamesPage
+import os.notesbook.health.log.Make
+import os.notesbook.health.log.AreaPage
+import os.notesbook.health.log.Areas
+import os.notesbook.health.log.Sheets
+import os.notesbook.health.log.SheetsPage
+import os.notesbook.health.log.DayHabit
+import os.notesbook.health.log.Seen
+import os.notesbook.health.log.HomeDay
+import os.notesbook.health.log.DayMarks
+import os.notesbook.health.log.HabitRecord
+import os.notesbook.health.log.HomePage
+import os.notesbook.health.log.DayLayout
+import os.notesbook.health.log.Rich
+import os.notesbook.health.log.Search
+import os.notesbook.health.log.FoundNote
+import os.notesbook.health.log.DayNote
+import os.notesbook.health.log.Divider
+import os.notesbook.health.log.NewGame
+import os.notesbook.health.log.NewGames
+import os.notesbook.health.log.NoteMerge
+import os.notesbook.health.log.NoteText
+import os.notesbook.health.log.OracleChoice
+import os.notesbook.health.log.People
+import os.notesbook.health.log.AboutPerson
+import os.notesbook.health.log.Person
+import os.notesbook.health.log.Piece
+import os.notesbook.health.log.Project
+import os.notesbook.health.log.Projects
+import os.notesbook.health.log.Captures
+import os.notesbook.health.log.CalendarMonth
+import os.notesbook.health.log.Craft
+import os.notesbook.health.log.CraftPattern
+import os.notesbook.health.log.Crafts
+import os.notesbook.health.log.CraftsPage
+import os.notesbook.health.log.Drawn
+import os.notesbook.health.log.Health
+import os.notesbook.health.log.HealthNotes
+import os.notesbook.health.log.HealthPage
+import os.notesbook.health.log.MoveRequest
+import os.notesbook.health.log.Moves
+import os.notesbook.health.log.Refusal
+import os.notesbook.health.log.Refused
+import os.notesbook.health.log.Shelf
+import os.notesbook.health.log.Spirit
+import os.notesbook.health.log.SpiritPage
+import os.notesbook.health.log.ListTask
+import os.notesbook.health.log.TaskPage
+import os.notesbook.health.log.Title
+import os.notesbook.health.log.SETTINGS_FILE_NAME
+import java.io.File
+import java.lang.ref.SoftReference
+import java.text.Normalizer
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+
+/**
+ * The day's note in the vault on this phone, the same one Obsidian opens: read for Today, and written when something is
+ * ticked, typed or added there. In the dividers' notes it ticks a box, or saves what was written in one (NoteText),
+ * joined with what the note says by then; and it makes new ones, never over another. The notes NotesBook fills in by
+ * itself (DayLayout.closed) aren't written in like that. Before each change it keeps a copy inside the app.
+ */
+class DayVault(private val context: Context, private val tree: Uri) {
+    private val resolver = context.contentResolver
+    private val rootId: String = DocumentsContract.getTreeDocumentId(tree)
+
+    /** Null without a NotesBook.json, or with one from a NotesBook that doesn't say where the day is. */
+    val layout: DayLayout? by lazy { read(SETTINGS_FILE_NAME)?.let(DayLayout::parse) }
+
+    private class Doc(val id: String, val name: String, val isFolder: Boolean)
+
+    private fun docs(uri: Uri): List<Doc> =
+        resolver.query(uri, arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
+            buildList { while (c.moveToNext()) add(Doc(c.getString(0), c.getString(1).orEmpty(), c.getString(2) == Document.MIME_TYPE_DIR)) }
+        }.orEmpty()
+
+    private fun children(id: String) = docs(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id))
+    private fun nfc(s: String) = Normalizer.normalize(s, Normalizer.Form.NFC)
+
+    /** A note or folder by its path. The phone's storage names its documents by their path; elsewhere, folder by folder. */
+    private fun find(path: String): Doc? {
+        val guess = if (rootId.endsWith(":")) rootId + path else "$rootId/$path"
+        runCatching { docs(DocumentsContract.buildDocumentUriUsingTree(tree, guess)).firstOrNull() }.getOrNull()?.let { return it }
+        var at = Doc(rootId, "", true)
+        for (part in path.split("/").filter(String::isNotEmpty)) at = children(at.id).firstOrNull { nfc(it.name) == nfc(part) } ?: return null
+        return at
+    }
+
+    private fun uri(doc: Doc) = DocumentsContract.buildDocumentUriUsingTree(tree, doc.id)
+
+    private fun read(doc: Doc): String {
+        val bytes = resolver.openInputStream(uri(doc))?.use { it.readBytes() } ?: error("${doc.name} can't be opened.")
+        val text = bytes.toString(Charsets.UTF_8)
+        // Written back, a file that isn't UTF-8 would lose letters.
+        check(text.toByteArray(Charsets.UTF_8).contentEquals(bytes)) { "${doc.name} isn't a text this app can read." }
+        return text
+    }
+
+    /** A note's text; null when it isn't in the vault. */
+    fun read(path: String): String? = find(path)?.takeIf { !it.isFolder }?.let(::read)
+
+    fun has(path: String): Boolean = find(path)?.isFolder == false
+
+    fun hasFolder(path: String): Boolean = find(path)?.isFolder == true
+
+    /** What the PC was asked to do with notes' names and places, and the app still keeps. */
+    fun asked(): List<MoveRequest> = layout?.let { l -> l.moves?.let { m -> Moves.parse(read(listOf(l.phoneFolder, m.file).filter(String::isNotEmpty).joinToString("/"))) } }.orEmpty()
+
+    /** Whether the PC did it and nothing of it is still on its way here. */
+    fun settled(r: MoveRequest): Boolean {
+        val to = layout?.moves?.done(r)?.note ?: return false
+        if (to.equals(r.note, ignoreCase = true)) return has(to)
+        val old = read(r.note)
+        // Another note may have the old name by now; and the note itself may have moved on from where the PC put it.
+        return if (old != null) Moves.textKey(old) != r.text else has(to) || r.at < Instant.now().minus(Duration.ofDays(1))
+    }
+
+    /** Between two names or places, a note isn't written in: it would come back with the old one. */
+    private fun notMoving(path: String) {
+        if (asked().any { it.note == path && layout?.moves?.done(it)?.why == null && !settled(it) }) throw Refused(Refusal.MOVING)
+    }
+
+    fun day(date: LocalDate): String? = layout?.note(date)?.let(::read)
+
+    /** A note to list: its path in the vault, and when it last changed. */
+    data class Listed(val path: String, val changed: Long, private val id: String = "") {
+        internal fun doc() = id
+        val name get() = path.substringAfterLast('/').dropLast(3)
+        val folder get() = path.substringBeforeLast('/', "")
+    }
+
+    /** A divider's notes, its folders' included; for the divider of no folder, only the notes at the top. */
+    fun notes(folder: String): List<Listed> = notes(folder, whole = folder.isNotEmpty())
+
+    /** [whole]: with what is in the folders inside it. */
+    private fun notes(folder: String, whole: Boolean): List<Listed> {
+        val top = if (folder.isEmpty()) Doc(rootId, "", true) else find(folder)?.takeIf { it.isFolder } ?: return emptyList()
+        fun under(id: String, path: String, depth: Int): List<Listed> =
+            resolver.query(
+                DocumentsContract.buildChildDocumentsUriUsingTree(tree, id),
+                arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED), null, null, null,
+            )?.use { c -> buildList { while (c.moveToNext()) add(Doc(c.getString(0), c.getString(1).orEmpty(), c.getString(2) == Document.MIME_TYPE_DIR) to c.getLong(3)) } }
+                .orEmpty().filter { (d) -> !d.name.startsWith(".") }.flatMap { (d, changed) ->
+                    val at = if (path.isEmpty()) d.name else "$path/${d.name}"
+                    if (d.isFolder) (if (depth > 0 && whole) under(d.id, at, depth - 1) else emptyList())
+                    else if (d.name.endsWith(".md", ignoreCase = true)) listOf(Listed(at, changed, d.id)) else emptyList()
+                }
+        return under(top.id, folder, 8)
+    }
+
+    /** What [make] says of a note, read again only when the note changed. */
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> once(what: String, n: Listed, make: (String) -> T): T? {
+        val key = "$tree $what ${n.path}"
+        KNOWN[key]?.let { (changed, said) -> if (changed == n.changed && changed > 0) return said as T? }
+        val said = runCatching { read(Doc(n.doc(), n.name, false)) }.getOrElse { return null }.let(make)
+        KNOWN[key] = n.changed to said
+        return said
+    }
+
+    /** A few at a time: the phone's storage answers each on its own, and one by one they add up. */
+    private fun <T : Any> List<Listed>.together(what: (Listed) -> T?): List<T> {
+        val pool = Executors.newFixedThreadPool(6)
+        try { return map { n -> pool.submit(Callable { what(n) }) }.mapNotNull { it.get() } } finally { pool.shutdown() }
+    }
+
+    /** The titles among a divider's notes, and their covers' images on this phone, by note. */
+    fun shelf(notes: List<Listed>, divider: Divider): Pair<List<Title>, Map<String, Uri>> {
+        val words = layout?.media ?: return emptyList<Title>() to emptyMap()
+        // The games' own, each in one place: on the first shelf there is.
+        val plays = if (divider.folder == layout?.dividers?.find { it.kind == "shelf" && !it.archive }?.folder) plays() else emptyList()
+        val apart = plays.map { it.path }.toSet()
+        val titles = plays + notes.filter { it.path !in apart }.together { n -> once("title ${words.hashCode()}", n) { Shelf.title(n.path, it, words) } }
+        return titles to pictures(titles.mapNotNull { t -> t.cover?.let { t.path to it } })
+    }
+
+    private fun gameNotes() = layout?.dividers.orEmpty().filter { it.kind == "systems" && !it.archive && it.folder.isNotEmpty() }.flatMap { notes(it.folder) }
+
+    /** The games' systems and their folders: each has a note with its folder's name, also as its `system`. */
+    private fun systems(notes: List<Listed>): List<Pair<String, String>> = notes.filter { it.name == it.folder.substringAfterLast('/') }
+        .together { n -> once("system", n) { DayNote.name(DayNote.property(it, "system")?.trim().orEmpty()) }?.takeIf { DayNote.key(it) == DayNote.key(n.name) }?.let { n.name to n.folder } }
+
+    fun systems(): List<String> = systems(gameNotes()).map { it.first }.sortedBy(DayNote::key)
+
+    /** The games watched or listened to, with their system. */
+    private fun plays(): List<Title> {
+        val words = layout?.media ?: return emptyList()
+        val notes = gameNotes()
+        val systems = systems(notes)
+        return notes.together { n -> once("play ${words.hashCode()}", n) { Shelf.play(n.path, it, words) } }
+            .map { t -> if (t.creator != null) t else t.copy(creator = systems.find { t.path.startsWith("${it.second}/") }?.first) }
+    }
+
+    /**
+     * The notes with every word of [query], as the PC finds them: without the templates and this app's own files. What
+     * they say is kept for the next search, for as long as the phone has room. [again]: looks for new notes first.
+     */
+    fun search(query: String, again: Boolean): List<FoundNote> {
+        val words = Search.words(query)
+        if (words.isEmpty() || layout == null) return emptyList()
+        val all = LISTED?.takeIf { !again && it.first == tree }?.second ?: listed()
+        val said = SAID.get() ?: ConcurrentHashMap<String, Pair<Long, String>>().also { SAID = SoftReference(it) }
+        fun text(n: Listed) = runCatching { read(Doc(n.doc(), n.name, false)) }.getOrDefault("")
+        val found = all.together { n ->
+            val key = "$tree ${n.path}"
+            val folded = said[key]?.takeIf { it.first == n.changed && n.changed > 0 }?.second ?: Search.fold(text(n)).also { said[key] = n.changed to it }
+            Search.match(words, n.path, folded)?.let { n to it }
+        }.associate { (n, at) -> n.path to (n to at) }
+        return Search.sorted(found.mapValues { (_, f) -> f.second to f.first.changed }).map { p ->
+            val (n, at) = found.getValue(p)
+            // What only the game master knows isn't said before it's asked for.
+            FoundNote(p, if (at < 0 || ScreenText.gmOnly(p)) "" else Search.around(text(n), at))
+        }
+    }
+
+    /** All the notes, without the templates and this app's own files. */
+    private fun listed(): List<Listed> {
+        val apart = layout?.let { l -> l.moves?.templates.orEmpty() + l.phoneFolder }.orEmpty().filter(String::isNotEmpty)
+        return notes("", whole = true).filter { n -> apart.none { n.path.startsWith("$it/", ignoreCase = true) } }.also { LISTED = tree to it }
+    }
+
+    /** The notes the links in a note open; null for one that isn't here. All are looked through again only when one is missing. */
+    fun linked(note: String, links: List<String>): List<String?> {
+        fun among(all: List<Listed>) = Rich.find(links, note, all.map { it.path })
+        LISTED?.takeIf { it.first == tree }?.second?.let(::among)?.takeIf { l -> l.all { it != null && has(it) } }?.let { return it }
+        return among(listed())
+    }
+
+    /** Every synced list together. A list whose note isn't here, or has lost its markers, isn't in it. */
+    fun tasks(today: LocalDate, stay: Set<String>): TaskPage {
+        val lists = layout?.lists.orEmpty().mapNotNull { l -> read(l.note)?.let { TaskPage.tasks(it, l) }?.let { l to it } }
+        return TaskPage.of(lists.map { it.first }, lists.flatMap { it.second }, day(today)?.let { DayNote.agenda(it, "") }?.tasks, today, stay)
+    }
+
+    /** What the lists' notes say of each task now, by its number. */
+    fun listTasks(): Map<String, ListTask> =
+        layout?.lists.orEmpty().flatMap { l -> read(l.note)?.let { TaskPage.tasks(it, l) }.orEmpty() }.filter { it.id != null }.associateBy { it.id!! }
+
+    /**
+     * Ticks a task in its list, and in the day when it's there too: the two say the same without waiting for the PC.
+     * [fromDay]: ticked in that day, whose tick is the one that counts; the other place only follows.
+     */
+    fun tickTask(id: String, title: String, list: String, on: Boolean, fromDay: LocalDate? = null) {
+        fun inDay(date: LocalDate) = changeDay(date) { t -> DayNote.withTask(t, id, DayNote.agenda(t, "")?.tasks?.find { it.id == id && (fromDay == null && list.isNotEmpty() || DayNote.plain(it.title) == title) }?.title ?: throw Refused(Refusal.TASK_CHANGED), on) }
+        fun inList(note: String, says: String = title) = changeList(note) { TaskPage.ticked(it, id, says, on) }
+        if (fromDay != null || list.isEmpty()) {
+            inDay(fromDay ?: LocalDate.now())
+            // Its words may have changed in the list since the PC wrote the day.
+            val there = listTasks()[id] ?: return
+            runCatching { inList(there.list, there.title) }
+        } else {
+            inList(list)
+            val today = LocalDate.now()
+            if (day(today)?.let { DayNote.agenda(it, "") }?.tasks.orEmpty().any { it.id == id }) runCatching { inDay(today) }
+        }
+    }
+
+    /** The images of the notes with these names, for the day's cards (covers, and the photos of what was made), and what kind of title each is. */
+    fun covers(names: Set<String>): Pair<Map<String, Uri>, Map<String, String>> {
+        val words = layout?.media ?: return emptyMap<String, Uri>() to emptyMap()
+        val notes = layout?.dividers.orEmpty().filter { it.kind in listOf("shelf", "crafts", "projects") }.flatMap { d -> notes(d.folder).filter { DayNote.key(it.name) in names } }
+        val kinds = notes.mapNotNull { n -> once("kind ${words.hashCode()}", n) { t -> words.keys["type"]?.let { DayNote.property(t, it) }?.let(words::kind) }?.let { DayNote.key(n.name) to it } }.toMap()
+        val said = notes.mapNotNull { n -> once("cover ${words.hashCode()}", n) { t -> words.keys["cover"]?.let { DayNote.property(t, it) }?.trim()?.takeIf(String::isNotEmpty) ?: Shelf.firstImage(t) }?.let { n.path to it } }
+        val plays = plays().filter { DayNote.key(it.name) in names }
+        return pictures(said + plays.mapNotNull { t -> t.cover?.let { t.path to it } }).mapKeys { DayNote.key(it.key.removeSuffix(".md")) } to plays.associate { DayNote.key(it.name) to it.kind } + kinds
+    }
+
+    /** The projects in progress or paused, by name. */
+    private fun openProjects(): List<Project> = layout?.dividers.orEmpty().filter { it.kind in listOf("crafts", "projects", "area", "systems", "list") && !it.archive && it.folder.isNotEmpty() }
+        .flatMap { d -> notes(d.folder).together { n -> once("project", n) { Projects.project(n.path, it) } } }.filter { it.state == "now" || it.state == "paused" }.sortedBy { DayNote.key(it.name) }
+
+    /** What there is of a kind to say it was watched, read or worked on: what's going on first, then what's wanted. */
+    fun known(kind: String): List<String> = if (kind == "project") openProjects().map { it.name }.distinct() else
+        listOf("now", "want", "none", "done", "dropped").let { order -> titles().filter { it.kind == (if (kind in Seen.PLAYS) "liveplay" else kind) }.sortedWith(compareBy<Title> { order.indexOf(it.shelf) }.thenBy { DayNote.key(it.name) }) }.map { it.name }.distinct()
+
+    /** Writes in the day what was watched, read, played, listened to or made. A title's note goes on, is finished, or is made. */
+    fun addSeen(date: LocalDate, kind: String, title: String, finished: Boolean, rating: Int, /** An actual play's game, when it has no note yet. */ system: String? = null): Unit = synchronized(LOCK) {
+        val l = layout!!
+        val list = Seen.list(kind) ?: error("No list for $kind.")
+        // Before making a note for a day that can't take it.
+        DayNote.withItem(day(date) ?: throw NoSuchNote(), list, "[[x]]")
+        fun put(link: String) = changeDay(date) { DayNote.withItem(it, list, "[[$link]]") }
+        if (kind == "project") {
+            val its = openProjects().filter { DayNote.key(it.name) == DayNote.key(title) }
+            return put((its.firstOrNull() ?: throw Refused(Refusal.NO_PROJECT)).also { if (its.size > 1) throw Refused(Refusal.TWO_PROJECTS) }.name)
+        }
+        val words = l.media
+        val make = l.dividers.filter { it.kind == "shelf" }.flatMap { it.makes }.find { it.kind == kind }
+        val there = all("").filter { !it.second && it.first.endsWith(".md", ignoreCase = true) }.map { it.first }.groupBy { DayNote.key(Games.name(it)) }
+        if (kind in Seen.PLAYS) {
+            if (words == null) throw Refused(Refusal.NO_SYSTEM)
+            val same = plays().filter { DayNote.key(it.name) == DayNote.key(title) && (system == null || DayNote.key(it.creator.orEmpty()) == DayNote.key(system)) }
+            if (same.size > 1) throw Refused(Refusal.TWO_PLAYS)
+            same.singleOrNull()?.let { its ->
+                change(its.path) { t -> Seen.states(t, kind, finished, rating, words, date).let { if (it.isEmpty()) t else DayNote.withProperties(t, it) } }
+                return put(if (there[DayNote.key(its.name)].orEmpty().size > 1) "${its.path.removeSuffix(".md")}|${its.name}" else its.name)
+            }
+            val home = systems(gameNotes()).find { it.first == system } ?: throw Refused(Refusal.NO_SYSTEM)
+            // A link finds a note by its name: another note's name (a film's) gets the game's before it.
+            val name = if (there[DayNote.key(title)] == null) title else DayNote.noteName("${home.first} - $title")
+            if (there[DayNote.key(name)] != null) throw NameTaken()
+            val new = Make("liveplay", "${home.second}/Liveplays", set = mapOf("type" to "liveplay", "system" to Captures.quote(home.first)))
+            val template = words.playTemplate?.let { read(it) } ?: words.playText.orEmpty()
+            writeNew(folder(new.folder), name, Seen.new(new.text(template, name, date, LocalTime.now(), l.dateFormat, l.timeFormat), kind, finished, rating, words, date))
+            return put(name)
+        }
+        val shelf = titles()
+        val type = make?.set?.get(words?.keys?.get("type"))
+        for (name in listOfNotNull(title, type?.let { "$title ($it)" })) {
+            val same = there[DayNote.key(name)].orEmpty()
+            val its = shelf.find { it.kind == kind && it.path in same }
+            if (its != null) {
+                if (words != null) change(its.path) { t -> Seen.states(t, kind, finished, rating, words, date).let { if (it.isEmpty()) t else DayNote.withProperties(t, it) } }
+                return put(its.name)
+            }
+            if (same.isNotEmpty()) continue
+            // An artist's note, in a folder of their own, is the PC's to make, as is any from an older NotesBook.
+            if (make == null || words == null) return put(name)
+            val template = make.templateText ?: make.template?.let { read(it) ?: throw NoTemplate() }.orEmpty()
+            writeNew(folder(make.folder), name, Seen.new(make.text(template, name, date, LocalTime.now(), l.dateFormat, l.timeFormat), kind, finished, rating, words, date))
+            return put(name)
+        }
+        throw NameTaken()
+    }
+
+    /** The sign of what a habit can say, such as a rune's, by its name. */
+    fun signs(h: DayHabit): Map<String, String> {
+        val names = h.choices.map { DayNote.key(DayNote.name(it)) }.toSet()
+        return layout?.dividers.orEmpty().filter { it.kind == "spirit" }.flatMap { d ->
+            notes(d.folder).filter { DayNote.key(it.name) in names }.together { n -> once("sign ${h.property}", n) { Drawn.of(n.path, d.folder, it, h.property).sign ?: "" }?.takeIf(String::isNotEmpty)?.let { DayNote.key(n.name) to it } }
+        }.toMap()
+    }
+
+    /**
+     * What the day's text habits link to (the rune drawn), by the link, with the pictures of the ones without a sign, by
+     * note. Only the ones that say something of themselves, as on the PC.
+     */
+    fun drawn(links: Map<String, String>): Pair<Map<String, Drawn>, Map<String, Uri>> {
+        // Where they are drawn from first: a link says only the note's name.
+        val order = layout?.dividers.orEmpty().sortedBy { it.kind != "spirit" }
+        val all = links.mapNotNull { (link, property) ->
+            val path = DRAWN["$tree $link"]?.takeIf { find(it) != null } ?: if ('/' in link) "$link.md".takeIf { find(it) != null } else
+                order.firstNotNullOfOrNull { d -> notes(d.folder).find { DayNote.key(it.name) == DayNote.key(link) }?.path }
+            val text = path?.let(::read) ?: return@mapNotNull null
+            DRAWN["$tree $link"] = path
+            val folder = path.substringBefore('/', "").let { top -> order.find { it.folder == top }?.folder } ?: return@mapNotNull null
+            Triple(link, Drawn.of(path, folder, text, property), layout?.media?.keys?.get("cover")?.let { DayNote.property(text, it) }?.trim()?.takeIf(String::isNotEmpty) ?: Shelf.firstImage(text))
+        }
+        val pictures = pictures(all.filter { it.second.sign == null }.mapNotNull { (_, d, image) -> image?.let { d.path to it } })
+        return all.filter { (_, d) -> d.sign != null || d.says != null || d.path in pictures }.associate { it.first to it.second } to pictures
+    }
+
+    /** How each note begins; [looks]: on the page to look things up in, with the encrypted notes, which are never read. */
+    fun sheets(notes: List<Listed>, divider: Divider, looks: Boolean): SheetsPage {
+        val read = notes.together { n -> once("sheet", n) { Sheets.read(n.path, it) } }
+        val changed = notes.associate { it.path to it.changed }
+        return if (looks) Sheets.toLookIn(divider.folder, read, all(divider.folder).filter { !it.second && Sheets.locked(it.first) }.map { it.first }, changed) else Sheets.loose(divider.folder, read, changed)
+    }
+
+    /** The page of an association or a job. */
+    fun area(notes: List<Listed>, divider: Divider, today: LocalDate): AreaPage {
+        val event = layout!!.event
+        val read = notes.together { n -> once("area $event", n) { Areas.read(n.path, it, event) } }
+        return Areas.page(divider.folder, divider.areas, read, all(divider.folder).filter { it.second }.map { it.first }, notes.associate { it.path to it.changed }, tasks(today, emptySet()), today)
+    }
+
+    /** The draws' page, the pictures of what has no sign, and what today's habits link to. */
+    fun spirit(notes: List<Listed>, divider: Divider, today: LocalDate): Pair<SpiritPage, Map<String, Uri>> {
+        val l = layout!!
+        val f = divider.spirit!!
+        val cover = l.media?.keys?.get("cover")
+        val read = notes.together { n -> once("spirit $cover", n) { Spirit.read(n.path, it, l.dateKey, cover) } }
+        val page = Spirit.page(divider.folder, read, notes.associate { it.path to it.changed }, f, draws(f.keys), today)
+        val covers = read.associate { it.path to it.cover }
+        return page to pictures(page.decks.flatMap { d -> d.all.filter { it.sign.isEmpty() }.mapNotNull { x -> covers[x.path]?.let { x.path to it } } })
+    }
+
+    /** What each day says was drawn. Every day is read, and then only the ones that change. */
+    private fun draws(keys: List<Pair<String, String>>) = notes(layout!!.folder).mapNotNull { n -> layout!!.dailyOf(n.path)?.let { it to n } }.let { days ->
+        val dates = days.associate { (d, n) -> n.path to d }
+        days.map { it.second }.together { n -> once("draws $keys", n) { Spirit.drawn(it, keys) }?.let { dates.getValue(n.path) to it } }
+    }
+
+    /** The days a rune or a card was drawn; null for any other note. */
+    fun drawnDays(note: String, divider: Divider, today: LocalDate): List<LocalDate>? {
+        val f = divider.spirit?.takeIf { s -> s.decks.any { note.startsWith("${it.folder}/") } } ?: return null
+        return Spirit.drawnDays(note, notes(divider.folder).map { it.path }, f, draws(f.keys), today)
+    }
+
+    /** A month of a divider's notes, each day with its first words. */
+    fun month(notes: List<Listed>, month: YearMonth): CalendarMonth {
+        val l = layout!!
+        val by = notes.associateBy { it.path }
+        // What has to be read is, side by side: the month's days, and the notes whose name says no day.
+        val days = notes.associateWith { l.dailyOf(it.path) }
+        days.filterValues { it != null && YearMonth.from(it) == month }.keys.toList().together { n -> once("words", n, CalendarMonth::words) }
+        val dated = Regex("\\d{4}-\\d{2}-\\d{2}")
+        val key = l.dateKey
+        if (key != null) days.filter { (n, d) -> d == null && !dated.containsMatchIn(n.name) }.keys.toList().together { n -> once("day $key", n) { CalendarMonth.said(it, key) } }
+        return CalendarMonth.of(month, notes.map { it.path }, l, { once("words", by.getValue(it), CalendarMonth::words).orEmpty() }) { p -> key?.let { k -> once("day $k", by.getValue(p)) { CalendarMonth.said(it, k) } } }
+    }
+
+    /** What every day says of the habits, up to today, and their days in a row. */
+    fun habits(today: LocalDate, targets: Map<String, Double>): Pair<Map<LocalDate, DayMarks>, List<HabitRecord>> {
+        val l = layout!!
+        val by = notes(l.folder).mapNotNull { n -> l.dailyOf(n.path)?.takeIf { it <= today }?.let { n to it } }.toMap()
+        val marks = by.keys.toList().together { n -> once("marks ${l.habits.hashCode()}", n) { HomePage.marks(it, l.habits) }?.let { by.getValue(n) to it } }.toMap()
+        return marks to HomePage.records(l.habits, marks, today.minusDays(HomePage.DAYS - 1), today, targets)
+    }
+
+    /** Everything at a glance, and the pictures of what's on the go. */
+    fun home(month: YearMonth, today: LocalDate, targets: Map<String, Double>): Pair<HomePage, Map<String, Uri>> {
+        val l = layout!!
+        val going = l.dividers.filter { !it.archive && it.folder.isNotEmpty() && it.kind in listOf("crafts", "projects", "systems") }.flatMap { d ->
+            val all = notes(d.folder)
+            all.together { n -> once("project", n) { Projects.project(n.path, it) }?.takeIf { it.state == "now" }?.let { n to it } }
+        }.sortedBy { DayNote.key(it.second.name) }
+        val media = l.media
+        val said = if (media == null) emptyList() else going.map { it.first }.together { n -> once("cover ${media.hashCode()}", n) { t -> media.keys["cover"]?.let { DayNote.property(t, it) }?.trim()?.takeIf(String::isNotEmpty) ?: Shelf.firstImage(t) }?.let { n.path to it } }
+        val titles = titles().filter { it.shelf == "now" }
+        // The days there are, once each: they say the habits, and what was written on this day.
+        val days = notes(l.folder).mapNotNull { n -> l.dailyOf(n.path)?.takeIf { it <= today }?.let { it to n } }.toMap()
+        val first = today.minusDays(HomePage.DAYS - 1)
+        val by = days.entries.associate { (d, n) -> n to d }
+        val marks = days.filterKeys { it >= first || YearMonth.from(it) == month }.values.toList()
+            .together { n -> once("marks ${l.habits.hashCode()}", n) { HomePage.marks(it, l.habits) }?.let { by.getValue(n) to it } }.toMap()
+        val before = HomePage.yearsBefore(today, days.keys.minOfOrNull { it.year } ?: today.year)
+            .mapNotNull { d -> days[d]?.let { n -> once("words", n, CalendarMonth::words)?.takeIf(String::isNotEmpty)?.let { Triple(d, n.path, it) } } }
+        return HomePage(
+            titles + going.map { (n, p) -> Title(n.path, "project", "now", day = p.started) }, month,
+            marks.filterKeys { YearMonth.from(it) == month }.mapValues { (d, m) -> HomeDay(m.signs, HomePage.day(d, m, l.habits, targets)) },
+            HomePage.records(l.habits, marks, first, today, targets), before,
+        ) to pictures(titles.mapNotNull { t -> t.cover?.let { t.path to it } } + said)
+    }
+
+    /** Makes a day's note from the template of the days, as the PC does; the one there is stays. Returns its path. */
+    fun createDay(date: LocalDate): String = synchronized(LOCK) {
+        val l = layout ?: throw NoSuchNote()
+        val path = l.note(date) ?: throw NoSuchNote()
+        if (find(path) != null) return path
+        val template = l.template?.let(::read) ?: throw NoTemplate()
+        val dir = path.substringBeforeLast('/', "").let { if (it.isEmpty()) Doc(rootId, "", true) else folder(it) }
+        writeNew(dir, path.substringAfterLast('/').removeSuffix(".md"), NoteText.fill(template.replace("\r\n", "\n"), date.toString(), date.atTime(LocalTime.now()), l.dateFormat, l.timeFormat))
+        return path
+    }
+
+    /** Every title of the shelves, for what can be added to a day: what's going on first, then what's wanted. */
+    fun titles(): List<Title> = layout?.dividers.orEmpty().filter { it.kind == "shelf" }.flatMap { shelf(notes(it.folder), it).first }
+        .sortedWith(compareBy({ Shelf.SHELVES.indexOf(it.shelf) }, { DayNote.key(it.name) }))
+
+    /** The people among a divider's notes, with the last day together, and their photos. */
+    fun people(notes: List<Listed>, folder: String, today: LocalDate): Pair<List<Person>, Map<String, Uri>> {
+        val l = layout ?: return emptyList<Person>() to emptyMap()
+        val people = notes.together { n -> once("person $today", n) { People.person(n.path, it, folder, l.media?.keys?.get("cover"), today) } }.sortedBy { DayNote.key(it.name) }
+        val days = notes(l.folder).mapNotNull { n -> l.dayOf(n.path)?.takeIf { it <= today }?.let { it to n } }.sortedByDescending { it.first }
+        val all = People.withLast(people, days.asSequence().map { (date, n) -> date to once("with", n, DayNote::with).orEmpty() })
+        return all to pictures(all.mapNotNull { p -> p.cover?.let { p.path to it } })
+    }
+
+    /** What the vault says of a person; null for a note that isn't one's. Every note is read for it, and then only the ones that change. */
+    fun person(note: String, folder: String, today: LocalDate): AboutPerson? {
+        val l = layout ?: return null
+        val p = read(note)?.let { People.person(note, it, folder, null, today) } ?: return null
+        val days = notes(l.folder).filter { l.dayOf(it.path) != null }.together { n -> Triple(l.dayOf(n.path)!!, n.path, once("with", n, DayNote::with).orEmpty()) }
+        val all = listed().sortedWith(compareByDescending<Listed> { it.changed }.thenBy { DayNote.key(it.name) })
+        return People.about(note, p.next, days, all.together { n -> n.path to once("links", n, People::links).orEmpty() }).copy(who = p)
+    }
+
+    /** What is made by hand in a divider, its patterns, and the photos by note. */
+    fun crafts(notes: List<Listed>, folder: String, today: LocalDate): Pair<CraftsPage, Map<String, Uri>> {
+        val l = layout!!
+        val paths = notes.map { it.path }
+        fun notesIn(kind: Regex) = Crafts.folder(folder, paths, kind)?.let { f -> notes.filter { it.path.startsWith("$f/") } }.orEmpty()
+        val pdfs = pdfs(folder)
+        val key = l.media?.keys?.get("cover")
+        val projects = notesIn(Crafts.PROJECTS).together { n -> once("craft $key", n) { Crafts.project(n.path, it, key) } }
+        val made = if (projects.isEmpty()) emptyList() else notes(l.folder).filter { n -> l.dailyOf(n.path)?.let { it <= today && it > today.minusDays(Crafts.DAYS) } == true }
+            .together { n -> l.dailyOf(n.path)!! to once("making", n) { DayNote.list(it, "making") }.orEmpty() }
+        val changed = notes.associate { it.path to it.changed }
+        val known = projects.map { Crafts.known(it, made, paths + pdfs, Instant.ofEpochMilli(changed.getValue(it.path)).atZone(ZoneId.systemDefault()).toLocalDate()) }
+        val said = notesIn(Crafts.PATTERNS).together { n -> once("pattern", n) { Crafts.patternNote(n.path, it) to it } }
+        val inPatterns = Crafts.folder(folder, paths + pdfs, Crafts.PATTERNS)
+        val patterns = Crafts.patterns(said.map { it.first }, said.joinToString("\n") { it.second }, pdfs.filter { inPatterns != null && it.startsWith("$inPatterns/") })
+        return CraftsPage(Crafts.sorted(known, changed), patterns) to pictures(known.mapNotNull { p -> p.cover?.let { p.path to it } })
+    }
+
+    /** The projects among a divider's notes: those with a status. */
+    fun projects(notes: List<Listed>, today: LocalDate): List<Project> {
+        val l = layout!!
+        val all = notes.together { n -> once("project", n) { Projects.project(n.path, it) }?.let { n to it } }
+        return Projects.sorted(moved(l, all, today))
+    }
+
+    /** What a project's own note shows at its top; null for a note without a status. */
+    fun project(path: String, text: String, folder: String, today: LocalDate): Project? {
+        val p = Projects.project(path, text) ?: return null
+        val n = notes(folder).find { it.path == path } ?: return p
+        return moved(layout!!, listOf(n to p), today).single()
+    }
+
+    /** With what the days say. */
+    private fun moved(l: DayLayout, all: List<Pair<Listed, Project>>, today: LocalDate): List<Project> {
+        val made = if (all.none { it.second.state == "now" || it.second.finished == null }) emptyList() else notes(l.folder).filter { n -> l.dailyOf(n.path)?.let { it <= today && it >= today.minusDays(l.staleDays.toLong()) } == true }
+            .together { n -> l.dailyOf(n.path)!! to once("making", n) { DayNote.list(it, "making") }.orEmpty() }
+        return all.map { (n, p) -> Projects.known(p, made, Instant.ofEpochMilli(n.changed).atZone(ZoneId.systemDefault()).toLocalDate(), today, l.staleDays) }
+    }
+
+    /** The last days, and a month with its workouts, as this app's files and the training log have them; and the user's own notes about them. */
+    fun health(notes: List<Listed>, month: YearMonth, today: LocalDate): HealthPage {
+        val l = layout!!
+        val h = l.health!!
+        // Each file once: the week and the month are in the same ones.
+        val seen = mutableMapOf<String, String?>()
+        fun said(pattern: String): (YearMonth) -> String? = { m -> Health.file(pattern, m).let { p -> seen.getOrPut(p) { read(p) } } }
+        fun text(pattern: String): (YearMonth) -> String = said(pattern).let { f -> { f(it).orEmpty() } }
+        val goals = l.habitsNote.takeIf(String::isNotEmpty)?.let(::read).orEmpty()
+        val paths = notes.map { it.path }.sorted()
+        val medication = HealthNotes.medicationNote(paths, h.medication)
+        val (coming, past) = HealthNotes.sorted(notes.filter { it.path != medication && HealthNotes.isAppointment(it.path) }.together { n -> once("appointment", n) { HealthNotes.appointment(n.path, it) } }, today)
+        return HealthPage(
+            Health.days((6L downTo 0L).map(today::minusDays), text(h.log), text(h.sleep), text(h.training)),
+            Health.marks(h.steps, goals), Health.marks(h.sleepMarks, goals), Health.month(
+                month, today, text(h.log), said(h.training), text(h.sleep), minOf(month.atEndOfMonth(), today).let { if (h.cycleProperty == null && h.cycleFile == null) emptySet() else periodDays(month.atDay(1), it) },
+                notes(l.folder).mapNotNull { n -> l.dailyOf(n.path)?.takeIf { YearMonth.from(it) == month }?.let { it to n.path } }.toMap(),
+            ),
+            h.months.firstNotNullOfOrNull { p -> said(p)(month)?.let { HealthNotes.month(Health.file(p, month), it) } },
+            medication?.let { m -> read(m)?.let { HealthNotes.medication(m, it) } }, coming, past,
+            HealthNotes.routineNote(paths)?.let { n -> read(n)?.let { HealthNotes.routine(n, it) } }, HealthNotes.goalsNote(paths)?.let { n -> read(n)?.let { HealthNotes.goals(n, it) } },
+        )
+    }
+
+    /** Writes the energy or the words of a workout in the training log. A day only this app has gets its entry there first. */
+    fun changeWorkout(date: LocalDate, n: Int, energy: Int? = null, words: String? = null, was: String = "", today: LocalDate) {
+        val l = layout!!
+        val h = l.health!!
+        val month = YearMonth.from(date)
+        val title = Health.title(Health.phoneLog(read(Health.file(h.log, month)).orEmpty())[date])
+        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), date)
+        change(Health.file(h.training, month)) { Health.written(it, date, n, energy, words, was, title, l.written == "pt", cycle) }
+    }
+
+    private fun periodDays(from: LocalDate, today: LocalDate): Set<LocalDate> {
+        val l = layout!!
+        val said = l.health?.cycleProperty?.let { key ->
+            notes(l.folder).filter { n -> l.dailyOf(n.path)?.let { it in from..today } == true }.together { n -> l.dailyOf(n.path)!!.takeIf { once("period $key", n) { Health.isPeriod(DayNote.property(it, key)) } == true } }
+        }.orEmpty()
+        val file = l.health?.cycleFile?.let { f -> generateSequence(YearMonth.from(from)) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(today) }.flatMap { Health.periodDays(read(Health.file(f, it)).orEmpty()) }.filter { it in from..today }.toList() }.orEmpty()
+        return (said + file).toSet()
+    }
+
+    /** What a craft project's own note shows at its top, with its photo; null for any other note. */
+    fun craft(path: String, text: String, folder: String): Pair<Craft, Uri?>? {
+        val c = Crafts.project(path, text, layout?.media?.keys?.get("cover"))?.takeIf { it.craft.isNotEmpty() } ?: return null
+        val files = if ("[[" in c.patternSaid) notes(folder).map { it.path } + pdfs(folder) else emptyList()
+        return c.copy(pattern = Crafts.pattern(c.patternSaid, files)) to c.cover?.let { pictures(listOf(path to it))[path] }
+    }
+
+    /** The photos in a note's text, in its order; one that isn't on this phone is left out. */
+    fun photos(path: String, text: String): List<Uri> = Shelf.images(text).mapNotNull { pictures(listOf(path to it))[path] }.distinct()
+
+    /** Changes a project's note. `often`: a tap of many, such as one more row, for which one copy in a while is enough. */
+    fun changeNote(note: String, often: Boolean = false, to: (String) -> String) = change(note, often, to)
+
+    /**
+     * Keeps a photo of a project in the _files folder next to its note, as the PC does, and its link in the note's Photos.
+     * It's a smaller copy, turned the right way up and without what the camera wrote in it, such as the place.
+     */
+    fun addPhoto(note: String, photo: Uri, pt: Boolean) = attach(note, photo, photo = true) { text, name -> Crafts.withPhoto(text, name, pt) }
+
+    /** Keeps a photo or a file next to a note, and its link in it: at its end, or as [to] says. */
+    fun attach(note: String, from: Uri, photo: Boolean, to: (String, String) -> String = { text, name -> Attached.atEnd(text, Attached.link(name)) }) = synchronized(LOCK) {
+        notMoving(note)
+        val (made, name) = if (photo) keepPhoto(note, from) else keepFile(note, from)
+        try {
+            change(note) { text ->
+                check(layout?.closed(note, text).let { it == null || it == Closed.DAY }) { "${note.substringAfterLast('/')} is filled in by NotesBook." }
+                to(text, name)
+            }
+        } catch (e: Exception) {
+            // Without its link, no one would find it.
+            runCatching { DocumentsContract.deleteDocument(resolver, made) }
+            throw e
+        }
+    }
+
+    /** Keeps a photo or a file next to a note being written, and gives its link. */
+    fun keepBeside(note: String, from: Uri, photo: Boolean): String = synchronized(LOCK) { Attached.link((if (photo) keepPhoto(note, from) else keepFile(note, from)).second) }
+
+    private fun filesOf(note: String): Doc {
+        find(note)?.takeIf { !it.isFolder } ?: throw NoSuchNote()
+        return folder(listOf(note.substringBeforeLast('/', ""), "_files").filter(String::isNotEmpty).joinToString("/"))
+    }
+
+    /** A copy of a file as it is; its link says its folder too when another one of the vault has its name. */
+    private fun keepFile(note: String, from: Uri): Pair<Uri, String> {
+        val said = resolver.query(from, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
+        val ending = Attached.ending(said) ?: MimeTypeMap.getSingleton().getExtensionFromMimeType(resolver.getType(from))?.let { ".$it" } ?: throw Refused(Refusal.NO_ENDING)
+        if (ending == ".md") throw Refused(Refusal.IS_A_NOTE)
+        val title = DayNote.noteName(nfc(if (Attached.ending(said) == null) said else said.dropLast(ending.length))).ifEmpty { "File" }
+        val dir = filesOf(note)
+        val taken = children(dir.id).map { nfc(it.name).lowercase() }.toSet()
+        val name = (1..99).map { if (it == 1) "$title$ending" else "$title $it$ending" }.first { nfc(it).lowercase() !in taken }
+        val made = DocumentsContract.createDocument(resolver, uri(dir), "application/octet-stream", name) ?: error("$name can't be made.")
+        try {
+            resolver.openInputStream(from).use { its -> resolver.openOutputStream(made, "wt").use { (its ?: error("$name can't be read.")).copyTo(it ?: error("$name can't be written.")) } }
+            val kept = docs(made).single().name
+            val path = "${note.substringBeforeLast('/', "")}/_files/$kept".trimStart('/')
+            imagesSeen = null
+            return made to if (all("").any { (p, isFolder) -> !isFolder && nfc(p.substringAfterLast('/')).equals(nfc(kept), ignoreCase = true) && nfc(p) != nfc(path) }) path else kept
+        } catch (e: Exception) {
+            runCatching { DocumentsContract.deleteDocument(resolver, made) }
+            throw e
+        }
+    }
+
+    private fun keepPhoto(note: String, photo: Uri): Pair<Uri, String> {
+        val dir = filesOf(note)
+        val image = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, photo)) { d, info, _ ->
+            val long = maxOf(info.size.width, info.size.height)
+            if (long > PHOTO) d.setTargetSize(maxOf(1, info.size.width * PHOTO / long), maxOf(1, info.size.height * PHOTO / long))
+            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        // What is see-through would be black in a JPEG.
+        val opaque = if (!image.hasAlpha()) image else Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888).also { Canvas(it).apply { drawColor(Color.WHITE); drawBitmap(image, 0f, 0f, null) } }
+        val taken = children(dir.id).map { nfc(it.name).lowercase() }.toSet()
+        val title = "${note.substringAfterLast('/').dropLast(3)} ${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss"))}"
+        val name = (1..99).map { if (it == 1) "$title.jpg" else "$title $it.jpg" }.first { nfc(it).lowercase() !in taken }
+        val made = DocumentsContract.createDocument(resolver, uri(dir), "image/jpeg", name) ?: error("$name can't be made.")
+        try {
+            check(resolver.openOutputStream(made, "wt")?.use { opaque.compress(Bitmap.CompressFormat.JPEG, 85, it) } == true) { "$name can't be written." }
+            // The new one has to be found by its name.
+            imagesSeen = null
+            return made to docs(made).single().name
+        } catch (e: Exception) {
+            runCatching { DocumentsContract.deleteDocument(resolver, made) }
+            throw e
+        }
+    }
+
+    /** The PDFs in a divider's folders. */
+    private fun pdfs(folder: String): List<String> = all(folder).filter { (path, isFolder) -> !isFolder && path.endsWith(".pdf", ignoreCase = true) }.map { it.first }
+
+    /** What is in a folder and in its own, or in the whole vault (""): each path, and whether it's a folder. */
+    private fun all(folder: String): List<Pair<String, Boolean>> {
+        fun under(id: String, path: String, depth: Int): List<Pair<String, Boolean>> = children(id).filter { !it.name.startsWith(".") }.flatMap {
+            val at = if (path.isEmpty()) it.name else "$path/${it.name}"
+            listOf(at to it.isFolder) + if (it.isFolder && depth > 0) under(it.id, at, depth - 1) else emptyList()
+        }
+        return if (folder.isEmpty()) under(rootId, "", 8) else find(folder)?.takeIf { it.isFolder }?.let { under(it.id, folder, 8) }.orEmpty()
+    }
+
+    /** The games of a divider, by system. */
+    fun games(notes: List<Listed>, folder: String, today: LocalDate): GamesPage {
+        val l = layout!!
+        val read = notes.together { n -> once("game ${l.event}", n) { Games.read(n.path, it, l.event) } }
+        val files = all(folder)
+        val pdfs = files.filter { !it.second && it.first.endsWith(".pdf", ignoreCase = true) }.map { it.first }
+        val days = notes(l.folder).filter { n -> l.dailyOf(n.path)?.let { it <= today && it > today.minusDays(Games.DAYS) } == true }
+            .together { n -> l.dailyOf(n.path)!! to (once("played", n) { t -> DayNote.list(t, "making") to PLAYED.flatMap { DayNote.list(t, it) } } ?: (emptyList<String>() to emptyList())) }
+        // An oracle is mostly beside its games: the rest of the vault is only looked through when it isn't.
+        val near = notes.map { it.path } + pdfs
+        val everywhere by lazy { all("").filter { !it.second }.map { it.first } }
+        return Games.page(
+            folder, read, files.filter { it.second }.map { it.first }, pdfs, notes.associate { it.path to it.changed },
+            days.map { it.first to it.second.first }, Games.played(days.map { it.first to it.second.first + it.second.second }), today, l.staleDays,
+        ) { said -> Games.oracle(said, near) ?: if (said.startsWith("[[")) Games.oracle(said, everywhere) else null }
+    }
+
+    /** What can be an oracle in a divider of games: its notes and its PDFs. */
+    fun oracles(folder: String): List<String> {
+        val event = layout!!.event
+        val read = notes(folder).together { n -> once("game $event", n) { Games.read(n.path, it, event) } }
+        return NewGames.oracles(read, all(folder).filter { !it.second && it.first.endsWith(".pdf", ignoreCase = true) }.map { it.first })
+    }
+
+    /** Says in a game's note what answers in the game master's place, as the PC does (src/notebookGames.ts, chooseOracle); the simple oracle is made when it isn't there yet. */
+    fun choose(note: String, all: NewGames, game: NewGame, oracle: OracleChoice) = synchronized(LOCK) {
+        val l = layout!!
+        if (find(note)?.isFolder != false) throw NoSuchNote()
+        if (oracle is OracleChoice.At && find(oracle.path)?.isFolder != false) throw NoSuchFile()
+        val files = all("").filter { !it.second }.map { it.first }
+        val said = NewGames.said(oracle, game, files, l.written == "pt")
+        if (oracle == OracleChoice.Simple) simpleOracle(all, game, files, LocalDateTime.now())
+        change(note) { NewGames.withOracle(it, said) }
+    }
+
+    /** Makes a system's simple oracle, unless there is one. */
+    private fun simpleOracle(all: NewGames, game: NewGame, files: List<String>, now: LocalDateTime) {
+        if (files.none { DayNote.key(it.substringAfterLast('/')) == DayNote.key("${game.oracleName}.md") })
+            writeNew(folder(game.oracleFolder), game.oracleName, NoteText.fill(all.oracleText, game.oracleName, now, layout?.dateFormat, layout?.timeFormat))
+    }
+
+    /** A file of the vault, for another app to open. */
+    fun file(path: String): Uri = uri(find(path)?.takeIf { !it.isFolder } ?: throw NoSuchNote())
+
+    class NoSuchFile : Exception()
+
+    /** The file a note's text names: by its path, from the vault or from the note, or only by its name, the note's own first. */
+    fun named(note: String, name: String): Uri {
+        val from = note.substringBeforeLast('/', "")
+        val near = listOf(name, "$from/$name", "$from/_files/$name").firstNotNullOfOrNull { p -> find(p.trimStart('/'))?.takeIf { !it.isFolder } }
+        return uri(near ?: (if ('/' in name) null else all("").firstOrNull { (p, isFolder) -> !isFolder && nfc(p.substringAfterLast('/')).equals(nfc(name), ignoreCase = true) }?.first?.let(::find)) ?: throw NoSuchFile())
+    }
+
+    /** An image a note's text names; null when it isn't on this phone. */
+    fun picture(note: String, name: String): Uri? = pictures(listOf(note to name))[note]
+
+    /** Where each note's image is on this phone: the copy the PC made of a web one, or the vault's own. */
+    private fun pictures(said: List<Pair<String, String>>): Map<String, Uri> {
+        val copies by lazy { layout?.media?.covers?.let(::find)?.takeIf { it.isFolder }?.let { f -> children(f.id).associateBy { it.name.substringBeforeLast('.') } }.orEmpty() }
+        val named by lazy { images() }
+        fun own(name: String, from: String): Doc? =
+            listOf(name, "$from/$name", "$from/_files/$name").firstNotNullOfOrNull { p -> p.takeIf { ".." !in it.split("/") }?.let(::find)?.takeIf { !it.isFolder } } ?: named[nfc(name.substringAfterLast('/')).lowercase()]
+        return said.mapNotNull { (note, cover) ->
+            val doc = if (Shelf.isWeb(cover)) copies[Shelf.coverName(cover)] else Shelf.image(cover)?.let { own(it, note.substringBeforeLast('/', "")) }
+            doc?.let { note to uri(it) }
+        }.toMap()
+    }
+
+    /** The vault's images by name, for one that's named without its folder. Looked through once in a while: it's every folder. */
+    private fun images(): Map<String, Doc> {
+        val now = System.currentTimeMillis()
+        imagesSeen?.let { (at, of, all) -> if (of == tree && now - at < IMAGES_FOR) return all }
+        fun under(id: String, depth: Int): List<Doc> = children(id).filter { !it.name.startsWith(".") }
+            .flatMap { if (it.isFolder) (if (depth > 0) under(it.id, depth - 1) else emptyList()) else if (Shelf.image(it.name) != null) listOf(it) else emptyList() }
+        return under(rootId, 8).reversed().associateBy { nfc(it.name).lowercase() }.also { imagesSeen = Triple(now, tree, it) }
+    }
+
+    /** The people with a note, by the file's name, the folders inside the people's included. */
+    fun people(): List<String> {
+        val folder = layout?.peopleFolder?.takeIf(String::isNotEmpty)?.let(::find)?.takeIf { it.isFolder } ?: return emptyList()
+        fun notes(id: String, depth: Int): List<String> = children(id).filter { !it.name.startsWith(".") }.flatMap {
+            if (it.isFolder) (if (depth > 0) notes(it.id, depth - 1) else emptyList())
+            else if (it.name.endsWith(".md", ignoreCase = true)) listOf(it.name.dropLast(3)) else emptyList()
+        }
+        return notes(folder.id, 1).distinct().sortedBy { DayNote.key(it) }
+    }
+
+    fun changeDay(date: LocalDate, to: (String) -> String) = change(layout?.note(date) ?: throw NoSuchNote(), to = to)
+
+    fun changeList(note: String, to: (String) -> String) {
+        require(layout?.lists.orEmpty().any { it.note == note }) { "Not one of the task lists: $note" }
+        change(note, to = to)
+    }
+
+    /** Ticks or unticks a box of any note. */
+    fun tick(note: String, box: Box, on: Boolean) = change(note) { NoteText.withBox(it, box.line, box.raw, on) }
+
+    /** What came of saving a note written here. */
+    sealed interface Saved {
+        /** It's in the note, which says [text] now: with others' changes too, when [joined]. */
+        data class Ok(val text: String, val joined: Boolean) : Saved
+        /** Something else changed the same place meanwhile. Nothing was written; the note says [theirs]. */
+        data class Ask(val pieces: List<Piece>, val theirs: String) : Saved
+    }
+
+    /** Saves [mine], a day's note or another's, written from [base], into the note as it is now: what neither side lost, or a question. */
+    fun save(note: String, base: String, mine: String, day: Boolean = false): Saved = synchronized(LOCK) {
+        notMoving(note)
+        val doc = find(note)?.takeIf { !it.isFolder } ?: throw NoSuchNote()
+        repeat(TRIES) {
+            val raw = read(doc)
+            val now = NoteText.toEdit(raw) ?: error("${doc.name} has line ends this app would change.")
+            check(layout?.closed(note, now).let { it == null || day && it == Closed.DAY }) { "${doc.name} is filled in by NotesBook." }
+            val pieces = NoteMerge.merge(base, NoteText.withPcSections(base, mine), now)
+            val text = NoteMerge.joined(pieces) ?: return Saved.Ask(pieces, now)
+            if (text == now) return Saved.Ok(text, joined = now != base)
+            keep(doc.name, raw)
+            // Obsidian or the vault's sync wrote just now: joined again, with that too.
+            if (read(doc) != raw) return@repeat
+            put(doc, NoteText.toFile(raw, text), orElse = raw)
+            return Saved.Ok(text, joined = now != base)
+        }
+        error("${doc.name} keeps changing. Try again in a moment.")
+    }
+
+    /** What waits in the inbox, the newest first; null when this app isn't told where it is. */
+    fun inbox(): List<Listed>? = layout?.inbox?.let { f -> notes(f, whole = false).sortedWith(compareByDescending<Listed> { it.changed }.then { a, b -> ScreenText.natural(a.name, b.name) }) }
+
+    /**
+     * Files a note of an inbox in a folder, as the PC does (src/notebook.ts, moveNote): with a number after its name when
+     * that's taken there, never over another. The storage moves the file itself. Returns its new path.
+     */
+    fun file(note: String, to: String): String = synchronized(LOCK) {
+        notMoving(note)
+        val doc = find(note)?.takeIf { !it.isFolder } ?: throw NoSuchNote()
+        val dir = find(to)?.takeIf { it.isFolder } ?: throw NoSuchNote()
+        val here = note.substringBeforeLast('/', "")
+        if (here == to) return note
+        val parent = if (here.isEmpty()) Doc(rootId, "", true) else find(here) ?: throw NoSuchNote()
+        val title = doc.name.dropLast(3)
+        val taken = (children(dir.id) + children(parent.id).filter { it.id != doc.id }).map { nfc(it.name).lowercase() }.toSet()
+        val there = children(dir.id).map { nfc(it.name).lowercase() }.toSet()
+        val name = if (nfc("$title.md").lowercase() !in there) title else (2..99).map { "$title $it" }.first { nfc("$it.md").lowercase() !in taken }
+        var at = uri(doc)
+        if (name != title) at = DocumentsContract.renameDocument(resolver, at, "$name.md") ?: at
+        try {
+            DocumentsContract.moveDocument(resolver, at, uri(parent), uri(dir)) ?: error("${doc.name} can't be moved.")
+        } catch (e: Exception) {
+            if (name != title) runCatching { DocumentsContract.renameDocument(resolver, at, doc.name) }
+            throw e
+        }
+        LISTED = null
+        KNOWN.keys.removeIf { it.endsWith(" $note") }
+        return "$to/$name.md"
+    }
+
+    /** A divider's folders, its own first: where a new note can go. */
+    fun folders(folder: String): List<String> {
+        val top = find(folder)?.takeIf { it.isFolder } ?: return listOf(folder)
+        fun under(id: String, path: String, depth: Int): List<String> = children(id).filter { it.isFolder && !it.name.startsWith(".") && !it.name.startsWith("_") }
+            .sortedWith { a, b -> ScreenText.natural(a.name, b.name) }.flatMap { listOf("$path/${it.name}") + if (depth > 0) under(it.id, "$path/${it.name}", depth - 1) else emptyList() }
+        return listOf(folder) + if (folder.isEmpty()) emptyList() else under(top.id, folder, 3)
+    }
+
+    /** Makes a note, with a number after its name when that's taken, from the divider's template. Returns its path. */
+    fun create(divider: Divider, folder: String, title: String): String = synchronized(LOCK) {
+        val dir = if (folder.isEmpty()) Doc(rootId, "", true) else find(folder)?.takeIf { it.isFolder } ?: throw NoSuchNote()
+        val name = free(dir, title)
+        // A template that's gone is said, and not taken for none.
+        val template = divider.templateText ?: divider.template?.let { read(it) ?: throw NoTemplate() }.orEmpty()
+        val text = NoteText.fill(template.replace("\r\n", "\n"), name, LocalDateTime.now(), layout?.dateFormat, layout?.timeFormat)
+        writeNew(dir, name, text)
+        return if (folder.isEmpty()) "$name.md" else "$folder/$name.md"
+    }
+
+    /** Makes a note of one of the kinds the divider's page makes, in its folder. Returns its path. */
+    fun create(make: Make, title: String, date: LocalDate): String = synchronized(LOCK) {
+        val template = make.templateText ?: make.template?.let { read(it) ?: throw NoTemplate() }.orEmpty()
+        val dir = folder(make.folder)
+        val now = LocalTime.now()
+        val name = free(dir, make.name(title, date))
+        if (make.once && name != title) throw NameTaken()
+        writeNew(dir, name, make.text(template, name, date, now, layout?.dateFormat, layout?.timeFormat))
+        return "${make.folder}/$name.md"
+    }
+
+    /** Starts a project from the pattern at [pattern], a note or a PDF. Returns its path. */
+    fun createFrom(make: Make, title: String, pattern: String, craft: String, forWhom: String, today: LocalDate): String = synchronized(LOCK) {
+        if (find(pattern)?.isFolder != false) throw NoSuchNote()
+        val link = Crafts.patternLink(pattern, all("").filter { !it.second }.map { it.first }, title) ?: throw Refused(Refusal.NOT_LINKED)
+        return create(Crafts.from(make, link, craft, forWhom), title, today)
+    }
+
+    /** Makes a game in a system: its folder, its note, its folders for sessions and characters and, when it's chosen and isn't there yet, the simple oracle. Returns the note's path. */
+    fun create(all: NewGames, game: NewGame, title: String, solo: Boolean, oracle: OracleChoice): String = synchronized(LOCK) {
+        val l = layout!!
+        if (Games.isKept(title)) throw Refused(Refusal.KEPT_NAME)
+        val there = all("")
+        // Its sessions and characters link to it by its name.
+        if (there.any { (p, isFolder) -> (!isFolder && p.endsWith(".md", ignoreCase = true) && DayNote.key(Games.name(p)) == DayNote.key(title)) || nfc(p).equals(nfc("${game.system}/$title"), ignoreCase = true) }) throw NameTaken()
+        val template = all.template?.let { read(it) ?: throw NoTemplate() } ?: all.templateText.orEmpty()
+        val now = LocalDateTime.now()
+        val files = there.filter { !it.second }.map { it.first }
+        val said = if (solo) NewGames.said(oracle, game, files, l.written == "pt") else null
+        val note = all.text(template, title, game.system, solo, said, now, l.dateFormat, l.timeFormat)
+        if (find(game.system)?.isFolder != true) throw NoSuchNote()
+        if (solo && oracle == OracleChoice.Simple) simpleOracle(all, game, files, now)
+        val home = "${game.system}/$title"
+        writeNew(folder(home), title, note)
+        for (f in game.folders) folder("$home/$f")
+        return "$home/$title.md"
+    }
+
+    /** A folder of the vault, made when it isn't there. */
+    private fun folder(path: String): Doc {
+        find(path)?.let { return if (it.isFolder) it else throw NoSuchNote() }
+        val parent = path.substringBeforeLast('/', "")
+        val made = DocumentsContract.createDocument(resolver, uri(if (parent.isEmpty()) Doc(rootId, "", true) else folder(parent)), DocumentsContract.Document.MIME_TYPE_DIR, path.substringAfterLast('/')) ?: error("$path can't be made.")
+        return docs(made).single()
+    }
+
+    /** The name, or it with a number when it's taken. */
+    private fun free(dir: Doc, title: String): String {
+        val taken = children(dir.id).map { nfc(it.name).lowercase() }.toSet()
+        return (1..99).map { if (it == 1) title else "$title $it" }.first { nfc("$it.md").lowercase() !in taken }
+    }
+
+    private fun writeNew(dir: Doc, name: String, text: String) {
+        val made = DocumentsContract.createDocument(resolver, uri(dir), "application/octet-stream", "$name.md") ?: error("$name can't be made.")
+        val doc = docs(made).single()
+        if (nfc(doc.name) != nfc("$name.md")) {
+            DocumentsContract.deleteDocument(resolver, made)
+            error("The folder named it ${doc.name}.")
+        }
+        if (text.isNotEmpty()) write(doc, text)
+    }
+
+    class NameTaken : Exception()
+    class NoSuchNote : Exception()
+    class NoTemplate : Exception()
+
+    private fun change(path: String, often: Boolean = false, to: (String) -> String) = synchronized(LOCK) {
+        notMoving(path)
+        val doc = find(path)?.takeIf { !it.isFolder } ?: throw NoSuchNote()
+        val before = read(doc)
+        val next = to(before)
+        if (next == before) return@synchronized
+        keep(doc.name, before, often)
+        // Obsidian (or the vault's sync) may have written meanwhile: then the change is made in what is there now.
+        val now = read(doc)
+        put(doc, if (now == before) next else to(now), orElse = now)
+        // Read again even if the storage says the same time for two changes in a row.
+        KNOWN.keys.removeIf { it.endsWith(" $path") }
+    }
+
+    private fun put(doc: Doc, text: String, orElse: String) = try {
+        write(doc, text)
+        check(read(doc) == text) { "${doc.name} wasn't saved." }
+    } catch (e: Exception) {
+        // Half written would be worse than not at all.
+        runCatching { write(doc, orElse) }
+        throw e
+    }
+
+    private fun write(doc: Doc, text: String) {
+        resolver.openOutputStream(uri(doc), "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: error("${doc.name} can't be written.")
+    }
+
+    /** The note as it was, in the app's own storage: the last ones, for a month. */
+    private fun keep(name: String, text: String, often: Boolean = false) {
+        val dir = File(context.filesDir, "note-copies").apply { mkdirs() }
+        val now = System.currentTimeMillis()
+        // A row at a time would soon push every other note's copies out.
+        if (often && dir.listFiles().orEmpty().any { it.name.endsWith(" $name") && now - it.lastModified() < OFTEN }) return
+        File(dir, "$now $name").writeText(text)
+        val old = dir.listFiles().orEmpty().sortedByDescending { it.lastModified() }
+        old.filterIndexed { i, f -> i >= COPIES || now - f.lastModified() > 30L * 86_400_000 }.forEach { it.delete() }
+    }
+
+    private companion object {
+        /** What was read of each note, and when the note had last changed. */
+        /** Where each link of a day was found: looking for it goes through every section. */
+        private val DRAWN = java.util.concurrent.ConcurrentHashMap<String, String>()
+        /** For the search: every note there is, and what each says, folded. */
+        @Volatile private var LISTED: Pair<Uri, List<Listed>>? = null
+        @Volatile private var SAID = SoftReference<ConcurrentHashMap<String, Pair<Long, String>>>(null)
+        val KNOWN = ConcurrentHashMap<String, Pair<Long, Any?>>()
+        /** The day's lists that say a game was played (src/dailyMedia.ts). */
+        private val PLAYED = listOf("reading", "watching", "playing", "listening", "media")
+        const val IMAGES_FOR = 600_000L
+        @Volatile private var imagesSeen: Triple<Long, Uri, Map<String, Doc>>? = null
+        const val COPIES = 200
+        const val OFTEN = 600_000L
+        /** The longest side of a photo kept in the vault, in pixels. */
+        const val PHOTO = 2048
+        const val TRIES = 5
+        val LOCK = Any()
+    }
+}

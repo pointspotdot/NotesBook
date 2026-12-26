@@ -3,13 +3,14 @@
 // written over. The moving itself, with all that names the note, is the same as a folder's (notebookFolders.ts).
 
 import path from 'node:path';
-import { safeName } from './capture.ts';
+import { phoneCapturesNote, safeName } from './capture.ts';
 import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
 import { usedBySettings } from './folderMove.ts';
 import { ARCHIVE, dividers, entries, filesIn, folderLabel, isSystem, noteOrigins } from './notebook.ts';
 import { type Moved, type Tools, archiveMade, freeIn, moveNoteFile } from './notebookFolders.ts';
 import { NoteError } from './noteEditor.ts';
+import { phoneMovesNote } from './phoneMoves.ts';
 import { anyMonth, dailyNote, mirrorNote, phoneFiles } from './vault/roles.ts';
 
 const slash = (p: string) => p.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').normalize('NFC').toLowerCase();
@@ -29,14 +30,16 @@ function isDaily(c: Pick<Config, 'vault'>, note: string, now: Date): boolean {
 }
 
 /** Whether something finds this note by its name and place, so it has to keep them. */
-export async function staysPut(c: Config, note: string, now: Date): Promise<boolean> {
+export const staysPut = async (c: Config, note: string, now: Date): Promise<boolean> => (await isKept(c, note)) || isDaily(c, note, now);
+
+/** The same for any note but the days' own. */
+export async function isKept(c: Config, note: string): Promise<boolean> {
   const { vault: v } = c;
   if (within(note, v.templatesFolder) || within(note, v.reviewsFolder)) return true;
-  if (phoneFiles(v).some((p) => p.test(note.normalize('NFC')))) return true;
+  if (phoneFiles(v).some((p) => p.test(note.normalize('NFC'))) || [phoneCapturesNote(c), phoneMovesNote(c)].some((f) => slash(f) === slash(note))) return true;
   if (usedBySettings(c, note)) return true;
   if ([...v.monthlyNotes, v.trainingLog].some((m) => m.note && anyMonth(m.note).test(note.normalize('NFC')))) return true;
   if (c.taskLists.some((l) => slash(mirrorNote(v, l.note)) === slash(note))) return true;
-  if (isDaily(c, note, now)) return true;
   // A tabletop game's own note: its folder is known by it.
   return dirOf(note) !== '' && slash(baseOf(note)) === slash(path.posix.basename(dirOf(note))) && (await isSystem(c, dirOf(note)));
 }
@@ -58,9 +61,12 @@ interface Inside {
   name: string;
   deep: number;
 }
+/** The folders that are NotesBook's or a tool's: no note is moved to them. */
+export const notTo = ({ vault: v }: Pick<Config, 'vault'>) => [v.templatesFolder, v.tasksFolder, v.phone.folder].map((f) => f.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')).filter(Boolean);
+
 /** The dividers a note can go to, each with the folders in it, by their paths. */
 export async function noteFolders(c: Config): Promise<{ folder: string; name: string; icon: string; inside: Inside[] }[]> {
-  const no = [c.vault.templatesFolder, c.vault.tasksFolder, c.vault.phone.folder].filter(Boolean).map(slash);
+  const no = notTo(c).map(slash);
   const inside = async (dir: string, deep: number): Promise<Inside[]> => {
     const names = (await entries(path.join(c.vaultPath, dir))).filter((e) => e.isDirectory() && !e.name.startsWith('_') && !no.includes(slash(`${dir}/${e.name}`))).map((e) => e.name);
     names.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));

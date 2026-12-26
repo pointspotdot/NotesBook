@@ -1,0 +1,819 @@
+{
+ "today": "2027-03-10",
+ "files": {
+  "42 💪 Health/Medicação.md": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Começou Vitamina D\n",
+  "42 💪 Health/Consultas/Physio.md": "---\ndate: 2027-03-10\nspecialty: \"Back: lower\"\n---\n## 🙋 Perguntas a fazer\n1. One\n- [ ] Two\n\n### More\n- Three\n## Próximos passos\n%% - hidden %%\n* Rest\n",
+  "42 💪 Health/Appointments/2027-03-20 Dentist.md": "---\ndate: 2027-03-20\nspecialty: Teeth\n---\n## Questions to ask\n- Does it hurt?\n- \n\n## Next steps\n",
+  "42 💪 Health/Appointments/2027-01-20 Eyes.md": "## Next steps\n- [ ] New glasses\n",
+  "42 💪 Health/Appointments/No day.md": "x",
+  "42 💪 Health/Monthly/2027-03 Health.md": "# March\n\n## Measurements\nWeight: 60 kg\nMeasurements: \n\n## How I felt\n%% a word a week %%\nFine.\n\n## Other\nx\n",
+  "42 💪 Health/Monthly/2027-02 Health.md": "## Como me senti\r\n%% a word\r\na week %%\r\n\r\n",
+  "42 💪 Health/Training/Routines.md": "## Current\nSince: \n- Squats\n1. Stretch\n\n## Before\n- Old\n",
+  "42 💪 Health/Training/Goals.md": "%% | A | B |\n|---|---|\n| no | no | %%\n| Goal | By |\n|---|---|\n| **Swim** a mile | June |\n|  |  |\n| Rest | |\n"
+ },
+ "health": {
+  "training": "42 💪 Health/Training/YYYY-MM Training.md",
+  "log": "42 💪 Health/Phone/YYYY-MM Phone log.md",
+  "sleep": "42 💪 Health/Phone/YYYY-MM Sleep (phone).md",
+  "months": [
+   "42 💪 Health/Monthly/YYYY-MM Health.md",
+   "42 💪 Health/Training/YYYY-MM Training.md"
+  ],
+  "medication": "42 💪 Health/Medicação.md",
+  "habits": [
+   "water",
+   "steps",
+   "exercise"
+  ],
+  "marks": {
+   "steps": [
+    {
+     "name": "active",
+     "property": "steps_active",
+     "default": 6100,
+     "rises": true
+    },
+    {
+     "name": "power",
+     "property": "steps_power",
+     "default": 8400,
+     "rises": true
+    }
+   ],
+   "sleep": []
+  }
+ },
+ "medication": {
+  "note": "42 💪 Health/Medicação.md",
+  "now": {
+   "head": [
+    "Medicamento",
+    "Dose"
+   ],
+   "rows": [
+    [
+     "Vitamina D",
+     "uma"
+    ]
+   ]
+  },
+  "changes": [
+   {
+    "date": "2027-02-01",
+    "text": "Começou Vitamina D"
+   }
+  ]
+ },
+ "routine": {
+  "note": "42 💪 Health/Training/Routines.md",
+  "words": [
+   "Squats",
+   "Stretch"
+  ]
+ },
+ "goals": {
+  "note": "42 💪 Health/Training/Goals.md",
+  "table": {
+   "head": [
+    "Goal",
+    "By"
+   ],
+   "rows": [
+    [
+     "Swim a mile",
+     "June"
+    ],
+    [
+     "Rest",
+     ""
+    ]
+   ]
+  }
+ },
+ "months": [
+  {
+   "month": "2027-03",
+   "own": {
+    "note": "42 💪 Health/Monthly/2027-03 Health.md",
+    "fields": [
+     {
+      "name": "Weight",
+      "value": "60 kg"
+     },
+     {
+      "name": "Measurements",
+      "value": ""
+     }
+    ],
+    "felt": "Fine."
+   }
+  },
+  {
+   "month": "2027-02",
+   "own": {
+    "note": "42 💪 Health/Monthly/2027-02 Health.md",
+    "fields": [],
+    "felt": ""
+   }
+  },
+  {
+   "month": "2027-01",
+   "own": null
+  }
+ ],
+ "changes": [
+  {
+   "text": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Começou Vitamina D\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-03-10 · Começou Y: 5 mg % a\n\n### 2027-02-01 · Começou Vitamina D\n"
+  },
+  {
+   "text": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Começou Vitamina D\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Começou Vitamina D\n\n### 2027-01-15 · Parou Y\n"
+  },
+  {
+   "text": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Começou Vitamina D\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Mudou a dose de Y\n\n### 2027-02-01 · Começou Vitamina D\n"
+  },
+  {
+   "text": "# Medicação\n\n## Atual\n| Medicamento | Dose |\n|---|---|\n| **Vitamina D** | [[Doses\\|uma]] |\n|  |  |\n\n## Evolução\n%% Um exemplo:\n### 2027-01-01 · Começou X\n%%\n\n### 2027-02-01 · Começou Vitamina D\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# Medication\n\n## Changes\n### 2027-02-01 · Started X\n\n## Notes\nx\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# Medication\n\n## Changes\n### 2027-03-10 · Started Y: 5 mg % a\n\n### 2027-02-01 · Started X\n\n## Notes\nx\n"
+  },
+  {
+   "text": "# Medication\n\n## Changes\n### 2027-02-01 · Started X\n\n## Notes\nx\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# Medication\n\n## Changes\n### 2027-02-01 · Started X\n\n### 2027-01-15 · Stopped Y\n\n## Notes\nx\n"
+  },
+  {
+   "text": "# Medication\n\n## Changes\n### 2027-02-01 · Started X\n\n## Notes\nx\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# Medication\n\n## Changes\n### 2027-02-01 · Changed the dose of Y\n\n### 2027-02-01 · Started X\n\n## Notes\nx\n"
+  },
+  {
+   "text": "# Medication\n\n## Changes\n### 2027-02-01 · Started X\n\n## Notes\nx\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "## Changes\n\n## Notes\nx\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "## Changes\n### 2027-03-10 · Started Y: 5 mg % a\n\n## Notes\nx\n"
+  },
+  {
+   "text": "## Changes\n\n## Notes\nx\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "## Changes\n### 2027-01-15 · Stopped Y\n\n## Notes\nx\n"
+  },
+  {
+   "text": "## Changes\n\n## Notes\nx\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "## Changes\n### 2027-02-01 · Changed the dose of Y\n\n## Notes\nx\n"
+  },
+  {
+   "text": "## Changes\n\n## Notes\nx\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%\n\n### 2027-03-10 · Começou Y: 5 mg % a\n"
+  },
+  {
+   "text": "# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%\n\n### 2027-01-15 · Parou Y\n"
+  },
+  {
+   "text": "# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%\n\n### 2027-02-01 · Mudou a dose de Y\n"
+  },
+  {
+   "text": "# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# Medicação\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# Medicação\n\n## Evolução\n### 2027-03-10 · Começou Y: 5 mg % a\n"
+  },
+  {
+   "text": "# Medicação\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# Medicação\n\n## Evolução\n### 2027-01-15 · Parou Y\n"
+  },
+  {
+   "text": "# Medicação\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# Medicação\n\n## Evolução\n### 2027-02-01 · Mudou a dose de Y\n"
+  },
+  {
+   "text": "# Medicação\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# M\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# M\n\n## Changes\n### 2027-03-10 · Started Y: 5 mg % a\n"
+  },
+  {
+   "text": "# M\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# M\n\n## Changes\n### 2027-01-15 · Stopped Y\n"
+  },
+  {
+   "text": "# M\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# M\n\n## Changes\n### 2027-02-01 · Changed the dose of Y\n"
+  },
+  {
+   "text": "# M\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# Medicação\r\n\r\n## Atual\r\n| Medicamento | Dose |\r\n|---|---|\r\n| **Vitamina D** | [[Doses\\|uma]] |\r\n|  |  |\r\n\r\n## Evolução\r\n%% Um exemplo:\r\n### 2027-01-01 · Começou X\r\n%%\r\n\r\n### 2027-02-01 · Começou Vitamina D\r\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# Medicação\r\n\r\n## Atual\r\n| Medicamento | Dose |\r\n|---|---|\r\n| **Vitamina D** | [[Doses\\|uma]] |\r\n|  |  |\r\n\r\n## Evolução\r\n%% Um exemplo:\r\n### 2027-01-01 · Começou X\r\n%%\r\n\r\n### 2027-03-10 · Começou Y: 5 mg % a\r\n\r\n### 2027-02-01 · Começou Vitamina D\r\n"
+  },
+  {
+   "text": "# Medicação\r\n\r\n## Atual\r\n| Medicamento | Dose |\r\n|---|---|\r\n| **Vitamina D** | [[Doses\\|uma]] |\r\n|  |  |\r\n\r\n## Evolução\r\n%% Um exemplo:\r\n### 2027-01-01 · Começou X\r\n%%\r\n\r\n### 2027-02-01 · Começou Vitamina D\r\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# Medicação\r\n\r\n## Atual\r\n| Medicamento | Dose |\r\n|---|---|\r\n| **Vitamina D** | [[Doses\\|uma]] |\r\n|  |  |\r\n\r\n## Evolução\r\n%% Um exemplo:\r\n### 2027-01-01 · Começou X\r\n%%\r\n\r\n### 2027-02-01 · Começou Vitamina D\r\n\r\n### 2027-01-15 · Parou Y\r\n"
+  },
+  {
+   "text": "# Medicação\r\n\r\n## Atual\r\n| Medicamento | Dose |\r\n|---|---|\r\n| **Vitamina D** | [[Doses\\|uma]] |\r\n|  |  |\r\n\r\n## Evolução\r\n%% Um exemplo:\r\n### 2027-01-01 · Começou X\r\n%%\r\n\r\n### 2027-02-01 · Começou Vitamina D\r\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# Medicação\r\n\r\n## Atual\r\n| Medicamento | Dose |\r\n|---|---|\r\n| **Vitamina D** | [[Doses\\|uma]] |\r\n|  |  |\r\n\r\n## Evolução\r\n%% Um exemplo:\r\n### 2027-01-01 · Começou X\r\n%%\r\n\r\n### 2027-02-01 · Mudou a dose de Y\r\n\r\n### 2027-02-01 · Começou Vitamina D\r\n"
+  },
+  {
+   "text": "# Medicação\r\n\r\n## Atual\r\n| Medicamento | Dose |\r\n|---|---|\r\n| **Vitamina D** | [[Doses\\|uma]] |\r\n|  |  |\r\n\r\n## Evolução\r\n%% Um exemplo:\r\n### 2027-01-01 · Começou X\r\n%%\r\n\r\n### 2027-02-01 · Começou Vitamina D\r\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# Medication\r\n\r\n## Changes\r\n### 2027-02-01 · Started X\r\n\r\n## Notes\r\nx\r\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# Medication\r\n\r\n## Changes\r\n### 2027-03-10 · Started Y: 5 mg % a\r\n\r\n### 2027-02-01 · Started X\r\n\r\n## Notes\r\nx\r\n"
+  },
+  {
+   "text": "# Medication\r\n\r\n## Changes\r\n### 2027-02-01 · Started X\r\n\r\n## Notes\r\nx\r\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# Medication\r\n\r\n## Changes\r\n### 2027-02-01 · Started X\r\n\r\n### 2027-01-15 · Stopped Y\r\n\r\n## Notes\r\nx\r\n"
+  },
+  {
+   "text": "# Medication\r\n\r\n## Changes\r\n### 2027-02-01 · Started X\r\n\r\n## Notes\r\nx\r\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# Medication\r\n\r\n## Changes\r\n### 2027-02-01 · Changed the dose of Y\r\n\r\n### 2027-02-01 · Started X\r\n\r\n## Notes\r\nx\r\n"
+  },
+  {
+   "text": "# Medication\r\n\r\n## Changes\r\n### 2027-02-01 · Started X\r\n\r\n## Notes\r\nx\r\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "## Changes\r\n\r\n## Notes\r\nx\r\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "## Changes\r\n### 2027-03-10 · Started Y: 5 mg % a\r\n\r\n## Notes\r\nx\r\n"
+  },
+  {
+   "text": "## Changes\r\n\r\n## Notes\r\nx\r\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "## Changes\r\n### 2027-01-15 · Stopped Y\r\n\r\n## Notes\r\nx\r\n"
+  },
+  {
+   "text": "## Changes\r\n\r\n## Notes\r\nx\r\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "## Changes\r\n### 2027-02-01 · Changed the dose of Y\r\n\r\n## Notes\r\nx\r\n"
+  },
+  {
+   "text": "## Changes\r\n\r\n## Notes\r\nx\r\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# M\r\n\r\n## Evolução\r\n%% ### 2027-01-01 · Começou X %%",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# M\r\n\r\n## Evolução\r\n%% ### 2027-01-01 · Começou X %%\r\n\r\n### 2027-03-10 · Começou Y: 5 mg % a\r\n"
+  },
+  {
+   "text": "# M\r\n\r\n## Evolução\r\n%% ### 2027-01-01 · Começou X %%",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# M\r\n\r\n## Evolução\r\n%% ### 2027-01-01 · Começou X %%\r\n\r\n### 2027-01-15 · Parou Y\r\n"
+  },
+  {
+   "text": "# M\r\n\r\n## Evolução\r\n%% ### 2027-01-01 · Começou X %%",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# M\r\n\r\n## Evolução\r\n%% ### 2027-01-01 · Começou X %%\r\n\r\n### 2027-02-01 · Mudou a dose de Y\r\n"
+  },
+  {
+   "text": "# M\r\n\r\n## Evolução\r\n%% ### 2027-01-01 · Começou X %%",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# Medicação\r\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# Medicação\r\n\r\n## Evolução\r\n### 2027-03-10 · Começou Y: 5 mg % a\r\n"
+  },
+  {
+   "text": "# Medicação\r\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# Medicação\r\n\r\n## Evolução\r\n### 2027-01-15 · Parou Y\r\n"
+  },
+  {
+   "text": "# Medicação\r\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# Medicação\r\n\r\n## Evolução\r\n### 2027-02-01 · Mudou a dose de Y\r\n"
+  },
+  {
+   "text": "# Medicação\r\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  },
+  {
+   "text": "# M\r\n",
+   "what": 0,
+   "name": " Y ",
+   "more": "5  mg %% a",
+   "date": "2027-03-10",
+   "after": "# M\r\n\r\n## Changes\r\n### 2027-03-10 · Started Y: 5 mg % a\r\n"
+  },
+  {
+   "text": "# M\r\n",
+   "what": 1,
+   "name": "Y",
+   "more": "",
+   "date": "2027-01-15",
+   "after": "# M\r\n\r\n## Changes\r\n### 2027-01-15 · Stopped Y\r\n"
+  },
+  {
+   "text": "# M\r\n",
+   "what": 2,
+   "name": "Y",
+   "more": "",
+   "date": "2027-02-01",
+   "after": "# M\r\n\r\n## Changes\r\n### 2027-02-01 · Changed the dose of Y\r\n"
+  },
+  {
+   "text": "# M\r\n",
+   "what": 0,
+   "name": " ",
+   "more": "",
+   "date": "2027-03-10",
+   "after": null
+  }
+ ],
+ "written": [
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "field": "Weight",
+   "value": " 60  kg %% ",
+   "was": "",
+   "after": "## Measurements\nWeight: 60 kg %\n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n"
+  },
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "field": "Body",
+   "value": "",
+   "was": "a",
+   "after": "## Measurements\nWeight: \n- Body: \n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n"
+  },
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "field": "Weight",
+   "value": "1",
+   "was": "2",
+   "after": null
+  },
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "field": "Other",
+   "value": "1",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "value": "Calm.\n# Not a title\n\nRested.",
+   "was": "",
+   "after": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\nCalm.\n\\# Not a title\n\nRested.\n\n## End\n"
+  },
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "value": "Calm.",
+   "was": "Fine.",
+   "after": null
+  },
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "value": " ",
+   "was": "Fine.",
+   "after": null
+  },
+  {
+   "text": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n",
+   "value": " ",
+   "was": "",
+   "after": "## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n"
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "field": "Weight",
+   "value": " 60  kg %% ",
+   "was": "",
+   "after": "## Measurements\r\nWeight: 60 kg %\r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n"
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "field": "Body",
+   "value": "",
+   "was": "a",
+   "after": "## Measurements\r\nWeight: \r\n- Body: \r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n"
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "field": "Weight",
+   "value": "1",
+   "was": "2",
+   "after": null
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "field": "Other",
+   "value": "1",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "value": "Calm.\n# Not a title\n\nRested.",
+   "was": "",
+   "after": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\nCalm.\r\n\\# Not a title\r\n\r\nRested.\r\n\r\n## End\r\n"
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "value": "Calm.",
+   "was": "Fine.",
+   "after": null
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "value": " ",
+   "was": "Fine.",
+   "after": null
+  },
+  {
+   "text": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n",
+   "value": " ",
+   "was": "",
+   "after": "## Measurements\r\nWeight: \r\n- Body : a\r\n%% Hidden: 1 %%\r\n\r\n## 🌿 How I felt\r\n\r\n## End\r\n"
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "field": "Weight",
+   "value": " 60  kg %% ",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "field": "Body",
+   "value": "",
+   "was": "a",
+   "after": null
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "field": "Weight",
+   "value": "1",
+   "was": "2",
+   "after": null
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "field": "Other",
+   "value": "1",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "value": "Calm.\n# Not a title\n\nRested.",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "value": "Calm.",
+   "was": "Fine.",
+   "after": "## How I felt\n%% a word\na week %%\nCalm.\n\n## End\n"
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "value": " ",
+   "was": "Fine.",
+   "after": "## How I felt\n%% a word\na week %%\n\n\n## End\n"
+  },
+  {
+   "text": "## How I felt\n%% a word\na week %%\nFine.\n\n## End\n",
+   "value": " ",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "field": "Weight",
+   "value": " 60  kg %% ",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "field": "Body",
+   "value": "",
+   "was": "a",
+   "after": null
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "field": "Weight",
+   "value": "1",
+   "was": "2",
+   "after": null
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "field": "Other",
+   "value": "1",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "value": "Calm.\n# Not a title\n\nRested.",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "value": "Calm.",
+   "was": "Fine.",
+   "after": "## How I felt\r\n%% a word\r\na week %%\r\nCalm.\r\n\r\n## End\r\n"
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "value": " ",
+   "was": "Fine.",
+   "after": "## How I felt\r\n%% a word\r\na week %%\r\n\r\n\r\n## End\r\n"
+  },
+  {
+   "text": "## How I felt\r\n%% a word\r\na week %%\r\nFine.\r\n\r\n## End\r\n",
+   "value": " ",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "field": "Weight",
+   "value": " 60  kg %% ",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "field": "Body",
+   "value": "",
+   "was": "a",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "field": "Weight",
+   "value": "1",
+   "was": "2",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "field": "Other",
+   "value": "1",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "value": "Calm.\n# Not a title\n\nRested.",
+   "was": "",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "value": "Calm.",
+   "was": "Fine.",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "value": " ",
+   "was": "Fine.",
+   "after": null
+  },
+  {
+   "text": "# Nothing\n",
+   "value": " ",
+   "was": "",
+   "after": null
+  }
+ ],
+ "coming": [
+  {
+   "note": "42 💪 Health/Consultas/Physio.md",
+   "name": "Physio",
+   "date": "2027-03-10",
+   "specialty": "Back: lower",
+   "questions": [
+    "One",
+    "Two",
+    "### More",
+    "Three"
+   ],
+   "next": [
+    "Rest"
+   ]
+  },
+  {
+   "note": "42 💪 Health/Appointments/2027-03-20 Dentist.md",
+   "name": "Dentist",
+   "date": "2027-03-20",
+   "specialty": "Teeth",
+   "questions": [
+    "Does it hurt?"
+   ],
+   "next": []
+  }
+ ],
+ "past": [
+  {
+   "note": "42 💪 Health/Appointments/2027-01-20 Eyes.md",
+   "name": "Eyes",
+   "date": "2027-01-20",
+   "specialty": "",
+   "questions": [],
+   "next": [
+    "New glasses"
+   ]
+  },
+  {
+   "note": "42 💪 Health/Appointments/No day.md",
+   "name": "No day",
+   "date": null,
+   "specialty": "",
+   "questions": [],
+   "next": []
+  }
+ ]
+}

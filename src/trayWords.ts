@@ -11,7 +11,7 @@ import { said, speak } from './settings/static/page/core.js';
 import * as settingsWords from './settings/static/page/settingswords.js';
 
 const EN = {
-  open: 'Open NotesBook', capture: 'New note in the inbox...', refresh: 'Refresh now', obsidian: 'Open Obsidian', accounts: 'Accounts',
+  open: 'Open NotesBook', capture: 'New note in the inbox...', refresh: 'Refresh now', obsidian: 'Open Obsidian', todayNote: 'Open today\'s note', accounts: 'Accounts',
   signIn: 'Sign in', grant: 'Grant permission', settings: 'Settings', log: 'Open log', restart: 'Restart NotesBook (updated)', quit: 'Quit (stops syncing)',
   refreshed: 'NotesBook: refreshed {0}', notYet: 'not yet', refreshing: 'NotesBook: refreshing...', restarting: 'NotesBook: restarting...',
   stopped: 'NotesBook: stopped', notAnswering: 'NotesBook: not answering',
@@ -24,7 +24,7 @@ const EN = {
 export type TrayWords = typeof EN;
 
 const PT: TrayWords = {
-  open: 'Abrir o NotesBook', capture: 'Nova nota na Inbox...', refresh: 'Atualizar agora', obsidian: 'Abrir o Obsidian', accounts: 'Contas',
+  open: 'Abrir o NotesBook', capture: 'Nova nota na Inbox...', refresh: 'Atualizar agora', obsidian: 'Abrir o Obsidian', todayNote: 'Abrir a nota de hoje', accounts: 'Contas',
   signIn: 'Iniciar sessão', grant: 'Dar permissão', settings: 'Definições', log: 'Abrir o registo', restart: 'Reiniciar o NotesBook (atualizado)', quit: 'Sair (deixa de sincronizar)',
   refreshed: 'NotesBook: atualizado às {0}', notYet: '(ainda não)', refreshing: 'NotesBook: a atualizar...', restarting: 'NotesBook: a reiniciar...',
   stopped: 'NotesBook: parado', notAnswering: 'NotesBook: não responde',
@@ -38,13 +38,16 @@ const PT: TrayWords = {
 export const trayWords = (language: WindowLanguage): TrayWords => (language === 'pt' ? PT : EN);
 
 let speaks = false;
+/** The notices (attention.ts), which the service writes in English, in the notebook's language. */
+export function noticesIn<T extends { text: string }>(notices: T[], language: WindowLanguage): T[] {
+  if (language !== 'pt') return notices;
+  if (!speaks) speak('pt-PT', settingsWords);
+  speaks = true;
+  return notices.map((a) => ({ ...a, text: said(a.text) as string }));
+}
+
 /** The status as the tray shows it: its words, and the notices in the same language. */
 export function forTray(status: ServiceStatus, language: WindowLanguage): ServiceStatus {
   if (!status.notebook) return status;
-  if (language === 'pt' && !speaks) {
-    speak('pt-PT', settingsWords);
-    speaks = true;
-  }
-  const attention = language === 'pt' ? status.attention.map((a) => ({ ...a, text: said(a.text) as string })) : status.attention;
-  return { ...status, attention, words: trayWords(language) };
+  return { ...status, attention: noticesIn(status.attention, language), words: trayWords(language) };
 }

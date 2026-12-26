@@ -30,6 +30,14 @@ export interface State {
    * note that differs was typed by the user, and is kept as the habit's manual value.
    */
   habitWrites?: Record<string, Record<string, string>>;
+  /** The same, with every value written there: after a conflict, an older one is the sync's doing, not typed. */
+  habitEarlier?: Record<string, Record<string, string[]>>;
+  /** Daily note date -> what was the user's in it at the last refreshes, oldest first (dayConflicts.ts). */
+  dayVersions?: Record<string, { at: string; text: string }[]>;
+  /** Daily note date -> what the note started from: as the PC made it, then as it was when one made apart was joined with it. */
+  dayMade?: Record<string, string[]>;
+  /** Daily note date -> its conflict copies that stay, by name, and which of the two was made apart from the other. */
+  dayApart?: Record<string, Record<string, 'note' | 'copy'>>;
   /** When Google was first found unreachable (ISO), while it still is; cleared once it answers again. */
   googleOfflineSince?: string;
   /** Media notes looked up (mediaDetails.ts), by path: what was asked (name, year, author), and what came of it. */
@@ -101,6 +109,7 @@ export function pruneState(state: State, today: string, keepDays: number): void 
   const oldest = addDays(today, -keepDays);
   for (const date of Object.keys(state.notes)) if (date < oldest) delete state.notes[date];
   for (const date of Object.keys(state.habitWrites ?? {})) if (date < oldest) delete state.habitWrites![date];
+  for (const days of [state.habitEarlier, state.dayVersions, state.dayMade, state.dayApart]) for (const date of Object.keys(days ?? {})) if (date < oldest) delete days![date];
   const used = new Set<string>();
   for (const ns of Object.values(state.notes)) for (const r of ns.renders) for (const id of Object.keys(r.ticks)) used.add(id);
   // Tasks synced by feature 3 keep their IDs (their lines in the vault carry them).

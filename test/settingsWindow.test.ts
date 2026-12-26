@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { promises as fs, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -56,6 +57,29 @@ test('the fetched SDK has what the window loads, and the window keeps to the ser
   assert.match(window, /\$Link -match '\^\(https\?\|obsidian\):\/\/'/);
 });
 
+test('the window opens where it was left, unless its title bar would be on no screen', { skip: process.platform !== 'win32' }, () => {
+  const window = readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'settings-window.ps1'), 'utf8').replace(/\r\n/g, '\n');
+  const select = window.match(/^function Select-Place[^]*?^}/m)![0];
+  const two = [{ X: 0, Y: 0, Width: 1920, Height: 1040 }, { X: 1920, Y: -200, Width: 2560, Height: 1400 }];
+  const at = (x: any, y: any, width: any = 1000, height: any = 800, maximized: any = false) => ({ x, y, width, height, maximized });
+  const cases: [object, object[], object | null][] = [
+    [at(100, 50), two, at(100, 50)],
+    [at(2000, -150, 1200, 900, true), two, at(2000, -150, 1200, 900, true)],
+    [at(-8, 0, 976, 1048), two, at(-8, 0, 976, 1048)], // beside the left edge
+    [at(2000, 100), two.slice(0, 1), null], // the second screen is gone
+    [at(1800, 100), two.slice(0, 1), null], // too little of it to take hold of
+    [at(100, 1030), two, null],
+    [at(100, -300), two, null],
+    [at(0, 0, 4000, 3000), two.slice(0, 1), at(0, 0, 1936, 1056)],
+    [at('1', 0), two, null], [at(0, 0, 10, 10), two, null], [{}, two, null],
+  ];
+  const run = `$ErrorActionPreference = 'Stop'\n${select}\n$all = [Console]::In.ReadToEnd() | ConvertFrom-Json\n` +
+    `foreach ($c in $all) { $r = Select-Place $c.left $c.areas 1; if ($r) { '{0} {1} {2} {3} {4}' -f $r.x, $r.y, $r.width, $r.height, $r.maximized } else { 'none' } }`;
+  const coded = Buffer.from(run, 'utf16le').toString('base64');
+  const said = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', coded], { input: JSON.stringify(cases.map(([left, areas]) => ({ left, areas }))), encoding: 'utf8', windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  assert.deepEqual(said.trim().split(/\r?\n/), cases.map(([, , r]: any) => (r ? `${r.x} ${r.y} ${r.width} ${r.height} ${r.maximized ? 'True' : 'False'}` : 'none')));
+});
+
 test('the settings window is its own app in the taskbar, matching the Start menu shortcut', () => {
   const root = path.join(import.meta.dirname, '..');
   const window = readFileSync(path.join(root, 'scripts', 'settings-window.ps1'), 'utf8');
@@ -109,6 +133,14 @@ test('the tray has a menu for the notebook, and its own without it', () => {
   assert.match(tray, /@\(\$itemToday, \$itemHome, \$itemNote, \$itemCapture, \$itemLog\)\) \{ \$i\.Visible = -not \$on \}/);
   // One click opens the notebook as it was left; without it, two open the day's note.
   assert.match(tray, /add_MouseClick\(.*\$script:words -and .*Left\) \{ Open-Screen 'open' \}/);
-  assert.match(tray, /add_DoubleClick\(\{ if \(-not \$script:words\) \{ Open-TodayNote \} \}\)/);
+  assert.match(tray, /add_DoubleClick\(\{ .*elseif \(-not \$script:words\) \{ Open-TodayNote \} \}\)/);
   assert.ok(readFileSync(path.join(root, 'src', 'settings', 'static', 'page', 'notebook.js'), 'utf8').includes("url.hash === '#/open'"));
+});
+
+test("the window says it follows the display's scale before anything of it is made, so its text is sharp", () => {
+  const window = readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'settings-window.ps1'), 'utf8');
+  const said = window.indexOf('::SetProcessDpiAwarenessContext(');
+  assert.ok(said > 0);
+  assert.ok(said < window.indexOf('EnableVisualStyles()') && said < window.indexOf('New-Object System.Windows.Forms.Form'));
+  assert.match(window, /\$form\.Size = .*1280 \* \$scale.*900 \* \$scale/);
 });

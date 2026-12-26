@@ -12,8 +12,9 @@ import { yaml } from './mediaDetails.ts';
 import { type Where, byName, createIn, entries, isSystem, linkedNotes, mustBeDivider, said } from './notebook.ts';
 import { inside, under } from './notebookArea.ts';
 import { linkName } from './notebookReading.ts';
-import { type Game, CHARACTERS, RULES, SESSIONS, gone, isKept, knownSystem, label, last, layout, nameOf, oracleOf, read, templatesOf } from './notebookSystems.ts';
+import { type Game, CHARACTERS, RULES, SESSIONS, gone, isKept, knownSystem, label, last, layout, makesOfNew, nameOf, oracleOf, read, templatesOf } from './notebookSystems.ts';
 import { NoteError } from './noteEditor.ts';
+import type { Make } from './notebookMakes.ts';
 import { oracleNote } from './oracle.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
@@ -56,9 +57,7 @@ async function oracleSaid(c: C, divider: unknown, system: string, choice: unknow
   if (choice === 'new') {
     const name = oracleName(system, pt);
     if (all.simple) {
-      const rules = (await inside(c.vaultPath, system)).folders.find((f) => RULES.test(label(f))) ?? `${system}/${pt ? 'Regras' : 'Rules'}`;
-      const tools = (await inside(c.vaultPath, rules)).folders.find((f) => TOOLS.test(label(f))) ?? `${rules}/${pt ? 'Ferramentas' : 'Tools'}`;
-      return `"[[${nameOf(await createIn(c, tools, name, (n) => oracleNote(n, c.language)))}]]"`;
+      return `"[[${nameOf(await createIn(c, await toolsOf(c, system), name, (n) => oracleNote(n, c.language)))}]]"`;
     }
     return `"[[${name}]]"`;
   }
@@ -73,6 +72,46 @@ async function oracleSaid(c: C, divider: unknown, system: string, choice: unknow
 const put = (text: string, values: Record<string, string>) =>
   setOrAddProperties(text, values) ?? (/^---\r?\n/.test(text) ? text : `---\n${Object.entries(values).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n${text}`);
 
+const kitOf = async (c: C) => (await templatesOf(c)).find((t) => /^kit$/i.test(t.name));
+/** What a new game's folders are called: as in the system's other games ("Investigators"), when they have one. */
+async function foldersLike(c: C, games: { folder: string }[]): Promise<string[]> {
+  const pt = c.language === 'pt';
+  const others = (await Promise.all(games.map((g) => inside(c.vaultPath, g.folder)))).flatMap((g) => g.folders).map(last);
+  const like = (is: RegExp, otherwise: string) => others.find((f) => is.test(label(f))) ?? otherwise;
+  return [like(SESSIONS, pt ? 'Sessões' : 'Sessions'), like(CHARACTERS, pt ? 'Personagens' : 'Characters')];
+}
+/** Where a system's simple oracle goes. */
+async function toolsOf(c: C, system: string): Promise<string> {
+  const pt = c.language === 'pt';
+  const rules = (await inside(c.vaultPath, system)).folders.find((f) => RULES.test(label(f))) ?? `${system}/${pt ? 'Regras' : 'Rules'}`;
+  return (await inside(c.vaultPath, rules)).folders.find((f) => TOOLS.test(label(f))) ?? `${rules}/${pt ? 'Ferramentas' : 'Tools'}`;
+}
+
+/** What the phone app needs to make a game as addGame() does: the systems that take one, and the simple oracle's text. */
+export interface NewGames {
+  /** With {{title}} for its name. */
+  oracleText: string;
+  /** A note of the vault, or a text of NotesBook's own. */
+  template?: string;
+  templateText?: string;
+  systems: { folder: string; /** A new game's own. */ folders: string[]; oracle: { name: string; folder: string };
+    /** What the new game makes in its turn, until the PC has seen it; its name goes where {{game}} is. */
+    makes: Make[] }[];
+}
+export async function newGames(c: C, divider: string): Promise<NewGames | null> {
+  const systems: NewGames['systems'] = [];
+  for (const folder of (await inside(c.vaultPath, divider)).folders) {
+    if (!(await isSystem(c, folder))) continue;
+    const { games, alone } = await layout(c, folder);
+    if (alone) continue;
+    const folders = await foldersLike(c, games);
+    systems.push({ folder, folders, makes: await makesOfNew(c, folder, folders), oracle: { name: oracleName(folder, c.language === 'pt'), folder: await toolsOf(c, folder) } });
+  }
+  if (!systems.length) return null;
+  const kit = await kitOf(c);
+  return { oracleText: oracleNote('{{title}}', c.language), ...(kit ? { template: kit.note } : { templateText: texts(c.language).kitTemplate.join('\n') }), systems };
+}
+
 /** Makes a game: its folder, its note, and the folders for its sessions and characters. Returns the note's path. */
 export async function addGame(c: C, body: any, now: Date): Promise<string> {
   const system = await knownSystem(c, body?.divider, body?.system);
@@ -86,13 +125,10 @@ export async function addGame(c: C, body: any, now: Date): Promise<string> {
   // Its sessions and characters link to it by its name.
   const folder = `${system}/${name}`;
   if ((await linkedNotes(c, '', `[[${name}]]`)).length || (await fs.stat(path.join(c.vaultPath, folder)).catch(() => null))) throw new NoteError('There is already a note or a folder with this name: choose another one.');
-  const pt = c.language === 'pt';
-  const template = (await templatesOf(c)).find((t) => /^kit$/i.test(t.name))?.text ?? texts(c.language).kitTemplate.join('\n');
+  const template = (await kitOf(c))?.text ?? texts(c.language).kitTemplate.join('\n');
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
   const oracle = body.play === 'solo' && body.oracle ? await oracleSaid(c, body.divider, system, body.oracle) : null;
-  // Named as in the system's other games ("Investigators"), when they have one.
-  const others = (await Promise.all(games.map((g) => inside(c.vaultPath, g.folder)))).flatMap((g) => g.folders).map(last);
-  const like = (is: RegExp, otherwise: string) => others.find((f) => is.test(label(f))) ?? otherwise;
+  const folders = await foldersLike(c, games);
   const note = await createIn(c, folder, name, () => {
     const text = fillTemplate(template, { title: name, date: localDate(now), now, ...formats });
     const values: Record<string, string> = { play: body.play };
@@ -100,7 +136,7 @@ export async function addGame(c: C, body: any, now: Date): Promise<string> {
     if (oracle) values.oracle = oracle;
     return put(text, values);
   });
-  for (const f of [like(SESSIONS, pt ? 'Sessões' : 'Sessions'), like(CHARACTERS, pt ? 'Personagens' : 'Characters')]) await fs.mkdir(path.join(c.vaultPath, folder, f), { recursive: true });
+  for (const f of folders) await fs.mkdir(path.join(c.vaultPath, folder, f), { recursive: true });
   return note;
 }
 

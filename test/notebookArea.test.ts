@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import * as nb from '../src/notebook.ts';
-import { addToArea, readArea, sortInArea } from '../src/notebookArea.ts';
+import { addToArea, phoneAreas, readArea, sortInArea } from '../src/notebookArea.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 let vault: string;
@@ -81,6 +81,56 @@ test('the task lists with the name of the area or a project are counted while th
   await write('Tasks/Home.md', list('- [ ] Six %%t6%%'));
   const { tasks } = await readArea(c, '10 ✊ Community', NOW);
   assert.deepEqual(tasks.map((t) => [t.name, t.open]), [['Community', 1], ['Seed Library', 2]]);
+});
+
+test('the phone app shows the same page', async () => {
+  const D = '10 ✊ Community';
+  await write(`${D}/Loose.md`);
+  await write(`${D}/Other/Thing.md`);
+  await write(`${D}/Choir/Reuniões/2027-02-01 Voices.md`);
+  await write(`${D}/Choir/Reuniões/No day.md`);
+  await write(`${D}/Choir/Reuniões/2027-03-20.md`, '---\ntime: "9:00"\n---\n');
+  await write(`${D}/Choir/Ideias/Tour.md`, '- a list\n');
+  await write(`${CLUB}/🔁 Projects/Empty of words/Notes/One.md`);
+  await fs.mkdir(path.join(vault, CLUB, '🔁 Projects', 'Nothing yet'));
+  const says = [
+    '# Says 0\n## Head\nx', '---\na: b\n---\n%% hint %%\n![[x.png]]\n---\n| a |\nThe [[Hall|hall]] one.\nTwo.', '- item\nafter', '> [!note] Titled\n> in',
+    '```\ncode\n```\n%% vault-sync:start x %%\nmine\n%% vault-sync:end x %%\n1. n', 'word '.repeat(90), '# Another\ntext', '# Says 7\r\n\r\nWith **returns**.\r\n',
+  ];
+  for (const [i, text] of says.entries()) await write(`${CLUB}/🧭 Roles/Says ${i}.md`, text);
+  c.taskLists = ['Community', 'Seed Library', 'Choir', 'Home'].map((n) => ({ key: n, note: n })) as Config['taskLists'];
+  const list = (lines: string) => `%% vault-sync:start tarefas %%\n${lines}\n%% vault-sync:end tarefas %%\n`;
+  await write('Tasks/Community.md', list('- [ ] One %%t1%%\n- [x] Two %%t2%%'));
+  await write('Tasks/Seed Library.md', list('- [ ] Three 📅 2027-03-01 %%t3%%\n- [ ] Four 📅 2027-05-01 %%t4%%'));
+  await write('Tasks/Choir.md', list('- [x] Five %%t5%%'));
+  await write('Tasks/Home.md', list('- [ ] Six %%t6%%'));
+
+  const all = (await fs.readdir(vault, { recursive: true, withFileTypes: true })).map((e) => ({ dir: e.isDirectory(), at: path.relative(vault, path.join(e.parentPath, e.name)).replaceAll('\\', '/') }));
+  const paths = (dir: boolean) => all.filter((e) => e.dir === dir).map((e) => e.at).sort();
+  const files: Record<string, string> = {};
+  const changed: Record<string, number> = {};
+  for (const [i, at] of paths(false).entries()) {
+    files[at] = await read(at);
+    changed[at] = Date.UTC(2027, 0, 1 + i, 12);
+    await fs.utimes(path.join(vault, at), new Date(changed[at]), new Date(changed[at]));
+  }
+  const p = await readArea(c, D, NOW);
+  const dated = (l: { note: string; name: string; date?: string; time?: string; place?: string; cancelled?: boolean }[]) =>
+    l.map((n) => [n.note, n.name, n.date ?? null, n.time ?? '', n.place ?? '', Boolean(n.cancelled)]);
+  const cards = (l: (typeof p.areas)[0]['projects']) => l.map((x) => [x.name, x.note ?? null, x.says ?? null, x.changed ? Date.parse(x.changed) : null, x.notes.map((n) => n.note)]);
+  const said = {
+    divider: D, today: '2027-03-10', files, folders: paths(true), changed, areas: await phoneAreas(c, D),
+    others: p.others.flatMap((o) => o.notes.map((n) => n.note)).sort(),
+    tasks: p.tasks.map((t) => [t.name, t.open]),
+    page: p.areas.map((a) => ({
+      folder: a.folder, name: a.name, main: a.main ?? null, notes: a.notes.map((n) => n.note), coming: dated(a.coming), inbox: dated(a.inbox),
+      projects: cards(a.projects), roles: cards(a.roles), events: dated(a.events), meetings: dated(a.meetings), writing: dated(a.writing), ideas: dated(a.ideas),
+    })),
+  };
+  const file = new URL('./fixtures/area-page.json', import.meta.url);
+  const json = `${JSON.stringify(said, null, 1)}\n`;
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, json);
+  assert.deepEqual(JSON.parse(json), JSON.parse(await fs.readFile(file, 'utf8')), 'run it with UPDATE_FIXTURES=1, then the tests of the app');
 });
 
 test('an event and a meeting are made from their templates, with their day, and never replace one', async () => {

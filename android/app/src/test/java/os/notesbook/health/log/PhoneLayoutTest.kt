@@ -165,4 +165,18 @@ class PhoneLayoutTest {
         assertEquals("https://github.com/o/r/releases/download/v1/NotesBook-0.10.0.apk", items[0].url)
         assertEquals(null, items[1].url)
     }
+
+    @Test
+    fun `what waits in an inbox, and where it can go`() {
+        fun layout(inbox: String) = DayLayout.parse("""{"day":{"folder":"Daily","format":"YYYY-MM-DD"}$inbox}""")!!
+        val l = layout(""","inbox":"Notes/Inbox"""")
+        assertTrue(l.inInbox("Notes/Inbox/Call.md"))
+        for (other in listOf("Notes/Inbox/Old/Call.md", "Notes/Call.md", "Call.md")) assertFalse(other, l.inInbox(other))
+        // An older NotesBook on the PC says none, and a folder outside the vault isn't one.
+        for (none in listOf("", ""","inbox":"../Inbox"""")) assertFalse(none, layout(none).inInbox("Inbox/Call.md"))
+        val a = AreaFolders("Choir", "Choir", mapOf("inbox" to listOf("Choir/Inbox"), "ideas" to listOf("Choir/Ideas"), "meetings" to listOf("Choir/Meetings")))
+        assertTrue(a.inInbox("Choir/Inbox/Song.md"))
+        assertFalse(a.inInbox("Choir/Ideas/Song.md"))
+        assertEquals(listOf("Choir/Ideas", "Choir/Meetings"), a.places)
+    }
 }

@@ -11,20 +11,12 @@ const AFTER_TYPING = 400;
 const LOOK_EVERY = 1000;
 const LOOK_EVERY_READING = 3000;
 const FRONTMATTER = /^---\n([^]*?)\n---[ \t]*(?:\n|$)/;
-const AGENDA_END = /^%% vault-sync:end agenda %%[ \t]*(?:\n|$)\n?/m;
 
-/** A note's parts: { yaml, body } are for boxes; `before` and `between` are kept as they are. */
+/** A note's parts: { yaml, body } are for boxes; `before`, `between` and `after` are kept as they are. */
 export function noteParts(text) {
   const m = FRONTMATTER.exec(text);
   if (!m) return { before: '', yaml: null, between: '', body: text };
   return { before: '---\n', yaml: m[1], between: m[0].slice(4 + m[1].length), body: text.slice(m[0].length) };
-}
-
-/** The day's: the properties and the agenda are kept, and what follows is the day's text. */
-export function dayParts(text) {
-  const agenda = AGENDA_END.exec(text);
-  const at = agenda ? agenda.index + agenda[0].length : (FRONTMATTER.exec(text)?.[0].length ?? 0);
-  return { before: text.slice(0, at), yaml: null, between: '', body: text.slice(at) };
 }
 
 /** What to replace, as places in the text, to turn `now` into `next`. */
@@ -116,8 +108,8 @@ export class LiveNote {
 
   /** The whole note, as it is on the page now. */
   text() {
-    const { before, between, yaml } = this.parts;
-    return before + (yaml === null ? '' : this.yaml.value) + between + this.body.value;
+    const { before, between, yaml, after = '' } = this.parts;
+    return before + (yaml === null ? '' : this.yaml.value) + between + this.body.value + after;
   }
 
   put(text) {

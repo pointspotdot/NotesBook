@@ -46,12 +46,13 @@ test('only reading: every request that could change something is refused, and th
     // Every POST the two files know, so a new one is refused too, or listed here on purpose.
     const routes = ['server.ts', 'notebookApi.ts'].flatMap((f) => [...readFileSync(path.join(root, 'src', 'settings', f), 'utf8').matchAll(/'POST (\/api\/[^']+)'/g)].map((m) => m[1]));
     assert.ok(routes.length > 20);
-    const open = ['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going'];
+    const open = ['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going', '/api/notebook/folded'];
     for (const r of routes) if (!open.includes(r)) assert.equal(await post(r, { note: 'Ideas/A.md', base: '# A\n\n[[B]]\n', mine: 'changed', text: 'x', folder: 'Ideas', title: 'New' }), 423, r);
     assert.equal(await post('/api/notebook/links', { note: 'Ideas/A.md', text: '[[B]]' }), 200);
     assert.equal(await post('/api/notebook/kind', { folder: 'Ideas', kind: 'list' }), 200);
     assert.equal(await post('/api/notebook/show', { folder: 'Ideas', shown: false }), 200);
     assert.equal(await post('/api/notebook/going', { going: 'list' }), 200);
+    assert.equal(await post('/api/notebook/folded', { part: 'tasks', folded: true }), 200);
     const read = async (p: string): Promise<any> => (await fetch(base + p, { headers: { cookie } })).json();
     assert.equal((await read('/api/notebook')).readOnly, true);
     assert.equal((await read('/api/notebook/note?note=Ideas%2FA.md')).text, '# A\n\n[[B]]\n');

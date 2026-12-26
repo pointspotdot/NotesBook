@@ -1,0 +1,340 @@
+{
+ "facts": [
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": " 17/11/1990 ",
+   "met": null,
+   "after": "---\naniversario: 17/11/1990\n---\nx\n"
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": "",
+   "met": null,
+   "after": "---\naniversario: \n---\nx\n"
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": "soon",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": "3 de abril",
+   "met": "At  the \"Club\"",
+   "after": "---\naniversario: 3 de abril\nhow_we_met: \"At the \\\"Club\\\"\"\n---\nx\n"
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": null,
+   "met": "",
+   "after": "---\naniversario: \n---\nx\n"
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": null,
+   "met": "Book Club: spring",
+   "after": "---\naniversario: \nhow_we_met: \"Book Club: spring\"\n---\nx\n"
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": null,
+   "met": "-a walk",
+   "after": "---\naniversario: \nhow_we_met: \"-a walk\"\n---\nx\n"
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": "31/2",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": "29/2",
+   "met": null,
+   "after": "---\naniversario: 29/2\n---\nx\n"
+  },
+  {
+   "text": "---\naniversario: \n---\nx\n",
+   "birthday": "--11-17",
+   "met": "C:\\x: \"y\"",
+   "after": "---\naniversario: \"--11-17\"\nhow_we_met: \"C:\\\\x: \\\"y\\\"\"\n---\nx\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": " 17/11/1990 ",
+   "met": null,
+   "after": "---\r\nbirthday: 17/11/1990\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": "",
+   "met": null,
+   "after": "---\r\nbirthday: \r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": "soon",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": "3 de abril",
+   "met": "At  the \"Club\"",
+   "after": "---\r\nbirthday: 3 de abril\r\nhow_we_met: \"At the \\\"Club\\\"\"\r\n---\r\nx\r\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": null,
+   "met": "",
+   "after": "---\r\nbirthday: 3/4\r\nhow_we_met: \r\n---\r\nx\r\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": null,
+   "met": "Book Club: spring",
+   "after": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": null,
+   "met": "-a walk",
+   "after": "---\r\nbirthday: 3/4\r\nhow_we_met: \"-a walk\"\r\n---\r\nx\r\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": "31/2",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": "29/2",
+   "met": null,
+   "after": "---\r\nbirthday: 29/2\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n"
+  },
+  {
+   "text": "---\r\nbirthday: 3/4\r\nhow_we_met: \"Book Club: spring\"\r\n---\r\nx\r\n",
+   "birthday": "--11-17",
+   "met": "C:\\x: \"y\"",
+   "after": "---\r\nbirthday: \"--11-17\"\r\nhow_we_met: \"C:\\\\x: \\\"y\\\"\"\r\n---\r\nx\r\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": " 17/11/1990 ",
+   "met": null,
+   "after": "---\nbirthday: 17/11/1990\n---\n# Bia\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": "",
+   "met": null,
+   "after": "# Bia\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": "soon",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": "3 de abril",
+   "met": "At  the \"Club\"",
+   "after": "---\nbirthday: 3 de abril\nhow_we_met: \"At the \\\"Club\\\"\"\n---\n# Bia\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": null,
+   "met": "",
+   "after": "# Bia\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": null,
+   "met": "Book Club: spring",
+   "after": "---\nhow_we_met: \"Book Club: spring\"\n---\n# Bia\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": null,
+   "met": "-a walk",
+   "after": "---\nhow_we_met: \"-a walk\"\n---\n# Bia\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": "31/2",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": "29/2",
+   "met": null,
+   "after": "---\nbirthday: 29/2\n---\n# Bia\n"
+  },
+  {
+   "text": "# Bia\n",
+   "birthday": "--11-17",
+   "met": "C:\\x: \"y\"",
+   "after": "---\nbirthday: \"--11-17\"\nhow_we_met: \"C:\\\\x: \\\"y\\\"\"\n---\n# Bia\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": " 17/11/1990 ",
+   "met": null,
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": "",
+   "met": null,
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": "soon",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": "3 de abril",
+   "met": "At  the \"Club\"",
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": null,
+   "met": "",
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": null,
+   "met": "Book Club: spring",
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": null,
+   "met": "-a walk",
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": "31/2",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": "29/2",
+   "met": null,
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbroken\n",
+   "birthday": "--11-17",
+   "met": "C:\\x: \"y\"",
+   "after": "---\nbroken\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": " 17/11/1990 ",
+   "met": null,
+   "after": "---\nbirthday: 17/11/1990\ncomo_nos_conhecemos:\n---\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": "",
+   "met": null,
+   "after": "---\nbirthday: \ncomo_nos_conhecemos:\n---\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": "soon",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": "3 de abril",
+   "met": "At  the \"Club\"",
+   "after": "---\nbirthday: 3 de abril\ncomo_nos_conhecemos: \"At the \\\"Club\\\"\"\n---\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": null,
+   "met": "",
+   "after": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": null,
+   "met": "Book Club: spring",
+   "after": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos: \"Book Club: spring\"\n---\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": null,
+   "met": "-a walk",
+   "after": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos: \"-a walk\"\n---\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": "31/2",
+   "met": null,
+   "after": null
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": "29/2",
+   "met": null,
+   "after": "---\nbirthday: 29/2\ncomo_nos_conhecemos:\n---\n"
+  },
+  {
+   "text": "---\nbirthday: \"[[17]] of May\"\ncomo_nos_conhecemos:\n---\n",
+   "birthday": "--11-17",
+   "met": "C:\\x: \"y\"",
+   "after": "---\nbirthday: \"--11-17\"\ncomo_nos_conhecemos: \"C:\\\\x: \\\"y\\\"\"\n---\n"
+  }
+ ],
+ "today": "2027-03-10",
+ "folder": "62 👥 People",
+ "note": "62 👥 People/Ana.md",
+ "notes": {
+  "62 👥 People/Ana.md": "---\nbirthday: 17/11/1990\nhow_we_met: \"At school: second year\"\n---\n## Coisas a lembrar\n\nLikes tea\n- [[Leaf|Ferns]]\n",
+  "62 👥 People/Old friends/Bia.md": "# Bia\n",
+  "62 👥 People/👥 People.md": "",
+  "62 👥 People/📖 How.md": "---\ntype: guide\n---\n[[Ana]]\n",
+  "Books/Leaf.md": "---\nauthor: \"[[Ana]]\"\n---\n",
+  "Daily/2027-03-01.md": "---\nwith:\n  - \"[[Ana]]\"\n---\n",
+  "Daily/2027-03-05.md": "---\nread: true\n---\n## Who with\n- [[62 👥 People/Ana|Ana]] and [[Bia]]\n\n## How I felt\n[[Rui]]\n",
+  "Daily/2027-03-08.md": "I thought of [[Ana]]\n",
+  "Daily/2027-03-20.md": "---\nwith: [\"[[Ana]]\"]\n---\n"
+ },
+ "next": {
+  "date": "2027-11-17",
+  "turns": 37
+ },
+ "days": [
+  {
+   "date": "2027-03-20",
+   "note": "Daily/2027-03-20.md"
+  },
+  {
+   "date": "2027-03-05",
+   "note": "Daily/2027-03-05.md"
+  },
+  {
+   "date": "2027-03-01",
+   "note": "Daily/2027-03-01.md"
+  }
+ ],
+ "mentions": [
+  "Books/Leaf.md",
+  "Daily/2027-03-08.md"
+ ]
+}

@@ -155,7 +155,7 @@ function New-InboxNote {
     # With the notebook nothing opens by itself: it only says where the note is, and a click opens it.
     if ($script:status.balloons -ne $false) {
       $name = (([string]$r.note -split '/')[-1]) -replace '\.md$', ''
-      Show-Balloon 6000 'NotesBook' ($w.saved -f $name) 'None' (Get-NoteScreen ([string]$r.note))
+      Show-Balloon 6000 'NotesBook' ($w.saved -f $name) 'None' $(if (Test-InObsidian) { [string]$r.uri } else { Get-NoteScreen ([string]$r.note) })
     }
   }
   elseif ($r -and $r.uri) { Start-Process $r.uri }
@@ -246,12 +246,17 @@ function Open-Home {
   if ($script:status -and $script:status.homeNoteUri) { Start-Process $script:status.homeNoteUri }
 }
 
+# With the notes read and written in Obsidian (Settings, Appearance), it's what NotesBook opens; the Settings on a PC
+# without it.
+function Test-InObsidian { return [bool]($script:status -and $script:status.notesIn -eq 'obsidian') }
+function Open-Vault { if ($hasObsidian) { Start-Process $script:status.vaultUri } else { Open-Screen '' } }
+
 function Open-TodayNote {
   if ($script:status) { Start-Process $script:status.todayNoteUri }
 }
 
 # A screen of the settings page (#/vault, #/phone...): a single-use link from the service, opened in NotesBook's own
-# window (settings-window.ps1, with the WebView2 SDK in webview2\), or else in the browser.
+# window (settings-window.ps1, with the WebView2 SDK in webview2\), or else, or when the settings say so, in the browser.
 function Open-Screen([string]$Screen) {
   $r = Invoke-Service 'POST' '/page-token'
   if ($r -and $r.url) {
@@ -260,7 +265,7 @@ function Open-Screen([string]$Screen) {
     if ($r.notebook -eq $true -and -not $Screen) { $Screen = 'settings' }
     if ($Screen) { $url += '#/' + $Screen }
     $app = Split-Path $PSScriptRoot -Parent
-    if (Test-Path -LiteralPath (Join-Path $app 'webview2\Microsoft.Web.WebView2.WinForms.dll')) {
+    if ($r.openIn -ne 'browser' -and (Test-Path -LiteralPath (Join-Path $app 'webview2\Microsoft.Web.WebView2.WinForms.dll'))) {
       $wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
       $q = { param($a) '"' + ($a -replace '"', '') + '"' }
       $argList = @('//B', '//Nologo', '//E:JScript', (& $q (Join-Path $PSScriptRoot 'run-hidden.js')),
@@ -423,9 +428,10 @@ $itemRestart.add_Click({ Invoke-Service 'POST' '/restart' | Out-Null; Set-Tip $(
 $itemQuit = $menu.Items.Add('Quit')
 $itemQuit.add_Click({ Invoke-Service 'POST' '/quit' | Out-Null; Exit-Tray })
 $tray.ContextMenuStrip = $menu
-# With the notebook on, one click opens it (as it was left, when its window is open); else two open today's note.
-$tray.add_MouseClick({ param($sender, $e) if ($script:words -and $e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Open-Screen 'open' } })
-$tray.add_DoubleClick({ if (-not $script:words) { Open-TodayNote } })
+# With the notebook on, one click opens it (as it was left, when its window is open). With the notes in Obsidian, two
+# open Obsidian; without the notebook, today's note.
+$tray.add_MouseClick({ param($sender, $e) if ($script:words -and -not (Test-InObsidian) -and $e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Open-Screen 'open' } })
+$tray.add_DoubleClick({ if (Test-InObsidian) { Open-Vault } elseif (-not $script:words) { Open-TodayNote } })
 
 # The menu for the notebook, or without it. The words are the notebook's own, so they change with its language.
 function Update-Menu($s) {
@@ -434,9 +440,15 @@ function Update-Menu($s) {
   $on = $null -ne $w
   foreach ($i in @($itemOpen, $itemNew, $openSep)) { $i.Visible = $on }
   $itemObsidian.Visible = $on -and $hasObsidian
+  # Behind Obsidian, that's what is opened most: the notebook has no entry, and today's note has one.
+  $behind = $on -and $s.notesIn -eq 'obsidian'
+  $itemOpen.Visible = $on -and -not $behind
+  $itemObsidian.Font = New-Object System.Drawing.Font($menu.Font, $(if ($behind) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
   # In the notebook these are Today itself; the log is a screen of its Settings.
   foreach ($i in @($itemToday, $itemHome, $itemNote, $itemCapture, $itemLog)) { $i.Visible = -not $on }
+  $itemNote.Visible = -not $on -or ($behind -and $hasObsidian)
   if (-not $on) { return }
+  $itemNote.Text = $w.todayNote
   $itemOpen.Text = $w.open
   $itemNew.Text = $w.capture
   $itemRefresh.Text = $w.refresh
@@ -456,7 +468,7 @@ $signInHandler = {
 $attentionHandler = {
   param($sender, $e)
   $open = [string]$sender.Tag
-  if ($script:words -and $sender.Name) {
+  if ($script:words -and $sender.Name -and -not (Test-InObsidian)) {
     # A note, in the notebook. Today's is the first page itself.
     if ($open -eq $script:status.todayNoteUri) { Open-Screen 'today' } else { Open-Screen (Get-NoteScreen $sender.Name) }
     return
@@ -596,7 +608,9 @@ function Update-Tray {
 $tray.add_BalloonTipClicked({
   $opens = $script:balloonOpens
   $script:balloonOpens = ''
-  if ($opens -eq 'today-note') { Open-TodayNote } elseif ($opens) { Open-Screen $opens }
+  if ($opens -eq 'today-note' -or ($opens -eq 'today' -and (Test-InObsidian))) { Open-TodayNote }
+  elseif ($opens.StartsWith('obsidian:')) { Start-Process $opens }
+  elseif ($opens) { Open-Screen $opens }
 })
 $tray.add_BalloonTipClosed({ $script:balloonOpens = '' })
 

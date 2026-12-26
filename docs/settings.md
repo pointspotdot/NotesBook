@@ -16,17 +16,34 @@ Windows Update. It's kept apart from your browser:
   browser too, as Google expects.
 - **One window.** **Settings** again brings the open window to the front, on the screen you asked for (if Windows
   keeps another program in front, NotesBook's taskbar button flashes).
+- **Where you left it.** It opens with the size and in the place it had, also on a second screen, and maximized if it
+  was. When that screen isn't there, it opens in the middle.
 
 If WebView2 is missing (it's part of Windows 11 and of Microsoft Edge), the settings open in your browser instead, as
-a tab.
+a tab. If you like the browser better, choose it in **Settings → Appearance**, under **Open it in**: from then on,
+NotesBook opens there.
+
+### Only as a service, with Obsidian
+
+If you read and write your notes in Obsidian, NotesBook can stay behind it. In **Settings → Appearance**, under **Use
+it**, choose **Only as a service, with Obsidian**:
+
+- NotesBook goes on syncing, filling in the day and sending notifications, as before.
+- Its window has only the Settings, without the notebook's sections. A link to a note opens Obsidian.
+- A double-click on the icon by the clock, or **NotesBook** in the Start menu, opens Obsidian. With the right button
+  there are also **Open today's note** and **Settings**.
+- Notifications open the note in Obsidian.
+
+Choose **As my notebook** there to have the notebook back, as you left it. The phone app stays as it is. On a PC without
+Obsidian, the Settings open instead.
 
 ## In the notebook
 
-With the notebook on, as the installer leaves it, the settings are its last divider, by subject. The screens described below
-are the same, in these places:
+With the notebook on, as the installer leaves it, the settings are its last section, by subject. The screens described
+below are the same, in these places:
 
 - **Settings → Start**: how things are and what needs you, with **Overview** and **Getting started**.
-- **Settings → Appearance**: the language, the theme, the dividers and the templates.
+- **Settings → Appearance**: the language, the theme, how you use NotesBook, the sections and the templates.
 - **Settings → Google**: the accounts, the calendars and the tasks.
 - **Settings → Obsidian**: what is missing for Obsidian to open the same notes.
 - **Settings → Habits**, **Settings → Notifications** and **Settings → Phone**.

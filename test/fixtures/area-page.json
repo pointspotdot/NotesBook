@@ -1,0 +1,340 @@
+{
+ "divider": "10 ✊ Community",
+ "today": "2027-03-10",
+ "files": {
+  "10 ✊ Community/Choir/Ideias/Tour.md": "- a list\n",
+  "10 ✊ Community/Choir/Reuniões/2027-02-01 Voices.md": "",
+  "10 ✊ Community/Choir/Reuniões/2027-03-20.md": "---\ntime: \"9:00\"\n---\n",
+  "10 ✊ Community/Choir/Reuniões/No day.md": "",
+  "10 ✊ Community/Loose.md": "",
+  "10 ✊ Community/Other/Thing.md": "",
+  "10 ✊ Community/🌳 Garden Club/🌳 Garden Club.md": "",
+  "10 ✊ Community/🌳 Garden Club/📅 Events/2027-03-09 Open day.md": "",
+  "10 ✊ Community/🌳 Garden Club/📅 Events/Workshop.md": "---\ndate: 2027-01-05\n---\n",
+  "10 ✊ Community/🌳 Garden Club/📖 About.md": "",
+  "10 ✊ Community/🌳 Garden Club/📥 Inbox/2027-04-01 Lunch.md": "---\nlocation: \"The hall\"\n---\n",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Empty of words/Notes/One.md": "",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Map.md": "Open gardens.\n",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Seed library.md": "# Seed library\n\n> Seeds to **borrow**.\n\n## Rules\n",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Sessions/2027-03-10 Sorting.md": "---\ntime: \"10:00\"\nevent_status: cancelled\n---\n",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 0.md": "# Says 0\n## Head\nx",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 1.md": "---\na: b\n---\n%% hint %%\n![[x.png]]\n---\n| a |\nThe [[Hall|hall]] one.\nTwo.",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 2.md": "- item\nafter",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 3.md": "> [!note] Titled\n> in",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 4.md": "```\ncode\n```\n%% vault-sync:start x %%\nmine\n%% vault-sync:end x %%\n1. n",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 5.md": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 6.md": "# Another\ntext",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 7.md": "# Says 7\r\n\r\nWith **returns**.\r\n",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website/Website.md": "## Inventory\nwords\n",
+  "Tasks/Choir.md": "%% vault-sync:start tarefas %%\n- [x] Five %%t5%%\n%% vault-sync:end tarefas %%\n",
+  "Tasks/Community.md": "%% vault-sync:start tarefas %%\n- [ ] One %%t1%%\n- [x] Two %%t2%%\n%% vault-sync:end tarefas %%\n",
+  "Tasks/Home.md": "%% vault-sync:start tarefas %%\n- [ ] Six %%t6%%\n%% vault-sync:end tarefas %%\n",
+  "Tasks/Seed Library.md": "%% vault-sync:start tarefas %%\n- [ ] Three 📅 2027-03-01 %%t3%%\n- [ ] Four 📅 2027-05-01 %%t4%%\n%% vault-sync:end tarefas %%\n"
+ },
+ "folders": [
+  "10 ✊ Community",
+  "10 ✊ Community/Choir",
+  "10 ✊ Community/Choir/Ideias",
+  "10 ✊ Community/Choir/Reuniões",
+  "10 ✊ Community/Other",
+  "10 ✊ Community/🌳 Garden Club",
+  "10 ✊ Community/🌳 Garden Club/📅 Events",
+  "10 ✊ Community/🌳 Garden Club/📥 Inbox",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Empty of words",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Empty of words/Notes",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Nothing yet",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library",
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Sessions",
+  "10 ✊ Community/🌳 Garden Club/🗣️ Meetings",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website",
+  "Tasks"
+ ],
+ "changed": {
+  "10 ✊ Community/Choir/Ideias/Tour.md": 1798804800000,
+  "10 ✊ Community/Choir/Reuniões/2027-02-01 Voices.md": 1798891200000,
+  "10 ✊ Community/Choir/Reuniões/2027-03-20.md": 1798977600000,
+  "10 ✊ Community/Choir/Reuniões/No day.md": 1799064000000,
+  "10 ✊ Community/Loose.md": 1799150400000,
+  "10 ✊ Community/Other/Thing.md": 1799236800000,
+  "10 ✊ Community/🌳 Garden Club/🌳 Garden Club.md": 1799323200000,
+  "10 ✊ Community/🌳 Garden Club/📅 Events/2027-03-09 Open day.md": 1799409600000,
+  "10 ✊ Community/🌳 Garden Club/📅 Events/Workshop.md": 1799496000000,
+  "10 ✊ Community/🌳 Garden Club/📖 About.md": 1799582400000,
+  "10 ✊ Community/🌳 Garden Club/📥 Inbox/2027-04-01 Lunch.md": 1799668800000,
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Empty of words/Notes/One.md": 1799755200000,
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Map.md": 1799841600000,
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Seed library.md": 1799928000000,
+  "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Sessions/2027-03-10 Sorting.md": 1800014400000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 0.md": 1800100800000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 1.md": 1800187200000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 2.md": 1800273600000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 3.md": 1800360000000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 4.md": 1800446400000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 5.md": 1800532800000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 6.md": 1800619200000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 7.md": 1800705600000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website/Website.md": 1800792000000,
+  "Tasks/Choir.md": 1800878400000,
+  "Tasks/Community.md": 1800964800000,
+  "Tasks/Home.md": 1801051200000,
+  "Tasks/Seed Library.md": 1801137600000
+ },
+ "areas": [
+  {
+   "folder": "10 ✊ Community/🌳 Garden Club",
+   "name": "Garden Club",
+   "sections": {
+    "events": [
+     "10 ✊ Community/🌳 Garden Club/📅 Events"
+    ],
+    "inbox": [
+     "10 ✊ Community/🌳 Garden Club/📥 Inbox"
+    ],
+    "projects": [
+     "10 ✊ Community/🌳 Garden Club/🔁 Projects"
+    ],
+    "meetings": [
+     "10 ✊ Community/🌳 Garden Club/🗣️ Meetings"
+    ],
+    "roles": [
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles"
+    ]
+   }
+  },
+  {
+   "folder": "10 ✊ Community/Choir",
+   "name": "Choir",
+   "sections": {
+    "ideas": [
+     "10 ✊ Community/Choir/Ideias"
+    ],
+    "meetings": [
+     "10 ✊ Community/Choir/Reuniões"
+    ]
+   }
+  }
+ ],
+ "others": [
+  "10 ✊ Community/Loose.md",
+  "10 ✊ Community/Other/Thing.md"
+ ],
+ "tasks": [
+  [
+   "Community",
+   1
+  ],
+  [
+   "Seed Library",
+   2
+  ]
+ ],
+ "page": [
+  {
+   "folder": "10 ✊ Community/🌳 Garden Club",
+   "name": "Garden Club",
+   "main": "10 ✊ Community/🌳 Garden Club/🌳 Garden Club.md",
+   "notes": [
+    "10 ✊ Community/🌳 Garden Club/📖 About.md"
+   ],
+   "coming": [
+    [
+     "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Sessions/2027-03-10 Sorting.md",
+     "Sorting",
+     "2027-03-10",
+     "10:00",
+     "",
+     true
+    ],
+    [
+     "10 ✊ Community/🌳 Garden Club/📥 Inbox/2027-04-01 Lunch.md",
+     "Lunch",
+     "2027-04-01",
+     "",
+     "The hall",
+     false
+    ]
+   ],
+   "inbox": [
+    [
+     "10 ✊ Community/🌳 Garden Club/📥 Inbox/2027-04-01 Lunch.md",
+     "Lunch",
+     "2027-04-01",
+     "",
+     "The hall",
+     false
+    ]
+   ],
+   "projects": [
+    [
+     "Empty of words",
+     null,
+     null,
+     1799755200000,
+     [
+      "10 ✊ Community/🌳 Garden Club/🔁 Projects/Empty of words/Notes/One.md"
+     ]
+    ],
+    [
+     "Nothing yet",
+     null,
+     null,
+     null,
+     []
+    ],
+    [
+     "Seed library",
+     "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Seed library.md",
+     "Seeds to borrow.",
+     1800014400000,
+     [
+      "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Sessions/2027-03-10 Sorting.md"
+     ]
+    ],
+    [
+     "Map",
+     "10 ✊ Community/🌳 Garden Club/🔁 Projects/Map.md",
+     "Open gardens.",
+     1799841600000,
+     []
+    ]
+   ],
+   "roles": [
+    [
+     "Website",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website/Website.md",
+     null,
+     1800792000000,
+     []
+    ],
+    [
+     "Says 0",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 0.md",
+     null,
+     1800100800000,
+     []
+    ],
+    [
+     "Says 1",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 1.md",
+     "The hall one.",
+     1800187200000,
+     []
+    ],
+    [
+     "Says 2",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 2.md",
+     null,
+     1800273600000,
+     []
+    ],
+    [
+     "Says 3",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 3.md",
+     "Titled",
+     1800360000000,
+     []
+    ],
+    [
+     "Says 4",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 4.md",
+     null,
+     1800446400000,
+     []
+    ],
+    [
+     "Says 5",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 5.md",
+     "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…",
+     1800532800000,
+     []
+    ],
+    [
+     "Says 6",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 6.md",
+     null,
+     1800619200000,
+     []
+    ],
+    [
+     "Says 7",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 7.md",
+     "With returns.",
+     1800705600000,
+     []
+    ]
+   ],
+   "events": [
+    [
+     "10 ✊ Community/🌳 Garden Club/📅 Events/2027-03-09 Open day.md",
+     "Open day",
+     "2027-03-09",
+     "",
+     "",
+     false
+    ],
+    [
+     "10 ✊ Community/🌳 Garden Club/📅 Events/Workshop.md",
+     "Workshop",
+     "2027-01-05",
+     "",
+     "",
+     false
+    ]
+   ],
+   "meetings": [],
+   "writing": [],
+   "ideas": []
+  },
+  {
+   "folder": "10 ✊ Community/Choir",
+   "name": "Choir",
+   "main": null,
+   "notes": [],
+   "coming": [
+    [
+     "10 ✊ Community/Choir/Reuniões/2027-03-20.md",
+     "2027-03-20",
+     "2027-03-20",
+     "9:00",
+     "",
+     false
+    ]
+   ],
+   "inbox": [],
+   "projects": [],
+   "roles": [],
+   "events": [],
+   "meetings": [
+    [
+     "10 ✊ Community/Choir/Reuniões/2027-02-01 Voices.md",
+     "Voices",
+     "2027-02-01",
+     "",
+     "",
+     false
+    ],
+    [
+     "10 ✊ Community/Choir/Reuniões/No day.md",
+     "No day",
+     null,
+     "",
+     "",
+     false
+    ]
+   ],
+   "writing": [],
+   "ideas": [
+    [
+     "10 ✊ Community/Choir/Ideias/Tour.md",
+     "Tour",
+     null,
+     "",
+     "",
+     false
+    ]
+   ]
+  }
+ ]
+}

@@ -6,9 +6,9 @@ habits](vault-roles-and-habits.md)).
 
 ## What a refresh does
 
-1. **Creates today's daily note** from its template, if it doesn't exist yet, or fills it if it's there but empty
-   (Obsidian can make an empty one when it can't read the template yet). Never for other days. If a conflict copy of
-   today's note exists, it waits.
+1. **Creates today's daily note** from its template, if it doesn't exist yet (the phone app may have made it first),
+   or fills it if it's there but empty (Obsidian can make an empty one when it can't read the template yet). Never for
+   other days. If a conflict copy of today's note exists, it waits.
 2. **Creates this month's monthly notes** (the training log, the health note) from their templates, if they don't
    exist, or fills them if they're there but empty (Obsidian makes an empty one when you follow a link to it first).
    Only the current month; a note with anything in it is never touched, and folders are never created.
@@ -506,9 +506,10 @@ from, and under them what it's about.
   downloaded into the vault. The synopsis is cut at a sentence's end after about 600 characters; for films and series
   it's in the vault's language when TMDB has one, in English otherwise. Cards made before synopses get one at the
   next refresh, once.
-- **Tabletop roleplaying games** (`ttrpg`, in Portuguese `rpg`) have no lookup: the sites that list them don't offer
-  one an app like this may use. Write the `cover` (an image's address) and the rest yourself: the media hub, the
-  gallery and the reviews show them like the others.
+- **Tabletop roleplaying games** (`ttrpg`, in Portuguese `rpg`) get their cover from their article on the English
+  [Wikipedia](https://www.wikipedia.org), once; no key. Only an article with the game's name, that says it's a
+  role-playing game, is taken: a game without one has no cover until you write the `cover` (an image's address)
+  yourself, like the rest. The media hub, the gallery and the reviews show them like the others.
   - **Its sessions:** the notes that link to the TTRPG note and have a date, in their name (`2026-12-12 Session 4`)
     or a `date` property. A daily note whose `playing` (or older `media`) names the game counts too. Each day counts once, its own note
     before the daily one, and links in NotesBook's own sections (the agenda, the reviews) don't count.
@@ -646,8 +647,10 @@ RPG/Moonfall/
     └── The Long Night.md        ← from the Liveplay template
 ```
 
-You don't create the note: NotesBook makes it, in the system's `Liveplays` folder, when you do either of these.
+You don't create the note: NotesBook makes it, in the system's `Liveplays` folder, when you do one of these.
 
+- **Add it in the notebook,** in **Today**: choose **Watched an actual play** or **Listened to an actual play**, write its
+  title and choose the game. On the phone too.
 - **Write it in the day's `watching`,** with the system and a dash: `[[Moonfall - The Long Night]]` (either side first).
   The next refresh makes the note, from that day. For its link too, paste the video's address there instead, or after the
   name (`Moonfall - The Long Night https://youtu.be/…`): it's read as a shared one is (below), and the list then links
@@ -660,6 +663,9 @@ You don't create the note: NotesBook makes it, in the system's `Liveplays` folde
 - **A link it doesn't recognise** goes to the inbox, like any other: a video that doesn't name the system, say, or whose
   description names several. To have it as a liveplay, on any site, give the capture
   a title like the above: `Moonfall - The Long Night`.
+
+In the notebook, they are called **Actual plays**, and are on the shelf with your films and books. A note in a `Liveplays`
+folder counts as one also without `type: liveplay`.
 
 **Your systems** are the notes named like their folder, with that name in their `system` property too:
 `RPG/Moonfall/Moonfall.md` with `system: Moonfall`. Without that, NotesBook can't tell where a liveplay goes.
@@ -685,13 +691,23 @@ SORT start DESC
 ```
 
 Watching isn't playing: a liveplay doesn't count as one of the game's sessions. Once it has a note, link it by its name in
-any day's `watching`. A name with no note and no system in it becomes a film or a series in the media folder.
+any day's `watching`, or in `listening` when you heard it. A name with no note and no system in it becomes a film or a series in the media folder.
 
 ## Conflict copies
 
 When a note changes on two devices before they sync, the sync keeps both: the second as a copy, like
 `2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) or `2026-12-01-DESKTOP-ABC123.md` (some cloud
-services). NotesBook never deletes a daily note's copy; it lists them in the status line, and doesn't
-create today's note while a copy of it exists. A review's copy is merged instead (see
+services). It happens most when you change the day's note on the phone while the PC refreshes it.
+
+At the next refresh NotesBook joins a daily note's copy with the note: what you wrote, filled in or ticked on either
+side stays, and the values it writes itself (steps, sleep, the agenda) are written again. Then it moves the copy out of
+the vault, to the conflict-copies folder in its state folder, with the note as it was before. When both sides changed
+the same line, it can't tell which one you want: the copy stays where it is, and the status line names it. Today's note
+isn't created while a copy of it exists without it. When the phone app and the PC each made today's note before they
+synced, both started from the template, and what you wrote on each side stays.
+
+With Syncthing, any other note's copy is joined with its note in the same way: what was changed on each side stays. To
+know what each side changed, NotesBook keeps the last versions of each note in its state folder (`note-versions`), on
+this PC only. A copy it can't join stays next to the note, and the status line names it. A review's copy is merged too (see
 [The weekly review](#the-weekly-review)). Other notes named after the day, like `2026-12-01 Dentist.md`, aren't
 copies. See [Troubleshooting](troubleshooting.md).

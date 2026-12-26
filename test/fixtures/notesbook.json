@@ -13,6 +13,67 @@
     "dataFiles": {}
   },
   "home": "🏠 Home.md",
+  "inbox": "00 📥 Inbox",
+  "day": {
+    "folder": "50 📔 Diário",
+    "format": "YYYY/MM/YYYY-MM-DD",
+    "template": "80 🧩 Templates/Diário.md",
+    "dateKey": "data",
+    "event": {
+      "time": "hora",
+      "place": "local",
+      "status": "estado_evento",
+      "cancelled": "cancelado"
+    },
+    "habitsNote": "50 📔 Diário/📉 Hábitos.md",
+    "peopleFolder": "",
+    "lists": [],
+    "habits": [
+      {
+        "name": "Ler",
+        "property": "ler",
+        "input": "ler",
+        "type": "checkbox",
+        "combine": "any",
+        "when": "ticked"
+      },
+      {
+        "name": "Água",
+        "property": "agua",
+        "input": "agua",
+        "type": "number",
+        "combine": "highest",
+        "when": "filled"
+      },
+      {
+        "name": "Treino",
+        "property": "treino",
+        "type": "checkbox",
+        "combine": "any",
+        "when": "ticked"
+      },
+      {
+        "name": "Passos",
+        "property": "passos",
+        "type": "number",
+        "combine": "highest",
+        "when": "atLeast",
+        "target": {
+          "property": "objetivo_ativo",
+          "default": 6100
+        }
+      },
+      {
+        "name": "Humor",
+        "property": "humor",
+        "input": "humor",
+        "type": "text",
+        "combine": "any",
+        "when": "filled"
+      }
+    ],
+    "staleDays": 30
+  },
   "sync": {
     "method": "syncthing"
   }

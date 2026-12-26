@@ -1,0 +1,330 @@
+{
+ "today": "2026-12-23",
+ "changes": [
+  {
+   "list": "home",
+   "id": "t1",
+   "title": "Call [[Sam|Sam]]",
+   "due": "2026-12-28",
+   "text": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call [[Sam|Sam]] 📅 2026-12-28 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [ ] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint 📅 2027-01-02 %%t7%%\n- [ ] Someday %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [ ] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n"
+  },
+  {
+   "list": "home",
+   "id": "t1",
+   "title": "Call Sam at noon",
+   "due": "2026-12-20",
+   "text": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call Sam at noon 📅 2026-12-20 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [ ] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint 📅 2027-01-02 %%t7%%\n- [ ] Someday %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [ ] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n"
+  },
+  {
+   "list": "home",
+   "id": "t7",
+   "title": "Paint",
+   "due": null,
+   "text": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call [[Sam|Sam]] 📅 2026-12-20 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [ ] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint %%t7%%\n- [ ] Someday %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [ ] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n"
+  },
+  {
+   "list": "home",
+   "id": "t8",
+   "title": "Someday",
+   "due": "2027-02-01",
+   "text": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call [[Sam|Sam]] 📅 2026-12-20 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [ ] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint 📅 2027-01-02 %%t7%%\n- [ ] Someday 📅 2027-02-01 %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [ ] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n"
+  },
+  {
+   "list": "home",
+   "id": "t8",
+   "title": "Some  day",
+   "due": null,
+   "text": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call [[Sam|Sam]] 📅 2026-12-20 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [ ] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint 📅 2027-01-02 %%t7%%\n- [ ] Some day %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [ ] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n"
+  },
+  {
+   "list": "work",
+   "id": "t23",
+   "title": "**Write** #urgent ⏳ soon",
+   "due": "2027-01-04",
+   "text": "# Work\n%% vault-sync:start tarefas %%\n- [ ] Vitamins 📅 2026-12-10 %%t20%%\n- [ ] Vitamins 📅 2026-12-22 %%t21%%\n- [x] Vitamins 📅 2026-12-23 %%t22%%\n- [ ] **Write** #urgent #gtask/work ⏳ soon 📅 2027-01-04 %%t23%%\n%% vault-sync:end tarefas %%\n"
+  },
+  {
+   "list": "work",
+   "id": "t23",
+   "title": "Write ⏳ later",
+   "due": "2027-01-04",
+   "text": "# Work\n%% vault-sync:start tarefas %%\n- [ ] Vitamins 📅 2026-12-10 %%t20%%\n- [ ] Vitamins 📅 2026-12-22 %%t21%%\n- [x] Vitamins 📅 2026-12-23 %%t22%%\n- [ ] Write ⏳ later #gtask/work 📅 2027-01-04 %%t23%%\n%% vault-sync:end tarefas %%\n"
+  },
+  {
+   "list": "work",
+   "id": "t20",
+   "title": "Vitamins D",
+   "due": "2026-12-31",
+   "text": "# Work\n%% vault-sync:start tarefas %%\n- [ ] Vitamins D 📅 2026-12-31 %%t20%%\n- [ ] Vitamins 📅 2026-12-22 %%t21%%\n- [x] Vitamins 📅 2026-12-23 %%t22%%\n- [ ] **Write** #urgent #gtask/work ⏳ soon %%t23%%\n%% vault-sync:end tarefas %%\n"
+  }
+ ],
+ "notes": {
+  "home": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call [[Sam|Sam]] 📅 2026-12-20 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [ ] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint 📅 2027-01-02 %%t7%%\n- [ ] Someday %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [ ] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n",
+  "work": "# Work\n%% vault-sync:start tarefas %%\n- [ ] Vitamins 📅 2026-12-10 %%t20%%\n- [ ] Vitamins 📅 2026-12-22 %%t21%%\n- [x] Vitamins 📅 2026-12-23 %%t22%%\n- [ ] **Write** #urgent #gtask/work ⏳ soon %%t23%%\n%% vault-sync:end tarefas %%\n"
+ },
+ "day": "%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 1 overdue · 1 task\n> **📅 Events**\n> - *Nothing today*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Call \\[\\[Sam\\|Sam\\]\\] · *Home* · 20 Dec %%t1%%\n>\n> **✅ Tasks**\n> - [ ] 🍽️🫧 · *Home* 🔁 %%t4%%\n%% vault-sync:end agenda %%\n",
+ "withDay": {
+  "overdue": [
+   {
+    "id": "t1",
+    "title": "Call Sam",
+    "list": "home",
+    "due": "2026-12-20",
+    "checked": false,
+    "details": "Bring the papers\n\n- [ ] not a task",
+    "from": null,
+    "older": []
+   }
+  ],
+  "today": [
+   {
+    "id": "t4",
+    "title": "🍽️🫧",
+    "list": "home",
+    "due": "2026-12-23",
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": [
+     "2026-12-12",
+     "2026-12-10"
+    ]
+   },
+   {
+    "id": "t22",
+    "title": "Vitamins",
+    "list": "work",
+    "due": "2026-12-23",
+    "checked": true,
+    "details": null,
+    "from": null,
+    "older": [
+     "2026-12-22",
+     "2026-12-10"
+    ]
+   }
+  ],
+  "next": [
+   {
+    "id": "t7",
+    "title": "Paint",
+    "list": "home",
+    "due": "2027-01-02",
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   }
+  ],
+  "noDate": [
+   {
+    "id": "t10",
+    "title": "Buy wool",
+    "list": "home",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": "Scarf",
+    "older": []
+   },
+   {
+    "id": null,
+    "title": "Just added",
+    "list": "home",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   },
+   {
+    "id": "t8",
+    "title": "Someday",
+    "list": "home",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   },
+   {
+    "id": "t23",
+    "title": "Write #urgent ⏳ soon",
+    "list": "work",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   }
+  ],
+  "old": [
+   {
+    "id": "t6",
+    "title": "Old chore",
+    "list": "home",
+    "due": "2026-12-06",
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": [
+     "2026-12-04"
+    ]
+   }
+  ],
+  "done": [
+   {
+    "id": "t9",
+    "title": "Sent",
+    "list": "home",
+    "due": "2026-12-21",
+    "checked": true,
+    "details": null,
+    "from": null,
+    "older": []
+   }
+  ]
+ },
+ "withoutDay": {
+  "overdue": [
+   {
+    "id": "t6",
+    "title": "Old chore",
+    "list": "home",
+    "due": "2026-12-06",
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": [
+     "2026-12-04"
+    ]
+   },
+   {
+    "id": "t1",
+    "title": "Call Sam",
+    "list": "home",
+    "due": "2026-12-20",
+    "checked": false,
+    "details": "Bring the papers\n\n- [ ] not a task",
+    "from": null,
+    "older": []
+   }
+  ],
+  "today": [
+   {
+    "id": "t4",
+    "title": "🍽️🫧",
+    "list": "home",
+    "due": "2026-12-23",
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": [
+     "2026-12-12",
+     "2026-12-10"
+    ]
+   },
+   {
+    "id": "t22",
+    "title": "Vitamins",
+    "list": "work",
+    "due": "2026-12-23",
+    "checked": true,
+    "details": null,
+    "from": null,
+    "older": [
+     "2026-12-22",
+     "2026-12-10"
+    ]
+   }
+  ],
+  "next": [
+   {
+    "id": "t7",
+    "title": "Paint",
+    "list": "home",
+    "due": "2027-01-02",
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   }
+  ],
+  "noDate": [
+   {
+    "id": "t10",
+    "title": "Buy wool",
+    "list": "home",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": "Scarf",
+    "older": []
+   },
+   {
+    "id": null,
+    "title": "Just added",
+    "list": "home",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   },
+   {
+    "id": "t8",
+    "title": "Someday",
+    "list": "home",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   },
+   {
+    "id": "t23",
+    "title": "Write #urgent ⏳ soon",
+    "list": "work",
+    "due": null,
+    "checked": false,
+    "details": null,
+    "from": null,
+    "older": []
+   }
+  ],
+  "old": [],
+  "done": [
+   {
+    "id": "t9",
+    "title": "Sent",
+    "list": "home",
+    "due": "2026-12-21",
+    "checked": true,
+    "details": null,
+    "from": null,
+    "older": []
+   }
+  ]
+ },
+ "ticks": [
+  {
+   "list": "home",
+   "id": "t4",
+   "title": "🍽️🫧",
+   "text": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call [[Sam|Sam]] 📅 2026-12-20 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [x] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint 📅 2027-01-02 %%t7%%\n- [ ] Someday %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [ ] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n"
+  },
+  {
+   "list": "home",
+   "id": "t10",
+   "title": "Buy wool",
+   "text": "# ✅ Home\n\n%% about %%\n\n%% vault-sync:start tarefas %%\n- [ ] Call [[Sam|Sam]] 📅 2026-12-20 %%t1%%\n    > Bring the papers\n    >\n    > - [ ] not a task\n- [ ] 🍽️🫧 📅 2026-12-10 🔁 %%t2%%\n- [ ] 🍽️🫧 📅 2026-12-12 🔁 %%t3%%\n- [ ] 🍽️🫧 📅 2026-12-23 🔁 %%t4%%\n- [ ] Old chore 📅 2026-12-04 🔁 %%t5%%\n- [ ] Old chore 📅 2026-12-06 🔁 %%t6%%\n- [ ] Paint 📅 2027-01-02 %%t7%%\n- [ ] Someday %%t8%%\n- [ ] Just added\n- [x] Sent 📅 2026-12-21 %%t9%%\n%% vault-sync:end tarefas %%\n\n## From other notes\n%% vault-sync:start outras %%\n- [x] Buy wool · [[Projects/Scarf|Scarf]] %%t10%%\n%% vault-sync:end outras %%\n"
+  },
+  {
+   "list": "work",
+   "id": "t23",
+   "title": "Write #urgent ⏳ soon",
+   "text": "# Work\n%% vault-sync:start tarefas %%\n- [ ] Vitamins 📅 2026-12-10 %%t20%%\n- [ ] Vitamins 📅 2026-12-22 %%t21%%\n- [x] Vitamins 📅 2026-12-23 %%t22%%\n- [x] **Write** #urgent #gtask/work ⏳ soon %%t23%%\n%% vault-sync:end tarefas %%\n"
+  }
+ ],
+ "added": "# Work\n%% vault-sync:start tarefas %%\n- [ ] Vitamins 📅 2026-12-10 %%t20%%\n- [ ] Vitamins 📅 2026-12-22 %%t21%%\n- [x] Vitamins 📅 2026-12-23 %%t22%%\n- [ ] **Write** #urgent #gtask/work ⏳ soon %%t23%%\n- [ ] Call the bank 📅 2027-01-05\n%% vault-sync:end tarefas %%\n"
+}

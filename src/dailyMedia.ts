@@ -5,6 +5,7 @@
 // (fixes.ts DAILY_MEDIA_FIX) moves its links to the new lists by their note's type, leaving in it what has no note.
 
 import type { Config } from './config.ts';
+import { type HabitDef, MEDIA_SOURCE_TYPES } from './habits.ts';
 import { texts } from './i18n.ts';
 import { mediaNotes } from './mediaDetails.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
@@ -21,6 +22,10 @@ export type DailyMediaField = (typeof DAILY_MEDIA_FIELDS)[number];
 
 /** By media type (book, film, series, game, ttrpg, music, podcast, artist, other: the language's order), its list; other has none. */
 export const FIELD_OF_TYPE: (DailyMediaField | null)[] = ['reading', 'watching', 'watching', 'playing', 'playing', 'listening', 'listening', 'listening', null];
+
+/** The day's lists that tick a habit when there is something in them: `reading`, for one that follows books. */
+export const dayLists = (h: HabitDef): string[] => (h.type !== 'checkbox' ? [] : [...new Set(h.sources.flatMap((s) =>
+  (s.kind === 'making' ? ['making'] : s.kind === 'media' ? [FIELD_OF_TYPE[MEDIA_SOURCE_TYPES.indexOf(s.mediaType)] ?? []].flat() : [])))]);
 
 /** Every item of the day's media, in the lists' order (reading, watching, playing, listening, then media), without repeats. */
 export function dayMediaItems(text: string): string[] {

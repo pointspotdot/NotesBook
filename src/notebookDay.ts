@@ -6,16 +6,16 @@
 import { promises as fs } from 'node:fs';
 import type { AgendaTask, DayEvent } from './agenda.ts';
 import type { Config } from './config.ts';
-import { linkTarget } from './dailyMedia.ts';
+import { dayLists, linkTarget } from './dailyMedia.ts';
 import { addDays, localDate } from './dates.ts';
-import { acceptsManual, combine, formatValue, type HabitDef, type HabitType, isAutomatic, manualProperty, parseValue } from './habits.ts';
+import { acceptsManual, combine, formatValue, type HabitDef, type HabitType, isAutomatic, manualProperty, parseValue, usersProperty } from './habits.ts';
 import { TEXTS } from './i18n.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
 import { type Cover, pictures } from './notebook.ts';
 import { inside } from './notebookArea.ts';
 import { deckNotes, deckOf, signOf } from './notebookDecks.ts';
 import { NoteError } from './noteEditor.ts';
-import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
+import { readListProperty, readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { dailyNote, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
 
@@ -97,9 +97,6 @@ export function taskTicked(note: string, id: unknown, title: unknown, checked: u
   return replaceSection(note, 'agenda', lines)!;
 }
 
-/** The property that is the user's to fill in; undefined when the habit is only filled in by itself. */
-const usersProperty = (h: HabitDef) => (!isAutomatic(h) ? h.property : acceptsManual(h) ? manualProperty(h) : undefined);
-
 /** What a habit can be given by hand, and what it was given; nothing for one filled in only by itself. */
 export function habitInput(h: HabitDef, note: string): { input: HabitType; property: string; typed: string } | Record<string, never> {
   const key = usersProperty(h);
@@ -107,16 +104,18 @@ export function habitInput(h: HabitDef, note: string): { input: HabitType; prope
 }
 
 /**
- * The note with each habit's final value counting what was typed by hand, which the service only joins at its next
+ * The note with each habit's final value counting what was typed by hand and what the day's lists say (a book read
+ * ticks the habit that follows books), which the service only joins at its next
  * refresh. A sum is left to it: the final value may have the typed one in it already.
  */
 export function withTyped(habits: HabitDef[], note: string): string {
   const values: Record<string, string> = {};
-  for (const h of habits.filter((x) => isAutomatic(x) && acceptsManual(x))) {
+  for (const h of habits.filter(isAutomatic)) {
     const final = parseValue(h.type, readProperty(note, h.property));
-    const typed = parseValue(h.type, readProperty(note, manualProperty(h)));
-    if (typed === undefined || (h.combine === 'sum' && final !== undefined)) continue;
-    values[h.property] = formatValue(combine(h.type, h.combine, [final, typed])!);
+    const typed = acceptsManual(h) ? parseValue(h.type, readProperty(note, manualProperty(h))) : undefined;
+    const listed = dayLists(h).some((l) => readListProperty(note, l).length) || undefined;
+    if ((typed === undefined && !listed) || (h.combine === 'sum' && final !== undefined)) continue;
+    values[h.property] = formatValue(combine(h.type, h.combine, [final, typed, listed])!);
   }
   return setOrAddProperties(note, values) ?? note;
 }

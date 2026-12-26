@@ -777,6 +777,7 @@ export class NoteBox extends EventTarget {
             { key: 'Mod-Delete', run: keepsBar(1) },
             { key: 'Mod-b', run: around('**') },
             { key: 'Mod-i', run: around('*') },
+            { key: 'Mod-;', run: () => !this.dispatchEvent(new Event('stamp', { cancelable: true })) },
             { key: 'Mod-Enter', run: (view) => tick(view, view.state.selection.main.head) },
             { key: 'Alt-Enter', run: (view) => {
               const at = view.state.selection.main.head;
@@ -800,14 +801,14 @@ export class NoteBox extends EventTarget {
               const files = [...(e.clipboardData?.files ?? [])];
               if (!files.length || e.clipboardData.getData('text/plain').trim()) return false;
               e.preventDefault();
-              if (!view.state.readOnly) void this.images(files);
+              if (!view.state.readOnly) void this.files(files);
               return true;
             },
             drop: (e, view) => {
               const files = [...(e.dataTransfer?.files ?? [])];
               if (!files.length) return false;
               e.preventDefault();
-              if (!view.state.readOnly) void this.images(files, view.posAtCoords({ x: e.clientX, y: e.clientY }, false));
+              if (!view.state.readOnly) void this.files(files, view.posAtCoords({ x: e.clientX, y: e.clientY }, false));
               return true;
             },
             focus: () => void (this.been = true),
@@ -839,6 +840,16 @@ export class NoteBox extends EventTarget {
     this.settle();
   }
 
+  /** Writes some words where the cursor is, apart from the word before them, and stays after them; at the end, before it was ever there. */
+  write(words) {
+    const { view } = this;
+    if (view.state.readOnly) return;
+    const { from, to } = this.been ? view.state.selection.main : { from: view.state.doc.length, to: view.state.doc.length };
+    const insert = `${/\S/.test(view.state.sliceDoc(Math.max(0, from - 1), from)) ? ' ' : ''}${words} `;
+    view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true, userEvent: 'input' });
+    view.focus();
+  }
+
   /** Leaves out what the page shows in another place (see `untold`; `draw(list)` draws the days). Null shows everything. */
   tidy(options) {
     this.options = options;
@@ -865,30 +876,30 @@ export class NoteBox extends EventTarget {
     this.view.dispatch({ selection: { anchor: this.view.state.doc.lineAt(at).to }, effects: EditorView.scrollIntoView(at, { y: 'start', yMargin: 8 }) });
   }
 
-  /** Puts images in the text: where the cursor is, or at its end when it was never there. */
-  images(files, at = this.been ? this.view.state.selection.main.to : this.view.state.doc.length) {
+  /** Puts images and other files in the text: where the cursor is, or at its end when it was never there. */
+  files(files, at = this.been ? this.view.state.selection.main.to : this.view.state.doc.length) {
     // The note may change while they're being kept.
     const place = { at };
     this.places.add(place);
     this.coming = this.coming.then(async () => {
       for (const file of files) {
-        const name = await this.keep?.(file);
-        if (name) this.embed(place, name);
+        const link = await this.keep?.(file, file === files[0]);
+        if (link) this.embed(place, link);
       }
     }).finally(() => this.places.delete(place));
     return this.coming;
   }
 
-  /** Each image has its own line, but in a table's cell or in an item with nothing yet. */
-  embed(place, name) {
+  /** Each one has its own line, but in a table's cell or in an item with nothing yet. */
+  embed(place, link) {
     const { state } = this.view;
     const line = state.doc.lineAt(place.at);
     const before = state.sliceDoc(line.from, place.at);
     const inline = Boolean(cellAt(state, place.at));
     const alone = !before.trim() || /^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[.\][ \t]+)?)?$/.test(before);
-    const insert = `${inline || alone ? '' : '\n'}![[${name}]]${inline ? '' : '\n'}`;
+    const insert = `${inline || alone ? '' : '\n'}${link}${inline ? '' : '\n'}`;
     const { at } = place;
-    // The place moves with the change, to after the image.
+    // The place moves with the change, to after it.
     this.view.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, scrollIntoView: true, userEvent: 'input.paste' });
   }
 

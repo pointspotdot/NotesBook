@@ -88,7 +88,7 @@ export async function textFor(c: C, folder: unknown, now: Date): Promise<(name: 
   if (chosen === OWN_PROJECT) template = projectTemplate(texts(c.language), c.vault.dailyFolder);
   else {
     const file = await mustBeTemplate(c, chosen).catch(() => {
-      throw new NoteError('The template of this divider is not in the vault any more. Choose another one in Settings → Appearance.');
+      throw new NoteError('The template of this section is not in the vault any more. Choose another one in Settings → Appearance.');
     });
     template = await fs.readFile(path.join(c.vaultPath, file), 'utf8');
   }

@@ -187,7 +187,6 @@ export interface Texts {
   /** The weekly review template's checklist, under its markers. */
   reviewChecklist: string[];
   /** The daily template's headings, under the agenda. */
-  dailyHeadings: string[];
   /** The Kit and Entry templates (docs/kits.md), whole. Their headings are what projects.ts reads ("Where I left off"). */
   kitTemplate: string[];
   entryTemplate: string[];
@@ -226,6 +225,8 @@ export interface Texts {
   /** Quick capture (capture.ts): a note's name when it has no title, before the time; the phone app's captures file. */
   quickNote: string;
   phoneCapturesFile: string;
+  /** The phone app's file for the names and places it asks for (phoneMoves.ts). */
+  phoneMovesFile: string;
   /** The properties a looked-up media note gets (mediaDetails.ts), besides the template's genre and link. */
   mediaDetailKeys: { cover: string; creator: string; year: string; pages: string; runtime: string; seasons: string; platforms: string; synopsis: string };
   /** A media note's card: its title and labels by kind (book, film, series), and what it says when nothing was filled. */
@@ -439,7 +440,6 @@ export const TEXTS: Record<Language, Texts> = {
       `(conclui-a). Noutras notas: - [ ] tarefa #gtask/${key} %%`,
     fromOtherNotes: 'De outras notas',
     reviewChecklist: ['## Esvaziar', '- [ ] Inbox: mover cada nota para o seu lugar, ou apagar', '', '## Próxima semana', '- [ ] Alguma coisa com prazo?', '', '## Pessoal', '- [ ] Olhar para os hábitos'],
-    dailyHeadings: ['## O que fiz', '## Com quem', '## Como me senti'],
     kitTemplate: [
       '---', 'type: kit', 'system: ', 'source: ', 'status: em curso', '---',
       '# {{title}}', '', '> O que é, numa ou duas linhas.', '',
@@ -487,6 +487,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaThoughts: '## O que achei',
     quickNote: 'Nota rápida',
     phoneCapturesFile: 'Notas partilhadas (telemóvel).md',
+    phoneMovesFile: 'Mudanças de notas (telemóvel).md',
     mediaDetailKeys: { cover: 'capa', creator: 'autor', year: 'ano', pages: 'paginas', runtime: 'duracao', seasons: 'temporadas', platforms: 'plataformas', synopsis: 'sinopse' },
     tracks: { title: '🎶 Faixas', disc: (n) => `Disco ${n}` },
     discography: {
@@ -691,7 +692,6 @@ export const TEXTS: Record<Language, Texts> = {
       `(completes it). In other notes: - [ ] task #gtask/${key} %%`,
     fromOtherNotes: 'From other notes',
     reviewChecklist: ['## Clear out', '- [ ] Inbox: move each note to its place, or delete it', '', '## Next week', '- [ ] Anything with a deadline?', '', '## Personal', '- [ ] Look at the habits'],
-    dailyHeadings: ['## What I did', '## Who with', '## How I felt'],
     kitTemplate: [
       '---', 'type: kit', 'system: ', 'source: ', 'status: in progress', '---',
       '# {{title}}', '', '> What it is, in a line or two.', '',
@@ -739,6 +739,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaThoughts: '## What I thought',
     quickNote: 'Quick note',
     phoneCapturesFile: 'Shared notes (phone).md',
+    phoneMovesFile: 'Changes to notes (phone).md',
     mediaDetailKeys: { cover: 'cover', creator: 'creator', year: 'year', pages: 'pages', runtime: 'runtime', seasons: 'seasons', platforms: 'platforms', synopsis: 'synopsis' },
     tracks: { title: '🎶 Tracks', disc: (n) => `Disc ${n}` },
     discography: {

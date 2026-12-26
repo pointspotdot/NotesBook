@@ -8,12 +8,13 @@ import type { Config } from './config.ts';
 import { safeName } from './capture.ts';
 import { addDayMedia, DAILY_MEDIA_FIELDS, dayMediaItems, FIELD_OF_TYPE, linkTarget, mediaKey } from './dailyMedia.ts';
 import { localDate } from './dates.ts';
-import { texts } from './i18n.ts';
+import { type Texts, texts } from './i18n.ts';
+import { liveplayFolder, liveplayText, systemOf, systemsAndLiveplays } from './liveplay.ts';
 import { dayMaking, MAKING_PROPERTY } from './making.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
 import { mediaNotes } from './mediaDetails.ts';
 import { ALBUM, ARTIST, folderFor, mediaNoteText } from './mediaLink.ts';
-import { type Cover, MEDIA_KINDS, PAUSED, pictures } from './notebook.ts';
+import { type Cover, MEDIA_KINDS, PAUSED, pictures, PLAY_KEYS } from './notebook.ts';
 import { NoteError } from './noteEditor.ts';
 import { inProgress, vaultNotes } from './projects.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
@@ -22,12 +23,14 @@ import { VaultIO } from './vault/io.ts';
 import { dailyNote, join, vaultFile } from './vault/roles.ts';
 
 type Where = Pick<Config, 'vaultPath' | 'vault' | 'language'>;
-type Kind = (typeof MEDIA_KINDS)[number] | 'project';
+type Kind = (typeof MEDIA_KINDS)[number] | 'project' | 'liveplay';
 
 export interface KnownMedia {
   note: string;
   name: string;
   kind: Kind;
+  /** An actual play's game. */
+  system?: string;
 }
 
 /** What a day's list has: with its note, how it stands, its stars and its cover, when there are any. */
@@ -51,14 +54,19 @@ async function openProjects(c: Where, io: VaultIO): Promise<KnownMedia[]> {
   return out;
 }
 
-/** The titles with a media note and the projects, by name; and what the day's lists have, with its note when there's one. */
-export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia[]; today: DayTitle[] }> {
+/** The titles with a media note, the actual plays and the projects, by name; the games' systems; and what the day's lists have, with its note when there's one. */
+export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia[]; systems: string[]; today: DayTitle[] }> {
   const io = new VaultIO(true, () => {});
   const t = texts(c.language);
   const known: KnownMedia[] = [];
   for (const note of c.vault.mediaFolder.trim() ? await mediaNotes(c as Config) : []) {
     const type = mediaType(readProperty((await io.read(vaultFile(c.vaultPath, note))) ?? '', mediaKeys(t).type) ?? '', t);
     if (type !== null) known.push({ note, name: nameOf(note), kind: MEDIA_KINDS[t.mediaTypes.indexOf(type)] });
+  }
+  const rpgs = await systemsAndLiveplays(c as Config, io);
+  for (const l of rpgs.liveplays) {
+    const system = systemOf(l, rpgs.systems);
+    known.push({ note: l.rel, name: nameOf(l.rel), kind: 'liveplay', ...(system ? { system } : {}) });
   }
   known.push(...(await openProjects(c, io)));
   known.sort((a, b) => a.name.localeCompare(b.name));
@@ -68,8 +76,9 @@ export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia
     const its = target && known.find((k) => k.kind !== 'project' && (target.includes('/') ? mediaKey(k.note) === mediaKey(target) : nameKey(k.note) === nameKey(target)));
     if (!its) return { name: target ? target.split('/').at(-1)! : item, kind: 'other' };
     const text = (await io.read(vaultFile(c.vaultPath, its.note))) ?? '';
-    const status = (readProperty(text, mediaKeys(t).status) ?? '').trim();
-    const rating = Math.round(Number((readProperty(text, mediaKeys(t).rating) ?? '').replace(',', '.')));
+    const keys = its.kind === 'liveplay' ? PLAY_KEYS : mediaKeys(t);
+    const status = (readProperty(text, keys.status) ?? '').trim();
+    const rating = Math.round(Number((readProperty(text, keys.rating) ?? '').replace(',', '.')));
     const cover = (await pictures(c, [{ note: its.note, text }]))[its.note];
     return { ...its, ...(status ? { status } : {}), ...(rating >= 1 && rating <= 5 ? { rating } : {}), ...(cover ? { cover } : {}) };
   }));
@@ -82,7 +91,7 @@ export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia
     const cover = note && (await pictures(c, [{ note, text: (await io.read(vaultFile(c.vaultPath, note))) ?? '' }]))[note];
     today.push({ name: target ? nameOf(target) : item, kind: 'project', ...(note ? { note } : {}), ...(cover ? { cover } : {}) });
   }
-  return { known, today };
+  return { known, systems: rpgs.systems.map((s) => s.name).sort((a, b) => a.localeCompare(b)), today };
 }
 
 export interface Seen {
@@ -91,19 +100,37 @@ export interface Seen {
   finished?: unknown;
   /** 1 to 5. */
   rating?: unknown;
+  /** The game of an actual play with no note yet. */
+  system?: unknown;
+}
+
+/** An actual play is watched or listened to: which list it goes in. Its note is the same one. */
+const PLAYS: Record<string, 'watching' | 'listening'> = { liveplay: 'watching', liveplayHeard: 'listening' };
+
+/** The properties of a title's note that change when it goes on or is finished. `word`: its list's place among the statuses. */
+function titleStates(text: string, k: typeof PLAY_KEYS, s: Texts['mediaStatus'], word: number, finished: boolean, rating: number, today: string): Record<string, string> {
+  const get = (key: string) => (readProperty(text, key) ?? '').trim();
+  const stars: Record<string, string> = rating && finished ? { [k.rating]: String(rating) } : {};
+  const status = get(k.status).toLowerCase();
+  // Again, after finishing it: the day it was finished first stays.
+  if (s.done.includes(status)) return stars;
+  const start: Record<string, string> = get(k.start) ? {} : { [k.start]: today };
+  if (finished) return { [k.status]: s.done[word], ...start, [k.end]: today, ...stars };
+  return s.now.includes(status) ? start : { [k.status]: s.now[word], ...start };
 }
 
 /** `change` changes a note there already, joining what others changed meanwhile (noteEditor.ts). */
 export async function addMedia(c: Where, seen: Seen, now: Date, change: (note: string, to: (text: string) => string) => Promise<unknown>): Promise<{ note: string; made: boolean }> {
   const project = seen.kind === 'project';
   const type = MEDIA_KINDS.indexOf(seen.kind as (typeof MEDIA_KINDS)[number]);
-  const field = project ? MAKING_PROPERTY : FIELD_OF_TYPE[type];
+  const heard = typeof seen.kind === 'string' && Object.hasOwn(PLAYS, seen.kind) ? PLAYS[seen.kind] : null;
+  const field = project ? MAKING_PROPERTY : (heard ?? FIELD_OF_TYPE[type]);
   if (!field) throw new NoteError('Unknown kind of media.');
   const title = safeName(typeof seen.title === 'string' ? seen.title : '');
   if (!title) throw new NoteError('Write its title first.');
   const rating = Number(seen.rating) || 0;
   if (![0, 1, 2, 3, 4, 5].includes(rating)) throw new NoteError('The rating is from 1 to 5.');
-  if (!project && !c.vault.mediaFolder.trim()) throw new NoteError('There is no media folder in the settings.');
+  if (!project && !heard && !c.vault.mediaFolder.trim()) throw new NoteError('There is no media folder in the settings.');
   const io = new VaultIO(false, () => {});
   const t = texts(c.language);
   const k = mediaKeys(t);
@@ -124,20 +151,36 @@ export async function addMedia(c: Where, seen: Seen, now: Date, change: (note: s
     return { note, made: false };
   }
 
+  if (heard) {
+    const { systems, liveplays } = await systemsAndLiveplays(c as Config, io);
+    const asked = typeof seen.system === 'string' ? seen.system.trim() : '';
+    const same = liveplays.filter((l) => nameKey(l.rel) === nameKey(title) && (!asked || nameKey(systemOf(l, systems)) === nameKey(asked)));
+    if (same.length > 1) throw new NoteError('More than one actual play has this name: choose its game.');
+    const states = (text: string) => titleStates(text, PLAY_KEYS, t.mediaStatus, DAILY_MEDIA_FIELDS.indexOf(heard), seen.finished === true, rating, today);
+    let note = same[0]?.rel;
+    const made = !note;
+    const named = async (name: string) => (await notesNamed(c.vaultPath, new Set([nameKey(name)]))).get(nameKey(name)) ?? [];
+    if (note) {
+      await change(note, (text) => setOrAddProperties(text, states(text)) ?? text);
+    } else {
+      const system = systems.find((s) => nameKey(s.name) === nameKey(asked));
+      if (!system) throw new NoteError('Choose the game it plays.');
+      // A link finds a note by its name: another note's name (a film's) gets the game's before it.
+      const name = (await named(title)).length ? safeName(`${system.name} - ${title}`) : title;
+      note = join(liveplayFolder(system), `${name}.md`);
+      const text = setOrAddProperties(await liveplayText(c as Config, io, name, system.name, now), { status: '', start: '' })!;
+      if ((await named(name)).length || !(await io.create(vaultFile(c.vaultPath, note), setOrAddProperties(text, states(text)) ?? text))) throw new NoteError('There is another note with this name.');
+    }
+    const name = nameOf(note);
+    const link = (await named(name)).length < 2 ? `[[${name}]]` : `[[${note.replace(/\.md$/i, '')}|${name}]]`;
+    await change(day, (text) => addDayMedia(text, heard, link) ?? text);
+    return { note, made };
+  }
+
   const word = DAILY_MEDIA_FIELDS.indexOf(field);
   // As the service does: an album is listened to in a day, and an artist is never finished.
   const finished = type === ALBUM || (type !== ARTIST && seen.finished === true);
-  const stars: Record<string, string> = rating && finished ? { [k.rating]: String(rating) } : {};
-  const states = (text: string): Record<string, string> => {
-    if (type === ARTIST) return {};
-    const get = (key: string) => (readProperty(text, key) ?? '').trim();
-    const status = get(k.status).toLowerCase();
-    // Again, after finishing it: the day it was finished first stays.
-    if (t.mediaStatus.done.includes(status)) return stars;
-    const start: Record<string, string> = get(k.start) ? {} : { [k.start]: today };
-    if (finished) return { [k.status]: t.mediaStatus.done[word], ...start, [k.end]: today, ...stars };
-    return t.mediaStatus.now.includes(status) ? start : { [k.status]: t.mediaStatus.now[word], ...start };
-  };
+  const states = (text: string): Record<string, string> => (type === ARTIST ? {} : titleStates(text, k, t.mediaStatus, word, finished, rating, today));
 
   // Its note. A link finds a note by its name: when the name is another note's (the book, for a film), it says its type.
   const notes = await mediaNotes(c as Config);

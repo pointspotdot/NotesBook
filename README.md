@@ -3,28 +3,45 @@
 # NotesBook
 
 NotesBook is a notebook for your days, on your own Windows PC: today's page with your agenda, tasks and habits, and a
-coloured divider for each part of your life. Your notes are plain Markdown files in a folder of yours, so
+coloured section for each part of your life. Your notes are plain Markdown files in a folder of yours, so
 [Obsidian](https://obsidian.md/) can open them too.
 
-It can bring in your Google Calendar and Google Tasks, and an optional Android app adds the health data your habits use
-from your phone.
+It can bring in your Google Calendar and Google Tasks. An optional Android app opens the same notebook on your phone, and
+adds the health data your habits use.
 
-![The notebook open on Today, with habits, the agenda, tasks and the day's page, and the dividers at the side](docs/images/notebook.png)
+![The notebook open on Today, with habits, the day's notes, the agenda and tasks, and the sections at the side](docs/images/notebook.png)
+
+![The Android app: Today, Home and the list of sections](docs/images/phone.png)
 
 ## What it does
 
 ### The notebook
 
 - **Today:** the day's habits, events and tasks, what you read, watched or listened to, and the day's page to write in.
-- **A divider for each folder** of your vault, with a page that suits it: a calendar for your days, a shelf of covers
+- **Home:** everything at a glance: what is in progress, the month, how long each habit has been kept up, and this day in
+  other years.
+- **A section for each folder** of your vault, with a page that suits it: a calendar for your days, a shelf of covers
   for books and films, and pages for projects, crafts, tabletop games, health, people and more. You choose which to
   show, and can make, rename and remove them.
-- **Writing** in any note, with images, a PDF open beside it, and templates of your own.
+- **Writing** in any note, with images and files, a PDF open on the side you choose, and templates of your own.
 - **Search** across all your notes.
 - **Light and dark**, in English or Portuguese.
 
 The notebook and Obsidian work on the same files: use one, the other, or both. See
-[Using the notebook](docs/notebook.md).
+[Using the notebook](docs/notebook.md). If you prefer to stay in Obsidian, NotesBook can also be
+[only the service behind it](docs/settings.md#only-as-a-service-with-obsidian).
+
+### On the phone
+
+The Android app opens the notebook in the vault on your phone, with the PC off too:
+
+- **Today and Home**, the same as on the PC: tick habits and tasks, write the day's notes, add what you read or watched.
+- **Your sections**, with their pages: read any note, write in it, make new ones, add photos and files, and search.
+- **Health Connect:** steps, workouts, sleep, water and more, for the habits that use them.
+- **A widget and a share button**, to write something down without opening the app.
+
+It has no internet access: your own sync, such as Syncthing or Git, carries the vault between the two. See
+[Phone app](docs/phone-app.md).
 
 ### In the background
 
@@ -55,21 +72,22 @@ On its own, NotesBook only adds to your vault and keeps what you wrote; only you
   without it.
 - **Optional: a Google account**, for its events and tasks, and about fifteen minutes to create your own Google Cloud
   project for it (free; the setup walks you through it).
-- **Optional: an Android phone** with Health Connect, for the phone app. The vault then has to reach the phone:
-  through Syncthing (on the PC and the phone: it syncs the folder directly between them, with no account), a Git
-  repository (the Git plugin), or another sync. See [Phone app](docs/phone-app.md).
+- **Optional: an Android phone**, for the phone app (with Health Connect, for the health data). The vault then has to
+  reach the phone: through Syncthing (on the PC and the phone: it syncs the folder directly between them, with no
+  account), a Git repository (the Git plugin), or another sync. See [Phone app](docs/phone-app.md).
 
 ## Installation
 
 1. Download `NotesBook-Setup-<version>.exe` from the latest release on GitHub and run it. It installs for you only
    (no administrator rights), with its own copy of Node.js: nothing else to install. Windows SmartScreen may warn
    about an unknown publisher: **More info → Run anyway**.
-2. **A few questions** open in your browser: the language, where your notes go, the dividers and habits you want, and
+2. **A few questions** come first: the language, where your notes go, the sections and habits you want, and
    whether to connect Google now or later.
 3. **Your notebook** opens in its own window. With Google, or with a vault you already had, **Getting started** shows what
    is left: signing in, your calendars and task lists, the vault check and, if you want, the phone app.
 
-Step by step, with screenshots: [Getting started](docs/getting-started.md).
+Step by step, with screenshots: [Getting started](docs/getting-started.md). For a short introduction with pictures, in
+English and Portuguese, see the [wiki](https://github.com/pointspotdot/NotesBook/wiki).
 
 **For developers:** clone the repository and run it with Node 24: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -79,9 +97,9 @@ Step by step, with screenshots: [Getting started](docs/getting-started.md).
 |---|---|
 | [Getting started](docs/getting-started.md) | Installing, the first-run setup, and the first day |
 | [Questions](docs/questions.md) | Short answers to what people ask most |
-| [Using the notebook](docs/notebook.md) | The dividers and their pages, Today, writing, images and PDFs |
+| [Using the notebook](docs/notebook.md) | The sections and their pages, Today, writing, images and PDFs |
 | [Google setup](docs/google-setup.md) | Your Google Cloud project and OAuth client, signing in, Workspace accounts |
-| [Phone app](docs/phone-app.md) | Installing and setting up the Android app, and how its data reaches the PC |
+| [Phone app](docs/phone-app.md) | The notebook on the phone, installing and setting up the app, and how the vault reaches it |
 | [Settings](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
 | [How NotesBook works](docs/how-it-works.md) | The agenda, event notes, task sync, the reviews, media |
@@ -104,12 +122,13 @@ The same guides are in the app, under **Settings → Help**, in English and in
   Settings. You can remove NotesBook's access at any time in your Google account's permissions.
 - **Books, films, music and other media:** to find a cover and the details, NotesBook sends the title, and the author,
   artist or year when it helps, to public services such as Open Library, TMDB, MusicBrainz and Wikipedia. A link you
-  add for one is opened to read its title. What you write in the note is not sent. See
+  add for one is opened to read its title. With the phone app, the covers are downloaded into your vault, so that the
+  phone can show them. What you write in the note is not sent. See
   [How NotesBook works](docs/how-it-works.md) for which ones.
 - **Health Connect (phone app):** the app reads only the data types your habits use (for example steps, exercise and
-  sleep), asks permission for each, and writes daily summaries into your vault on the phone. It never writes to
-  Health Connect and sends nothing over the network; your vault's own sync (Syncthing, Git…) brings
-  the files to the PC.
+  sleep), asks permission for each, and writes daily summaries into your vault on the phone. In your notes it writes
+  only what you tick, type or add in it. It never writes to Health Connect and sends nothing over the
+  network; your vault's own sync (Syncthing, Git…) brings the files to the PC.
 - **The notebook and its settings** are served on `127.0.0.1` only, never on the network, and need a one-time link from
   the tray icon. They open in a window of their own, which shares nothing with your browser.
 - **Update check:** once a day, NotesBook asks GitHub's public API for the latest release, anonymously. You can turn

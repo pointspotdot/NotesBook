@@ -236,7 +236,7 @@ async function main(): Promise<void> {
       if (!service) return; // already running: logged, and this start exits
       // Just set up: the notebook, on its first day; with Google to sign in to, or notes from before, on Getting started.
       const begins = config.accounts.length || !existsSync(vaultFile(config.vaultPath, config.vault.homeNote)) ? 'welcome' : 'today';
-      if (fromSetup) openSettings(`${service.pageUrl('/notebook')}#/${begins}`, config.stateDir);
+      if (fromSetup) openSettings(`${service.pageUrl('/notebook')}#/${begins}`, config.stateDir, config.openIn);
       log.info(
         `Started${args.background ? ' at login' : ''} (pid ${process.pid}). Vault: ${config.vaultPath}. ` +
           `Refreshing every ${config.refreshMinutes} min.${args.background ? '' : ' Ctrl+C to stop.'}`,

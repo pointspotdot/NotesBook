@@ -4,7 +4,8 @@
 // "NotesBook settings" runs it.
 //
 //   npm run settings [-- <screen>]     a screen's name, as in its address: today, vault, phone…; open: the notebook
-//                                      (the installer's last page)
+//                                      (the installer's last page). With the notes in Obsidian, open and today
+//                                      open Obsidian
 //
 // It asks the running service for a single-use link. When NotesBook isn't running (after Quit in the tray menu, say),
 // it starts it first, in the background as at login, with its tray icon.
@@ -14,9 +15,10 @@
 import { execFileSync } from 'node:child_process';
 import { loadConfig } from '../src/config.ts';
 import { callService } from '../src/control.ts';
-import { openSettings, startService } from '../src/launch.ts';
+import { hasObsidian, openLink, openSettings, startService } from '../src/launch.ts';
 import { logPath } from '../src/log.ts';
 import { defaultConfigPath, localDataDir } from '../src/paths.ts';
+import type { SettingsPage } from '../src/settings/server.ts';
 
 let dir = localDataDir();
 try {
@@ -37,27 +39,33 @@ function tell(message: string): void {
   }
 }
 
-async function pageUrl(): Promise<string | null> {
-  const r = await callService<{ url: string; notebook?: boolean }>(dir, 'POST', '/page-token');
+type Link = ReturnType<SettingsPage['link']>;
+async function pageLink(): Promise<Pick<Link, 'url' | 'openIn'> | null> {
+  const r = await callService<Link>(dir, 'POST', '/page-token');
   if (!r) return null;
+  let its = process.argv[2];
+  if (r.notesIn === 'obsidian' && ['open', 'today'].includes(its)) {
+    if (r.vaultUri && hasObsidian()) return { url: r.vaultUri, openIn: 'browser' };
+    its = 'settings';
+  }
   // The notebook opens on the day: Settings is one of its dividers.
-  const asked = process.argv[2] === 'open' ? (r.notebook ? 'today' : '') : process.argv[2];
+  const asked = its === 'open' ? (r.notebook ? 'today' : '') : its;
   const screen = asked ?? (r.notebook ? 'settings' : '');
-  return /^[a-z]+$/.test(screen) ? `${r.url}#/${screen}` : r.url;
+  return { url: /^[a-z]+$/.test(screen) ? `${r.url}#/${screen}` : r.url, openIn: r.openIn };
 }
 
 try {
-  let url = await pageUrl();
-  if (!url) {
+  let link = await pageLink();
+  if (!link) {
     console.log('NotesBook is not running: starting it…');
     const r = await startService(dir);
     if (!r.status) throw new Error(`NotesBook didn't start within 20 seconds. See the log: ${logPath(dir)}`);
     if (!r.already) console.log(`Started in the background (pid ${r.status.pid}).`);
-    url = await pageUrl();
-    if (!url) throw new Error(`NotesBook is running but didn't give a link to the settings page. See the log: ${logPath(dir)}`);
+    link = await pageLink();
+    if (!link) throw new Error(`NotesBook is running but didn't give a link to the settings page. See the log: ${logPath(dir)}`);
   }
-  const where = openSettings(url, dir);
-  console.log(where === 'window' ? 'The settings opened in their own window.' : 'The settings page opened in your browser.');
+  const where = link.url.startsWith('obsidian:') ? (openLink(link.url), 'obsidian') : openSettings(link.url, dir, link.openIn);
+  console.log(where === 'obsidian' ? 'Obsidian opened: the notes are read and written there.' : where === 'window' ? 'The settings opened in their own window.' : 'The settings page opened in your browser.');
 } catch (e) {
   tell((e as Error).message);
   process.exitCode = 1;

@@ -26,6 +26,7 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+.at-home { --c: light-dark(#d9a78f, #7a4b36); }
 .c0 { --c: light-dark(#e88d74, #97503d); }
 .c1 { --c: light-dark(#b3c0d6, #4c5a70); }
 .c2 { --c: light-dark(#e79ab0, #8a4159); }
@@ -61,12 +62,37 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .book { flex: 1; display: flex; min-height: 0; }
 main { flex: 1; min-width: 0; min-height: 0; }
 /* A book open beside the note, with a handle between them to give one of them more room. */
-.desk:has(#beside:not([hidden])) { max-width: 2000px; }
+.desk:has(.book:is([data-side="left"], [data-side="right"]) > #beside:not([hidden])) { max-width: 2000px; }
+.book[data-side="left"] > :is(main, #dividers) { order: 1; }
+.book[data-side="left"] > #beside { order: -1; }
+/* Above or below the note, both as wide as the page, the dividers still at their side. */
+.book:is([data-side="top"], [data-side="bottom"]):has(#beside:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  > main { grid-area: 1 / 1; }
+  > #between { grid-area: 2 / 1; width: auto; height: 14px; padding: 0 calc(50% - 80px); cursor: row-resize; background-size: 9px 14px; background-repeat: repeat-x; }
+  > #beside { grid-area: 3 / 1; width: auto; min-height: 0; }
+  > #dividers { grid-area: 1 / 2 / -1; }
+}
+.book[data-side="bottom"]:has(#beside:not([hidden])) { grid-template-rows: minmax(0, 1fr) 14px calc((100% - 14px) * var(--share, .5)); }
+.book[data-side="top"]:has(#beside:not([hidden])) {
+  grid-template-rows: calc((100% - 14px) * var(--share, .5)) 14px minmax(0, 1fr);
+  > main { grid-row: 3; }
+  > #beside { grid-row: 1; }
+}
 #beside { flex: 0 0 auto; width: calc((100% - 176px) * var(--share, .5)); min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; overflow: hidden; }
-#beside .bar { display: flex; align-items: center; gap: 16px; min-height: 40px; }
-#beside .bar strong { flex: 1; min-width: 0; overflow: hidden; font: 600 16px/1.3 var(--serif); text-overflow: ellipsis; white-space: nowrap; }
+#beside .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 40px; }
+#beside .bar strong { flex: 1; min-width: 120px; overflow: hidden; font: 600 16px/1.3 var(--serif); text-overflow: ellipsis; white-space: nowrap; }
 #beside .bar :is(a, button) { flex: none; min-height: 40px; padding: 0 4px; border: 0; background: transparent; color: var(--link); font-size: 14px; }
 #beside .bar a { display: inline-flex; align-items: center; }
+#beside .sides { display: flex; gap: 2px; }
+#beside .sides button { display: grid; place-items: center; width: 32px; padding: 0; border-radius: 6px; color: var(--soft); }
+#beside .sides button::before { content: ""; width: 20px; height: 16px; border: 2px solid currentcolor; border-radius: 3px; background: linear-gradient(currentcolor, currentcolor) no-repeat; }
+#beside .sides .left::before { background-size: 45% 100%; }
+#beside .sides .right::before { background-size: 45% 100%; background-position: right; }
+#beside .sides .top::before { background-size: 100% 45%; }
+#beside .sides .bottom::before { background-size: 100% 45%; background-position: bottom; }
+#beside .sides [aria-pressed="true"] { background: var(--hover); color: var(--ink); }
 #beside .both { flex: 1; min-width: 0; display: flex; gap: 6px; }
 #beside .both button { flex: 0 1 auto; min-width: 0; padding: 0 10px; overflow: hidden; border-radius: 6px; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
 #beside .both [aria-pressed="true"] { background: var(--hover); color: var(--ink); font-weight: 600; }
@@ -75,18 +101,24 @@ main { flex: 1; min-width: 0; min-height: 0; }
 #between { flex: none; width: 14px; cursor: col-resize; touch-action: none; background: radial-gradient(circle, var(--soft) 2px, transparent 2.5px) center / 14px 9px repeat-y content-box; padding: calc(50vh - 80px) 0; }
 #between:hover { background-color: rgb(255 255 255 / .08); }
 .moving iframe { pointer-events: none; }
-.book:has(#beside:not([hidden])) main > .paper { padding-inline: 28px; }
-.book:has(#beside:not([hidden])) .write .cell { padding: 0 4px; font-size: 14px; }
+.book:is([data-side="left"], [data-side="right"]):has(#beside:not([hidden])) main > .paper { padding-inline: 28px; }
+.book:is([data-side="left"], [data-side="right"]):has(#beside:not([hidden])) .write .cell { padding: 0 4px; font-size: 14px; }
 .paper { height: 100%; overflow: auto; scrollbar-gutter: stable; scrollbar-color: var(--edge) transparent; outline: none; padding: 34px 52px 44px; border-top: 8px solid var(--c); border-radius: 10px; background: var(--paper); }
 #dividers { flex: none; display: flex; flex-direction: column; gap: 5px; width: 176px; padding: 28px 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
-.tab { flex: none; }
+/* In a low window, as on a small screen with everything enlarged, the tabs get lower before they need to scroll. */
+.tab { flex: 0 1 44px; }
 .tab:focus-visible { outline-color: var(--tab-ink); outline-offset: -3px; }
-.tab { display: flex; align-items: center; gap: 7px; width: 156px; min-height: 44px; padding: 4px 3px 4px 10px; border: 0; border-radius: 0 10px 10px 0; background: var(--c); color: var(--tab-ink); text-align: left; text-decoration: none; overflow-wrap: anywhere; line-height: 1.2; }
+.tab { display: flex; align-items: center; gap: 7px; width: 156px; padding: 4px 3px 4px 10px; border: 0; border-radius: 0 10px 10px 0; background: var(--c); color: var(--tab-ink); text-align: left; text-decoration: none; overflow-wrap: anywhere; line-height: 1.2; }
 .tab[aria-current] { width: 176px; font-weight: 700; }
 .tab .icon { flex: none; width: 22px; text-align: center; }
 .tab .label { flex: 1; min-width: 0; }
+.tab::before { content: ""; align-self: center; width: 0; height: 22px; margin-right: -7px; }
 .tab .dot { flex: none; width: 14px; height: 14px; border: 2px solid var(--paper); border-radius: 50%; background: var(--dot); }
 .low { margin-top: auto; }
+@media (max-height: 800px) and (min-width: 761px) {
+  .desk { padding-bottom: 14px; }
+  #dividers { gap: 2px; padding: 10px 0; }
+}
 
 /* Only the notebook's own pages: the settings screens have theirs (page.css). */
 @scope (#page, #beside .leaf) {
@@ -141,6 +173,17 @@ a.row[href]:hover { background: var(--hover); }
 .told p { max-width: 62ch; margin: 2px 0 0; font: 16px/1.5 var(--serif); }
 .told .plain { flex: none; align-self: flex-start; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; }
+.folding h2 { margin: 18px 0 2px; }
+.folding h2 button { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-left: -8px; padding: 0 12px 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; }
+.folding h2 button:hover { background: var(--hover); }
+.fold-mark { flex: none; width: 8px; height: 8px; margin: 0 3px; border: solid currentcolor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+[aria-expanded="false"] > .fold-mark { transform: rotate(-45deg); }
+.how-many { min-width: 28px; padding: 2px 9px; border: 1px solid var(--edge); border-radius: 14px; font-size: 14px; text-align: center; }
+.how-many:empty { display: none; }
+/* The day's own text says its headings: this one is for those who listen to the page. */
+.day-top h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.day-top { justify-content: flex-end; margin-top: 10px; }
+.day-text .write .cm-content { min-height: 128px; }
 .line { display: flex; gap: 12px; padding: 9px 0; }
 .line .time { flex: none; width: 104px; color: var(--soft); }
 .line .mark { flex: none; width: 18px; }
@@ -156,6 +199,9 @@ label.line { cursor: pointer; }
 .one { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
 .one .line { flex: 1 1 240px; min-width: 0; }
 .one a { color: var(--link); }
+.pencil { flex: none; margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--soft); cursor: pointer; }
+.pencil::before { content: ""; width: 18px; height: 18px; background: currentcolor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pencil:hover { color: var(--ink); }
 .extra { max-height: 320px; margin: 0 0 12px 30px; overflow: auto; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .adding input[type="text"] { flex: 1 1 200px; }
 .adding input[type="date"] { flex: 0 0 160px; }
@@ -219,6 +265,7 @@ input[type="date"] { height: 44px; padding: 0 10px; border: 1px solid var(--edge
 .status.bad { color: var(--link); font-weight: 600; }
 details { margin: 8px 0 18px; }
 .top > .inline { align-items: center; }
+.view-as { display: flex; justify-content: flex-end; margin-top: 10px; }
 .helps { margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; }
 .helps > :has(.choose:not([hidden])) { flex: 1 0 100%; }
 .reading .line { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
@@ -254,6 +301,37 @@ li > .links { padding: 4px 4px 14px; }
 .said-here { position: fixed; bottom: 24px; left: 50%; z-index: 4; box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 32px)); margin: 0; padding: 12px 18px; border: 1px solid var(--edge); border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 18px rgb(0 0 0 / .3); transform: translateX(-50%); overflow-wrap: anywhere; }
 .pick { display: grid; gap: 6px; max-width: 280px; margin-top: 20px; font-weight: 600; }
 .pick select { font-weight: 400; }
+}
+
+/* Home. */
+@scope (#page) {
+  .glance { display: block; margin: 14px 0 6px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }
+  .glance:hover { background: var(--hover); }
+  .glance strong { display: block; font: 600 19px/1.4 var(--serif); }
+  .glances { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .glance-month { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
+  .glance-month th { padding: 4px 0; color: var(--soft); font-size: 13px; font-weight: 600; }
+  .glance-month td { height: 68px; padding: 0; }
+  .glance-month td > * { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 68px; padding: 3px 5px 5px; border-radius: 7px; color: var(--soft); text-decoration: none; }
+  .glance-month a { border: 1px solid var(--line); color: inherit; }
+  .glance-month a:hover { background: var(--hover); }
+  .glance-month [aria-current] a { padding: 2px 4px 4px; border: 2px solid var(--button); font-weight: 700; }
+  .glance-number { font-size: 14px; line-height: 18px; }
+  .glance-signs { flex: 1; padding-bottom: 3px; font-size: 12px; line-height: 17px; }
+  .glance-signs span { display: inline-block; margin-right: 1px; }
+  .glance-bar { flex: none; display: block; overflow: hidden; height: 4px; border-radius: 2px; background: var(--line); }
+  .glance-bar span { display: block; height: 100%; border-radius: 2px; background: light-dark(#d9694a, #ee9a82); }
+  .glance-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0 0; font-size: 13px; }
+  .glance-key .glance-bar { display: inline-block; width: 26px; margin-right: 5px; vertical-align: middle; }
+  .runs, .years { margin: 0; padding: 0; list-style: none; }
+  .runs li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .run { text-align: right; }
+  .run .soft { display: block; font-size: 13px; }
+  .years a { display: block; margin: 0 -8px; padding: 7px 8px; border-radius: 8px; color: inherit; text-decoration: none; }
+  .years a:hover { background: var(--hover); }
+  .years strong { display: block; font-size: 14px; }
+  .years span { font-family: var(--serif); overflow-wrap: anywhere; }
+  @media (max-width: 1000px) { .glances { grid-template-columns: minmax(0, 1fr); } }
 }
 
 /* A divider's calendar. */
@@ -522,7 +600,7 @@ li > .links { padding: 4px 4px 14px; }
   .desk { padding: 12px; }
   .book { flex-direction: column; }
   #dividers { order: -1; flex-direction: row; gap: 4px; width: 100%; padding: 0 8px; overflow: auto hidden; }
-  .tab, .tab[aria-current] { flex: none; width: auto; border-radius: 8px 8px 0 0; }
+  .tab, .tab[aria-current] { flex: none; width: auto; min-height: 44px; border-radius: 8px 8px 0 0; }
   .low { margin-top: 0; }
   main { width: 100%; }
   .paper { padding: 24px 20px 32px; }
@@ -779,3 +857,29 @@ li > .links { padding: 4px 4px 14px; }
 .note-fields input:not([type=checkbox]), .note-fields select { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font-size: 16px; }
 .note-fields .tick { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 10px; height: 40px; }
 .note-fields .tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--c); }
+
+/* The same pages as a list: each cover or card is a line, with its picture small and what matters of it. */
+@scope (.as-list) {
+  :is(.shelf, .projects, .person-cards, .made, .sheets) { display: block; margin: 8px 0 0; background: none; }
+  :is(.shelf li, .project, .project.craft, .person-card, .made li, .sheet) { display: flex; flex-flow: row wrap; align-items: center; gap: 0 14px; height: auto; min-height: 52px; padding: 4px;
+    border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; box-sizing: border-box; }
+  .sheet:hover { background: var(--hover); transform: none; }
+  :is(.shelf, .made) a { flex: 1; display: flex; flex-direction: row; align-items: center; gap: 14px; min-width: 0; height: auto; padding: 0; border: 0; text-align: left; }
+  :is(.shelf, .made) a:hover { background: none; }
+  :is(.shelf, .projects, .person-cards, .made, .sheets) .title { flex: 1; display: block; min-width: 0; margin: 0; font: 600 17px/1.35 var(--serif); }
+  .by { flex: none; max-width: 45%; }
+  :is(.stand, .made .photo, .project.craft .photo) { flex: 0 0 40px; display: flex; align-items: center; justify-content: center; width: 40px; height: 44px; margin: 0; }
+  :is(.cover, .made .photo img, .project.craft .photo img) { width: auto; max-width: 40px; height: auto; max-height: 44px; border-radius: 3px; object-fit: cover; }
+  .shelf a:hover .cover { transform: none; }
+  .cover.drawn { width: 32px; height: 44px; padding: 0 2px; border-left-width: 3px; justify-content: center; align-items: center; box-sizing: border-box; }
+  .drawn > :first-child { display: none; }
+  :is(.made span.thumb, .project.craft .photo.none) { background: none; font-size: 26px; }
+  .project .inside { flex-flow: row wrap; align-items: center; gap: 0 14px; }
+  .still { align-self: center; margin: 0; }
+  :is(.project .part, .project .fold, .project .inline, .left-off, .project progress, .project > .serif, .project .foot:not(.soft), .project .status:empty, .sheet .says) { display: none; }
+  .foot.soft { margin: 0; padding: 0; }
+  .person-face { width: 40px; height: 40px; font-size: 18px; }
+  .person-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-right: 90px; }
+  .person-facts:not(form) p:not(:first-child) { display: none; }
+  .person-card > .plain { top: 4px; right: 0; }
+}

@@ -15,6 +15,7 @@ import { emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES, dailyNote, phoneLogNote } from '../src/vault/roles.ts';
+import { saveTemplate, showDivider } from '../src/notebook.ts';
 import { notesbookFileContent, writeNotesbookFile } from '../src/vault/notesbookFile.ts';
 import { PT_LAYOUT, PT_SLEEP_HABIT, ptHabits } from './helpers.ts';
 
@@ -155,12 +156,46 @@ test('NotesBook.json says how the vault syncs, and the command that sends the ph
   assert.deepEqual(sync({ vaultSync: 'git', syncCommand: '  ' }), { method: 'git', command: 'obsidian-git:push' }, 'blank: the method\'s own');
 });
 
+test("NotesBook.json says the notebook's dividers, for the phone app's tabs: in its order, without the ones turned off", async () => {
+  const stateDir = path.join(vault, '.state');
+  for (const f of ['10 🎨 Crafts/Scarf.md', '20 🌱 Garden/Beans.md', '80 📦 Archive/Old.md', 'Loose.md']) {
+    await fs.mkdir(path.dirname(path.join(vault, f)), { recursive: true });
+    await fs.writeFile(path.join(vault, f), 'x');
+  }
+  const c = { vaultPath: vault, vault: DEFAULT_ROLES, habits: ptHabits(), language: 'en' as const, stateDir };
+  const said = async () => {
+    await writeNotesbookFile(c, new VaultIO(false, () => {}));
+    return JSON.parse(await read('NotesBook.json')).dividers.filter((d: { name: string }) => ['Crafts', 'Garden', 'Archive', ''].includes(d.name));
+  };
+  assert.deepEqual((await said()).map((d: any) => [d.folder, d.name, d.icon, d.archive ?? false]), [
+    ['10 🎨 Crafts', 'Crafts', '🎨', false], ['20 🌱 Garden', 'Garden', '🌱', false], ['80 📦 Archive', 'Archive', '📦', true], ['', '', '', false],
+  ]);
+  await showDivider({ ...c, stateDir }, '20 🌱 Garden', false);
+  assert.ok(!(await said()).some((d: any) => d.name === 'Garden'));
+
+  // How far back a ticked task still reaches Google.
+  await writeNotesbookFile({ ...c, tickLookbackDays: 14 }, new VaultIO(false, () => {}));
+  assert.equal(JSON.parse(await read('NotesBook.json')).day.tickDays, 14);
+
+  // What a new note starts from: a template of the vault, or NotesBook's own project note.
+  await saveTemplate(stateDir, '10 🎨 Crafts', 'Templates/Craft.md');
+  await saveTemplate(stateDir, '80 📦 Archive', 'project');
+  await fs.mkdir(path.join(vault, '.obsidian'), { recursive: true });
+  await fs.writeFile(path.join(vault, '.obsidian', 'templates.json'), '{"dateFormat":"D/M/YYYY"}');
+  const [crafts, archive] = await said();
+  assert.equal(crafts.template, 'Templates/Craft.md');
+  assert.match(archive.templateText, /# \{\{title\}\}/);
+  assert.deepEqual(JSON.parse(await read('NotesBook.json')).templates, { dateFormat: 'D/M/YYYY' });
+});
+
 test('NotesBook.json is written when missing or different, and otherwise left alone', async () => {
   const io = new VaultIO(false, () => {});
   const c = { vaultPath: vault, vault: DEFAULT_ROLES, habits: ptHabits(), language: 'en' as const };
   assert.equal(await writeNotesbookFile(c, io), true);
   const { folder, logFile, statusFile } = DEFAULT_ROLES.phone;
-  assert.deepEqual(JSON.parse(await read('NotesBook.json')), { version: 1, language: 'en', phone: { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', sync: { method: 'syncthing' } });
+  const { day, ...file } = JSON.parse(await read('NotesBook.json'));
+  assert.deepEqual([day.folder, day.habits.length], [DEFAULT_ROLES.dailyFolder, ptHabits().length]);
+  assert.deepEqual(file, { version: 1, language: 'en', phone: { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', inbox: 'Inbox', sync: { method: 'syncthing' } });
   const { mtimeMs } = await fs.stat(path.join(vault, 'NotesBook.json'));
   assert.equal(await writeNotesbookFile(c, io), false);
   assert.equal((await fs.stat(path.join(vault, 'NotesBook.json'))).mtimeMs, mtimeMs);

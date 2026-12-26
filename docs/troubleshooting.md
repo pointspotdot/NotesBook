@@ -76,11 +76,12 @@ without it. Put a note in the folder on the PC (or create the folder in Obsidian
 
 When a note changes on both sides before they sync, the sync keeps both: the second as a copy, like
 `2026-12-01.sync-conflict-20261201-142501-ABCDEFG.md` (Syncthing) or `2026-12-01-DESKTOP-ABC123.md` (some cloud
-services). NotesBook never deletes them; it lists them in the agenda's status line, and
-doesn't create today's note while a copy of it exists. Other notes named after the day, like `2026-12-01 Dentist.md`,
+services). NotesBook joins a copy with its note by itself (a daily note's always, any other note's with Syncthing), at the next refresh, and moves the copy out of
+the vault, to the conflict-copies folder in its state folder. The ones it can't join, because both sides changed the same
+line, it leaves, and lists them in the agenda's status line. Other notes named after the day, like `2026-12-01 Dentist.md`,
 aren't copies.
 
-To fix: open both, copy anything you want from the copy into the note, then delete the copy. Fewer conflicts: edit
+To fix one that's listed: open both, copy anything you want from the copy into the note, then delete the copy. Fewer conflicts: edit
 on one side at a time when you can, and let it sync before switching.
 
 ## The phone app's files haven't reached the PC

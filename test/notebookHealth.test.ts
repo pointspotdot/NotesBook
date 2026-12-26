@@ -8,6 +8,8 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { type Config, validateConfig } from '../src/config.ts';
 import { dividerPages, search } from '../src/notebook.ts';
 import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
+import { cycleDay, cycleOf } from '../src/cycle.ts';
+import { notesbookFileContent } from '../src/vault/notesbookFile.ts';
 import { phoneFiles } from '../src/vault/roles.ts';
 
 let vault: string;
@@ -148,4 +150,85 @@ test('an appointment comes from its template, its day first, in the folder there
   assert.match(await fs.readFile(path.join(vault, await addAppointment(c, body, NOW)), 'utf8'), /\nMine\n$/);
   await assert.rejects(addAppointment(c, { ...body, date: 'x' }, NOW), /Choose a day/);
   await assert.rejects(addAppointment(c, { ...body, title: '' }, NOW), /a name/);
+});
+
+// The phone app makes the same page of the same files, and writes the same in the log (HealthTest.kt).
+// After a change that is meant: UPDATE_FIXTURES=1 node --test test/notebookHealth.test.ts
+test('the page the phone app has to make too', async () => {
+  const at = (m: string) => ({ training: `${H}/Training/${m} Training.md`, log: `${H}/Phone/${m} Phone log.md`, sleep: `${H}/Phone/${m} Sleep (phone).md`, period: `${H}/Phone/${m} Period (phone).md` });
+  const files: Record<string, string> = {
+    [at('2027-03').training]: `${LOG}\n### 2027-03-05 - Second\n- Fine\n\n### 2027-03-02\nEnergia : 7 / 5\n\n## Notes\nx\n`,
+    [at('2027-02').training]: '### 2027-02-03 · Routine A\r\nEnergy: 2/5\r\n### 2027-02-28 · Swim · Extra\r\n',
+    [at('2027-03').log]: '# Log\n\n### 2027-03-09\n- Steps: 9000\n- 09:00–09:18 · Walking · Health · 18 min\n- 18:00–18:31 · Walking · Health · 31 min\n\n### 2027-03-10\n- 08:00–08:20 · Walking · Fast · Health · 20 min\n- Steps: many\n### 2027-03-08\n- something else\n- Passos: 120\n## End\n- 08:00–08:20 · Walking · Health · 20 min\n',
+    [at('2027-02').log]: '### 2027-02-28\n- 07:00–07:40 · Swim · Health · 40 min\n- Steps: 5000\n',
+    [at('2027-03').period]: '- 2027-03-02 · period 1 · flow 2\n- 2027-03-03 · no data\n- 2027-03-05 · period 1\n',
+    [at('2027-03').sleep]: '- 2027-03-09 · duration 7.5 h\n- 2027-03-08 · no data\n- 2027-03-07 · last 3 · duration 6.25 h\n',
+  };
+  for (const dir of ['Training', 'Phone']) await fs.rm(path.join(vault, H, dir), { recursive: true });
+  for (const [n, text] of Object.entries(files)) await write(n, text);
+  const goals = '---\nsteps_active: 5000\nsteps_power: 4000\n---\n';
+  await write(c.vault.habitsNote, goals);
+  const months = await Promise.all(['2027-03', '2027-02', '2027-01'].map((m) => readHealthMonth({ ...c, vault: { ...c.vault, cycle: { property: 'period', phone: true } } }, m, NOW)));
+  const page = await readHealth(c, H, '', NOW);
+  const LOGS = [LOG, LOG.replaceAll('\n', '\r\n'), '# T\n', ''];
+  const sets = LOGS.flatMap((text) => [
+    { date: '2027-03-09', n: 0, energy: 4 }, { date: '2027-03-05', n: 0, energy: 0 }, { date: '2027-03-05', n: 1, energy: 3 }, { date: '2027-03-01', n: 0, energy: 2 },
+    { date: '2027-03-05', n: 0, words: ' Light.\n# Not a title %% \n\nEnd ', was: 'Heavy, but fine.' }, { date: '2027-03-05', n: 0, words: 'x', was: 'Other' }, { date: '2027-03-05', n: 0, words: ' ', was: 'Heavy, but fine.' },
+    { date: '2027-03-07', n: 0, energy: 5, title: 'Walking 20 min' }, { date: '2027-03-10', n: 0, words: 'Sun', was: '', title: 'Run', cycle: 12 }, { date: '2027-02-01', n: 0, energy: 1, title: 'Run' },
+  ].flatMap((to: any) => (['en', 'pt'] as const).map((language) => {
+    let after: string | null = null;
+    try { after = trainingSet(text, to, to.title, language, to.cycle); } catch { /* refused */ }
+    return { text, language, ...to, after };
+  })));
+  const period = ['2027-01-03', '2027-01-04', '2027-01-07', '2027-02-01', '2027-02-04', '2027-02-08'];
+  const got = JSON.parse(JSON.stringify({
+    today: '2027-03-10', files, goals,
+    health: JSON.parse(notesbookFileContent({ ...c, vault: { ...c.vault, cycle: { property: 'period', phone: true } } }, undefined, undefined, {}, undefined, [{ folder: H, name: 'Health', icon: '', kind: 'health' }])).health,
+    week: page.week.map((d) => ({ date: d.date, workouts: d.workouts, steps: d.steps ?? null, sleep: d.sleep ?? null })), marks: page.marks,
+    months: months.map((m) => ({
+      month: m.month, sessions: m.sessions, minutes: m.minutes, before: m.before.sessions, minutesBefore: m.before.minutes, log: m.log !== null,
+      days: m.days.map((d) => ({ date: d.date, workouts: d.workouts, steps: d.steps ?? null, sleep: d.sleep ?? null, period: d.period ?? false })),
+      workouts: m.workouts.map((w) => ({ date: w.date, title: w.title, minutes: w.minutes ?? null, n: w.n ?? null, energy: w.energy ?? null, words: w.words })),
+    })),
+    sets, period, cycle: Object.fromEntries(['2027-01-01', '2027-01-03', '2027-01-31', '2027-02-05', '2027-02-09', '2027-04-08', '2027-04-09'].map((d) => [d, cycleDay(cycleOf(period), d).day ?? null])),
+  }));
+  assert.ok(got.sets.some((x: any) => x.after === null) && got.months[0].workouts.length > 4);
+  const file = new URL('./fixtures/health-page.json', import.meta.url);
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(got, null, 1)}\n`);
+  assert.deepEqual(got, JSON.parse(await fs.readFile(file, 'utf8')));
+});
+
+test("the user's own notes, which the phone app has to read and write the same", async () => {
+  await write(`${H}/Consultas/Physio.md`, '---\ndate: 2027-03-10\nspecialty: "Back: lower"\n---\n## 🙋 Perguntas a fazer\n1. One\n- [ ] Two\n\n### More\n- Three\n## Próximos passos\n%% - hidden %%\n* Rest\n');
+  await write(`${H}/Appointments/No day.md`, 'x');
+  await write(`${H}/Monthly/2027-02 Health.md`, '## Como me senti\r\n%% a word\r\na week %%\r\n\r\n');
+  await write(`${H}/Training/Goals.md`, '%% | A | B |\n|---|---|\n| no | no | %%\n| Goal | By |\n|---|---|\n| **Swim** a mile | June |\n|  |  |\n| Rest | |\n');
+  const page = await readHealth(c, H, '', NOW);
+  const months = await Promise.all(['2027-03', '2027-02', '2027-01'].map(async (m) => ({ month: m, own: (await readHealthMonth(c, m, NOW)).own })));
+  const paths = [page.medication!.note, ...[...page.appointments.coming, ...page.appointments.past].map((a) => a.note), ...months.flatMap((m) => m.own?.note ?? []), page.routine!.note, page.goals!.note];
+  const files = Object.fromEntries(await Promise.all(paths.map(async (n) => [n, await fs.readFile(path.join(vault, n), 'utf8')] as const)));
+  const tried = (run: () => string) => { try { return run(); } catch { return null; } };
+  const WHAT = ['started', 'stopped', 'dose'];
+  const MED = [files[page.medication!.note], '# Medication\n\n## Changes\n### 2027-02-01 · Started X\n\n## Notes\nx\n', '## Changes\n\n## Notes\nx\n', '# M\n\n## Evolução\n%% ### 2027-01-01 · Começou X %%', '# Medicação\n', '# M\n'];
+  const changes = [...MED, ...MED.map((t) => t.replaceAll('\n', '\r\n'))].flatMap((text) => [
+    { what: 0, name: ' Y ', more: '5  mg %% a', date: '2027-03-10' }, { what: 1, name: 'Y', more: '', date: '2027-01-15' }, { what: 2, name: 'Y', more: '', date: '2027-02-01' }, { what: 0, name: ' ', more: '', date: '2027-03-10' },
+  ].map((x) => ({ text, ...x, after: tried(() => medicationChanged(text, { ...x, what: WHAT[x.what] }, '2027-03-10')) })));
+  const NOTE = '## Measurements\nWeight: \n- Body : a\n%% Hidden: 1 %%\n\n## 🌿 How I felt\n\n## End\n';
+  const HINT = '## How I felt\n%% a word\na week %%\nFine.\n\n## End\n';
+  const written = [NOTE, NOTE.replaceAll('\n', '\r\n'), HINT, HINT.replaceAll('\n', '\r\n'), '# Nothing\n'].flatMap((text) => [
+    { field: 'Weight', value: ' 60  kg %% ', was: '' }, { field: 'Body', value: '', was: 'a' }, { field: 'Weight', value: '1', was: '2' }, { field: 'Other', value: '1', was: '' },
+    { value: 'Calm.\n# Not a title\n\nRested.', was: '' }, { value: 'Calm.', was: 'Fine.' }, { value: ' ', was: 'Fine.' }, { value: ' ', was: '' },
+  ].map((x) => ({ text, ...x, after: tried(() => monthNoteSet(text, x)) })));
+  const settings = (medicationNote: string) => JSON.parse(notesbookFileContent({ ...c, vault: { ...c.vault, medicationNote } }, undefined, undefined, {}, undefined, [{ folder: H, name: 'Health', icon: '', kind: 'health' }])).health;
+  const visit = (a: any) => ({ note: a.note, name: a.name, date: a.date || null, specialty: a.specialty, questions: a.questions, next: a.next });
+  assert.equal(settings('').medication, undefined);
+  const got = JSON.parse(JSON.stringify({
+    today: '2027-03-10', files, health: settings(c.vault.medicationNote), medication: page.medication, routine: page.routine, goals: page.goals, months, changes, written,
+    coming: page.appointments.coming.map(visit), past: page.appointments.past.map(visit),
+  }));
+  assert.deepEqual([got.coming.length, got.past.length, got.months.map((m: any) => Boolean(m.own))], [2, 2, [true, true, false]]);
+  for (const all of [got.changes, got.written]) assert.ok(all.some((x: any) => x.after === null) && all.some((x: any) => x.after !== null));
+  const file = new URL('./fixtures/health-notes.json', import.meta.url);
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(got, null, 1)}\n`);
+  assert.deepEqual(got, JSON.parse(await fs.readFile(file, 'utf8')));
 });

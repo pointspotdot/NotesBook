@@ -1,744 +1,3723 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package os.notesbook.health
 
-import android.Manifest
+import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
+import android.text.InputType
+import android.text.SpannableString
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.BackgroundColorSpan
+import android.text.style.ClickableSpan
+import android.text.style.LeadingMarginSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
+import androidx.core.content.FileProvider
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.PermissionController
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import os.notesbook.health.log.DataType
+import android.webkit.MimeTypeMap
+import os.notesbook.health.log.Attached
+import os.notesbook.health.log.Box
+import os.notesbook.health.log.InNote
+import os.notesbook.health.log.Closed
+import os.notesbook.health.log.DatedGame
+import os.notesbook.health.log.DayHabit
+import os.notesbook.health.log.Area
+import os.notesbook.health.log.AreaCard
+import os.notesbook.health.log.AreaPage
+import os.notesbook.health.log.Areas
+import os.notesbook.health.log.Sheet
+import os.notesbook.health.log.Sheets
+import os.notesbook.health.log.SheetsPage
+import os.notesbook.health.log.Seen
+import os.notesbook.health.log.Search
+import os.notesbook.health.log.FoundNote
+import os.notesbook.health.log.HomeDay
+import os.notesbook.health.log.HomePage
+import os.notesbook.health.log.DayLayout
+import os.notesbook.health.log.DayMarks
+import os.notesbook.health.log.HabitRecord
+import os.notesbook.health.log.AreaFolders
+import os.notesbook.health.log.DayNote
+import os.notesbook.health.log.Said
+import os.notesbook.health.log.Rich
+import os.notesbook.health.log.Look
+import os.notesbook.health.log.DayTask
+import os.notesbook.health.log.DayTaskList
+import os.notesbook.health.log.DayText
+import os.notesbook.health.log.Game
+import os.notesbook.health.log.Games
+import os.notesbook.health.log.GameNote
+import os.notesbook.health.log.GamesPage
+import os.notesbook.health.log.Make
+import os.notesbook.health.log.Divider
+import os.notesbook.health.log.Event
+import os.notesbook.health.log.NewGame
+import os.notesbook.health.log.NewGames
+import os.notesbook.health.log.NoteText
+import os.notesbook.health.log.OracleChoice
+import os.notesbook.health.log.People
+import os.notesbook.health.log.AboutPerson
+import os.notesbook.health.log.NextBirthday
+import os.notesbook.health.log.NoteTable
+import os.notesbook.health.log.Grid
+import os.notesbook.health.log.Contents
+import os.notesbook.health.log.Side
+import os.notesbook.health.log.Person
+import os.notesbook.health.log.Piece
+import os.notesbook.health.log.Part
+import os.notesbook.health.log.MoveDone
+import os.notesbook.health.log.MoveKind
+import os.notesbook.health.log.MoveLayout
+import os.notesbook.health.log.MoveRequest
+import os.notesbook.health.log.Moves
+import os.notesbook.health.log.Refusal
+import os.notesbook.health.log.Refused
+import os.notesbook.health.log.CalendarDay
+import os.notesbook.health.log.CalendarMonth
+import os.notesbook.health.log.Craft
+import os.notesbook.health.log.Crafts
+import os.notesbook.health.log.CraftsPage
+import os.notesbook.health.log.HealthDay
+import os.notesbook.health.log.HealthMonth
+import os.notesbook.health.log.Appointment
+import os.notesbook.health.log.HealthNotes
+import os.notesbook.health.log.HealthPage
+import os.notesbook.health.log.Medication
+import os.notesbook.health.log.MonthNote
+import os.notesbook.health.log.CraftPattern
+import os.notesbook.health.log.PatternLink
+import os.notesbook.health.log.LoggedWorkout
+import os.notesbook.health.log.Project
+import os.notesbook.health.log.Drawn
+import os.notesbook.health.log.ListTask
+import os.notesbook.health.log.Shelf
+import os.notesbook.health.log.Deck
+import os.notesbook.health.log.DrawnThing
+import os.notesbook.health.log.Sabbat
+import os.notesbook.health.log.Spirit
+import os.notesbook.health.log.SpiritPage
+import os.notesbook.health.log.TaskPage
+import os.notesbook.health.log.Title
+import java.io.File
+import java.text.Normalizer
 import java.time.Instant
-import java.time.ZoneId
+import java.util.UUID
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 /**
- * The app, in two screens. The main one is for every day: the last sync, Sync now, Open Home and what needs attention
- * on the PC. Its gear opens Settings: the connection's state, the setup (vault folder, Health Connect, the widget), the
- * notifications and what the app does. Back (the arrow or Android's) returns to the main screen.
+ * The notebook on the phone, open at Today: the day's note in the vault (the one Obsidian opens), with its habits, agenda,
+ * tasks, media and words. What is ticked, typed or added here is written in that note at once (DayVault). Below are the
+ * open divider and the list of them all: Today, and the vault's, whose notes are read, ticked and written here. The gear opens the settings and the health
+ * data's sync (SyncActivity).
  */
 class MainActivity : ComponentActivity() {
+    private val night by lazy { (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES }
+    private val C by lazy { if (night) Palette.DARK else Palette.LIGHT }
 
-    /** The settings page's colours, light or dark as the phone is. */
-    private val C by lazy {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        if (night) Palette.DARK else Palette.LIGHT
-    }
+    /** The notebook's own colours (notebook.css). */
+    private fun ink(light: Long, dark: Long) = (0xFF000000L or if (night) dark else light).toInt()
+    private val desk by lazy { ink(0x2C2C33, 0x131316) }
+    private val paper by lazy { ink(0xFFFDF9, 0x26262C) }
+    private val soft by lazy { ink(0x5F5A63, 0xB0AAAD) }
+    private val line by lazy { ink(0xE4DCCB, 0x3D3D46) }
+    private val edge by lazy { ink(0xA79D88, 0x74747F) }
+    private val doneFill by lazy { ink(0xE8F1E7, 0x27382B) }
 
     private val prefs by lazy { Prefs(this) }
-    private var syncing = false
-    /** A message from the last action (a vault folder that doesn't check out), shown in the status card. */
-    private var notice: String? = null
+    private var words = Words.EN
+    private lateinit var page: LinearLayout
+    private lateinit var plus: View
+    private lateinit var tabs: LinearLayout
+    private lateinit var paperScroll: ScrollView
+    private lateinit var barTitle: TextView
+    private lateinit var writer: PenText
+    /** Bold, lists and the rest, under what is being written. */
+    private lateinit var penBar: View
+    /** The top's buttons for a page, for a note that can be written in, and while writing. */
+    private lateinit var pageButtons: List<View>
+    private lateinit var pencil: View
+    private lateinit var contents: View
+    private lateinit var more: View
+    private lateinit var toObsidian: View
+    private lateinit var glass: View
+    private lateinit var writeButtons: List<View>
 
-    private lateinit var statusPill: TextView
-    private lateinit var whenText: TextView
-    private lateinit var agoText: TextView
-    private lateinit var resultText: TextView
-    /** Whether the data is on the PC: the widget's line, with its colour bar. */
-    private lateinit var pathText: TextView
-    private lateinit var pathBar: View
-    private lateinit var tilesBox: LinearLayout
-    private lateinit var widgetValue: TextView
-    /** The notice, on both screens: the action that raised it may be on either. */
-    private val noticeTexts = mutableListOf<TextView>()
-    /** On the main screen, when the vault folder or Health Connect still needs setting up: it opens Settings. */
-    private lateinit var setupHint: TextView
-    private lateinit var syncButton: TextView
-    private lateinit var mainScreen: View
-    private lateinit var settingsScreen: View
-    private var inSettings = false
-
-    /** Android's back, while Settings shows: to the main screen rather than out of the app. */
-    private val backToMain = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = showSettings(false)
-    }
-    private lateinit var vaultValue: TextView
-    private lateinit var healthValue: TextView
-    private lateinit var backgroundValue: TextView
-    /** The Health Connect access card's rows, redone on each refresh. */
-    private lateinit var accessList: LinearLayout
-    private lateinit var accessButton: TextView
-    private lateinit var reminderSwitch: Switch
-    /** The reminder's row and the line under it: hidden when the vault's sync sends the files by itself. */
-    private val reminderViews = mutableListOf<View>()
-    private lateinit var pcSwitch: Switch
-    private lateinit var pcCard: LinearLayout
-    private lateinit var pcList: LinearLayout
-
-    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        if (uri == null) return@registerForActivityResult
-        contentResolver.takePersistableUriPermission(
-            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-        )
-        val problem = VaultWriter(this, uri).checkVault()
-        if (problem == null) prefs.vaultUri = uri
-        notice = problem
-        refreshStatus()
+    /** What is on the page now: nothing is redrawn while it stays the same. */
+    private sealed interface Shown
+    private object NoVault : Shown
+    private object OldPc : Shown
+    /** The search in all the notes: what it found comes to it by itself. */
+    private object Finding : Shown
+    /** Every habit's days, and how long each has been kept up. */
+    private data class Habits(val today: LocalDate, val marks: Map<LocalDate, DayMarks>, val records: List<HabitRecord>, val targets: Map<String, Double>, val layout: DayLayout) : Shown
+    private data class Problem(val why: String) : Shown
+    /** [makes]: whether the day's note can be made here. */
+    private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
+    private data class Day(val date: LocalDate, val note: String, val clock: String, val layout: DayLayout, val targets: Map<String, Double>, /** The name of its note, to go back to: null in Today. */ val from: String? = null,
+        /** What waits in the inbox, only today. */ val inbox: List<DayVault.Listed> = emptyList(),
+        /** What the lists say of the tasks now, only today. */ val listed: Map<String, ListTask> = emptyMap()) : Shown {
+        fun tasks(all: List<DayTask>) = TaskPage.inDay(all, listed, date)
     }
 
-    private val requestHealth = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
-        refreshStatus()
+    /** [titles] on a shelf's page, [people] on the people's, with the [pictures] of their notes: null on the others, where the notes are only listed. */
+    private data class Notes(
+        val divider: Divider, val notes: List<DayVault.Listed>, val titles: List<Title>? = null, val people: List<Person>? = null, val pictures: Map<String, Uri> = emptyMap(),
+        /** The birthdays' countdown changes with it. */
+        val today: LocalDate = LocalDate.now(),
+        /** On the lists' page. */
+        val tasks: TaskPage? = null,
+        /** On the calendar's page; [makesDays]: whether a day's note can be made here. */
+        val month: CalendarMonth? = null, val makesDays: Boolean = false,
+        /** On the crafts' page. */
+        val crafts: CraftsPage? = null,
+        /** On the projects' page. */
+        val projects: List<Project>? = null,
+        /** On the games' page. */
+        val games: GamesPage? = null,
+        /** On the page of an association or a job. */
+        val area: AreaPage? = null,
+        /** On the loose sheets' page, and on the one to look things up in. */
+        val sheets: SheetsPage? = null,
+        /** On the draws' page, with what the day's habits link to. */
+        val spirit: SpiritPage? = null, val drawn: Pair<Map<String, Drawn>, Map<String, Uri>>? = null,
+        /** On the health page, with today's note for its habits. */
+        val health: HealthPage? = null, val day: Day? = null,
+    ) : Shown
+    /** Everything at a glance; [day]: today, null without its note. */
+    private data class Home(val today: LocalDate, val day: Day?, val home: HomePage, val pictures: Map<String, Uri>, val layout: DayLayout) : Shown
+    private data class Reading(val divider: Divider, val path: String, val facts: List<Pair<String, Said>>, val parts: List<Part>?, val closed: Closed? = null, val odd: Boolean = false, /** What a craft project is, and its photo. */ val craft: Pair<Craft, Uri?>? = null, val photos: List<Uri> = emptyList(), val project: Project? = null,
+        /** What the PC was asked to do with its name or its place, and how that went; [movedTo]: where it is here by now. */
+        /** What its note says as a game's, in a section of games. */ val game: GameNote? = null, val asked: Pair<MoveRequest, MoveDone?>? = null, val movedTo: String? = null, /** It can be asked for. */ val moves: MoveLayout? = null, /** It waits in the vault's inbox. */ val inbox: Boolean = false) : Shown {
+        /** Between two names or places: nothing is written in it. */
+        val moving get() = asked != null && asked.second?.why == null
+        /** A day's go in where it's written, beside its words. */
+        val takesFiles get() = parts != null && closed == null && !odd && !moving
+    }
+    /** A note being written: [text] as it was opened, from the note as it said [base]. */
+    private data class Writing(val folder: String?, val path: String, val base: String, val text: String, /** The day it's the text of. */ val day: DayText? = null) : Shown {
+        /** The whole note, with what is written now. */
+        fun whole(now: String) = day?.with(now) ?: now
+    }
+
+    private var shown: Shown? = null
+    private var dividers: List<Divider> = emptyList()
+
+    /** Where the notebook is open: a divider's folder (null: Today), and the note of it being read, or written (a day's: filled in, as in Today; [text]: what is written in it). */
+    private data class Place(val folder: String? = null, val note: String? = null, val writing: Boolean = false, val text: Boolean = false, /** Opened from Today, from Home or from another note, which is where it goes back to. */ val from: Place? = null,
+        /** How far down that note was. */ val down: Int = 0) {
+        /** Where to go back to from writing: the note, or the day's page. */
+        fun written() = if (!text) copy(writing = false) else if (folder == null) Place() else copy(writing = false, text = false)
+    }
+    private var place = Place()
+    /** How far down a divider's list was, to go back to from a note. */
+    private var listAt = 0
+    /** The folders whose notes are all shown. */
+    private val opened = mutableSetOf<String>()
+    /** The only kind of title the shelf shows, or null for all. */
+    private var onlyKind: String? = null
+    /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which keeps its place. */
+    private var onlyList: String? = null
+    /** What is looked for in all the notes, what was found with it (null: still looking), and the looking itself. */
+    private var finding = ""
+    private var found: Pair<String, List<FoundNote>>? = null
+    private var looking: Job? = null
+    /** What is looked for in the sheets. */
+    private var lookFor = ""
+    private val ticked = mutableSetOf<String>()
+    /** The note a photo or a file is being chosen for, and where in it: the camera may close this app meanwhile. */
+    private var photoFor: String? = null
+    private var photoGoes = Goes.END
+    /** Where the cursor was, and the links that came before the text was back on the screen. */
+    private var writingAt = -1
+    private val linksToWrite = mutableListOf<String>()
+    private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { took -> if (took) keep(cameraUri(), photo = true) else cameraFile().delete() }
+    private val gallery = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { photo -> keep(photo, photo = true) } }
+    private val anyFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { file -> keep(file, photo = false) } }
+    /** The projects as their page opened with them. */
+    private var cardOrder: List<String> = emptyList()
+    /** Rows tapped that aren't in their note yet, and how many were tapped in all. */
+    private var stepping = 0
+    private var steps = 0
+    /** The month each calendar was left on, by its folder, and the day without a note that was tapped. */
+    private val months = mutableMapOf<String, YearMonth>()
+    private var emptyDay: LocalDate? = null
+    /** The images of what the day's cards name, by name: read after the day itself, which doesn't wait for them. */
+    private var dayCovers: Map<String, Uri> = emptyMap()
+    /** And what kind of title each is: a series and a film are both watched. */
+    private var dayKinds: Map<String, String> = emptyMap()
+    /** The same for what its habits link to, by the link, and their pictures, by note. */
+    private var dayDrawn: Pair<Map<String, Drawn>, Map<String, Uri>> = emptyMap<String, Drawn>() to emptyMap()
+    /** The days the rune or the card being read was drawn, by its note. */
+    private var daysDrawn: Pair<String, List<LocalDate>?>? = null
+    /** What the vault says of the person whose note was last open. */
+    private var aboutPerson: Pair<String, AboutPerson?>? = null
+    /** The notes the one being read links to, by its note and its links. */
+    private var linked: Pair<Pair<String, List<String>>, List<String>>? = null
+    private val goBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = back()
+    }
+
+    /** The pencil: the note's text, or a day's page as in Today; today's is Today itself. */
+    private fun write() {
+        (shown as? Day)?.let { d -> d.layout.note(d.date)?.let { go(Place(place.folder, it, writing = true, text = true, from = place.from)) }; return }
+        if (place.note == null) return
+        go(place.copy(writing = true))
+    }
+
+    private fun back() = if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
+
+    private fun go(to: Place, backTo: Int = 0) {
+        if (to.note != null && place.note == null) listAt = paperScroll.scrollY
+        if (to.folder != place.folder) { opened.clear(); onlyKind = null; onlyList = null; lookFor = ""; ticked.clear(); emptyDay = null }
+        cardOrder = emptyList()
+        place = to
+        goBack.isEnabled = to != Place()
+        shown = null
+        lifecycleScope.launch {
+            // A long section takes a moment the first time: the page before it doesn't stay under its tab meanwhile.
+            val waiting = launch { delay(WAIT); if (shown == null && to == HOME) { page.removeAllViews(); title("🏠 ${words.home.home}"); quiet(words.reading) } else if (shown == null) dividers.find { it.folder == to.folder }?.let { d -> page.removeAllViews(); title(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" ")); quiet(words.reading) } }
+            load()
+            waiting.cancel()
+            paperScroll.post { paperScroll.scrollTo(0, backTo); if (backTo > 0) stayAt(backTo) }
+        }
+        showTabs()
+    }
+
+    /** Pictures take their room only once they are read: for a moment the page stays where it was, unless it is moved. */
+    private fun stayAt(y: Int) {
+        val here = place
+        var last = paperScroll.scrollY
+        val follow = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            paperScroll.post { if (place == here && paperScroll.scrollY == last) { paperScroll.scrollTo(0, y); last = paperScroll.scrollY } }
+        }
+        page.addOnLayoutChangeListener(follow)
+        page.postDelayed({ page.removeOnLayoutChangeListener(follow) }, 2000)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT))
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
-        mainScreen = scrolling(buildMain())
-        settingsScreen = scrolling(buildSettings())
-        onBackPressedDispatcher.addCallback(this, backToMain)
-        showSettings(savedInstanceState?.getBoolean(STATE_SETTINGS) == true)
-
+        words = Words.of(prefs.language)
+        savedInstanceState?.getStringArray(STATE_PLACE)?.let { place = Place(it[0], it[1], it[2] != null, it[3] != null, when (val from = it.getOrNull(4)) { null -> null; "home" -> HOME; "find" -> FIND; "habits" -> HABITS; "today" -> Place(); else -> Place(from.substringBefore('/', ""), from) }); finding = it.getOrNull(5).orEmpty() }
+        savedInstanceState?.getStringArray(STATE_PHOTO)?.let { photoFor = it[0]; photoGoes = Goes.valueOf(it[1] ?: "END"); writingAt = it[2]?.toInt() ?: -1 }
+        // Closed while a note was being written: it goes on from there.
+        if (savedInstanceState == null) Drafts.read(this)?.let { place = Place(it.folder, it.note, writing = true, text = it.day); say(words.draftBack) }
+        goBack.isEnabled = place != Place()
+        onBackPressedDispatcher.addCallback(this, goBack)
+        build()
+        LauncherIcon.follow(this)
         Sync.schedule(this)
-        // Opened from Health Connect's permission screens: only the explanation is needed, no sync.
-        if (savedInstanceState == null && intent?.action == Intent.ACTION_MAIN) syncNow()
+        // The health data's sync runs as the app opens: without background reading, it's the only time it can.
+        if (savedInstanceState == null && prefs.vaultUri != null) lifecycleScope.launch { Sync.run(this@MainActivity) }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                fromPc()
+                // Obsidian, the vault's sync or the clock may change the day while it's on the screen.
+                while (true) { load(); delay(REREAD) }
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_SETTINGS, inSettings)
+        outState.putStringArray(STATE_PHOTO, arrayOf(photoFor, photoGoes.name, "$writingAt"))
+        outState.putStringArray(STATE_PLACE, arrayOf(place.folder, place.note, if (place.writing) "writing" else null, if (place.text) "text" else null, when (place.from) { null -> null; HOME -> "home"; FIND -> "find"; HABITS -> "habits"; else -> place.from?.note ?: "today" }, finding))
     }
 
-    private fun showSettings(on: Boolean) {
-        inSettings = on
-        backToMain.isEnabled = on
-        setContentView(if (on) settingsScreen else mainScreen)
-        ViewCompat.requestApplyInsets(if (on) settingsScreen else mainScreen)
+    override fun onPause() {
+        keepDraft()
+        super.onPause()
     }
 
-    override fun onResume() {
-        super.onResume()
-        refreshStatus()
-        // The PC may have received the files meanwhile: then the reminder goes.
-        val vaultUri = prefs.vaultUri ?: return
+    /** The PC may have received the files meanwhile, or have something new to say: its notifications follow. */
+    private fun fromPc() {
+        val uri = prefs.vaultUri ?: return
         lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { Reminder.clearIfReceived(this@MainActivity, prefs, VaultWriter(this@MainActivity, vaultUri)) }
-            runCatching { PcAlerts.update(this@MainActivity, prefs, VaultWriter(this@MainActivity, vaultUri)) }
-            // With Syncthing the files go by themselves: no reminder to offer.
-            val byItself = runCatching { VaultWriter(this@MainActivity, vaultUri).syncsByItself() }.getOrDefault(false)
-            withContext(Dispatchers.Main) { reminderViews.forEach { it.visibility = if (byItself) View.GONE else View.VISIBLE } }
+            runCatching { Reminder.clearIfReceived(this@MainActivity, prefs, VaultWriter(this@MainActivity, uri)) }
+            // What the PC did, once it's here; the note open now needs it still, to follow it.
+            val open = place.note
+            runCatching {
+                val vault = DayVault(this@MainActivity, uri)
+                val settled = vault.asked().filter(vault::settled).map { it.id }.toSet()
+                if (settled.isNotEmpty()) VaultWriter(this@MainActivity, uri).changeMoves { all -> all.filter { it.id !in settled || it.note == open } }
+            }
+            runCatching { PcAlerts.update(this@MainActivity, prefs, VaultWriter(this@MainActivity, uri)) }
         }
     }
 
-    // --- Views ---------------------------------------------------------------------------------------------
+    // --- Reading the day ------------------------------------------------------------------------------------------
+
+    private suspend fun load() {
+        // What is being written isn't read again: it is joined with the note when it's saved.
+        if (place.writing && shown is Writing) return
+        val at = place
+        val before = steps
+        val (next, all) = withContext(Dispatchers.IO) { read(at) }
+        // Another tab was tapped meanwhile: its own reading is on the way.
+        if (at != place) return
+        // It would put a row just tapped back: the last tap reads it all again.
+        if (stepping > 0 || before != steps) return
+        // Neither is a month that isn't the one asked for any more.
+        if (next is Notes && next.month != null && next.month.month != monthOf(next.divider)) return
+        if (next is Home && next.home.month != (months[HOME.folder] ?: YearMonth.now())) return
+        // The PC gave it another name or place: it's read on from there.
+        if (next is Reading && next.movedTo != null) {
+            val to = all.orEmpty().filter { it.folder.isEmpty() || next.movedTo.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length }
+            return go(at.copy(folder = to?.folder ?: at.folder, note = next.movedTo, writing = false))
+        }
+        val language = Words.of(prefs.language)
+        if (all != null && all != dividers) { dividers = all; showTabs() }
+        if (next == shown && language === words) return
+        if (language !== words) { words = language; build() }
+        val sameThing = shown != null && next !is Writing
+        shown = next
+        if (sameThing) redraw(next) else draw(next)
+        (next as? Day)?.let(::findCovers)
+        (next as? Reading)?.let { findDrawn(it); findLinked(it); findPerson(it) }
+    }
+
+    private fun findCovers(d: Day) {
+        val names = DayNote.MEDIA.flatMap { DayNote.list(d.note, it) }.map(DayNote::key).toSet()
+        val uri = prefs.vaultUri
+        val links = d.layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap()
+        if (names.isEmpty() && links.isEmpty() || uri == null) return
+        lifecycleScope.launch {
+            val (covers, drawn) = withContext(Dispatchers.IO) {
+                val vault = DayVault(this@MainActivity, uri)
+                (if (names.isEmpty()) dayCovers to dayKinds else runCatching { vault.covers(names) }.getOrDefault(dayCovers to dayKinds)) to
+                    (if (links.isEmpty()) dayDrawn else runCatching { vault.drawn(links) }.getOrDefault(dayDrawn))
+            }
+            if (covers == dayCovers to dayKinds && drawn == dayDrawn) return@launch
+            dayCovers = covers.first
+            dayKinds = covers.second
+            dayDrawn = drawn
+            shown?.let { if (it is Day) redraw(it) }
+        }
+    }
+
+    /** The days a rune or a card was drawn: every day is read for it, so its note doesn't wait. */
+    private fun findDrawn(r: Reading) {
+        val uri = prefs.vaultUri
+        if (r.divider.spirit == null || uri == null) return
+        lifecycleScope.launch {
+            val days = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).drawnDays(r.path, r.divider, LocalDate.now()) }.getOrNull() }
+            if (daysDrawn == r.path to days) return@launch
+            daysDrawn = r.path to days
+            if (shown === r) redraw(r)
+        }
+    }
+
+    /** The days together and the notes that speak of a person: every note is read for it, so theirs doesn't wait. */
+    private fun findPerson(r: Reading) {
+        val uri = prefs.vaultUri
+        if (r.divider.kind != "people" || r.parts == null || uri == null) return
+        lifecycleScope.launch {
+            val about = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).person(r.path, r.divider.folder, LocalDate.now()) }.getOrNull() }
+            if (aboutPerson == r.path to about) return@launch
+            aboutPerson = r.path to about
+            if (shown === r) redraw(r)
+        }
+    }
+
+    /** Opens a note from the one on the page, to come back to it at the same place. */
+    private fun openFrom(path: String) = fromHome(path, here())
+
+    private fun here() = if (place.note == null) place else place.copy(down = paperScroll.scrollY)
+
+    /** Opens the note of a title or of someone in the day, to come back to the day from. */
+    private fun openFromDay(d: Day, item: String) = d.layout.note(d.date)?.let { follow(it, DayNote.link(item)) }
+
+    private fun linksOf(r: Reading): List<String> = (r.facts.flatMap { it.second.marks } + r.parts.orEmpty().flatMap { p -> p.marks.values.flatten() + p.tables.values.flatMap { it.marks } })
+        .filter { it.look == Look.LINK && !Rich.isWeb(it.link) }.map { it.link }.distinct()
+
+    /** The notes it links to that are here, for the list at its end: every folder is looked through, so the note doesn't wait. */
+    private fun findLinked(r: Reading) {
+        val uri = prefs.vaultUri ?: return
+        val key = r.path to linksOf(r)
+        if (key.second.isEmpty() || linked?.first == key) return
+        lifecycleScope.launch {
+            val all = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).linked(r.path, key.second) }.getOrNull() } ?: return@launch
+            linked = key to all.filterNotNull().distinct().filter { it != r.path }
+            if (shown === r && linked?.second?.isNotEmpty() == true) redraw(r)
+        }
+    }
+
+    /** Opens what a link in a note names, to come back to the note from. */
+    private fun follow(note: String, link: String) {
+        if (Rich.isWeb(link)) return openWeb(link)
+        val uri = prefs.vaultUri ?: return
+        val from = here()
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).linked(note, listOf(link)).single() } }.onFailure(::sayWhy).onSuccess {
+                when {
+                    // Something else was opened meanwhile.
+                    place.copy(down = from.down) != from -> {}
+                    it != null && it != note -> fromHome(it, from)
+                    it == null && Attached.isFile(link) -> openNamed(note, Rich.name(link))
+                    else -> say(words.link.none(Rich.name(link).substringAfterLast('/')))
+                }
+            }
+        }
+    }
+
+    /** Words with their bold, their links and the rest. */
+    private fun rich(note: String, s: Said): CharSequence = if (s.marks.isEmpty()) s.text else SpannableString(s.text).apply {
+        for (m in s.marks) {
+            fun put(span: Any) = setSpan(span, m.from, m.to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            when (m.look) {
+                Look.BOLD -> put(StyleSpan(Typeface.BOLD))
+                Look.ITALIC -> put(StyleSpan(Typeface.ITALIC))
+                Look.STRIKE -> put(StrikethroughSpan())
+                Look.HIGHLIGHT -> put(BackgroundColorSpan(ink(0xFBE7A1, 0x5C4B14)))
+                Look.CODE -> { put(TypefaceSpan("monospace")); put(BackgroundColorSpan(ColorUtils.setAlphaComponent(soft, 40))) }
+                Look.LINK -> put(object : ClickableSpan() {
+                    override fun onClick(widget: View) = follow(note, m.link)
+                    override fun updateDrawState(ds: TextPaint) { ds.color = C.accent; ds.isUnderlineText = true }
+                })
+            }
+        }
+    }
+
+    /** Its links open with a tap; the rest of it is still held to select, or taps what it is in. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun TextView.withLinks(): TextView = apply {
+        if ((text as? Spanned)?.getSpans(0, text.length, ClickableSpan::class.java).isNullOrEmpty()) return@apply
+        var down: ClickableSpan? = null
+        fun at(e: android.view.MotionEvent): ClickableSpan? {
+            val x = e.x - totalPaddingLeft + scrollX
+            val y = e.y.toInt() - totalPaddingTop + scrollY
+            val l = layout ?: return null
+            val row = l.getLineForVertical(y)
+            if (y < 0 || y > l.height || x < l.getLineLeft(row) || x > l.getLineRight(row)) return null
+            val i = l.getOffsetForHorizontal(row, x)
+            return (text as? Spanned)?.getSpans(i, i, ClickableSpan::class.java)?.firstOrNull()
+        }
+        setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { down = at(e); down != null }
+                android.view.MotionEvent.ACTION_UP -> down?.let { if (at(e) === it) it.onClick(v); down = null; true } ?: false
+                android.view.MotionEvent.ACTION_CANCEL -> { down = null; false }
+                else -> down != null
+            }
+        }
+    }
+
+    /** What there is to show at a place, and the dividers (null: not known). */
+    private fun read(at: Place): Pair<Shown, List<Divider>?> = try {
+        val vault = prefs.vaultUri?.let { DayVault(this, it) }
+        val layout = vault?.layout
+        if (vault == null) NoVault to null
+        else if (layout == null) OldPc to null
+        else {
+            if (prefs.language != layout.language) prefs.language = layout.language
+            if (prefs.written != layout.written) prefs.written = layout.written
+            // The search finds notes that are in no divider too: the inbox's, or in one turned off.
+            val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
+            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
+        }
+    } catch (e: Exception) {
+        Problem(e.message ?: e.javaClass.simpleName) to null
+    }
+
+    /** What is written in a day, to go on with; without its note, the day says so itself. */
+    private fun dayText(vault: DayVault, layout: DayLayout, folder: String?, note: String): Shown {
+        val draft = Drafts.read(this)?.takeIf { it.note == note && it.day }
+        val base = draft?.base ?: vault.read(note)?.let(NoteText::toEdit) ?: return Problem(words.gone)
+        val day = DayText.of(draft?.text ?: base, layout.notesHeading)
+        return Writing(folder, note, base, day.text, day)
+    }
+
+    private fun inDivider(vault: DayVault, layout: DayLayout, divider: Divider, at: Place): Shown {
+        val note = at.note ?: return vault.notes(divider.folder).let { all ->
+            when {
+                divider.kind == "tasks" -> LocalDate.now().let { today -> Notes(divider, all, today = today, tasks = vault.tasks(today, ticked.toSet())) }
+                divider.kind == "calendar" -> Notes(divider, all, month = vault.month(all, monthOf(divider)), makesDays = layout.template != null)
+                divider.kind == "crafts" -> LocalDate.now().let { today -> vault.crafts(all, divider.folder, today).let { (crafts, pictures) -> Notes(divider, all, crafts = crafts, pictures = pictures, today = today) } }
+                divider.kind == "projects" -> LocalDate.now().let { today -> Notes(divider, all, projects = vault.projects(all, today), today = today) }
+                divider.kind == "systems" -> LocalDate.now().let { today -> Notes(divider, all, games = vault.games(all, divider.folder, today), today = today) }
+                divider.kind == "health" && layout.health != null -> LocalDate.now().let { today -> Notes(divider, all, health = vault.health(all, monthOf(divider), today), day = today(vault, layout) as? Day, today = today) }
+                divider.kind == "area" && divider.areas.isNotEmpty() -> LocalDate.now().let { today -> Notes(divider, all, area = vault.area(all, divider, today), today = today) }
+                divider.kind == "sheets" || divider.kind == "misc" -> Notes(divider, all, sheets = vault.sheets(all, divider, divider.kind == "misc"))
+                divider.kind == "spirit" && divider.spirit != null -> LocalDate.now().let { today ->
+                    val day = today(vault, layout) as? Day
+                    val links = day?.let { d -> layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap() }.orEmpty()
+                    vault.spirit(all, divider, today).let { (page, pictures) -> Notes(divider, all, spirit = page, pictures = pictures, day = day, drawn = vault.drawn(links), today = today) }
+                }
+                layout.media == null -> Notes(divider, all)
+                divider.kind == "shelf" -> vault.shelf(all, divider).let { (titles, pictures) -> Notes(divider, all, titles = titles, pictures = pictures) }
+                divider.kind == "people" -> LocalDate.now().let { today -> vault.people(all, divider.folder, today).let { (people, pictures) -> Notes(divider, all, people = people, pictures = pictures, today = today) } }
+                else -> Notes(divider, all)
+            }
+        }
+        val draft = if (at.writing) Drafts.read(this)?.takeIf { it.note == note } else null
+        if (draft != null) return Writing(divider.folder, note, draft.base, draft.text)
+        val now = vault.read(note)
+        val last = layout.moves?.let { m -> vault.asked().lastOrNull { it.note == note }?.let { it to m.done(it) } }
+        val settled = last != null && vault.settled(last.first)
+        if (settled) last?.second?.note?.takeIf { (now == null || it.equals(note, ignoreCase = true)) && vault.has(it) }?.let { return Reading(divider, note, emptyList(), null, movedTo = it) }
+        val asked = last?.takeIf { !settled }
+        val text = now ?: return Reading(divider, note, emptyList(), null, asked = asked)
+        val toEdit = NoteText.toEdit(text)
+        val closed = layout.closed(note, text)
+        // A day's page is the same one Today has.
+        layout.dailyOf(note)?.let { return dayPage(vault, layout, it, text, from = title(divider)) }
+        if (at.writing && toEdit != null && closed == null) return Writing(divider.folder, note, toEdit, toEdit)
+        val mine = closed == null && toEdit != null && (asked == null || asked.second?.why != null)
+        val craft = if (mine) vault.craft(note, text, divider.folder) else null
+        val project = if (mine && craft == null && divider.kind == "projects") vault.project(note, text, divider.folder, LocalDate.now()) else null
+        return Reading(divider, note, DayNote.saidFacts(text), DayNote.page(text), closed, odd = toEdit == null, craft = craft, photos = if (craft == null) emptyList() else vault.photos(note, text), project = project,
+            asked = asked, moves = layout.moves?.takeIf { asked == null && closed == null && layout.dailyOf(note) == null && !it.stays(note) }, inbox = asked == null && layout.inInbox(note),
+            game = if (mine && divider.kind == "systems") Games.read(note, text, layout.event) else null)
+    }
+
+    private fun home(vault: DayVault, layout: DayLayout): Shown {
+        val now = LocalDate.now()
+        val (home, pictures) = vault.home(months[HOME.folder] ?: YearMonth.now(), now, targets(vault, layout))
+        return Home(now, today(vault, layout) as? Day, home, pictures, layout)
+    }
+
+    private fun today(vault: DayVault, layout: DayLayout): Shown {
+        val date = LocalDate.now()
+        // Whoever opens first makes it, from the same template: the PC joins the two if it made one meanwhile. With Git they
+        // would clash in the vault's sync, so there it is made only when asked.
+        val text = vault.day(date) ?: if (layout.template == null || layout.git) null else runCatching { vault.createDay(date); vault.day(date) }.getOrNull()
+        return dayPage(vault, layout, date, text ?: return NoNote(date, layout.template != null && layout.git))
+    }
+
+    /** The habits' goals, as the habits note says them. */
+    private fun targets(vault: DayVault, layout: DayLayout): Map<String, Double> {
+        val goals = layout.habitsNote.takeIf(String::isNotEmpty)?.let(vault::read).orEmpty()
+        return layout.habits.mapNotNull { h ->
+            val property = h.targetProperty ?: return@mapNotNull null
+            (DayNote.property(goals, property)?.let(DayNote::number) ?: h.targetDefault)?.let { property to it }
+        }.toMap()
+    }
+
+    private fun dayPage(vault: DayVault, layout: DayLayout, date: LocalDate, note: String, from: String? = null): Day {
+        // Only today has events that are over: on another day, all of them are, or none.
+        val clock = if (date == LocalDate.now()) LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) else ""
+        return Day(date, note, clock, layout, targets(vault, layout), from, if (from == null && date == LocalDate.now()) vault.inbox().orEmpty() else emptyList(), if (date == LocalDate.now()) vault.listTasks() else emptyMap())
+    }
+
+    /** Does something in the vault off the main thread, then shows the day as it is; `why` it couldn't be is said. */
+    private fun change(/** When it was. */ done: () -> Unit = {}, what: (DayVault) -> Unit) {
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            val problem = withContext(Dispatchers.IO) { runCatching { what(DayVault(this@MainActivity, uri)) }.exceptionOrNull() }
+            when (problem) {
+                null -> done()
+                else -> sayWhy(problem)
+            }
+            // Drawn again even when nothing changed: a box ticked on the screen goes back to what the note says.
+            shown = null
+            load()
+        }
+    }
+
+    private fun sayWhy(problem: Throwable) = say(
+        when (problem) {
+            is Refused -> words.refused.getValue(problem.why)
+            is DayVault.NoSuchNote -> words.gone
+            is DayVault.NoTemplate -> words.noTemplate
+            is DayVault.NameTaken -> words.nameTaken
+            is DayVault.NoSuchFile -> words.files.gone
+            else -> "${words.notSaved}: ${problem.message}"
+        },
+    )
+
+    private fun say(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+
+    // --- The notebook: its cover, its page and its tabs --------------------------------------------------------------
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun page() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(24))
-    }
-
-    /** The main screen: what's used every day. */
-    private fun buildMain(): View {
-        val content = page()
-        content.addView(header())
-        content.addView(statusCard(), spaced(20))
-        setupHint = text("", 14f, C.warn).apply {
-            setPadding(0, dp(6), 0, dp(6))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { showSettings(true) }
-            visibility = View.GONE
-        }
-        content.addView(setupHint, spaced(10))
-        syncButton = button("Sync now", C.accent, C.onAccent) { syncNow() }
-        content.addView(syncButton, spaced(16))
-        content.addView(button("Open Home", C.secondaryFill, C.text, icon = getDrawable(R.drawable.ic_open_in_new)) { openHome() }, spaced(12))
-        content.addView(heading("From the PC"), spaced(28))
-        pcCard = pcAlertsCard()
-        content.addView(pcCard, spaced(10))
-        return content
-    }
-
-    /** Settings: the connection, the setup, the notifications and what the app does. */
-    private fun buildSettings(): View {
-        val content = page()
-        content.addView(settingsHeader())
-        content.addView(notice(), spaced(12))
-        content.addView(heading("Connection"), spaced(20))
-        content.addView(infoCard(), spaced(10))
-        content.addView(heading("Health Connect access"), spaced(28))
-        content.addView(text("What the habits and the cycle on the PC read. Change them in Health Connect.", 13f, C.muted), spaced(6))
-        content.addView(accessCard(), spaced(10))
-        content.addView(heading("Widget"), spaced(28))
-        content.addView(card().apply {
-            setPadding(dp(16), dp(4), dp(8), dp(4))
-            widgetValue = infoRow(this, "Widget look", divider = false) { startActivity(Intent(this@MainActivity, WidgetSettingsActivity::class.java)) }
-        }, spaced(10))
-        content.addView(heading("Notifications"), spaced(28))
-        content.addView(card().apply {
-            setPadding(dp(16), dp(6), dp(16), dp(6))
-            val line = View(this@MainActivity).apply { setBackgroundColor(C.line) }
-            reminderViews += reminderRow()
-            reminderViews += line
-            addView(reminderViews[0])
-            addView(line, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { setMargins(0, dp(6), 0, dp(6)) })
-            addView(pcRow())
-        }, spaced(10))
-        content.addView(heading("About"), spaced(28))
-        // What the app does: also the explanation Health Connect shows from its permission screens.
-        content.addView(text(getString(R.string.about), 13f, C.muted), spaced(8))
-        content.addView(text(getString(R.string.license, appVersion()), 12f, C.muted), spaced(8))
-        return content
-    }
-
-    private fun heading(s: String) = text(s, 17f, C.text, bold = true)
-
-    private fun notice() = text("", 14f, C.warn).apply { visibility = View.GONE }.also { noticeTexts += it }
-
-    private fun scrolling(content: View): View {
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(C.background)
-            isFillViewport = true
-            addView(content, MATCH_PARENT, WRAP_CONTENT)
-        }
-        // Edge to edge: keep everything clear of the status bar, navigation bar and camera cutout.
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        return scroll
-    }
-
-    private fun spaced(top: Int) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
-
-    private fun text(s: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+    private fun text(s: String, size: Float, color: Int = C.text, face: Typeface? = null) = TextView(this).apply {
         text = s
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         setTextColor(color)
-        if (bold) typeface = Typeface.DEFAULT_BOLD
+        face?.let { typeface = it }
     }
 
-    /** A card's title, as on the settings page's cards. */
-    private fun sectionLabel(s: String) = text(s, 15f, C.text, bold = true)
-
-    /** A pill: a short state in its colour, in a rounded outline (the settings page's .pill). */
-    private fun pill() = text("", 12f, C.muted).apply { setPadding(dp(8), dp(1), dp(8), dp(2)) }
-
-    private fun setPill(pill: TextView, label: String, color: Int) {
-        pill.text = label
-        pill.setTextColor(color)
-        pill.background = rounded(color = Color.TRANSPARENT, radius = 10, stroke = color)
-    }
-
-    private fun rounded(color: Int, radius: Int = 8, stroke: Int? = null) = GradientDrawable().apply {
-        setColor(color)
+    private fun shape(fill: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        setColor(fill)
         cornerRadius = dp(radius).toFloat()
         stroke?.let { setStroke(dp(1), it) }
     }
 
-    private fun card() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = rounded(C.card, 8, C.line)
-        setPadding(dp(16), dp(14), dp(16), dp(14))
-    }
-
-    private fun header() = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        addView(ImageView(this@MainActivity).apply {
-            setImageResource(R.drawable.ic_logo)
-            contentDescription = null
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        addView(text(getString(R.string.app_name), 22f, C.text, bold = true),
-            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(14) })
-        addView(iconButton(R.drawable.ic_settings, "Settings") { showSettings(true) })
-    }
-
-    /** Settings' header: back to the main screen, and the title. */
-    private fun settingsHeader() = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        addView(iconButton(R.drawable.ic_arrow_back, "Back") { showSettings(false) })
-        addView(text("Settings", 22f, C.text, bold = true), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
-    }
-
-    /** A 48 dp round icon button, tinted in the text colour. */
-    private fun iconButton(icon: Int, description: String, onClick: () -> Unit) = ImageView(this).apply {
-        setImageDrawable(getDrawable(icon)?.mutate()?.apply { setTint(C.text) })
-        contentDescription = description
-        scaleType = ImageView.ScaleType.CENTER
+    private fun View.taps(fill: Int, radius: Int, stroke: Int? = null, onTap: () -> Unit) {
         isClickable = true
         isFocusable = true
-        background = RippleDrawable(ColorStateList.valueOf(C.ripple), null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) })
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+        background = RippleDrawable(ColorStateList.valueOf(C.ripple), shape(fill, radius, stroke), shape(Color.WHITE, radius))
+        setOnClickListener { onTap() }
     }
 
-    /**
-     * The last sync, as the widget shows it: the pill; when; whether the data is on the PC, as one of the widget's
-     * cards with its colour bar; then the numbers read, as tiles, and what changed.
-     */
-    private fun statusCard() = card().apply {
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(sectionLabel("Last sync"), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            statusPill = pill()
-            addView(statusPill)
-        })
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.BOTTOM
-            whenText = text("", 20f, C.text, bold = true)
-            addView(whenText)
-            agoText = text("", 14f, C.muted)
-            addView(agoText, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(10); bottomMargin = dp(2) })
-        }, spaced(8))
-        val (row, label, bar) = barRow()
-        pathText = label
-        pathBar = bar
-        addView(row, spaced(14))
-        tilesBox = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
-        addView(tilesBox, spaced(8))
-        resultText = text("", 14f, C.muted).apply { setLineSpacing(0f, 1.15f) }
-        addView(resultText, spaced(10))
-        addView(notice(), spaced(10))
-    }
+    private fun column(top: Int = 0) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
 
-    /** One of the widget's cards: a rounded row in the line colour, its text, and a bar in its colour on the right. */
-    private fun barRow(): Triple<LinearLayout, TextView, View> {
-        val label = text("", 15f, C.text)
-        val bar = View(this)
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(52)
-            setPadding(dp(14), dp(10), dp(12), dp(10))
-            background = rounded(C.line, 12)
-            addView(label, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(bar, LinearLayout.LayoutParams(dp(4), dp(24)).apply { marginStart = dp(12) })
+    private fun build() {
+        page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(32))
+            // A task's box is wider than it looks: it starts a little before the text.
+            clipToPadding = false
+            clipChildren = false
         }
-        return Triple(row, label, bar)
-    }
-
-    private fun setBar(bar: View, colour: String) {
-        bar.background = rounded(levelColour(colour), 2)
-    }
-
-    /** The widget's colour names, in this screen's palette. */
-    private fun levelColour(colour: String) = when (colour) {
-        "green" -> C.ok
-        "red" -> C.err
-        "blue" -> C.info
-        "grey" -> C.muted
-        else -> C.warn
-    }
-
-    /** The numbers of the last sync, three tiles to a row. */
-    private fun showTiles(tiles: List<ScreenText.Tile>) {
-        tilesBox.removeAllViews()
-        for ((i, chunk) in tiles.chunked(3).withIndex()) {
-            tilesBox.addView(LinearLayout(this).apply {
+        plus = barButton(R.drawable.ic_add, words.add) { add() }.apply { visibility = View.GONE }
+        val paperSheet = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(paper)
+                val r = dp(14).toFloat()
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+            clipToOutline = true
+            paperScroll = TwiceTapped(this@MainActivity) { (pencil.visibility == View.VISIBLE).also { if (it) write() } }.apply { isFillViewport = true; addView(page, MATCH_PARENT, WRAP_CONTENT) }
+            addView(paperScroll, MATCH_PARENT, MATCH_PARENT)
+            writer = PenText(this@MainActivity, line, PenColours(soft, C.accent, ink(0xFBE7A1, 0x5C4B14), ColorUtils.setAlphaComponent(soft, 40))).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                typeface = Typeface.create("serif", Typeface.NORMAL)
+                setTextColor(C.text)
+                gravity = Gravity.TOP or Gravity.START
+                background = null
+                setPadding(dp(20), dp(20), dp(20), dp(32))
+                // Kept in the draft, not by the system.
+                isSaveEnabled = false
+                visibility = View.GONE
+                doAfterTextChanged { removeCallbacks(draftLater); postDelayed(draftLater, DRAFT_AFTER) }
+            }
+            addView(writer, MATCH_PARENT, MATCH_PARENT)
+        }
+        penBar = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            for ((icon, name, press) in listOf(
+                Triple(R.drawable.ic_title, words.pen.title, writer::title), Triple(R.drawable.ic_bold, words.pen.bold, writer::bold), Triple(R.drawable.ic_italic, words.pen.italic, writer::italic),
+                Triple(R.drawable.ic_bullets, words.pen.list, writer::list), Triple(R.drawable.ic_box, words.pen.boxes, writer::boxes),
+            )) addView(barButton(icon, name) { press() }.apply { isFocusable = false }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }
+        tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        showTabs()
+        val cover = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(desk)
+            addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
-                for ((j, tile) in chunk.withIndex()) {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 0, dp(8), 0)
+                barTitle = text(getString(R.string.app_name), 17f, 0xFFECE6DA.toInt(), Typeface.create("serif", Typeface.BOLD)).apply {
+                    setPadding(dp(20), 0, dp(12), 0)
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                addView(barTitle, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                pencil = barButton(R.drawable.ic_edit, words.write) { write() }.apply { visibility = View.GONE }
+                toObsidian = barButton(R.drawable.ic_open, words.openObsidian) { noteShown()?.let(::openNote) }.apply { visibility = View.GONE }
+                glass = barButton(R.drawable.ic_search, words.find.find) { find() }.apply { visibility = View.GONE }
+                pageButtons = listOf(refreshButton(), barButton(R.drawable.ic_settings, words.settings) { settings() })
+                writeButtons = listOf(barButton(R.drawable.ic_time, words.pen.time) { writeTime() }, barButton(R.drawable.ic_attach, words.files.add) { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, barButton(R.drawable.ic_close, words.back) { stopWriting() }, barButton(R.drawable.ic_save, words.save) { save() }).onEach { it.visibility = View.GONE }
+                contents = barButton(R.drawable.ic_contents, words.pen.contents) { contents() }.apply { visibility = View.GONE }
+                more = barButton(R.drawable.ic_more, words.moves.more) { more() }.apply { visibility = View.GONE }
+                for (b in listOf(plus, contents, more, pencil, toObsidian, glass) + pageButtons + writeButtons) addView(b, LinearLayout.LayoutParams(dp(48), dp(48)))
+            })
+            addView(paperSheet, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(dp(8), 0, dp(8), 0) })
+            addView(penBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(tabs, LinearLayout.LayoutParams(MATCH_PARENT, dp(54)).apply { setMargins(dp(12), 0, dp(12), dp(6)) })
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(cover) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        setContentView(cover)
+        ViewCompat.requestApplyInsets(cover)
+    }
+
+    /** A round button at the top right. */
+    private fun barButton(icon: Int, description: String, onTap: () -> Unit) = ImageView(this).apply {
+        setImageDrawable(getDrawable(icon)?.mutate()?.apply { setTint(0xFFECE6DA.toInt()) })
+        scaleType = ImageView.ScaleType.CENTER
+        contentDescription = description
+        tooltipText = description
+        // As wide as a finger, round and smaller to the eye.
+        isClickable = true
+        isFocusable = true
+        background = RippleDrawable(ColorStateList.valueOf(C.ripple), null, InsetDrawable(shape(Color.WHITE, 20), dp(4)))
+        setOnClickListener { onTap() }
+    }
+
+    /** Reads the note again now, rather than at the next look; it turns once, so the tap is seen even when nothing changed. */
+    private fun refreshButton(): View {
+        lateinit var button: View
+        button = barButton(R.drawable.ic_refresh, words.refresh) {
+            button.animate().rotationBy(360f).setDuration(500).start()
+            lifecycleScope.launch { shown = null; load() }
+        }
+        return button
+    }
+
+    /** A divider's place, name and colour, as on the PC. */
+    private class Tab(val label: String, val colour: Int, val to: Place)
+
+    private fun allTabs() = listOfNotNull(if (dividers.isEmpty()) null else Tab("🏠 ${words.home.home}", ink(0xD9A78F, 0x7A4B36), HOME), Tab(words.today, ink(0xE88D74, 0x97503D), Place())) + dividers.mapIndexed { i, d ->
+        val (light, dark) = if (d.archive || d.folder.isEmpty()) 0xB3ACA6L to 0x4F4A47L else COLOURS[i % COLOURS.size]
+        Tab(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" "), ink(light, dark), Place(d.folder))
+    }
+
+    /** Below the page, all across it: Home, Today, the section that is open (or the last one that was), and the rest. */
+    private fun showTabs() {
+        tabs.removeAllViews()
+        val all = allTabs()
+        // An older NotesBook on the PC says no dividers: only Today.
+        val fixed = all.filter { it.to == HOME || it.to == Place() }
+        val finding = place.folder == FIND.folder || place.from == FIND
+        val open = if (finding) null else all.find { it.to.folder == place.folder }
+        if (open != null && open !in fixed) prefs.lastSection = open.to.folder
+        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection }
+        val here = if (finding) third else open ?: fixed.last()
+        for ((i, t) in (fixed + listOfNotNull(third)).withIndex()) tabs.addView(tab(t.label, t.colour, ink(0x2B2B31, 0xFFFFFF), here = t === here) {
+            // Tapped where it's open already, it goes back to the start of its own page.
+            if (t !== here) go(t.to) else if (place.note != null) back() else paperScroll.smoothScrollTo(0, 0)
+        }, LinearLayout.LayoutParams(0, if (t === here) MATCH_PARENT else dp(46), if (t === third) 1.35f else 1f).apply { if (i > 0) marginStart = dp(5) })
+        if (all.size > fixed.size) tabs.addView(tab("${words.view.more} ▴", ink(0xD8D3C8, 0x45434A), ink(0x2B2B31, 0xECE6DA), here = false) { chooseDivider() }.apply { contentDescription = words.dividers }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
+    }
+
+    /** Every divider at once, in two columns, just above the button. */
+    private fun chooseDivider() {
+        val all = allTabs()
+        val columns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        val whole = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val dialog = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(whole) }).create()
+        whole.addView(text("🔍  ${words.find.hint}", 16f, soft).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(14), dp(8), dp(10), dp(8))
+            contentDescription = words.find.hint
+            taps(Color.TRANSPARENT, 24, edge) { dialog.dismiss(); find() }
+        }, column(12).apply { marginStart = dp(12); marginEnd = dp(12) })
+        whole.addView(columns, column())
+        for ((c, some) in all.chunked((all.size + 1) / 2).withIndex()) {
+            columns.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                for ((r, t) in some.withIndex()) addView(text(t.label, 16f, ink(0x2B2B31, 0xFFFFFF), if (t.to.folder == place.folder) Typeface.DEFAULT_BOLD else null).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    minHeight = dp(48)
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(dp(14), dp(8), dp(10), dp(8))
+                    isSelected = t.to.folder == place.folder
+                    taps(t.colour, 8, if (isSelected) C.text else null) { dialog.dismiss(); go(t.to) }
+                }, column(if (r > 0) 8 else 0))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (c > 0) marginStart = dp(8) })
+        }
+        dialog.window?.setGravity(Gravity.BOTTOM)
+        dialog.window?.attributes = dialog.window?.attributes?.apply { y = dp(40) }
+        dialog.asPaper()
+    }
+
+    private fun title(d: Divider) = d.name.ifEmpty { words.loose }
+
+    /** A divider's tab, hanging from the page. */
+    private fun tab(label: String, fill: Int, colour: Int, here: Boolean, onTap: () -> Unit) = text(label, 15f, colour, if (here) Typeface.DEFAULT_BOLD else null).apply {
+        gravity = Gravity.CENTER
+        // On one line, in smaller letters when it's long, before any is left out.
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, TypedValue.COMPLEX_UNIT_SP)
+        setPadding(dp(6), 0, dp(6), 0)
+        val r = dp(10).toFloat()
+        fun hanging(c: Int) = GradientDrawable().apply { setColor(c); cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r) }
+        background = RippleDrawable(ColorStateList.valueOf(C.ripple), hanging(fill), hanging(Color.WHITE))
+        isClickable = true
+        isFocusable = true
+        isSelected = here
+        setOnClickListener { onTap() }
+    }
+
+    private fun settings() = startActivity(Intent(this, SyncActivity::class.java))
+
+    // --- The page --------------------------------------------------------------------------------------------------------
+
+    private fun draw(v: Shown) {
+        page.removeAllViews()
+        titles.clear()
+        contents.visibility = View.GONE
+        fun View.showIf(on: Boolean) { visibility = if (on) View.VISIBLE else View.GONE }
+        plus.showIf(v is Day || v is Home && v.day != null || v is Notes && (takesNotes(v.divider) || !v.tasks?.lists.isNullOrEmpty()))
+        pencil.showIf(v is Day || v is Reading && v.parts != null && v.closed == null && !v.odd && !v.moving)
+        more.showIf(v is Reading && v.parts != null && (v.moves != null || v.takesFiles))
+        toObsidian.showIf(noteShown() != null)
+        // Where there is room for it; the list of sections has it everywhere.
+        glass.showIf(v is Home || v is Notes)
+        pageButtons.forEach { it.showIf(v !is Writing) }
+        writeButtons.forEach { it.showIf(v is Writing) }
+        tabs.showIf(v !is Writing)
+        penBar.showIf(v is Writing)
+        paperScroll.showIf(v !is Writing)
+        writer.showIf(v is Writing)
+        barTitle.text = if (v is Writing) v.path.substringAfterLast('/').dropLast(3) else getString(R.string.app_name)
+        if (v is Writing) return writingPage(v)
+        hideKeyboard()
+        if (v is Notes) { v.drawn?.let { dayDrawn = it }; return dividerPage(v) }
+        if (v is Reading) return readingPage(v)
+        if (v is Home) return homePage(v)
+        if (v is Finding) return findPage()
+        if (v is Habits) return habitsPage(v)
+        (v as? Day)?.from?.let(::backTo)
+        dateHeading((v as? Day)?.date ?: LocalDate.now())
+        when (v) {
+            NoVault -> message(words.chooseVault, words.chooseVaultButton) { settings() }
+            OldPc -> message(words.updatePc, words.settings) { settings() }
+            is Problem -> message("${words.cantRead}: ${v.why}", words.settings) { settings() }
+            is NoNote -> if (v.makes) message(words.noNoteGit, words.makeDay) { change { it.createDay(v.date) } } else message(words.noNote, words.openObsidian) { openObsidian("obsidian://daily?vault=${ScreenText.encode(vaultName().orEmpty())}") }
+            is Day -> day(v)
+            Finding, is Habits, is Home, is Notes, is Reading, is Writing -> {}
+        }
+    }
+
+    // --- Everything at a glance ------------------------------------------------------------------------------------------------
+
+    /** Opens a note of any divider, to come back here from. */
+    private fun fromHome(path: String, from: Place = HOME) {
+        val to = Place(path.substringBefore('/', ""), path, from = from)
+        if (!ScreenText.gmOnly(path)) return go(to)
+        AlertDialog.Builder(this).setMessage(words.gmAsk).setPositiveButton(words.gmOpen) { _, _ -> go(to) }.setNegativeButton(words.cancel, null).create().asPaper()
+    }
+
+    private fun homePage(v: Home) {
+        val w = words.home
+        title("🏠 ${w.home}")
+        // The day in a line, without the events' names: this page may be shown to others.
+        page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            taps(Color.TRANSPARENT, 10, line) { go(Place()) }
+            addView(text(capital(v.today.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "EEEE, d 'de' MMMM" else "EEEE, d MMMM", words.locale))), 17f, face = Typeface.create("serif", Typeface.BOLD)))
+            val d = v.day
+            val says = if (d == null) w.noDay else {
+                val done = v.layout.habits.takeIf { it.isNotEmpty() }?.let { h -> HomePage.day(d.date, HomePage.marks(d.note, h), h, d.targets) }?.takeIf { it.of > 0 }
+                val agenda = DayNote.agenda(d.note, d.clock)
+                val next = agenda?.events?.firstOrNull { !it.over && it.time !in words.allDay && it.time.take(5) > d.clock }?.time?.take(5)
+                listOfNotNull(done?.let { w.habitsDone(it.done, it.of) }, agenda?.let { if (next != null) w.nextAt(next) else w.noMore }, agenda?.let { a -> w.left(d.tasks(a.tasks).count { !it.first.checked }) }).joinToString(" · ")
+            }
+            addView(text(says, 15f, soft), column(4))
+        }, column(16))
+
+        val going = v.home.goingOn
+        if (folding("home-now", words.states.getValue("now"), going.size, shows = going.isNotEmpty())) {
+            if (going.isEmpty()) quiet(w.nothingOn) else covers(v, v.pictures, "home-now", going, rows = 2) { fromHome(it.path) }
+        }
+
+        if (folding("home-month", w.month, 0)) homeMonth(v)
+        if (v.layout.habits.isNotEmpty()) {
+            if (folding("home-streaks", w.streaks, v.home.records.count { it.current > 0 })) for (r in v.home.records) page.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(40)
+                fun many(n: Int) = if (r.weeks) w.weeks(n) else w.days(n)
+                addView(text(r.name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.END
+                    addView(text(if (r.current > 0) "🔥 ${many(r.current)}" else w.noStreak, 15f, if (r.current > 0) C.text else soft).apply { gravity = Gravity.END })
+                    if (r.best > r.current) addView(text(w.best(many(r.best)), 13f, soft).apply { gravity = Gravity.END })
+                }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            }, column(6))
+        }
+
+        heading(w.before)
+        if (v.home.before.isEmpty()) quiet(w.noneBefore)
+        for ((date, path, says) in v.home.before) page.addView(noteRow("${date.year} · ${date.format(DateTimeFormatter.ofPattern("EEEE", words.locale))}", says) { fromHome(path) }, column(6))
+    }
+
+    // --- The habits ---------------------------------------------------------------------------------------------------------------
+
+    /** Each habit: how long it has been kept up, and a square for each day. */
+    private fun habitsPage(v: Habits) {
+        page.addView(text("‹ ${words.today}", 15f, C.accent).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            taps(Color.TRANSPARENT, 8) { back() }
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        title("📊 ${words.habits}")
+        val habits = v.layout.habits
+        if (habits.isEmpty()) return quiet(words.view.noHabits)
+        page.addView(text(words.view.meaning, 14f, soft), column(6))
+        val w = words.home
+        for ((i, h) in habits.withIndex()) {
+            heading(h.name)
+            val target = v.targets[h.targetProperty] ?: h.targetDefault
+            val levels = v.marks.mapValues { (_, m) -> HomePage.level(h, m.values[i], target) }
+            val r = v.records[i]
+            fun many(n: Int) = if (r.weeks) w.weeks(n) else w.days(n)
+            val done = levels.count { (d, l) -> l == 2 && d.year == v.today.year }
+            page.addView(text(listOfNotNull(if (r.current > 0) "🔥 ${many(r.current)}" else null, if (r.best > r.current) w.best(many(r.best)) else null, words.view.thisYear(done)).joinToString(" · "), 14f, soft), column(2))
+            val first = maxOf(minOf(v.marks.keys.minOrNull() ?: v.today, v.today.minusWeeks(25)), v.today.minusDays(HomePage.DAYS))
+            page.addView(HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(DaySquares(this@MainActivity, first, v.today, levels, words.locale, mapOf(0 to line, 1 to ink(0xE9B5A2, 0x7A4334), 2 to C.accent), soft) { d ->
+                    v.layout.note(d)?.takeIf { v.marks.containsKey(d) }?.let { if (d == v.today) go(Place()) else fromHome(it, HABITS) } ?: say("${longDay(d)}: ${words.noNoteYet}")
+                }.apply { contentDescription = "${h.name}: ${words.view.thisYear(done)}" })
+                // The latest days are at the end.
+                addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                    override fun onLayoutChange(s: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) { removeOnLayoutChangeListener(this); scrollTo(getChildAt(0).width, 0) }
+                })
+            }, column(8))
+        }
+    }
+
+    // --- A list or cards ----------------------------------------------------------------------------------------------------------
+
+    private fun asList(key: String) = key in prefs.lists
+
+    /** The two ways to show a page, side by side; each page keeps its own. */
+    private fun showAs(key: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        for ((list, icon) in listOf(false to R.drawable.ic_cards, true to R.drawable.ic_list)) addView(ImageView(this@MainActivity).apply {
+            val on = asList(key) == list
+            setImageDrawable(getDrawable(icon)?.mutate()?.apply { setTint(if (on) C.accent else soft) })
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = if (list) words.view.list else words.view.cards
+            isSelected = on
+            taps(if (on) ink(0xF6E7DF, 0x4A3029) else Color.TRANSPARENT, 8) { if (!on) { prefs.lists = if (list) prefs.lists + key else prefs.lists - key; shown?.let(::redraw) } }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+    }
+
+    /** One thing in a line: its picture or its sign, its name, and what is said of it. */
+    private fun line(name: String, says: String?, sign: String?, picture: Uri?, fill: Int = Color.TRANSPARENT, onOpen: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(56)
+        // Without a picture, it begins where the other rows of the page do.
+        setPadding(dp(if (sign != null || picture != null) 4 else 14), dp(5), dp(4), dp(5))
+        contentDescription = listOfNotNull(name, says).joinToString(", ")
+        taps(Color.TRANSPARENT, 8, onTap = onOpen)
+        if (sign != null || picture != null) addView(FrameLayout(this@MainActivity).apply {
+            background = shape(fill, 6)
+            clipToOutline = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            val drawn = text(sign.orEmpty(), 19f).apply { gravity = Gravity.CENTER }
+            addView(drawn, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            picture?.let { uri ->
+                val image = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(46), image) { drawn.visibility = View.INVISIBLE }
+            }
+        }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) })
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(name, 16f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
+            says?.takeIf(String::isNotEmpty)?.let { addView(text(it, 13f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+
+    /** The month: a sign for each thing a day has, and a line as long as the share of its habits done. */
+    private fun homeMonth(v: Home) {
+        val month = v.home.month
+        fun goTo(m: YearMonth) { months[HOME.folder!!] = m; lifecycleScope.launch { load() } }
+        monthTop(month, YearMonth.from(v.today), ::goTo)
+        fun week(cells: List<View>, height: Int, top: Int) = page.addView(LinearLayout(this).apply {
+            for (c in cells) addView(c, LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
+        }, column(top))
+        val monday = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }
+        week((0L..6L).map { d -> text(monday.plusDays(d).format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3), 12f, soft).apply { gravity = Gravity.CENTER } }, 24, 6)
+        for (start in generateSequence(monday) { it.plusDays(7) }.takeWhile { it <= month.atEndOfMonth() })
+            week((0L..6L).map { d -> start.plusDays(d).let { if (YearMonth.from(it) == month) homeDay(v, it, v.home.days[it]) else View(this) } }, 66, 4)
+        page.addView(text(words.home.signs.entries.joinToString("   ") { (s, says) -> "${HomePage.SIGNS[s]}\u00A0${says.replace(' ', '\u00A0')}" }, 13f, soft), column(8))
+        if (v.layout.habits.isNotEmpty()) page.addView(text(words.home.monthMeans, 13f, soft), column(4))
+    }
+
+    private fun homeDay(v: Home, date: LocalDate, day: HomeDay?): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(4), dp(3), dp(3), dp(5))
+        addView(text("${date.dayOfMonth}", 13f, if (day != null || date == v.today) C.text else soft, if (date == v.today) Typeface.DEFAULT_BOLD else null))
+        // In dp: a cell can't grow with the letters, and the description says the same in words.
+        addView(text(day?.signs.orEmpty().joinToString("") { HomePage.SIGNS.getValue(it) }, 10f).apply { setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f); includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        if (day != null && day.habits.of > 0) addView(LinearLayout(this@MainActivity).apply {
+            background = shape(line, 2)
+            addView(View(this@MainActivity).apply { background = shape(C.accent, 2) }, LinearLayout.LayoutParams(0, MATCH_PARENT, day.habits.done.toFloat()))
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, MATCH_PARENT, (day.habits.of - day.habits.done).toFloat()))
+        }, LinearLayout.LayoutParams(MATCH_PARENT, dp(3)))
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        for (i in 0 until childCount) getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        contentDescription = (listOfNotNull(longDay(date), words.today.takeIf { date == v.today }) +
+            (day?.let { d -> d.signs.map(words.home.signs::getValue) + listOfNotNull(d.habits.takeIf { it.of > 0 }?.let { words.home.habitsDone(it.done, it.of) }) } ?: listOf(words.noNoteYet))).joinToString(", ")
+        val border = if (date == v.today) C.accent else if (day != null) line else null
+        val note = v.layout.note(date)
+        if (day != null && note != null) taps(Color.TRANSPARENT, 8, border) { if (date == v.today) go(Place()) else fromHome(note) } else background = shape(Color.TRANSPARENT, 8, border)
+    }
+
+    // --- The dividers: their notes ----------------------------------------------------------------------------
+
+    private fun title(s: String) = page.addView(text(s, 28f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) })
+
+    /** What can and can't be done here, and why. */
+    private fun limits(d: Divider) = page.addView(text(listOfNotNull(words.onlyRead.takeIf { (shown as? Notes)?.tasks?.lists.isNullOrEmpty() }, words.onPc[d.kind]).joinToString(" "), 14f, soft).apply {
+        setLineSpacing(0f, 1.15f)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = shape(Color.TRANSPARENT, 8, line)
+    }, column(14))
+
+    private fun dividerPage(v: Notes) {
+        title(listOf(v.divider.icon, title(v.divider)).filter(String::isNotEmpty).joinToString(" "))
+        val cards = !v.titles.isNullOrEmpty() || !v.people.isNullOrEmpty() || !v.crafts?.projects.isNullOrEmpty() || !v.projects.isNullOrEmpty() ||
+            v.games?.systems?.any { it.games.isNotEmpty() } == true || v.area?.areas?.any { it.projects.isNotEmpty() || it.roles.isNotEmpty() } == true || !v.sheets?.groups.isNullOrEmpty()
+        if (cards) page.getChildAt(page.childCount - 1).let { name ->
+            page.removeView(name)
+            page.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(name, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                addView(showAs(v.divider.folder))
+            }, column())
+        }
+        val special = v.titles?.map { it.path } ?: v.people?.map { it.path } ?: v.tasks?.lists?.takeIf { it.isNotEmpty() }?.map { it.note }
+            ?: v.crafts?.let { c -> c.projects.map { it.path } + c.patterns.map { it.path } }
+            ?: v.projects?.map { it.path }
+            ?: v.games?.placed?.toList()
+            ?: v.spirit?.placed
+            ?: v.area?.placed?.toList()
+            ?: v.sheets?.let { v.notes.map { n -> n.path } }
+            ?: v.health?.placed
+            ?: v.month?.let { m -> m.undated.toSet().let { none -> v.notes.map { it.path }.filter { it !in none } } }
+        if (special == null) limits(v.divider)
+        if (v.notes.isEmpty() && v.sheets?.groups.isNullOrEmpty()) quiet(if (v.people != null) words.noPeople else words.empty)
+        v.titles?.let { shelf(v, it) }
+        v.people?.let { people(v, it) }
+        v.month?.let { calendar(v, it) }
+        v.crafts?.let { crafts(v, it) }
+        v.projects?.let { projects(v, it) }
+        v.games?.let { games(v, it) }
+        v.spirit?.let { spirit(v, it) }
+        v.area?.let { areas(v, it) }
+        v.sheets?.let { sheets(v, it) }
+        v.health?.let { health(v, it) }
+        if (special != null) v.tasks?.let { tasks(v, it) }
+        val rest = if (special == null) v.notes else special.toSet().let { s -> v.notes.filter { it.path !in s } }
+        if ((v.health != null || v.spirit != null || v.area != null || !special.isNullOrEmpty()) && rest.any { it.folder == v.divider.folder }) heading(words.otherNotes)
+        noteLists(v, rest)
+        // Under the covers and the cards, which come first.
+        if (special != null) limits(v.divider)
+    }
+
+    // --- The shelf ------------------------------------------------------------------------------------------------------------
+
+    private fun redraw(v: Shown) { val at = paperScroll.scrollY; draw(v); if (at > 0) paperScroll.post { paperScroll.scrollTo(0, at); stayAt(at) } }
+
+    /** The titles by shelf, with their covers, as on the PC; what's finished or dropped starts folded. */
+    private fun shelf(v: Notes, titles: List<Title>) {
+        val kinds = Shelf.KINDS.filter { k -> titles.any { it.kind == k } }
+        val only = onlyKind?.takeIf { it in kinds }
+        if (kinds.size > 1) choices(listOf(null to words.allKinds) + kinds.map { it to words.titles.getValue(it) }, only) { onlyKind = it; redraw(v) }
+        for (s in Shelf.SHELVES) {
+            val all = Shelf.sorted(s, titles.filter { it.shelf == s && (only == null || it.kind == only) })
+            if (all.isEmpty() || !folding("shelf-$s", words.shelves.getValue(s), all.size, folds = s == "done" || s == "dropped")) continue
+            covers(v, v.pictures, "shelf-$s", all) { openToRead(v.divider, it) }
+        }
+    }
+
+    /** Covers side by side; past a few rows, the rest only when asked for. */
+    private fun covers(v: Shown, pictures: Map<String, Uri>, key: String, all: List<Title>, rows: Int = SHELF_ROWS, open: (DayVault.Listed) -> Unit) {
+        if (asList((v as? Notes)?.divider?.folder ?: key)) {
+            val few = if (key in opened || all.size <= LIST_FEW) all else all.take(LIST_FEW)
+            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], under(t)).joinToString(" · "), KIND_ICONS[t.kind] ?: ICONS.getValue(kindList(t.kind)), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
+            if (few.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
+            return
+        }
+        val wide = resources.configuration.screenWidthDp
+        val across = (wide / 125).coerceIn(3, 6)
+        val some = if (key in opened || all.size <= across * rows) all else all.take(across * rows)
+        for (line in some.chunked(across)) page.addView(LinearLayout(this).apply {
+            for (i in 0 until across) addView(line.getOrNull(i)?.let { cover(pictures, it, wide / across, open) } ?: View(this@MainActivity), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(10) })
+        }, column(10))
+        if (some.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
+    }
+
+    /** The colour and the sign of a kind of title, as Today's cards have them. */
+    private fun kindList(kind: String) = Shelf.list(kind) ?: "making"
+
+    /** What is said below a title: its stars, whose it is, or its day. */
+    private fun under(t: Title) = when {
+        t.rating != null && (t.shelf == "done" || t.shelf == "dropped") -> "★".repeat(t.rating)
+        t.creator != null -> t.creator
+        t.day != null -> (if (t.shelf == "now") "${words.since} " else "") + shortDay(t.day)
+        else -> null
+    }
+
+    /** A title: its cover, or one drawn with its name until there's one, and what it's called. */
+    private fun cover(pictures: Map<String, Uri>, t: Title, wide: Int, open: (DayVault.Listed) -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val below = under(t)
+        contentDescription = listOfNotNull(t.name, words.makes[t.kind], if (below?.startsWith("★") == true) words.stars(t.rating!!) else below).joinToString(", ")
+        taps(Color.TRANSPARENT, 6) { open(DayVault.Listed(t.path, 0)) }
+        addView(object : FrameLayout(this@MainActivity) {
+            /** As tall as a book's cover for its width. */
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(w) * 3 / 2, MeasureSpec.EXACTLY))
+        }.apply {
+            background = shape(kindFill(kindList(t.kind)), 6)
+            clipToOutline = true
+            // As on Today's cards: the name, and the sign of what it is in the corner.
+            val drawn = FrameLayout(this@MainActivity).apply {
+                addView(text(t.name, 14f, face = Typeface.create("serif", Typeface.BOLD)).apply { maxLines = 5; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(9), dp(11), dp(9), 0) })
+                addView(sign(KIND_ICONS[t.kind] ?: ICONS.getValue(kindList(t.kind))), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(7), dp(7), dp(7), dp(7)) })
+            }
+            addView(drawn, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            pictures[t.path]?.let { uri ->
+                val image = ImageView(this@MainActivity)
+                addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(wide), image) { b ->
+                    // An album's is square: shown whole, not cut to a book's shape.
+                    image.scaleType = if (b.width * 5 > b.height * 4 && t.kind != "project") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                    drawn.visibility = View.INVISIBLE
+                }
+            }
+        }, column())
+        addView(text(t.name, 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(5))
+        below?.let { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
+    }
+
+    /** "3 Dec", and the year when it's another. */
+    private fun shortDay(d: LocalDate): String {
+        val year = if (d.year == LocalDate.now().year) "" else " yyyy"
+        return d.format(DateTimeFormatter.ofPattern("d MMM$year", words.locale)).replace(".", "")
+    }
+
+    // --- The people -----------------------------------------------------------------------------------------------------------
+
+    private fun people(v: Notes, all: List<Person>) {
+        val soon = People.soon(all)
+        if (soon.isNotEmpty()) heading(words.birthdays)
+        for ((i, p) in soon.withIndex()) {
+            val said = birthday(p.next!!, v.today)
+            page.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(48)
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                addView(text(p.name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                addView(text(said, 14f, soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(10) })
+                contentDescription = "${p.name}, $said"
+                taps(Color.TRANSPARENT, 8) { openToRead(v.divider, DayVault.Listed(p.path, 0)) }
+            }, column(if (i == 0) 6 else 0))
+        }
+        if (asList(v.divider.folder)) for ((i, p) in all.withIndex()) page.addView(line(p.name, p.last?.let { "${words.lastTogether}: ${shortDay(it)}" }, "👤", v.pictures[p.path]) { openToRead(v.divider, DayVault.Listed(p.path, 0)) }, column(if (i == 0) 20 else 0))
+        else for ((i, p) in all.withIndex()) page.addView(personCard(v, p), column(if (i == 0) 20 else 10))
+    }
+
+    private fun birthday(next: NextBirthday, today: LocalDate): String {
+        val left = ChronoUnit.DAYS.between(today, next.date)
+        return listOfNotNull(if (left < 14) words.inDays(left) else shortDay(next.date), next.turns?.let(words.turns)).joinToString(", ")
+    }
+
+    private fun personCard(v: Notes, p: Person) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        taps(Color.TRANSPARENT, 10, line) { openToRead(v.divider, DayVault.Listed(p.path, 0)) }
+        val (light, dark) = COLOURS[Math.floorMod(DayNote.key(p.name).hashCode(), COLOURS.size)]
+        addView(FrameLayout(this@MainActivity).apply {
+            background = shape(ink(light, dark), 26)
+            clipToOutline = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(text(p.name.take(p.name.offsetByCodePoints(0, minOf(1, p.name.length))).uppercase(), 20f, ink(0x2B2B31, 0xFFFFFF), Typeface.create("serif", Typeface.BOLD)).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            v.pictures[p.path]?.let { uri ->
+                val image = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(52), image)
+            }
+        }, LinearLayout.LayoutParams(dp(52), dp(52)))
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(p.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
+            // Read as a day, it's said like the others; otherwise, as it was written.
+            val birthday = p.next?.let { n -> n.date.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM" else "d MMMM", words.locale)) } ?: p.birthday
+            if (birthday.isNotEmpty()) addView(text("🎂 $birthday", 15f), column(3))
+            if (p.met.isNotEmpty()) addView(text(p.met, 15f), column(3))
+            p.last?.let { addView(text("${words.lastTogether}: ${shortDay(it)}", 14f, soft), column(3)) }
+            if (p.remember.isNotEmpty()) addView(text(p.remember.joinToString(" · "), 14f, soft).apply { maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END }, column(3))
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
+        addView(barButton(R.drawable.ic_edit, "${p.name}: ${words.personFacts}") { askFacts(p) }.apply { setColorFilter(soft) }, LinearLayout.LayoutParams(dp(48), dp(48)))
+    }
+
+    /** The birthday and how you met, to fill in or to change. */
+    private fun askFacts(p: Person) {
+        val birthday = field().apply { hint = words.birthdayField; setText(p.birthday) }
+        val met = field().apply { hint = words.howMet; setText(p.met) }
+        ask(p.name, null, birthday, met, check = {
+            birthday.text.toString().trim().let { it.isEmpty() || it == p.birthday || People.isBirthday(it) }.also { if (!it) birthday.error = words.refused.getValue(Refusal.NOT_A_BIRTHDAY) }
+        }) {
+            // What wasn't touched stays as the note has it by now.
+            fun typed(f: EditText, was: String) = f.text.toString().takeIf { it.trim() != was }
+            val (day, how) = typed(birthday, p.birthday) to typed(met, p.met)
+            if (day != null || how != null) change { it.changeNote(p.path) { t -> People.withFacts(t, day, how) } }
+        }
+    }
+
+    // --- What is made by hand ---------------------------------------------------------------------------------------------------
+
+    /** What's on the go, with its row; what's waiting; what's finished; and the patterns. */
+    private fun crafts(v: Notes, p: CraftsPage) {
+        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
+        keepOrder(p.projects.map { it.path })
+        val now = p.projects.filter { it.state == "now" }.sortedBy { cardOrder.indexOf(it.path) }
+        heading(words.states.getValue("now"))
+        if (now.isEmpty()) quiet(words.nothingOn)
+        val list = asList(v.divider.folder)
+        fun line(c: Craft) = page.addView(line(c.name, listOfNotNull(c.row?.takeIf(String::isNotEmpty)?.let { "${words.row} $it" }, aboutCraft(c).takeIf(String::isNotEmpty)).joinToString(" · "), "🧶", v.pictures[c.path], kindFill("making")) { open(c.path) }, column())
+        for (c in now) if (list) line(c) else page.addView(craftCard(v.divider, c, v.pictures[c.path], whole = true) { open(c.path) }, column(10))
+        val waiting = p.projects.filter { it.state == "paused" || it.state == "other" }.sortedBy { cardOrder.indexOf(it.path) }
+        if (waiting.isNotEmpty() && folding("crafts-waiting", words.waiting, waiting.size))
+            for (c in waiting) if (list) line(c) else page.addView(craftCard(v.divider, c, v.pictures[c.path], whole = false) { open(c.path) }, column(10))
+        val finished = p.projects.filter { it.state == "finished" }
+        if (finished.isNotEmpty() && folding("crafts-finished", words.finishedOnes, finished.size))
+            covers(v, v.pictures, "crafts-finished", finished.map { Title(it.path, "project", "done", creator = it.craft.takeIf { _ -> it.finished == null && it.craft.isNotEmpty() }, day = it.finished) }) { openToRead(v.divider, it) }
+        if (p.patterns.isNotEmpty() && folding("crafts-patterns", words.patterns, p.patterns.size)) for (x in p.patterns) {
+            val pdf = x.path.endsWith(".pdf", ignoreCase = true)
+            val its = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(48)
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                taps(Color.TRANSPARENT, 8) { if (pdf) openFile(x.path) else open(x.path) }
+                addView(text(x.name, 16f))
+                listOfNotNull(x.craft, x.difficulty, x.designer, "PDF".takeIf { pdf }).filter(String::isNotEmpty).joinToString(" · ").takeIf(String::isNotEmpty)?.let { addView(text(it, 13f, soft)) }
+            }
+            page.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(its, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                v.divider.makes.find { it.kind == "project" }?.let { m ->
+                    addView(pill("+ ${words.makes.getValue(m.kind)}", "${words.start.start}: ${x.name}") { startProject(v.divider, m, x) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
+                }
+            }, column(4))
+        }
+    }
+
+    /** Asks a project's name, its craft and whom it's for, with what the pattern says; then its note opens, to be read. */
+    private fun startProject(d: Divider, m: Make, from: CraftPattern) {
+        val uri = prefs.vaultUri ?: return
+        val w = words.start
+        val name = field().apply { hint = words.noteName; setText(from.name); selectAll() }
+        val craft = field().apply { hint = w.craft; setText(from.craft) }
+        val whom = field().apply { hint = w.forWhom }
+        val below = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(craft, column())
+            addView(whom, column(6))
+        }
+        fun said(f: EditText) = f.text.toString().replace(Regex("\\s+"), " ").trim()
+        ask(w.start, w.from(from.name), name, below) {
+            val title = DayNote.noteName(name.text.toString())
+            if (title.isEmpty()) return@ask say(words.refused.getValue(Refusal.EMPTY))
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).createFrom(m, title, from.path, said(craft), said(whom), LocalDate.now()) } }
+                    .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it)) }
+            }
+        }
+    }
+
+    /** The projects stay in the order the page opened with: one changed would go to the top, from under the finger. */
+    private fun keepOrder(paths: List<String>) { cardOrder = cardOrder + paths.filter { it !in cardOrder } }
+
+    // --- Health -------------------------------------------------------------------------------------------------------------------
+
+    /** The day of the month whose numbers are said under it. */
+    private var monthDay: LocalDate? = null
+    /** The day of the week whose numbers are said in full. */
+    private var healthDay: LocalDate? = null
+
+    /** The last days as this app's files have them, today's habits about them, and the month's workouts. Nothing is said of what they mean. */
+    private fun health(v: Notes, h: HealthPage) {
+        v.day?.let { d ->
+            val mine = d.layout.habits.filter { it.property in d.layout.health?.habits.orEmpty() && it.type != "text" }
+            if (mine.isNotEmpty()) heading(words.today)
+            if (mine.isNotEmpty()) page.addView(Flow(this, dp(8)).apply { for (x in mine) addView(chip(d, x)) }, column(10))
+        }
+        heading(words.lastWeek)
+        val at = healthDay?.takeIf { d -> h.week.any { it.date == d } } ?: v.today
+        weekBars(v, words.steps, h, h.steps, at, { it.steps?.toDouble() }, ::whole)
+        weekBars(v, words.sleep, h, h.sleep, at, { it.sleep }, ::tenths)
+        h.week.find { it.date == at }?.let { d ->
+            page.addView(text("${capital(longDay(d.date))}: ${healthSaid(d)}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(10))
+        }
+        if (h.week.any { it.workouts.isNotEmpty() }) page.addView(text("● ${words.aWorkout}", 13f, soft), column(4))
+
+        val m = h.month
+        page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(10)))
+        monthTop(m.month, YearMonth.now()) { goToMonth(v.divider, it) }
+        fun sum(n: Int, minutes: Int) = listOfNotNull(words.workoutsCount(n), minutes.takeIf { it > 0 }?.let(::lasting)).joinToString(" · ")
+        page.addView(text(sum(m.sessions, m.minutes), 17f, face = Typeface.DEFAULT_BOLD), column(4))
+        page.addView(text("${capital(m.month.minusMonths(1).format(DateTimeFormatter.ofPattern("LLLL", words.locale)))}: ${sum(m.before, m.minutesBefore)}", 14f, soft), column(2))
+        healthDays(v, m)
+        if (m.month != YearMonth.now()) page.addView(row(words.thisMonth, C.accent) { goToMonth(v.divider, YearMonth.now()) }, column())
+        heading(words.workouts)
+        if (m.workouts.isEmpty()) quiet(words.noWorkouts)
+        else if (!m.log) quiet(words.noLog)
+        val key = "workouts-${m.month}"
+        val some = if (key in opened || m.workouts.size <= WORKOUTS + 1) m.workouts else m.workouts.take(WORKOUTS)
+        for (w in some) page.addView(workoutCard(w, m.log), column(10))
+        if (some.size < m.workouts.size) page.addView(row("${words.showAll} (${m.workouts.size})", C.accent) { opened += key; redraw(v) }, column())
+        h.routine?.let { r ->
+            heading(words.routine)
+            if (r.words.isEmpty()) quiet(words.nothingWritten)
+            for (l in r.words) page.addView(text("•  ${DayNote.plain(l)}", 16f), column(6))
+            page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(r.note, 0)) }, column(2))
+        }
+        h.goals?.let { g ->
+            heading(words.goals)
+            noteTable(g.table)
+            page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(g.note, 0)) }, column(2))
+        }
+        h.own?.let { monthNote(v, m.month, it) }
+        h.medication?.let { medication(v, it) }
+        appointments(v, h)
+    }
+
+    /** The month's days, each with its workouts as dots, its steps and its sleep. A tap says one in full, and leads to its note. */
+    private fun healthDays(v: Notes, m: HealthMonth) {
+        val known = m.days.associateBy { it.date }
+        val today = LocalDate.now()
+        val at = monthDay?.takeIf { it in known }
+        monthWeeks(m.month, 76, under = { days ->
+            // What the day says goes under its week, where it was tapped.
+            if (at != null && at in days) {
+                page.addView(text("${capital(longDay(at))}: ${healthSaid(known.getValue(at))}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(8))
+                m.notes[at]?.let { note -> page.addView(row(words.openDay, C.accent) { openFrom(note) }, column()) }
+            }
+        }) { date ->
+            val d = known[date]
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, dp(6), 0, dp(4))
+                fun add(says: String, size: Float, colour: Int = soft, face: Typeface = Typeface.DEFAULT) =
+                    addView(text(says, size, colour, face).apply { gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) })
+                add("${date.dayOfMonth}", 15f, if (d != null) C.text else soft, if (date == today) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
+                if (d == null) return@apply
+                add("●".repeat(minOf(d.workouts.size, 3)) + if (d.period) "🩸" else "", 9f)
+                add(d.steps?.let { whole(it.toDouble()) }.orEmpty(), 11f, C.text)
+                add(d.sleep?.let(::tenths).orEmpty(), 11f)
+                contentDescription = listOfNotNull(longDay(date), words.today.takeIf { date == today }, healthSaid(d)).joinToString(", ")
+                taps(if (date == at) ColorUtils.blendARGB(paper, sectionColour(v), 0.35f) else Color.TRANSPARENT, 8, if (date == today) C.accent else null) { monthDay = date.takeIf { it != monthDay }; redraw(v) }
+            }
+        }
+        page.addView(text(listOfNotNull("● ${words.aWorkout}", words.monthLegend, "🩸 ${words.period}".takeIf { m.days.any { it.period } }).joinToString(" · "), 13f, soft), column(8))
+    }
+
+    private fun sectionColour(v: Notes) = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent
+
+    private fun whole(n: Double) = java.text.NumberFormat.getIntegerInstance(words.locale).format(Math.round(n))
+    private fun tenths(n: Double) = java.text.NumberFormat.getInstance(words.locale).apply { maximumFractionDigits = 1 }.format(n) + " h"
+    private fun lasting(minutes: Int) = listOfNotNull((minutes / 60).takeIf { it > 0 }?.let { "$it h" }, (minutes % 60).takeIf { it > 0 }?.let { "$it min" }).joinToString(" ")
+    private fun healthSaid(d: HealthDay) = listOfNotNull(
+        "${words.steps} ${d.steps?.let { whole(it.toDouble()) } ?: words.notRecorded}", "${words.sleep} ${d.sleep?.let(::tenths) ?: words.notRecorded}",
+    ).plus(d.workouts).plus(listOfNotNull(words.period.takeIf { d.period })).joinToString(" · ")
+
+    /** Seven days as bars, with the habit's own marks as lines. A day with nothing recorded is empty, not zero. */
+    private fun weekBars(v: Notes, name: String, h: HealthPage, marks: List<Pair<String, Double>>, at: LocalDate, valueOf: (HealthDay) -> Double?, says: (Double) -> String) {
+        val known = h.week.mapNotNull(valueOf)
+        page.addView(text(name, 16f, face = Typeface.DEFAULT_BOLD), column(14))
+        page.addView(text(if (known.isEmpty()) words.noneRecorded else words.meanOf(says(known.average()), known.size), 13f, soft), column(1))
+        if (known.isEmpty()) return
+        val most = maxOf(1.0, known.max(), marks.maxOfOrNull { it.second } ?: 0.0)
+        val room = dp(96)
+        // Above the tallest bar, its number.
+        val top = dp(20)
+        val colour = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent
+        page.addView(FrameLayout(this).apply {
+            for ((mark, value) in marks) {
+                val y = top + room - (room * value / most).toInt()
+                addView(View(this@MainActivity).apply { setBackgroundColor(line) }, FrameLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { topMargin = y })
+            }
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                for (d in h.week) addView(LinearLayout(this@MainActivity).apply {
+                    val value = valueOf(d)
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    contentDescription = "${longDay(d.date)}: ${healthSaid(d)}"
+                    val chosen = d.date == at
+                    taps(Color.TRANSPARENT, 8) { healthDay = d.date; redraw(v) }
                     addView(LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(dp(12), dp(10), dp(12), dp(10))
-                        background = rounded(C.line, 12)
-                        addView(text(tile.value, 22f, C.text, bold = true))
-                        addView(text(tile.label, 12f, C.muted).apply { maxLines = 2 })
-                    }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (j > 0) marginStart = dp(8) })
-                }
-                // A short last row keeps the tiles the same width.
-                repeat(3 - chunk.size) { addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 0, 1f).apply { marginStart = dp(8) }) }
-            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = dp(8) })
-        }
-        tilesBox.visibility = if (tiles.isEmpty()) View.GONE else View.VISIBLE
-    }
-
-    /** The connection: each row opens what changes it. */
-    private fun infoCard() = card().apply {
-        setPadding(dp(16), dp(4), dp(8), dp(4))
-        vaultValue = infoRow(this, "Vault folder", divider = true) { pickFolder.launch(null) }
-        healthValue = infoRow(this, "Health Connect", divider = true) { askHealthPermissions() }
-        backgroundValue = infoRow(this, "Background sync", divider = false)
-    }
-
-    /** Each access the app needs, given or not, and a button to ask for the missing ones. */
-    private fun accessCard() = card().apply {
-        setPadding(dp(16), dp(4), dp(16), dp(12))
-        accessList = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
-        addView(accessList)
-        accessButton = button("Allow the missing ones", C.accent, C.onAccent) { askHealthPermissions() }
-        addView(accessButton, spaced(8))
-        addView(outlinedButton("Open Health Connect") { openHealthConnect() }, spaced(8))
-    }
-
-    private fun showAccess(rows: List<ScreenText.Access>) {
-        accessList.removeAllViews()
-        for ((i, row) in rows.withIndex()) {
-            val value = infoRow(accessList, row.label, divider = i < rows.size - 1)
-            value.text = row.state.text
-            value.setTextColor(when (row.state) {
-                ScreenText.AccessState.ALLOWED -> C.ok
-                ScreenText.AccessState.MISSING -> C.err
-                ScreenText.AccessState.UNAVAILABLE -> C.muted
+                        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                        addView(text(value?.let(says)?.removeSuffix(" h") ?: "–", 12f, if (chosen) C.text else soft, if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply { maxLines = 1; includeFontPadding = false; background = shape(paper, 2) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+                        if (value != null) addView(View(this@MainActivity).apply {
+                            val r = dp(4).toFloat()
+                            background = GradientDrawable().apply { setColor(if (chosen) colour else ColorUtils.blendARGB(paper, colour, 0.6f)); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
+                        }, LinearLayout.LayoutParams(dp(22), maxOf(dp(2), (room * value / most).toInt())).apply { topMargin = dp(3) })
+                    }, LinearLayout.LayoutParams(MATCH_PARENT, top + room))
+                    addView(text(d.date.format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3), 12f, if (chosen) C.text else soft, if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4) })
+                    addView(text("●".repeat(minOf(d.workouts.size, 3)), 9f, soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             })
-        }
-        accessButton.visibility = if (rows.any { it.state == ScreenText.AccessState.MISSING }) View.VISIBLE else View.GONE
+        }, column(6))
+        if (marks.isNotEmpty()) page.addView(text("— " + marks.joinToString(" · ") { "${it.first} ${says(it.second)}" }, 13f, soft), column(2))
     }
 
-    private fun openHealthConnect() {
-        runCatching { startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
-            .onFailure { notice = "Health Connect is not available on this phone."; refreshStatus() }
-    }
-
-    /** A settings row: the label, its value on one line, and an arrow when tapping it opens something. */
-    private fun infoRow(parent: LinearLayout, label: String, divider: Boolean, onClick: (() -> Unit)? = null): TextView {
-        val value = text("", 15f, C.text).apply {
-            gravity = Gravity.END
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
-        }
-        parent.addView(LinearLayout(this).apply {
+    /** A workout, with how much energy there was for it and how it went, when there is a log to write that in. */
+    private fun workoutCard(w: LoggedWorkout, log: Boolean) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        background = shape(Color.TRANSPARENT, 10, line)
+        val day = capital(w.date.format(DateTimeFormatter.ofPattern("EEE, d MMM", words.locale)).replace(".", ""))
+        addView(text(day, 13f, soft))
+        addView(text(w.title.ifEmpty { words.aWorkout }, 17f, face = Typeface.create("serif", Typeface.BOLD)), column(1))
+        if (!log) return@apply
+        addView(LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(52)
-            setPadding(0, dp(10), if (onClick == null) dp(8) else 0, dp(10))
-            addView(text(label, 15f, C.muted), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-            addView(value, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(16) })
-            if (onClick != null) {
-                addView(ImageView(this@MainActivity).apply {
-                    setImageDrawable(getDrawable(R.drawable.ic_chevron_right)?.mutate()?.apply { setTint(C.muted) })
-                    contentDescription = null
-                }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginStart = dp(4) })
-                isClickable = true
-                isFocusable = true
-                background = RippleDrawable(ColorStateList.valueOf(C.ripple), null, rounded(Color.WHITE, 6))
-                setOnClickListener { onClick() }
+            addView(text(words.energy, 15f, soft), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            for (n in 1..5) addView(text("$n", 16f, if (n <= (w.energy ?: 0)) C.onAccent else C.text, Typeface.DEFAULT_BOLD).apply {
+                gravity = Gravity.CENTER
+                contentDescription = "${words.energy} $n/5"
+                isSelected = n == w.energy
+                // The same one again takes it out.
+                taps(if (n <= (w.energy ?: 0)) C.accent else Color.TRANSPARENT, 22, if (n <= (w.energy ?: 0)) null else edge) { changeWorkout(w, energy = if (n == w.energy) 0 else n) }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
+        }, column(8))
+        addView(typedBox("${w.date} ${w.n ?: 0}", words.howItWent, w.words, true) { v, says -> v.changeWorkout(w.date, w.n ?: 0, null, says, w.words, LocalDate.now()) }, column(10))
+    }
+
+    private fun changeWorkout(w: LoggedWorkout, energy: Int) = change { it.changeWorkout(w.date, w.n ?: 0, energy, null, w.words, LocalDate.now()) }
+
+    /** What was typed and couldn't be saved, by its box: it stays there, to try again or to copy. */
+    private val unsaved = mutableMapOf<String, String>()
+
+    /** What a note says in one of its places, in a box to tap and write in. */
+    private fun typedBox(key: String, name: String, value: String, many: Boolean, write: (DayVault, String) -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val left = unsaved[key]
+        val now = left ?: value
+        addView(text(now.ifEmpty { name }, 16f, if (now.isEmpty()) soft else C.text).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            contentDescription = "$name: $now"
+            taps(Color.TRANSPARENT, 8, if (left == null) edge else C.warn) {
+                val field = field().apply {
+                    if (many) {
+                        isSingleLine = false
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        minLines = 3
+                    }
+                    setText(now)
+                    setSelection(text.length)
+                }
+                ask(name, left?.let { "${words.nowSays}: ${value.ifEmpty { "–" }}" }, field) {
+                    val says = field.text.toString()
+                    if (says.trim() == value) { if (unsaved.remove(key) != null) shown?.let(::redraw) }
+                    else { unsaved[key] = says; change({ unsaved.remove(key) }) { write(it, says) } }
+                }
             }
-        })
-        if (divider) parent.addView(View(this).apply { setBackgroundColor(C.line) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { marginEnd = dp(8) })
-        return value
+        }, column())
+        if (left != null) addView(text(words.unsaved, 13f, C.warn), column(3))
     }
 
-    /** A setting with a switch: a label, what it does, and the switch. */
-    private fun switchRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit): Pair<LinearLayout, Switch> {
-        val switch = Switch(this).apply {
-            isChecked = checked
-            contentDescription = title
-            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            thumbTintList = ColorStateList(states, intArrayOf(C.accent, C.muted))
-            trackTintList = ColorStateList(states, intArrayOf(C.accent, C.line))
-            setOnCheckedChangeListener { _, on -> onChange(on) }
+    /** What is written once a month: the measurements and how it felt. */
+    private fun monthNote(v: Notes, month: YearMonth, own: MonthNote) {
+        heading(words.monthNotes(month.format(DateTimeFormatter.ofPattern("LLLL", words.locale))))
+        for ((name, value) in own.fields) {
+            page.addView(text(name, 13f, soft), column(8))
+            page.addView(typedBox("${own.note} $name", name, value, false) { vault, says -> vault.changeNote(own.note) { HealthNotes.withField(it, name, says, value) } }, column(3))
         }
-        val row = LinearLayout(this).apply {
+        own.felt?.let { felt ->
+            page.addView(text(words.howFelt, 13f, soft), column(8))
+            page.addView(typedBox("${own.note} #", words.howFelt, felt, true) { vault, says -> vault.changeNote(own.note) { HealthNotes.withFelt(it, says, felt) } }, column(3))
+        }
+        page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(own.note, 0)) }, column(4))
+    }
+
+    /** A note's table, each row under its first cell: a phone is too narrow for its columns. */
+    private fun noteTable(t: NoteTable?) {
+        if (t == null) quiet(words.nothingWritten)
+        for (r in t?.rows.orEmpty()) {
+            page.addView(text(r[0].ifEmpty { "–" }, 16f, face = Typeface.DEFAULT_BOLD), column(10))
+            val more = r.drop(1).mapIndexedNotNull { i, cell -> cell.takeIf(String::isNotEmpty)?.let { listOfNotNull(t!!.head.getOrNull(i + 1)?.takeIf(String::isNotEmpty), it).joinToString(": ") } }
+            if (more.isNotEmpty()) page.addView(text(more.joinToString(" · "), 15f), column(1))
+        }
+    }
+
+    private fun medication(v: Notes, m: Medication) {
+        heading(words.medication)
+        noteTable(m.now)
+        for ((i, change) in m.changes.withIndex()) page.addView(text("${shortDay(change.first)} · ${change.second}", 15f, soft), column(if (i == 0) 12 else 4))
+        page.addView(Flow(this, dp(8)).apply { addView(pill(words.addChange, "${words.medication}: ${words.addChange}") { askChange(m.note) }) }, column(12))
+        page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(m.note, 0)) }, column(2))
+    }
+
+    private fun askChange(note: String) {
+        var date = LocalDate.now()
+        val name = field().apply { hint = words.medicine }
+        val more = field().apply { hint = words.medMore }
+        val what = choice(words.medChanges)
+        ask(words.whatChanged, null, name, LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(what, column())
+            addView(more, column(4))
+            addView(dayPicker(date, LocalDate.now()) { date = it }, column(10))
+        }) { change { v -> v.changeNote(note) { HealthNotes.withChange(it, what.checkedRadioButtonId - 1, name.text.toString(), more.text.toString(), date) } } }
+    }
+
+    private fun appointments(v: Notes, h: HealthPage) {
+        val make = v.divider.makes.find { it.kind == "appointment" }
+        if (make == null && h.coming.isEmpty() && h.past.isEmpty()) return
+        heading(words.appointments)
+        if (h.coming.isEmpty()) quiet(words.noAppointments)
+        fun line(a: Appointment, name: String, said: List<String>) {
+            page.addView(noteRow(listOfNotNull(a.date?.let(::shortDay), a.specialty.takeIf(String::isNotEmpty)).joinToString(" · "), a.name) { openToRead(v.divider, DayVault.Listed(a.path, 0)) }, column(6))
+            if (said.isNotEmpty()) page.addView(text("$name:\n" + said.joinToString("\n") { "•  $it" }, 15f, soft).apply { setPadding(dp(8), 0, dp(8), 0) }, column())
+        }
+        for (a in h.coming) line(a, words.toAsk, a.questions)
+        if (make != null) page.addView(Flow(this, dp(8)).apply { addView(pill(words.addAppointment, words.addAppointment) { make(v.divider, make) }) }, column(12))
+        if (h.past.isNotEmpty() && folding("past-appointments", words.pastOnes, h.past.size, folds = true)) for (a in h.past) line(a, words.nextSteps, a.next)
+    }
+
+    // --- The projects -----------------------------------------------------------------------------------------------------------
+
+    /** What's on the go, what's waiting and what's finished, by the status in each note. */
+    private fun projects(v: Notes, all: List<Project>) {
+        if (all.isEmpty()) return quiet(words.noProjects)
+        keepOrder(all.map { it.path })
+        fun open(p: Project) = openToRead(v.divider, DayVault.Listed(p.path, 0))
+        fun cards(some: List<Project>) { for (p in some.sortedBy { cardOrder.indexOf(it.path) }) if (asList(v.divider.folder)) page.addView(line(p.name, listOfNotNull(p.leftOff.firstOrNull(), aboutProject(p).takeIf(String::isNotEmpty)).joinToString(" · "), null, null) { open(p) }, column()) else page.addView(projectCard(p) { open(p) }, column(10)) }
+        val now = all.filter { it.state == "now" }
+        heading(words.states.getValue("now"))
+        if (now.isEmpty()) quiet(words.nothingOn)
+        cards(now)
+        val waiting = all.filter { it.state == "paused" || it.state == "other" }
+        if (waiting.isNotEmpty() && folding("projects-waiting", words.waiting, waiting.size)) cards(waiting)
+        val finished = all.filter { it.state == "finished" }
+        if (finished.isNotEmpty() && folding("projects-finished", words.finishedOnes, finished.size, folds = true)) for (p in finished) page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            taps(Color.TRANSPARENT, 8) { open(p) }
+            addView(text(p.name, 16f))
+            aboutProject(p).takeIf(String::isNotEmpty)?.let { addView(text(it, 13f, soft)) }
+        }, column())
+    }
+
+    // --- Tabletop games -------------------------------------------------------------------------------------------------------
+
+    /** What is coming, and the systems, the last used first: it's the one open; the others open with a tap. */
+    private fun games(v: Notes, g: GamesPage) {
+        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
+        heading(words.nextGames)
+        if (g.coming.isEmpty()) quiet(words.noNextGames)
+        for (n in g.coming) page.addView(noteRow(whenGame(n), n.name) { open(n.path) }, column())
+        if (g.toFile.isNotEmpty() && folding("games-to-file", words.toFile, g.toFile.size, folds = true)) for (n in g.toFile) page.addView(inboxRow(n.name, whenGame(n), { open(n.path) }) { filePlay(v.divider, n.path) }, column())
+        for ((i, s) in g.systems.withIndex()) {
+            // The first one is another key: one that was folded by hand stays so when the order changes.
+            if (!folding("${if (i == 0) "system" else "system-below"} ${s.folder}", s.name, 0, folds = i > 0)) continue
+            page.addView(text("${words.lastUsed}: ${shortDay(s.used)}", 14f, soft), column())
+            val makes = Games.makes(v.divider.makes, s.folder, if (s.alone) emptyList() else s.games.map { it.folder })
+            // A new game, and what is of the system and of none of its games. A single game's own are in its card.
+            Flow(this, dp(8)).apply {
+                v.divider.newGames?.let { all -> all.systems.find { it.system == s.folder }?.let { g -> addView(pill("+ ${words.newGame}", "${words.newGame}: ${s.name}") { newGame(v.divider, all, g) }) } }
+                for (kind in if (s.alone) listOf("oneshot") else listOf("oneshot", "character")) makes.find { it.kind == kind }?.let { addView(makePill(v.divider, it, s.name)) }
+            }.takeIf { it.childCount > 0 }?.let { page.addView(it, column(8)) }
+            for (x in s.games) if (asList(v.divider.folder)) page.addView(line(x.name, listOfNotNull(words.states[x.project.state] ?: x.project.status, x.project.leftOff.firstOrNull()).filter(String::isNotEmpty).joinToString(" · "), null, null) { open(x.project.path) }, column()) else page.addView(gameCard(v, x, if (s.alone) makes else Games.makes(v.divider.makes, x.folder, s.games.map { it.folder })
+                // One just made here: the PC hasn't seen it yet.
+                .ifEmpty { v.divider.newGames?.systems?.find { it.system == s.folder }?.makes(x.folder.substringAfterLast('/')).orEmpty() }) { open(x.project.path) }, column(10))
+            // The system's own note: a single game's is its card's.
+            if (!s.alone) page.addView(row(words.aboutSystem(s.name)) { open(s.note) }, column(6))
+            fun files(name: String, all: List<Pair<String, String?>>, open: (String) -> Unit = ::open) = page.moreOf(v, "${s.folder} $name", name, all, open)
+            files(words.gameBooks, s.books.map { it to null }) { openFile(it) }
+            files("One-shots", s.oneShots.map { it.path to whenGame(it, false) })
+            // A single game's own are in its card.
+            files(words.characters, s.characters.map { it to null })
+            files("Liveplays", s.liveplays)
+            files(words.otherNotes, s.notes.map { it to null })
+            files(words.forGm, s.gm.map { it to null })
+        }
+    }
+
+    // --- The search in all the notes ------------------------------------------------------------------------------------------
+
+    /** Opens the search, with nothing in it yet. */
+    private fun find() {
+        looking?.cancel()
+        finding = ""
+        found = null
+        go(FIND)
+    }
+
+    private fun findPage() {
+        title(words.find.find)
+        val said = text("", 14f, soft).apply { ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE) }
+        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val keys = getSystemService(InputMethodManager::class.java)
+        fun show() {
+            all.removeAllViews()
+            val asked = finding.trim()
+            val its = found?.takeIf { it.first == asked }?.second
+            said.text = when {
+                asked.isEmpty() -> ""
+                its == null -> words.reading
+                its.isEmpty() -> words.find.none(asked)
+                its.size >= Search.MOST -> words.find.first(its.size)
+                else -> words.find.found(its.size)
+            }
+            val colours = allTabs().associate { it.to.folder to it.colour }
+            for (n in its.orEmpty()) all.addView(foundRow(n, asked, colours), column(8))
+        }
+        /** [again]: the notes may have changed since the last time. */
+        fun look(after: Long, again: Boolean) {
+            val uri = prefs.vaultUri ?: return
+            val asked = finding.trim()
+            looking?.cancel()
+            if (asked.isEmpty()) return show()
+            looking = lifecycleScope.launch {
+                delay(after)
+                val its = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).search(asked, again) } }
+                // Something else is looked for by now, and its own answer is on the way.
+                if (asked != finding.trim() || shown !== Finding) return@launch
+                its.onFailure { said.text = "${words.cantRead}: ${it.message}" }.onSuccess { if (found != asked to it) { found = asked to it; show() } }
+            }
+        }
+        val box = field().apply {
+            hint = words.find.hint
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setText(finding)
+            setSelection(finding.length)
+            setOnEditorActionListener { _, _, _ -> keys.hideSoftInputFromWindow(windowToken, 0); true }
+            doAfterTextChanged { if (finding != it.toString()) { finding = it.toString(); show(); look(TYPING, again = false) } }
+        }
+        val clear = barButton(R.drawable.ic_close, words.find.clear) { box.setText(""); box.requestFocus(); keys.showSoftInput(box, 0) }.apply { setColorFilter(C.text) }
+        fun fits() { clear.visibility = if (finding.isEmpty()) View.INVISIBLE else View.VISIBLE }
+        box.doAfterTextChanged { fits() }
+        fits()
+        page.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(52)
+            addView(box, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(clear, LinearLayout.LayoutParams(dp(48), dp(48)))
+        }, column(8))
+        page.addView(said, column(6))
+        page.addView(all, column(4))
+        show()
+        look(0, again = true)
+        if (finding.isEmpty()) box.post { box.requestFocus(); keys.showSoftInput(box, 0) }
+    }
+
+    /** A note found: its name, where it is, and the words around what was looked for, which stand out. */
+    private fun foundRow(n: FoundNote, asked: String, colours: Map<String?, Int>) = LinearLayout(this).apply {
+        val folder = n.path.substringBefore('/', "")
+        val d = dividers.find { it.folder == folder } ?: Search.apart(folder)
+        fun marked(s: String) = SpannableString(s).apply { for (r in Search.places(Search.words(asked), s)) setSpan(StyleSpan(Typeface.BOLD), r.first, r.last + 1, 0) }
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(56)
+        setPadding(dp(16), dp(8), dp(8), dp(8))
+        taps(Color.TRANSPARENT, 4) {
+            currentFocus?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
+            fromHome(n.path, FIND)
+        }
+        foreground = stripe(colours[folder] ?: line, 4)
+        addView(text("", 16f).apply { text = marked(n.name) })
+        addView(text(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" "), 13f, soft))
+        if (n.around.isNotEmpty()) addView(text("", 14f, soft).apply { text = marked("…${n.around}…"); maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END }, column(2))
+    }
+
+    // --- Loose sheets, and short notes to look things up in ---------------------------------------------------------------------
+
+    private fun sheets(v: Notes, p: SheetsPage) {
+        for (g in p.guides) page.addView(row(Games.name(g)) { openToRead(v.divider, DayVault.Listed(g, 0)) }, column())
+        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val colour = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: line
+        fun draw() {
+            all.removeAllViews()
+            val groups = Sheets.found(p, lookFor)
+            if (groups.isEmpty() && lookFor.isNotBlank()) all.addView(text(words.sheets.none(lookFor.trim()), 15f, soft), column(16))
+            for (g in groups) {
+                if (g.name.isNotEmpty()) all.addView(text(g.name, 18f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(26))
+                val key = "sheets ${g.name}"
+                val whole = p.looks || key in opened || g.sheets.size <= FEW + 1
+                for (s in if (whole) g.sheets else g.sheets.take(FEW)) if (asList(v.divider.folder)) {
+                    val says = if (ScreenText.gmOnly(s.path)) null else s.lines.firstOrNull { it.kind != "head" }?.let { (SHEET_SIGNS[it.kind] ?: "") + it.text }
+                    all.addView(line(s.name, says, null, null) { openToRead(v.divider, DayVault.Listed(s.path, 0)) }, column())
+                } else all.addView(sheet(v, s, colour, if (p.looks) null else v.notes.find { it.path == s.path }?.changed), column(12))
+                if (!whole) all.addView(row("${words.showAll} (${g.sheets.size})", C.accent) { opened += key; draw() }, column())
+                for (l in g.locked) all.addView(paper(colour, Sheets.lockedName(l)) { openNote(l) }.apply { addView(text("🔒 ${words.sheets.locked}", 14f, soft), column(6)) }, column(12))
+            }
+        }
+        // With few of them, it's quicker to look with the eyes.
+        if (p.looks && p.all > LOOK_FROM) page.addView(field().apply {
+            hint = words.sheets.look
+            setText(lookFor)
+            doAfterTextChanged { lookFor = it.toString(); draw() }
+        }, column(12))
+        draw()
+        page.addView(all, column())
+    }
+
+    /** A line of colour down the left side. */
+    private fun stripe(colour: Int, width: Int) = android.graphics.drawable.InsetDrawable(object : android.graphics.drawable.ColorDrawable(colour) {
+        override fun setBounds(left: Int, top: Int, right: Int, bottom: Int) = super.setBounds(left, top, left + dp(width), bottom)
+    }, 0)
+
+    /** A piece of paper with a name, in its divider's colour. */
+    private fun paper(colour: Int, name: String, onTap: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        minimumHeight = dp(64)
+        setPadding(dp(16), dp(12), dp(14), dp(12))
+        taps(Color.TRANSPARENT, 4, line, onTap)
+        foreground = stripe(colour, 4)
+        addView(text(name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
+    }
+
+    private fun sheet(v: Notes, s: Sheet, colour: Int, changed: Long?) = paper(colour, s.name) { openToRead(v.divider, DayVault.Listed(s.path, 0)) }.apply {
+        // What only the game master knows isn't said before it's asked for.
+        val hidden = ScreenText.gmOnly(s.path)
+        if (s.lines.isEmpty()) addView(text(words.sheets.empty, 15f, soft), column(6))
+        for (l in if (hidden) emptyList() else s.lines) addView(text((SHEET_SIGNS[l.kind] ?: "") + l.text, 15f, if (l.kind == "done") soft else C.text, if (l.kind == "head") Typeface.DEFAULT_BOLD else null).apply {
+            if (l.kind == "quote") setPadding(dp(10), 0, 0, 0)
+        }, column(4))
+        if (hidden || s.cut && !s.lines.last().text.endsWith("…")) addView(text("…", 15f, soft), column(2))
+        changed?.takeIf { it > 0 }?.let { at -> addView(text(shortDay(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate()), 13f, soft), column(6)) }
+    }
+
+    // --- An association, a job ------------------------------------------------------------------------------------------------
+
+    /** Each area folds, when there's more than one. */
+    private fun areas(v: Notes, p: AreaPage) {
+        val alone = p.areas.size == 1
+        if (!alone) areaTasks(p)
+        for (a in p.areas) if (alone || folding("area ${a.folder}", areaName(v, a), 0)) area(v, a) { if (alone) areaTasks(p) }
+    }
+
+    private fun areaName(v: Notes, a: Area) = a.name.ifEmpty { title(v.divider) }
+
+    private fun areaTasks(p: AreaPage) {
+        if (p.tasks.isEmpty()) return
+        heading(words.tasks)
+        for ((list, n) in p.tasks) page.addView(noteRow(words.area.toDo(n), list.name) {
+            go(dividers.find { it.kind == "tasks" }?.let { Place(it.folder) } ?: Place())
+            onlyList = list.note
+        }, column())
+    }
+
+    /** What is coming, the inbox, the projects and the roles, and folded, what went by and what was written. */
+    private fun area(v: Notes, a: Area, tasks: () -> Unit) {
+        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
+        fun dated(key: String, all: List<DatedGame>) = some("${a.folder} $key", all, 6, v) { few -> for (n in few) page.addView(noteRow(whenGame(n, false), n.name) { open(n.path) }, column()) }
+        val w = words.area
+        val makes = v.divider.makes.filter { m -> a.folders.sections[m.kind].orEmpty().contains(m.folder) }
+        if (makes.isNotEmpty()) page.addView(Flow(this, dp(8)).apply { for (m in makes) addView(makePill(v.divider, m, areaName(v, a))) }, column(12))
+        a.main?.let { page.addView(row(words.aboutSystem(areaName(v, a))) { open(it) }, column(6)) }
+        for (n in a.notes) page.addView(row(Games.name(n)) { open(n) }, column())
+        heading(words.nextGames)
+        if (a.coming.isEmpty()) quiet(w.none)
+        dated("coming", a.coming)
+        tasks()
+        if (a.inbox.isNotEmpty()) heading("${w.inbox} (${a.inbox.size})")
+        some("${a.folder} inbox", a.inbox, 6, v) { few ->
+            for (n in few) page.addView(inboxRow(n.name, n.date?.let { whenGame(n, false) }, { open(n.path) }) { sortNote(n.path, a.folders) }, column())
+        }
+        for ((name, cards) in listOf(w.projects to a.projects, w.roles to a.roles)) if (cards.isNotEmpty()) {
+            heading(name)
+            for (c in cards) if (asList(v.divider.folder) && c.note != null) page.addView(line(c.name, c.says?.lineSequence()?.firstOrNull(), null, null) { open(c.note) }, column()) else page.addView(areaCard(v, "${a.folder} $name ${c.name}", c, ::open), column(10))
+        }
+        if (a.past.values.any { it.isNotEmpty() }) page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(16)))
+        for (part in Areas.PAST) page.moreOf(v, "${a.folder} $part", w.past.getValue(part), a.past[part].orEmpty().map { it.path to whenGame(it, false) }, ::open)
+    }
+
+    // --- What waits in an inbox -------------------------------------------------------------------------------------------------
+
+    /** A note to read, and beside it what files it. */
+    private fun inboxRow(name: String, says: String?, onOpen: () -> Unit, onFile: () -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(56)
+        addView(if (says == null) row(name, onTap = onOpen) else noteRow(says, name, onOpen), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(filePill(name, onFile), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
+    }
+
+    private fun filePill(name: String, onFile: () -> Unit) = pill(words.inbox.fileIn, words.inbox.file(name), onFile)
+
+    /** Files a note of the inbox in a section, or in a folder of it. */
+    private fun fileNote(path: String, done: () -> Unit = {}) =
+        pickFolder(words.inbox.file(path.substringAfterLast('/').dropLast(3)), dividers.filter { it.folder.isNotEmpty() && it.kind != "tasks" }) { d, to -> fileIn(path, to, title(d), done) }
+
+    /** Files a note of an area's inbox in another of its folders. */
+    private fun sortNote(path: String, a: AreaFolders, done: () -> Unit = {}) {
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            val folders = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { v -> a.places.filter(v::hasFolder).flatMap(v::folders) } } }.onFailure(::sayWhy).getOrNull() ?: return@launch
+            val names = folders.map { f -> f.removePrefix("${a.folder}/").split("/").joinToString(" / ", transform = Games::label) }
+            if (folders.isEmpty()) return@launch say(words.moves.only)
+            AlertDialog.Builder(this@MainActivity).setTitle(words.inbox.file(path.substringAfterLast('/').dropLast(3))).setItems(names.toTypedArray()) { _, i -> fileIn(path, folders[i], names[i], done) }
+                .setNegativeButton(words.cancel, null).create().asPaper()
+        }
+    }
+
+    private fun fileIn(path: String, to: String, name: String, done: () -> Unit) = change({ say(words.inbox.filed(name)); done() }) { it.file(path, to) }
+
+    /** A project or a role: how its note begins, when it last changed, and its other notes. */
+    private fun areaCard(v: Notes, key: String, c: AreaCard, open: (String) -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(2), dp(12), dp(8))
+        background = shape(Color.TRANSPARENT, 10, line)
+        val changed = c.changed?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(0, dp(10), 0, dp(4))
+            addView(text(c.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
+            c.says?.let { addView(text(it, 15f).apply { maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END }, column(4)) }
+            addView(text(changed?.let { words.area.changed(shortDay(it)) } ?: words.empty, 13f, soft), column(4))
+            c.note?.let { n -> taps(Color.TRANSPARENT, 8) { open(n) } }
+        }, column())
+        moreOf(v, key, words.otherNotes, c.notes.map { it to null }, open)
+    }
+
+    // --- Runes, cards, the wheel of the year ----------------------------------------------------------------------------------
+
+    /** The first few, and the rest when asked for. */
+    private fun <T> some(key: String, all: List<T>, few: Int, v: Shown, show: (List<T>) -> Unit) {
+        val whole = key in opened || all.size <= few + 1
+        if (all.isNotEmpty()) show(if (whole) all else all.take(few))
+        if (!whole) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
+    }
+
+    /** A day, on a button that opens its note. */
+    private fun dayPill(d: LocalDate, s: String, says: String) = pill(s, says) {
+        val note = (shown as? Notes)?.day?.layout?.note(d) ?: prefs.vaultUri?.let { DayVault(this, it).layout?.note(d) }
+        dividers.filter { it.folder.isNotEmpty() && note?.startsWith("${it.folder}/") == true }.maxByOrNull { it.folder.length }?.let { go(Place(it.folder, note)) }
+    }
+
+    /** What is drawn, the wheel of the year, practices and study. Nothing is said of what a rune or a card means. */
+    private fun spirit(v: Notes, s: SpiritPage) {
+        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
+        val w = words.spirit
+        for (d in s.decks) if (folding("deck ${d.folder}", if (d.kind == "runes") w.runes else d.name, 0)) deck(v, s, d, ::open)
+        s.wheel?.let { all ->
+            heading(w.wheel)
+            for ((i, x) in all.withIndex()) {
+                val first = i == 0 && x.next != null
+                val day = x.next?.let { n -> (if (x.around) "${w.around} " else "") + shortDay(n) }
+                val says = if (first) "${w.next} · $day · ${words.inDays(java.time.temporal.ChronoUnit.DAYS.between(v.today, x.next))}" else day ?: x.said
+                page.addView(noteRow(says, x.name) { open(x.path) }.apply {
+                    if (first) { (getChildAt(0) as TextView).setTextColor(C.accent); (getChildAt(1) as TextView).setTypeface(null, Typeface.BOLD) }
+                    x.last?.let { addView(text(it, 13f, soft)) }
+                }, column())
+            }
+            s.near(v.today)?.let { near -> page.addView(Flow(this, dp(8)).apply { addView(pill(w.addCelebration, w.addCelebration) { askCelebration(all, near) }) }, column(8)) }
+        }
+        s.practices?.let { all ->
+            heading(w.practices)
+            some("practices ${v.divider.folder}", all, 6, v) { few ->
+                for (p in few) page.addView(noteRow(listOf(p.date?.let(::shortDay).orEmpty(), p.type, if (p.moon.isEmpty()) "" else "🌙 ${p.moon}").filter(String::isNotEmpty).joinToString(" · "), p.name) { open(p.path) }, column())
+            }
+            v.divider.makes.find { it.kind == "practice" }?.let { m -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, m, w.practices)) }, column(8)) }
+        }
+        if (s.study != null || s.studying != null) {
+            heading(w.study)
+            s.studying?.let { (note, now) ->
+                page.addView(text(w.studying, 14f, soft), column(8))
+                page.addView(typedBox("studying $note", w.studying, now, many = false) { vault, says -> vault.changeNote(note) { Spirit.withStudying(it, says, now) } }, column(4))
+            }
+            some("study ${v.divider.folder}", s.study.orEmpty(), 6, v) { few -> for (n in few) page.addView(row(n.substringAfterLast('/').dropLast(3)) { open(n) }, column()) }
+            v.divider.makes.find { it.kind == "study" }?.let { m -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, m, w.study)) }, column(8)) }
+        }
+    }
+
+    /** What was drawn today, the last days', and all of a deck, with on how many days each one came up. */
+    private fun deck(v: Notes, s: SpiritPage, d: Deck, open: (String) -> Unit) {
+        val w = words.spirit
+        // Decks kept in the same habit share its field, which is in the first one.
+        val day = v.day?.takeIf { s.decks.first { it.habit == d.habit } === d }
+        day?.layout?.habits?.find { it.property == d.habit && it.type == "text" }?.let { h ->
+            page.addView(Flow(this, dp(8)).apply { addView(chip(day, h)) }, column(4))
+            for (its in drawn(day, h)) page.addView(drawnCard(h, its), column(10))
+        }
+        if (d.habit == null) quiet(w.keep(d.name))
+        val by = d.all.associateBy { it.path }
+        val lately = d.lately.filter { it.date != v.today }.take(5)
+        if (lately.isNotEmpty()) {
+            page.addView(text(w.lately, 14f, soft), column(12))
+            page.addView(Flow(this, dp(8)).apply {
+                for (x in lately) by.getValue(x.note).let { its -> addView(dayPill(x.date, "${shortDay(x.date)}  ${listOf(its.sign, its.name).filter(String::isNotEmpty).joinToString(" ")}", "${longDay(x.date)}: ${its.name}")) }
+            }, column(6))
+        }
+        if (d.all.isEmpty()) quiet(w.none[d.kind] ?: w.none.getValue("cards"))
+        val groups = d.all.groupBy { x -> x.suit?.let { w.suits[it] } ?: if (d.kind == "runes" && x.group.isNotEmpty()) w.aett(x.group) else x.group }
+        // A whole tarot is a long way down: each suit opens with a tap.
+        val folded = d.all.size > 30 && groups.size > 1
+        for ((group, all) in groups) {
+            if (folded) { if (!page.smallFold(v, "${d.folder} $group", group.ifEmpty { words.otherNotes }, all.size)) continue }
+            else if (group.isNotEmpty()) page.addView(text(group, 14f, soft).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14))
+            val across = (resources.configuration.screenWidthDp / 90).coerceIn(4, 8)
+            for (line in all.chunked(across)) page.addView(LinearLayout(this).apply {
+                for (i in 0 until across) addView(line.getOrNull(i)?.let { tile(v, it, open) } ?: View(this@MainActivity), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(8) })
+            }, column(8))
+        }
+        if (d.all.any { it.days > 0 }) quiet(w.count)
+        if (!d.whole) mapOf("runes" to "rune", "other" to "thing").getOrDefault(d.kind, "card").let { kind -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, Make(kind, d.folder), d.name)) }, column(10)) }
+    }
+
+    /** A rune or a card: its sign, its picture or its first letter, its name, and on how many days it came up. */
+    private fun tile(v: Notes, x: DrawnThing, open: (String) -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(2), dp(8), dp(2), dp(8))
+        contentDescription = listOfNotNull(x.name, x.days.takeIf { it > 0 }?.let(words.spirit.cameUp)).joinToString(", ")
+        taps(Color.TRANSPARENT, 8, line) { open(x.path) }
+        val picture = v.pictures[x.path]?.takeIf { x.sign.isEmpty() }
+        if (picture != null) addView(ImageView(this@MainActivity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            Pictures.show(this@MainActivity, lifecycleScope, picture, dp(64), this) {}
+        }, LinearLayout.LayoutParams(MATCH_PARENT, dp(88)))
+        else addView(text(x.sign.ifEmpty { x.name.replace(Regex("""^\d+\W+"""), "").ifEmpty { x.name }.take(1) }, 30f).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
+        addView(text(x.name, 12f).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(2))
+        addView(text(if (x.days > 0) "×${x.days}" else "", 12f, soft).apply { gravity = Gravity.CENTER })
+    }
+
+    private fun askCelebration(all: List<Sabbat>, near: Sabbat) {
+        var which = near
+        val did = field().apply { hint = words.spirit.whatDid }
+        val year = field().apply { hint = words.spirit.year; inputType = InputType.TYPE_CLASS_NUMBER; setText("${near.year}"); contentDescription = words.spirit.year }
+        val how = field().apply {
+            hint = words.howItWent
+            isSingleLine = false
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 2
+        }
+        val below = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(how, column())
+            addView(picker(words.spirit.sabbat, all.map { it.name }, all.indexOf(near)) { which = all[it]; year.setText("${which.year}") }, column(10))
+            addView(text(words.spirit.year, 13f, soft), column(10))
+            addView(year, column())
+        }
+        ask(words.spirit.addCelebration.removePrefix("+ "), null, did, below) {
+            val (what, says, on) = listOf(did, how, year).map { it.text.toString() }
+            val pt = isPt()
+            change { v -> v.changeNote(which.path) { Spirit.withCelebration(it, on, what, says, pt) } }
+        }
+    }
+
+    private fun whenGame(n: DatedGame, system: Boolean = true) =
+        listOfNotNull(words.cancelled.takeIf { n.cancelled }, n.date?.let(::shortDay), n.time, n.place, n.system.takeIf { system }).filter(String::isNotEmpty).joinToString(" · ")
+
+    /** One of some names to choose, on a button that says which. */
+    private fun picker(title: String, names: List<String>, first: Int = 0, onPick: (Int) -> Unit) = text("$title: ${names[first]} ▾", 16f).apply {
+        var picked = first
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(48)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        taps(Color.TRANSPARENT, 8, edge) {
+            AlertDialog.Builder(this@MainActivity).setTitle(title).setSingleChoiceItems(names.toTypedArray(), picked) { dialog, i -> dialog.dismiss(); picked = i; text = "$title: ${names[i]} ▾"; onPick(i) }
+                .setNegativeButton(words.cancel, null).create().asPaper()
+        }
+    }
+
+    private fun offered(all: List<String>, g: NewGame): List<Pair<OracleChoice, String>> {
+        val there = NewGames.nearest(all, g.system)
+        // One made before is offered by its name, among the notes.
+        val simple = there.none { !NewGames.isPdf(it) && DayNote.key(NewGames.name(it)) == DayNote.key(g.oracleName) }
+        return listOfNotNull(if (simple) OracleChoice.Simple to words.simpleOracle else null) +
+            there.map { OracleChoice.At(it) to NewGames.name(it) + if (NewGames.isPdf(it)) " (PDF)" else "" } + (OracleChoice.None to words.noOracle)
+    }
+
+    /** Asks what answers in the game master's place, in a game there already. */
+    private fun pickOracle(d: Divider, note: String, g: NewGame) {
+        val uri = prefs.vaultUri ?: return
+        val all = d.newGames ?: return
+        lifecycleScope.launch {
+            val there = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).oracles(d.folder) } }.onFailure(::sayWhy).getOrNull() ?: return@launch
+            val offered = offered(there, g)
+            AlertDialog.Builder(this@MainActivity).setTitle("${words.oracle} · ${Games.label(Games.name(note))}")
+                .setItems(offered.map { it.second }.toTypedArray()) { _, i -> change { it.choose(note, all, g, offered[i].first) } }
+                .setNegativeButton(words.cancel, null).create().asPaper()
+        }
+    }
+
+    /** Files a game of one day in the system it was of. */
+    private fun filePlay(d: Divider, path: String, done: () -> Unit = {}) {
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            val systems = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { it.games(it.notes(d.folder), d.folder, LocalDate.now()).systems } } }.onFailure(::sayWhy).getOrNull() ?: return@launch
+            if (systems.isEmpty()) return@launch say(words.moves.only)
+            AlertDialog.Builder(this@MainActivity).setTitle(words.inbox.file(Games.name(path))).setItems(systems.map { it.name }.toTypedArray()) { _, i -> fileIn(path, systems[i].folder, systems[i].name, done) }
+                .setNegativeButton(words.cancel, null).create().asPaper()
+        }
+    }
+
+    /** Asks a new game's name, how it's played and, when it's alone, what answers in the game master's place. */
+    private fun newGame(d: Divider, all: NewGames, g: NewGame) {
+        val uri = prefs.vaultUri ?: return
+        val offered = offered((shown as? Notes)?.games?.oracles.orEmpty(), g)
+        var picked = 0
+        val name = field().apply { hint = words.gameName }
+        val play = choice(listOf(words.solo, words.campaign))
+        val oracle = picker(words.oracle, offered.map { it.second }) { picked = it }
+        play.setOnCheckedChangeListener { _, id -> oracle.visibility = if (id == 1) View.VISIBLE else View.GONE }
+        val below = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(play, column())
+            addView(oracle, column(8))
+        }
+        val from = all.template?.let { "${words.fromTemplate}: ${it.substringAfterLast('/').removeSuffix(".md")}" }
+        ask("${words.newGame} · ${g.system.substringAfterLast('/')}", from, name, below) {
+            val title = DayNote.noteName(name.text.toString())
+            if (title.isEmpty()) return@ask say(words.refused.getValue(Refusal.EMPTY))
+            val solo = play.checkedRadioButtonId == 1
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(all, g, title, solo, offered[picked].first) } }
+                    .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it, writing = true)) }
+            }
+        }
+    }
+
+    private fun makePill(d: Divider, m: Make, of: String) = words.makes.getValue(m.kind).let { pill("+ $it", "$it: $of") { make(d, m) } }
+
+    /** Some notes or files under their name, which opens and closes them. Each is its path, and what is said of it. */
+    private fun LinearLayout.moreOf(v: Notes, key: String, name: String, all: List<Pair<String, String?>>, open: (String) -> Unit) {
+        if (all.isEmpty() || !smallFold(v, key, name, all.size)) return
+        for ((path, says) in all) {
+            val shown = if (path.endsWith(".pdf", ignoreCase = true)) Games.book(path) else Games.name(path).let { n ->
+                // Its day is said above it.
+                if (says.isNullOrEmpty()) n else n.replace(Regex("""^\d{4}-\d{2}-\d{2}[\s_.–-]+"""), "")
+            }
+            addView(if (says.isNullOrEmpty()) row(shown) { open(path) } else noteRow(says, shown) { open(path) }, column().apply { marginStart = dp(12) })
+        }
+    }
+
+    /** A name that opens and closes what comes under it, closed until it's tapped. True: it's open. */
+    private fun LinearLayout.smallFold(v: Notes, key: String, name: String, count: Int): Boolean {
+        val open_ = key in opened
+        addView(LinearLayout(this@MainActivity).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            // In a card, in line with its words.
+            setPadding(if (this@smallFold === page) dp(8) else 0, 0, dp(4), 0)
+            addView(text(name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(text("$count", 14f, soft))
+            addView(ImageView(this@MainActivity).apply {
+                setImageDrawable(getDrawable(R.drawable.ic_fold)?.mutate()?.apply { setTint(soft) })
+                rotation = if (open_) 180f else 0f
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(6) })
+            contentDescription = "$name, $count"
+            ViewCompat.setStateDescription(this, if (open_) words.unfolded else words.folded)
+            taps(Color.TRANSPARENT, 8) { if (open_) opened -= key else opened += key; redraw(v) }
+        }, column())
+        return open_
+    }
+
+    private fun gameCard(v: Notes, g: Game, makes: List<Make>, onOpen: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(2), dp(12), dp(8))
+        background = shape(Color.TRANSPARENT, 10, line)
+        val p = g.project
+        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(0, dp(10), 0, 0)
+            addView(text(g.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
+            p.still?.let { addView(text(words.still(it), 14f, C.warn), column(3)) }
+            taps(Color.TRANSPARENT, 8, onTap = onOpen)
+        }, column())
+        fun part(name: String) = addView(text(name, 13f, soft), column(10))
+        if (p.leftOff.isNotEmpty()) { part(words.leftOff); for (l in p.leftOff) addView(text(l, 15f), column(2)) }
+        else if (p.state != "finished") addView(text(words.notLeft, 14f, soft), column(6))
+        p.update?.let { (day, what) -> part("${words.lastUpdate} · ${shortDay(day)}"); addView(text(what, 15f), column(2)) }
+        g.sessions.firstOrNull()?.let { s ->
+            addView(noteRow(listOf(words.lastSession, whenGame(s, false)).filter(String::isNotEmpty).joinToString(" · "), s.name) { open(s.path) }.apply { setPadding(0, dp(6), 0, dp(6)) }, column(4))
+        }
+        addView(Flow(this@MainActivity, dp(8)).apply {
+            val state = words.states[p.state] ?: p.status.ifEmpty { words.noStatus }
+            addView(pill("$state ▾", "${words.status}: $state") { pickState(g.name, p.path, p.state) })
+            for (kind in listOf("session", "character")) makes.find { it.kind == kind }?.let { addView(makePill(v.divider, it, g.name)) }
+            g.oracle?.let { o -> addView(pill(words.oracle, "${words.openOracle}: ${g.name}") { if (o.endsWith(".pdf", ignoreCase = true)) openFile(o) else open(o) }) }
+            if (g.asks) v.divider.newGames?.systems?.let { Games.systemOf(p.path, it) }?.let { s -> addView(pill("+ ${words.oracle}", "${words.oracle}: ${g.name}") { pickOracle(v.divider, p.path, s) }) }
+        }, column(8))
+        moreOf(v, "${g.folder} characters", words.characters, g.characters.map { it to null }, ::open)
+        // The last one is above.
+        moreOf(v, "${g.folder} sessions", words.sessionsBefore, g.sessions.drop(1).map { it.path to whenGame(it, false) }, ::open)
+        moreOf(v, "${g.folder} notes", words.otherNotes, g.notes.map { it to null }, ::open)
+        moreOf(v, "${g.folder} gm", words.forGm, g.gm.map { it to null }, ::open)
+    }
+
+    private fun aboutProject(p: Project) = listOfNotNull(
+        p.category, if (p.state == "finished") p.finished?.let { words.finishedOn(shortDay(it)) } else p.started?.let { "${words.since} ${shortDay(it)}" },
+    ).filter(String::isNotEmpty).joinToString(" · ")
+
+    /** [onOpen]: null on the project's own page, which has its name at the top. */
+    private fun projectCard(p: Project, onOpen: (() -> Unit)?) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        // The name is easy to tap, up to the card's edge.
+        setPadding(dp(12), if (onOpen != null) dp(2) else dp(12), dp(12), dp(12))
+        // The task's box sits a little out of its row.
+        clipToPadding = false
+        clipChildren = false
+        background = shape(Color.TRANSPARENT, 10, line)
+        val about = aboutProject(p)
+        if (onOpen != null || about.isNotEmpty() || p.still != null) addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            if (onOpen != null) addView(text(p.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
+            if (about.isNotEmpty()) addView(text(about, 14f, soft), column(3))
+            p.still?.let { addView(text(words.still(it), 14f, C.warn), column(3)) }
+            onOpen?.let { minimumHeight = dp(48); taps(Color.TRANSPARENT, 8, onTap = it); setPadding(0, dp(10), 0, 0) }
+        }, column())
+        if (p.state != "finished") {
+            fun part(name: String) = addView(text(name, 13f, soft), column(10))
+            if (p.leftOff.isNotEmpty()) { part(words.leftOff); for (l in p.leftOff) addView(text(l, 15f), column(2)) }
+            p.update?.let { (day, what) -> part("${words.lastUpdate} · ${shortDay(day)}"); addView(text(what, 15f), column(2)) }
+            if (p.tasks > 0) part(words.tasksDone(p.done, p.tasks))
+            p.next?.let { (what, box) -> addView(boxRow(what, null, false, soft) { on -> change { it.tick(p.path, box, on) } }, column()) }
+        }
+        addView(Flow(this@MainActivity, dp(8)).apply {
+            val state = words.states[p.state] ?: p.status
+            addView(pill("$state ▾", "${words.status}: $state") { pickState(p.name, p.path, p.state) })
+            if (p.state != "finished") addView(pill(words.addUpdate, "${words.addUpdate.removePrefix("+ ")}: ${p.name}") { askUpdate(p.path) })
+        }, column(10))
+    }
+
+    private fun pill(s: String, says: String, onTap: () -> Unit) = text(s, 15f).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(44)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        contentDescription = says
+        taps(Color.TRANSPARENT, 22, edge, onTap)
+    }
+
+    private fun askUpdate(note: String) = LocalDate.now().let { today -> askCraft(note, words.whatDone, null, "") { text, said, pt -> Crafts.withUpdate(text, said, today, pt) } }
+
+    private fun aboutCraft(c: Craft) = listOfNotNull(
+        c.craft, c.tools, c.materials, c.forWhom.takeIf(String::isNotEmpty)?.let(words.forWhom),
+        c.finished?.let { words.finishedOn(shortDay(it)) } ?: c.started?.let { "${words.since} ${shortDay(it)}" }, c.days.takeIf { it > 1 }?.let(words.daysOn),
+    ).filter(String::isNotEmpty).joinToString(" · ")
+
+    /** A project: its photo and what it is, the row it's on, what to remember, its status and its pattern. [onOpen]: null on its own note's page. */
+    private fun craftCard(d: Divider, c: Craft, photo: Uri?, whole: Boolean, onOpen: (() -> Unit)?) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        background = shape(Color.TRANSPARENT, 10, line)
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(FrameLayout(this@MainActivity).apply {
+                background = shape(kindFill("making"), 8)
+                clipToOutline = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                val sign = text(ICONS.getValue("making"), 28f).apply { gravity = Gravity.CENTER }
+                addView(sign, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                photo?.let { uri ->
+                    val image = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                    addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                    Pictures.show(this@MainActivity, lifecycleScope, uri, dp(88), image) { sign.visibility = View.INVISIBLE }
+                }
+            }, LinearLayout.LayoutParams(dp(88), dp(88)))
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(text(title, 15f, C.text))
-                addView(text(detail, 13f, C.muted), spaced(2))
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(switch, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(12) })
+                if (onOpen != null) addView(text(c.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
+                aboutCraft(c).takeIf(String::isNotEmpty)?.let { addView(text(it, 14f, soft), column(3)) }
+                for (l in c.leftOff) addView(text(l, 15f), column(3))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
+            onOpen?.let { taps(Color.TRANSPARENT, 8, onTap = it) }
+        }, column())
+        if (whole) {
+            c.row?.let { addView(rowCounter(c, it), column(12)) }
+            addView(text(if (c.remember.isEmpty()) words.rememberWhat else "${words.remember}: ${c.remember}", 16f, if (c.remember.isEmpty()) soft else C.text).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(48)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                contentDescription = "${words.remember}: ${c.remember.ifEmpty { words.rememberWhat }}"
+                taps(Color.TRANSPARENT, 8, edge) { askCraft(c.path, words.remember, words.rememberWhat, c.remember, Crafts::withRemember) }
+            }, column(10))
         }
-        return row to switch
+        c.update?.let { (day, what) -> addView(text("${words.lastUpdate} · ${shortDay(day)}", 13f, soft), column(10)); addView(text(what, 15f), column(2)) }
+        addView(Flow(this@MainActivity, dp(8)).apply {
+            fun button(s: String, says: String, onTap: () -> Unit) = addView(pill(s, says, onTap))
+            val state = words.states[c.state] ?: c.status
+            button("$state ▾", "${words.status}: $state") { pickState(c.name, c.path, c.state) }
+            when (val p = c.pattern) {
+                is PatternLink.Web -> button(words.openPattern, words.openPattern) { openWeb(p.url) }
+                is PatternLink.At -> button(words.openPattern, "${words.openPattern}: ${p.path.substringAfterLast('/')}") { if (p.path.endsWith(".pdf", ignoreCase = true)) openFile(p.path) else openToRead(d, DayVault.Listed(p.path, 0)) }
+                else -> {}
+            }
+            if (c.state != "finished") button(words.addUpdate, "${words.addUpdate.removePrefix("+ ")}: ${c.name}") { askUpdate(c.path) }
+            button(words.addPhoto, "${words.addPhoto.removePrefix("+ ")}: ${c.name}") { askPhoto(c) }
+        }, column(10))
+        (c.pattern as? PatternLink.Words)?.let { addView(text(it.text, 14f, soft), column(6)) }
     }
 
-    /** "Remind me to send files to the PC" (off by default). */
-    private fun reminderRow(): LinearLayout {
-        val (row, switch) = switchRow(
-            "Remind me to send files to the PC",
-            "After a background sync that changed them: a notification that opens Obsidian to send them. Not while the widget is on the home screen: its status line says it.",
-            prefs.remindAfterBackground && Reminder.canNotify(this),
-        ) { setReminder(it) }
-        reminderSwitch = switch
-        return row
+    /** A project's photos side by side, the newest at the end; a tap opens one in the phone's gallery. */
+    private fun photoStrip(photos: List<Uri>) = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(LinearLayout(this@MainActivity).apply {
+            photos.forEachIndexed { i, uri ->
+                addView(ImageView(this@MainActivity).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    background = shape(kindFill("making"), 8)
+                    clipToOutline = true
+                    contentDescription = "${words.addPhoto.removePrefix("+ ")} ${i + 1}"
+                    setOnClickListener { view(uri, "image/*") }
+                    Pictures.show(this@MainActivity, lifecycleScope, uri, dp(132), this)
+                }, LinearLayout.LayoutParams(dp(132), dp(132)).apply { if (i > 0) marginStart = dp(8) })
+            }
+        })
     }
 
-    /** "Notifications from the PC" (on by default, once notifications are allowed). */
-    private fun pcRow(): LinearLayout {
-        val (row, switch) = switchRow(
-            "Notifications from the PC",
-            "When this week's review is ready, or the PC says this phone's files haven't reached it (that one not while the widget is on the home screen: its status line says it).",
-            prefs.notifyPc && Reminder.canNotify(this),
-        ) { setPcNotifications(it) }
-        pcSwitch = switch
-        return row
-    }
+    /** Opens a file of the vault in another app of the phone's. */
+    private fun view(file: Uri, type: String) = try {
+        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(file, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    } catch (e: Exception) { sayWhy(e) }
 
-    /** What the PC says needs attention (from NotesBook.json), as the widget's cards: tapping one opens it. */
-    private fun pcAlertsCard() = card().apply {
-        setPadding(dp(10), dp(10), dp(10), dp(10))
-        pcList = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
-        addView(pcList)
-    }
+    /** Whether what goes in the notes is in Portuguese: the vault's language, which can be other than the screens'. */
+    private fun isPt() = prefs.written?.let { it == "pt" } ?: (words.locale.language == "pt")
 
-    /** The PC's items, as on the widget: without the phone's files being late, which the status card already says. */
-    private fun showPcAlerts(all: List<os.notesbook.health.log.PcAlert>) {
-        val items = WidgetText.items(all)
-        pcList.removeAllViews()
-        if (items.isEmpty()) {
-            val (row, label, bar) = barRow()
-            label.text = getString(R.string.widget_nothing)
-            label.setTextColor(C.muted)
-            bar.visibility = View.GONE
-            pcList.addView(row)
+    /** The row between its two buttons. Each tap counts, even before the last one is in the note. */
+    private fun rowCounter(c: Craft, row: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        var now = row
+        val shows = text(now.ifEmpty { "0" }, 24f, face = Typeface.DEFAULT_BOLD).apply { gravity = Gravity.CENTER; minHeight = dp(56) }
+        fun say() { shows.text = now.ifEmpty { "0" }; shows.contentDescription = "${words.row}: ${now.ifEmpty { "0" }}" }
+        fun button(sign: String, says: String, by: Int) = text(sign, 26f, if (by > 0) C.onAccent else C.text, Typeface.DEFAULT_BOLD).apply {
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            contentDescription = says
+            taps(if (by > 0) C.accent else Color.TRANSPARENT, 28, if (by > 0) null else edge) {
+                now = Crafts.stepped(now, by)
+                say()
+                step(c.path, by)
+            }
         }
-        for ((i, item) in items.withIndex()) {
-            val (row, label, bar) = barRow()
-            label.text = item.text
-            setBar(bar, item.level)
-            row.isClickable = true
-            row.isFocusable = true
-            row.background = RippleDrawable(ColorStateList.valueOf(C.ripple), rounded(C.line, 12), rounded(Color.WHITE, 12))
-            row.setOnClickListener {
-                val link = PcAlerts.link(this@MainActivity, prefs, item)
-                if (link == null) {
-                    // A new version waiting in the APK folder: the text says where.
-                    Toast.makeText(this@MainActivity, item.text, Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
+        say()
+        shows.taps(Color.TRANSPARENT, 8) { askCraft(c.path, words.row, null, now, Crafts::withRow) }
+        addView(text(words.row, 15f, soft))
+        addView(button("−", words.rowBack, -1), LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginStart = dp(12) })
+        addView(shows, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(button("+", words.rowOn, 1), LinearLayout.LayoutParams(dp(56), dp(56)))
+    }
+
+    private fun step(note: String, by: Int) {
+        val uri = prefs.vaultUri ?: return
+        val pt = isPt()
+        stepping++
+        steps++
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).changeNote(note, often = true) { Crafts.withStep(it, by, pt) } } }.onFailure {
+                sayWhy(it)
+                // The number on the screen goes back to the note's.
+                shown = null
+            }
+            if (--stepping == 0) load()
+        }
+    }
+
+    /** Asks for a line of a project's note, and writes it. */
+    private fun askCraft(note: String, title: String, hint: String?, now: String, with: (String, String, Boolean) -> String) {
+        val field = field().apply { this.hint = hint; setText(now); setSelection(now.length) }
+        ask(title, null, field) {
+            val said = field.text.toString()
+            val pt = isPt()
+            change { it.changeNote(note) { text -> with(text, said, pt) } }
+        }
+    }
+
+    private fun pickState(name: String, note: String, state: String) {
+        val all = words.states.keys.toList()
+        val pt = isPt()
+        AlertDialog.Builder(this).setTitle(name).setSingleChoiceItems(all.map(words.states::getValue).toTypedArray(), all.indexOf(state)) { dialog, i ->
+            dialog.dismiss()
+            if (all[i] != state) change { it.changeNote(note) { t -> if (state == "none") Games.withState(t, all[i], LocalDate.now(), pt) else Crafts.withState(t, all[i], LocalDate.now(), pt) } }
+        }.setNegativeButton(words.cancel, null).create().asPaper()
+    }
+
+    // The phone's own camera and gallery give the photo: this app asks for access to neither.
+    private fun cameraFile() = File(cacheDir, "photos").apply { mkdirs() }.resolve("photo.jpg")
+    private fun cameraUri(): Uri = FileProvider.getUriForFile(this, "$packageName.photos", cameraFile())
+
+    /** Where a photo or a file goes: a project's Photos, the end of a note, or where it's being written. */
+    private enum class Goes { PHOTOS, END, TEXT }
+
+    private fun askPhoto(c: Craft) = attach(c.path, Goes.PHOTOS, file = false)
+
+    private fun attach(note: String, goes: Goes, photo: Boolean = true, file: Boolean = true) {
+        val what = listOfNotNull(
+            if (photo) words.takePhoto to { camera.launch(cameraUri()) } else null,
+            if (photo) words.choosePhoto to { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } else null,
+            if (file) words.files.chooseFile to { anyFile.launch(arrayOf("*/*")) } else null,
+        )
+        fun go(i: Int) {
+            photoFor = note
+            photoGoes = goes
+            writingAt = if (goes == Goes.TEXT) writer.selectionEnd else -1
+            try { what[i].second() } catch (e: ActivityNotFoundException) { say(if (photo && i == 0) words.noCamera else words.files.noApp) }
+        }
+        if (what.size == 1) return go(0)
+        AlertDialog.Builder(this).setTitle(note.substringAfterLast('/').dropLast(3)).setItems(what.map { it.first }.toTypedArray()) { _, i -> go(i) }.setNegativeButton(words.cancel, null).create().asPaper()
+    }
+
+    /** The note on the screen while it's written, also while it's still being read again after the camera. */
+    private fun noteBeingWritten() = place.note?.takeIf { place.writing }
+
+    private fun keep(from: Uri, photo: Boolean) {
+        val note = photoFor ?: return
+        val uri = prefs.vaultUri ?: return
+        val goes = photoGoes
+        val pt = isPt()
+        val f = words.files
+        say(if (photo) words.savingPhoto else f.saving)
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val vault = DayVault(this@MainActivity, uri)
+                    when (goes) {
+                        Goes.PHOTOS -> { vault.addPhoto(note, from, pt); null }
+                        Goes.END -> { vault.attach(note, from, photo); null }
+                        Goes.TEXT -> vault.keepBeside(note, from, photo)
+                    }
+                }.onSuccess { if (photo) cameraFile().delete() }
+            }.onFailure { why ->
+                val said = when (why) { is DayVault.NoSuchNote -> words.gone; is Refused -> words.refused.getValue(why.why); else -> why.message }
+                // A photo just taken is nowhere else yet: it isn't let go without asking.
+                if (photo) AlertDialog.Builder(this@MainActivity).setMessage("${words.photoNotSaved}: $said")
+                    .setPositiveButton(words.tryAgain) { _, _ -> keep(from, photo = true) }.setNegativeButton(words.discard) { _, _ -> cameraFile().delete() }.setCancelable(false).create().asPaper()
+                else say(if (why is Refused) said.orEmpty() else "${f.notSaved}: $said")
+            }.onSuccess { link ->
+                photoFor = null
+                if (link != null && noteBeingWritten() == note) {
+                    linksToWrite += link
+                    if ((shown as? Writing)?.path == note) writeLinks(writer.selectionEnd)
+                } else {
+                    // The writing ended meanwhile: it goes to the note's end.
+                    if (link != null) withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).changeNote(note) { Attached.atEnd(it, link) } } }.onFailure { return@launch sayWhy(it) }
+                    shown = null
+                    load()
                 }
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
-                } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(this@MainActivity, "Obsidian isn't installed on this phone.", Toast.LENGTH_LONG).show()
+                say(if (photo) words.photoSaved else f.saved)
+            }
+        }
+    }
+
+    private fun writeLinks(at: Int) {
+        var to = at.coerceIn(0, writer.text.length)
+        for (link in linksToWrite) {
+            val said = Attached.inserted(writer.text.toString(), to, link)
+            writer.text.insert(to, said)
+            to += said.length
+        }
+        linksToWrite.clear()
+        writer.setSelection(to)
+    }
+
+    /** An image of a note's text, as wide as the page; or a file, to open in the phone's app for it. */
+    private fun inNote(note: String, f: InNote): View {
+        val uri = prefs.vaultUri
+        val name = f.name.substringAfterLast('/')
+        if (!f.image) return text("📎  $name", 16f, C.accent).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            taps(Color.TRANSPARENT, 8, line) { openNamed(note, f.name) }
+        }
+        return FrameLayout(this).apply {
+            minimumHeight = dp(48)
+            val image = ImageView(context).apply {
+                adjustViewBounds = true
+                maxHeight = dp(480)
+                scaleType = ImageView.ScaleType.FIT_START
+                contentDescription = "${words.files.image}: $name"
+            }
+            addView(image, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            if (uri != null) lifecycleScope.launch {
+                val at = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).picture(note, f.name) }.getOrNull() }
+                if (at == null) return@launch addView(text(words.files.noImage(name), 14f, soft))
+                image.setOnClickListener { view(at, "image/*") }
+                Pictures.show(this@MainActivity, lifecycleScope, at, dp(360), image)
+            }
+        }
+    }
+
+    private fun openNamed(note: String, name: String) {
+        val uri = prefs.vaultUri ?: return
+        val ending = Attached.ending(name).orEmpty().drop(1)
+        // A link in a note never installs something.
+        if (ending in listOf("apk", "apks", "apkm", "xapk", "aab")) return say(words.files.runs)
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).named(note, name) } }.onFailure(::sayWhy).onSuccess {
+                try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, MimeTypeMap.getSingleton().getMimeTypeFromExtension(ending) ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+                catch (e: ActivityNotFoundException) { say(words.files.noApp) } catch (e: SecurityException) { say(words.files.noApp) }
+            }
+        }
+    }
+
+    private fun openWeb(url: String) = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: ActivityNotFoundException) { say(url) }
+
+    /** A PDF opens in the phone's own app for them; without one, in Obsidian. */
+    private fun openFile(path: String) {
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).file(path) } }.onFailure(::sayWhy).onSuccess {
+                try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: ActivityNotFoundException) { openNote(path) } catch (e: SecurityException) { openNote(path) }
+            }
+        }
+    }
+
+    // --- The calendar ---------------------------------------------------------------------------------------------------------
+
+    private fun monthOf(d: Divider) = months[d.folder] ?: YearMonth.now()
+
+    private fun capital(s: String) = s.replaceFirstChar { it.titlecase(words.locale) }
+
+    /** A month, Monday first, and below it what was written in it, the latest first. */
+    /** A month's name between the arrows to the ones next to it. */
+    private fun monthTop(month: YearMonth, last: YearMonth?, goTo: (YearMonth) -> Unit) {
+        fun arrow(sign: String, says: String, by: Long) = text(sign, 24f).apply {
+            gravity = Gravity.CENTER
+            contentDescription = says
+            taps(Color.TRANSPARENT, 24) { goTo(month.plusMonths(by)) }
+        }
+        page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(arrow("‹", words.monthBefore, -1), LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(text(capital(month.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "MMMM 'de' yyyy" else "MMMM yyyy", words.locale))), 19f, face = Typeface.create("serif", Typeface.BOLD)).apply {
+                gravity = Gravity.CENTER
+                ViewCompat.setAccessibilityHeading(this, true)
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(if (last != null && month >= last) View(this@MainActivity) else arrow("›", words.monthAfter, 1), LinearLayout.LayoutParams(dp(48), dp(48)))
+        }, column(10))
+    }
+
+    private fun goToMonth(d: Divider, month: YearMonth) {
+        months[d.folder] = month
+        emptyDay = null
+        lifecycleScope.launch { load() }
+    }
+
+    /** A month's weeks, Monday first, with [cell] for each of its days and what goes [under] each week. */
+    private fun monthWeeks(month: YearMonth, height: Int, under: (ClosedRange<LocalDate>) -> Unit = {}, cell: (LocalDate) -> View) {
+        fun week(cells: List<View>, height: Int, top: Int) = page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            for (c in cells) addView(c, LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
+        }, column(top))
+        val monday = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }
+        week((0L..6L).map { d -> text(monday.plusDays(d).format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3), 12f, soft).apply { gravity = Gravity.CENTER } }, 24, 6)
+        for (start in generateSequence(monday) { it.plusDays(7) }.takeWhile { it <= month.atEndOfMonth() }) {
+            week((0L..6L).map { d -> start.plusDays(d).let { if (YearMonth.from(it) == month) cell(it) else View(this) } }, height, 4)
+            under(start..start.plusDays(6))
+        }
+    }
+
+    private fun calendar(v: Notes, m: CalendarMonth) {
+        fun goTo(month: YearMonth) = goToMonth(v.divider, month)
+        monthTop(m.month, null, ::goTo)
+
+        val known = m.days.associateBy { it.date }
+        val today = LocalDate.now()
+        monthWeeks(m.month, 48) { dayCell(v, it, known[it], it == today) }
+
+        emptyDay?.takeIf { YearMonth.from(it) == m.month }?.let { emptyDay(v, it, known[it]) }
+        if (m.month != YearMonth.now()) page.addView(row(words.thisMonth, C.accent) { goTo(YearMonth.now()) }, column(6))
+        page.addView(text(words.dotMeans, 13f, soft), column(8))
+
+        val written = m.days.filter { !it.text.isNullOrEmpty() || it.others.isNotEmpty() }.reversed()
+        if (written.isNotEmpty()) heading(words.written)
+        for (day in written) {
+            val name = capital(day.date.format(DateTimeFormatter.ofPattern("EEEE, d", words.locale)))
+            if (day.note != null && !day.text.isNullOrEmpty()) page.addView(noteRow(name, day.text) { openToRead(v.divider, DayVault.Listed(day.note, 0)) }, column(6))
+            for ((path, other) in day.others) page.addView(noteRow(name, other.replace(day.date.toString(), "").trim(' ', '.', '_', '-').ifEmpty { other }) { openToRead(v.divider, DayVault.Listed(path, 0)) }, column(6))
+        }
+    }
+
+    private fun noteRow(name: String, says: String, onTap: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        minimumHeight = dp(48)
+        setPadding(dp(8), dp(6), dp(8), dp(6))
+        taps(Color.TRANSPARENT, 8, onTap = onTap)
+        addView(text(name, 13f, soft))
+        addView(text(says, 16f))
+    }
+
+    private fun dayCell(v: Notes, date: LocalDate, day: CalendarDay?, today: Boolean): View {
+        val note = day?.note
+        val colour = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent
+        val dot = !day?.text.isNullOrEmpty() || !day?.others.isNullOrEmpty()
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            taps(if (note != null) ColorUtils.blendARGB(paper, colour, 0.35f) else Color.TRANSPARENT, 8, if (today || date == emptyDay) C.accent else null) {
+                if (note != null) openToRead(v.divider, DayVault.Listed(note, 0)) else { emptyDay = date.takeIf { it != emptyDay }; redraw(v) }
+            }
+            contentDescription = listOfNotNull(longDay(date), words.today.takeIf { today }, if (note == null) words.noNoteYet else day.text?.ifEmpty { null }).plus(day?.others.orEmpty().map { it.second }).joinToString(", ")
+            addView(text("${date.dayOfMonth}", 16f, if (note != null || today) C.text else soft, if (today) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(View(this@MainActivity).apply { if (dot) background = shape(C.text, 3) }, LinearLayout.LayoutParams(dp(5), dp(5)).apply { topMargin = dp(4) })
+        }
+    }
+
+    /** A day without a note: it says so, and offers to make it. */
+    private fun emptyDay(v: Notes, date: LocalDate, day: CalendarDay?) {
+        page.addView(text("${longDay(date)}: ${words.noNoteYet}.", 15f, soft), column(12))
+        for ((path, name) in day?.others.orEmpty()) page.addView(row(name) { openToRead(v.divider, DayVault.Listed(path, 0)) }, column())
+        if (!v.makesDays) return
+        page.addView(row(words.makeDay, C.accent) { makeDay(date) { emptyDay = null; go(Place(v.divider.folder, it, writing = true)) } }, column())
+    }
+
+    private fun makeDay(date: LocalDate, then: (String) -> Unit) {
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).createDay(date) } }.onFailure(::sayWhy).onSuccess(then)
+        }
+    }
+
+    // --- The lists ------------------------------------------------------------------------------------------------------------
+
+    /** Every synced list together, by when each task is due; the old ones and the done start folded. */
+    private fun tasks(v: Notes, p: TaskPage) {
+        val only = onlyList?.takeIf { o -> p.lists.any { it.note == o } }
+        if (p.lists.size > 1) choices(listOf(null to words.allLists) + p.lists.map { it.note to it.name }, only) { onlyList = it; redraw(v) }
+        var any = false
+        for (g in TaskPage.GROUPS) {
+            val all = p.groups[g].orEmpty().filter { only == null || it.list == only }
+            if (all.isEmpty()) continue
+            any = true
+            val folds = g == "old" || g == "done"
+            if (!folding("tasks-$g", words.taskGroups.getValue(g), if (g == "done") all.size else all.count { !it.checked }, folds)) continue
+            if (g == "old") quiet(words.oldTasks)
+            for (t in all) taskLine(t, dated = g != "today", late = g == "overdue", named = only == null)
+        }
+        if (!any) quiet(words.noTasksHere)
+    }
+
+    private fun taskLine(t: ListTask, dated: Boolean, late: Boolean, named: Boolean) {
+        fun day(d: String) = runCatching { shortDay(LocalDate.parse(d)) }.getOrDefault(d)
+        val below = listOfNotNull(
+            t.listName.takeIf { named }, t.due?.takeIf { dated }?.let(::day), t.from, t.older.size.takeIf { it > 0 }?.let(words.older), words.notSent.takeIf { t.id == null },
+        ).joinToString(" · ").ifEmpty { null }
+        page.addView(boxRow(t.title, below, t.checked, if (late && !t.checked) C.warn else soft, onEdit = { editTask(t) }.takeIf { t.changes }, onTick = t.id?.let { id -> { on ->
+            // It stays where it was, struck through, until the page is opened again.
+            if (on) ticked += id
+            change { it.tickTask(id, t.title, t.list, on) }
+        } }), column())
+        t.details?.trim()?.takeIf(String::isNotEmpty)?.let { d ->
+            page.addView(text(d, 14f, soft).apply {
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(8), dp(2), dp(8), dp(8))
+                taps(Color.TRANSPARENT, 8) { maxLines = if (maxLines == 2) Int.MAX_VALUE else 2 }
+            }, column().apply { marginStart = dp(30) })
+        }
+    }
+
+    /** Buttons to show only one thing of a page, the first for all. */
+    private fun choices(all: List<Pair<String?, String>>, now: String?, onPick: (String?) -> Unit) = page.addView(Flow(this, dp(8)).apply {
+        for ((key, name) in all) addView(text(name, 15f, if (key == now) paper else C.text).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(44)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            isSelected = key == now
+            taps(if (key == now) C.text else Color.TRANSPARENT, 22, if (key == now) null else edge) { onPick(key) }
+        })
+    }, column(16))
+
+    // --- The notes, listed ------------------------------------------------------------------------------------------------
+
+    private fun noteLists(v: Notes, listed: List<DayVault.Listed>) {
+        val folders = listed.groupBy { it.folder.removePrefix(v.divider.folder).trim('/') }
+        // The divider's own notes first, then its folders as they're numbered; the days', the latest first.
+        val order = folders.keys.sortedWith { a, b -> ScreenText.natural(a, b) }.let { all -> if (v.divider.kind == "calendar") all.filter { it.isEmpty() } + all.filter { it.isNotEmpty() }.reversed() else all }
+        for (folder in order) {
+            if (folder.isNotEmpty()) heading(folder.replace("/", " / "))
+            val notes = folders.getValue(folder).sortedWith(if (v.divider.kind == "calendar") compareByDescending { it.name } else compareByDescending<DayVault.Listed> { it.changed / 60_000 }.thenComparator { a, b -> ScreenText.natural(a.name, b.name) })
+            val all = folder in opened || notes.size <= FEW + 1
+            for (n in if (all) notes else notes.take(FEW)) page.addView(row(n.name) { openToRead(v.divider, n) }, column(if (n === notes[0]) 8 else 0))
+            if (!all) page.addView(row("${words.showAll} (${notes.size})", C.accent) { opened += folder; redraw(v) }, column())
+        }
+    }
+
+    private fun row(s: String, colour: Int = C.text, onTap: () -> Unit) = text(s, 16f, colour).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(48)
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        taps(Color.TRANSPARENT, 8, onTap = onTap)
+    }
+
+    private fun openToRead(d: Divider, n: DayVault.Listed) {
+        if (!ScreenText.gmOnly(n.path)) return go(Place(d.folder, n.path))
+        AlertDialog.Builder(this).setMessage(words.gmAsk).setPositiveButton(words.gmOpen) { _, _ -> go(Place(d.folder, n.path)) }.setNegativeButton(words.cancel, null).create().asPaper()
+    }
+
+    private fun backTo(name: String) = page.addView(text("‹ ${place.from?.takeIf { !place.writing }?.let { when (it) { HOME -> words.home.home; FIND -> words.find.find; HABITS -> words.habits; else -> it.note?.substringAfterLast('/')?.dropLast(3) ?: words.today } } ?: name}", 15f, C.accent).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(48)
+        contentDescription = "${words.back}: $name"
+        taps(Color.TRANSPARENT, 8) { back() }
+    }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+
+    private fun readingPage(v: Reading) {
+        backTo(title(v.divider))
+        val name = v.path.substringAfterLast('/').dropLast(3)
+        title(name)
+        if (v.asked != null) asked(v.asked.first, v.asked.second)
+        if (v.parts == null) return if (v.moving) Unit else quiet(words.gone)
+        val area = if (v.asked == null) v.divider.areas.find { it.inInbox(v.path) } else null
+        if (v.inbox || area != null) page.addView(filePill(name) { if (area != null) sortNote(v.path, area, ::back) else fileNote(v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+        // A game of one day, played and still outside its system.
+        if (v.game?.date?.let { it < LocalDate.now() } == true && v.path.substringBeforeLast('/', "") == v.divider.folder)
+            page.addView(filePill(name) { filePlay(v.divider, v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+        val craft = v.craft
+        if (craft != null) page.addView(craftCard(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
+        v.project?.let { page.addView(projectCard(it, onOpen = null), column(10)) }
+        if (v.photos.isNotEmpty()) page.addView(photoStrip(v.photos), column(12))
+        // What a card says isn't said again.
+        val said = if (v.project != null) listOf("status", "category", "started", "finished") else emptyList()
+        if (craft == null) for ((name, value) in v.facts) if (name.lowercase() !in said) page.addView(text("", 14f, soft).apply { text = SpannableStringBuilder("$name: ").append(rich(v.path, value)) }.withLinks(), column(4))
+        aboutPerson?.takeIf { it.first == v.path }?.second?.next?.let { next -> page.addView(text("🎂 " + birthday(next, LocalDate.now()), 14f, soft), column(4)) }
+        if (v.parts.isEmpty()) quiet(words.emptyNote)
+        // A heading that only says the note's name again is left out.
+        parts(v.path, v.parts.mapIndexed { i, p -> if (i == 0 && DayNote.key(p.title) == DayNote.key(name)) p.copy(title = "") else p }, images = v.photos.isEmpty(), if (v.moving) null else { box, on ->
+            change { it.tick(v.path, box, on) }
+        })
+        if (titles.size > 1) {
+            contents.visibility = View.VISIBLE
+            // On a narrow phone the app's name would be cut: the note has its own just below.
+            if (resources.configuration.screenWidthDp < 430) barTitle.text = ""
+        }
+        daysDrawn?.takeIf { it.first == v.path }?.second?.let { days ->
+            heading(words.spirit.daysDrawn + if (days.isEmpty()) "" else " (${days.size})")
+            if (days.isEmpty()) quiet(words.spirit.notDrawn)
+            some("drawn ${v.path}", days, 12, v) { all -> page.addView(Flow(this, dp(8)).apply { for (d in all) addView(dayPill(d, shortDay(d), longDay(d))) }, column(10)) }
+        }
+        aboutPerson?.takeIf { it.first == v.path }?.second?.let { p ->
+            if (p.days.isNotEmpty()) {
+                heading("${words.together} (${p.days.size})")
+                some("together ${v.path}", p.days, 12, v) { all -> page.addView(Flow(this, dp(8)).apply { for ((d, note) in all) addView(pill(shortDay(d), longDay(d)) { openFrom(note) }) }, column(10)) }
+            }
+            if (p.mentions.isNotEmpty()) {
+                heading(words.speaksOf)
+                some("speaks ${v.path}", p.mentions, 8, v) { few -> for (n in few) {
+                    val title = n.substringAfterLast('/').dropLast(3)
+                    val section = dividers.filter { it.folder.isNotEmpty() && n.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length }?.let(::title)
+                    page.addView(if (section == null) row(title) { openFrom(n) } else noteRow(section, title) { openFrom(n) }, column())
+                } }
+            }
+        }
+        linked?.takeIf { it.first == v.path to linksOf(v) && it.second.isNotEmpty() }?.second?.let { all ->
+            heading(words.link.linked)
+            some("linked ${v.path}", all, 8, v) { few -> for (n in few) page.addView(row(n.substringAfterLast('/').dropLast(3), C.accent) { follow(v.path, n) }, column()) }
+        }
+        (v.closed?.let(words.closed::getValue) ?: words.oddNote.takeIf { v.odd })?.let { page.addView(text(it, 14f, soft), column(20)) }
+    }
+
+    /** What the PC was asked to do with the note, and how it went. */
+    private fun asked(r: MoveRequest, done: MoveDone?) {
+        val w = words.moves
+        val waits = done == null
+        page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = shape(Color.TRANSPARENT, 12, edge)
+            setPadding(dp(14), dp(12), dp(14), dp(if (done?.note != null) 12 else 4))
+            addView(text(if (waits) w.waits.getValue(r.kind)(r.to.orEmpty().replace("/", " / ")) else done?.why?.let(w.stayed) ?: w.arriving, 16f), column())
+            if (waits) addView(text(w.waitsMore, 14f, soft), column(4))
+            if (done?.note == null) addView(text(if (waits) w.notAnyMore else w.fine, 15f, C.accent, Typeface.DEFAULT_BOLD).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(48)
+                taps(Color.TRANSPARENT, 8) { changeMoves { all, _ -> all.filter { it.id != r.id } } }
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        }, column(14))
+    }
+
+    /** Another name, another folder or the Archive, for the note on the page: asked of the PC, which puts the links right too. */
+    private fun more() {
+        val v = shown as? Reading ?: return
+        val moves = v.moves
+        val w = words.moves
+        val name = v.path.substringAfterLast('/').dropLast(3)
+        val from = moves?.from?.get(v.path)
+        val what = listOfNotNull(
+            if (v.takesFiles) words.addPhoto to { attach(v.path, if (v.craft != null) Goes.PHOTOS else Goes.END, file = false) } else null,
+            if (v.takesFiles) words.files.addFile to { attach(v.path, Goes.END, photo = false) } else null,
+            aboutPerson?.takeIf { it.first == v.path && v.closed == null }?.second?.who?.let { p -> words.personFacts to { askFacts(p) } },
+            // A game that needs no oracle, as one with others, isn't asked for one.
+            v.game?.takeIf { it.oracle.isNotEmpty() || Games.asksOracle(it) }?.let { g -> Games.systemOf(v.path, v.divider.newGames?.systems.orEmpty())?.let { s -> (if (g.oracle.isEmpty()) "+ ${words.oracle}" else words.changeOracle) to { pickOracle(v.divider, v.path, s) } } },
+            if (moves != null) w.rename to { rename(v, name) } else null,
+            if (moves != null) w.move to { moveTo(v, name, moves) } else null,
+            if (moves != null && !v.divider.archive) w.archive to { sure(w.archiveAsk(name), w.archiveText, w.archive) { askPc(v, MoveKind.ARCHIVE) } } else null,
+            if (from != null) w.back to { sure(w.backAsk(name), w.backText(from.substringBeforeLast('/', "").replace("/", " / ").ifEmpty { w.noFolder }), w.back) { askPc(v, MoveKind.BACK) } } else null,
+        )
+        AlertDialog.Builder(this).setTitle(name).setItems(what.map { it.first }.toTypedArray()) { _, i -> what[i].second() }.create().asPaper()
+    }
+
+    private fun sure(title: String, what: String, yes: String, onYes: () -> Unit) =
+        AlertDialog.Builder(this).setTitle(title).setMessage(what).setPositiveButton(yes) { _, _ -> onYes() }.setNegativeButton(words.cancel, null).create().asPaper()
+
+    private fun rename(v: Reading, name: String) {
+        val to = field().apply { setText(name); setSelection(name.length) }
+        ask(words.moves.rename, words.moves.renameText, to) {
+            val next = DayNote.noteName(Normalizer.normalize(to.text.toString(), Normalizer.Form.NFC))
+            if (next.isEmpty()) say(words.noteName) else if (next != name) askPc(v, MoveKind.RENAME, next)
+        }
+    }
+
+    /** First the section, then the folder in it. */
+    private fun moveTo(v: Reading, name: String, moves: MoveLayout) {
+        val here = v.path.substringBeforeLast('/', "")
+        pickFolder(words.moves.moveTo(name), dividers.filter { !it.archive && moves.takes(it.folder) }, { moves.takes(it) && it != here }) { _, to -> askPc(v, MoveKind.MOVE, to) }
+    }
+
+    private fun pickFolder(name: String, sections: List<Divider>, takes: (String) -> Boolean = { true }, onPick: (Divider, String) -> Unit) {
+        val uri = prefs.vaultUri ?: return
+        val w = words.moves
+        AlertDialog.Builder(this).setTitle(name).setItems(sections.map { d -> listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString("  ") }.toTypedArray()) { _, i ->
+            val d = sections[i]
+            lifecycleScope.launch {
+                val folders = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { v -> v.folders(d.folder).filter { v.layout?.moves?.takes(it) != false } } }.getOrDefault(listOf(d.folder)) }.filter(takes)
+                if (folders.isEmpty()) return@launch say(w.only)
+                if (folders.size == 1 && folders[0] == d.folder) return@launch onPick(d, d.folder)
+                AlertDialog.Builder(this@MainActivity).setTitle(w.whichFolder).setItems(folders.map { f -> f.removePrefix(d.folder).trim('/').replace("/", " / ").ifEmpty { w.noFolder } }.toTypedArray()) { _, j -> onPick(d, folders[j]) }
+                    .setNegativeButton(words.cancel, null).create().asPaper()
+            }
+        }.setNegativeButton(words.cancel, null).create().asPaper()
+    }
+
+    private fun askPc(v: Reading, kind: MoveKind, to: String? = null) = changeMoves { all, vault ->
+        val text = vault.read(v.path) ?: throw DayVault.NoSuchNote()
+        val next = when (kind) {
+            MoveKind.RENAME -> listOf(v.path.substringBeforeLast('/', ""), "$to.md").filter(String::isNotEmpty).joinToString("/")
+            MoveKind.MOVE -> "$to/${v.path.substringAfterLast('/')}"
+            else -> null
+        }
+        if (next != null && !next.equals(v.path, ignoreCase = true) && vault.has(next)) throw DayVault.NameTaken()
+        all.filter { it.note != v.path } + MoveRequest(UUID.randomUUID().toString(), Instant.now().truncatedTo(ChronoUnit.SECONDS), kind, v.path, to, Moves.textKey(text))
+    }
+
+    private fun changeMoves(to: (List<MoveRequest>, DayVault) -> List<MoveRequest>) {
+        val uri = prefs.vaultUri ?: return
+        change { vault -> VaultWriter(this, uri).changeMoves { to(it, vault) } }
+    }
+
+    /** What a person wrote in the day, set apart from what the app says: a book's letters, a little further in, beside a line. */
+    private fun written(note: String, all: List<Part>) = page.addView(LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(2), 0, dp(2))
+        foreground = stripe(allTabs().first { it.to == Place() }.colour, 3)
+        val serif = Typeface.create("serif", Typeface.NORMAL)
+        for ((i, p) in all.withIndex()) {
+            if (p.title.isNotEmpty()) addView(text("", 16f, soft, Typeface.create("serif", Typeface.BOLD)).apply { text = rich(note, p.said(Part.TITLE)) }.withLinks(), column(if (i == 0) 0 else 16))
+            fun top() = if (childCount == 0) 0 else 6
+            val words = mutableListOf<CharSequence>()
+            fun put() {
+                val said = words.dropWhile { it.isEmpty() }.dropLastWhile { it.isEmpty() }
+                if (said.isNotEmpty()) addView(text("", 17f, face = serif).apply { setLineSpacing(dp(3).toFloat(), 1.15f); setTextIsSelectable(true); text = said.joinTo(SpannableStringBuilder(), "\n") }.withLinks(), column(top()))
+                words.clear()
+            }
+            for (at in p.lines.indices) {
+                val own = p.files[at]?.let { inNote(note, it) } ?: p.tables[at]?.let { table(note, it) }
+                if (own == null) words += rich(note, p.said(at)) else { put(); addView(own, column(top())) }
+            }
+            put()
+        }
+    }, column(12).apply { marginStart = dp(6) })
+
+    /** The note's headings on the page, to go to one of them. */
+    private val titles = mutableListOf<Pair<Part, View>>()
+
+    /** Goes to a part of the note: on the page, or in the text being written, with the cursor there. */
+    private fun contents() {
+        val written = if (shown is Writing) Contents.of(writer.text.toString()) else null
+        val names = written?.map { it.text } ?: titles.map { it.first.title }
+        val deep = Contents.depths(written?.map { it.level } ?: titles.map { it.first.level })
+        AlertDialog.Builder(this).setTitle(words.pen.contents).setItems(names.mapIndexed { i, name ->
+            SpannableString(name).apply { setSpan(LeadingMarginSpan.Standard(dp(16) * deep[i]), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+        }.toTypedArray<CharSequence>()) { _, i ->
+            if (written != null) writer.goTo(written[i].at) else titles.getOrNull(i)?.second?.let { paperScroll.smoothScrollTo(0, it.top - dp(8)) }
+        }.create().asPaper()
+    }
+
+    private fun table(note: String, t: Grid) = TableView(this, (listOf(t.head) + t.rows).mapIndexed { i, row ->
+        row.mapIndexed { n, said ->
+            text("", if (i == 0) 14f else 15f, if (i == 0) soft else C.text, if (i == 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply {
+                text = rich(note, said)
+                setPadding(if (n == 0) 0 else dp(8), dp(7), if (n == row.lastIndex) 0 else dp(8), dp(7))
+                gravity = when (t.sides[n]) { Side.START -> Gravity.START; Side.MIDDLE -> Gravity.CENTER_HORIZONTAL; Side.END -> Gravity.END }
+            }.withLinks()
+        }
+    }, line)
+
+    private fun parts(note: String, all: List<Part>, /** Not shown twice: a project's are above. */ images: Boolean, onTick: ((Box, Boolean) -> Unit)? = null) {
+        // When some headings are under others, the highest stand out.
+        val levels = all.filter { it.title.isNotEmpty() }.map { it.level }.distinct()
+        for (p in all) {
+            val high = levels.size > 1 && p.level == levels.min()
+            if (p.title.isNotEmpty()) page.addView(text("", if (high) 18f else 15f, if (high) C.text else soft, Typeface.DEFAULT_BOLD).apply {
+                text = rich(note, p.said(Part.TITLE))
+                ViewCompat.setAccessibilityHeading(this, true)
+                titles += p to this
+            }.withLinks(), column(if (high) 20 else 14))
+            val words = mutableListOf<CharSequence>()
+            fun put() {
+                if (words.isNotEmpty()) page.addView(text("", 16f).apply { setLineSpacing(dp(3).toFloat(), 1.1f); setTextIsSelectable(true); text = words.joinTo(SpannableStringBuilder(), "\n") }.withLinks(), column(6))
+                words.clear()
+            }
+            for (i in p.lines.indices) {
+                val said = p.said(i)
+                val box = p.boxes[i]
+                val file = p.files[i]
+                val table = p.tables[i]
+                if (table != null) { put(); page.addView(table(note, table), column(8)) }
+                else if (file != null) { if (images || !file.image) { put(); page.addView(inNote(note, file), column(8)) } }
+                else if (box == null || onTick == null) words += rich(note, said)
+                else {
+                    put()
+                    val rest = said.drop(1).let { s -> s.drop(s.text.length - s.text.trimStart().length) }
+                    page.addView(boxRow(rest.text, null, box.checked, C.text, rich(note, rest)) { onTick(box, it) }, column())
                 }
             }
-            pcList.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = dp(8) })
+            put()
         }
     }
 
-    /** A full-width button: at least 48 dp tall, with a ripple. */
-    private fun button(label: String, fill: Int, textColor: Int, stroke: Int? = null, icon: Drawable? = null, onClick: () -> Unit) =
-        TextView(this).apply {
-            text = label
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setTextColor(textColor)
-            typeface = Typeface.DEFAULT_BOLD
+    // --- Writing in a note --------------------------------------------------------------------------------------------------
+
+    private val draftLater = Runnable { keepDraft(); contentsWhileWriting() }
+
+    private fun contentsWhileWriting() { contents.visibility = if (shown is Writing && Contents.of(writer.text.toString()).size > 1) View.VISIBLE else View.GONE }
+
+    private fun keepDraft() {
+        val w = shown as? Writing ?: return
+        val text = w.whole(writer.text.toString())
+        if (text == w.base) Drafts.clear(this) else Drafts.keep(this, Draft(w.folder, w.path, w.base, text, w.day != null))
+    }
+
+    private fun hideKeyboard() = getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(writer.windowToken, 0)
+
+    private fun writingPage(v: Writing) {
+        writer.isEnabled = true
+        writer.write(v.text)
+        contents.visibility = if (Contents.of(v.text).size > 1) View.VISIBLE else View.GONE
+        writer.requestFocus()
+        // A new note begins to be written at its end; in one with words, the place is for a finger to choose.
+        if (v.text.length < SHORT) {
+            writer.setSelection(v.text.length)
+            writer.post { getSystemService(InputMethodManager::class.java).showSoftInput(writer, 0) }
+        } else writer.setSelection(Regex("^---\\n[\\s\\S]*?\\n---\\n").find(v.text)?.value?.length ?: 0)
+        if (writingAt in 0..v.text.length && (photoFor == v.path || linksToWrite.isNotEmpty())) writer.setSelection(writingAt)
+        if (linksToWrite.isNotEmpty()) writeLinks(writer.selectionEnd)
+    }
+
+    /** The time where the cursor is, in the vault's own format; with the day too, in a note that isn't a day's. */
+    private fun writeTime() {
+        val w = shown as? Writing ?: return
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            val l = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).layout }.getOrNull() }
+            if ((shown as? Writing)?.path != w.path) return@launch
+            val from = minOf(writer.selectionStart, writer.selectionEnd).coerceAtLeast(0)
+            val said = NoteText.stamp(writer.text.substring(0, from), w.day != null, java.time.LocalDateTime.now(), l?.dateFormat, l?.timeFormat)
+            writer.text.replace(from, maxOf(writer.selectionStart, writer.selectionEnd).coerceAtLeast(from), said)
+            writer.setSelection(from + said.length)
+        }
+    }
+
+    private fun doneWriting() {
+        writer.removeCallbacks(draftLater)
+        Drafts.clear(this)
+        go(place.written())
+    }
+
+    private fun stopWriting() {
+        val w = shown as? Writing ?: return go(place.written())
+        if (w.whole(writer.text.toString()) == w.base) return doneWriting()
+        AlertDialog.Builder(this).setMessage(words.leaveAsk).setPositiveButton(words.save) { _, _ -> save() }
+            .setNegativeButton(words.discard) { _, _ -> doneWriting() }.setNeutralButton(words.keepWriting, null).create().asPaper()
+    }
+
+    private fun save() {
+        val w = shown as? Writing ?: return
+        val uri = prefs.vaultUri ?: return
+        // Tapped twice.
+        if (!writer.isEnabled) return
+        keepDraft()
+        val mine = w.whole(writer.text.toString())
+        writer.isEnabled = false
+        lifecycleScope.launch {
+            val came = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).save(w.path, w.base, mine, day = w.day != null) } }
+            writer.isEnabled = true
+            came.onFailure(::sayWhy).onSuccess {
+                when (it) {
+                    is DayVault.Saved.Ok -> { if (it.joined) say(words.joined); doneWriting() }
+                    is DayVault.Saved.Ask -> which(w, it.pieces, it.theirs, 0, emptyList())
+                }
+            }
+        }
+    }
+
+    /** Asks about each place both changed, from the piece [at] on; then what was chosen is saved over what the note says now. */
+    private fun which(w: Writing, pieces: List<Piece>, theirs: String, at: Int, lines: List<String>) {
+        val p = pieces.getOrNull(at)
+        if (p == null) {
+            val text = lines.joinToString("\n")
+            // A day's: what was chosen for its text goes back to be written on, and the rest stays around it.
+            val day = w.day?.let { DayText.of(text, "") }
+            shown = w.copy(base = theirs, text = day?.text ?: text, day = day)
+            writer.write(day?.text ?: text)
+            return save()
+        }
+        if (p is Piece.Same) return which(w, pieces, theirs, at + 1, lines + p.lines)
+        p as Piece.Both
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(4)) }
+        val dialog = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(box) }).setNegativeButton(words.keepWriting, null).create()
+        fun pick(chosen: List<String>) { dialog.dismiss(); which(w, pieces, theirs, at + 1, lines + chosen) }
+        box.addView(text(words.bothChanged, 16f))
+        for ((label, its) in listOf(words.yours to p.mine, words.inNote to p.theirs)) box.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(12))
+            addView(text(label, 13f, soft, Typeface.DEFAULT_BOLD))
+            addView(text(its.joinToString("\n").ifBlank { words.takenOut }, 16f), column(4))
+            taps(Color.TRANSPARENT, 8, edge) { pick(its) }
+        }, column(12))
+        if (p.mine.isNotEmpty() && p.theirs.isNotEmpty()) box.addView(row(words.keepBoth, C.accent) { pick(p.mine + p.theirs) }, column(8))
+        dialog.asPaper()
+    }
+
+    // --- A new note -----------------------------------------------------------------------------------------------------------
+
+    /** The days' notes are the PC's to make, the lists' notes come from Google's, and the archive is for what's finished. */
+    private fun takesNotes(d: Divider) = d.kind != "calendar" && d.kind != "tasks" && !d.archive
+
+    /** Which kind of note, when the divider's page makes some; and one of any other kind, as before. */
+    private fun newNote(d: Divider) {
+        if (d.makes.isEmpty()) return plainNote(d)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(6), dp(22), dp(4)) }
+        val dialog = AlertDialog.Builder(this).setTitle(words.newNote).setView(ScrollView(this).apply { addView(box) }).setNegativeButton(words.cancel, null).create()
+        fun kind(name: String, onTap: () -> Unit) = text(name, 16f).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            taps(Color.TRANSPARENT, 24, edge) { dialog.dismiss(); onTap() }
+        }
+        val groups = d.makes.groupBy { it.group }
+        for ((group, makes) in groups) {
+            if (group != null) box.addView(text(group, 14f, soft, Typeface.DEFAULT_BOLD).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14))
+            box.addView(Flow(this, dp(8)).apply { for (m in makes) addView(kind(words.makes[m.kind] ?: m.kind) { make(d, m) })
+                d.newGames?.let { all -> all.systems.find { it.system.substringAfterLast('/') == group }?.let { g -> addView(kind(words.newGame) { newGame(d, all, g) }) } } }, column(8))
+        }
+        box.addView(row(words.emptyNew, C.accent) { dialog.dismiss(); plainNote(d) }, column(14))
+        dialog.asPaper()
+    }
+
+    /** A day to choose, on a button that says it. */
+    private fun dayPicker(first: LocalDate, last: LocalDate? = null, onPick: (LocalDate) -> Unit): View {
+        var date = first
+        fun said() = "${words.day}: ${longDay(date)}"
+        return text(said(), 16f).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            taps(Color.TRANSPARENT, 8, edge) {
+                DatePickerDialog(this@MainActivity, { _, y, month, dayOfMonth -> date = LocalDate.of(y, month + 1, dayOfMonth); onPick(date); text = said() }, date.year, date.monthValue - 1, date.dayOfMonth).apply {
+                    if (last != null) datePicker.maxDate = last.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                }.show()
+            }
+        }
+    }
+
+    /** Asks a new note's name, and its day when it has one, and opens it to write. */
+    private fun make(d: Divider, m: Make) {
+        val uri = prefs.vaultUri ?: return
+        var date = LocalDate.now()
+        val name = field().apply { hint = words.noteName; m.title?.let { setText(it); setSelection(it.length) } }
+        fun moon() = "🌙 ${m.moonNames.getOrNull(Make.moonOn(date)).orEmpty()}"
+        val phase = if (m.moonKey == null) null else text(moon(), 14f, soft)
+        val day = dayPicker(date) { date = it; phase?.text = moon() }
+        // What else is asked, and the property it goes in.
+        val more = mapOf("appointment" to ("specialty" to words.specialty), "practice" to ("type" to words.spirit.practiceKind))[m.kind]
+        val specialty = more?.let { (_, says) -> field().apply { hint = says } }
+        val below = if (specialty == null) day.takeIf { m.dated } else LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(specialty, column())
+            addView(day, column(10))
+            phase?.let { addView(it, column(6)) }
+        }
+        val from = m.template?.let { "${words.fromTemplate}: ${it.substringAfterLast('/').removeSuffix(".md")}" }
+        ask(listOfNotNull(words.makes[m.kind] ?: m.kind, m.group).joinToString(" · "), from, name, below) {
+            val title = DayNote.noteName(name.text.toString())
+            if (title.isEmpty()) return@ask say(words.refused.getValue(Refusal.EMPTY))
+            val its = specialty?.text?.toString()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+            val what = if (its.isEmpty()) m else m.copy(set = m.set + (more!!.first to DayNote.yaml(its)))
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(what, title, date) } }
+                    .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it, writing = true)) }
+            }
+        }
+    }
+
+    private fun plainNote(d: Divider) {
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            val folders = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).folders(d.folder) }.getOrDefault(listOf(d.folder)) }
+            val name = field().apply { hint = words.noteName }
+            val folder = choice(folders.map { f -> f.removePrefix(d.folder).trim('/').replace("/", " / ").ifEmpty { title(d) } })
+            val from = when {
+                d.template != null -> "${words.fromTemplate}: ${d.template.substringAfterLast('/').dropLast(3)}"
+                d.templateText == null && d.makes.isEmpty() && d.kind in OWN_KINDS -> words.plainNote
+                else -> null
+            }
+            ask(words.newNote, from, name, folder.takeIf { folders.size > 1 }) {
+                val title = DayNote.noteName(name.text.toString())
+                if (title.isEmpty()) return@ask say(words.refused.getValue(Refusal.EMPTY))
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(d, folders[folder.checkedRadioButtonId - 1], title) } }
+                        .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it, writing = true)) }
+                }
+            }
+        }
+    }
+
+    /** The note on the page, for Obsidian to open: the day's, or the one being read. */
+    private fun noteShown(): String? = when (val v = shown) {
+        is Day -> v.layout.note(v.date)
+        // The vault has a Home of its own, which the PC fills in for Obsidian.
+        is Home -> v.layout.home
+        is Reading -> v.path.takeIf { v.parts != null }
+        else -> null
+    }
+
+    private fun longDay(date: LocalDate) = date.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM 'de' yyyy" else "d MMMM yyyy", words.locale))
+
+    private fun dateHeading(date: LocalDate) {
+        val l = words.locale
+        val weekday = date.format(DateTimeFormatter.ofPattern("EEEE", l)).replaceFirstChar { it.titlecase(l) }
+        page.addView(text(weekday, 28f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) })
+        page.addView(text(longDay(date), 16f, soft, Typeface.SERIF))
+    }
+
+    private fun message(s: String, button: String, onTap: () -> Unit) {
+        page.addView(text(s, 16f).apply { setLineSpacing(0f, 1.2f) }, column(24))
+        page.addView(text(button, 16f, C.onAccent, Typeface.DEFAULT_BOLD).apply {
             gravity = Gravity.CENTER
             minHeight = dp(52)
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            isClickable = true
-            isFocusable = true
-            background = RippleDrawable(ColorStateList.valueOf(C.ripple), rounded(fill, 6, stroke), rounded(Color.WHITE, 6))
-            icon?.let {
-                it.setTint(textColor)
-                setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, it, null)
-                compoundDrawablePadding = dp(8)
-            }
-            setOnClickListener { onClick() }
-        }
-
-    private fun outlinedButton(label: String, onClick: () -> Unit) =
-        button(label, C.background, C.text, stroke = C.line, onClick = onClick).apply { typeface = Typeface.DEFAULT }
-
-    // --- Actions -------------------------------------------------------------------------------------------
-
-    private fun appVersion(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
-
-    /**
-     * Opens the vault's Home note in Obsidian (named in NotesBook.json, set under Vault structure on the PC).
-     * Without one, it opens the vault, and says why. With the Advanced URI plugin, Obsidian also runs the vault
-     * sync's command (NotesBook.json), so the files this app wrote reach the PC; without it, a hint says so, once.
-     */
-    private fun openHome() {
-        val vaultUri = prefs.vaultUri
-        val home = if (vaultUri == null) null else runCatching { VaultWriter(this, vaultUri).homeNote() }.getOrNull()
-        val (link, _, needsAdvancedUri) = Reminder.obsidianLink(this, prefs)
-        if (vaultUri != null && home == null) {
-            Toast.makeText(this, "No Home note found in the vault: opening the vault.", Toast.LENGTH_SHORT).show()
-        }
-        if (vaultUri != null && needsAdvancedUri && !prefs.advancedUriHintShown) {
-            prefs.advancedUriHintShown = true
-            Toast.makeText(this, "Tip: install the Advanced URI plugin in Obsidian on this phone, so Open Home also sends this app's files to the PC.", Toast.LENGTH_LONG).show()
-        }
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
-            Reminder.cancel(this, prefs) // Obsidian is opening: the reminder has done its job
-        } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, "Obsidian isn't installed on this phone.", Toast.LENGTH_LONG).show()
-        }
+            taps(C.accent, 8, onTap = onTap)
+        }, column(20))
     }
 
-    /** The reminder switch: turning it on asks for notifications first (Android 13 and later). */
-    private fun setReminder(on: Boolean) {
-        if (!on) {
-            prefs.remindAfterBackground = false
-            Reminder.cancel(this, prefs)
-            return
-        }
-        if (Reminder.canNotify(this)) {
-            prefs.remindAfterBackground = true
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
+    private fun heading(s: String) = page.addView(text(s, 18f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(26))
 
-    /** The PC notifications switch: turning it on asks for notifications first (Android 13 and later). */
-    private fun setPcNotifications(on: Boolean) {
-        if (!on || Reminder.canNotify(this)) {
-            prefs.notifyPc = on
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestPcNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    private val requestPcNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        prefs.notifyPc = granted
-        pcSwitch.isChecked = granted
-        if (!granted) {
-            notice = "Notifications are off for NotesBook: allow them in Android's settings to get them."
-            refreshStatus()
-        }
-    }
-
-    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        prefs.remindAfterBackground = granted
-        reminderSwitch.isChecked = granted
-        if (!granted) {
-            notice = "Notifications are off for NotesBook: allow them in Android's settings to get the reminder."
-            refreshStatus()
-        }
-    }
-
-    private fun askHealthPermissions() {
-        if (HealthConnectClient.getSdkStatus(this) != HealthConnectClient.SDK_AVAILABLE) {
-            notice = "Health Connect is not available on this phone."
-            refreshStatus()
-            return
-        }
-        val client = HealthConnectClient.getOrCreate(this)
-        val reader = HealthReader(this, client)
-        lifecycleScope.launch {
-            // Only the data the habits on the PC use.
-            val permissions = HealthReader.permissionsFor(client, dataTypes()) +
-                if (reader.backgroundReadAvailable()) setOf(HealthReader.BACKGROUND_PERMISSION) else emptySet()
-            requestHealth.launch(permissions)
-        }
-    }
-
-    /** The Health Connect data the habits use, from NotesBook.json in the vault (steps and exercise without one). */
-    private suspend fun dataTypes(): List<DataType> {
-        val uri = prefs.vaultUri ?: return DataType.LOG
-        return withContext(Dispatchers.IO) { runCatching { VaultWriter(this@MainActivity, uri).dataTypes() }.getOrDefault(DataType.LOG) }
-    }
-
-    private fun syncNow() {
-        if (syncing) return
-        syncing = true
-        notice = null
-        syncButton.text = "Syncing…"
-        syncButton.isEnabled = false
-        syncButton.alpha = 0.7f
-        lifecycleScope.launch {
-            try {
-                Sync.run(this@MainActivity)
-            } finally {
-                syncing = false
-                syncButton.text = "Sync now"
-                syncButton.isEnabled = true
-                syncButton.alpha = 1f
-                refreshStatus()
+    /** A heading that folds what's under it, and keeps it so; folded, it says how many are [left]. True: what's under it shows. */
+    private fun folding(key: String, name: String, left: Int, /** Whether it starts folded. */ folds: Boolean = false, /** With the choice of a list or cards. */ shows: Boolean = false): Boolean {
+        val turned = key in prefs.folded
+        val folded = turned != folds
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            addView(text(name, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            if (folded && left > 0) addView(text("$left", 14f, face = Typeface.DEFAULT_BOLD).apply {
+                gravity = Gravity.CENTER
+                minWidth = dp(28)
+                setPadding(dp(9), dp(3), dp(9), dp(3))
+                background = shape(Color.TRANSPARENT, 14, edge)
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+            // Points down when there is more to open, up when it can be closed.
+            addView(ImageView(this@MainActivity).apply {
+                setImageDrawable(getDrawable(R.drawable.ic_fold)?.mutate()?.apply { setTint(C.text) })
+                rotation = if (folded) 0f else 180f
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(30), dp(30)))
+            ViewCompat.setAccessibilityHeading(this, true)
+            contentDescription = if (folded && left > 0) "$name, $left" else name
+            ViewCompat.setStateDescription(this, if (folded) words.folded else words.unfolded)
+            taps(Color.TRANSPARENT, 8) {
+                prefs.folded = if (turned) prefs.folded - key else prefs.folded + key
+                shown?.let(::draw)
             }
         }
+        page.addView(if (!shows || folded) top else LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(top, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(showAs(key), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(6) })
+        }, column(14))
+        return !folded
     }
 
-    private fun refreshStatus() {
-        val now = Instant.now()
-        val lastRun = prefs.lastRun?.let { runCatching { Instant.parse(it) }.getOrNull() }
-        val result = prefs.lastResult
-        val level = ScreenText.level(result, lastRun, now)
-        setPill(statusPill, ScreenText.pillText(level, lastRun), when (level) {
-            SyncLevel.OK -> C.ok
-            SyncLevel.WARNING -> C.warn
-            SyncLevel.ERROR -> C.err
+    private fun quiet(s: String) = page.addView(text(s, 15f, soft), column(8))
+
+    private fun day(d: Day) {
+        val chips = Flow(this, dp(8))
+        for (h in d.layout.habits) chips.addView(chip(d, h))
+        if (chips.childCount > 0) {
+            page.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(48)
+                addView(text(words.habits, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                addView(text("${words.view.history} ›", 15f, C.accent))
+                ViewCompat.setAccessibilityHeading(this, true)
+                contentDescription = "${words.habits}, ${words.view.history}"
+                taps(Color.TRANSPARENT, 8) { go(HABITS) }
+            }, column(14))
+            page.addView(chips, column(6))
+        }
+        for (h in d.layout.habits) for (its in drawn(d, h)) page.addView(drawnCard(h, its), column(12))
+
+        val parts = DayNote.written(d.note)
+        heading(words.page)
+        if (parts.isNotEmpty()) written(d.layout.note(d.date).orEmpty(), parts.map { if (DayText.isNotes(it.title)) it.copy(title = "") else it })
+        if (parts.isEmpty()) page.addView(text(words.writeHere, 16f, soft).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(56)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            taps(Color.TRANSPARENT, 8, line) { write() }
+        }, column(10))
+
+        val agenda = DayNote.agenda(d.note, d.clock)
+        if (agenda == null) {
+            // The PC only writes today's: another day made here has none coming.
+            if (d.date == LocalDate.now()) {
+                heading(words.agenda)
+                quiet(words.agendaWaits)
+            }
+        } else {
+            if (folding("agenda", words.agenda, if (d.date < LocalDate.now()) 0 else agenda.events.count { !it.over })) {
+                if (agenda.events.isEmpty()) quiet(words.nothingToday)
+                for (e in agenda.events) page.addView(event(e), column(8))
+            }
+            val tasks = d.tasks(agenda.tasks)
+            if (folding("tasks", words.tasks, tasks.count { !it.first.checked })) {
+                if (tasks.isEmpty()) quiet(words.noTasks)
+                for ((t, says) in tasks) page.addView(task(d, t, says), column())
+            }
+        }
+
+        val media = DayNote.MEDIA.flatMap { list -> DayNote.list(d.note, list).map { list to it } }
+        // Shown on a day with none too: it's where they're added.
+        if (folding("media", words.media, media.size, shows = media.isNotEmpty())) if (asList("media") && media.isNotEmpty()) {
+            for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(DayNote.name(item), words.kinds[list], KIND_ICONS[dayKinds[key]] ?: ICONS.getValue(list), dayCovers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
+            page.addView(row("+ ${words.mediaAdd}", C.accent) { addMedia(d) }, column())
+        } else {
+            val cards = Flow(this, dp(10))
+            for ((list, item) in media) cards.addView(card(d, list, item))
+            cards.addView(addCard { addMedia(d) })
+            page.addView(cards, column(10))
+        }
+        // The ones under "Who with" are read there, in the note's own words above.
+        val with = DayNote.list(d.note, "with").distinctBy(DayNote::key)
+        if (with.isNotEmpty()) {
+            heading(words.with)
+            page.addView(Flow(this, dp(8)).apply { for (item in with) addView(whoPill(d, item)) }, column(8))
+        }
+        if (d.inbox.isNotEmpty() && folding("inbox", words.area.inbox, d.inbox.size)) some("inbox", d.inbox, 6, d) { few ->
+            for (n in few) page.addView(inboxRow(n.name, null, { fromHome(n.path, Place()) }) { fileNote(n.path) }, column())
+        }
+    }
+
+    /** Someone who was there; the × takes them out of the day. A name with a note opens it. */
+    private fun whoPill(d: Day, item: String) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = shape(Color.TRANSPARENT, 24, edge)
+        val name = DayNote.name(item)
+        addView(text(name, 16f).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(16), dp(6), dp(4), dp(6))
+            if (item.trim().startsWith("[[")) taps(Color.TRANSPARENT, 24) { openFromDay(d, item) }
         })
-        whenText.text = ScreenText.localTime(lastRun, now, ZoneId.systemDefault())
-        agoText.text = ScreenText.relative(lastRun, now)
-        agoText.visibility = if (lastRun == null) View.GONE else View.VISIBLE
-        // The numbers as tiles, with what changed below; the whole line when there are none (before a sync with
-        // this version) or the sync failed.
-        val tiles = if (level == SyncLevel.ERROR) emptyList() else ScreenText.decodeTiles(prefs.lastTiles)
-        val changes = ScreenText.changes(result)
-        showTiles(if (changes == null) emptyList() else tiles)
-        resultText.text = if (tiles.isNotEmpty() && changes != null) changes else ScreenText.resultLine(result)
-        for (t in noticeTexts) {
-            t.text = notice?.let { "⚠ $it" }
-            t.visibility = if (notice == null) View.GONE else View.VISIBLE
-        }
-        vaultValue.text = ScreenText.vaultName(prefs.vaultUri?.lastPathSegment) ?: "Not chosen"
-        widgetValue.text = "Background ${prefs.widgetBackgroundOpacity}% · cards ${prefs.widgetCardOpacity}%"
+        addView(text("×", 20f, soft).apply {
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            minWidth = dp(48)
+            contentDescription = words.takeOut(name)
+            taps(Color.TRANSPARENT, 24) { change { it.changeDay(d.date) { t -> DayNote.withoutSomeone(t, name) } } }
+        })
+    }
 
-        // From the vault (off the main thread): whether the PC has the data, and what needs attention there.
-        val vaultUri = prefs.vaultUri
-        lifecycleScope.launch {
-            val (received, items) = withContext(Dispatchers.IO) {
-                val vault = vaultUri?.let { runCatching { VaultWriter(this@MainActivity, it) }.getOrNull() }
-                val received = vault?.let { runCatching { it.receivedSync() }.getOrNull() }
-                received to (vault?.let { runCatching { it.attention() }.getOrNull() }.orEmpty())
-            }
-            val path = WidgetText.path(received, lastRun, Widget.unsentSince(prefs, received, lastRun), now, openHome = "Open Home", syncNow = "Sync now")
-            pathText.text = path.text
-            setBar(pathBar, path.colour)
-            showPcAlerts(items)
-        }
+    // --- Habits -----------------------------------------------------------------------------------------------------------
 
-        lifecycleScope.launch {
-            var healthOk = false
-            if (HealthConnectClient.getSdkStatus(this@MainActivity) == HealthConnectClient.SDK_AVAILABLE) {
-                val client = HealthConnectClient.getOrCreate(this@MainActivity)
-                val granted = client.permissionController.getGrantedPermissions()
-                val reader = HealthReader(this@MainActivity, client)
-                val types = dataTypes()
-                healthOk = granted.containsAll(HealthReader.permissionsFor(client, types))
-                showAccess(ScreenText.accessList(
-                    types,
-                    allowed = types.filter { HealthReader.permissionFor(it) in granted }.toSet(),
-                    unavailable = types.filter { !HealthReader.has(client, it) }.toSet(),
-                    background = if (reader.backgroundReadAvailable()) HealthReader.BACKGROUND_PERMISSION in granted else null,
-                ))
-                healthValue.text = if (healthOk) "Granted" else "Not granted"
-                backgroundValue.text = when {
-                    !reader.backgroundReadAvailable() -> "When the app opens"
-                    HealthReader.BACKGROUND_PERMISSION in granted -> "Every 3 hours"
-                    else -> "Needs permission"
+    private fun drawn(d: Day, h: DayHabit) = DayNote.links(d.note, h).mapNotNull { dayDrawn.first[it] }
+
+    /** What a habit links to, the rune drawn: its sign, its name and what its note says. Tap it to read the note. */
+    private fun drawnCard(h: DayHabit, its: Drawn) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(14), dp(14), dp(14), dp(14))
+        taps(Color.TRANSPARENT, 10, line) { go(Place(its.folder, its.path, from = if (shown is Day) here() else null)) }
+        contentDescription = listOfNotNull("${h.name}: ${its.title}", its.says).joinToString(". ")
+        val image = dayDrawn.second[its.path]
+        if (its.sign != null) addView(text(its.sign, 44f).apply {
+            gravity = Gravity.CENTER
+            minWidth = dp(56)
+            includeFontPadding = false
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT).apply { marginEnd = dp(14) })
+        else if (image != null) addView(ImageView(this@MainActivity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            Pictures.show(this@MainActivity, lifecycleScope, image, dp(64), this) {}
+        }, LinearLayout.LayoutParams(dp(64), dp(108)).apply { marginEnd = dp(14) })
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(h.name, 13f, soft))
+            addView(text(its.title, 19f, face = Typeface.create("serif", Typeface.BOLD)), column(1))
+            its.says?.let { addView(text(it, 15f), column(4)) }
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+
+    private fun chip(d: Day, h: DayHabit): View {
+        val value = DayNote.value(d.note, h)
+        val target = d.targets[h.targetProperty] ?: h.targetDefault
+        val done = DayNote.done(h, value, target)
+        val shown = when {
+            h.type == "checkbox" || value.isEmpty() || value == "0" && h.input == null -> ""
+            else -> " " + DayNote.name(value).let { v -> if (h.type == "number") number(v) else v }
+        }
+        // Its card says which one.
+        // A ring to tick; what only the PC fills in has none, nor a border.
+        val mine = h.input != null
+        return text((if (done) "✓ " else if (mine) "○ " else "") + h.name + (if (drawn(d, h).isEmpty()) shown else ""), 15f, if (done) C.ok else if (mine) C.text else soft).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(44)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            contentDescription = "${h.name}$shown, ${if (done) words.done else words.notDone}"
+            taps(if (done) doneFill else if (mine) Color.TRANSPARENT else ink(0xF1ECE0, 0x33333B), 22, if (!mine) null else if (done) C.ok else edge) {
+                when {
+                    h.input == null -> say(words.filledByPc)
+                    DayNote.listed(d.note, h) -> say(words.pen.byList)
+                    h.type == "checkbox" -> change { it.changeDay(d.date) { t -> DayNote.withHabit(t, h, (value != "true").toString()) } }
+                    else -> askValue(d, h, target)
                 }
-            } else {
-                healthValue.text = "Not available"
-                showAccess(emptyList())
-                backgroundValue.text = "Off"
             }
-            val hint = ScreenText.setupHint(prefs.vaultUri != null, healthOk)
-            setupHint.text = hint?.let { "⚠ $it" }
-            setupHint.visibility = if (hint == null) View.GONE else View.VISIBLE
+        }
+    }
+
+    private fun number(s: String) = if (words.locale.language == "pt") s.replace('.', ',') else s
+
+    private fun askValue(d: Day, h: DayHabit, target: Double?) {
+        val number = h.type == "number"
+        val field = field().apply {
+            setText(DayNote.typed(d.note, h).let { if (number) it else DayNote.name(it) })
+            if (number) inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            // A decimal comma, as it's written in Portuguese, is on no numbers-only keyboard without this.
+            if (number) keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789.,")
+            selectAll()
+        }
+        val hint = if (number && target != null) "${words.target}: ${number(DayNote.written(target))}" else null
+        var signs = emptyMap<String, String>()
+        val (offers, again) = offered(field) { h.choices.map(DayNote::name).map { Offer(it, signs[DayNote.key(it)]) } }
+        val uri = prefs.vaultUri
+        if (h.choices.isNotEmpty() && uri != null) lifecycleScope.launch {
+            signs = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).signs(h) }.getOrDefault(emptyMap()) }
+            again()
+        }
+        ask(h.name, hint, field, offers.takeIf { h.choices.isNotEmpty() }) { change { v -> v.changeDay(d.date) { DayNote.withHabit(it, h, field.text.toString()) } } }
+    }
+
+    // --- The agenda and the tasks ---------------------------------------------------------------------------------------
+
+    private fun event(e: Event) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        val time = if (e.time in words.allDay) words.allDay[0] else e.time
+        addView(text(time.replace("–", "–\u200B"), 14f, soft).apply { setPadding(0, dp(1), 0, 0) }, LinearLayout.LayoutParams(dp(104), WRAP_CONTENT))
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(e.title, 16f, if (e.over) soft else C.text).apply { if (e.over) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
+            addView(text(e.calendar, 13f, soft))
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+
+    private fun task(d: Day, t: DayTask, /** What its list says of it now. */ says: DayTask) =
+        boxRow(says.title, t.list + (says.due?.let { " · ${words.since} $it" } ?: ""), t.checked, if (says.due != null && !t.checked) C.warn else soft, onEdit = d.listed[t.id]?.takeIf { it.changes && !t.checked }?.let { l -> { editTask(l) } }) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
+
+    /** A box to tick, its words, and what's said below them. */
+    private fun boxRow(title: String, below: String?, checked: Boolean, belowColour: Int, /** The title with its links. */ said: CharSequence = title, /** Its pencil, when it can be changed. */ onEdit: (() -> Unit)? = null, /** Null for one that can't be ticked yet. */ onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(if (below == null) 44 else 52)
+        clipChildren = false
+        val box = CheckBox(this@MainActivity).apply {
+            isChecked = checked
+            buttonTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(C.ok, edge))
+            contentDescription = title
+            isEnabled = onTick != null
+            setOnCheckedChangeListener { _, on -> onTick?.invoke(on) }
+        }
+        addView(box, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text("", 16f, if (checked) soft else C.text).apply { text = said; if (checked) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG }.withLinks())
+            below?.let { addView(text(it, 13f, belowColour)) }
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        onEdit?.let { edit -> addView(barButton(R.drawable.ic_edit, words.taskPen.change(title), edit).apply { setColorFilter(soft); scaleX = 0.8f; scaleY = 0.8f }, LinearLayout.LayoutParams(dp(48), dp(48))) }
+        if (onTick != null) setOnClickListener { box.isChecked = !box.isChecked }
+    }
+
+    // --- Media --------------------------------------------------------------------------------------------------------------
+
+    private fun kindFill(list: String) = when (list) {
+        "reading" -> ink(0xDCE8F2, 0x2A3A48)
+        "watching" -> ink(0xF6DDD3, 0x4A302A)
+        "playing" -> ink(0xDDEBD9, 0x2C3F2D)
+        "listening" -> ink(0xE8DDF0, 0x3B3048)
+        else -> ink(0xF4E7C6, 0x463C24)
+    }
+
+    /** The last of the cards: one more. */
+    private fun addCard(onTap: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        layoutParams = ViewGroup.LayoutParams(dp(104), dp(148))
+        taps(Color.TRANSPARENT, 8, edge, onTap)
+        contentDescription = words.mediaAdd
+        addView(ImageView(this@MainActivity).apply { setImageDrawable(getDrawable(R.drawable.ic_add)?.mutate()?.apply { setTint(C.text) }) }, LinearLayout.LayoutParams(dp(30), dp(30)))
+        addView(text(words.add, 14f), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4) })
+    }
+
+    /** What a title is, small and in a circle. */
+    private fun sign(of: String) = text(of, 14f).apply {
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        background = shape(ink(0xFFFEFA, 0x1B1B1F), 14)
+    }
+
+    /** One of the day's titles: its cover, or its name on a card of the same shape; the sign of what it is, in the corner of both. */
+    private fun card(d: Day, list: String, item: String): View = FrameLayout(this).apply {
+        val name = DayNote.name(item)
+        layoutParams = ViewGroup.LayoutParams(dp(104), dp(148))
+        contentDescription = "${words.kinds[list]}: $name"
+        taps(kindFill(list), 8) { openFromDay(d, item) }
+        clipToOutline = true
+        fun put(v: View, width: Int, height: Int, gravity: Int = Gravity.TOP, margin: Int = 0) =
+            addView(v.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(width, height, gravity).apply { setMargins(margin, margin, margin, margin) })
+        val title = text(name, 16f, face = Typeface.create("serif", Typeface.BOLD)).apply {
+            maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(10), dp(12), dp(10), 0)
+        }
+        put(title, MATCH_PARENT, WRAP_CONTENT)
+        val key = DayNote.key(name)
+        dayCovers[key]?.let { image ->
+            val cover = ImageView(this@MainActivity)
+            put(cover, MATCH_PARENT, MATCH_PARENT)
+            Pictures.show(this@MainActivity, lifecycleScope, image, dp(104), cover) { b ->
+                cover.scaleType = if (b.width * 5 > b.height * 4 && list != "making") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                // Until it's read, and if it can't be, the card says the name.
+                title.visibility = View.INVISIBLE
+            }
+        }
+        put(sign(KIND_ICONS[dayKinds[key]] ?: ICONS.getValue(list)), dp(28), dp(28), Gravity.BOTTOM or Gravity.START, dp(7))
+    }
+
+    // --- The + button --------------------------------------------------------------------------------------------------------
+
+    private fun add() {
+        (shown as? Notes)?.let { n -> return if (n.tasks != null) addTask(n.tasks.lists, n.tasks.lists.indexOfFirst { it.note == onlyList }.coerceAtLeast(0)) else newNote(n.divider) }
+        val d = shown as? Day ?: (shown as? Home)?.day ?: return
+        val what = arrayOf(words.quickNote, words.task, words.mediaAdd, words.withAdd)
+        AlertDialog.Builder(this).setTitle(words.add).setItems(what) { _, i ->
+            when (i) {
+                0 -> startActivity(Intent(this, ShareActivity::class.java).setAction(ShareActivity.ACTION_CAPTURE))
+                1 -> addTask(d.layout.lists)
+                2 -> addMedia(d)
+                else -> lifecycleScope.launch {
+                    val uri = prefs.vaultUri ?: return@launch
+                    val people = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).people() }.getOrDefault(emptyList()) }
+                    addWho(d, people)
+                }
+            }
+        }.create().asPaper()
+    }
+
+    private fun choice(all: List<String>, picked: Int = 0) = RadioGroup(this).apply {
+        for ((i, name) in all.withIndex()) addView(RadioButton(this@MainActivity).apply { id = i + 1; text = name; minHeight = dp(44); textSize = 16f })
+        check(picked + 1)
+    }
+
+    private fun addTask(lists: List<DayTaskList>, picked: Int = 0) {
+        if (lists.isEmpty()) return say(words.noLists)
+        val title = field().apply { hint = words.whatTask }
+        val list = choice(lists.map { it.name }, picked)
+        var due: LocalDate? = null
+        val day = dueOn(null) { due = it }
+        val below = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(day, column())
+            if (lists.size > 1) addView(list, column(8))
+        }
+        ask(words.task, null, title, below) {
+            change { it.changeList(lists[list.checkedRadioButtonId - 1].note) { t -> DayNote.withNewTask(t, title.text.toString(), due) } }
+        }
+    }
+
+    /** Picks a task's day, and takes it out. */
+    private fun dueOn(first: LocalDate?, onPick: (LocalDate?) -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        var date = first
+        val none = barButton(R.drawable.ic_close, words.taskPen.noDay) {}.apply { setColorFilter(C.text) }
+        val day = text("", 16f).apply { gravity = Gravity.CENTER_VERTICAL; minHeight = dp(48); setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        fun says() {
+            day.text = date?.let { "${words.day}: ${longDay(it)}" } ?: words.dueOn
+            none.visibility = if (date == null) View.GONE else View.VISIBLE
+        }
+        fun pick(to: LocalDate?) { date = to; onPick(to); says() }
+        day.taps(Color.TRANSPARENT, 8, edge) {
+            val at = date ?: LocalDate.now()
+            DatePickerDialog(this@MainActivity, { _, y, month, dayOfMonth -> pick(LocalDate.of(y, month + 1, dayOfMonth)) }, at.year, at.monthValue - 1, at.dayOfMonth).show()
+        }
+        none.setOnClickListener { pick(null) }
+        addView(day, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(none, LinearLayout.LayoutParams(dp(48), dp(48)))
+        says()
+    }
+
+    /** Changes a task's words and its day, in its list's note: the PC sends them to Google. */
+    private fun editTask(t: ListTask) {
+        val w = words.taskPen
+        if (t.from != null) return say(w.inNote(t.from))
+        if (t.repeats) return say(w.repeats)
+        val first = t.due?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        var due = first
+        val title = field().apply { setText(t.raw); setSelection(text.length) }
+        ask(w.title, null, title, dueOn(first) { due = it }) {
+            if (title.text.toString() != t.raw || due != first)
+                change({ if (due != first) say(due?.let { w.moved(longDay(it)) } ?: w.dayless) }) { it.changeList(t.list) { note -> TaskPage.changed(note, t, title.text.toString(), due) } }
+        }
+    }
+
+    /** First what was done, then its title, with the ones of that kind to choose from. */
+    private fun addMedia(d: Day) {
+        // An actual play is of a game: only where there are some.
+        val plays = d.layout.media?.makesPlays == true && d.layout.dividers.any { it.kind == "systems" && !it.archive }
+        val kinds = Seen.KINDS.filter { plays || it !in Seen.PLAYS }
+        AlertDialog.Builder(this).setTitle(words.mediaAdd).setItems(kinds.map(words.seen.did::getValue).toTypedArray()) { _, i -> addSeen(d, kinds[i]) }
+            .setNegativeButton(words.cancel, null).create().asPaper()
+    }
+
+    private fun addSeen(d: Day, kind: String) {
+        val uri = prefs.vaultUri ?: return
+        val w = words.seen
+        var rating = 0
+        val title = field().apply { hint = if (kind == "project") w.whichProject else words.whatMedia }
+        var known = emptyList<Offer>()
+        val (offers, again) = offered(title, atOnce = true) { known }
+        val stars = picker(w.rating, listOf(w.noStars) + (5 downTo 1).map { "★".repeat(it) }) { rating = if (it == 0) 0 else 6 - it }
+        // A film is nearly always seen whole.
+        var system: String? = null
+        val which = android.widget.FrameLayout(this)
+        // One that has a note already says its game there.
+        fun asks() { which.visibility = if (kind in Seen.PLAYS && known.none { DayNote.key(it.name) == DayNote.key(title.text.toString()) }) View.VISIBLE else View.GONE }
+        title.doAfterTextChanged { asks() }
+        val finished = android.widget.CheckBox(this).apply { text = w.finished; textSize = 16f; minHeight = dp(48); isChecked = kind == "film" }
+        fun fits() { stars.visibility = if (Seen.rated(kind, finished.isChecked)) View.VISIBLE else View.GONE }
+        finished.setOnCheckedChangeListener { _, _ -> fits() }
+        fits()
+        val below = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(offers, column())
+            addView(which, column(6))
+            if (Seen.ends(kind)) addView(finished, column(8))
+            addView(stars, column(6))
+            if (kind != "project") addView(text(if (kind in Seen.PLAYS) w.newPlay else w.newNote, 13f, soft), column(12))
+        }
+        ask(w.did.getValue(kind), null, title, below) {
+            val name = DayNote.noteName(title.text.toString())
+            if (name.isEmpty()) say(words.whatMedia)
+            else change { it.addSeen(d.date, kind, name, Seen.ends(kind) && finished.isChecked, if (Seen.rated(kind, finished.isChecked)) rating else 0, system.takeIf { which.visibility == View.VISIBLE }) }
+        }
+        lifecycleScope.launch {
+            val (names, systems) = withContext(Dispatchers.IO) {
+                val vault = DayVault(this@MainActivity, uri)
+                runCatching { vault.known(kind) }.getOrDefault(emptyList()) to (if (kind in Seen.PLAYS) runCatching { vault.systems() }.getOrDefault(emptyList()) else emptyList())
+            }
+            known = names.map { Offer(it) }
+            again()
+            if (systems.isNotEmpty()) which.addView(picker(w.whichSystem, listOf("—") + systems) { system = systems.getOrNull(it - 1) })
+            asks()
+        }
+    }
+
+    private fun addWho(d: Day, people: List<String>) {
+        val who = field().apply { hint = words.who }
+        ask(words.withAdd, null, who, offered(who) { people.map { Offer(it) } }.first) {
+            val name = DayNote.noteName(who.text.toString())
+            val known = people.find { DayNote.key(it) == DayNote.key(name) }
+            if (name.isEmpty()) say(words.who)
+            else change { it.changeDay(d.date) { t -> DayNote.withSomeone(t, known?.let { k -> "[[$k]]" } ?: name) } }
+        }
+    }
+
+    private fun field(): EditText = EditText(this).apply {
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        isSingleLine = true
+    }
+
+    /** A name to offer, and the sign shown before it. */
+    private class Offer(val name: String, val sign: String? = null)
+
+    /** The names that match what is being written, to tap, and how to look at them again. [atOnce]: some before anything is written. */
+    private fun offered(field: EditText, atOnce: Boolean = false, names: () -> List<Offer>): Pair<View, () -> Unit> {
+        val row = Flow(this, dp(8))
+        fun fill() {
+            row.removeAllViews()
+            val said = DayNote.key(field.text.toString())
+            if (said.isEmpty() && !atOnce) return
+            for (o in names().filter { said in DayNote.key(it.name) && DayNote.key(it.name) != said }.sortedBy { !DayNote.key(it.name).startsWith(said) }.take(6)) {
+                row.addView(text(listOfNotNull(o.sign, o.name).joinToString("  "), 15f).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    minHeight = dp(44)
+                    setPadding(dp(14), dp(8), dp(14), dp(8))
+                    contentDescription = o.name
+                    taps(Color.TRANSPARENT, 22, edge) { field.setText(o.name); field.setSelection(o.name.length) }
+                })
+            }
+        }
+        fill()
+        field.doAfterTextChanged { fill() }
+        return row to ::fill
+    }
+
+    private fun ask(title: String, hint: String?, field: EditText, below: View? = null, /** False keeps the window open, with what is wrong said in it. */ check: () -> Boolean = { true }, onSave: () -> Unit) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), 0)
+            addView(field, MATCH_PARENT, WRAP_CONTENT)
+            hint?.let { addView(text(it, 13f, soft)) }
+            below?.let { addView(it, column(8)) }
+        }
+        val dialog = AlertDialog.Builder(this).setTitle(title).setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton(words.save, null).setNegativeButton(words.cancel, null).create()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.asPaper()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (check()) { dialog.dismiss(); onSave() } }
+        field.requestFocus()
+    }
+
+    /** Shows a window in the notebook's colours. */
+    private fun AlertDialog.asPaper() {
+        window?.setBackgroundDrawable(InsetDrawable(shape(paper, 16), dp(20)))
+        show()
+        for (b in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) getButton(b)?.setTextColor(C.accent)
+    }
+
+    // --- Obsidian -------------------------------------------------------------------------------------------------------------
+
+    private fun vaultName() = ScreenText.vaultName(prefs.vaultUri?.lastPathSegment)
+    private fun openNote(note: String) = openObsidian(ScreenText.noteLink(vaultName(), note))
+    private fun openObsidian(link: String) = try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+    } catch (e: ActivityNotFoundException) {
+        say(words.noObsidian)
+    }
+
+    /** Its children in lines, each as wide as it needs. */
+    private class Flow(context: Context, private val gap: Int) : ViewGroup(context) {
+        private fun place(width: Int, put: ((View, Int, Int) -> Unit)?): Int {
+            var x = 0
+            var y = 0
+            var high = 0
+            for (i in 0 until childCount) {
+                val v = getChildAt(i)
+                if (x > 0 && x + v.measuredWidth > width) { x = 0; y += high + gap; high = 0 }
+                put?.invoke(v, x, y)
+                x += v.measuredWidth + gap
+                high = maxOf(high, v.measuredHeight)
+            }
+            return y + high
+        }
+
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val width = MeasureSpec.getSize(widthSpec)
+            for (i in 0 until childCount) measureChild(getChildAt(i), MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED)
+            setMeasuredDimension(width, place(width, null))
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            place(r - l) { v, x, y -> v.layout(x, y, x + v.measuredWidth, y + v.measuredHeight) }
         }
     }
 
     private companion object {
-        const val STATE_SETTINGS = "settings"
+        /** The pages whose notes start, on the PC, each kind from its own template. */
+        val OWN_KINDS = setOf("area", "systems", "crafts", "people")
+        /** How long after the last key what is being written is kept, in ms; and a note short enough to go on from its end. */
+        const val DRAFT_AFTER = 1500L
+        /** From how many sheets there is a box to look in them. */
+        const val LOOK_FROM = 12
+        val SHEET_SIGNS = mapOf("item" to "• ", "todo" to "☐ ", "done" to "☑ ")
+        const val SHORT = 400
+        const val REREAD = 15_000L
+        /** How long a page may take before it says it's being read, in ms. */
+        const val WAIT = 300L
+        const val STATE_PLACE = "place"
+        const val STATE_PHOTO = "photo"
+        /** The month's workouts shown before the rest is asked for. */
+        const val WORKOUTS = 5
+        /** How many of a folder's notes show before "Show all". */
+        const val FEW = 6
+        /** How many rows of a shelf's covers show before it. */
+        const val SHELF_ROWS = 4
+        /** And how many lines, when it's a list. */
+        const val LIST_FEW = 12
+        /** The dividers' colours, light and dark, in the PC's order (notebook.css). */
+        /** The page of everything at a glance: no folder of the vault can have this name. */
+        private val HOME = Place("*home")
+        private val FIND = Place("*find")
+        private val HABITS = Place("*habits")
+        /** How long after the last letter the search begins, in milliseconds. */
+        const val TYPING = 300L
+        val COLOURS = listOf(
+            0xB3C0D6L to 0x4C5A70L, 0xE79AB0L to 0x8A4159L, 0xC9A184L to 0x74513AL, 0xF0A870L to 0x8A5424L, 0x93BB94L to 0x47694AL,
+            0xE6BD66L to 0x7D6127L, 0x7FBDB8L to 0x2F6A66L, 0xBDA3D1L to 0x68507DL, 0x87B0D0L to 0x3C6280L, 0xB5B98CL to 0x5B5F36L,
+        )
+        /** The PC's (ICONS in notebook.js). */
+        val KIND_ICONS = mapOf("book" to "📖", "film" to "🎬", "series" to "📺", "game" to "🎮", "ttrpg" to "🎲", "liveplay" to "🎭", "music" to "🎵", "podcast" to "🎙️", "artist" to "🎤")
+        val ICONS = mapOf("reading" to "📖", "watching" to "🎬", "playing" to "🎮", "listening" to "🎧", "making" to "🧶")
     }
 }

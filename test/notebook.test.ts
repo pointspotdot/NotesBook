@@ -68,6 +68,31 @@ test('search finds every word, in any order, without accents or capitals, names 
   assert.deepEqual(await nb.search(c, '  '), []);
 });
 
+// The phone app's own test (SearchTest.kt) finds the same. After a change that is meant: UPDATE_FIXTURES=1 node --test test/notebook.test.ts
+test('the search says the same as on the phone', async () => {
+  const notes: [string, string, number][] = [
+    ['A/Pão de forma.md', 'Farinha e água.', 50],
+    ['A/Compras.md', `---\nday: 1\n---\n${'x '.repeat(60)}comprar farinha\n\n- para o PÃO de sábado, e ${'depois '.repeat(20)}`, 40],
+    ['B/C/Forma nova.md', 'Um pão, de novo.', 30],
+    ['B/pao 10.md', '', 200], ['B/pao 9.md', '', 200],
+    ['Straße İx.md', 'Ünïcode ß · 日本 🎨 fim', 10],
+    ['Loose.md', 'cafe\u0301 com leite', 5],
+  ];
+  for (const [note, text, ago] of notes) await write(note, text, ago);
+  // Two that changed at the same moment go by their names.
+  const at = new Date(Date.UTC(2020, 0, 1));
+  for (const n of ['B/pao 10.md', 'B/pao 9.md']) await fs.utimes(path.join(vault, n), at, at);
+  const cases = [];
+  for (const q of ['pao', 'PÃO forma', 'forma pao de', 'sabado farinha', 'café', 'strasse', 'straße', 'ix', '日本 fim', 'unicode', 'nada disto', '  ']) {
+    cases.push({ q, found: (await nb.search(c, q)).map((f) => ({ note: f.note, around: f.around ?? '' })) });
+  }
+  const now = { notes: notes.map(([note, text, ago]) => ({ note, text, changed: 1000 - ago })), cases };
+  const file = new URL('./fixtures/search.json', import.meta.url);
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(now, null, 1)}\n`);
+  assert.deepEqual(now, JSON.parse(await fs.readFile(file, 'utf8')));
+  assert.deepEqual(cases[0].found.map((f) => f.note), ['A/Pão de forma.md', 'B/pao 9.md', 'B/pao 10.md', 'B/C/Forma nova.md', 'A/Compras.md']);
+});
+
 test('the notes a note links to, once each, and only those there are', async () => {
   await write('A/One.md');
   await write('B/Two.md');
@@ -108,6 +133,25 @@ test('the window remembers its language', async () => {
   await nb.setGoingAs(dir, 'list');
   assert.deepEqual([await nb.goingAs(dir), await nb.windowLanguage(dir)], ['list', 'pt']);
   await assert.rejects(nb.setGoingAs(dir, 'pile'), /way/);
+  assert.deepEqual(await nb.pagesAsList(dir), []);
+  for (const page of ['Media', 'home-now', 'Media']) await nb.setPageAs(dir, page, 'list');
+  assert.deepEqual(await nb.pagesAsList(dir), ['home-now', 'Media']);
+  await nb.setPageAs(dir, 'Media', 'cards');
+  assert.deepEqual([await nb.pagesAsList(dir), await nb.goingAs(dir)], [['home-now'], 'list'], 'each page has its own');
+  await assert.rejects(nb.setPageAs(dir, '', 'list'), /way/);
+});
+
+test('the window remembers which parts of Today are folded', async () => {
+  const dir = path.join(vault, 'state');
+  assert.deepEqual(await nb.foldedParts(dir), []);
+  await nb.setFolded(dir, 'media', true);
+  await nb.setFolded(dir, 'agenda', true);
+  await nb.setFolded(dir, 'agenda', true);
+  assert.deepEqual(await nb.foldedParts(dir), ['agenda', 'media']);
+  await nb.setFolded(dir, 'agenda', false);
+  assert.deepEqual(await nb.foldedParts(dir), ['media']);
+  await assert.rejects(nb.setFolded(dir, 'habits', true), /part/);
+  await assert.rejects(nb.setFolded(dir, 'tasks', 'yes'), /part/);
 });
 
 test("a divider's kind of page: a calendar for the daily notes, a list for the rest, or what was chosen", async () => {
@@ -175,6 +219,27 @@ test('daily notes with another name and in subfolders are found too', async () =
   const m = await nb.calendarMonth(c, 'Daily', '2026-12');
   assert.deepEqual(m.days.map((d) => [d.date, d.text]), [['2026-12-09', 'hello']]);
   assert.deepEqual(m.undated, []);
+});
+
+// The phone app makes the same months of the same notes (CalendarMonthTest.kt).
+// After a change that is meant: UPDATE_FIXTURES=1 node --test test/notebook.test.ts
+test('the months the phone app has to make too', async () => {
+  const notes: Record<string, string> = {
+    'Days/2026-12-19.md': '---\nread: true\n---\n%% vault-sync:start agenda %%\n- Dentist\n%% vault-sync:end agenda %%\n\n## What I did\nSaw **Dune** with [[People/Sam|Sam]].\n- [ ] \n- walked\n1. first\n> quoted\n---\n',
+    'Days/2026-12-20.md': '## What I did\n%% only a comment %%\n```\ncode\n```\n', 'Days/2026-12-21.md': `${'🌙 long words '.repeat(12)}\r\n`, 'Days/2026-11-30.md': 'before',
+    'Days/2026-12-19 Dinner.md': '', 'Days/2026-12-19 10 Later.md': '', 'Days/2026-12-19 9 Sooner.md': '', 'Days/2026-13-45.md': '', 'Days/12026-12-19.md': '',
+    'Days/Trip.md': '---\ndate: "2026-12-24T10:00"\n---\n', 'Days/Ideas/Loose.md': 'x', 'Days/2026/12/09-12-2026.md': 'hello', 'Days/2026/11/09-11-2026.md': 'no',
+  };
+  for (const [n, text] of Object.entries(notes)) await write(n, text);
+  const cases = [];
+  for (const format of ['YYYY-MM-DD', 'YYYY/MM/DD-MM-YYYY']) {
+    const m = await nb.calendarMonth({ ...c, vault: { ...c.vault, dailyFolder: 'Days', dailyFormat: format } }, 'Days', '2026-12');
+    cases.push({ format, dateKey: c.vault.propertyNames.eventDate, days: m.days.map((d) => ({ date: d.date, note: d.note ?? null, text: d.text ?? null, others: d.others.map((o) => o.note) })), undated: m.undated.flatMap((ch) => ch.notes.map((n) => n.note)).sort() });
+  }
+  const now = { folder: 'Days', month: '2026-12', notes, cases };
+  const file = new URL('./fixtures/calendar-month.json', import.meta.url);
+  if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(now, null, 1)}\n`);
+  assert.deepEqual(JSON.parse(JSON.stringify(now)), JSON.parse(await fs.readFile(file, 'utf8')));
 });
 
 test("another day's note comes from the daily template, and never replaces one", async () => {
@@ -284,4 +349,10 @@ test('loose sheets say how each note begins, by chapter', async () => {
   const long = nb.sheetLines('é'.repeat(400), 'x');
   assert.deepEqual([Array.from(long.lines[0].text).length, long.cut], [321, true]);
   assert.deepEqual([nb.sheetLines('a\n'.repeat(9), 'x').cut, nb.sheetLines('a\n'.repeat(10), 'x').cut, nb.sheetLines('a\n'.repeat(10), 'x').lines.length], [false, true, 9]);
+});
+
+test("the time to write in a note: the vault's format, with the day outside the days' own notes", async () => {
+  const now = new Date(2027, 2, 5, 9, 7);
+  const day = `${c.vault.dailyFolder}/2027-01-09.md`;
+  assert.deepEqual([await nb.stamp(c, day, now), await nb.stamp(c, 'A/One.md', now)], ['09:07', '2027-03-05 09:07']);
 });

@@ -110,7 +110,7 @@ export function noteRequirements(config: Config): NoteReq[] {
       path: slash(config.vault.dailyTemplate),
       properties: daily,
       sections: [{ name: 'agenda', place: 'afterFrontmatter' }],
-      create: build(daily, [...DAY_MARKERS, '', '%% vault-sync:start agenda %%', '%% vault-sync:end agenda %%', ...t.dailyHeadings.flatMap((h) => ['', h])]),
+      create: build(daily, [...DAY_MARKERS, '', '%% vault-sync:start agenda %%', '%% vault-sync:end agenda %%', '', t.notesHeading]),
     },
     // Events come from Google: without it, there's nothing to make from it.
     ...(config.accounts.length ? [{
@@ -692,6 +692,9 @@ const MEDIA_TYPE_ALIASES: [RegExp, number][] = [
 
 /** Type words that say more than the type: kept as the note's genre when its type becomes the fixed one. */
 const GENRE_WORDS = /^(poetry|poesia|poems?|poemas?|novels?|romances?|comics?|banda desenhada|manga|anime|documentar(y|ies)|document[aá]rios?|audiobooks?|audiolivros?)$/;
+
+/** The same words for the phone app: each type (its place in mediaTypes) and its pattern, for a value in small letters. */
+export const mediaTypePatterns = (): [number, string][] => MEDIA_TYPE_ALIASES.map(([re, i]) => [i, re.source]);
 
 /** The fixed type a written type value is, or null when it isn't one we know. */
 export function mediaType(value: string, t: Texts): string | null {

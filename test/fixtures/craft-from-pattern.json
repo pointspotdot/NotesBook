@@ -1,0 +1,277 @@
+[
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "template": "Templates/Craft project.md",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "template": "---\ncraft: \nfor: \nstarted: {{date:DD/MM/YYYY}}\n---\n# {{title}}\n",
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Leaf.md",
+  "craft": "knitting",
+  "whom": "Bo",
+  "title": "Gift",
+  "text": "---\ncraft: knitting\nfor: Bo\nstarted: 2027-03-10\npattern: \"[[Leaf]]\"\nstatus: in progress\n---\n# Gift\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "template": "Templates/Craft project.md",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "template": "---\ncraft: \nfor: \nstarted: {{date:DD/MM/YYYY}}\n---\n# {{title}}\n",
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Wave.md",
+  "craft": "",
+  "whom": "",
+  "title": "Gift",
+  "text": "---\ncraft: \nfor: \nstarted: 2027-03-10\npattern: \"[[30 Crafts/Patterns/Wave]]\"\nstatus: in progress\n---\n# Gift\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "template": "Templates/Craft project.md",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "template": "---\ncraft: \nfor: \nstarted: {{date:DD/MM/YYYY}}\n---\n# {{title}}\n",
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Boat, big.pdf",
+  "craft": "paper",
+  "whom": "my friend: Bo",
+  "title": "Gift",
+  "text": "---\ncraft: paper\nfor: \"my friend: Bo\"\nstarted: 2027-03-10\npattern: \"[[Boat, big.pdf]]\"\nstatus: in progress\n---\n# Gift\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "template": "Templates/Craft project.md",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "template": "---\ncraft: \nfor: \nstarted: {{date:DD/MM/YYYY}}\n---\n# {{title}}\n",
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Star.pdf",
+  "craft": "crochet",
+  "whom": "",
+  "title": "Gift",
+  "text": "---\ncraft: crochet\nfor: \nstarted: 2027-03-10\npattern: \"[[30 Crafts/Patterns/Star.pdf]]\"\nstatus: in progress\n---\n# Gift\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "template": "Templates/Craft project.md",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "template": "---\ncraft: \nfor: \nstarted: {{date:DD/MM/YYYY}}\n---\n# {{title}}\n",
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Leaf.md",
+  "craft": "",
+  "whom": "",
+  "title": "leaf",
+  "text": "---\ncraft: \nfor: \nstarted: 2027-03-10\npattern: \"[[30 Crafts/Patterns/Leaf]]\"\nstatus: in progress\n---\n# leaf\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "templateText": "---\ncraft: \nstatus: in progress\npattern: \nmaterials: \ntools: \nstarted: \"{{date}}\"\nfinished: \nfor: \n---\n# {{title}}\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Leaf.md",
+  "craft": "knitting",
+  "whom": "Bo",
+  "title": "Gift",
+  "text": "---\ncraft: knitting\nstatus: in progress\npattern: \"[[Leaf]]\"\nmaterials: \ntools: \nstarted: \"2027-03-10\"\nfinished: \nfor: Bo\n---\n# Gift\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "templateText": "---\ncraft: \nstatus: in progress\npattern: \nmaterials: \ntools: \nstarted: \"{{date}}\"\nfinished: \nfor: \n---\n# {{title}}\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Wave.md",
+  "craft": "",
+  "whom": "",
+  "title": "Gift",
+  "text": "---\ncraft: \nstatus: in progress\npattern: \"[[30 Crafts/Patterns/Wave]]\"\nmaterials: \ntools: \nstarted: \"2027-03-10\"\nfinished: \nfor: \n---\n# Gift\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "templateText": "---\ncraft: \nstatus: in progress\npattern: \nmaterials: \ntools: \nstarted: \"{{date}}\"\nfinished: \nfor: \n---\n# {{title}}\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Boat, big.pdf",
+  "craft": "paper",
+  "whom": "my friend: Bo",
+  "title": "Gift",
+  "text": "---\ncraft: paper\nstatus: in progress\npattern: \"[[Boat, big.pdf]]\"\nmaterials: \ntools: \nstarted: \"2027-03-10\"\nfinished: \nfor: \"my friend: Bo\"\n---\n# Gift\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "templateText": "---\ncraft: \nstatus: in progress\npattern: \nmaterials: \ntools: \nstarted: \"{{date}}\"\nfinished: \nfor: \n---\n# {{title}}\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Star.pdf",
+  "craft": "crochet",
+  "whom": "",
+  "title": "Gift",
+  "text": "---\ncraft: crochet\nstatus: in progress\npattern: \"[[30 Crafts/Patterns/Star.pdf]]\"\nmaterials: \ntools: \nstarted: \"2027-03-10\"\nfinished: \nfor: \n---\n# Gift\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n"
+ },
+ {
+  "make": {
+   "kind": "project",
+   "folder": "30 Crafts/Projects",
+   "templateText": "---\ncraft: \nstatus: in progress\npattern: \nmaterials: \ntools: \nstarted: \"{{date}}\"\nfinished: \nfor: \n---\n# {{title}}\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n",
+   "day": [
+    "started"
+   ],
+   "need": {
+    "status": "in progress"
+   }
+  },
+  "files": [
+   "30 Crafts/Projects/Scarf.md",
+   "30 Crafts/Patterns/Leaf.md",
+   "30 Crafts/Patterns/Wave.md",
+   "Notes/Wave.md",
+   "30 Crafts/Patterns/Boat, big.pdf",
+   "30 Crafts/Patterns/Star.pdf",
+   "Books/Star.pdf"
+  ],
+  "pattern": "30 Crafts/Patterns/Leaf.md",
+  "craft": "",
+  "whom": "",
+  "title": "leaf",
+  "text": "---\ncraft: \nstatus: in progress\npattern: \"[[30 Crafts/Patterns/Leaf]]\"\nmaterials: \ntools: \nstarted: \"2027-03-10\"\nfinished: \nfor: \n---\n# leaf\n\n## Where I left off\nRow: \nRemember: \n\n## Notes\n\n## Photos\n"
+ }
+]

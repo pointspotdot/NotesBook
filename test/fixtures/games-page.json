@@ -1,0 +1,356 @@
+{
+ "divider": "20 🎲 Tabletop",
+ "today": "2027-03-10",
+ "stale": 30,
+ "event": {
+  "date": "date",
+  "time": "time",
+  "place": "location",
+  "status": "event_status",
+  "cancelled": "cancelled"
+ },
+ "files": {
+  "20 🎲 Tabletop/2027-03-02 Kite.md": "",
+  "20 🎲 Tabletop/Ideas/Lake.md": "",
+  "20 🎲 Tabletop/Lighthouse.md": "---\ndate: 2027-03-20\nevent_status: cancelled\n---\n",
+  "20 🎲 Tabletop/Moonfall/2027-01-20 Mill.md": "",
+  "20 🎲 Tabletop/Moonfall/2027-03-10 Bridge.md": "",
+  "20 🎲 Tabletop/Moonfall/Characters/Eva.md": "",
+  "20 🎲 Tabletop/Moonfall/Liveplays/The long night.md": "---\nstatus: watching\n---\n",
+  "20 🎲 Tabletop/Moonfall/Moonfall GM notes.md": "",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/GM-Secrets/Twist.md": "",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Investigators/Ines.md": "",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Moonfall Solo GM State.md": "",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Moonfall Solo.md": "---\nstatus: paused\nplay: solo\noracle: \"[[Moonfall oracle]]\"\n---\n## Where I left off\nScene: the harbour\nNext: ask the *captain*\n\n## Updates\n- 2027-02-03 · Found the [[Lantern]]\n",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-02-01 Harbour.md": "",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-02-20 Captain.md": "---\ntime: \"21:00\"\n---\n",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-04-01 The storm.md": "---\ntime: \"21:00\"\nlocation: \"At home\"\n---\n",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/Notes of the crew.md": "",
+  "20 🎲 Tabletop/Moonfall/Moonfall.md": "---\nsystem: Moonfall\n---\n",
+  "20 🎲 Tabletop/Moonfall/Rules/Moonfall oracle.md": "",
+  "20 🎲 Tabletop/Moonfall/Rules/Places.md": "",
+  "20 🎲 Tabletop/Moonfall/Tidal Court/Characters/Rui.md": "",
+  "20 🎲 Tabletop/Moonfall/Tidal Court/Map.md": "",
+  "20 🎲 Tabletop/Moonfall/Tidal Court/Tidal Court.md": "---\nstatus: in progress\noracle: \"[[Tide_Tables.pdf]]\"\n---\n",
+  "20 🎲 Tabletop/Not a system/Not a system.md": "",
+  "20 🎲 Tabletop/Quiet Pond/Quiet Pond.md": "---\ntype: solo-game\nsystem: Quiet Pond\n---\n",
+  "20 🎲 Tabletop/Quiet Pond/Rules/How to play.md": "",
+  "20 🎲 Tabletop/Quiet Pond/Sessions/1846-05.md": "",
+  "20 🎲 Tabletop/Árvore Oca/Árvore Oca.md": "---\nsystem: arvore oca\nstatus: x\n---\n",
+  "20 🎲 Tabletop/🎲 Tabletop.md": "",
+  "Daily/2027-02-25.md": "---\nmaking:\n  - \"[[Tidal Court]]\"\n---\n",
+  "Daily/2027-03-01.md": "---\nplaying:\n  - \"[[Quiet Pond (TTRPG)]]\"\n---\n"
+ },
+ "changed": {
+  "20 🎲 Tabletop/2027-03-02 Kite.md": "2027-01-01",
+  "20 🎲 Tabletop/Ideas/Lake.md": "2027-01-01",
+  "20 🎲 Tabletop/Lighthouse.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/2027-01-20 Mill.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/2027-03-10 Bridge.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Characters/Eva.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Liveplays/The long night.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall GM notes.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/GM-Secrets/Twist.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Investigators/Ines.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Moonfall Solo GM State.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Moonfall Solo.md": "2027-01-05",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-02-01 Harbour.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-02-20 Captain.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-04-01 The storm.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/Notes of the crew.md": "2027-02-10",
+  "20 🎲 Tabletop/Moonfall/Moonfall.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Rules/Moonfall oracle.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Rules/Places.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Tidal Court/Characters/Rui.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Tidal Court/Map.md": "2027-01-01",
+  "20 🎲 Tabletop/Moonfall/Tidal Court/Tidal Court.md": "2027-01-03",
+  "20 🎲 Tabletop/Not a system/Not a system.md": "2027-01-01",
+  "20 🎲 Tabletop/Quiet Pond/Quiet Pond.md": "2027-02-15",
+  "20 🎲 Tabletop/Quiet Pond/Rules/How to play.md": "2027-01-01",
+  "20 🎲 Tabletop/Quiet Pond/Sessions/1846-05.md": "2027-02-16",
+  "20 🎲 Tabletop/Árvore Oca/Árvore Oca.md": "2026-12-01",
+  "20 🎲 Tabletop/🎲 Tabletop.md": "2027-01-01",
+  "Daily/2027-02-25.md": "2027-01-01",
+  "Daily/2027-03-01.md": "2027-01-01"
+ },
+ "folders": [
+  "20 🎲 Tabletop",
+  "20 🎲 Tabletop/Ideas",
+  "20 🎲 Tabletop/Moonfall",
+  "20 🎲 Tabletop/Moonfall/Characters",
+  "20 🎲 Tabletop/Moonfall/Liveplays",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/GM-Secrets",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Investigators",
+  "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions",
+  "20 🎲 Tabletop/Moonfall/Rules",
+  "20 🎲 Tabletop/Moonfall/Rules/_files",
+  "20 🎲 Tabletop/Moonfall/Tidal Court",
+  "20 🎲 Tabletop/Moonfall/Tidal Court/Characters",
+  "20 🎲 Tabletop/Not a system",
+  "20 🎲 Tabletop/Quiet Pond",
+  "20 🎲 Tabletop/Quiet Pond/Rules",
+  "20 🎲 Tabletop/Quiet Pond/Sessions",
+  "20 🎲 Tabletop/Árvore Oca",
+  "Daily",
+  "Library"
+ ],
+ "pdfs": [
+  "20 🎲 Tabletop/Moonfall/Rules/_files/Moonfall_Rules.pdf",
+  "Library/Tide_Tables.pdf"
+ ],
+ "coming": [
+  {
+   "note": "20 🎲 Tabletop/Moonfall/2027-03-10 Bridge.md",
+   "name": "Bridge",
+   "date": "2027-03-10",
+   "time": "",
+   "place": "",
+   "cancelled": false
+  },
+  {
+   "note": "20 🎲 Tabletop/Lighthouse.md",
+   "name": "Lighthouse",
+   "date": "2027-03-20",
+   "time": "",
+   "place": "",
+   "cancelled": true
+  },
+  {
+   "note": "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-04-01 The storm.md",
+   "name": "The storm",
+   "date": "2027-04-01",
+   "time": "21:00",
+   "place": "At home",
+   "cancelled": false
+  }
+ ],
+ "toFile": [
+  {
+   "note": "20 🎲 Tabletop/2027-03-02 Kite.md",
+   "name": "Kite",
+   "date": "2027-03-02",
+   "time": "",
+   "place": "",
+   "cancelled": false
+  }
+ ],
+ "systems": [
+  {
+   "name": "Quiet Pond",
+   "folder": "20 🎲 Tabletop/Quiet Pond",
+   "note": "20 🎲 Tabletop/Quiet Pond/Quiet Pond.md",
+   "used": "2027-03-01",
+   "oneShots": [],
+   "characters": [],
+   "liveplays": [],
+   "books": [],
+   "notes": [
+    "20 🎲 Tabletop/Quiet Pond/Rules/How to play.md"
+   ],
+   "gm": [],
+   "games": [
+    {
+     "name": "Quiet Pond",
+     "folder": "20 🎲 Tabletop/Quiet Pond",
+     "note": "20 🎲 Tabletop/Quiet Pond/Quiet Pond.md",
+     "state": "none",
+     "status": "",
+     "leftOff": [],
+     "update": null,
+     "still": null,
+     "used": "2027-03-01",
+     "sessions": [
+      {
+       "note": "20 🎲 Tabletop/Quiet Pond/Sessions/1846-05.md",
+       "name": "1846-05",
+       "date": null,
+       "time": "",
+       "place": "",
+       "cancelled": false
+      }
+     ],
+     "characters": [],
+     "notes": [],
+     "gm": [],
+     "oracle": null,
+     "asks": false
+    }
+   ]
+  },
+  {
+   "name": "Moonfall",
+   "folder": "20 🎲 Tabletop/Moonfall",
+   "note": "20 🎲 Tabletop/Moonfall/Moonfall.md",
+   "used": "2027-02-25",
+   "oneShots": [
+    {
+     "note": "20 🎲 Tabletop/Moonfall/2027-01-20 Mill.md",
+     "name": "Mill",
+     "date": "2027-01-20",
+     "time": "",
+     "place": "",
+     "cancelled": false
+    }
+   ],
+   "characters": [
+    "20 🎲 Tabletop/Moonfall/Characters/Eva.md"
+   ],
+   "liveplays": [
+    [
+     "20 🎲 Tabletop/Moonfall/Liveplays/The long night.md",
+     "watching"
+    ]
+   ],
+   "books": [
+    [
+     "20 🎲 Tabletop/Moonfall/Rules/_files/Moonfall_Rules.pdf",
+     "Moonfall Rules"
+    ]
+   ],
+   "notes": [
+    "20 🎲 Tabletop/Moonfall/Rules/Moonfall oracle.md",
+    "20 🎲 Tabletop/Moonfall/Rules/Places.md"
+   ],
+   "gm": [
+    "20 🎲 Tabletop/Moonfall/Moonfall GM notes.md"
+   ],
+   "games": [
+    {
+     "name": "Tidal Court",
+     "folder": "20 🎲 Tabletop/Moonfall/Tidal Court",
+     "note": "20 🎲 Tabletop/Moonfall/Tidal Court/Tidal Court.md",
+     "state": "now",
+     "status": "in progress",
+     "leftOff": [],
+     "update": null,
+     "still": null,
+     "used": "2027-02-25",
+     "sessions": [],
+     "characters": [
+      "20 🎲 Tabletop/Moonfall/Tidal Court/Characters/Rui.md"
+     ],
+     "notes": [
+      "20 🎲 Tabletop/Moonfall/Tidal Court/Map.md"
+     ],
+     "gm": [],
+     "oracle": "Library/Tide_Tables.pdf",
+     "asks": false
+    },
+    {
+     "name": "Moonfall Solo",
+     "folder": "20 🎲 Tabletop/Moonfall/Moonfall Solo",
+     "note": "20 🎲 Tabletop/Moonfall/Moonfall Solo/Moonfall Solo.md",
+     "state": "paused",
+     "status": "paused",
+     "leftOff": [
+      "Scene: the harbour",
+      "Next: ask the captain"
+     ],
+     "update": [
+      "2027-02-03",
+      "Found the Lantern"
+     ],
+     "still": null,
+     "used": "2027-02-20",
+     "sessions": [
+      {
+       "note": "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-02-20 Captain.md",
+       "name": "Captain",
+       "date": "2027-02-20",
+       "time": "21:00",
+       "place": "",
+       "cancelled": false
+      },
+      {
+       "note": "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/Notes of the crew.md",
+       "name": "Notes of the crew",
+       "date": null,
+       "time": "",
+       "place": "",
+       "cancelled": false
+      },
+      {
+       "note": "20 🎲 Tabletop/Moonfall/Moonfall Solo/Sessions/2027-02-01 Harbour.md",
+       "name": "Harbour",
+       "date": "2027-02-01",
+       "time": "",
+       "place": "",
+       "cancelled": false
+      }
+     ],
+     "characters": [
+      "20 🎲 Tabletop/Moonfall/Moonfall Solo/Investigators/Ines.md"
+     ],
+     "notes": [],
+     "gm": [
+      "20 🎲 Tabletop/Moonfall/Moonfall Solo/Moonfall Solo GM State.md",
+      "20 🎲 Tabletop/Moonfall/Moonfall Solo/GM-Secrets/Twist.md"
+     ],
+     "oracle": "20 🎲 Tabletop/Moonfall/Rules/Moonfall oracle.md",
+     "asks": false
+    }
+   ]
+  },
+  {
+   "name": "Árvore Oca",
+   "folder": "20 🎲 Tabletop/Árvore Oca",
+   "note": "20 🎲 Tabletop/Árvore Oca/Árvore Oca.md",
+   "used": "2026-12-01",
+   "oneShots": [],
+   "characters": [],
+   "liveplays": [],
+   "books": [],
+   "notes": [],
+   "gm": [],
+   "games": []
+  }
+ ],
+ "states": [
+  {
+   "text": "---\ntype: kit\n---\nText\n",
+   "state": "now",
+   "after": "---\ntype: kit\nstatus: in progress\n---\nText\n"
+  },
+  {
+   "text": "---\ntype: kit\n---\nText\n",
+   "state": "paused",
+   "after": "---\ntype: kit\nstatus: paused\n---\nText\n"
+  },
+  {
+   "text": "---\ntype: kit\n---\nText\n",
+   "state": "finished",
+   "after": "---\ntype: kit\nstatus: finished\nfinished: 2027-03-10\n---\nText\n"
+  },
+  {
+   "text": "Text\n",
+   "state": "now",
+   "after": "---\nstatus: in progress\n---\nText\n"
+  },
+  {
+   "text": "Text\n",
+   "state": "paused",
+   "after": "---\nstatus: paused\n---\nText\n"
+  },
+  {
+   "text": "Text\n",
+   "state": "finished",
+   "after": "---\nstatus: finished\nfinished: 2027-03-10\n---\nText\n"
+  },
+  {
+   "text": "---\nstatus: finished\nfinished: 2027-01-01\n---\n",
+   "state": "now",
+   "after": "---\nstatus: in progress\nfinished: \n---\n"
+  },
+  {
+   "text": "---\nstatus: finished\nfinished: 2027-01-01\n---\n",
+   "state": "paused",
+   "after": "---\nstatus: paused\nfinished: \n---\n"
+  },
+  {
+   "text": "---\nstatus: finished\nfinished: 2027-01-01\n---\n",
+   "state": "finished",
+   "after": "---\nstatus: finished\nfinished: 2027-03-10\n---\n"
+  }
+ ]
+}

@@ -21,6 +21,7 @@ import { templatesOf } from './notebookSystems.ts';
 import { NoteError } from './noteEditor.ts';
 import { eolOf, oneLine, partOf, typed, withoutAsides, withProperties } from './noteParts.ts';
 import { readProperty } from './vault/frontmatter.ts';
+import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 type C = Where & Pick<Config, 'language' | 'habits'>;
@@ -146,6 +147,30 @@ function sabbat(note: string, text: string, today: string): Sabbat {
   return { note, name: label(nameOf(note)), when, ...(next ? { next } : {}), around: /around|about|cerca|solst|equin|~/i.test(when), year, ...(last ? { last: plain(last) } : {}) };
 }
 
+/** What the phone app needs for the same page: the decks, with each note's place, the days' properties and the other folders. */
+export interface PhoneSpirit {
+  decks: { folder: string; name: string; kind: DeckKind; habit?: string; notes: { note: string; group?: string; suit?: Suit }[] }[];
+  keys: [string, string][];
+  wheel?: string;
+  practices?: string;
+  study?: string;
+}
+export async function phoneSpirit(c: C, divider: string): Promise<PhoneSpirit> {
+  const { folders } = await inside(c.vaultPath, divider);
+  const decks = await Promise.all(folders.flatMap((folder) => {
+    const kind = kindOf(folder) ? undefined : deckKind(c, folder);
+    return kind ? [deckNotes(c.vaultPath, folder).then(async ({ notes }) => {
+      const texts = (await Promise.all(notes.map(async (note) => ({ note, text: await read(c, note) })))).filter((n) => !isGuide(n.text));
+      const habit = habitFor(c, folder, kind);
+      return { folder, name: folderLabel(path.posix.basename(folder)).name, kind, ...(habit ? { habit } : {}), notes: inOrder(folder, kind, texts).map(({ note, group, suit }) => ({ note, ...(group ? { group } : {}), ...(suit ? { suit } : {}) })) };
+    })] : [];
+  }));
+  const at = (k: Folder) => folders.find((f) => kindOf(f) === k);
+  const [wheel, practices, study] = [at('wheel'), at('practices'), at('study')];
+  return { decks: runesFirst(decks), keys: [...drawKeys(c)], ...(wheel ? { wheel } : {}), ...(practices ? { practices } : {}), ...(study ? { study } : {}) };
+}
+const runesFirst = <T extends { kind: DeckKind }>(decks: T[]): T[] => [...decks.filter((d) => d.kind === 'runes'), ...decks.filter((d) => d.kind !== 'runes')];
+
 /** The folders things are drawn from, the runes first; and the readings kept in them. */
 async function readDecks(c: C, folders: string[], today: string): Promise<{ decks: Deck[]; readings: string[] }> {
   const found = await Promise.all(folders.flatMap((folder) => {
@@ -166,7 +191,7 @@ async function readDecks(c: C, folders: string[], today: string): Promise<{ deck
       habit: days[0]?.habit ?? habitFor(c, folder, kind),
     };
   });
-  return { decks: [...decks.filter((d) => d.kind === 'runes'), ...decks.filter((d) => d.kind !== 'runes')], readings: found.flatMap((d) => d.readings) };
+  return { decks: runesFirst(decks), readings: found.flatMap((d) => d.readings) };
 }
 
 export async function readSpirit(c: C, divider: unknown, now: Date): Promise<SpiritPage> {
@@ -242,6 +267,23 @@ const titled = (v: unknown) => {
   return name;
 };
 
+const PRACTICE = /^(practice|pr[áa]tica)$/i;
+const practiceText = (pt: boolean) => `---\ndate: \ntype: \nmoon_phase: \n---\n# {{title}}\n\n${(pt ? ['Intenção', 'O que usei', 'O que fiz', 'Como correu'] : ['Intention', 'What I used', 'What I did', 'How it went']).map((h) => `## ${h}\n`).join('\n')}`;
+const moonKey = (text: string) => MOON_KEYS.find((k) => readProperty(text, k) !== undefined) ?? MOON_KEYS[0];
+
+/** What addPractice and addStudy make, for the phone app. */
+export async function spiritMakes(c: C, divider: string): Promise<Make[]> {
+  const { folders } = await inside(c.vaultPath, divider);
+  const at = (kind: Folder) => folders.find((f) => kindOf(f) === kind);
+  const [practices, study] = [at('practices'), at('study')];
+  const own = (await templatesOf(c)).find((t) => PRACTICE.test(t.name));
+  const text = own?.text || practiceText(c.language === 'pt');
+  return [
+    ...(practices ? [{ kind: 'practice', folder: practices, ...(own?.text ? { template: own.note } : { templateText: text }), dated: true, set: { date: '{{date:YYYY-MM-DD}}' }, moon: { key: moonKey(text), names: moonNames(c.language) } }] : []),
+    ...(study ? [{ kind: 'study', folder: study }] : []),
+  ];
+}
+
 /** Makes a practice's note from the Practice template, its day before its name, with the moon's phase. */
 export async function addPractice(c: C, body: any, now: Date): Promise<string> {
   const dir = await inFolder(c, body?.divider, 'practices');
@@ -250,15 +292,12 @@ export async function addPractice(c: C, body: any, now: Date): Promise<string> {
   if (!isDate(date)) throw new NoteError('Choose the day.');
   const names = moonNames(c.language);
   const moon = names.includes(body?.moon) ? body.moon : names[moonOn(date)];
-  const pt = c.language === 'pt';
-  const template = (await templatesOf(c)).find((t) => /^(practice|pr[áa]tica)$/i.test(t.name))?.text
-    || `---\ndate: \ntype: \nmoon_phase: \n---\n# {{title}}\n\n${(pt ? ['Intenção', 'O que usei', 'O que fiz', 'Como correu'] : ['Intention', 'What I used', 'What I did', 'How it went']).map((h) => `## ${h}\n`).join('\n')}`;
+  const template = (await templatesOf(c)).find((t) => PRACTICE.test(t.name))?.text || practiceText(c.language === 'pt');
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
   const type = oneLine(body?.type, 60);
   return createIn(c, dir, `${date} ${name}`, (title) => {
     const text = fillTemplate(template, { title, date, now, ...formats });
-    const key = MOON_KEYS.find((k) => readProperty(text, k) !== undefined) ?? MOON_KEYS[0];
-    return withProperties(text, { date, ...(type ? { type: yaml(type) } : {}), [key]: moon });
+    return withProperties(text, { date, ...(type ? { type: yaml(type) } : {}), [moonKey(text)]: moon });
   });
 }
 

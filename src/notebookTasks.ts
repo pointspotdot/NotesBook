@@ -9,7 +9,7 @@ import { localDate } from './dates.ts';
 import { plain, todayNote } from './notebook.ts';
 import { noteAgenda, taskTicked } from './notebookDay.ts';
 import { NoteError } from './noteEditor.ts';
-import { parseTaskLine } from './tasks/lines.ts';
+import { parseTaskLine, updateTaggedLine } from './tasks/lines.ts';
 import { MIRROR, OTHERS } from './tasks/sync.ts';
 import { mirrorNote, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
@@ -30,6 +30,10 @@ export interface PageTask {
   from?: { note: string; name: string };
   /** Earlier times it was due and stayed open, the newest first: Google no longer lists them. */
   older?: string[];
+  /** Its words as the note has them, when links or signs make them other than the title: what is changed. */
+  raw?: string;
+  /** It comes back by itself: only its tick is taken from the vault (tasks/merge.ts). */
+  repeats?: true;
 }
 export interface TaskPage {
   date: string;
@@ -53,7 +57,8 @@ export function listTasks(note: string, list: string): PageTask[] {
   for (const line of findSection(note, MIRROR)?.lines ?? []) {
     const t = /^\s/.test(line) ? null : parseTaskLine(line);
     if (t?.title) {
-      out.push({ ...(t.id ? { id: t.id } : {}), title: plain(t.title), list, ...(t.due ? { due: t.due } : {}), checked: t.checked });
+      out.push({ ...(t.id ? { id: t.id } : {}), title: plain(t.title), list, ...(t.due ? { due: t.due } : {}), checked: t.checked,
+        ...(plain(t.title) !== t.title ? { raw: t.title } : {}), ...(t.recurring ? { repeats: true } : {}) });
     } else if (/^\s+>/.test(line) && out.length) {
       const last = out.at(-1)!;
       const text = line.replace(/^\s+> ?/, '');
@@ -142,18 +147,38 @@ export function listTicked(note: string, id: unknown, title: unknown, checked: u
   throw new NoteError('This task has just changed in the note. Try again.');
 }
 
+/** A task's words and day as they are written, when they can be. */
+function written(title: unknown, due: unknown): { text: string; due: string | null } {
+  const text = String(title ?? '').replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
+  if (!text) throw new NoteError('Write the task first.');
+  if (due && (typeof due !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(due) || localDate(new Date(`${due}T12:00:00`)) !== due)) throw new NoteError('This is not a day.');
+  const day = (due as string) || null;
+  const back = parseTaskLine(`- [ ] ${text}${day ? ` 📅 ${day}` : ''}`);
+  // These mean something to the sync: they would not stay in the title.
+  if (back?.title !== text || back.due !== day) throw new NoteError('A task can’t have 📅, 🔁 or #gtask/ in its text.');
+  return { text, due: day };
+}
+
+/** The list's note with a task's words and day changed, when its line still says `was`. */
+export function listChanged(note: string, id: unknown, was: { title?: unknown; due?: unknown } | undefined, title: unknown, due: unknown): string {
+  const lines = findSection(note, MIRROR)?.lines ?? [];
+  const at = lines.findIndex((l) => {
+    const t = /^\s/.test(l) ? null : parseTaskLine(l);
+    return t?.id && t.id === id && t.title === was?.title && (t.due ?? '') === (was?.due ?? '');
+  });
+  if (at < 0) throw new NoteError('This task has just changed in the note. Try again.');
+  if (parseTaskLine(lines[at])!.recurring) throw new NoteError('This task repeats: its words and days are changed in Google Tasks.');
+  const to = written(title, due);
+  lines[at] = updateTaggedLine(lines[at], { title: to.text, due: to.due });
+  return replaceSection(note, MIRROR, lines)!;
+}
+
 /** The list's note with one more task at the end. */
 export function listAdded(note: string, title: unknown, due: unknown): string {
   const lines = findSection(note, MIRROR)?.lines;
   if (!lines) throw new NoteError('The note of this list has lost its markers. Vault check, in Settings, can put them back.');
-  const text = String(title ?? '').replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
-  if (!text) throw new NoteError('Write the task first.');
-  if (due && (typeof due !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(due) || localDate(new Date(`${due}T12:00:00`)) !== due)) throw new NoteError('This is not a day.');
-  const line = `- [ ] ${text}${due ? ` 📅 ${due}` : ''}`;
-  const back = parseTaskLine(line);
-  // These mean something to the sync: they would not stay in the title.
-  if (back?.title !== text || back.due !== (due || null)) throw new NoteError('A task can’t have 📅, 🔁 or #gtask/ in its text.');
-  return replaceSection(note, MIRROR, [...lines, line])!;
+  const to = written(title, due);
+  return replaceSection(note, MIRROR, [...lines, `- [ ] ${to.text}${to.due ? ` 📅 ${to.due}` : ''}`])!;
 }
 
 type Edit = (note: string, to: (now: string) => string) => Promise<void>;
@@ -162,9 +187,9 @@ type Edit = (note: string, to: (now: string) => string) => Promise<void>;
 export async function tickInList(c: Where, body: any, now: Date, edit: Edit): Promise<void> {
   await edit(known(c, body?.list), (t) => listTicked(t, body.id, body.title, body.checked));
   const day = todayNote(c, now);
-  if (noteAgenda(await read(c, day), localDate(now), '00:00')?.tasks.some((t) => t.id === body.id)) {
-    await edit(day, (t) => taskTicked(t, body.id, body.title, body.checked)).catch(expected);
-  }
+  // The day keeps the words it was written with until the refresh.
+  const there = noteAgenda(await read(c, day), localDate(now), '00:00')?.tasks.find((t) => t.id === body.id);
+  if (there) await edit(day, (t) => taskTicked(t, body.id, there.title, body.checked)).catch(expected);
 }
 
 /** The same from the day: the tick there is the one that counts. */
@@ -172,8 +197,9 @@ export async function tickInDay(c: Where, body: any, day: string, edit: Edit): P
   await edit(day, (t) => taskTicked(t, body.id, body.title, body.checked));
   for (const l of c.taskLists) {
     const note = mirrorNote(c.vault, l.note);
-    if (!listTasks(await read(c, note), l.key).some((t) => t.id === body.id)) continue;
-    return void (await edit(note, (t) => listTicked(t, body.id, plain(String(body.title)), body.checked)).catch(expected));
+    const there = listTasks(await read(c, note), l.key).find((t) => t.id === body.id);
+    if (!there) continue;
+    return void (await edit(note, (t) => listTicked(t, body.id, there.title, body.checked)).catch(expected));
   }
 }
 
@@ -181,5 +207,30 @@ export async function tickInDay(c: Where, body: any, day: string, edit: Edit): P
 const expected = (e: unknown) => {
   if (!(e instanceof NoteError)) throw e;
 };
+
+export const changeInList = (c: Where, body: any, edit: Edit): Promise<void> => edit(known(c, body?.list), (t) => listChanged(t, body?.id, body?.was, body?.title, body?.due));
+
+/** What the lists' notes say of each task now, by its number. */
+export async function listedTasks(c: Where): Promise<Map<string, PageTask>> {
+  const all = await Promise.all(c.taskLists.map(async (l) => listTasks(await read(c, mirrorNote(c.vault, l.note)), l.key)));
+  return new Map(all.flat().flatMap((t) => (t.id ? [[t.id, t] as const] : [])));
+}
+
+/** A task of the day. `said`: its words in the day's note, when the list now has others. `pen`: what changes it, in its list. */
+export type DayTask = AgendaTask & { said?: string; pen?: { list: string; title: string; due?: string; repeats?: true } };
+
+/**
+ * Today's tasks with what their lists say of them now: the day keeps the old words and day until the refresh. One left for
+ * later, or without a day, isn't today's any more. The phone app does the same (TaskPage.inDay).
+ */
+export function tasksNow(tasks: AgendaTask[], listed: Map<string, PageTask>, today: string): DayTask[] {
+  return tasks.flatMap((t): DayTask[] => {
+    const l = listed.get(t.id);
+    if (!l || l.from) return [t];
+    if (!t.checked && !l.repeats && (!l.due || l.due > today)) return [];
+    return [{ ...t, ...(t.title === l.title ? {} : { title: l.title, said: t.title }), ...(l.repeats || !l.due ? {} : { due: l.due }),
+      ...(t.checked || l.checked ? {} : { pen: { list: l.list, title: l.raw ?? l.title, ...(l.due ? { due: l.due } : {}), ...(l.repeats ? { repeats: true } : {}) } }) }];
+  });
+}
 
 export const addToList = (c: Where, body: any, edit: Edit): Promise<void> => edit(known(c, body?.list), (t) => listAdded(t, body?.title, body?.due));

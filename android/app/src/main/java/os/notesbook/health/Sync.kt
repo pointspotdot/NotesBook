@@ -27,6 +27,31 @@ class Prefs(context: Context) {
         get() = p.getString("vaultUri", null)?.let(Uri::parse)
         set(v) = p.edit().putString("vaultUri", v?.toString()).apply()
 
+    /** The notebook's language on the PC, as last read from the vault; null before that. */
+    var language: String?
+        get() = p.getString("language", null)
+        set(v) = p.edit().putString("language", v).apply()
+
+    /** The language the vault's notes are written in, as last read from it; null before that. */
+    var written: String?
+        get() = p.getString("written", null)
+        set(v) = p.edit().putString("written", v).apply()
+
+    /** The parts of Today that are folded: "agenda", "tasks". */
+    var folded: Set<String>
+        get() = p.getStringSet("folded", null)?.toSet().orEmpty()
+        set(v) = p.edit().putStringSet("folded", v).apply()
+
+    /** The pages shown as a list, one line for each thing, instead of cards: a section's folder, "home-now", "media". */
+    var lists: Set<String>
+        get() = p.getStringSet("lists", null)?.toSet().orEmpty()
+        set(v) = p.edit().putStringSet("lists", v).apply()
+
+    /** The section last opened, which keeps its tab below Home and Today. */
+    var lastSection: String?
+        get() = p.getString("lastSection", null)
+        set(v) = p.edit().putString("lastSection", v).apply()
+
     var lastRun: String?
         get() = p.getString("lastRun", null)
         set(v) = p.edit().putString("lastRun", v).apply()
@@ -210,6 +235,7 @@ object Sync {
 
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        LauncherIcon.follow(applicationContext)
         Sync.run(applicationContext, background = true) // the result is shown in the app; no retry loop
         return Result.success()
     }

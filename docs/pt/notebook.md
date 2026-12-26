@@ -1,12 +1,14 @@
 # Usar o caderno
 
 A janela do NotesBook mostra o teu vault como um caderno. As notas são os mesmos ficheiros que o Obsidian abre: nada é
-copiado nem mudado de sítio.
+copiado nem mudado de sítio. Para as notas ficarem só no Obsidian, vê
+[Só como serviço, com o Obsidian](settings.md#só-como-serviço-com-o-obsidian).
 
 ## Os separadores
 
-Ao lado há um separador para cada pasta do primeiro nível do teu vault. **Hoje** vem sempre primeiro; **Definições** fica
-em baixo, com **Mais** logo acima quando há pastas a mais para mostrar.
+Ao lado há um separador para cada pasta do primeiro nível do teu vault. **Início** e **Hoje** vêm sempre
+primeiro; **Definições** fica em baixo, com **Mais** logo acima quando há pastas a mais para mostrar. O NotesBook abre no
+**Hoje**.
 
 Um número no início do nome da pasta marca o seu lugar, e um emoji passa a ser a sua imagem: `35 🎨 Crafts` aparece como 🎨
 Crafts, depois das pastas com números abaixo de 35. Para mudares a ordem, muda os números no Obsidian.
@@ -38,7 +40,8 @@ a pesquisa continua a encontrá-las.
 
 Cada separador abre numa página que combina com a pasta: um calendário para as notas do dia, uma estante de capas para
 livros e filmes, cartões para as pessoas, e assim por diante. O NotesBook escolhe uma sozinho, e podes escolher outra em
-**Definições → Aspeto**. Só muda a página, nunca as notas.
+**Definições → Aspeto**. Só muda a página, nunca as notas. Onde há capas ou cartões, dois ícones pequenos no canto
+superior direito mostram-nos em lista, e cada página fica como a deixaste.
 
 | Página | O que mostra | Escolhida sozinha para |
 |---|---|---|
@@ -58,12 +61,29 @@ livros e filmes, cartões para as pessoas, e assim por diante. O NotesBook escol
 
 Os nomes das pastas podem estar em português ou em inglês, com um número e um emoji antes.
 
+## Início: tudo de relance
+
+O **Início** só lê as tuas notas, e não diz o nome de nenhum evento nem de nenhuma tarefa. A nota Início do teu vault é
+outra coisa, e fica como está. De cima para baixo:
+
+- **Hoje, numa linha:** os hábitos feitos, quando é o próximo evento e quantas tarefas faltam. Clica nela para ires
+  ao Hoje.
+- **Em curso:** as capas do que andas a ler, a ver, a jogar ou a ouvir, e depois os teus projetos.
+- **O mês:** cada dia tem um sinal para o que está na nota: ✏️ escreveste, 📖 leste, 🎬 viste, 🎮 jogaste, 🎵 ouviste, 🧶
+  fizeste alguma coisa ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
+  outros meses, e um dia abre a nota dele.
+- **Dias seguidos:** há quanto tempo manténs cada hábito e o melhor até agora, em semanas quando a meta é por semana.
+- **Neste dia:** as primeiras palavras que escreveste nesta data noutros anos.
+
+Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início tem **← Início** para voltares.
+
 ## Notas do dia, media e projetos
 
 - **Calendário:** clica num dia para abrir a nota. Um dia sem nota oferece **Criar a nota deste dia**. **📊 Todos os
   hábitos**, no topo, abre a nota dos hábitos.
 - **Estante:** os títulos estão em **Agora**, **Quero**, **Terminados** e **Desisti**, pelo estado que está em cada nota. Com
-  mais do que um tipo, os botões no topo mostram só livros, só filmes, e assim por diante.
+  mais do que um tipo, os botões no topo mostram só livros, só filmes, e assim por diante. Os
+  actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam.
 - **Projetos:** cada cartão tem onde paraste, a última atualização e a próxima tarefa. Muda ali o estado, ou escolhe
   **Juntar atualização** para dizeres o que fizeste. Um projeto parado diz há quantos dias. Vê
   [Projetos](projects.md).
@@ -72,6 +92,10 @@ Os nomes das pastas podem estar em português ou em inglês, com um número e um
 
 As listas que escolheste em **Definições → Google → Tarefas**, juntas: atrasadas, hoje, a seguir e sem data. Marca uma
 tarefa, ou escreve uma nova com a lista e, se quiseres, um dia. As duas coisas vão para o Google na próxima atualização.
+
+O lápis ao lado de uma tarefa, aqui e no **Hoje**, muda o texto e o dia dela; limpa o dia para a deixares sem data. Uma
+tarefa que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o
+dia, também tiver mudado no Google antes da atualização, fica o do Google.
 
 **Antigas, ainda por marcar** são de antes de hoje e já não estão nas listas do Google. **Feitas há pouco** tem o que
 marcaste. Para veres só uma lista, escolhe-a no topo.
@@ -153,14 +177,19 @@ cadeado, e abre no Obsidian.
 
 ## A página Hoje
 
-O Hoje tem os hábitos, os eventos e as tarefas do dia, o texto da nota do dia, e a Inbox. O que marcas ou escreves aqui
+O Hoje tem os hábitos, o texto da nota do dia, os eventos e as tarefas do dia, e a Inbox. O que marcas ou escreves aqui
 vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atualização.
 
 - **Hábitos:** clica num para o marcares, ou para escreveres o número. O que tiras ou escreves em cada dia tem um campo só
   dele.
+- **O texto do dia:** as tuas notas sobre o dia, guardadas à medida que escreves.
+- **Agenda e Tarefas:** clica no título para fechares uma parte, e outra vez para a abrires. Fechada, diz quantos eventos
+  ainda decorrem ou estão para vir, ou quantas tarefas faltam. O que viste, leste e jogaste também fecha. O NotesBook
+  deixa-as como as puseste.
 - **Com quem:** as pessoas com quem estiveste. Um nome sem ficha pode ganhar uma ali, ou ficar só o nome.
 - **Vi, li, joguei, ouvi, fiz:** escolhe o que foi e escreve o título. Um título novo ganha uma nota, e a capa chega na
-  próxima atualização. Marca **Terminei** para lhe dares estrelas. Os dois botões pequenos mostram os títulos em cartões ou em
+  próxima atualização. Marca **Terminei** para lhe dares estrelas. Num actual play, diz se o
+  viste ou ouviste e que jogo é: a nota dele fica com esse jogo. Os dois botões pequenos mostram os títulos em cartões ou em
   lista.
 - **Inbox:** para o que te vem à cabeça. Escreve agora, e depois **Arrumar em…** manda a nota para o separador certo.
 
@@ -179,19 +208,29 @@ Clica no texto e escreve. Títulos, listas e ligações aparecem como se vão le
 o cursor está lá. O que escreves fica guardado um instante depois de parares, e o topo da nota diz **Guardado**.
 
 - **Ctrl+B** põe a negrito e **Ctrl+I** em itálico. **Ctrl+Enter** marca uma tarefa.
+- **+ Hora**, em **⋯** e por cima do texto do dia, ou **Ctrl+;**, escreve a hora onde está o cursor, e também a data
+  quando a nota não é de um dia. Segue os formatos dos Modelos do Obsidian, quando os definiste.
 - **Índice**, no topo, leva-te a uma parte de uma nota comprida.
-- **⋯**, ao lado, tem o que se usa menos: as propriedades, juntar uma imagem ou um PDF, e abrir a nota no Obsidian.
+- **⋯**, ao lado, tem o que se usa menos: as propriedades, juntar uma imagem, um PDF ou um ficheiro, e abrir a
+  nota no Obsidian.
   **Mostrar tudo** mostra o texto da nota como está no ficheiro.
 
 No fim de uma nota estão aquelas a que ela se liga.
 
-## Imagens e PDFs
+## Imagens, PDFs e ficheiros
 
 - **Uma imagem:** cola-a, arrasta-a para o texto, ou escolhe **⋯** → **+ Imagem**.
 - **Um PDF:** escolhe **⋯** → **+ PDF**, e um do teu vault ou deste computador. Abre ao lado da nota, para poderes ler e
-  escrever ao mesmo tempo. Escreve em **Vou na página** a página onde vais, e **Abrir livro** volta a ela.
+  escrever ao mesmo tempo. Os quatro ícones pequenos por cima dele põem-no à esquerda ou à direita da nota, por cima ou por
+  baixo, e o caderno guarda a tua escolha. Arrasta a linha entre os dois para dares mais espaço a um deles. Escreve em **Vou
+  na página** a página onde vais, e **Abrir livro** volta a ela.
 
-Ambos ficam no teu vault, por isso o Obsidian também os tem.
+- **Qualquer outro ficheiro:** arrasta-o para o texto, ou escolhe **⋯** → **+ Ficheiro**: um documento, uma folha de
+  cálculo, uma gravação. A ligação abre-o no programa que o teu PC tem para ele. Um programa, ou um tipo de ficheiro que
+  o NotesBook não conhece, só é mostrado na pasta dele.
+
+O NotesBook guarda uma cópia no teu vault, numa pasta `_files` ao lado da nota, por isso o Obsidian também a tem. Um
+ficheiro pode ter até 300 MB. Se o teu vault vai para o telemóvel, os ficheiros também vão.
 
 ## Outro nome ou outro sítio para uma nota
 

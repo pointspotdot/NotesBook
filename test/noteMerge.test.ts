@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { changes, mergedText, mergeNotes } from '../src/noteMerge.ts';
 
 const merge = (base: string, mine: string, theirs: string) => mergedText(mergeNotes(base, mine, theirs));
+
+test('the examples the phone app is tested with too (NoteTextTest.kt)', () => {
+  for (const c of JSON.parse(readFileSync(new URL('./fixtures/note-merge.json', import.meta.url), 'utf8'))) {
+    const pieces = c.pieces.map((p: string[] | object) => (Array.isArray(p) ? { kind: 'same', lines: p } : { kind: 'conflict', ...p }));
+    assert.deepEqual(mergeNotes(c.base, c.mine, c.theirs), pieces, c.what);
+  }
+});
 
 test('changes in different places are joined', () => {
   assert.equal(merge('a\nb\nc\nd', 'A\nb\nc\nd', 'a\nb\nc\nD'), 'A\nb\nc\nD');

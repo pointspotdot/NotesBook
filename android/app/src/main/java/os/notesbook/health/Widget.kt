@@ -142,8 +142,9 @@ object Widget {
         val pills = mapOf(SyncLevel.OK to R.id.widget_pill_ok, SyncLevel.WARNING to R.id.widget_pill_warn, SyncLevel.ERROR to R.id.widget_pill_err)
         for ((l, id) in pills) {
             v.setViewVisibility(id, if (l == level && !syncing && !allGood) View.VISIBLE else View.GONE)
-            if (l == level) v.setTextViewText(id, ScreenText.pillText(level, lastRun))
+            if (l == level) v.setTextViewText(id, prefs.say(ScreenText.pillText(level, lastRun)))
         }
+        v.setTextViewText(R.id.widget_pill_syncing, prefs.say("syncing"))
         v.setViewVisibility(R.id.widget_pill_syncing, if (syncing) View.VISIBLE else View.GONE)
 
         v.setImageViewResource(R.id.widget_path_dot, mark(if (allGood) "green" else path.colour))
@@ -153,10 +154,11 @@ object Widget {
             v.setViewVisibility(R.id.widget_name, if (todo) View.GONE else View.VISIBLE)
             v.setViewVisibility(R.id.widget_ok_bar, if (allGood) View.VISIBLE else View.GONE)
             v.setImageViewResource(R.id.widget_ok_bar, mark("green"))
+            v.setContentDescription(R.id.widget_ok_bar, prefs.say("synced, nothing to do"))
             v.setViewVisibility(R.id.widget_path_dot, if (todo) View.VISIBLE else View.GONE)
-            v.setTextViewText(R.id.widget_path_text, if (todo) path.text else "")
+            v.setTextViewText(R.id.widget_path_text, if (todo) prefs.say(path.text) else "")
         } else {
-            v.setTextViewText(R.id.widget_path_text, if (path.colour == "green") WidgetText.ALL_GOOD else path.text)
+            v.setTextViewText(R.id.widget_path_text, prefs.say(if (path.colour == "green") WidgetText.ALL_GOOD else path.text))
             v.setViewVisibility(R.id.widget_path_row, if (showPath) View.VISIBLE else View.GONE)
         }
         if (compact) {
@@ -165,7 +167,7 @@ object Widget {
             if (items.isNotEmpty()) {
                 v.setImageViewResource(R.id.widget_items_dot, bar(WidgetText.mostUrgent(items)))
                 v.setTextViewText(R.id.widget_items_text, items.size.toString())
-                v.setContentDescription(R.id.widget_items, WidgetText.itemsCount(items.size))
+                v.setContentDescription(R.id.widget_items, prefs.say(WidgetText.itemsCount(items.size)))
             }
         }
         if (medium) {
@@ -194,12 +196,14 @@ object Widget {
             if (item == null) continue
             val more = i == ITEM_ROWS.size - 1 && items.size > ITEM_ROWS.size
             v.setImageViewResource(dotId, mark(if (more) "grey" else item.level))
-            v.setTextViewText(textId, WidgetText.itemText(item, i, items.size, ITEM_ROWS.size))
+            val line = WidgetText.itemText(item, i, items.size, ITEM_ROWS.size)
+            v.setTextViewText(textId, if (more) prefs.say(line) else line)
             // With a single item the cards have the room for two lines, so a long one isn't cut short.
             v.setInt(textId, "setMaxLines", if (items.size <= 1) 2 else 1)
             v.setOnClickPendingIntent(rowId, itemTap(context, prefs, item, i, more))
         }
         if (full) {
+            v.setTextViewText(R.id.widget_nothing_text, prefs.say("Nothing needs attention on the PC."))
             // "Nothing needs attention" under a status line with something to do; when all is well, the line says so.
             v.setViewVisibility(R.id.widget_nothing, if (items.isEmpty() && path.colour != "green") View.VISIBLE else View.GONE)
             v.setInt(R.id.widget_path_text, "setMaxLines", if (items.size <= 1) 2 else 1)
@@ -211,7 +215,9 @@ object Widget {
         v.setOnClickPendingIntent(R.id.widget_sync, syncTap(context, prefs.backgroundSync))
         v.setOnClickPendingIntent(R.id.widget_open, openHome(context, prefs))
         v.setOnClickPendingIntent(R.id.widget_capture, capture(context))
-        v.setContentDescription(R.id.widget_sync, if (prefs.backgroundSync) "Sync now" else "Open the app and sync")
+        v.setContentDescription(R.id.widget_sync, prefs.say(if (prefs.backgroundSync) "Sync now" else "Open the app and sync"))
+        v.setContentDescription(R.id.widget_open, prefs.say("Open Home in Obsidian"))
+        v.setContentDescription(R.id.widget_capture, prefs.say("New note in the inbox"))
         return v
     }
 
