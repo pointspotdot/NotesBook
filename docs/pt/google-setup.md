@@ -55,12 +55,17 @@ ao projeto. Podem ainda aplicar-se quando a conta do Workspace inicia sessão: v
 A própria Google diz que o "segredo" de uma app para computador não é bem secreto. Mesmo assim, o NotesBook só o
 guarda no ficheiro de definições do teu PC, nunca no vault, e nunca o mostra nas definições.
 
-## 5. Publicar a app ("In production")
+## 5. Deixar a app em Testing, ou publicá-la
 
-Enquanto a app está em **Testing**, a Google termina cada sessão ao fim de **7 dias**, por isso terias de iniciar
-sessão todas as semanas.
+**Não é obrigatório publicar.** Uma app nova começa em **Testing**, e o NotesBook faz tudo assim. Escolhe o que te der
+mais jeito, e muda quando quiseres:
 
-**Audience → Publishing status → Publish app**, e confirma. Uma app usada só por quem a fez não precisa da verificação
+- **Deixá-la em Testing:** não há nada a fazer aqui. Só as contas em **Test users** podem iniciar sessão (até 100), e a
+  Google termina cada sessão ao fim de **7 dias**, por isso inicias sessão todas as semanas. O NotesBook avisa-te.
+- **Publicá-la ("In production"):** as sessões deixam de acabar ao fim de 7 dias. Isto não põe o NotesBook em nenhuma
+  loja, nem dá a ninguém acesso aos teus calendários ou tarefas.
+
+Para a publicares: **Audience → Publishing status → Publish app**, e confirma. Uma app usada só por quem a fez não precisa da verificação
 da Google. O estado mostra "In production", talvez com "Needs verification": podes ignorar isso, só limita a app a 100
 utilizadores.
 
@@ -85,7 +90,7 @@ definições**: noutro PC, cada conta inicia sessão outra vez.
 
 Uma conta tem de voltar a iniciar sessão quando:
 
-- a app ainda está em **Testing** (passo 5): de 7 em 7 dias;
+- a app está em **Testing** (passo 5): de 7 em 7 dias;
 - tiraste o acesso do NotesBook na tua conta Google, ou mudaste a palavra-passe da Google;
 - uma versão nova do NotesBook precisa de uma permissão nova.
 

@@ -181,4 +181,5 @@ ou corre `npm run startup:stop`, e depois `npm run startup:start`.
 
 ## Todas as semanas uma conta tem de iniciar sessão outra vez
 
-A app da Google ainda está em Testing: publica-a (vê [Preparar a Google](google-setup.md), passo 5).
+A app da Google está em Testing, em que a Google termina cada sessão ao fim de 7 dias. Podes deixá-la assim e iniciar
+sessão todas as semanas, ou publicá-la para isso acabar (vê [Preparar a Google](google-setup.md), passo 5).
