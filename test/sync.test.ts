@@ -19,6 +19,7 @@ import { refresh } from '../src/sync.ts';
 import type { DaySummary } from '../src/morning.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { dailyNotePath, dailyTemplatePath, habitsNotePath, phoneDataPath, phoneLogPath, trainingLogPath } from '../src/vault/layout.ts';
+import { addDays } from '../src/dates.ts';
 
 const TEMPLATE = `---
 ler: false
@@ -1068,6 +1069,21 @@ test("a habit that follows the making list: a project in the day's list ticks it
   await fs.writeFile(notePath(), (await read()).replace(/^making: .*$/m, 'making: ["[[Scarf]]"]'));
   await run();
   assert.match(await read(), /^treino: true$/m, 'a project made');
+});
+
+test("a habit that follows a task: ticked by the day's list, also in a past note without its property; the rest of it stays", async () => {
+  config.habits = [...ptHabits(), { name: 'Vitamins', property: 'vitamins', type: 'checkbox', sources: [{ kind: 'task', title: 'Vitamins' }], combine: 'any', done: { when: 'ticked' } }];
+  await run();
+  const day = (n: number) => path.join(path.dirname(notePath()), path.basename(notePath()).replace(TODAY, addDays(TODAY, -n)));
+  const line = (x: string) => `Words of mine.\n- [${x}] Vitamins · *Home* 🔁 %%t1%%\n`;
+  await fs.writeFile(day(1), `---\nmood: good\n---\n${line('x')}`);
+  await fs.writeFile(day(2), `---\nmood: good\n---\n${line(' ')}`);
+  await run();
+  assert.equal(await fs.readFile(day(1), 'utf8'), `---\nmood: good\nvitamins: true\n---\n${line('x')}`);
+  assert.equal(await fs.readFile(day(2), 'utf8'), `---\nmood: good\n---\n${line(' ')}`, 'not ticked: nothing added');
+  await fs.writeFile(day(1), (await fs.readFile(day(1), 'utf8')).replace('- [x]', '- [ ]'));
+  await run();
+  assert.match(await fs.readFile(day(1), 'utf8'), /^vitamins: false$/m, 'a tick taken back');
 });
 
 test("the refresh reports the day's events and tasks, for the Today screen; not when Google couldn't be read", async () => {

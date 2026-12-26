@@ -148,6 +148,15 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
 ## Saúde
 
 - **Os últimos 7 dias:** os passos e o sono, e os hábitos de saúde para marcar. Os números vêm da app do telemóvel.
+- **Hábitos de saúde:** cada um com os últimos 7 dias e quantas vezes este mês. Qualquer hábito pode estar aqui: marca
+  **Na página da Saúde** nas definições dele. Também pode seguir uma tarefa, como "Vitaminas" todos os dias no Google
+  Tasks ([Hábitos](vault-roles-and-habits.md#hábitos)).
+- **Ciclo:** quando as definições o leem (**Pastas e notas**, **Ciclo**), o dia em que estás, quando deve vir o próximo
+  período e os últimos. **+ Período** escreve os dias nas notas diárias, na propriedade que escolheste. Com dias
+  suficientes, mostra o sono e a energia dos treinos durante o período e nos outros dias.
+- **Plano de treinos:** **+ Treino** dá a um treino os dias da semana e os exercícios. **Fiz este treino** põe-no no
+  registo de treinos, com os exercícios para corrigires lá. O plano fica na nota das rotinas, por isso também o podes
+  escrever no Obsidian: em **Atual**, um título como `### Segunda, Quinta · Pernas` e um exercício em cada linha.
 - **O mês:** cada dia com os treinos, os passos e o sono. Em cada treino, escolhe a energia de 1 a 5 e escreve como correu:
   vai para o registo de treinos.
 - **As notas do mês:** as medidas e como te sentiste, quando tens uma nota mensal com essas partes.
@@ -166,12 +175,16 @@ Os dias em comum vêm de **Com quem**, na página Hoje. Abre uma pessoa para ver
 
 ## Uma associação ou um trabalho
 
-A página **Área** tem o que vem aí, os projetos e os papéis, os eventos passados, as reuniões, os textos e as ideias. Cada
-parte é uma pasta: `Eventos`, `Reuniões`, `Projetos`, `Papéis`, `Escrita`, `Ideias` e `Inbox`. Só aparecem as que existem, e
-os botões no topo criam uma nota em cada uma.
+A página **Área** começa pelo que vem aí, dia a dia. Depois vêm os projetos e os papéis, cada um com as suas notas, e no fim
+o que já passou e o que escreveste, tudo junto: os botões ali mostram só os eventos, as reuniões, os textos ou as ideias.
+Cada parte é uma pasta: `Eventos`, `Reuniões`, `Projetos`, `Papéis`, `Escrita`, `Ideias` e `Inbox`. Só aparecem as que
+existem. **+ Novo** cria um evento, uma reunião, um texto ou uma ideia.
 
-O que está na `Inbox` dela tem **Arrumar em…**, para ir para uma das outras pastas. Um separador pode ter várias áreas, cada
-uma na sua pasta.
+Os eventos que esperam na `Inbox` dela aparecem com o que vem aí. **Arrumar … em Eventos** envia-os todos para a pasta dos
+eventos, depois de perguntar; **Arrumar em…**, ao lado de um quando lhe apontas, envia-o para outra pasta. As outras notas da
+`Inbox` têm uma lista própria. A nota de um evento continua a acompanhá-lo onde quer que esteja, e no Obsidian está na pasta nova.
+
+Um separador pode ter várias áreas, cada uma na sua pasta.
 
 ## Runas, tarot e outras coisas que tiras
 

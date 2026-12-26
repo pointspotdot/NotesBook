@@ -148,6 +148,15 @@ in Obsidian. The one used last comes first.
 ## Health
 
 - **The last 7 days:** steps and sleep, and the health habits to tick. The numbers come from the phone app.
+- **Health habits:** each with its last 7 days and how many times this month. Any habit can be here: tick **On the Health
+  page** in its settings. One can also follow a task, such as a daily "Vitamins" in Google Tasks
+  ([Habits](vault-roles-and-habits.md#habits)).
+- **Cycle:** when the settings read it (**Folders and notes**, **Cycle**), the day you are on, when the next period is
+  likely and the last ones. **+ Period** writes the days in their daily notes, in the property you chose. With enough
+  days written, it shows your sleep and your workouts' energy during the period and on the other days.
+- **Training plan:** **+ Workout** gives a workout its days of the week and its exercises. **I did this workout** puts it
+  in the training log, with the exercises to correct there. The plan is in the routines' note, so you can also write it
+  in Obsidian: under **Current**, a heading like `### Monday, Thursday · Legs` and an exercise on each line.
 - **The month:** each day with its workouts, steps and sleep. For each workout, choose the energy from 1 to 5 and write
   how it went: it goes to the training log.
 - **Notes for the month:** the measurements and how you felt, when you have a monthly note with those parts.
@@ -167,12 +176,16 @@ them.
 
 ## An association or a job
 
-The page **Area** has what is coming, the projects and roles, the past events, the meetings, the texts and the ideas. Each
-is a folder: `Events`, `Meetings`, `Projects`, `Roles`, `Writing`, `Ideas` and `Inbox`. Only the ones that exist show, and
-the buttons at the top make a note in each.
+The page **Area** starts with what is coming, day by day. Then come the projects and the roles, each with its notes, and at
+the end what went by and what you wrote, together: the buttons there show only the events, the meetings, the texts or the
+ideas. Each part is a folder: `Events`, `Meetings`, `Projects`, `Roles`, `Writing`, `Ideas` and `Inbox`. Only the ones that
+exist show. **+ New** makes an event, a meeting, a text or an idea.
 
-What is in its `Inbox` has **File in…**, to send it to one of the other folders. A section can have several areas, each
-in a folder of its own.
+The events waiting in its `Inbox` show with what is coming. **File … in Events** sends them all to the events' folder, after
+asking; **File in…**, beside one when you point at it, sends it to another folder. The other notes of the `Inbox` have a
+list of their own. An event's note keeps following its event wherever it is, and in Obsidian you find it in its new folder.
+
+A section can have several areas, each in a folder of its own.
 
 ## Runes, tarot and other things you draw
 

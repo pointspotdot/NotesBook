@@ -7,9 +7,11 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { safeName } from './capture.ts';
 import type { Config } from './config.ts';
-import { cycleDay, cycleLine, readCycle } from './cycle.ts';
+import { CYCLE_DAYS, type Cycle, cycleDay, cycleLine, cycleOn, daysBetween, type PeriodSpan, readCycle } from './cycle.ts';
 import { addDays, localDate } from './dates.ts';
-import { type HabitDef, readThresholds } from './habits.ts';
+import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
+import { followedTask } from './habitTasks.ts';
+import { type PlannedWorkout, planSet, planWeek, readPlan, weekOf } from './healthPlan.ts';
 import { type HealthDay, healthDays, healthHabits, trainingEntries } from './healthMonth.ts';
 import { texts } from './i18n.ts';
 import { yaml } from './mediaDetails.ts';
@@ -24,7 +26,7 @@ import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { VaultIO } from './vault/io.ts';
 import { habitsNotePath } from './vault/layout.ts';
 import { parsePhoneLog, type PhoneDay } from './vault/phoneLog.ts';
-import { anyMonth, phoneFiles, phoneLogNote, trainingLogNote } from './vault/roles.ts';
+import { anyMonth, dailyNote, phoneFiles, phoneLogNote, trainingLogNote } from './vault/roles.ts';
 import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
@@ -249,9 +251,14 @@ export interface HealthPage {
   /** The properties of the habits about health. */
   habits: string[];
   cycle?: string;
+  /** The cycle in full, when the settings read it. */
+  course?: Course;
+  /** The health habits that are ticked or not: the last seven days (none: nothing to say of that day), and this month's count. */
+  ticks: { name: string; property: string; days: (boolean | null)[]; month: number }[];
   month: HealthMonth;
   medication: { note: string; now: Table | null; changes: { date: string; text: string }[] } | null;
-  routine: { note: string; words: string[] } | null;
+  /** `plan`: its workouts, with those done this week (healthPlan.ts). */
+  routine: { note: string; words: string[]; plan: PlannedWorkout[] } | null;
   goals: { note: string; table: Table | null } | null;
   appointments: { coming: Appointment[]; past: Appointment[] };
   /** The divider's own notes and what doesn't fit anywhere else. */
@@ -311,6 +318,107 @@ function marksOf(h: HabitDef | undefined, thresholds: Map<string, number>) {
   return all.filter((m): m is { name: string; at: number } => m.at !== undefined);
 }
 
+/** Some days' sleep and the energy of their workouts, on average; none with fewer than three to go by. */
+export interface HowItWent { sleep?: number; energy?: number }
+export interface Course {
+  /** The daily note's property the page writes in; none: the settings name none. */
+  property?: string;
+  day?: number;
+  periodDay?: number;
+  next?: string;
+  /** The average cycle, in days. */
+  length?: number;
+  /** The days of this one's period, up to the last there is. */
+  bleeding: number;
+  /** The last ones, the newest first. */
+  periods: PeriodSpan[];
+  during?: HowItWent;
+  others?: HowItWent;
+}
+
+const LEAST = 3;
+async function courseOf(c: Config, files: VaultIO, cycle: Cycle, today: string): Promise<Course> {
+  const at = cycleDay(cycle, today);
+  const last = cycle.periods.at(-1);
+  const property = c.vault.cycle.property?.trim();
+  const out: Course = { ...(property ? { property } : {}), ...at, ...(cycle.length ? { length: Math.round(cycle.length) } : {}), bleeding: at.day && last ? daysBetween(last.start, last.end) + 1 : 0, periods: cycle.periods.slice(-3).reverse() };
+  if (!cycle.periods.length) return out;
+  // From the first period on: before it, a day without one may only be a day nobody wrote down.
+  const dates = Array.from({ length: CYCLE_DAYS }, (_, i) => addDays(today, i - CYCLE_DAYS + 1)).filter((d) => d >= cycle.periods[0].start);
+  const days = await healthDays(c, files, dates, dates.map(() => null), cycle);
+  const months = [...new Set(dates.map((d) => d.slice(0, 7)))];
+  const entries = (await Promise.all(months.map(async (m) => readEntries((await read(c, trainingLogNote(c.vault, m))) ?? '')))).flat();
+  const mean = (xs: number[]) => (xs.length < LEAST ? undefined : Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10);
+  const went = (within: boolean): HowItWent => {
+    const sleep = mean(days.filter((d) => Boolean(d.period) === within).flatMap((d) => d.sleep ?? []));
+    const energy = mean(entries.filter((e) => e.date >= dates[0] && e.date <= today && cycle.days.has(e.date) === within).flatMap((e) => e.energy ?? []));
+    return { ...(sleep === undefined ? {} : { sleep }), ...(energy === undefined ? {} : { energy }) };
+  };
+  return { ...out, during: went(true), others: went(false) };
+}
+
+/** The days to write a period in, or to take it from. */
+export function periodDays(body: any, today: string): string[] {
+  const { from, to } = body ?? {};
+  if (!isDate(from) || !isDate(to) || to > today) throw new NoteError('Choose days up to today.');
+  const n = daysBetween(from, to) + 1;
+  if (n < 1) throw new NoteError('The last day comes before the first.');
+  if (n > 15) throw new NoteError('Write one period at a time: up to 15 days.');
+  return Array.from({ length: n }, (_, i) => addDays(from, i));
+}
+
+/** The ticked health habits. A tick in the day's tasks counts before the habit has it (habitTasks.ts). */
+async function ticksOf(c: Config, files: VaultIO, today: string, thresholds: Map<string, number>): Promise<HealthPage['ticks']> {
+  const habits = healthHabits(c.habits).filter((h) => h.type === 'checkbox');
+  if (!habits.length) return [];
+  const from = [addDays(today, -6), `${today.slice(0, 7)}-01`].sort()[0];
+  const dates = Array.from({ length: daysBetween(from, today) + 1 }, (_, i) => addDays(from, i));
+  const notes = await Promise.all(dates.map((d) => read(c, dailyNote(c.vault, d))));
+  return habits.map((h) => {
+    const said = notes.map((n) => {
+      if (n === null) return null;
+      const value = parseValue(h.type, readProperty(n, h.property));
+      return isDone(h, value === true ? value : (followedTask(h, n) ?? value), thresholds);
+    });
+    return { name: h.name, property: h.property, days: said.slice(-7), month: said.filter((x, i) => x && dates[i].startsWith(today.slice(0, 7))).length };
+  });
+}
+
+/** The plan's note changed; made beside the training log when there is none yet. */
+export async function planChange(c: Config, body: any): Promise<{ note: string; change: (text: string) => string }> {
+  const divider = await mustBeDivider(c, body?.divider);
+  const there = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  const change = (text: string) => planSet(text, body, c.language);
+  if (there) return { note: there, change };
+  const pt = c.language === 'pt';
+  const log = trainingLogNote(c.vault, 'YYYY-MM').split('/').slice(0, -1);
+  const dir = log.length && `${log.join('/')}/`.startsWith(`${divider}/`) ? log.join('/') : divider;
+  const name = pt ? 'Rotinas' : 'Routines';
+  // Checked before the note is made: a refusal leaves nothing behind.
+  const text = `# ${name}\n\n## ${pt ? 'Atual' : 'Current'}\n`;
+  change(text);
+  return { note: await createIn(c, dir, name, () => text), change };
+}
+
+/** A workout of the plan, done: its entry in the training log, with its exercises to correct there. */
+export async function planDone(c: Config, body: any, now: Date): Promise<{ note: string; change: (text: string) => string }> {
+  const today = localDate(now);
+  if (!isDate(body?.date) || body.date > today) throw new NoteError('Choose a day up to today.');
+  const divider = await mustBeDivider(c, body?.divider);
+  const note = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  const workout = note && readPlan((await read(c, note)) ?? '').find((w) => w.name === body.name);
+  if (!workout) throw new NoteError(CHANGED);
+  const log = trainingLogNote(c.vault, body.date.slice(0, 7));
+  if ((await read(c, log)) === null) throw new NoteError("This month's training log isn't there yet: it is made at the next refresh.");
+  const cycle = await readCycle(c, io(), today);
+  return { note: log, change: (text) => {
+    if (readEntries(text).some((e) => e.date === body.date && e.routine === workout.name)) throw new NoteError('This workout is already in the log for this day.');
+    const next = addStubs(text, [{ date: body.date, title: workout.name, cycleDay: cycle && cycleDay(cycle, body.date).day }], texts(c.language));
+    const n = readEntries(next).filter((e) => e.date === body.date).findIndex((e) => e.routine === workout.name);
+    return workout.exercises.length ? trainingSet(next, { date: body.date, n, words: workout.exercises.map((e) => `- ${e}`).join('\n'), was: '' }, undefined, c.language) : next;
+  } };
+}
+
 export async function readHealth(c: Config, folder: string, month: unknown, now: Date): Promise<HealthPage> {
   const divider = await mustBeDivider(c, folder);
   const today = localDate(now);
@@ -351,10 +459,12 @@ export async function readHealth(c: Config, folder: string, month: unknown, now:
     week: await healthDays(c, files, Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)), undefined, cycle),
     marks: { steps: marksOf(phoneHabit('steps'), thresholds), sleep: marksOf(phoneHabit('sleep'), thresholds) },
     habits: healthHabits(c.habits).map((h) => h.property),
+    ticks: await ticksOf(c, files, today, thresholds),
+    ...(cycle && cycleOn(c) ? { course: await courseOf(c, files, cycle, today) } : {}),
     ...(cycle?.periods.length ? { cycle: cycleLine(cycleDay(cycle, today), today, t) } : {}),
     month: await readHealthMonth(c, month, now),
     medication: medication ? { note: medication, now: tableIn(inPart(medText, HEADS.current)), changes: trainingEntries(medText).filter((e) => e.routine).map((e) => ({ date: e.date, text: e.routine })).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5) } : null,
-    routine: routines ? { note: routines, words: wordsIn(inPart(routineText, HEADS.current)).filter((l) => !/:$/.test(l)).slice(0, 8) } : null,
+    routine: routines ? { note: routines, words: wordsIn(inPart(routineText, HEADS.current)).filter((l) => !/:$/.test(l)).slice(0, 8), plan: planWeek(readPlan(routineText), await weekEntries(c, today), today) } : null,
     goals: goals ? { note: goals, table: tableIn(withoutAsides(goalText).split(/\r?\n/)) } : null,
     appointments: {
       coming: appointments.filter((a) => a.date >= today).sort((a, b) => a.date.localeCompare(b.date)),
@@ -364,6 +474,12 @@ export async function readHealth(c: Config, folder: string, month: unknown, now:
     others: (await itemsOf(c.vaultPath, others.filter((n) => !own.notes.includes(n)))).sort(newestFirst),
     months: await items(monthFiles), phone: await items(written),
   };
+}
+
+/** This week's workouts in the log, which may be of two months. */
+async function weekEntries(c: Config, today: string): Promise<TrainingEntry[]> {
+  const months = [...new Set(weekOf(today).map((d) => d.slice(0, 7)))];
+  return (await Promise.all(months.map(async (m) => readEntries((await read(c, trainingLogNote(c.vault, m))) ?? '')))).flat();
 }
 
 /** What to write in the training log for a day: its note, and how its text changes. */

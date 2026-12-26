@@ -3,7 +3,7 @@
 
 import { $, confirmDialog, el, markDirty, state, said, tr } from './core.js';
 
-export const SOURCE_KINDS = { manual: tr`Typed in the note`, phone: tr`Phone (Health Connect)`, vault: tr`Training log`, media: tr`Media in the day's note`, making: tr`Projects in the day's note` };
+export const SOURCE_KINDS = { manual: tr`Typed in the note`, phone: tr`Phone (Health Connect)`, vault: tr`Training log`, media: tr`Media in the day's note`, making: tr`Projects in the day's note`, task: tr`A task` };
 /** The media types a habit can follow (habits.ts MEDIA_SOURCE_TYPES). */
 const MEDIA_TYPE_NAMES = { book: tr`a book`, film: tr`a film`, series: tr`a series`, game: tr`a game`, ttrpg: tr`a TTRPG`, music: tr`music`, podcast: tr`a podcast`, artist: tr`a musical artist`, other: tr`other media` };
 export const SUMMARY_NAMES = { total: tr`Total of the day`, duration: tr`Duration`, last: tr`Last reading`, average: tr`Average of the day`, exists: tr`Any data (yes/no)` };
@@ -55,17 +55,35 @@ export function renderHabits() {
   const threshold = (t, path, ...before) => el('div', { class: 'source-row fill', 'data-field': path }, ...before,
     text(t, 'property', `${path}.property`, tr`property in the habits note`, 22), 'default', number(t, 'default', `${path}.default`));
 
+  /** The task a habit follows, among those of the lists; its words are enough, so one not there now can be typed. */
+  const taskChoice = (h, s, path) => {
+    const tasks = cat.tasks ?? [];
+    if (!tasks.length) return text(s, 'title', path, tr`the task's title, as in Google Tasks`, 28);
+    const gone = s.title && !tasks.some((t) => t.title === s.title) ? [s.title] : [];
+    const group = (label, titles) => (titles.length ? el('optgroup', { label }, ...titles.map((t) => el('option', { value: t, text: t, selected: s.title === t }))) : null);
+    return el('select', { 'data-field': path, 'aria-label': tr`Task`, on: { change: (e) => {
+      s.title = e.target.value;
+      // A habit with no name yet gets the task's, without the sign before it.
+      const name = s.title.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+      if (!h.name && name) h.name = name;
+      if (!h.property && name) h.property = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^[_\d]+|_+$/g, '');
+      redraw();
+    } } }, el('option', { value: '', text: tr`Choose a task…`, selected: !s.title }), ...[group(tr`In use now`, gone), group(tr`Repeat`, tasks.filter((t) => t.repeats).map((t) => t.title)), group(tr`Only once`, tasks.filter((t) => !t.repeats).map((t) => t.title))].filter(Boolean));
+  };
+
   const sourceRow = (h, s, i, j) => {
     const path = `habits[${i}].sources[${j}]`;
     const kind = choice(s, 'kind', SOURCE_KINDS, () => {
-      for (const k of ['dataType', 'summary', 'filter', 'from', 'mediaType']) delete s[k];
+      for (const k of ['dataType', 'summary', 'filter', 'from', 'mediaType', 'title']) delete s[k];
       if (s.kind === 'phone') Object.assign(s, { dataType: 'steps', summary: 'total' });
       if (s.kind === 'vault') s.from = 'trainingLog';
       if (s.kind === 'media') s.mediaType = 'book';
+      if (s.kind === 'task') s.title = '';
       redraw();
     }, `${path}.kind`);
     const parts = [kind];
     if (s.kind === 'media') parts.push(choice(s, 'mediaType', MEDIA_TYPE_NAMES, changed, `${path}.mediaType`));
+    if (s.kind === 'task') parts.push(taskChoice(h, s, `${path}.title`));
     if (s.kind === 'phone') {
       const type = cat.phoneTypes[s.dataType];
       parts.push(choice(s, 'dataType', phoneNames, () => { s.summary = cat.phoneTypes[s.dataType].summaries[0]; delete s.filter; redraw(); }, `${path}.dataType`));
@@ -104,7 +122,7 @@ export function renderHabits() {
   };
 
   /** A closed habit's line: its type, where its value comes from and when it's done. */
-  const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? tr`training log` : s.kind === 'media' ? tr`${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : s.kind === 'making' ? tr`a project in making` : tr`typed in the note`);
+  const sourceName = (s) => (s.kind === 'phone' ? phoneNames[s.dataType] ?? s.dataType : s.kind === 'vault' ? tr`training log` : s.kind === 'media' ? tr`${MEDIA_TYPE_NAMES[s.mediaType] ?? s.mediaType} in media` : s.kind === 'making' ? tr`a project in making` : s.kind === 'task' ? tr`the task ${s.title || '…'}` : tr`typed in the note`);
   const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), tr`done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`, h.perWeek ? GOAL_NAMES[h.perWeek] : '', h.restDays?.length ? tr`rest: ${WEEKDAYS.filter(([d]) => h.restDays.includes(d)).map(([, n]) => n).join(', ')}` : '']
     .filter(Boolean).join(' · ');
 
@@ -158,6 +176,11 @@ export function renderHabits() {
     } } }), ` ${label} `);
     box.append(field(tr`Rest days`, `${path}.restDays`, el('div', { class: 'source-row' }, ...WEEKDAYS.map(([d, label]) => restBox(d, label))),
       tr`Not done on one of these, a streak isn't broken. A daily note with rest: true is a rest day for every habit.`));
+    const auto = h.type === 'number' || h.sources.some((s) => s.kind === 'phone' || s.kind === 'vault');
+    box.append(field(tr`On the Health page`, `${path}.health`, el('input', { type: 'checkbox', checked: h.health ?? auto, on: { change: (e) => {
+      if (e.target.checked === auto) delete h.health; else h.health = e.target.checked;
+      changed();
+    } } }), tr`With its last 7 days, and in the month's health note.`));
     if (isNumber) {
       const levels = block(tr`Levels (optional, e.g. for a heatmap)`, `${path}.levels`,
         ...(h.levels ?? []).map((l, k) => levelRow(h, l, i, k)),
@@ -205,6 +228,7 @@ export function habitsToSave() {
     const out = { name: h.name.trim(), property: h.property.trim(), type: h.type, sources: h.sources.map((s) => {
       if (s.kind === 'media') return { kind: 'media', mediaType: s.mediaType };
       if (s.kind === 'making') return { kind: 'making' };
+      if (s.kind === 'task') return { kind: 'task', title: (s.title ?? '').trim() };
       if (s.kind !== 'phone') return s.kind === 'vault' ? { kind: 'vault', from: 'trainingLog' } : { kind: 'manual' };
       const filter = Object.fromEntries(Object.entries(s.filter ?? {}).filter(([, v]) => v?.trim()).map(([k, v]) => [k, v.trim()]));
       return { kind: 'phone', dataType: s.dataType, summary: s.summary, ...(Object.keys(filter).length ? { filter } : {}) };
@@ -215,6 +239,7 @@ export function habitsToSave() {
     }
     if (h.perWeek) out.perWeek = h.perWeek;
     if (h.restDays?.length) out.restDays = h.restDays;
+    if (typeof h.health === 'boolean') out.health = h.health;
     return out;
   });
 }

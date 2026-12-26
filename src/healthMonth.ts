@@ -81,8 +81,8 @@ export function medicationChanges(text: string, month: string): { date: string; 
   return trainingEntries(text).filter((e) => e.date.startsWith(month) && e.routine).map((e) => ({ date: e.date, text: e.routine }));
 }
 
-/** The habits the health note shows: those the phone or the training log fill in, and the number habits. */
-export const healthHabits = (habits: HabitDef[]) => habits.filter((h) => h.type === 'number' || h.sources.some((s) => s.kind === 'phone' || s.kind === 'vault'));
+/** The habits the health note shows: as each one says, or those the phone or the training log fill in and the number habits. */
+export const healthHabits = (habits: HabitDef[]) => habits.filter((h) => h.health ?? (h.type === 'number' || h.sources.some((s) => s.kind === 'phone' || s.kind === 'vault')));
 
 const q = (line: string) => (line ? `> ${line}` : '>');
 const decimal = (n: number) => String(Math.round(n * 10) / 10);

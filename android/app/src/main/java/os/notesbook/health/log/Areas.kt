@@ -27,7 +27,7 @@ data class AreaFolders(val folder: String, val name: String, val sections: Map<S
 }
 
 /** What the page needs of a note, read once. [says]: how it begins, when that is words. */
-data class AreaNote(val path: String, val date: LocalDate?, val time: String, val place: String, val cancelled: Boolean, val says: String?)
+data class AreaNote(val path: String, val date: LocalDate?, val time: String, val place: String, val cancelled: Boolean, val says: String?, /** The first thing written in it that isn't a heading. */ val first: String? = null)
 
 /** A project or a role: a folder with its notes, or a single note. [note]: the one with the folder's name. */
 data class AreaCard(val name: String, val note: String?, val says: String?, val changed: Long?, val notes: List<String>)
@@ -37,9 +37,16 @@ data class Area(
     val projects: List<AreaCard>, val roles: List<AreaCard>,
     /** By part: what is of days gone by, or of none. */
     val past: Map<String, List<DatedGame>>,
+    /** The first thing written in each of those, by its path. */
+    val says: Map<String, String> = emptyMap(),
 ) {
     val folder get() = folders.folder
     val name get() = folders.name
+    /** Those of [coming] that wait in the inbox, and where they go together. */
+    val waiting get() = coming.filter { folders.inInbox(it.path) }
+    val eventsIn get() = folders.sections["events"]?.firstOrNull()
+    /** What is in the inbox and isn't said among what's coming. */
+    val left get() = inbox.filter { it !in coming }
 }
 
 data class AreaPage(
@@ -59,7 +66,9 @@ object Areas {
     fun read(path: String, text: String, w: EventWords): AreaNote {
         fun said(key: String?) = key?.let { DayNote.property(text, it) }?.trim().orEmpty()
         val date = DAY.find(Games.name(path))?.value?.let(Crafts::date) ?: Crafts.date(said(w.date))
-        return AreaNote(path, date, said(w.time), said(w.place), w.cancelled != null && said(w.status) == w.cancelled, says(text, Games.label(Games.name(path))))
+        return AreaNote(path, date, said(w.time), said(w.place), w.cancelled != null && said(w.status) == w.cancelled, says(text, Games.label(Games.name(path))),
+            // The PC takes the name whole here, without its day.
+            Sheets.lines(text, Games.name(path)).first.firstOrNull { it.kind != "head" }?.text)
     }
 
     /** A note's first line, when it's neither a heading nor in a list. */
@@ -91,15 +100,17 @@ object Areas {
         fun day(n: DatedGame) = n.date ?: Instant.ofEpochMilli(changed[n.path] ?: 0).atZone(ZoneId.systemDefault()).toLocalDate()
         val newestDated = Comparator<DatedGame> { a, b -> newest.compare(a.path, b.path) }
         val soonest = compareBy<DatedGame> { it.date }.thenBy { it.time }.then { a, b -> ScreenText.natural(a.name, b.name) }
+        val first = notes.mapNotNull { n -> n.first?.let { n.path to it } }.toMap()
         val all = areas.map { a ->
             fun dirs(part: String) = a.sections[part].orEmpty()
             fun of(part: String) = dirs(part).flatMap(::under).map(::dated)
             val own = paths.filter { parent(it) == a.folder }.sortedWith(byName)
             val main = main(own, a.folder)
+            val past = PAST.associateWith { part -> of(part).filter { it.date == null || it.date < today }.sortedWith(compareByDescending<DatedGame> { day(it) }.then(newestDated)) }
             Area(
                 a, main, own - setOfNotNull(main), a.sections.keys.flatMap(::of).filter { it.date != null && it.date >= today }.sortedWith(soonest),
                 of("inbox").sortedWith(compareBy<DatedGame> { it.date ?: LocalDate.MIN }.then(newestDated)), cards(dirs("projects")), cards(dirs("roles")),
-                PAST.associateWith { part -> of(part).filter { it.date == null || it.date < today }.sortedWith(compareByDescending<DatedGame> { day(it) }.then(newestDated)) },
+                past, past.values.flatten().mapNotNull { n -> first[n.path]?.let { n.path to it } }.toMap(),
             )
         }
         val called = (listOf(divider) + all.flatMap { a -> listOf(a.name) + (a.projects + a.roles).map { it.name } }).filter(String::isNotEmpty).map(::same).toSet()

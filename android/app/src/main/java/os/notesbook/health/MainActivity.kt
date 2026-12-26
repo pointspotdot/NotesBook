@@ -1159,9 +1159,10 @@ class MainActivity : ComponentActivity() {
     }, column(14))
 
     private fun dividerPage(v: Notes) {
-        title(listOf(v.divider.icon, title(v.divider)).filter(String::isNotEmpty).joinToString(" "))
+        // A section with one area is that area.
+        title(listOf(v.divider.icon, v.area?.areas?.singleOrNull()?.name?.ifEmpty { null } ?: title(v.divider)).filter(String::isNotEmpty).joinToString(" "))
         val cards = !v.titles.isNullOrEmpty() || !v.people.isNullOrEmpty() || !v.crafts?.projects.isNullOrEmpty() || !v.projects.isNullOrEmpty() ||
-            v.games?.systems?.any { it.games.isNotEmpty() } == true || v.area?.areas?.any { it.projects.isNotEmpty() || it.roles.isNotEmpty() } == true || !v.sheets?.groups.isNullOrEmpty()
+            v.games?.systems?.any { it.games.isNotEmpty() } == true || !v.sheets?.groups.isNullOrEmpty()
         if (cards) page.getChildAt(page.childCount - 1).let { name ->
             page.removeView(name)
             page.addView(LinearLayout(this).apply {
@@ -1930,44 +1931,140 @@ class MainActivity : ComponentActivity() {
     /** Each area folds, when there's more than one. */
     private fun areas(v: Notes, p: AreaPage) {
         val alone = p.areas.size == 1
-        if (!alone) areaTasks(p)
-        for (a in p.areas) if (alone || folding("area ${a.folder}", areaName(v, a), 0)) area(v, a) { if (alone) areaTasks(p) }
+        if (!alone && p.tasks.isNotEmpty()) page.addView(Flow(this, dp(8)).apply { areaTasks(p, true).forEach(::addView) }, column(12))
+        val shows = p.areas.find { it.projects.isNotEmpty() }
+        for (a in p.areas) if (alone || folding("area ${a.folder}", areaName(v, a), 0)) area(v, a, if (alone) areaTasks(p, p.tasks.size > 1) else emptyList(), a === shows)
     }
 
     private fun areaName(v: Notes, a: Area) = a.name.ifEmpty { title(v.divider) }
 
-    private fun areaTasks(p: AreaPage) {
-        if (p.tasks.isEmpty()) return
-        heading(words.tasks)
-        for ((list, n) in p.tasks) page.addView(noteRow(words.area.toDo(n), list.name) {
+    private fun areaTasks(p: AreaPage, /** Says which list each is. */ named: Boolean) = p.tasks.map { (list, n) ->
+        "${if (named) list.name else words.tasks}: ${words.area.toDo(n)}".let { says -> pill(says, says) {
             go(dividers.find { it.kind == "tasks" }?.let { Place(it.folder) } ?: Place())
             onlyList = list.note
-        }, column())
+        } }
     }
 
-    /** What is coming, the inbox, the projects and the roles, and folded, what went by and what was written. */
-    private fun area(v: Notes, a: Area, tasks: () -> Unit) {
+    /** What is coming by day, the inbox, the projects and the roles with their notes, and together what went by and what was written. */
+    private fun area(v: Notes, a: Area, tasks: List<View>, /** With the choice of a list or cards. */ shows: Boolean) {
         fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
-        fun dated(key: String, all: List<DatedGame>) = some("${a.folder} $key", all, 6, v) { few -> for (n in few) page.addView(noteRow(whenGame(n, false), n.name) { open(n.path) }, column()) }
         val w = words.area
+        if (a.coming.isNotEmpty()) page.addView(text(w.coming(a.coming.size), 15f, soft), column(4))
         val makes = v.divider.makes.filter { m -> a.folders.sections[m.kind].orEmpty().contains(m.folder) }
-        if (makes.isNotEmpty()) page.addView(Flow(this, dp(8)).apply { for (m in makes) addView(makePill(v.divider, m, areaName(v, a))) }, column(12))
-        a.main?.let { page.addView(row(words.aboutSystem(areaName(v, a))) { open(it) }, column(6)) }
-        for (n in a.notes) page.addView(row(Games.name(n)) { open(n) }, column())
+        page.addView(Flow(this, dp(8)).apply {
+            if (makes.size == 1) addView(makePill(v.divider, makes[0], areaName(v, a)))
+            if (makes.size > 1) addView(pill("+ ${w.newOne}", "${w.newOne}: ${areaName(v, a)}") {
+                AlertDialog.Builder(this@MainActivity).setTitle(w.newOne).setItems(makes.map { words.makes.getValue(it.kind) }.toTypedArray()) { _, i -> make(v.divider, makes[i]) }
+                    .setNegativeButton(words.cancel, null).create().asPaper()
+            })
+            a.main?.let { addView(pill(w.about, "${w.about}: ${areaName(v, a)}") { open(it) }) }
+            for (n in a.notes) addView(pill(Games.name(n), Games.name(n)) { open(n) })
+            tasks.forEach(::addView)
+        }, column(12))
+
         heading(words.nextGames)
         if (a.coming.isEmpty()) quiet(w.none)
-        dated("coming", a.coming)
-        tasks()
-        if (a.inbox.isNotEmpty()) heading("${w.inbox} (${a.inbox.size})")
-        some("${a.folder} inbox", a.inbox, 6, v) { few ->
+        val days = a.coming.groupBy { it.date!! }.toList()
+        val whole = "${a.folder} coming" in opened || days.size <= DAYS_AHEAD
+        for ((date, all) in if (whole) days else days.take(DAYS_AHEAD)) page.addView(dayAhead(v, date, all, ::open), column(10))
+        if (!whole) page.addView(row(w.moreComing(days.drop(DAYS_AHEAD).sumOf { it.second.size }), C.accent) { opened += "${a.folder} coming"; redraw(v) }, column())
+        val to = a.eventsIn
+        if (to != null && a.waiting.isNotEmpty()) page.addView(Flow(this, 0).apply { w.fileAll(a.waiting.size, Games.label(to)).let { says -> addView(pill(says, says) { fileEvents(a.waiting, to, says) }) } }, column(10))
+
+        if (a.left.isNotEmpty()) heading("${w.inbox} (${a.left.size})")
+        some("${a.folder} inbox", a.left, 6, v) { few ->
             for (n in few) page.addView(inboxRow(n.name, n.date?.let { whenGame(n, false) }, { open(n.path) }) { sortNote(n.path, a.folders) }, column())
         }
-        for ((name, cards) in listOf(w.projects to a.projects, w.roles to a.roles)) if (cards.isNotEmpty()) {
-            heading(name)
-            for (c in cards) if (asList(v.divider.folder) && c.note != null) page.addView(line(c.name, c.says?.lineSequence()?.firstOrNull(), null, null) { open(c.note) }, column()) else page.addView(areaCard(v, "${a.folder} $name ${c.name}", c, ::open), column(10))
+
+        if (a.projects.isNotEmpty()) {
+            heading(w.projects)
+            if (shows) page.getChildAt(page.childCount - 1).let { name ->
+                page.removeView(name)
+                page.addView(LinearLayout(this).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(name, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                    addView(showAs(v.divider.folder))
+                }, column(20))
+            }
+            for (c in a.projects) if (asList(v.divider.folder) && c.note != null) page.addView(line(c.name, c.says?.lineSequence()?.firstOrNull(), null, null) { open(c.note) }, column())
+            else page.addView(areaCard(v, "${a.folder} ${w.projects} ${c.name}", c, true, ::open), column(10))
         }
-        if (a.past.values.any { it.isNotEmpty() }) page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(16)))
-        for (part in Areas.PAST) page.moreOf(v, "${a.folder} $part", w.past.getValue(part), a.past[part].orEmpty().map { it.path to whenGame(it, false) }, ::open)
+        if (a.roles.isNotEmpty()) heading(w.roles)
+        for (c in a.roles) page.addView(areaCard(v, "${a.folder} ${w.roles} ${c.name}", c, false, ::open), column(4))
+        wentBy(v, a, ::open)
+    }
+
+    /** A day that's coming: its date, and what there is, each once. */
+    private fun dayAhead(v: Notes, date: LocalDate, all: List<DatedGame>, open: (String) -> Unit) = LinearLayout(this).apply {
+        fun said(pattern: String) = date.format(DateTimeFormatter.ofPattern(pattern, words.locale))
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(5), 0, dp(6))
+            background = shape(allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent, 8, if (date == LocalDate.now()) C.text else null)
+            val ink = ink(0x2B2B31, 0xFFFDF9)
+            for ((s, size) in listOf((if (date == LocalDate.now()) words.today.lowercase(words.locale) else said("EEE").take(3)) to 13f, "${date.dayOfMonth}" to 20f, said("MMM").replace(".", "") to 13f)) addView(text(s, size, ink, if (size > 13f) Typeface.create("serif", Typeface.BOLD) else null).apply { gravity = Gravity.CENTER; includeFontPadding = false; setPadding(0, dp(1), 0, dp(1)) }, column())
+            contentDescription = said("EEEE, d MMMM")
+        }, LinearLayout.LayoutParams(dp(54), WRAP_CONTENT).apply { topMargin = dp(2) })
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            for (n in all) addView(LinearLayout(this@MainActivity).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(if (all.size == 1) 68 else 48)
+                setPadding(dp(12), dp(4), dp(4), dp(4))
+                if (n.time.isNotEmpty()) addView(text(n.time, 14f, soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(12) })
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(text(n.name, 16f).apply { if (n.cancelled) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
+                    listOfNotNull(words.cancelled.takeIf { n.cancelled }, n.place.ifEmpty { null }).joinToString(" · ").ifEmpty { null }?.let { addView(text(it, 13f, soft)) }
+                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                contentDescription = listOf(n.name, whenGame(n, false)).joinToString(", ")
+                taps(Color.TRANSPARENT, 8) { open(n.path) }
+            }, column())
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+
+    /** Sends the events that wait in the inbox to their folder, once the person has seen which. */
+    private fun fileEvents(all: List<DatedGame>, to: String, says: String) = AlertDialog.Builder(this).setTitle(says)
+        .setMessage(words.area.fileAllText(Games.label(to)) + "\n\n" + all.joinToString("\n") { n -> "• " + listOfNotNull(n.date?.let(::shortDay), n.name).joinToString(" · ") })
+        .setPositiveButton(says) { _, _ -> change({ say(words.area.filedAll(all.size, Games.label(to))) }) { vault -> for (n in all) vault.file(n.path, to) } }
+        .setNegativeButton(words.cancel, null).create().asPaper()
+
+    /** Which part each area's past shows alone, by its folder. */
+    private val onlyPart = mutableMapOf<String, String>()
+    private val PART_SIGNS = mapOf("events" to "📅", "meetings" to "💬", "writing" to "✍️", "ideas" to "💡")
+
+    /** The past events, the meetings, the texts and the ideas, the last one first, each with the first thing it says. */
+    private fun wentBy(v: Notes, a: Area, open: (String) -> Unit) {
+        val parts = Areas.PAST.filter { !a.past[it].isNullOrEmpty() }
+        if (parts.isEmpty()) return
+        val w = words.area
+        heading(w.wentBy)
+        val only = onlyPart[a.folder]?.takeIf { it in parts }
+        if (parts.size > 1) page.addView(Flow(this, dp(8)).apply {
+            for ((part, name) in listOf(null to w.all) + parts.map { it to w.past.getValue(it) }) addView(listButton(null, name, part?.let { a.past.getValue(it).size } ?: parts.sumOf { a.past.getValue(it).size }, part == only) {
+                if (part == null) onlyPart -= a.folder else onlyPart[a.folder] = part
+                redraw(v)
+            })
+        }, column(10))
+        val changed = v.notes.associate { it.path to it.changed }
+        fun day(n: DatedGame) = n.date ?: java.time.Instant.ofEpochMilli(changed[n.path] ?: 0).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val all = parts.filter { only == null || it == only }.flatMap { part -> a.past.getValue(part).map { part to it } }.sortedByDescending { day(it.second) }
+        some("${a.folder} past ${only.orEmpty()}", all, 6, v) { few -> for ((part, n) in few) page.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+            setPadding(dp(4), dp(6), dp(4), dp(6))
+            addView(text(PART_SIGNS.getValue(part), 16f), LinearLayout.LayoutParams(dp(32), WRAP_CONTENT))
+            val says = listOfNotNull(words.cancelled.takeIf { n.cancelled }, a.says[n.path]).joinToString(" · ")
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(n.name, 16f))
+                if (says.isNotEmpty()) addView(text(says, 13f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(text(shortDay(day(n)), 13f, soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(10) })
+            contentDescription = listOf(w.past.getValue(part), n.name, says, shortDay(day(n))).filter(String::isNotEmpty).joinToString(", ")
+            taps(Color.TRANSPARENT, 8) { open(n.path) }
+        }, column()) }
     }
 
     // --- What waits in an inbox -------------------------------------------------------------------------------------------------
@@ -2000,23 +2097,24 @@ class MainActivity : ComponentActivity() {
 
     private fun fileIn(path: String, to: String, name: String, done: () -> Unit) = change({ say(words.inbox.filed(name)); done() }) { it.file(path, to) }
 
-    /** A project or a role: how its note begins, when it last changed, and its other notes. */
-    private fun areaCard(v: Notes, key: String, c: AreaCard, open: (String) -> Unit) = LinearLayout(this).apply {
+    /** A project or a role: how its note begins, and its other notes, the first few until the rest is asked for. */
+    private fun areaCard(v: Notes, key: String, c: AreaCard, /** A project's has a frame. */ framed: Boolean, open: (String) -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), dp(2), dp(12), dp(8))
-        background = shape(Color.TRANSPARENT, 10, line)
-        val changed = c.changed?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+        if (framed) { setPadding(dp(12), dp(2), dp(12), dp(10)); background = shape(Color.TRANSPARENT, 10, line) } else setPadding(0, 0, 0, dp(6))
         addView(LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            setPadding(0, dp(10), 0, dp(4))
-            addView(text(c.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
-            c.says?.let { addView(text(it, 15f).apply { maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END }, column(4)) }
-            addView(text(changed?.let { words.area.changed(shortDay(it)) } ?: words.empty, 13f, soft), column(4))
+            minimumHeight = dp(44)
+            setPadding(0, dp(8), 0, dp(4))
+            addView(text(c.name, if (framed) 17f else 16f, face = Typeface.create("serif", Typeface.BOLD)))
+            c.says?.let { addView(text(it, if (framed) 15f else 14f, if (framed) C.text else soft).apply { maxLines = if (framed) 4 else 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(3)) }
             c.note?.let { n -> taps(Color.TRANSPARENT, 8) { open(n) } }
         }, column())
-        moreOf(v, key, words.otherNotes, c.notes.map { it to null }, open)
+        val whole = key in opened || c.notes.size <= NAMED
+        if (c.notes.isNotEmpty()) addView(Flow(this@MainActivity, dp(8)).apply {
+            for (n in if (whole) c.notes else c.notes.take(NAMED)) addView(pill(Games.name(n), Games.name(n)) { open(n) })
+            if (!whole) words.area.moreNotes(c.notes.size - NAMED).let { says -> addView(pill(says, "${c.name}: $says") { opened += key; redraw(v) }.apply { setTextColor(C.accent); background = null }) }
+        }, column(6))
     }
 
     // --- Runes, cards, the wheel of the year ----------------------------------------------------------------------------------
@@ -4038,6 +4136,9 @@ class MainActivity : ComponentActivity() {
         const val SHELF_ROWS = 4
         /** And how many lines, when it's a list. */
         const val LIST_FEW = 12
+        /** The days that are coming shown before the rest is asked for, and the notes named on a card; the PC has the same. */
+        const val DAYS_AHEAD = 3
+        const val NAMED = 4
         /** The dividers' colours, light and dark, in the PC's order (notebook.css). */
         /** The page of everything at a glance: no folder of the vault can have this name. */
         private val HOME = Place("*home")

@@ -202,11 +202,16 @@ ou de uma carta tem a lista dos dias em que saiu. **+ Runa** ou **+ Carta** cria
 
 A app só conta e põe por ordem: não diz o que significa uma runa ou uma carta. Vê [O caderno](notebook.md).
 
-**O separador de uma associação ou de um trabalho** começa pelo que aí vem, de qualquer das pastas, com a hora e o sítio,
-e pelas listas de tarefas dele que ainda têm o que fazer: um toque abre as **Tarefas** nessa lista. Depois vêm a caixa de
-entrada, onde **Arrumar em…** manda cada nota para outra das pastas dele, e um cartão para cada projeto e cada papel, com o começo da nota e quando mudou. Os eventos passados, as reuniões,
-os textos e as ideias estão dobrados por baixo. Os botões no topo criam uma nota de cada tipo. Se o separador tiver mais
-do que uma área, cada uma abre e fecha com o seu nome.
+**O separador de uma associação ou de um trabalho** começa pelo que aí vem, de qualquer das pastas: cada evento uma vez, por
+dia, com a hora e o sítio. Aparecem os três primeiros dias, e **Mostrar mais** abre o resto. Quando algumas dessas notas esperam
+na caixa de entrada, **Arrumar 3 em Eventos** manda-as todas para essa pasta: mostra primeiro quais são, e muda-as no vault, por
+isso o Obsidian também as tem lá. Depois vem a caixa de entrada, com as notas que não são eventos por vir, e **Arrumar em…**
+manda cada uma para outra pasta.
+
+**+ Novo**, no topo, cria um evento, uma reunião, um texto ou uma ideia, ao lado das notas principais e das tarefas por fazer:
+um toque nestas abre as **Tarefas** nessa lista. Por baixo há um cartão para cada projeto e uma linha para cada papel, com as
+notas deles à vista. No fim, o que já passou e o que escreveste é uma lista só, com um botão para cada tipo e a primeira coisa
+que cada nota diz. Se o separador tiver mais do que uma área, cada uma abre e fecha com o seu nome.
 
 As **Folhas soltas** e a **Consulta** mostram o que diz cada nota, sem a abrires. Nas folhas soltas, as últimas que
 mudaram vêm primeiro em cada pasta. Na Consulta, vão por nome e, com muitas notas, uma caixa no topo procura só nestas.

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The notebook's requests (/api/notebook/…), behind the same checks as the settings page (server.ts).
 
+import { withProperties } from '../noteParts.ts';
+import { readProperty } from '../vault/frontmatter.ts';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { type Config, loadConfig } from '../config.ts';
@@ -11,7 +13,7 @@ import { addToArea, readArea, sortInArea } from '../notebookArea.ts';
 import { habitChoices, habitGiven, linkChosen, withTyped } from '../notebookDay.ts';
 import { addMedia, dayMedia } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
-import { addAppointment, medicationChanged, monthNoteSet, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
+import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
 import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { heatmaps } from '../notebookHeat.ts';
@@ -242,6 +244,27 @@ export class NotebookApi {
         case 'POST /api/notebook/training': {
           const { note, change: how } = await trainingChange(c, body, now);
           return await change(note, how);
+        }
+        case 'POST /api/notebook/plan': {
+          const { note, change: how } = await planChange(c, body);
+          return await change(note, how);
+        }
+        case 'POST /api/notebook/plan-done': {
+          const { note, change: how } = await planDone(c, body, now);
+          return await change(note, how);
+        }
+        case 'POST /api/notebook/period': {
+          const property = c.vault.cycle.property?.trim();
+          if (!property) throw new NoteError('Choose the property for the period first, in Settings.');
+          for (const date of periodDays(body, localDate(now))) {
+            const day = notebook.dailyNoteOf(c, date);
+            const there = (await this.editorFor(c).open(day)) !== null;
+            // A day with no note has no period to take out.
+            if (!there && body?.off === true) continue;
+            if (!there) await notebook.newDayNote(c, date, now);
+            await edit(day, (t) => (body?.off === true && readProperty(t, property) === undefined ? t : withProperties(t, { [property]: body?.off === true ? 'false' : 'true' })));
+          }
+          return json(200, { ok: true });
         }
         case 'POST /api/notebook/medication':
           return await change(text('note'), (t) => medicationChanged(t, body, localDate(now)));

@@ -199,12 +199,16 @@ rune or a card lists the days it was drawn. **+ Rune** or **+ Card** makes the n
 
 The app only counts and puts in order: it doesn't say what a rune or a card means. See [The notebook](notebook.md).
 
-**The section of an association or a job** starts with what is coming, from any of its folders, with the hour and the place,
-and with its task lists that still have something to do: a tap opens **Tasks** on that list. Then come its inbox,
-where **File in…** sends each note to another of its folders, and a
-card for each project and each role, with how its note begins and when it last changed. The past events, the meetings,
-the texts and the ideas are folded below. The buttons at the top make a note of each kind. With more than one area in the
-section, each opens and closes under its name.
+**The section of an association or a job** starts with what is coming, from any of its folders: each event once, by day,
+with the hour and the place. The first three days show, and **Show more** opens the rest. When some of those notes wait in the
+inbox, **File 3 in Events** sends them all to that folder: it shows which ones first, and moves them in the vault, so
+Obsidian has them there too. The inbox comes next with the notes that aren't events to come, and **File in…** sends each to
+another folder.
+
+**+ New** at the top makes an event, a meeting, a text or an idea, beside the main notes and the tasks still to do: a tap on
+these opens **Tasks** on that list. Below are a card for each project and a line for each role, with their notes in sight.
+Last, what happened and what you wrote are one list, with a button for each kind and the first thing each note says. With more
+than one area in the section, each opens and closes under its name.
 
 **Loose sheets** and **Reference** show what each note says, without opening it. On the loose sheets, the last ones changed
 come first in each folder. On Reference, they go by name, and with many notes a box at the top searches only these. An

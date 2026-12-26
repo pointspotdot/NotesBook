@@ -243,7 +243,7 @@ export async function previewImport(configPath: string, data: unknown): Promise<
   if ('error' in parsed) return { ok: false, error: parsed.error };
   const local = JSON.parse(await fs.readFile(configPath, 'utf8'));
   const { next, notes } = importedSettings(local, parsed.file);
-  const errors = [...validateConfig(next).errors, ...checkVaultPath(next.vaultPath)];
+  const errors = [...validateConfig(next).errors, ...checkVaultPath(next.vaultPath, local.vaultPath)];
   const changes = PARTS.filter((p) => hash(partOf(local, p)) !== hash(partOf(next, p))).map((p) => PART_NAMES[p]);
   if ((local.theme ?? 'system') !== (next.theme ?? 'system')) changes.push('Theme');
   if ((local.tray ?? true) !== (next.tray ?? true) && !changes.includes('General')) changes.push('General');

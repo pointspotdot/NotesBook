@@ -18,6 +18,8 @@ data class SpiritWords(
 /** What the page of an association or a job says. */
 data class AreaWords(
     val none: String, val inbox: String, val projects: String, val roles: String, val past: Map<String, String>, val changed: (String) -> String, val toDo: (Int) -> String,
+    val about: String, val newOne: String, val coming: (Int) -> String, val moreComing: (Int) -> String, val moreNotes: (Int) -> String,
+    val fileAll: (Int, String) -> String, val fileAllText: (String) -> String, val filedAll: (Int, String) -> String, val wentBy: String, val all: String,
 )
 
 /** What was watched, read, played, listened to or made, to add to a day. */
@@ -198,7 +200,8 @@ data class Words(
             ),
             AreaWords(
                 "Nothing with a day ahead.", "Inbox", "Projects", "Roles", mapOf("events" to "Past events", "meetings" to "Meetings", "writing" to "Writing", "ideas" to "Ideas"),
-                { "Changed $it" }, { "$it to do" },
+                { "Changed $it" }, { "$it to do" }, "About", "New", { "$it coming up" }, { "Show $it more" }, { if (it == 1) "1 more note" else "$it more notes" },
+                { n, place -> "File $n in $place" }, { "These notes move from the inbox to $it, in the vault:" }, { n, place -> if (n == 1) "1 note filed in $place." else "$n notes filed in $place." }, "What happened and what you wrote", "All",
             ),
             SheetWords("Nothing written yet.", "Look in these notes", { "No notes with “$it”." }, "Encrypted: NotesBook doesn’t read it. A tap opens it in Obsidian."),
             SeenWords(
@@ -325,7 +328,8 @@ data class Words(
             ),
             AreaWords(
                 "Nada com data pela frente.", "Caixa de entrada", "Projetos", "Papéis", mapOf("events" to "Eventos passados", "meetings" to "Reuniões", "writing" to "Escrita", "ideas" to "Ideias"),
-                { "Mudou: $it" }, { "$it por fazer" },
+                { "Mudou: $it" }, { "$it por fazer" }, "Sobre", "Novo", { "$it a seguir" }, { "Mostrar mais $it" }, { if (it == 1) "mais 1 nota" else "mais $it notas" },
+                { n, place -> "Arrumar $n em $place" }, { "Estas notas passam da caixa de entrada para $it, no vault:" }, { n, place -> if (n == 1) "1 nota arrumada em $place." else "$n notas arrumadas em $place." }, "O que já passou e o que escreveste", "Tudo",
             ),
             SheetWords("Ainda sem nada escrito.", "Procurar nestas notas", { "Nenhuma nota com “$it”." }, "Encriptada: o NotesBook não a lê. Um toque abre-a no Obsidian."),
             SeenWords(

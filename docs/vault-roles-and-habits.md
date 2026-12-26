@@ -83,6 +83,9 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
     ticked on a day you put a book in `reading`, and a tick of your own still counts.
   - **Projects in the day's note**: a day with a project in the note's `making` list (see
     [Projects](projects.md#the-days-you-worked-on-it)): a **Craft** habit is ticked on a day you worked on the scarf.
+  - **A task**: pick one of your lists' tasks, such as "Vitamins" repeating every day. Tick it in Google Tasks, in
+    NotesBook or in the day's note, and the habit is ticked for that day. It is found by its title: with the task's name
+    changed, pick it again here.
 - **With more than one value, use:** the highest, the sum, or "any" (for checkboxes: ticked if any is).
 - **Done when:** ticked, filled in, at least a target, at most a target, or equal to a target. Used by the weekly
   review ("Read 5/7") and the heatmaps.
@@ -98,6 +101,8 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
   doesn't count against it: the reviews show it as `-` and count the days out of the others ("Run 5/5"). Done anyway,
   it counts. A daily note with `rest: true` is a rest day for every habit (a day ill, a trip): add the property to the
   note when you need it.
+- **On the Health page:** shows the habit there with its last 7 days, and in the month's health note. Numbers, and habits
+  from the phone or the training log, start with it on.
 - **Levels** (optional): named levels, each reached at or above (or below) a threshold. The level reached is written
   as a number (0 none, 1 the first level…) to its own property, for a heatmap with one colour step per level.
 

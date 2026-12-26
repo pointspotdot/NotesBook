@@ -286,6 +286,20 @@ test('the vault folder must exist and be a vault', async () => {
   });
 });
 
+test('a vault never opened in Obsidian: every screen saves; only choosing another folder is checked', async () => {
+  await fs.rm(path.join(vault, '.obsidian'), { recursive: true });
+  await withPage(async (call) => {
+    assert.equal((await savePart(call, 'habits', () => {})).status, 200);
+    assert.equal((await savePart(call, 'general', (v) => (v.refreshMinutes = 7))).status, 200);
+    assert.equal((await file()).refreshMinutes, 7);
+    const other = path.join(dir, 'Other');
+    await fs.mkdir(other);
+    assert.equal((await savePart(call, 'general', (v) => (v.vaultPath = other))).status, 400, 'any folder');
+    await fs.writeFile(path.join(other, 'NotesBook.json'), '{}');
+    assert.equal((await savePart(call, 'general', (v) => (v.vaultPath = other))).status, 200, 'one NotesBook already used');
+  });
+});
+
 test('each screen saves only its part: a change elsewhere is kept, a change to the same part is refused', async () => {
   await withPage(async (call) => {
     const r = await call('GET', '/api/settings');

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { type Config, validateConfig } from '../src/config.ts';
 import { dividerPages, search } from '../src/notebook.ts';
-import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
+import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, periodDays, planChange, planDone, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
 import { cycleDay, cycleOf } from '../src/cycle.ts';
 import { notesbookFileContent } from '../src/vault/notesbookFile.ts';
 import { phoneFiles } from '../src/vault/roles.ts';
@@ -223,7 +223,7 @@ test("the user's own notes, which the phone app has to read and write the same",
   const visit = (a: any) => ({ note: a.note, name: a.name, date: a.date || null, specialty: a.specialty, questions: a.questions, next: a.next });
   assert.equal(settings('').medication, undefined);
   const got = JSON.parse(JSON.stringify({
-    today: '2027-03-10', files, health: settings(c.vault.medicationNote), medication: page.medication, routine: page.routine, goals: page.goals, months, changes, written,
+    today: '2027-03-10', files, health: settings(c.vault.medicationNote), medication: page.medication, routine: { note: page.routine!.note, words: page.routine!.words }, goals: page.goals, months, changes, written,
     coming: page.appointments.coming.map(visit), past: page.appointments.past.map(visit),
   }));
   assert.deepEqual([got.coming.length, got.past.length, got.months.map((m: any) => Boolean(m.own))], [2, 2, [true, true, false]]);
@@ -231,4 +231,42 @@ test("the user's own notes, which the phone app has to read and write the same",
   const file = new URL('./fixtures/health-notes.json', import.meta.url);
   if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(got, null, 1)}\n`);
   assert.deepEqual(got, JSON.parse(await fs.readFile(file, 'utf8')));
+});
+
+test('the health habits by day: a tick in the day\'s tasks counts before the habit has it', async () => {
+  c.habits.push({ name: 'Vitamins', property: 'vitamins', type: 'checkbox', sources: [{ kind: 'task', title: 'Vitamins' }], combine: 'any', done: { when: 'ticked' }, health: true });
+  const day = (d: string, text: string) => write(`Daily/${d}.md`, text);
+  c.vault.dailyFormat = 'YYYY-MM-DD';
+  c.vault.dailyFolder = 'Daily';
+  await day('2027-03-10', '---\nvitamins: true\n---\n');
+  await day('2027-03-09', '- [x] Vitamins · *Health* %%t1%%\n');
+  await day('2027-03-08', '---\nvitamins: false\n---\n- [ ] Vitamins · *Health* %%t1%%\n');
+  await day('2027-03-02', '- [x] Vitamins · *Health* %%t1%%\n');
+  const its = (await readHealth(c, H, '', NOW)).ticks.find((t) => t.property === 'vitamins');
+  assert.deepEqual(its, { name: 'Vitamins', property: 'vitamins', days: [null, null, null, null, false, true, true], month: 3 });
+});
+
+test('the cycle in full, from the days written by hand', async () => {
+  c.vault.cycle = { property: 'period', phone: false };
+  c.vault.dailyFormat = 'YYYY-MM-DD';
+  c.vault.dailyFolder = 'Daily';
+  assert.deepEqual((await readHealth(c, H, '', NOW)).course, { property: 'period', bleeding: 0, periods: [] });
+  for (const d of ['2027-02-01', '2027-02-02', '2027-03-01', '2027-03-02', '2027-03-03']) await write(`Daily/${d}.md`, '---\nperiod: true\n---\n');
+  const { course } = await readHealth(c, H, '', NOW);
+  assert.deepEqual([course?.day, course?.length, course?.next, course?.bleeding, course?.periods], [10, 28, '2027-03-29', 3, [{ start: '2027-03-01', end: '2027-03-03' }, { start: '2027-02-01', end: '2027-02-02' }]]);
+  assert.deepEqual(periodDays({ from: '2027-02-27', to: '2027-03-01' }, '2027-03-10'), ['2027-02-27', '2027-02-28', '2027-03-01']);
+  for (const [from, to] of [['2027-03-10', '2027-03-11'], ['2027-03-05', '2027-03-04'], ['2027-02-01', '2027-02-20'], ['', '']]) assert.throws(() => periodDays({ from, to }, '2027-03-10'));
+});
+
+test('a workout of the plan goes in the training log with its exercises, once a day', async () => {
+  const plan = await planChange(c, { divider: H, name: 'Legs', days: [3], exercises: 'Squats · 3 × 10' });
+  assert.equal(plan.note, `${H}/Training/Routines.md`, 'the note there is');
+  await write(plan.note, plan.change(await fs.readFile(path.join(vault, plan.note), 'utf8')));
+  assert.deepEqual((await readHealth(c, H, '', NOW)).routine?.plan, [{ days: [3], name: 'Legs', exercises: ['Squats · 3 × 10'] }]);
+  const done = await planDone(c, { divider: H, name: 'Legs', date: '2027-03-10' }, NOW);
+  const log = done.change(LOG);
+  assert.deepEqual(readEntries(log)[0], { date: '2027-03-10', routine: 'Legs', words: '- Squats · 3 × 10' });
+  assert.equal(readEntries(log).length, 3);
+  assert.throws(() => done.change(log), /already/);
+  await assert.rejects(planDone(c, { divider: H, name: 'Arms', date: '2027-03-10' }, NOW));
 });
