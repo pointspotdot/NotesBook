@@ -8,8 +8,7 @@
 import { propertiesFor } from '../vault/propertyNames.ts';
 import { ATTENTION_KIND_INFO } from '../attention.ts';
 import { createHash } from 'node:crypto';
-import { existsSync, promises as fs } from 'node:fs';
-import path from 'node:path';
+import { promises as fs, statSync } from 'node:fs';
 import { type FieldError, type TaskListConfig, validateConfig } from '../config.ts';
 import { DEFAULT_ROLES, type VaultRoles } from '../vault/roles.ts';
 import { roleWarnings } from './roleWarnings.ts';
@@ -130,14 +129,11 @@ export type SaveResult =
   | { ok: false; conflict: true }
   | { ok: false; conflict?: false; errors: FieldError[] };
 
-/** Checks that go beyond the file's own rules: the vault folder must exist and be a vault. */
+/** Checks that go beyond the file's own rules: the vault folder must be there. It needs no .obsidian: Obsidian is optional. */
 export function checkVaultPath(vaultPath: unknown): FieldError[] {
   if (typeof vaultPath !== 'string' || !vaultPath.trim()) return []; // reported by validateConfig
-  if (!existsSync(vaultPath)) return [{ field: 'vaultPath', message: "This folder doesn't exist." }];
-  if (!existsSync(path.join(vaultPath, '.obsidian'))) {
-    return [{ field: 'vaultPath', message: "This folder isn't an Obsidian vault: it has no .obsidian folder." }];
-  }
-  return [];
+  if (statSync(vaultPath, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return [{ field: 'vaultPath', message: "This folder doesn't exist." }];
 }
 
 /**

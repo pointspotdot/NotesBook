@@ -272,11 +272,11 @@ test('invalid settings are refused with every error next to its field, and nothi
   });
 });
 
-test('the vault folder must exist and be a vault', async () => {
+test('the vault folder must exist, and be a folder', async () => {
   await withPage(async (call) => {
     for (const [vaultPath, message] of [
       [path.join(dir, 'nowhere'), /doesn't exist/],
-      [dir, /no \.obsidian folder/],
+      [configPath, /doesn't exist/],
     ] as const) {
       const saved = await savePart(call, 'general', (v) => (v.vaultPath = vaultPath));
       assert.equal(saved.status, 400);
@@ -458,6 +458,15 @@ test('adding an account: a new key, then sign-in; it starts with everything off'
     assert.deepEqual(x.signIns, ['trabalho']);
     assert.deepEqual((await file()).accounts[2], { key: 'trabalho', taskSync: false, calendars: [] });
     assert.equal((await file()).oauth.clientSecret, SECRET);
+  });
+});
+
+test('without Obsidian (no .obsidian in the folder), an account is added and settings are saved', async () => {
+  await fs.rm(path.join(vault, '.obsidian'), { recursive: true });
+  await withPage(async (call, x) => {
+    assert.equal((await call('POST', '/api/accounts/add', { key: 'trabalho' })).status, 200);
+    assert.deepEqual(x.signIns, ['trabalho']);
+    assert.equal((await savePart(call, 'general', (v) => (v.refreshMinutes = 7))).status, 200);
   });
 });
 
