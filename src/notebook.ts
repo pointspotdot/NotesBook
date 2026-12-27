@@ -452,16 +452,22 @@ export async function setFilters(c: Where & Pick<Config, 'stateDir'>, body: any)
   });
 }
 
-/** The parts of Today and of Home that can be folded, and which of them were left so. */
+/** The parts of Today, of Home and of the shelf that can be folded, and which of them were left so. */
 export const FOLDS = ['agenda', 'tasks', 'media', 'home-now', 'home-month', 'home-streaks', 'home-before'] as const;
+/** On a shelf, a type, or one of its states: `shelf:book`, `shelf:book:want`. */
+const foldable = (part: unknown): part is string => {
+  if ((FOLDS as readonly unknown[]).includes(part)) return true;
+  const [page, kind, shelf, ...more] = typeof part === 'string' ? part.split(':') : [];
+  return page === 'shelf' && ([...MEDIA_KINDS, 'liveplay'] as string[]).includes(kind) && (shelf === undefined || (SHELVES as readonly string[]).includes(shelf)) && !more.length;
+};
 
 export async function foldedParts(stateDir: string): Promise<string[]> {
   const { folded } = await windowSettings(stateDir);
-  return Array.isArray(folded) ? FOLDS.filter((part) => folded.includes(part)) : [];
+  return Array.isArray(folded) ? [...FOLDS.filter((part) => folded.includes(part)), ...folded.filter((part) => foldable(part) && !(FOLDS as readonly string[]).includes(part))] : [];
 }
 
 export async function setFolded(stateDir: string, part: unknown, folded: unknown): Promise<void> {
-  if (!(FOLDS as readonly unknown[]).includes(part) || typeof folded !== 'boolean') throw new NoteError('Unknown part of Today.');
+  if (!foldable(part) || typeof folded !== 'boolean') throw new NoteError('Unknown part of Today.');
   await saveWindow(stateDir, (now) => {
     const others = (Array.isArray(now.folded) ? now.folded : []).filter((p) => p !== part);
     return { folded: folded ? [...others, part] : others };

@@ -108,9 +108,13 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 - **Um dia que já passou** abre como o Hoje, a partir do calendário, do Início ou de um link: os hábitos, o que escreveste,
   a agenda e as tarefas, com quem estiveste e o que leste ou viste. O que mudas vai para a nota desse dia. **⋯** →
   **Mostrar tudo** mostra a nota como está escrita, e outra vez volta atrás.
-- **Estante:** os títulos estão em **Agora**, **Quero**, **Terminados** e **Desisti**, pelo estado que está em cada nota. Com
-  mais do que um tipo, os botões no topo mostram só livros, só filmes, e assim por diante. Os
-  actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam.
+- **Estante:** os títulos estão por tipo (livros, filmes e assim por diante) e, em cada um, em **Agora**, **Quero**,
+  **Terminados** e **Desisti**, pelo estado que está em cada nota. Só aparecem os que têm alguma coisa. Clica no nome de
+  um para o fechares; fica assim. Com mais do que um tipo, os botões no topo mostram só um. Os
+  actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam. **Nova nota** pergunta o que é
+  o título (um livro, um filme e assim por diante) e põe-no em **Quero**; **Só uma nota** cria uma simples, que fica em
+  **Outras notas**. Na nota principal da pasta de media, as listas que o NotesBook escreve (agora, quero, esta semana e
+  assim por diante) mostram os títulos.
 - **Projetos:** cada cartão tem onde paraste, a última atualização e a próxima tarefa. Muda ali o estado, ou escolhe
   **Juntar atualização** para dizeres o que fizeste. Um projeto parado diz há quantos dias. Um projeto novo pode ter um
   tipo, como um curso ou um texto, e a nota já começa com o que esse tipo precisa. Vê
