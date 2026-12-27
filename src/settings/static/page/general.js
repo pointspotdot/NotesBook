@@ -63,7 +63,7 @@ export function renderGeneral() {
   const setOrNot = (set) => (set ? tr`set` : tr`not set`);
   const groups = [
     group('vault', tr`Vault`, () => `${g.vaultPath?.trim() || tr`No vault folder`} · ${LANGUAGE_NAMES[g.language ?? 'en'] ?? g.language}`,
-      field(tr`Vault folder`, 'vaultPath', text('vaultPath', s.vaultPath), tr`The folder with all your notes.`),
+      field(tr`Vault folder`, 'vaultPath', text('vaultPath', s.vaultPath), tr`The folder your notes are in.`),
       field(tr`Language of what NotesBook writes`, 'language',
         el('select', { on: { change: (e) => { g.language = e.target.value; changed(); } } },
           ...Object.entries(LANGUAGE_NAMES).map(([v, label]) => el('option', { value: v, text: label, selected: (s.language ?? 'en') === v }))),

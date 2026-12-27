@@ -9,11 +9,9 @@ import { listedTasks, type PageTask } from '../notebookTasks.ts';
 import { addDays, localDate } from '../dates.ts';
 import { repeatingIn } from '../habitTasks.ts';
 import { propertiesFor } from '../vault/propertyNames.ts';
-import { NOTESBOOK_FILE } from '../vault/notesbookFile.ts';
 import { ATTENTION_KIND_INFO } from '../attention.ts';
 import { createHash } from 'node:crypto';
-import { existsSync, promises as fs } from 'node:fs';
-import path from 'node:path';
+import { promises as fs, statSync } from 'node:fs';
 import { type FieldError, type TaskListConfig, validateConfig } from '../config.ts';
 import { dailyNote, DEFAULT_ROLES, vaultFile, type VaultRoles } from '../vault/roles.ts';
 import { roleWarnings } from './roleWarnings.ts';
@@ -147,17 +145,11 @@ export type SaveResult =
   | { ok: false; conflict: true }
   | { ok: false; conflict?: false; errors: FieldError[] };
 
-/**
- * Checks that go beyond the file's own rules: the vault folder must exist and, when it is another than `before`, look like a
- * vault, so a wrong folder isn't chosen by mistake. The one already in use may never have been opened in Obsidian.
- */
-export function checkVaultPath(vaultPath: unknown, before?: unknown): FieldError[] {
+/** Checks that go beyond the file's own rules: the vault folder must be there. It needs no .obsidian: Obsidian is optional. */
+export function checkVaultPath(vaultPath: unknown): FieldError[] {
   if (typeof vaultPath !== 'string' || !vaultPath.trim()) return []; // reported by validateConfig
-  if (!existsSync(vaultPath)) return [{ field: 'vaultPath', message: "This folder doesn't exist." }];
-  if (vaultPath !== before && !existsSync(path.join(vaultPath, '.obsidian')) && !existsSync(path.join(vaultPath, NOTESBOOK_FILE))) {
-    return [{ field: 'vaultPath', message: "This folder isn't an Obsidian vault: it has no .obsidian folder." }];
-  }
-  return [];
+  if (statSync(vaultPath, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return [{ field: 'vaultPath', message: "This folder doesn't exist." }];
 }
 
 /**
@@ -171,10 +163,9 @@ export async function editSettings(
 ): Promise<SaveResult> {
   const text = await fs.readFile(file, 'utf8');
   const next = JSON.parse(text);
-  const before = next.vaultPath;
   const r = edit(next);
   if (r === 'conflict') return { ok: false, conflict: true };
-  const errors = [...(r ?? []), ...validateConfig(next).errors, ...checkVaultPath(next.vaultPath, before)];
+  const errors = [...(r ?? []), ...validateConfig(next).errors, ...checkVaultPath(next.vaultPath)];
   if (errors.length) {
     // Never echo a secret back, even inside an error message.
     const secrets = [next.oauth?.clientSecret, next.tmdbKey, ...(typeof next.igdbKey === 'string' ? next.igdbKey.split(':') : [])].filter((s) => typeof s === 'string' && s);
