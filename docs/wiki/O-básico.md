@@ -6,7 +6,7 @@ O caderno abre no **Hoje**. De cima para baixo:
 - **Notas:** escreve sobre o teu dia. Guarda-se sozinho.
 - **Agenda e Tarefas:** os teus eventos e o que há para fazer, se ligaste o Google. Marca uma tarefa quando estiver feita.
 - **Com quem**, e o que **viste, leste, jogaste, ouviste ou fizeste**: junta uma pessoa ou um título.
-- **Inbox:** para o que te vem à cabeça. **Arrumar em…** põe-no no sítio depois.
+- **Inbox:** para o que te vem à cabeça. Fica à espera na [Inbox](#a-inbox) até o arrumares.
 
 ![O Hoje](images/today-pt.png)
 
@@ -21,6 +21,22 @@ escreveste neste dia noutros anos.
 
 ![O Início](images/home-pt.png)
 
+### A semana
+
+Uma vez por semana, o Início diz que a tua semana está pronta. A página dela tem o que escreveste em cada dia, o que falta
+arrumar, os projetos parados, os teus hábitos e o que vem na semana seguinte.
+
+![A página da semana](images/week-pt.png)
+
+É feita ao domingo. Para escolheres outro dia, ou o que ela tem, vai a **Definições → Revisão semanal**.
+
+## A Inbox
+
+A **Inbox**, quase no fim dos separadores, tem tudo o que espera pelo seu lugar. **Arrumar** manda uma nota para um separador,
+e **Eliminar** manda-a para o lixo. Quando não há nada à espera, a Inbox está dentro do **Mais**.
+
+![A Inbox](images/inbox-pt.png)
+
 ## Os separadores
 
 Ao lado há um separador para cada pasta do teu vault, cada um com uma página à sua medida. A **Media** é uma estante de
@@ -32,9 +48,17 @@ Os **Projetos** mostram onde paraste em cada um:
 
 ![Os projetos](images/projects-pt.png)
 
+Um projeto novo pode ter um tipo, como um curso ou um texto, e a nota já começa com o que esse tipo precisa. Para criares um
+tipo, escolhe **Nova nota** e, na lista dos tipos, **+ Adicionar tipo…**.
+
+![Adicionar um tipo de projeto](images/types-pt.png)
+
+As **Receitas** guardam as tuas receitas, a partir de uma ligação ou escritas por ti, com uma vista para cozinhar:
+[como funciona](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/notebook.md#receitas).
+
 Para criares uma nota, abre o separador dela e escolhe o botão no topo.
 
-Para ligares e desligares separadores, mudares-lhes o nome ou criares outros, vai a **Definições → Aspeto → Separadores**.
+Para ligares e desligares separadores, mudares-lhes o nome, a ordem e as cores, ou criares outros, vai a **Definições → Aspeto → Separadores**.
 
 ![Escolher os separadores nas Definições](images/sections-pt.png)
 
