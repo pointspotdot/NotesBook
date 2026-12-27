@@ -13,6 +13,7 @@
 //
 // By default it has one made-up account ("example") and a made-up Google client: nothing of yours shows on its
 // settings screens, so screenshots of it are safe. It can't sign in to Google, so its agenda has no events or tasks.
+// Linear isn't connected in it, even when it is in your real setup: a key entered in it is kept in its own state folder.
 //
 // --real-google copies the Google client and accounts from your real settings file instead (calendars without their
 // folder and title rules, which point at folders of the real vault): Google sign-ins are shared, so a dev run then reads

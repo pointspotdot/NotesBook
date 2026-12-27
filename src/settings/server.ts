@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { type AccountState, SCOPE_NAMES, checkAccount } from '../accounts.ts';
 import { vaultUri } from '../vault/obsidianUri.ts';
 import { hasObsidian } from '../launch.ts';
+import { linearDir } from '../paths.ts';
 import { type Config, NOTES_IN, type NotesIn, OPEN_IN, type OpenIn, THEMES, loadConfig, validateConfig } from '../config.ts';
 import type { EventInfo } from '../events.ts';
 import { googleApi } from '../google/api.ts';
@@ -461,7 +462,7 @@ export class SettingsPage {
       }
       // Linear: its API key, kept on this PC only (never in the settings, so never in an export or the vault).
       case route === 'GET /api/linear': {
-        const key = await readLinearKey(deps.linear?.dir);
+        const key = await readLinearKey(deps.linear?.dir ?? linearDir(config()));
         const c = config();
         const folder = c.vault.linearFolder;
         const board = folder ? await boardIn(c, folder) : null;
@@ -487,7 +488,7 @@ export class SettingsPage {
           const message = e instanceof LinearAuthError ? 'Linear refused this key: check it, or make a new one.' : (e as Error).message;
           return json(400, { ok: false, errors: [{ field: 'linearKey', message }] });
         }
-        await saveLinearKey(key, deps.linear?.dir);
+        await saveLinearKey(key, deps.linear?.dir ?? linearDir(config()));
         deps.refresh();
         return json(200, { ok: true, viewer });
       }
@@ -501,7 +502,7 @@ export class SettingsPage {
         return json(r.ok ? 200 : 400, r.ok ? { ok: true } : r);
       }
       case route === 'POST /api/linear/remove': {
-        await removeLinearKey(deps.linear?.dir);
+        await removeLinearKey(deps.linear?.dir ?? linearDir(config()));
         deps.refresh();
         return json(200, { ok: true });
       }
