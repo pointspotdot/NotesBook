@@ -83,5 +83,6 @@ notebook. Right-click it to write a quick note.
 ## Next
 
 - [On the phone](On-the-phone)
+- [In Obsidian](In-Obsidian), if you use it
 - [Linear](Linear), if you use it
 - [Everything the notebook does](https://github.com/pointspotdot/NotesBook/blob/main/docs/notebook.md)

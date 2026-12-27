@@ -1127,7 +1127,7 @@ test("the guides: every one in docs/ is a help page, and none has the developer'
   const docs = path.join(import.meta.dirname, '..', 'docs');
   const files = (await fs.readdir(docs)).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort();
   assert.deepEqual(files, [...HELP_DOCS].sort());
-  assert.deepEqual((await fs.readdir(path.join(docs, 'pt'))).sort(), files.map((n) => `${n}.md`), 'the same guides in Portuguese');
+  assert.deepEqual((await fs.readdir(path.join(docs, 'pt'))).sort(), files.map((n) => `${n}.md`).sort(), 'the same guides in Portuguese');
   for (const n of files) assert.doesNotMatch(await fs.readFile(path.join(docs, 'pt', `${n}.md`), 'utf8'), /pessoal\b|no meu vault|\/(Diário|Saúde|Treino|Tarefas)\b/i, `pt/${n}`);
   for (const f of [...files.map((n) => path.join(docs, `${n}.md`)), path.join(docs, '..', 'README.md'), path.join(docs, '..', 'CONTRIBUTING.md')]) {
     const text = await fs.readFile(f, 'utf8');

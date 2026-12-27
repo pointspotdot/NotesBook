@@ -84,5 +84,6 @@ caderno. Clica com o botão direito para escreveres uma nota rápida.
 ## A seguir
 
 - [No telemóvel](No-telemóvel)
+- [No Obsidian](No-Obsidian), se o usas
 - [O Linear](O-Linear), se o usas
 - [Tudo o que o caderno faz](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/notebook.md)

@@ -5,6 +5,8 @@ mostra o que falta, acerta as definições do Obsidian, liga os plugins já inst
 instalares. A **Verificação do vault** também verifica tudo o que está abaixo, mas só lê as definições do Obsidian. Os nomes das pastas e dos modelos aqui são os
 normais; usa os teus, de **Pastas e notas**.
 
+Para o que lá fazes no dia a dia, vê [Usar o NotesBook no Obsidian](obsidian.md).
+
 Os menus do Obsidian aparecem aqui em inglês.
 
 ## O que o caderno faz, e o que fazes tu

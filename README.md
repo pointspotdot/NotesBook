@@ -28,7 +28,7 @@ adds the health data your habits use.
 - **Light and dark**, in English or Portuguese.
 
 The notebook and Obsidian work on the same files: use one, the other, or both. See
-[Using the notebook](docs/notebook.md). If you prefer to stay in Obsidian, NotesBook can also be
+[Using the notebook](docs/notebook.md) and [Using NotesBook in Obsidian](docs/obsidian.md). If you prefer to stay there, NotesBook can also be
 [only the service behind it](docs/settings.md#only-as-a-service-with-obsidian).
 
 ### On the phone
@@ -120,6 +120,7 @@ English and Portuguese, see the [wiki](https://github.com/pointspotdot/NotesBook
 | [Settings](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
 | [How NotesBook works](docs/how-it-works.md) | The agenda, event notes, task sync, the reviews, media |
+| [Using NotesBook in Obsidian](docs/obsidian.md) | Your day there, what you can type, the boards, and what to leave alone |
 | [Obsidian settings](docs/obsidian-settings.md) | The plugins and settings NotesBook expects |
 | [Projects](docs/projects.md) | Notes you come back to, in today's agenda with where you left off |
 | [Kits](docs/kits.md) | A convention for games, courses and manuals that come with a PDF |

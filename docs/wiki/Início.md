@@ -13,7 +13,8 @@ As tuas notas são ficheiros de texto simples numa pasta tua, a que chamamos vau
 1. **[Instalar](Instalar)**: uns cinco minutos, sem precisares de nenhuma conta.
 2. **[O básico](O-básico)**: a página do dia, os separadores, escrever e procurar.
 3. **[No telemóvel](No-telemóvel)**: opcional, para Android.
-4. **[O Linear](O-Linear)**: opcional, se o usas no teu trabalho.
+4. **[No Obsidian](No-Obsidian)**: opcional, se gostas de escrever lá.
+5. **[O Linear](O-Linear)**: opcional, se o usas no teu trabalho.
 
 ## Quando quiseres saber mais
 

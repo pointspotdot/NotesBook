@@ -121,6 +121,7 @@ const guideTexts = () => ({
   linear: tr`Connecting it, your issues in the agenda and on a board, and changing them.`,
   'vault-roles-and-habits': tr`Where NotesBook keeps each thing, and how habits are counted.`,
   'how-it-works': tr`What NotesBook writes in your vault, and when.`,
+  obsidian: tr`Your day, tasks and boards there, what you can type, and what to leave alone.`,
   'obsidian-settings': tr`The plugins and settings Obsidian needs.`,
   projects: tr`Notes you come back to, with where you left off.`,
   kits: tr`Games, courses and manuals that come with a PDF.`,

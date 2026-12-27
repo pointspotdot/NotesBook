@@ -21,6 +21,16 @@ passar de um para o outro quando quiseres.
 Em **Definições → Obsidian**. Mostra o que falta, acerta as definições do Obsidian por ti e leva-te a cada plugin a
 instalar. Abrir a pasta no Obsidian e instalar os plugins fica do teu lado.
 
+### Como uso o NotesBook a partir do Obsidian?
+
+Abre lá a nota do dia: marca os hábitos e as tarefas, e escreve por baixo da agenda. [Usar o NotesBook no
+Obsidian](obsidian.md) tem o que podes escrever, os quadros e no que não deves mexer.
+
+### Porque desapareceu uma coisa que escrevi no Obsidian?
+
+Estava provavelmente entre duas linhas que começam por `%% vault-sync`. O NotesBook escreve de novo o que está entre elas em
+cada atualização. Escreve por cima ou por baixo delas, e fica.
+
 ### Como guardo o que escrevo?
 
 Não precisas de o fazer: fica guardado um instante depois de parares de escrever, e o topo da nota di-lo. Se alguma

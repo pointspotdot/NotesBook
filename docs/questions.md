@@ -21,6 +21,16 @@ to the other at any time.
 In **Settings → Obsidian**. It shows what is missing, sets Obsidian's settings for you, and takes you to each plugin to
 install. You open the folder in Obsidian and install the plugins yourself.
 
+### How do I use NotesBook from Obsidian?
+
+Open the day's note there: tick your habits and tasks, and write below the agenda. [Using NotesBook in
+Obsidian](obsidian.md) has what you can type, the boards, and what to leave alone.
+
+### Why did something I wrote in Obsidian disappear?
+
+It was probably between two lines that begin with `%% vault-sync`. NotesBook writes what is between them again at each
+refresh. Write above or below them, and it stays.
+
 ### How do I save what I write?
 
 You don't have to: it is saved a moment after you stop typing, and the top of the note says so. If something could not

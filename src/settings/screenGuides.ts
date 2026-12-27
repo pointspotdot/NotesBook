@@ -15,7 +15,7 @@ type Section = readonly [doc: string, heading: string];
  */
 export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[] }> = {
   settings: { sections: [['questions', 'What does the dot on Settings mean?'], ['questions', "Something isn't working. Where do I start?"], ['questions', 'What happens if I close the window?']] },
-  obsidian: { sections: [['questions', 'How do I connect the notebook to Obsidian?'], ['obsidian-settings', 'What the notebook does, and what you do'], ['obsidian-settings', 'Community plugins']] },
+  obsidian: { sections: [['questions', 'How do I connect the notebook to Obsidian?'], ['obsidian', 'Your day'], ['obsidian', 'What you can type'], ['obsidian', 'What to leave alone'], ['obsidian-settings', 'What the notebook does, and what you do'], ['obsidian-settings', 'Community plugins']] },
   look: { sections: [['questions', 'How do I hide a section?'], ['notebook', 'The page of each section'], ['notebook', 'The sections'], ['questions', 'What can I do on each page?'], ['questions', "Why can't I find a folder among the sections?"]] },
   templates: { sections: [['questions', 'How do I make a template of my own?'], ['questions', 'How do I make new notes start from a template?']] },
   advanced: { sections: [['questions', "Something isn't working. Where do I start?"], ['questions', 'How do I move to another PC?']] },

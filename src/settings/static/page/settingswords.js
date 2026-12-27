@@ -601,6 +601,7 @@ export const PAGE = {
   'Every screen, one by one, and the icon next to the clock.': 'Todos os ecrãs, um a um, e o ícone junto ao relógio.',
   'Where NotesBook keeps each thing, and how habits are counted.': 'Onde o NotesBook guarda cada coisa, e como se contam os hábitos.',
   'What NotesBook writes in your vault, and when.': 'O que o NotesBook escreve no teu vault, e quando.',
+  'Your day, tasks and boards there, what you can type, and what to leave alone.': 'O teu dia, as tarefas e os quadros lá, o que podes escrever e no que não deves mexer.',
   'The plugins and settings Obsidian needs.': 'Os plugins e as definições de que o Obsidian precisa.',
   'Notes you come back to, with where you left off.': 'Notas a que voltas, com o sítio onde paraste.',
   'Games, courses and manuals that come with a PDF.': 'Jogos, cursos e manuais que vêm com um PDF.',

@@ -382,5 +382,7 @@ As **Definições** têm uma caixa só delas, que procura nas definições e na 
 Podes ter os dois abertos. O que mudas num aparece no outro em instantes. Se a mesma parte de uma nota foi mudada nos
 dois, o caderno mostra-te os dois textos e pergunta com qual queres ficar.
 
+Para fazeres lá o teu dia, vê [Usar o NotesBook no Obsidian](obsidian.md).
+
 O que os teus plugins fazem só se faz no Obsidian.
 As notas cifradas e os ficheiros que a app do telemóvel escreve não abrem no caderno.

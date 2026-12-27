@@ -378,5 +378,7 @@ several words it finds the notes that have all of them.
 You can have both open. What you change in one shows in the other within moments. If the same part of a note was changed in
 both, the notebook shows you the two texts and asks which to keep.
 
+To do your day there, see [Using NotesBook in Obsidian](obsidian.md).
+
 Whatever your plugins do is only done in Obsidian. Encrypted notes and the files the phone app writes don't open in the
 notebook.
