@@ -25,7 +25,7 @@ sends the description and the comments you write in an issue's note. Its title i
 1. In Linear, open **Settings → Account → Security & Access** and make a personal API key. It needs permission to read
    and to write, since a tick changes the issue. If you can't make one, your workspace's admins may have turned that
    off for members: ask them.
-2. In NotesBook, open **Settings → Google → Accounts**. Under **Linear**, paste the key and choose **Connect**. NotesBook
+2. In NotesBook, open **Settings → Accounts → Linear**, paste the key and choose **Connect**. NotesBook
    tries it with Linear first, and keeps it only if Linear accepts it.
 
 Your issues show at the next refresh, within a few minutes.
@@ -104,7 +104,7 @@ app doesn't have the list of people: it offers the names your issues already hav
 
 ## A note for each issue, and a board
 
-This is off until you turn it on: in **Settings → Google → Accounts**, under **Linear**, choose **Make them** beside
+This is off until you turn it on: in **Settings → Accounts → Linear**, choose **Make them** beside
 **A note for each issue**. At the next refresh, a `Linear` folder in your vault gets:
 
 - **A note for each open issue** assigned to you, and for each one you made and gave to someone else. Its properties say
@@ -210,7 +210,7 @@ If you delete it, it isn't put back.
 ## When something goes wrong
 
 - **"Linear refused the API key"**, in the agenda's status line and on the tray icon: the key was revoked, or API keys
-  were turned off for the workspace. Make a new one and enter it on the Accounts screen. What you ticked meanwhile is
+  were turned off for the workspace. Make a new one and enter it on the Linear screen. What you ticked meanwhile is
   kept, and sent once Linear accepts the new key.
 - **"Not sent to Linear yet"**: a tick or a dragged card is waiting, because Linear couldn't be reached or the key can only read. The next
   refresh tries again.

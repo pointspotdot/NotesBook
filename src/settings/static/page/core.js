@@ -3,7 +3,7 @@
 
 
 export const $ = (sel) => document.querySelector(sel);
-export const SCREENS = ['today', 'welcome', 'overview', 'accounts', 'calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
+export const SCREENS = ['today', 'welcome', 'overview', 'accounts', 'calendars', 'tasks', 'linear', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
 
 // --- Language ----------------------------------------------------------------------------------------
 
@@ -149,6 +149,8 @@ export function confirmDialog(title, body, ok, danger = false) {
 
 export const fmtDate = (iso) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 export const fmtTime = (iso) => new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** Whether the phone app's last sync failed: its result starts with "OK: " when it went well, with "Failed: " when not. */
+export const syncFailed = (result) => Boolean(result) && !/^ok\b/i.test(result);
 /** "1 minute", "5 minutes": a count with its word, singular or plural. */
 export const count = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 export function ago(hours) {

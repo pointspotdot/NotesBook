@@ -47,7 +47,7 @@ e marca-a.
 | Dizer que trabalhaste num projeto | `[[Scarf]]` | Em `making`, na nota do dia |
 | Descansar dos hábitos por um dia | `rest`, marcada | Nas propriedades do dia |
 
-Em `#gtask/home`, `home` é a etiqueta da lista, escolhida em **Definições → Google → Tarefas**. O NotesBook junta um código
+Em `#gtask/home`, `home` é a etiqueta da lista, escolhida em **Definições → Contas → Google → Tarefas**. O NotesBook junta um código
 como `%%t12%%` ao fim da linha de uma tarefa. Deixa-o ficar: é assim que sabe que tarefa é.
 
 **Apagar uma linha conclui a tarefa** no Google, na nota de uma lista, e tirar a etiqueta a uma tarefa também. No Linear,

@@ -9,7 +9,7 @@ import { placeNamed } from './settingsmap.js';
 let guides = null;
 let loading = null;
 
-/** Makes the places a guide names, such as "Settings → Google", links to them. */
+/** Makes the places a guide names, such as "Settings → Accounts", links to them. */
 export function linkPlaces(node) {
   const w = WORDS[document.documentElement.lang.slice(0, 2)] ?? WORDS.en;
   for (const b of node.querySelectorAll('strong')) {

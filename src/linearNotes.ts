@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A note for each open Linear issue, and their board in Obsidian: yours, and those you made for someone else. Only when
-// a folder is chosen for them (the Accounts screen). The properties are Linear's, written again at each refresh; the
+// a folder is chosen for them (the Linear screen). The properties are Linear's, written again at each refresh; the
 // text is the person's, and is never touched, but for the description and the comments (linearTexts.ts). A status changed in the note (a card dragged on the board) goes to Linear,
 // and so do another person in `assignee`, and the day in `due` and the `priority`, which can also be emptied.
 //

@@ -69,7 +69,7 @@ If you publish after signing in, sign in again once, so the new sign-in doesn't 
 
 ## 6. Sign in
 
-On the settings page, **Getting started** (or **Accounts**) → **Sign in**. The browser opens Google's sign-in:
+On the settings page, **Getting started** (or **Accounts → Google**) → **Sign in**. The browser opens Google's sign-in:
 
 - Choose the right Google account.
 - **"Google hasn't verified this app"** is expected, because the app is yours and unverified: **Continue** (or
@@ -90,12 +90,13 @@ An account has to sign in again when:
 - a new version of NotesBook needs a new permission.
 
 The tray icon turns amber, and a Windows notification names the account. Right-click the tray icon → **Accounts** →
-**<account>: Sign in**, or use **Sign in** on the settings page (**Accounts**). While the app is in Testing, a
+**<account>: Sign in**, or use **Sign in** on the settings page (**Accounts → Google**). While the app is in Testing, a
 connected account also shows there when its sign-in expires.
 
 ## Adding another Google account
 
-Settings page → **Accounts** → **Add account**: choose a short name (letters, digits, `-` and `_`), then sign in with
+Settings page → **Accounts → Google** → **Add account**: choose a short name (letters, digits, `-` and `_`), then sign
+in with
 that Google account. Its calendars and task lists appear on the **Calendars** and **Tasks** screens, all off, and its
 **Tasks** switch starts off.
 

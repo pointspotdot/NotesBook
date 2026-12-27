@@ -44,7 +44,8 @@ below are the same, in these places:
 
 - **Settings → Start**: how things are and what needs you, with **Overview** and **Getting started**.
 - **Settings → Appearance**: the language, the theme, how you use NotesBook, the sections and the templates.
-- **Settings → Google**: the accounts, the calendars and the tasks.
+- **Settings → Accounts**: what NotesBook connects to: **Google**, with its accounts, **Calendars** and
+  **Tasks** inside, and **Linear**.
 - **Settings → Obsidian**: what is missing for Obsidian to open the same notes.
 - **Settings → Habits**, **Settings → Notifications** and **Settings → Phone**.
 - **Settings → Advanced**: folders and notes, the vault check, the media apps, General, moving to another PC and the log.
@@ -64,15 +65,12 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
   vault check's count, and the version (this PC's, and the phone app's once it's in use), with **Update now** when
   there's a new one, and a note when a newer phone app is out. Each item links to the screen
   where it's fixed.
-- **Accounts:** a table of the Google accounts, one row each (its name and email, its state, when its sign-in
+- **Google:** a table of the Google accounts, one row each (its name and email, its state, when its sign-in
   expires, and a link to its Tasks), with the one action that makes sense:
   - **Connected:** when its sign-in expires (while the Google app is in Testing), and **Disconnect** (revokes and
     deletes its sign-in, keeps its settings).
   - **Missing permission:** **Grant permission** signs in again to add it.
   - **Sign in needed** (expired or revoked): **Sign in**.
-
-  Below them, **Linear**: a personal API key, so your Linear issues are listed in the agenda, and **A note for each issue**,
-  which makes their notes and board (see [Linear](linear.md)).
 
   **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
 - **Calendars:** every calendar, under its account's heading (its email and a summary; click it to fold the account):
@@ -86,6 +84,8 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
   from its name (for an account where another tool makes a list per topic, for example). Turning it on ticks the
   lists that are there now; untick any you want to leave out, and they stay out. Renaming a list in Google later
   doesn't change its tag or note.
+- **Linear:** a personal API key, so your Linear issues are listed in the agenda, and **A note for each issue**, which
+  makes their notes and board (see [Linear](linear.md)).
 - **Folders and notes:** where things are in the vault, in groups that fold (each one's line says what's set, or Off;
   a group with a warning opens and shows how many): see [Vault roles and habits](vault-roles-and-habits.md).
 - **Habits:** your habits, one line each (its type, where its value comes from and when it's done); click one to edit
@@ -109,8 +109,9 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
   can be done safely (see below).
 - **Phone:** three cards, each with a pill saying how it is: the **phone app** (its last sync, whether its files are
   reaching this PC, its version; until it has synced once, the steps to set it up), **Obsidian on this PC** (the
-  service's notes reach the phone only while it's open), and **the app** (the latest release's QR code, and **Copy the
-  app**, which copies the one built on this PC to the APK folder).
+  service's notes reach the phone only while it's open, with a sync plugin; while it's closed, **Open Obsidian** opens
+  it), and **the app** (the latest release's QR code, and **Copy the app**, which copies the one built on this PC to
+  the APK folder).
 - **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
   bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
   Each day starts with its own line, and each time the service started is marked START. Warnings and errors are
@@ -267,7 +268,7 @@ screen, **Import settings…** and choose the file. Before anything changes, it 
 
 **Import** replaces NotesBook's settings with the file's. This PC keeps its vault and APK folders, and its own OAuth
 client secret unless the file has one. The previous settings are kept as `config.json.bak`. Importing never changes
-Obsidian's settings: change what it lists in Obsidian. Then sign in to each Google account on the Accounts screen.
+Obsidian's settings: change what it lists in Obsidian. Then sign in to each Google account on the Google screen.
 
 From a clone of the repository, the same with:
 

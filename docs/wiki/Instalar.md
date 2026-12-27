@@ -29,7 +29,7 @@ Com o Google ligado, a página do dia mostra os teus eventos e as tuas tarefas, 
 Google. Para isso crias, uma só vez, um projeto teu e gratuito no Google Cloud, o que demora dez ou quinze minutos:
 [Preparar a Google](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/google-setup.md) mostra cada passo.
 
-Podes fazê-lo em qualquer dia, em **Definições → Google → Contas**.
+Podes fazê-lo em qualquer dia, em **Definições → Contas → Google**.
 
 ## A seguir
 

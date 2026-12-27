@@ -1,6 +1,6 @@
 # Perguntas
 
-Respostas curtas ao que mais se pergunta. Os nomes a negrito, como **Definições → Google**, dizem onde ir.
+Respostas curtas ao que mais se pergunta. Os nomes a negrito, como **Definições → Contas**, dizem onde ir.
 
 ## O caderno
 
@@ -95,7 +95,7 @@ nota encriptada só abre no Obsidian.
 
 ### Como junto uma conta Google?
 
-Vai a **Definições → Google → Contas**. Em **Adicionar conta**, dá-lhe um nome curto, como `work`, e clica em
+Vai a **Definições → Contas → Google**. Em **Adicionar conta**, dá-lhe um nome curto, como `work`, e clica em
 **Adicionar conta e iniciar sessão**. O navegador abre para iniciares sessão no Google. Se é a tua primeira conta, a
 mesma página pede antes um ficheiro da Google: [Preparar a Google](google-setup.md) mostra como o obter.
 
@@ -106,13 +106,13 @@ essa lista: [Preparar a Google](google-setup.md) diz onde está.
 
 ### Porque não vejo um calendário?
 
-Vai a **Definições → Google → Calendários**, liga o calendário e clica em **Guardar**. Se nem aparece, vê
-**Definições → Google → Contas**: a conta pode precisar que inicies sessão outra vez, ou que dês uma permissão. O que
+Vai a **Definições → Contas → Google → Calendários**, liga o calendário e clica em **Guardar**. Se nem aparece, vê
+**Definições → Contas → Google**: a conta pode precisar que inicies sessão outra vez, ou que dês uma permissão. O que
 mudas no Google aparece depois da próxima atualização.
 
 ### Porque não vejo as minhas tarefas?
 
-Vai a **Definições → Google → Tarefas**. Vê se **Tarefas** está ligado nessa conta, e se a lista que queres está
+Vai a **Definições → Contas → Google → Tarefas**. Vê se **Tarefas** está ligado nessa conta, e se a lista que queres está
 escolhida.
 
 ### Quando chega ao Google uma tarefa que marquei?
@@ -129,13 +129,13 @@ NotesBook não cria eventos no calendário: isso faz-se no Google Calendar.
 
 ### Como ligo o Linear?
 
-Cria uma chave da API só tua no Linear, cola-a em **Definições → Google → Contas**, em **Linear**, e escolhe **Ligar**. Não
+Cria uma chave da API só tua no Linear, cola-a em **Definições → Contas → Linear**, e escolhe **Ligar**. Não
 precisas de uma conta Google. [Linear](linear.md) mostra onde se cria a chave.
 
 ### Porque não vejo uma issue na agenda?
 
 A agenda tem as issues atribuídas a ti que estão em curso, ou que são para hoje ou para antes. Para veres todas as abertas,
-liga **Uma nota para cada issue** em **Definições → Google → Contas**: ficam com uma página e um quadro.
+liga **Uma nota para cada issue** em **Definições → Contas → Linear**: ficam com uma página e um quadro.
 
 ### Como crio uma issue?
 

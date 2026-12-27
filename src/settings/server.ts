@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type AccountState, SCOPE_NAMES, checkAccount } from '../accounts.ts';
 import { vaultUri } from '../vault/obsidianUri.ts';
+import { hasObsidian } from '../launch.ts';
 import { type Config, NOTES_IN, type NotesIn, OPEN_IN, type OpenIn, THEMES, loadConfig, validateConfig } from '../config.ts';
 import type { EventInfo } from '../events.ts';
 import { googleApi } from '../google/api.ts';
@@ -128,6 +129,8 @@ export interface PageDeps {
   };
   /** Overridable in tests: Obsidian on this PC. */
   obsidian?: World;
+  /** Overridable in tests: whether this PC opens obsidian:// links. */
+  hasObsidian?: () => boolean;
   /** Overridable in tests. */
   google?: {
     calendars(config: Config, account: string): Promise<GoogleList>;
@@ -609,11 +612,11 @@ export class SettingsPage {
         const [status, lastChange, running, apk] = await Promise.all([
           readPhoneStatus(c, now, c.phoneStaleHours),
           phoneFilesLastChange(c, now),
-          obsidianRunning(),
+          (deps.obsidian?.running ?? obsidianRunning)(),
           apkInfo(deps.repo ?? REPO),
         ]);
         const files = phoneFilesStuck(lastChange, status, now, c.phoneFilesStaleHours);
-        return json(200, { status, files, obsidianRunning: running, apk, apkFolder: c.apkFolder, staleHours: c.phoneStaleHours, filesStaleHours: c.phoneFilesStaleHours });
+        return json(200, { status, files, obsidianRunning: running, ...(!running && (deps.hasObsidian ?? hasObsidian)() ? { obsidianUri: vaultUri(c.vaultPath) } : {}), apk, apkFolder: c.apkFolder, staleHours: c.phoneStaleHours, filesStaleHours: c.phoneFilesStaleHours });
       }
       case route === 'POST /api/apk/copy':
         return json(200, await copyApk(deps.repo ?? REPO, config().apkFolder));

@@ -85,7 +85,7 @@ export class NotebookApi {
     try {
       return await ask(linear);
     } catch (e) {
-      if (e instanceof LinearAuthError) throw new NoteError('Linear refused the API key: enter a new one in Settings → Google → Accounts.');
+      if (e instanceof LinearAuthError) throw new NoteError('Linear refused the API key: enter a new one in Settings → Accounts → Linear.');
       if (e instanceof LinearError) throw new NoteError(e.status === undefined ? 'Linear can’t be reached now. Try again later.' : 'Linear did not accept it. Try it there.');
       throw e;
     }

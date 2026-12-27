@@ -39,12 +39,9 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
     ],
   },
   accounts: {
-    label: 'Accounts',
+    label: 'Google',
     sections: [
       ['questions', 'How do I add a Google account?'],
-      ['questions', 'How do I connect Linear?'],
-      ['linear', 'Connecting'],
-      ['linear', 'A note for each issue, and a board'],
       ['troubleshooting', 'Google refuses to sign in a new account ("Access blocked")'],
       ['troubleshooting', 'Every week an account must sign in again'],
       ['troubleshooting', 'Every account must sign in again after going back to an older version'],
@@ -68,6 +65,15 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
       ['questions', "Why don't I see an issue in my agenda?"],
       ['how-it-works', 'Two-way task sync'],
       ['troubleshooting', "An account's tasks aren't in the agenda"],
+      ['troubleshooting', "My Linear issues aren't in the agenda"],
+    ],
+  },
+  linear: {
+    label: 'Linear',
+    sections: [
+      ['questions', 'How do I connect Linear?'],
+      ['linear', 'Connecting'],
+      ['linear', 'A note for each issue, and a board'],
       ['troubleshooting', "My Linear issues aren't in the agenda"],
     ],
   },

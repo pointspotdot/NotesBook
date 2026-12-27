@@ -29,7 +29,7 @@ With Google connected, the day's page shows your events and tasks, and a task yo
 own free Google Cloud project for it, once, which takes ten or fifteen minutes:
 [Google setup](https://github.com/pointspotdot/NotesBook/blob/main/docs/google-setup.md) goes through each step.
 
-You can do it any day, under **Settings → Google → Accounts**.
+You can do it any day, under **Settings → Accounts → Google**.
 
 ## Next
 

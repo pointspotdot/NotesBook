@@ -31,7 +31,7 @@ Uma pergunta de cada vez. **Voltar** leva à anterior, e nada é criado até à 
    depois, em **Definições → Aspeto → Separadores**.
 4. **O que queres acompanhar todos os dias.** Os hábitos para marcar ou preencher, e outros teus.
 5. **O Google**, se usas o Google Calendar ou o Google Tasks. Escolhe **Deixar para depois** e tudo o resto funciona; ligas
-   quando quiseres, em **Definições → Google → Contas**. Para ligar já, [Preparar a Google](google-setup.md) tem os passos:
+   quando quiseres, em **Definições → Contas → Google**. Para ligar já, [Preparar a Google](google-setup.md) tem os passos:
    no fim descarregas um ficheiro, abre-lo aqui, e dás à tua conta um nome curto, como `personal`.
 
 **Criar o meu caderno** cria as pastas, os modelos e as primeiras notas, e abre o caderno numa janela própria. Sem o

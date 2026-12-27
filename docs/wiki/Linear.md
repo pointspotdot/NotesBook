@@ -6,7 +6,7 @@ Google for it.
 ## 1. Connect it
 
 1. In Linear, open **Settings → Account → Security & Access** and make a personal API key, one that can read and write.
-2. In NotesBook, open **Settings → Google → Accounts**. Under **Linear**, paste the key and choose **Connect**.
+2. In NotesBook, open **Settings → Accounts → Linear**, paste the key and choose **Connect**.
 
 The key stays on your PC, encrypted.
 

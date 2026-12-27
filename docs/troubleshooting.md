@@ -142,7 +142,7 @@ service restarts. Right-click the tray icon → **Settings** again.
 
 ## The settings page doesn't list my calendars
 
-The account shows **Missing permission** on the Accounts screen: click **Grant permission** (see
+The account shows **Missing permission** on the Google screen: click **Grant permission** (see
 [Google setup](google-setup.md), "Signing in again"). Until then, only the calendars
 already in the settings are shown.
 
@@ -160,7 +160,7 @@ aren't sent; a tick made meanwhile is sent once Tasks are on again (within the l
 ## My Linear issues aren't in the agenda
 
 The agenda only has those assigned to you that are in progress, or due today or earlier. If those are missing too, look at
-**Settings → Google → Accounts**, under **Linear**: when Linear refused the key, make a new one there. See
+**Settings → Accounts → Linear**: when Linear refused the key, make a new one there. See
 [Linear](linear.md#when-something-goes-wrong).
 
 ## Every account must sign in again after going back to an older version

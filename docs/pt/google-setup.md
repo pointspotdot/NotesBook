@@ -73,7 +73,7 @@ Se publicares depois de teres iniciado sessão, inicia sessão mais uma vez, par
 
 ## 6. Iniciar sessão
 
-Nas definições, **Primeiros passos** (ou **Contas**) → **Iniciar sessão**. O browser abre o início de sessão da
+Nas definições, **Primeiros passos** (ou **Contas → Google**) → **Iniciar sessão**. O browser abre o início de sessão da
 Google:
 
 - Escolhe a conta Google certa.
@@ -95,12 +95,13 @@ Uma conta tem de voltar a iniciar sessão quando:
 - uma versão nova do NotesBook precisa de uma permissão nova.
 
 O ícone junto ao relógio fica amarelo, e uma notificação do Windows diz que conta é. Clica com o botão direito no
-ícone → **Accounts** → **<account>: Sign in**, ou usa **Iniciar sessão** nas definições (**Contas**). Enquanto a app
+ícone → **Accounts** → **<account>: Sign in**, ou usa **Iniciar sessão** nas definições (**Contas → Google**). Enquanto a app
 estiver em Testing, uma conta ligada também mostra lá quando é que a sessão expira.
 
 ## Adicionar outra conta Google
 
-Definições → **Contas** → **Adicionar conta**: escolhe um nome curto (letras, algarismos, `-` e `_`), e inicia sessão
+Definições → **Contas → Google** → **Adicionar conta**: escolhe um nome curto (letras, algarismos, `-` e `_`), e inicia
+sessão
 com essa conta Google. Os calendários e as listas de tarefas dela aparecem nos ecrãs **Calendários** e **Tarefas**,
 todos desligados, e o interruptor **Tarefas** dela também começa desligado.
 

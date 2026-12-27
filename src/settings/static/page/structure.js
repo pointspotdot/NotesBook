@@ -111,7 +111,7 @@ export function renderStructure() {
       field(tr`Templates folder`, 'templatesFolder', text(v, 'templatesFolder'), tr`As set in Obsidian's Templates plugin. Tagged tasks in it are never synced.`),
       field(tr`Inbox`, 'inboxFolder', text(v, 'inboxFolder'), tr`Where Obsidian puts new notes, and calendar event notes by default.`),
       field(tr`Tasks folder`, 'tasksFolder', text(v, 'tasksFolder'), tr`Where the synced task lists' mirror notes are.`),
-      field(tr`Linear issues folder`, 'linearFolder', text(v, 'linearFolder', 'Linear'), tr`Optional: a note for each open Linear issue, and their board, go there (see Accounts). Empty: none.`),
+      field(tr`Linear issues folder`, 'linearFolder', text(v, 'linearFolder', 'Linear'), tr`Optional: a note for each open Linear issue, and their board, go there (see the Linear screen). Empty: none.`),
     ),
     group(tr`Notes`, () => tr`Home: ${v.homeNote} · Habits: ${v.habitsNote}`,
       field(tr`Calendar event template`, 'eventTemplate', text(v, 'eventTemplate'), tr`Notes for calendar events are made from it.`),

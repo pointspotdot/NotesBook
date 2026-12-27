@@ -45,7 +45,8 @@ abaixo são os mesmos, nestes sítios:
 
 - **Definições → Início**: como estão as coisas e o que precisa de ti, com o **Resumo** e os **Primeiros passos**.
 - **Definições → Aspeto**: a língua, o tema, como usas o NotesBook, os separadores e os modelos.
-- **Definições → Google**: as contas, os calendários e as tarefas.
+- **Definições → Contas**: aquilo a que o NotesBook se liga: o **Google**, com as contas, os **Calendários** e as
+  **Tarefas** lá dentro, e o **Linear**.
 - **Definições → Obsidian**: o que falta para o Obsidian abrir as mesmas notas.
 - **Definições → Hábitos**, **Definições → Avisos** e **Definições → Telemóvel**.
 - **Definições → Avançado**: as pastas e notas, a verificação do vault, as apps de media, o Geral, mudar de PC e o registo.
@@ -66,15 +67,12 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
   telemóvel, a contagem da verificação do vault, e a versão (a deste PC, e a da app do telemóvel quando está em uso),
   com **Atualizar agora** quando há uma nova, e uma nota quando saiu uma app do telemóvel mais nova. Cada ponto leva
   ao ecrã onde se resolve.
-- **Contas:** uma tabela das contas Google, uma linha para cada (o nome e o email, o estado, quando a sessão expira, e
+- **Google:** uma tabela das contas Google, uma linha para cada (o nome e o email, o estado, quando a sessão expira, e
   uma ligação para as Tarefas dela), com a única ação que faz sentido:
   - **Ligada:** quando a sessão expira (enquanto a app da Google está em Testing), e **Desligar** (revoga e apaga a
     sessão, mantém as definições).
   - **Falta uma permissão:** **Dar permissão** inicia sessão outra vez para a juntar.
   - **É preciso iniciar sessão** (expirou ou foi revogada): **Iniciar sessão**.
-
-  Por baixo, o **Linear**: uma chave da API só tua, para que as tuas issues do Linear apareçam na agenda, e **Uma nota
-  para cada issue**, que cria as notas e o quadro delas (vê [Linear](linear.md)).
 
   **Adicionar conta** e **Remover conta**: vê [Preparar a Google](google-setup.md), "Adicionar outra conta Google".
 - **Calendários:** todos os calendários, por baixo do título da sua conta (o email e um resumo; clica nele para fechar
@@ -91,6 +89,8 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
   nota-espelho a partir do nome (para uma conta em que outra ferramenta cria uma lista por assunto, por exemplo). Ao
   ligá-lo, marcam-se as listas que lá estão agora; desmarca as que quiseres deixar de fora, e elas ficam de fora.
   Mudar mais tarde o nome de uma lista na Google não muda a etiqueta nem a nota.
+- **Linear:** uma chave da API só tua, para que as tuas issues do Linear apareçam na agenda, e **Uma nota para cada
+  issue**, que cria as notas e o quadro delas (vê [Linear](linear.md)).
 - **Pastas e notas:** onde estão as coisas no vault, em grupos que se fecham (a linha de cada um diz o que está
   definido, ou Desligado; um grupo com um aviso abre-se e mostra quantos): vê [Pastas e notas e
   hábitos](vault-roles-and-habits.md).
@@ -117,8 +117,8 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
 - **Telemóvel:** três cartões, cada um com uma marca a dizer como está: a **app do telemóvel** (a última
   sincronização, se os ficheiros dela estão a chegar a este PC, a versão; e, até ter sincronizado uma vez, os passos
   para a preparar), **o Obsidian neste PC** (com um plugin de sincronização, as notas do serviço só chegam ao
-  telemóvel enquanto ele está aberto), e **a app** (o código QR da última versão, e **Copiar a app**, que copia a que
-  foi feita neste PC para a pasta do APK).
+  telemóvel enquanto ele está aberto; quando está fechado, **Abrir o Obsidian** abre-o), e **a app** (o código QR da
+  última versão, e **Copiar a app**, que copia a que foi feita neste PC para a pasta do APK).
 - **Registo:** o fim do registo do NotesBook (as últimas 500 linhas) numa tabela com a hora, o nível e a mensagem, o
   mais recente em baixo, lido outra vez a cada 10 segundos enquanto o ecrã está aberto. Os pormenores de um erro estão
   na mensagem dele. Cada dia começa com a sua linha, e cada arranque do serviço tem a marca INÍCIO. Os avisos e os
@@ -287,7 +287,7 @@ definições…** e escolhe o ficheiro. Antes de mudar alguma coisa, mostra:
 **Importar** substitui as definições do NotesBook pelas do ficheiro. Este PC mantém as suas pastas do vault e do APK,
 e o seu segredo de cliente OAuth, a não ser que o ficheiro traga um. As definições anteriores ficam em
 `config.json.bak`. Importar nunca muda as definições do Obsidian: muda no Obsidian o que ele listar. Depois inicia
-sessão em cada conta Google no ecrã Contas.
+sessão em cada conta no ecrã Google.
 
 A partir de um clone do repositório, o mesmo com:
 
