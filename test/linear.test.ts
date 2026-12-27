@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { LinearAuthError, LinearError, type LinearIssue, linearApi, linearKeyPath, readLinearKey, removeLinearKey, safeLinearUrl, saveLinearKey, showIssue } from '../src/linear.ts';
+import { linearDir, localDataDir } from '../src/paths.ts';
 import { localDate } from '../src/dates.ts';
 
 const KEY = 'lin_api_' + 'x'.repeat(40);
@@ -129,6 +130,14 @@ test("only Linear's own links go into a note", () => {
   for (const bad of ['http://linear.app/x', 'https://linear.app.evil.test/x', 'https://linear.app/x)(y', 'javascript:alert(1)', 'https://linear.app/x y']) {
     assert.equal(safeLinearUrl(bad), undefined, bad);
   }
+});
+
+test("the example vault, in the temp folder, has a key of its own and never the real one", () => {
+  const stateDir = path.join(os.tmpdir(), 'notesbook-os-dev', 'state');
+  assert.equal(linearDir({ vaultPath: path.join(os.tmpdir(), 'notesbook-os-dev', 'Example vault'), stateDir }), stateDir);
+  assert.equal(linearDir({ vaultPath: os.tmpdir().toUpperCase() + '\\V', stateDir }), stateDir, 'Windows folders have no case');
+  // A vault of one's own: with the sign-ins, wherever its state is kept.
+  for (const vaultPath of ['C:\\Notes\\Vault', `${os.tmpdir()}-other\\Vault`]) assert.equal(linearDir({ vaultPath, stateDir: 'C:\\Elsewhere' }), localDataDir(), vaultPath);
 });
 
 test('the key is kept in its own file, read back only if it looks like a key, and removed', async () => {

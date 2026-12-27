@@ -18,7 +18,6 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync, promises as fs } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Config, type TaskListConfig, loadConfig } from './config.ts';
@@ -30,7 +29,7 @@ import { type Release, lockHolder, tryLock } from './lock.ts';
 import { type Log, fileLog, sendConsoleToLog } from './log.ts';
 import { type RefreshResult, isRunningInstance, startService } from './service.ts';
 import { appDir, codeStamp, openSettings, restartArgs, wscript } from './launch.ts';
-import { defaultConfigPath, devDir, localDataDir } from './paths.ts';
+import { defaultConfigPath, devDir, inTemp, linearDir, localDataDir } from './paths.ts';
 import { loadState, saveState } from './state.ts';
 import { refresh } from './sync.ts';
 import { VaultIO } from './vault/io.ts';
@@ -65,11 +64,6 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-function isInside(child: string, parent: string): boolean {
-  const rel = path.relative(path.resolve(parent), path.resolve(child));
-  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
-}
-
 async function acquireLock(dir: string): Promise<Release> {
   const release = await tryLock(dir, { isAlive: isRunningInstance(dir) });
   if (!release) throw new Error(`NotesBook is already running (pid ${await lockHolder(dir)}). Stop it with: npm run startup:stop`);
@@ -87,7 +81,7 @@ async function refreshOnce(config: Config, configPath: string, dryRun: boolean, 
   const report: RefreshResult = { warnings: [], needsSignIn: [], offline: false };
   const saveTaskLists = (lists: TaskListConfig[]) => addTaskLists(configPath, lists);
   // Linear, when its API key is saved (the Linear screen).
-  const linearKey = await readLinearKey();
+  const linearKey = await readLinearKey(linearDir(config));
   await refresh({ config, google: googleApi(config.oauth), linear: linearKey ? linearApi(linearKey) : null, state, io, log, now: new Date(), warnings, report, saveTaskLists, ...(dryRun ? {} : { saveState: () => saveState(config.stateDir, state) }) });
   if (dryRun) console.log(`[dry-run] ${io.writes} file change(s) would be made. Nothing was written or sent.`);
   else await saveState(config.stateDir, state);
@@ -166,7 +160,7 @@ async function main(): Promise<void> {
   if (args.background && args.command !== 'run') throw new Error('--background only works with "run".');
   const configPath = args.config ?? (args.dev ? path.join(devDir(), 'config.json') : defaultConfigPath());
   const checkDev = (c: Config) => {
-    if (args.dev && !isInside(c.vaultPath, os.tmpdir())) {
+    if (args.dev && !inTemp(c.vaultPath)) {
       throw new Error(`--dev, but the vault in ${configPath} is not in the temp folder: ${c.vaultPath}`);
     }
   };

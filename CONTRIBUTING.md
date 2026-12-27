@@ -19,10 +19,13 @@ node src/cli.ts run --dev          # the service, on the development vault
 against the development vault and tests' temporary folders.
 
 The example setup has a made-up account (`example`) and Google client, so nothing of yours shows on its screens:
-screenshots come from it. It can't sign in to Google, so its agenda has no events or tasks. To try Google itself,
-`npm run dev:vault -- --fresh --real-google` copies your real Google client and accounts instead. Sign-ins are shared
-with your real setup, so a dev run then reads and can write your real calendars and tasks (keep that to what you're
-testing), and its settings screens show your accounts and email addresses: never take screenshots of it.
+screenshots come from it. It can't sign in to Google, so its agenda has no events or tasks. Linear isn't connected in it
+either, even when it is in your real setup: a key you enter there is kept with the example's state, and screenshots then
+show whose it is.
+
+To try Google itself, `npm run dev:vault -- --fresh --real-google` copies your real Google client and accounts instead.
+Sign-ins are shared with your real setup, so a dev run then reads and can write your real calendars and tasks (keep that
+to what you're testing), and its settings screens show your accounts and email addresses: never take screenshots of it.
 
 ## Running it
 

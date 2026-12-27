@@ -17,7 +17,6 @@
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { localDataDir } from './paths.ts';
 import { readSecretJson, removeSecret, writeSecretJson } from './secrets.ts';
 
 export const LINEAR_API = 'https://api.linear.app/graphql';
@@ -369,21 +368,21 @@ export const safeLinearUrl = (url: string) => (/^https:\/\/linear\.app\/[A-Za-z0
 
 // --- The key, on this PC ------------------------------------------------------------------------------------------
 
-/** Where the key is kept (tests give their own folder). */
-export const linearKeyPath = (dir = localDataDir()) => path.join(dir, 'linear', 'key.json');
+/** Where the key is kept, in a setup's folder for it (linearDir, in paths.ts). */
+export const linearKeyPath = (dir: string) => path.join(dir, 'linear', 'key.json');
 
 /** Whether one is kept, without opening it. */
-export const hasLinearKey = (dir?: string) => existsSync(linearKeyPath(dir));
+export const hasLinearKey = (dir: string) => existsSync(linearKeyPath(dir));
 
-export async function readLinearKey(dir?: string): Promise<string | null> {
+export async function readLinearKey(dir: string): Promise<string | null> {
   const key = (await readSecretJson<{ apiKey?: unknown }>(linearKeyPath(dir)))?.apiKey;
   return typeof key === 'string' && LINEAR_KEY.test(key) ? key : null;
 }
 
-export async function saveLinearKey(apiKey: string, dir?: string): Promise<void> {
+export async function saveLinearKey(apiKey: string, dir: string): Promise<void> {
   await writeSecretJson(linearKeyPath(dir), { apiKey });
 }
 
-export async function removeLinearKey(dir?: string): Promise<void> {
+export async function removeLinearKey(dir: string): Promise<void> {
   await removeSecret(linearKeyPath(dir));
 }
