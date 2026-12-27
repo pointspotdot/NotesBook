@@ -12,8 +12,8 @@ tick it. It works with or without a Google account.
 - **Done or canceled in Linear:** an issue completed there shows as ticked for the rest of the day, then leaves the
   agenda. A canceled one leaves it at once.
 
-NotesBook changes nothing in Linear but an issue's status, when you tick it or drag its card, and who it is assigned to,
-when you give it to someone. Change its title and its day in Linear.
+NotesBook makes the issues you ask for. In the others it only changes the status, when you tick one, drag its card or choose
+another, and who it is assigned to, when you give it to someone. Change its title and its day in Linear.
 
 ## Where you see them
 
@@ -25,6 +25,30 @@ when you give it to someone. Change its title and its day in Linear.
   `- [ ] [ENG-12](https://linear.app/…) Fix the login page · *Linear ENG* %%t42%%`
 
 Update the phone app together with the PC: an older one shows the link's address in the title.
+
+## Making a new issue
+
+- **In the notebook:** in **Tasks**, choose **Linear** as the list when you add a task. In the section with the issues'
+  notes, choose **New issue**. The issue is yours unless you choose someone else, and Linear has it at once.
+- **In Obsidian:** write a task with `#linear`, in any note:
+
+  ```md
+  - [ ] Fix the menu #linear
+  - [ ] Fix the menu #linear/eng @Ana 📅 2026-12-30
+  ```
+
+  The second one names the team by its key in Linear (`ENG`), gives the issue to someone and sets the day it is due. With
+  only one team, you don't need the key. The name goes right after the tag.
+
+A line in Obsidian waits until its note has been left alone for a minute, or for the refresh after that, so that you can
+finish writing it. Then it gets the issue's link, and its tick and the issue's follow each other. Keep the `#linear`: it is
+what joins them. Deleting the line leaves the issue in Linear.
+
+If the team or the person isn't clear, no issue is made, and the agenda's status line says why. Without internet, the line
+waits. An issue without a day shows in your agenda once it is in progress.
+
+**If you already use `#linear` for something else,** know that every open task with it becomes an issue once Linear is
+connected.
 
 ## Changing an issue's state
 

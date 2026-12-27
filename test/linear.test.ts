@@ -77,6 +77,19 @@ test('people who left and apps are not offered; an issue is given by the personâ
   assert.deepEqual(calls[1].variables, { id: 'u1', input: { assigneeId: '1' } });
 });
 
+test('a new issue is looked for by its ID first, and read again once made', async () => {
+  const none = { body: { data: { issues: { nodes: [] } } } };
+  const one = { body: { data: { issues: { nodes: [node(7)] } } } };
+  const { f, calls } = fakeLinear([none, { body: { data: { issueCreate: { success: true } } } }, one, one, none, { body: { data: { issueCreate: { success: false } } } }]);
+  const api = linearApi(KEY, f);
+  const it = { id: 'u7', teamId: 'team1', title: 'X', assigneeId: 'me' };
+  assert.equal((await api.create(it)).identifier, 'ENG-7');
+  assert.deepEqual(calls[1].variables, { input: it });
+  assert.equal((await api.create(it)).identifier, 'ENG-7');
+  assert.equal(calls.length, 4, 'already made');
+  await assert.rejects(api.create(it), LinearError);
+});
+
 test('a project is asked for by its addressâ€™s ID or its name, with its open issues', async () => {
   const answer = { body: { data: { projects: { nodes: [{ name: 'Site', url: 'https://linear.app/example/project/site-0a1b', issues: { nodes: [node(1)], pageInfo: { hasNextPage: true } } }] } } } };
   const { f, calls } = fakeLinear([answer, answer]);

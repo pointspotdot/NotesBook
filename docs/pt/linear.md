@@ -12,8 +12,8 @@ Linear quando a marcas. Funciona com ou sem conta Google.
 - **Feita ou cancelada no Linear:** uma issue concluída lá aparece marcada até ao fim do dia, e depois sai da agenda. Uma
   cancelada sai logo.
 
-O NotesBook não muda nada no Linear além do estado de uma issue, quando a marcas ou arrastas o cartão dela, e da pessoa a
-quem está atribuída, quando a dás a alguém. O título e o dia mudam-se no Linear.
+O NotesBook cria as issues que lhe pedires. Nas outras só muda o estado, quando marcas uma, arrastas o cartão dela ou
+escolhes outro, e a pessoa a quem está atribuída, quando a dás a alguém. O título e o dia mudam-se no Linear.
 
 ## Onde as vês
 
@@ -25,6 +25,30 @@ quem está atribuída, quando a dás a alguém. O título e o dia mudam-se no Li
   `- [ ] [ENG-12](https://linear.app/…) Corrigir a página de entrada · *Linear ENG* %%t42%%`
 
 Atualiza a app do telemóvel ao mesmo tempo que o PC: uma mais antiga mostra o endereço da ligação no título.
+
+## Criar uma issue
+
+- **No caderno:** em **Tarefas**, escolhe **Linear** como a lista quando juntas uma tarefa. No separador com as notas das
+  issues, escolhe **Nova issue**. A issue é tua, a não ser que escolhas outra pessoa, e fica logo no Linear.
+- **No Obsidian:** escreve uma tarefa com `#linear`, em qualquer nota:
+
+  ```md
+  - [ ] Corrigir o menu #linear
+  - [ ] Corrigir o menu #linear/eng @Ana 📅 2026-12-30
+  ```
+
+  A segunda diz a equipa, pela chave dela no Linear (`ENG`), dá a issue a alguém e marca o dia. Com uma só equipa, a chave
+  não é precisa. O nome vem logo a seguir à etiqueta.
+
+Uma linha no Obsidian espera até a nota estar parada há um minuto, ou pela atualização a seguir, para a poderes acabar de
+escrever. Depois recebe o link da issue, e o visto dela e o da issue acompanham-se. Deixa ficar o `#linear`: é o que as
+liga. Se apagares a linha, a issue fica no Linear.
+
+Se a equipa ou a pessoa não for clara, não se cria nada, e a linha de estado da agenda diz porquê. Sem internet, a linha
+espera. Uma issue sem dia aparece na tua agenda quando estiver em curso.
+
+**Se já usas `#linear` para outra coisa,** atenção: todas as tarefas por fazer com essa etiqueta passam a issues assim que o
+Linear estiver ligado.
 
 ## Mudar o estado de uma issue
 

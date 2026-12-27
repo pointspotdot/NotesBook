@@ -530,6 +530,20 @@ export class NotebookApi {
           await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.assign(ref.taskId, person)));
           return json(200, { ok: true });
         }
+        // Where a new issue can go and to whom, and making it. The page chooses its ID, so sending it again makes no other.
+        case 'GET /api/notebook/linear-teams':
+          return json(200, await this.inLinear(async (l) => {
+            const { id: me, teams } = await l.me();
+            return { me, teams: await Promise.all(teams.map(async (t) => ({ id: t.id, name: t.name, people: (await l.people(t.id)).map(({ id, name }) => ({ id, name })) }))) };
+          }));
+        case 'POST /api/notebook/linear-create': {
+          const [id, teamId, assigneeId, dueDate] = [text('id'), text('team'), text('person'), text('due')];
+          const title = text('title').replace(/\s+/g, ' ').trim();
+          if (!title) throw new NoteError('Write what is to be done.');
+          if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id) || (dueDate && !notebook.isDate(dueDate))) throw new NoteError('Unknown day.');
+          const made = await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.create({ id, teamId, title: title.slice(0, 500), assigneeId, ...(dueDate ? { dueDate } : {}) })));
+          return json(200, { issue: made.identifier, url: safeLinearUrl(made.url) ?? null });
+        }
         // The state of an issue in the day's tasks, straight to Linear too.
         case 'GET /api/notebook/linear-states':
         case 'POST /api/notebook/linear-state': {

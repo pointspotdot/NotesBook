@@ -52,6 +52,12 @@ class Pretend implements LinearApi {
     this.put(id, STATES[this.all.find((i) => i.id === id)!.teamId].find((s) => s.id === stateId)!.name);
   }
   async setDone() {}
+  async me() {
+    return { id: 'me', teams: [{ id: 'team1', key: 'ENG', name: 'Engineering' }] };
+  }
+  async create(): Promise<LinearIssue> {
+    throw new Error('not here');
+  }
   async people() {
     this.check();
     return [{ id: 'p1', name: 'Pat', displayName: 'pat' }, { id: 'p2', name: 'Ana', displayName: 'ana' }];

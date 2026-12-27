@@ -215,6 +215,8 @@ label.line { cursor: pointer; }
 @media (forced-colors: active) { .task .line input { appearance: auto; } .task .line input::after { display: none; } }
 .task-head { margin: 10px 0 0; }
 .linear-pick select { max-width: 14em; }
+.issue-choices { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.issue-choices[hidden] { display: none; }
 .task .in-linear { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; }
 .task .its-page { flex: none; padding: 8px 10px; text-decoration: none; }
 .task .pencil { opacity: 0; }

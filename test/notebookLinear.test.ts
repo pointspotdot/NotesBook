@@ -29,6 +29,8 @@ beforeEach(async () => {
     assign: async (...of: string[]) => { await answer(null)(); sent.push(of.join('>')); },
     states: async (team: string) => (await answer(null)(), team === 'eng' ? [{ id: 's2', name: 'Done', type: 'completed', position: 0 }, { id: 's1', name: 'In Review', type: 'started', position: 1 }] : []),
     setState: async (...of: string[]) => { await answer(null)(); sent.push(of.join('>')); },
+    me: answer({ id: 'me', teams: [{ id: 'eng', key: 'ENG', name: 'Engineering' }] }),
+    create: async (n: any) => { await answer(null)(); sent.push(JSON.stringify(n)); return { identifier: 'ENG-9', url: 'https://linear.app/example/issue/ENG-9/x' }; },
     projects: answer([{ name: 'Site', url: LINK }, { name: 'Odd', url: 'javascript:alert(1)' }]),
   }) as any;
 });
@@ -56,6 +58,16 @@ test('the states of the issue’s team, in order, and changing it to one', async
   assert.equal((await call('POST /api/notebook/linear-state', { id: 't2', state: 's1' })).code, 422);
   assert.equal((await call('POST /api/notebook/linear-state', { id: 't1', state: 's1' })).code, 200);
   assert.deepEqual(sent, ['u1>s1']);
+});
+
+test('a new issue: where it can go, and making it with the ID the page chose', async () => {
+  assert.deepEqual((await call('GET /api/notebook/linear-teams')).data, { me: 'me', teams: [{ id: 'eng', name: 'Engineering', people: [{ id: 'p1', name: 'Ana' }] }] });
+  const id = '0b0f1c6e-1111-4222-8333-444455556666';
+  const it = { id, team: 'eng', person: 'p1', title: '  Fix   it ', due: '2027-01-08' };
+  assert.deepEqual(await call('POST /api/notebook/linear-create', it), { code: 200, data: { issue: 'ENG-9', url: 'https://linear.app/example/issue/ENG-9/x' } });
+  assert.deepEqual(sent.map((s) => JSON.parse(s)), [{ id, teamId: 'eng', title: 'Fix it', assigneeId: 'p1', dueDate: '2027-01-08' }]);
+  for (const bad of [{ title: ' ' }, { due: '2027-02-31' }, { id: 'x' }]) assert.equal((await call('POST /api/notebook/linear-create', { ...it, ...bad })).code, 422);
+  assert.equal(sent.length, 1);
 });
 
 test('offline, refused, or not connected: it says which', async () => {

@@ -16,7 +16,7 @@ import { AuthError, GoogleError } from '../src/google/errors.ts';
 import type { Log } from '../src/log.ts';
 import { type State, emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
-import { type LinearApi, type LinearIssue, LinearAuthError, LinearError } from '../src/linear.ts';
+import { type LinearApi, type LinearIssue, LinearAuthError, LinearError, type NewIssue } from '../src/linear.ts';
 import type { DaySummary } from '../src/morning.ts';
 import { noteAgenda } from '../src/notebookDay.ts';
 import { VaultIO } from '../src/vault/io.ts';
@@ -107,13 +107,35 @@ class FakeLinear implements LinearApi {
   async withOthers(): Promise<LinearIssue[]> {
     return [];
   }
-  async byId(): Promise<LinearIssue[]> {
-    return [];
+  async byId(ids: string[] = []): Promise<LinearIssue[]> {
+    return structuredClone(this.issues_.filter((i) => ids.includes(i.id)));
   }
   async states() {
     return [];
   }
   async setState() {}
+  teams = [{ id: 'team1', key: 'ENG', name: 'Engineering' }];
+  async me() {
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    return { id: 'me', teams: this.teams };
+  }
+  made: NewIssue[] = [];
+  /** Its answer is lost, once. */
+  loses = false;
+  async create(n: NewIssue) {
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    if (n.title === 'Bad') throw new LinearError('no', 400);
+    let i = this.made.findIndex((x) => x.id === n.id);
+    if (i < 0) {
+      i = this.made.push(n) - 1;
+      this.issues_.push(issue(n.id, `ENG-${50 + i}`, n.title, { dueDate: n.dueDate ?? null, assignee: n.assigneeId === 'me' ? 'Pat' : n.assigneeId }));
+    }
+    if (this.loses) {
+      this.loses = false;
+      throw new LinearError('lost');
+    }
+    return this.issues_.find((x) => x.id === n.id)!;
+  }
   async people() {
     if (this.offline) throw new LinearError("Linear can't be reached");
     return [{ id: 'p1', name: 'Ana Silva', displayName: 'ana' }, { id: 'p2', name: 'Rui Costa', displayName: 'rui' }, { id: 'p3', name: 'Rui Pires', displayName: 'rpires' }];
@@ -1292,4 +1314,81 @@ test('Linear: offline, the name waits in its line; a line of yesterday is not se
   await run();
   assert.deepEqual(linear!.sent, ['u1>p1']);
   assert.ok(!(await fs.readFile(dailyNotePath(config, TODAY), 'utf8')).includes('@Ana'));
+});
+
+const PLAN = 'Projects/Plan.md';
+const plan = async (text?: string) => {
+  const file = path.join(vault, PLAN);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  if (text !== undefined) await fs.writeFile(file, text);
+  return fs.readFile(file, 'utf8');
+};
+
+test('Linear: a line with #linear becomes an issue, once, and shares its tick', async () => {
+  const l = withLinear();
+  l.issues_ = [];
+  await plan(`# Plan\n- [ ] Fix the [[Pages/Menu|menu]] #linear 📅 ${TODAY}\r\n- [ ] Not this one\n`);
+  await run();
+  assert.equal(l.made.length, 0, 'someone may still be writing it');
+  l.loses = true;
+  await run();
+  assert.equal(l.made.length, 1);
+  assert.deepEqual({ ...l.made[0], id: '' }, { id: '', teamId: 'team1', title: 'Fix the menu', assigneeId: 'me', dueDate: TODAY });
+  assert.ok(!(await plan()).includes('linear.app'), 'the answer was lost');
+  await run();
+  assert.equal(l.made.length, 1, 'found, not made again');
+  const line = `- [ ] ${linked('ENG-50')} Fix the [[Pages/Menu|menu]] #linear 📅 ${TODAY}\r\n`;
+  assert.equal(await plan(), `# Plan\n${line}- [ ] Not this one\n`);
+  assert.match(await read(), /ENG-50.*Fix the menu/);
+  await run();
+  assert.equal(l.made.length, 1);
+
+  await plan((await plan()).replace('- [ ] [', '- [x] ['));
+  await run();
+  assert.equal(l.sent.at(-1), `${l.made[0].id}:true`);
+  await plan((await plan()).replace('- [x] [', '- [ ] ['));
+  await run();
+  assert.equal(l.sent.at(-1), `${l.made[0].id}:false`);
+  const before = l.sent.length;
+  Object.assign(l.issues_[0], { stateType: 'completed', completedAt: now.toISOString() });
+  await run();
+  assert.match(await plan(), /^- \[x\] \[ENG-50\]/m, 'done in Linear');
+  await run();
+  assert.equal(l.sent.length, before);
+});
+
+test('Linear: a new line for someone, in a team; what is not clear makes nothing and says so', async () => {
+  const l = withLinear();
+  l.issues_ = [];
+  l.teams.push({ id: 'team2', key: 'DES', name: 'Design' });
+  await plan(['- [ ] One #linear/des @Ana Silva 📅 2026-12-04', '- [ ] Two #linear', '- [ ] Three #linear/eng @Zed', '- [ ] Four #linear/eng @Rui', '- [ ] Mail a@b.test to @Ana #linear/eng', '- [x] Done #linear/eng', '- [ ] Bad #linear/eng',
+    '- [ ] Other #linearity', '%% - [ ] Hidden #linear/eng %%', ''].join('\n'));
+  await run();
+  await run();
+  assert.deepEqual(l.made.map(({ id, ...x }) => x), [
+    { teamId: 'team2', title: 'One', assigneeId: 'p1', dueDate: '2026-12-04' }, { teamId: 'team1', title: 'Mail a@b.test to @Ana', assigneeId: 'me' },
+  ]);
+  const text = await plan();
+  assert.match(text, /^- \[ \] \[ENG-50\]\(\S+\) One #linear\/des 📅 2026-12-04$/m);
+  for (const same of ['- [ ] Two #linear', '- [ ] Three #linear/eng @Zed', '- [ ] Four #linear/eng @Rui']) assert.ok(text.includes(`${same}\n`), same);
+  const day = await read();
+  for (const says of [/"Two".*#linear\/eng, #linear\/des/, /"Three".*"Zed"/, /"Four".*Rui Costa, Rui Pires/, /"Bad"/]) assert.match(day, says);
+});
+
+test('Linear: offline, a new line and a tick wait', async () => {
+  const l = withLinear();
+  l.issues_ = [];
+  await plan('- [ ] One #linear\n');
+  await run();
+  await run();
+  await plan((await plan()).replace('- [ ]', '- [x]') + '- [ ] Two #linear\n');
+  l.offline = true;
+  await run();
+  await run();
+  assert.equal(l.made.length, 1);
+  assert.match(await plan(), /^- \[x\] \[ENG-50\][^]*- \[ \] Two #linear\n$/);
+  l.offline = false;
+  await run();
+  assert.equal(l.made.length, 2);
+  assert.deepEqual(l.sent.filter((s) => s.startsWith(l.made[0].id)), [`${l.made[0].id}:true`]);
 });

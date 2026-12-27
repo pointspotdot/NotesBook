@@ -51,7 +51,7 @@ Every few minutes while your PC is on:
   overdue. Ticking a task in the note completes it in Google Tasks.
 - **A note for each calendar event** in the next two weeks, in your inbox or a folder you choose, kept up to date
   when the event changes. Your own notes in it are never touched.
-- **Linear issues** assigned to you, in the agenda next to your tasks; ticking one completes it in Linear.
+- **Linear issues** assigned to you, in the agenda next to your tasks; ticking one completes it in Linear, and a task with `#linear` makes a new one.
   If you like, a note for each one too, and a kanban board in Obsidian ([Linear](docs/linear.md)).
 - **Two-way task sync** for the Google Tasks lists you choose: one note per list, plus tasks you tag anywhere in the
   vault (`#gtask/home`). Tick, edit, add or delete on either side.
@@ -123,9 +123,10 @@ The same guides are in the app, under **Settings → Help**, in English and in
   and edit them). Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`, encrypted by
   Windows for your user; the client secret stays in your settings file and is never shown in
   Settings. You can remove NotesBook's access at any time in your Google account's permissions.
-- **Linear**, only if you connect it: NotesBook reads the issues assigned to you, and those you made for someone else if you
-  want notes for them, and changes the status of those you tick or drag, and who
-  they are assigned to when you give one to someone. It also reads the projects you link to yours. Its API key is kept on this PC only, encrypted like the Google sign-ins.
+- **Linear**, only if you connect it: NotesBook reads the issues assigned to you, those you made for someone else if you
+  want notes for them, and the projects you link to yours. It makes the issues you ask for, from the notebook or from a
+  task with `#linear`, and changes the status of the ones you tick or move and who they are assigned to. Its API key is
+  kept on this PC only, encrypted like the Google sign-ins.
 - **Books, films, music and other media:** to find a cover and the details, NotesBook sends the title, and the author,
   artist or year when it helps, to public services such as Open Library, TMDB, MusicBrainz and Wikipedia. A link you
   add for one is opened to read its title. With the phone app, the covers are downloaded into your vault, so that the

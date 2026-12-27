@@ -88,7 +88,7 @@ async function refreshOnce(config: Config, configPath: string, dryRun: boolean, 
   const saveTaskLists = (lists: TaskListConfig[]) => addTaskLists(configPath, lists);
   // Linear, when its API key is saved (the Accounts screen).
   const linearKey = await readLinearKey();
-  await refresh({ config, google: googleApi(config.oauth), linear: linearKey ? linearApi(linearKey) : null, state, io, log, now: new Date(), warnings, report, saveTaskLists });
+  await refresh({ config, google: googleApi(config.oauth), linear: linearKey ? linearApi(linearKey) : null, state, io, log, now: new Date(), warnings, report, saveTaskLists, ...(dryRun ? {} : { saveState: () => saveState(config.stateDir, state) }) });
   if (dryRun) console.log(`[dry-run] ${io.writes} file change(s) would be made. Nothing was written or sent.`);
   else await saveState(config.stateDir, state);
   return report;

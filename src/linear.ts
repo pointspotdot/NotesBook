@@ -10,7 +10,8 @@
 //   shows as ticked rather than disappearing).
 // - Written: only an issue's status, when you tick or untick it in the daily note: the team's first "completed"
 //   status, or back to its first "unstarted" one (backlog when it has none); or to the one its note was given. And who
-//   it is assigned to, when you give it to someone (linearPeople.ts).
+//   it is assigned to, when you give it to someone (linearPeople.ts). New issues, from the notebook or a line with
+//   #linear (linearNew.ts).
 //
 // Linear allows 2,500 requests an hour for an API key; a refresh makes a few (more only for over 50 open issues).
 
@@ -52,6 +53,21 @@ export interface LinearIssue {
   /** ISO instant, or null. */
   completedAt: string | null;
   canceledAt: string | null;
+}
+
+/** You, and the teams you can make issues in. */
+export interface LinearMe {
+  id: string;
+  teams: { id: string; key: string; name: string }[];
+}
+
+export interface NewIssue {
+  /** Chosen here (a UUID), so that asking again after a lost answer never makes a second one. */
+  id: string;
+  teamId: string;
+  title: string;
+  assigneeId: string;
+  dueDate?: string;
 }
 
 /** Someone an issue can be given to. */
@@ -97,6 +113,9 @@ export interface LinearApi {
   /** The team's active members. */
   people(teamId: string): Promise<LinearPerson[]>;
   assign(issueId: string, personId: string): Promise<void>;
+  me(): Promise<LinearMe>;
+  /** Makes the issue, or finds the one already made with that ID. */
+  create(issue: NewIssue): Promise<LinearIssue>;
   /** The workspace's projects, by name. */
   projects(): Promise<LinearProject[]>;
   /** Those with this address's ID, or this name (two can have the same one), with their open issues; `more`: not all. */
@@ -243,6 +262,20 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
     async project(by) {
       const filter = 'slugId' in by ? { slugId: { eq: by.slugId } } : { name: { eqIgnoreCase: by.name } };
       return ((await call<any>(PROJECT, { filter }))?.projects?.nodes ?? []).map((p: any) => ({ name: String(p.name ?? ''), url: String(p.url ?? ''), issues: readIssues(p.issues), more: Boolean(p.issues?.pageInfo?.hasNextPage) }));
+    },
+    async me() {
+      const v = (await call<any>('query Me { viewer { id teams(first: 100) { nodes { id key name } } } }'))?.viewer;
+      return { id: String(v?.id ?? ''), teams: (v?.teams?.nodes ?? []).map((t: any) => ({ id: String(t.id), key: String(t.key ?? ''), name: String(t.name ?? '') })) };
+    },
+    async create(issue) {
+      const find = async () => readIssues((await call<any>(BY_ID, { ids: [issue.id] }))?.issues)[0];
+      const there = await find();
+      if (there) return there;
+      const { dueDate, ...rest } = issue;
+      const data = await call<any>('mutation Create($input: IssueCreateInput!) { issueCreate(input: $input) { success } }', { input: { ...rest, ...(dueDate ? { dueDate } : {}) } });
+      const made = data?.issueCreate?.success ? await find() : undefined;
+      if (!made) throw new LinearError('Linear did not make the issue');
+      return made;
     },
     assign: (issueId, personId) => update(issueId, { assigneeId: personId }),
     async setDone(issueId, teamId, done) {

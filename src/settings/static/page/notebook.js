@@ -749,6 +749,42 @@ async function showProjects(folder, mine) {
 }
 
 /** The way to the projects' board in Obsidian, or to make it. */
+/** The button and the fields of a new issue, on the issues' page. */
+function issueForm(done) {
+  const make = newIssue();
+  const to = issueChoices();
+  const wrong = el('p', { class: 'status bad', role: 'status' });
+  const title = el('input', { type: 'text', maxlength: 500, 'aria-label': w.whatIssue, placeholder: w.whatIssue, autocomplete: 'off' });
+  const due = el('input', { type: 'date', 'aria-label': w.dueOn });
+  const add = el('button', { class: 'button main', text: w.addIt });
+  const say = (e) => { wrong.textContent = e instanceof TypeError ? w.failed : e.message; };
+  const box = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
+    e.preventDefault();
+    if (add.disabled) return;
+    if (due.validity.badInput) return void due.reportValidity();
+    add.disabled = true;
+    wrong.textContent = '';
+    try {
+      await to.read();
+      const made = await make({ title: title.value, due: due.value, ...to.chosen() });
+      title.value = due.value = '';
+      void done(made);
+    } catch (err) {
+      say(err);
+    }
+    add.disabled = false;
+    title.focus();
+  } } }, title, to.box, due, add, wrong);
+  const start = el('button', { type: 'button', class: 'button main', text: w.newIssue, 'aria-expanded': 'false', on: { click: () => {
+    box.hidden = !box.hidden;
+    start.setAttribute('aria-expanded', String(!box.hidden));
+    if (box.hidden) return;
+    title.focus();
+    to.read().catch(say);
+  } } });
+  return { start, box };
+}
+
 /**
  * Linear's issues, from their notes: in groups by state, in one list, or in columns to drag them between. A state changed
  * here is written in the issue's note, and goes to Linear from there.
@@ -832,8 +868,21 @@ async function showIssues(folder, mine) {
     const columns = body.querySelector('.columns');
     if (columns) columns.scrollLeft = left;
   };
-  p = await ask(`/api/notebook/issues?folder=${encodeURIComponent(folder)}`);
+  const load = async () => { p = await ask(`/api/notebook/issues?folder=${encodeURIComponent(folder)}`); };
+  await load();
   if (mine !== turn) return;
+  const form = book.readOnly || !book.linear ? null : issueForm(async (made) => {
+    says.className = 'status';
+    says.textContent = w.issueMade(made.issue);
+    // Its note comes with the refresh that has just begun.
+    for (let i = 0; i < 6; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if (mine !== turn || moving) return;
+      await load().catch(() => {});
+      if (p.items.some((x) => x.issue === made.issue)) break;
+    }
+    if (mine === turn && !moving) draw();
+  });
   const as = chooseAs(now, (going) => {
     book.lists = [...book.lists.filter((x) => x !== folder), ...(going === 'list' ? [folder] : [])];
     book.columns = [...book.columns.filter((x) => x !== folder), ...(going === 'columns' ? [folder] : [])];
@@ -841,7 +890,7 @@ async function showIssues(folder, mine) {
     ask('/api/notebook/going', { page: folder, going: going === 'groups' ? 'cards' : going }).catch(() => {});
   }, ['groups', 'list', 'columns']);
   draw();
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), el('div', { class: 'view-as' }, as), says, body);
+  turnTo(`in:${folder}`, colour(folder), form ? [el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), form.start), form.box] : folderTop(folder), el('div', { class: 'view-as' }, as), says, body);
 }
 function boardLink(folder, p) {
   if (!p.board && (book.readOnly || !p.groups.length)) return [];
@@ -3284,6 +3333,43 @@ function linearPick(name, about, read, choose, done) {
   } } });
   return el('span', { class: 'linear-pick' }, button, says);
 }
+/** Where a new issue goes: the team, when there is more than one, and the person, you unless another is chosen. */
+function issueChoices() {
+  const box = el('span', { class: 'issue-choices' });
+  let read = null;
+  let team = null;
+  let person = null;
+  return {
+    box,
+    read: () => (read ??= ask('/api/notebook/linear-teams').then(({ me, teams }) => {
+      if (!teams.length) throw new Error(w.noTeams);
+      person = el('select', { 'aria-label': w.giveTo });
+      team = el('select', { 'aria-label': w.team, hidden: teams.length === 1, on: { change: () => people() } }, teams.map((t) => el('option', { value: t.id, text: t.name })));
+      const people = () => {
+        const all = teams.find((t) => t.id === team.value).people;
+        person.replaceChildren(el('option', { value: me, text: w.toMe }), ...all.filter((x) => x.id !== me).map((x) => el('option', { value: x.id, text: x.name })));
+      };
+      people();
+      box.replaceChildren(team, person);
+    }).catch((e) => {
+      read = null;
+      throw e;
+    })),
+    chosen: () => ({ team: team.value, person: person.value }),
+  };
+}
+/** Makes an issue. The same words sent again after an error keep their ID, so that there's only one. */
+const newIssue = () => {
+  let last = { said: '', id: '' };
+  return async (it) => {
+    const said = JSON.stringify(it);
+    if (last.said !== said) last = { said, id: crypto.randomUUID() };
+    const made = await ask('/api/notebook/linear-create', { ...it, id: last.id });
+    last = { said: '', id: '' };
+    return made;
+  };
+};
+
 const moveIt = (t) => linearPick(w.changeState, t.title, async () => (await ask(`/api/notebook/linear-states?id=${encodeURIComponent(t.id)}`)).states,
   (s) => ask('/api/notebook/linear-state', { id: t.id, state: s.id }), w.movedTo);
 const giveIt = (t) => linearPick(w.giveTo, t.title, async () => (await ask(`/api/notebook/linear-people?id=${encodeURIComponent(t.id)}`)).people,
@@ -3451,7 +3537,15 @@ async function showTasks(folder, mine) {
     if (onlyList) list.value = addsTo = onlyList;
     draw();
   } } }, l.key ? listDot(l.key) : null, l.name, el('span', { class: 'soft' }))));
-  const list = el('select', { 'aria-label': w.toList, on: { change: () => { addsTo = list.value; } } }, options(addsTo));
+  const make = newIssue();
+  const to = issueChoices();
+  to.box.hidden = true;
+  const LINEAR = 'linear:';
+  const list = el('select', { 'aria-label': w.toList, on: { change: () => {
+    to.box.hidden = list.value !== LINEAR;
+    if (to.box.hidden) addsTo = list.value;
+    else to.read().catch(wrong);
+  } } }, options(addsTo), book.linear ? el('option', { value: LINEAR, text: 'Linear' }) : null);
   const title = el('input', { type: 'text', maxlength: 500, 'aria-label': w.newTask, placeholder: w.newTask, autocomplete: 'off' });
   const due = el('input', { type: 'date', 'aria-label': w.otherDay, hidden: true });
   const days = el('select', { 'aria-label': w.dueOn, on: { change: () => {
@@ -3473,7 +3567,18 @@ async function showTasks(folder, mine) {
     }
     add.disabled = true;
     try {
-      p = await ask('/api/notebook/add-task', { list: list.value, title: title.value, due: due.hidden ? nearDays()[days.value][1] : due.value });
+      const day = due.hidden ? nearDays()[days.value][1] : due.value;
+      if (list.value === LINEAR) {
+        await to.read();
+        const made = await make({ title: title.value, due: day, ...to.chosen() });
+        title.value = due.value = '';
+        due.hidden = true;
+        days.selectedIndex = addsOn;
+        says.textContent = w.issueMade(made.issue);
+        add.disabled = false;
+        return void title.focus();
+      }
+      p = await ask('/api/notebook/add-task', { list: list.value, title: title.value, due: day });
       if (onlyList && onlyList !== list.value) onlyList = '';
       title.value = due.value = says.textContent = '';
       due.hidden = true;
@@ -3484,7 +3589,7 @@ async function showTasks(folder, mine) {
     }
     add.disabled = false;
     title.focus();
-  } } }, title, list, days, due, add);
+  } } }, title, list, to.box, days, due, add);
   form.classList.add('new-task');
   draw();
   turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) })), p.lists.length > 1 ? only : null,

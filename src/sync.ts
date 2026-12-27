@@ -45,6 +45,7 @@ import { updateTtrpgCards } from './ttrpg.ts';
 import { updateDiscographies } from './discography.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { followProjects } from './projectDates.ts';
+import { syncIssueLines } from './linearNew.ts';
 import { sendAssigned } from './linearPeople.ts';
 import { updateLinearProjects } from './linearProjects.ts';
 import { sendIssueMoves, updateIssueNotes } from './linearNotes.ts';
@@ -96,6 +97,8 @@ export interface RefreshContext {
   warnings?: string[];
   /** Adds task lists to the settings file (new lists of accounts with "sync new lists" on). False: not saved. */
   saveTaskLists?: (lists: TaskListConfig[]) => Promise<boolean>;
+  /** Keeps the state on disk before the refresh ends, for what must not be lost if it doesn't. */
+  saveState?: () => Promise<void>;
   /**
    * Filled in by the refresh: what the tray icon and startup:status show. `offline`: Google couldn't be read for the
    * agenda (no internet, for example), so the service tries again sooner.
@@ -192,6 +195,12 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
   for (const date of daysBack(today, config.tickLookbackDays)) {
     await sendTicks(ctx, date, authFailed, unsent, linear);
+  }
+  try {
+    // After the agenda's ticks, and before the agenda is filled: an issue made now is already there.
+    await syncIssueLines(ctx, linear, warnings);
+  } catch (e) {
+    log.warn(`Lines with #linear not read: ${(e as Error).stack ?? e}`);
   }
   try {
     await updateLinearProjects(ctx, linear, warnings);

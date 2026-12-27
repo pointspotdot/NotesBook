@@ -51,6 +51,12 @@ export interface State {
   mediaDates?: Record<string, { start?: string; end?: string }>;
   /** Each project's state as last seen (projectDates.ts), by path: finishing it gives it the day. */
   projectStates?: Record<string, 'now' | 'other' | 'paused' | 'finished'>;
+  /** Lines with #linear (linearNew.ts): the issues made from them, by "ENG-12", with the tick last known; and those still to be made. */
+  linearLines?: {
+    made: Record<string, { id: string; team: string; done: boolean }>;
+    /** By the note and the line's text: the ID its issue will have. */
+    next: Record<string, string>;
+  };
   /** The projects' notes that got the part with their Linear issues (linearProjects.ts): one taken out isn't put back. */
   linearProjects?: Record<string, true>;
   /** Linear's issues with a note of their own (linearNotes.ts), by the issue's ID. */
