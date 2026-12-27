@@ -23,8 +23,8 @@ android {
         applicationId = "os.notesbook.health"
         minSdk = 29
         targetSdk = 35
-        versionCode = 83
-        versionName = "1.1.0"
+        versionCode = 84
+        versionName = "1.2.0"
     }
 
     signingConfigs {
