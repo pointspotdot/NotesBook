@@ -11,10 +11,19 @@ primeiro; **Definições** fica em baixo, com **Mais** logo acima quando há pas
 **Hoje**.
 
 Um número no início do nome da pasta marca o seu lugar, e um emoji passa a ser a sua imagem: `35 🎨 Crafts` aparece como 🎨
-Crafts, depois das pastas com números abaixo de 35. Para mudares a ordem, muda os números no Obsidian.
+Crafts, depois das pastas com números abaixo de 35.
 
 Em **Definições → Aspeto** também podes mudar os próprios separadores:
 
+- **Outra ordem**: arrasta um separador pelos pontos à esquerda, ou escolhe os pontos e usa as setas para cima e para
+  baixo. A app do telemóvel fica com a mesma ordem. As tuas pastas ficam como estão, e no Obsidian continuam a seguir o
+  nome. **Pôr esta ordem também no Obsidian** muda os números no início dos nomes, em tão poucas pastas quanto possível:
+  mostra-te quais antes de começar, e as ligações acompanham. **Voltar à ordem dos nomes das pastas** esquece a ordem
+  que escolheste aqui. O Archive fica sempre atrás de **Mais**.
+- **Outra cor**: carrega na cor de um separador e escolhe outra. Cada separador fica com a sua cor quando o mudas de
+  lugar, no telemóvel também. **Mostrar estas cores também no Obsidian** põe-nas ao lado das pastas, na lista de
+  ficheiros do Obsidian. É um CSS snippet chamado `notesbook-sections`: se tiveres o Obsidian aberto, fecha-o, e as
+  cores aparecem quando o voltares a abrir, uns minutos depois.
 - **Outro nome ou emoji**: escolhe **Mudar** ao lado do separador. A pasta no teu vault também muda de nome, e as ligações
   para as notas, as definições do NotesBook e as do Obsidian acompanham. Se tiveres o Obsidian aberto, fecha-o e volta a
   abri-lo a seguir. As definições dos plugins da comunidade do Obsidian não mudam: se algum usar a pasta, muda-a lá.
@@ -22,11 +31,11 @@ Em **Definições → Aspeto** também podes mudar os próprios separadores:
   trabalhos manuais e a espiritualidade guardam cada coisa na sua pasta: aparecem ali, para escolheres quais criar. Na
   espiritualidade, liga só o que usas.
 - **Com o que começam as notas novas**: uma nota nova pode começar com um dos modelos da tua pasta de modelos, com um
-  projeto simples ou em branco. Escolhes ao criar o separador, ou em **Mudar** nos que já tens. As notas que já existem
+  projeto simples, com uma receita simples ou em branco. Escolhes ao criar o separador, ou em **Mudar** nos que já tens. As notas que já existem
   ficam como estão. Em algumas páginas, como pessoas ou trabalhos manuais, cada tipo de nota tem o seu modelo.
 - **Modelos teus**: em **Definições → Aspeto → Modelos** montas um novo com peças. Os campos ficam no topo: texto, uma
   data, um número, sim ou não, ou uma escolha. As secções ficam por baixo: texto, tarefas, "Onde parei", os dias que
-  falam da nota, ou o mapa de calor de um hábito. Os campos aparecem no topo das notas de um separador com modelo. As
+  falam da nota, ou o mapa de calor de um hábito. As
   listas dos dias e do hábito preenchem-se sozinhas aqui, e no Obsidian com os plugins Dataview e Heatmap Tracker. Os
   modelos com que o NotesBook faz as notas dele não estão na lista.
 - **Remover um**: escolhe **Mudar** e depois **Remover**. A pasta vai para o Archive do teu vault com todas as notas, e
@@ -53,6 +62,7 @@ superior direito mostram-nos em lista, e cada página fica como a deixaste.
 | **Consulta** | O que dizem as notas curtas, por nome | Uma pasta chamada `Diversos` ou `Referências` |
 | **Tarefas** | As tuas listas do Google Tasks juntas | A pasta com as notas das listas |
 | **Trabalhos manuais** | O que estás a fazer, com a fotografia e a carreira | Uma pasta com `Projetos` e `Receitas` ou `Materiais` lá dentro |
+| **Receitas** | As tuas receitas com fotografia, e uma vista para cozinhar | Uma pasta chamada `Receitas` ou `Culinária` |
 | **RPG de mesa** | Cada sistema de jogo, com os seus jogos | Uma pasta com um sistema de jogo lá dentro |
 | **Saúde** | Passos, sono, treinos, medicação, consultas | A pasta com o registo de treinos ou os ficheiros do telemóvel |
 | **Pessoas** | Um cartão para cada pessoa, e os aniversários | A pasta das pessoas |
@@ -61,14 +71,25 @@ superior direito mostram-nos em lista, e cada página fica como a deixaste.
 
 Os nomes das pastas podem estar em português ou em inglês, com um número e um emoji antes.
 
+Numa página **Lista**, **Folhas soltas** ou **Receitas**, as notas encontram-se pelos campos. Quando pelo menos duas notas têm um
+estado, um sim ou não, ou estrelas, aparece por cima uma lista para cada um: escolhe **feita**, ou três estrelas ou mais,
+e só essas ficam. A **Ordem** põe-nas por nome, por estrelas ou por uma data. O que escolhes fica para a próxima vez, e
+**Limpar** tira-o. A **Estante** tem o mesmo para as estrelas.
+
+**Criar esta lista no Obsidian**, ao lado, faz uma Base na pasta do separador, com uma vista para cada estado, para
+abrires lá. Precisa do Obsidian 1.9 ou mais recente, com o plugin de base **Bases** ligado. Só é feita uma vez: muda-a lá
+como quiseres, e as tuas notas não mudam.
+
 ## Início: tudo de relance
 
 O **Início** só lê as tuas notas, e não diz o nome de nenhum evento nem de nenhuma tarefa. A nota Início do teu vault é
 outra coisa, e fica como está. De cima para baixo:
 
-- **Hoje, numa linha:** os hábitos feitos, quando é o próximo evento e quantas tarefas faltam. Clica nela para ires
-  ao Hoje.
+- **O dia:** a data de hoje é o título da página. Por baixo estão os hábitos feitos, quando é o próximo evento e quantas
+  tarefas faltam. Clica aí, ou em **Abrir o Hoje**, para ires ao Hoje.
 - **Em curso:** as capas do que andas a ler, a ver, a jogar ou a ouvir, e depois os teus projetos.
+- **As tuas páginas noutras apps:** um link para cada uma das que tens em **Definições → Avançado → Apps de media**, como o
+  StoryGraph ou o Letterboxd. Abre no navegador. A nota Home do vault tem-nas numa linha, por baixo dos cartões.
 - **O mês:** cada dia tem um sinal para o que está na nota: ✏️ escreveste, 📖 leste, 🎬 viste, 🎮 jogaste, 🎵 ouviste, 🧶
   fizeste alguma coisa ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
   outros meses, e um dia abre a nota dele.
@@ -81,6 +102,9 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 
 - **Calendário:** clica num dia para abrir a nota. Um dia sem nota oferece **Criar a nota deste dia**. **📊 Todos os
   hábitos**, no topo, abre a nota dos hábitos.
+- **Um dia que já passou** abre como o Hoje, a partir do calendário, do Início ou de um link: os hábitos, o que escreveste,
+  a agenda e as tarefas, com quem estiveste e o que leste ou viste. O que mudas vai para a nota desse dia. **⋯** →
+  **Mostrar tudo** mostra a nota como está escrita, e outra vez volta atrás.
 - **Estante:** os títulos estão em **Agora**, **Quero**, **Terminados** e **Desisti**, pelo estado que está em cada nota. Com
   mais do que um tipo, os botões no topo mostram só livros, só filmes, e assim por diante. Os
   actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam.
@@ -91,14 +115,42 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 ## Tarefas
 
 As listas que escolheste em **Definições → Google → Tarefas**, juntas: atrasadas, hoje, a seguir e sem data. Marca uma
-tarefa, ou escreve uma nova com a lista e, se quiseres, um dia. As duas coisas vão para o Google na próxima atualização.
+tarefa, ou escreve uma nova com a lista e o dia: **Hoje**, **Amanhã**, **Próxima semana** (a segunda-feira), **Sem data**
+ou **Outro dia**. As duas coisas vão para o Google na próxima atualização.
 
-O lápis ao lado de uma tarefa, aqui e no **Hoje**, muda o texto e o dia dela; limpa o dia para a deixares sem data. Uma
-tarefa que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o
+Cada lista tem uma cor, a mesma aqui e no **Hoje**. Os botões no topo mostram uma lista sozinha, com quantas tarefas ainda
+tem. O dia está à direita de cada tarefa, a vermelho quando já passou.
+
+O lápis, que aparece quando apontas para uma tarefa ou chegas a ela com o teclado, muda o texto e o dia dela, aqui e no
+**Hoje**. Uma tarefa que se repete (↻) muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o
 dia, também tiver mudado no Google antes da atualização, fica o do Google.
 
 **Antigas, ainda por marcar** são de antes de hoje e já não estão nas listas do Google. **Feitas há pouco** tem o que
-marcaste. Para veres só uma lista, escolhe-a no topo.
+marcaste.
+
+## Receitas
+
+Cada receita é uma nota, com um cartão aqui: a fotografia, o tipo de prato, o tempo que demora e as estrelas. As favoritas
+vêm primeiro, e depois as que estão por experimentar. Escolhe **Receitas** como a página de qualquer separador, em
+**Definições → Aspeto**.
+
+- **A partir de um link:** escolhe **Nova receita** e cola o endereço. O NotesBook lê a página e preenche a nota: o nome,
+  os ingredientes, os passos, o tempo, as doses, a fotografia e o link. A nota começa pelo modelo do separador, ou por uma
+  receita simples quando não tem nenhum. Alguns sites não dizem a receita de uma forma que se consiga ler, ou não deixam
+  que seja lida: a nota fica então só com o link, e escreves o resto.
+- **Pelo nome:** escreve o nome em vez de um link.
+- **Pelo telemóvel:** partilha uma página do browser dele, ou cola lá o link: vê [App do telemóvel](phone-app.md).
+- **Para cozinhar:** abre a receita e escolhe **Cozinhar**. Mostra os ingredientes e os passos em letras grandes, e o ecrã
+  não se apaga. Carrega num passo para o marcar como feito.
+- **Para mais ou menos pessoas:** muda **Para quantas pessoas**, e as quantidades acompanham. Para isso, a nota tem de
+  dizer para quantas é (`doses`, ou `serves`). Sem isso, escolhe metade, o dobro e assim por diante. Só muda esta vista,
+  nunca a nota. As quantidades escritas dentro dos passos ficam como estão.
+- **As compras:** assinala o que já tens, e carrega no botão por baixo da lista. O resto vai para a lista do Google Tasks
+  que escolheres, com as quantidades que vês. O que já está por fazer nessa lista não é acrescentado outra vez.
+
+No Obsidian, uma receita é a mesma nota, com as propriedades, os ingredientes como caixas para assinalar e os passos. O
+NotesBook encontra as duas partes pelos títulos, **Ingredientes** e **Passos** (ou **Preparação**), e a fotografia pela
+propriedade `capa` (ou `cover`) ou pela primeira imagem da nota.
 
 ## Trabalhos manuais
 
@@ -130,6 +182,18 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
 ## Saúde
 
 - **Os últimos 7 dias:** os passos e o sono, e os hábitos de saúde para marcar. Os números vêm da app do telemóvel.
+- **Hábitos de saúde:** cada um com os últimos 7 dias e quantas vezes este mês. Qualquer hábito pode estar aqui: marca
+  **Na página da Saúde** nas definições dele ([Hábitos](vault-roles-and-habits.md#hábitos)).
+- **+ Seguir uma tarefa** conta aqui uma tarefa, como "Vitaminas" todos os dias, sem fazer dela um hábito: não há mapa de
+  calor, nem dias seguidos, nem nada de novo nas tuas notas. Marca a tarefa como sempre, no Google Tasks, aqui ou no
+  Obsidian. Os dias já marcados nas notas contam logo. **×** deixa de a seguir; a tarefa fica. A nota de saúde do mês
+  também tem a contagem. É encontrada pelo título: se mudares o nome da tarefa, volta a escolhê-la.
+- **Ciclo:** quando as definições o leem (**Pastas e notas**, **Ciclo**), o dia em que estás, quando deve vir o próximo
+  período e os últimos. **+ Período** escreve os dias nas notas diárias, na propriedade que escolheste. Com dias
+  suficientes, mostra o sono e a energia dos treinos durante o período e nos outros dias.
+- **Plano de treinos:** **+ Treino** dá a um treino os dias da semana e os exercícios. **Fiz este treino** põe-no no
+  registo de treinos, com os exercícios para corrigires lá. O plano fica na nota das rotinas, por isso também o podes
+  escrever no Obsidian: em **Atual**, um título como `### Segunda, Quinta · Pernas` e um exercício em cada linha.
 - **O mês:** cada dia com os treinos, os passos e o sono. Em cada treino, escolhe a energia de 1 a 5 e escreve como correu:
   vai para o registo de treinos.
 - **As notas do mês:** as medidas e como te sentiste, quando tens uma nota mensal com essas partes.
@@ -148,12 +212,16 @@ Os dias em comum vêm de **Com quem**, na página Hoje. Abre uma pessoa para ver
 
 ## Uma associação ou um trabalho
 
-A página **Área** tem o que vem aí, os projetos e os papéis, os eventos passados, as reuniões, os textos e as ideias. Cada
-parte é uma pasta: `Eventos`, `Reuniões`, `Projetos`, `Papéis`, `Escrita`, `Ideias` e `Inbox`. Só aparecem as que existem, e
-os botões no topo criam uma nota em cada uma.
+A página **Área** começa pelo que vem aí, dia a dia. Depois vêm os projetos e os papéis, cada um com as suas notas, e no fim
+o que já passou e o que escreveste, tudo junto: os botões ali mostram só os eventos, as reuniões, os textos ou as ideias.
+Cada parte é uma pasta: `Eventos`, `Reuniões`, `Projetos`, `Papéis`, `Escrita`, `Ideias` e `Inbox`. Só aparecem as que
+existem. **+ Novo** cria um evento, uma reunião, um texto ou uma ideia.
 
-O que está na `Inbox` dela tem **Arrumar em…**, para ir para uma das outras pastas. Um separador pode ter várias áreas, cada
-uma na sua pasta.
+Os eventos que esperam na `Inbox` dela aparecem com o que vem aí. **Arrumar … em Eventos** envia-os todos para a pasta dos
+eventos, depois de perguntar; **Arrumar em…**, ao lado de um quando lhe apontas, envia-o para outra pasta. As outras notas da
+`Inbox` têm uma lista própria. A nota de um evento continua a acompanhá-lo onde quer que esteja, e no Obsidian está na pasta nova.
+
+Um separador pode ter várias áreas, cada uma na sua pasta.
 
 ## Runas, tarot e outras coisas que tiras
 
@@ -210,6 +278,12 @@ o cursor está lá. O que escreves fica guardado um instante depois de parares, 
 - **Ctrl+B** põe a negrito e **Ctrl+I** em itálico. **Ctrl+Enter** marca uma tarefa.
 - **+ Hora**, em **⋯** e por cima do texto do dia, ou **Ctrl+;**, escreve a hora onde está o cursor, e também a data
   quando a nota não é de um dia. Segue os formatos dos Modelos do Obsidian, quando os definiste.
+- **Campos:** o que uma nota tem mesmo no topo, como o estado, uma data ou as estrelas, aparece por baixo do nome, em
+  caixas para preencher e estrelas para clicar. Clica na última estrela dada para as tirares todas. Num trabalho manual,
+  **Todos os campos** mostra o que o cartão já diz.
+- **+ Campo**, ao lado deles e em **⋯**, junta um que a nota não tem: os que esse tipo de nota costuma ter, como a data
+  de fim de um livro, estrelas, ou um teu, com nome e tipo. No Obsidian são as propriedades da nota, que lá se veem e
+  mudam sem configurar nada.
 - **Índice**, no topo, leva-te a uma parte de uma nota comprida.
 - **⋯**, ao lado, tem o que se usa menos: as propriedades, juntar uma imagem, um PDF ou um ficheiro, e abrir a
   nota no Obsidian.
@@ -232,7 +306,7 @@ No fim de uma nota estão aquelas a que ela se liga.
 O NotesBook guarda uma cópia no teu vault, numa pasta `_files` ao lado da nota, por isso o Obsidian também a tem. Um
 ficheiro pode ter até 300 MB. Se o teu vault vai para o telemóvel, os ficheiros também vão.
 
-## Outro nome ou outro sítio para uma nota
+## Outro nome ou outro sítio para uma nota, ou apagá-la
 
 Abre a nota e escolhe **⋯**:
 
@@ -240,6 +314,13 @@ Abre a nota e escolhe **⋯**:
 - **Mover para…:** outro separador, ou uma pasta dentro dele. As ligações continuam a funcionar.
 - **Arquivar:** a nota vai para o Archive do teu vault. Nada é apagado. Para a teres de volta, abre-a lá e escolhe **⋯** →
   **Voltar a pôr**.
+- **Apagar:** a nota vai para o lixo do teu vault, a pasta `.trash`, e **Anular** trá-la de volta durante uns momentos. Se
+  outras notas tiverem ligações para ela, diz quantas: essas ligações ficam, mas sem destino. As fotografias e os
+  ficheiros dela ficam onde estão.
+
+O NotesBook nunca esvazia o lixo. Para recuperares uma nota mais tarde, tira-a de `.trash` no Explorador de Ficheiros: nem
+o Obsidian nem o caderno mostram essa pasta. O Obsidian também a usa, quando nas definições dele os ficheiros apagados vão
+para o lixo do vault.
 
 Se já houver uma nota com esse nome nesse sítio, nada muda, e o caderno avisa. Algumas notas ficam com o nome e o sítio que
 têm, porque é por eles que o NotesBook as encontra: as notas do dia, os modelos, as revisões, a nota de um jogo de mesa e
@@ -257,5 +338,5 @@ As **Definições** têm uma caixa só delas, que procura nas definições e na 
 Podes ter os dois abertos. O que mudas num aparece no outro em instantes. Se a mesma parte de uma nota foi mudada nos
 dois, o caderno mostra-te os dois textos e pergunta com qual queres ficar.
 
-Algumas coisas só se fazem no Obsidian: apagar notas de vez, e tudo o que os teus plugins fazem.
+O que os teus plugins fazem só se faz no Obsidian.
 As notas cifradas e os ficheiros que a app do telemóvel escreve não abrem no caderno.

@@ -212,10 +212,10 @@ vector('ic_logo', 48, 100, vectorPaths(small, '    '));
 vector('ic_launcher_monochrome', 108, 108, adaptiveGroup(logo, monochrome(logo)));
 
 // The launcher icon: the notebook alone, with no background. That's why it's a plain picture and not an adaptive icon,
-// whose background Android paints black where it's see-through. With the screen's dark mode the cover is light, as the
-// dark one would be lost on a dark screen.
-const NIGHT = { '#FFFFFF': '#3A3A42', '#CFC5AE': '#8A8A96', '#3A3A42': '#EDE6D6', '#2C2C33': '#CFC5AE' };
-const recoloured = readFileSync(LOGO, 'utf8').replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/#[0-9A-F]{6}\b/g, (c) => NIGHT[c] ?? c);
+// whose background Android paints black where it's see-through. The cover is dark in both
+// modes, as on the PC; with the screen's dark mode it has a thin light edge, or it would be lost on a dark screen.
+const recoloured = readFileSync(LOGO, 'utf8').replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace('rx="6" fill="#3A3A42"', '$& stroke="#A9A9B4" stroke-width="1.8"');
+if (!recoloured.includes('#A9A9B4')) throw new Error('The cover has a new shape: update the dark icon in build-icons.mjs.');
 const NIGHT_LOGO = path.join(tmp, 'night.svg');
 writeFileSync(NIGHT_LOGO, recoloured);
 const b = bounds(logo);

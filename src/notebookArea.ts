@@ -24,6 +24,8 @@ export interface DatedNote extends NoteItem {
   time?: string;
   place?: string;
   cancelled?: boolean;
+  /** The first thing written in it, for one that went by. */
+  says?: string;
 }
 
 /** A project or a role: a folder with its notes, or a single note. */
@@ -61,6 +63,8 @@ export interface Area {
   makes: Made[];
   /** Where a note of the inbox can go. */
   places: { folder: string; name: string }[];
+  /** The folder of its events, where those waiting in the inbox go together. */
+  eventsIn?: string;
 }
 
 export interface AreaPage {
@@ -158,7 +162,10 @@ export async function readArea(c: Where & Pick<Config, 'taskLists'>, divider: st
     }
     return out;
   };
-  const past = (list: DatedNote[]) => list.filter((n) => !n.date || n.date < today).sort(latest);
+  const past = (list: DatedNote[]) => Promise.all(list.filter((n) => !n.date || n.date < today).sort(latest).map(async (n) => {
+    const first = sheetLines(await text(n.note), n.name).lines.find((l) => l.as !== 'head');
+    return { ...n, ...(first ? { says: first.text } : {}) };
+  }));
 
   const found = await findAreas(vault, divider);
   const areas: Area[] = [];
@@ -184,9 +191,10 @@ export async function readArea(c: Where & Pick<Config, 'taskLists'>, divider: st
       inbox: all.inbox.sort((x, y) => (x.date ?? '').localeCompare(y.date ?? '') || newestFirst(x, y)),
       projects: await cards(dirs('projects')),
       roles: await cards(dirs('roles')),
-      events: past(all.events), meetings: past(all.meetings), writing: past(all.writing), ideas: past(all.ideas),
+      events: await past(all.events), meetings: await past(all.meetings), writing: await past(all.writing), ideas: await past(all.ideas),
       makes: MADE.filter((k) => a.sections.has(k)),
       places,
+      ...(a.sections.has('events') ? { eventsIn: a.sections.get('events')![0] } : {}),
     });
   }
   const others: Chapter[] = [];

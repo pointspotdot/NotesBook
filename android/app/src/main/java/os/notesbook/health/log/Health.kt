@@ -16,6 +16,8 @@ data class HealthWords(
     val cycleProperty: String? = null, val cycleFile: String? = null,
     /** The notes made each month, with YYYY-MM for it, and the medication's, when it was chosen. */
     val months: List<String> = emptyList(), val medication: String? = null,
+    /** The tasks followed here, without a habit, by their titles. */
+    val tasks: List<String> = emptyList(),
 ) {
     companion object {
         fun of(said: Any?, inside: (String) -> Boolean): HealthWords? {
@@ -29,6 +31,7 @@ data class HealthWords(
                 path(h, "training") ?: return null, path(h, "log") ?: return null, path(h, "sleep") ?: return null, (h["habits"] as? List<*>).orEmpty().filterIsInstance<String>(),
                 marks("steps"), marks("sleep"), cycle?.get("property") as? String, cycle?.let { path(it, "file") },
                 (h["months"] as? List<*>).orEmpty().filterIsInstance<String>().filter(inside), path(h, "medication"),
+                (h["tasks"] as? List<*>).orEmpty().filterIsInstance<String>().filter(String::isNotBlank),
             )
         }
     }
@@ -56,6 +59,7 @@ data class HealthPage(
     /** The user's own notes: the month's, the medication's, the appointments still to come and the ones gone by. */
     val own: MonthNote? = null, val medication: Medication? = null, val coming: List<Appointment> = emptyList(), val past: List<Appointment> = emptyList(),
     val routine: Routine? = null, val goals: Goals? = null,
+    val ticks: List<HabitTicks> = emptyList(), val course: Course? = null, val plan: List<PlannedWorkout> = emptyList(),
 ) {
     /** The notes that have a place of their own on the page. */
     val placed get() = listOfNotNull(medication?.note, routine?.note, goals?.note) + coming.map { it.path } + past.map { it.path }
@@ -120,6 +124,24 @@ object Health {
             val energy = if (at < 0) null else ENERGY.find(lines[at])?.groupValues?.get(2)?.toIntOrNull()?.takeIf { it in 1..5 }
             Entry(date(day) ?: return@mapNotNull null, routine.trim(), energy, (i + 1 until to).filter { it != at }.joinToString("\n") { lines[it] }.trim(), i, to, at)
         }
+    }
+
+    /** What the log says of a day's workout. */
+    data class Logged(val date: LocalDate, val routine: String, val energy: Int?)
+    fun logged(text: String): List<Logged> = entries(text).map { Logged(it.date, it.routine, it.energy) }
+
+    /** The log with a workout of the plan in it, with its exercises to correct there; once a day. */
+    fun withPlanned(text: String, date: LocalDate, workout: PlanWorkout, pt: Boolean, cycleDay: Int?): String {
+        if (entries(text).any { it.date == date && it.routine == workout.name }) throw Refused(Refusal.LOGGED)
+        val next = withEntry(text, date, workout.name, pt, cycleDay)
+        if (workout.exercises.isEmpty()) return next
+        return written(next, date, entries(next).filter { it.date == date }.indexOfFirst { it.routine == workout.name }, null, workout.exercises.joinToString("\n") { "- $it" }, "", null, pt, null)
+    }
+
+    /** The ticked habits' last seven days and this month's count. [value]: what a day says of one; null without its note. */
+    fun ticks(habits: List<DayHabit>, today: LocalDate, value: (LocalDate, DayHabit) -> String?): List<HabitTicks> = habits.map { h ->
+        fun done(d: LocalDate) = value(d, h)?.let { DayNote.done(h, it, null) }
+        HabitTicks(h.name, (6L downTo 0L).map { done(today.minusDays(it)) }, (1..today.dayOfMonth).count { done(today.withDayOfMonth(it)) == true })
     }
 
     private fun title(s: PhoneSession) = "${s.name} ${s.minutes} min"

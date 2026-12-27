@@ -50,8 +50,11 @@ sync.
 **Home** is the first tab at the bottom, the same as on the PC. It only reads your notes: the vault's own
 Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 
-- **Today, in a line:** the habits done, when the next event is and how many tasks are left. Tap it to go to Today.
+- **The day:** today's date is the page's title. Under it are the habits done, when the next event is and how many tasks
+  are left. Tap them, or the arrow beside them, to go to Today.
 - **In progress:** the covers of what you're reading, watching, playing or listening to, then your projects.
+- **Your pages on other apps:** a link for each one set on the PC, in **Settings → Advanced → Media apps**. It
+  opens in that app, if the phone has it and it takes the address, or in the browser.
 - **The month:** each day has a sign for what's in its note: ✏️ you wrote, 📖 read, 🎬 watched, 🎮 played, 🎵 listened, 🧶
   made something or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
   and a day opens its note.
@@ -62,7 +65,7 @@ Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 ## The sections on the phone
 
 At the bottom are the tabs: **Home**, **Today**, the last section you opened, and **More**, which lists them all, the same as
-on the PC, in the same order and without the ones you turned off. A section lists its notes by folder, the last changed
+on the PC, in the same order and colours, and without the ones you turned off. A section lists its notes by folder, the last changed
 first; **Show all** opens a long folder. Tap a note to read it; the square
 with an arrow, at the top, opens it in Obsidian.
 
@@ -90,6 +93,14 @@ with an arrow, at the top, opens it in Obsidian.
   the line where the cursor is. In a list, Enter begins the next item, and Enter in an empty one ends it. Two quick taps on the page open it too. The clock writes the time where the
   cursor is, with the date as well when the note isn't a day's. **✓** saves it, and **✕** leaves it, asking first when there is something to
   save.
+- **Fields:** what a note has at its very top, such as a status, a date, a rating or an author, shows below its name, and
+  a tap fills it in or changes it: a list for a status, stars to tap, a calendar for a day, or your own words. Tap the
+  last star given to take them all away. Only that line of the note changes. A field with a link opens it, and the pencil
+  beside it changes it. In a project, **Fields** shows what its card says already. **+ Field**, beside them and in **⋯**, adds one the note
+  hasn't: one its kind of note has, stars, or one of your own. In Obsidian it is one of the note's properties.
+- **Finding notes by a field:** above the notes of a plain list or of loose sheets, a button for each status, yes or no,
+  or stars leaves only the ones you choose, and **↕** changes the order. The shelf has it for stars. The app keeps what
+  you chose, apart from the PC.
 - **Boxes:** tap one to tick it, without opening the note to write.
 - **+** makes a new note in the section. Where the PC's page makes several kinds, the app asks which: a project, a
   pattern or an idea in crafts, a session or a character in each game, a film or a book in media, and so on. The note
@@ -100,7 +111,7 @@ with an arrow, at the top, opens it in Obsidian.
 **The shelf**, in the media section, has your books, films and other titles by their covers, on the same shelves as on
 the PC: **Now**, **Want**, **Finished**, **Dropped** and, without a status, **On the shelf**. The buttons at the top
 show one kind only. Tap a shelf's name to fold it; the finished and the dropped start folded. Tap a cover to read its
-note, and use the pencil there to change its status or its stars.
+note, and tap its status, its stars or its days there to change them.
 
 The app has no internet access, so the PC gets the covers: at each refresh it puts a small copy of the new ones in
 `covers`, in the phone app's folder in the vault, and they come with the vault's sync. Until then, and for a title
@@ -125,6 +136,15 @@ one you have. A smaller copy goes into the `_files` folder next to the note, wit
 link to the end of the note's **Photos**. The first photo of a project without a cover becomes its picture, here and in
 **Today**, and its note shows them all, below its card. The app doesn't ask for access to the camera or to your photos:
 the phone's own apps give it only that one.
+
+**The recipes' section** has a card for each recipe, as on the PC: the favourites first, then the ones to try. At the top
+of a recipe's note, **Cook** opens it to cook from: large letters, the amounts for as many people as you say, and steps
+to tap when they're done. The screen stays on. Tick what you already have, and the button below the ingredients adds the
+rest to the tasks list you choose; the PC sends it to Google. The note itself doesn't change.
+**＋** makes a new one, from its name or from a link. A link is read by the PC, as the app has no internet access: the
+recipe shows here once the PC is on and the vault has synced, and until then the page says it's on its way. You can also
+share a page from the phone's browser to **NotesBook inbox** and choose **Save to** and the section's name. If the PC
+can't read the site, the note has only the link. See [Recipes](notebook.md#recipes).
 
 **Photos and files in any note** you can write in: **⋯** has **+ Photo** and **+ File**, which go to the note's end.
 While you write, also in the day's notes, the paper clip at the top puts them where the cursor is. A photo is kept
@@ -168,8 +188,19 @@ note. Then comes each workout with its **Energy**, from 1 to 5, and **How it wen
 a month without a log only shows the workouts. The page shows what is written and doesn't say what it means for your
 health.
 
-**Routine** shows what the routine's note has under **Current**, and **Goals** the table of the goals' note, when the
-section has notes with those names.
+Between the last 7 days and the month are three parts that work as on the PC:
+
+- **Health habits** shows the last 7 days of each habit you tick, and how many this month. A habit that follows a task
+  counts here, and in **Today**, when the task is ticked in the day's note. The tasks you follow on the PC's health page
+  show here too, without being habits; choose them there.
+- **Cycle** shows the day you are on, when the next period is likely and the last ones, when the settings on the PC read
+  the cycle. **+ Period** writes the days in their daily notes, or takes them out. Use it when the app that has your
+  period doesn't write it to Health Connect.
+- **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**. Tap one to
+  see its exercises. **I did this workout** puts it in the training log. **+ Workout**, **Change** and **Take out** write
+  in the note, which you can also edit in Obsidian.
+
+**Goals** shows the table of the goals' note, when the section has one.
 
 Further down is what you write yourself. **Notes for the month** has the measurements and how you felt, when the month's
 note has those parts: tap a box to write in it. **Medication** shows what the note has under **Current**, and **+
@@ -188,12 +219,16 @@ rune or a card lists the days it was drawn. **+ Rune** or **+ Card** makes the n
 
 The app only counts and puts in order: it doesn't say what a rune or a card means. See [The notebook](notebook.md).
 
-**The section of an association or a job** starts with what is coming, from any of its folders, with the hour and the place,
-and with its task lists that still have something to do: a tap opens **Tasks** on that list. Then come its inbox,
-where **File in…** sends each note to another of its folders, and a
-card for each project and each role, with how its note begins and when it last changed. The past events, the meetings,
-the texts and the ideas are folded below. The buttons at the top make a note of each kind. With more than one area in the
-section, each opens and closes under its name.
+**The section of an association or a job** starts with what is coming, from any of its folders: each event once, by day,
+with the hour and the place. The first three days show, and **Show more** opens the rest. When some of those notes wait in the
+inbox, **File 3 in Events** sends them all to that folder: it shows which ones first, and moves them in the vault, so
+Obsidian has them there too. The inbox comes next with the notes that aren't events to come, and **File in…** sends each to
+another folder.
+
+**+ New** at the top makes an event, a meeting, a text or an idea, beside the main notes and the tasks still to do: a tap on
+these opens **Tasks** on that list. Below are a card for each project and a line for each role, with their notes in sight.
+Last, what happened and what you wrote are one list, with a button for each kind and the first thing each note says. With more
+than one area in the section, each opens and closes under its name.
 
 **Loose sheets** and **Reference** show what each note says, without opening it. On the loose sheets, the last ones changed
 come first in each folder. On Reference, they go by name, and with many notes a box at the top searches only these. An
@@ -206,13 +241,16 @@ first words of each day you wrote in, and then the notes of no day. The events o
 app shows the ones in each day's note.
 
 **The task lists' section** puts all your lists together, by when each task is due: overdue, today, next and with no
-date. The buttons at the top show only one list. Tick a task and it stays there, crossed out, until you open the page
-again; **+** adds one, to the list you're looking at. The old ones and the ones done lately are folded at the end. Google
-has what you did once the vault has synced and the PC has refreshed.
+date. Each list has its colour, the same as on the PC. The buttons at the top show only one list, and say how many tasks
+each still has. The day is at the right, in red when it has passed, and **↻** marks a task that repeats.
 
-The pencil beside a task, here and in **Today**, changes its words and its day, or takes the day out with the **×**. A task
-that repeats is changed in Google Tasks, and one written in another note is changed in that note. If a task's words, or
-its day, changed in Google too before the PC refreshed, Google's stay.
+Tap the circle to tick a task: it stays there, crossed out, until you open the page again. **+** adds one, to the list
+you're looking at. It starts with today chosen, and then with the choice you last made. The old ones and the ones done
+lately are folded at the end. Google has what you did once the vault has synced and the PC has refreshed.
+
+Tap a task's words, here and in **Today**, to change them or its day: **Today**, **Tomorrow**, **Next week** (its Monday),
+**No date**, or **Another day…** from the calendar. A task that repeats is changed in Google Tasks, and one written in
+another note is changed in that note. If a task's words, or its day, changed in Google too before the PC refreshed, Google's stay.
 
 **Nothing you write is lost.** When the note changed somewhere else while you were writing, on the PC or in Obsidian,
 the app joins the two; when both changed the same place, it shows both and asks which one stays. What you're writing is
@@ -236,7 +274,10 @@ templates, don't have **⋯**. Neither does any note while NotesBook on the PC i
 **A day's note** opens as the day does in **Today**, to tick its habits and fill in what's missing; the pencil writes in
 its notes. A task of a day more than two weeks back is ticked in its list: the PC no longer reads that day's.
 
-Deleting notes stays in Obsidian, for now.
+**Deleting a note.** **Delete**, in the same **⋯**, takes it to the vault's trash, the `.trash` folder, at once and with the
+PC off too. **Undo** brings it back for a moment. If other notes link to it, the app says how many: those links stay, and
+lead nowhere. Nothing empties the trash: see
+[Another name or place for a note](notebook.md#another-name-or-place-for-a-note-or-deleting-it).
 
 A note that looks like a game master's asks before it opens. The sections come from the PC, in `NotesBook.json`: with an
 older NotesBook there, only Today shows.
@@ -419,8 +460,8 @@ tap it, when you use Open Home, or once the PC has the files. Turning it on asks
 Syncthing the files go by themselves, so the app hides this setting and never shows the notification. With the
 widget on the home screen there's no notification either: the widget's status line says the same, with its ↗.
 
-**The app's icon** is the notebook with no background, dark in the light mode and light in the dark one. It changes when
-you open the app, or when it next syncs. Some home screens put a circle of their own behind it.
+**The app's icon** is the notebook with no background and a dark cover, with a light edge in the dark mode. It changes when you
+open the app, or when it next syncs. Some home screens put a circle of their own behind it.
 
 **The widget** (4×2, or resized from 4×1 to taller): on the home screen, long-press → Widgets → NotesBook. It shows,
 light or dark as the phone is:
@@ -467,7 +508,8 @@ file. When that file reaches the PC with the vault sync, the next refresh makes 
 the title, or the text's first line, or a link's site and page (`example.com – lemon cake`), or "Quick note" and the
 time. Each one is made once, even if you've moved the note out of the inbox since. A link to a book, film, series or
 game (StoryGraph, Goodreads, Letterboxd, Trakt, TMDB, Backloggd, IGDB) makes a media note instead, and one to a
-tabletop game being played (YouTube, Twitch) a liveplay's note: see **Quick capture** and **Liveplays** in [How it works](how-it-works.md).
+tabletop game being played (YouTube, Twitch) a liveplay's note. With a recipes' section,
+a link can go there instead, with the button **Save to** and the section's name: see **Quick capture** and **Liveplays** in [How it works](how-it-works.md).
 
 ## When it syncs
 

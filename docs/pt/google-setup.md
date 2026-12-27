@@ -27,8 +27,14 @@ ao projeto. Podem ainda aplicar-se quando a conta do Workspace inicia sessão: v
 
 **Google Auth Platform** (chamado **APIs & Services → OAuth consent screen** em consolas mais antigas):
 
-- **Branding:** nome da app `NotesBook` (é o que a Google mostra quando inicias sessão). **Support email** e **developer
-  contact:** o teu próprio endereço.
+- **Branding:** só é preciso preencher três campos. Da primeira vez, a Google pode pedi-los um a um, em **Get started**;
+  depois ficam na página **Branding**:
+  - **App name:** `NotesBook`, ou outro nome que reconheças.
+  - **User support email:** escolhe o teu próprio endereço na lista.
+  - **Developer contact information:** outra vez o teu endereço. É para lá que a Google escreve se algo mudar no projeto.
+  - **Tudo o resto:** deixa vazio. O **logótipo**, os links de **App domain** (página inicial, política de privacidade,
+    termos de serviço) e os **Authorized domains** são para apps que a Google verifica, e a tua não precisa disso (vê o
+    passo 5). Um logótipo pode até dar início a uma verificação. No fim, **Save**.
 - **Audience:** **External**, para qualquer das tuas contas poder iniciar sessão.
 - **Data access (scopes):** junta estes três:
   - `https://www.googleapis.com/auth/calendar.events.readonly` (ler os teus eventos)
@@ -49,12 +55,17 @@ ao projeto. Podem ainda aplicar-se quando a conta do Workspace inicia sessão: v
 A própria Google diz que o "segredo" de uma app para computador não é bem secreto. Mesmo assim, o NotesBook só o
 guarda no ficheiro de definições do teu PC, nunca no vault, e nunca o mostra nas definições.
 
-## 5. Publicar a app ("In production")
+## 5. Deixar a app em Testing, ou publicá-la
 
-Enquanto a app está em **Testing**, a Google termina cada sessão ao fim de **7 dias**, por isso terias de iniciar
-sessão todas as semanas.
+**Não é obrigatório publicar.** Uma app nova começa em **Testing**, e o NotesBook faz tudo assim. Escolhe o que te der
+mais jeito, e muda quando quiseres:
 
-**Audience → Publishing status → Publish app**, e confirma. Uma app usada só por quem a fez não precisa da verificação
+- **Deixá-la em Testing:** não há nada a fazer aqui. Só as contas em **Test users** podem iniciar sessão (até 100), e a
+  Google termina cada sessão ao fim de **7 dias**, por isso inicias sessão todas as semanas. O NotesBook avisa-te.
+- **Publicá-la ("In production"):** as sessões deixam de acabar ao fim de 7 dias. Isto não põe o NotesBook em nenhuma
+  loja, nem dá a ninguém acesso aos teus calendários ou tarefas.
+
+Para a publicares: **Audience → Publishing status → Publish app**, e confirma. Uma app usada só por quem a fez não precisa da verificação
 da Google. O estado mostra "In production", talvez com "Needs verification": podes ignorar isso, só limita a app a 100
 utilizadores.
 
@@ -79,7 +90,7 @@ definições**: noutro PC, cada conta inicia sessão outra vez.
 
 Uma conta tem de voltar a iniciar sessão quando:
 
-- a app ainda está em **Testing** (passo 5): de 7 em 7 dias;
+- a app está em **Testing** (passo 5): de 7 em 7 dias;
 - tiraste o acesso do NotesBook na tua conta Google, ou mudaste a palavra-passe da Google;
 - uma versão nova do NotesBook precisa de uma permissão nova.
 

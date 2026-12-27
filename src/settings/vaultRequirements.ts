@@ -386,10 +386,10 @@ export function mediaKeys(t: Texts): Record<'type' | 'genre' | 'status' | 'start
 
 /**
  * A heatmap per habit, of its value, or of the level it reached when it has levels: one colour step per level, and
- * nothing on days without one. Text habits have none (a heatmap shows amounts).
+ * nothing on days without one. Text habits have none (a heatmap shows amounts), nor those set to go without.
  */
 export function heatmapBlocks(habits: HabitDef[], dailyFolder: string): BlockReq[] {
-  return habits.filter((h) => h.type !== 'text').map((h) => {
+  return habits.filter((h) => h.type !== 'text' && h.heatmap !== false).map((h) => {
     const levels = h.levels?.length && h.levelProperty ? h.levels.length : 0;
     const property = levels ? h.levelProperty! : h.property;
     const lines = ['', `## ${h.name}`, '```heatmap-tracker', `property: ${property}`, `path: "${slash(dailyFolder)}"`];
@@ -409,6 +409,40 @@ export function heatmapProperties(text: string): Set<string> {
     if (p) out.add(p[1].trim().normalize('NFC'));
   }
   return out;
+}
+
+/**
+ * The habits note after a change to which habits have a heatmap: one turned off loses its block, with its heading when
+ * that leaves nothing under it; one turned on again gets it back at the end. The rest of the note stays as it is.
+ */
+export function withHeatmapsOf(text: string, before: HabitDef[], after: HabitDef[], dailyFolder: string): string {
+  const had = (h: HabitDef) => before.find((b) => b.property === h.property);
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  let lines = text.split(/\r?\n/);
+  for (const h of after.filter((x) => x.heatmap === false && had(x) && had(x)!.heatmap !== false)) {
+    const its = new Set([h.property, h.levelProperty].filter((p) => p !== undefined).map((p) => p.normalize('NFC')));
+    for (let i = 0; i < lines.length; i++) {
+      if (!/^```heatmap-tracker[ \t]*$/.test(lines[i])) continue;
+      const end = lines.findIndex((l, j) => j > i && /^```/.test(l));
+      if (end < 0) break;
+      if (![...heatmapProperties(lines.slice(i, end + 1).join('\n') + '\n')].some((p) => its.has(p))) { i = end; continue; }
+      let from = i;
+      let to = end + 1;
+      while (to < lines.length && !lines[to].trim()) to++;
+      let head = i - 1;
+      while (head >= 0 && !lines[head].trim()) head--;
+      const level = /^(#{2,6}) /.exec(lines[head] ?? '')?.[1].length;
+      const next = /^(#{1,6}) /.exec(lines[to] ?? '')?.[1].length;
+      if (level && (to >= lines.length || lines[to].startsWith('%%') || (next && next <= level))) from = head;
+      lines = [...lines.slice(0, from), ...lines.slice(to)];
+      i = from - 1;
+    }
+  }
+  const there = heatmapProperties(lines.join('\n'));
+  const back = heatmapBlocks(after.filter((h) => had(h)?.heatmap === false), dailyFolder).filter((b) => !there.has(b.property.normalize('NFC')));
+  if (!back.length) return lines.join(eol);
+  while (lines.length && !lines.at(-1)!.trim()) lines.pop();
+  return [...lines, ...back.flatMap((b) => b.lines), ''].join(eol);
 }
 
 function build(p: PropertyReq[], body: string[]): string {

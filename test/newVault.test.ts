@@ -55,8 +55,11 @@ for (const language of ['en', 'pt'] as Language[]) {
       for (const p of PARTS) {
         const d = pages.find((x) => x.folder === `${p.icon} ${p.name[language]}`);
         assert.equal(Boolean(d), parts.includes(p.id), p.id);
-        if (d) assert.deepEqual([d.kind, Boolean(d.more), Boolean(d.hidden)], [p.kind, false, false], p.id);
+        if (d) assert.deepEqual([d.kind, Boolean(d.hidden)], [p.kind, false], p.id);
       }
+      // With the journal, choosing all of them is one more than the side has room for.
+      const behind = pages.filter((d) => d.more && PARTS.some((p) => d.folder === `${p.icon} ${p.name[language]}`));
+      assert.equal(behind.length, parts.length === PARTS.length ? 1 : 0);
       assert.equal(pages.find((x) => x.folder === config.vault.dailyFolder)?.kind, 'calendar');
       const words = language === 'pt' ? ['ler', 'agua', 'passos', 'exercicio'] : ['read', 'water', 'steps', 'exercise'];
       assert.deepEqual(config.habits.map((h) => h.property), [...words, 'alongar_10_minutos']);

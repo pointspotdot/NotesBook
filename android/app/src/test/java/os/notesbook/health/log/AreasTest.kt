@@ -30,10 +30,18 @@ class AreasTest {
         for ((t, a) in theirs.zip(page.areas)) {
             val mine = mapOf(
                 "folder" to a.folder, "name" to a.name, "main" to a.main, "notes" to a.notes, "coming" to dated(a.coming), "inbox" to dated(a.inbox), "projects" to cards(a.projects), "roles" to cards(a.roles),
+                "says" to a.says,
             ) + a.past.mapValues { dated(it.value) }
             assertEquals(t.keys, mine.keys)
             for (key in t.keys) assertEquals("${a.name}: $key", t[key], mine[key])
         }
+    }
+
+    @Test fun `what waits in the inbox is said once`() {
+        val a = page.areas.first { it.inbox.isNotEmpty() }
+        assertEquals(a.inbox.toSet(), (a.waiting + a.left).toSet())
+        assertEquals(emptySet<DatedGame>(), a.left.toSet() intersect a.coming.toSet())
+        assertEquals(a.folders.sections["events"]?.first(), a.eventsIn)
     }
 
     @Test fun `the tasks to do are the PC's, and no note is lost`() {

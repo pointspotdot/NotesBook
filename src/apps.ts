@@ -78,9 +78,19 @@ export function renderApps(apps: AppLink[], language: Language = 'pt'): string[]
 
 /** The accounts on one line, each after its type's icon ("📚 [StoryGraph](…) · 📺 [Trakt](…)"); '' for none. */
 export function appsLine(apps: AppLink[], language: Language = 'pt'): string {
+  return appsByType(apps, language).map((a) => `${a.icon} [${inlineText(a.name)}](${linkTarget(a.url)})`).join(' · ');
+}
+
+export interface AppShown {
+  icon: string;
+  name: string;
+  url: string;
+}
+
+/** The accounts as the notebook's Home shows them, here and on the phone: in the types' order, each with its type's icon. */
+export function appsByType(apps: AppLink[] = [], language: Language = 'pt'): AppShown[] {
   const tx = texts(language);
-  return APP_TYPES.flatMap((t) => apps.filter((a) => a.type === t)
-    .map((a) => `${tx.appTypes[t].split(' ')[0]} [${inlineText(a.name)}](${linkTarget(a.url)})`)).join(' · ');
+  return APP_TYPES.flatMap((t) => apps.filter((a) => a.type === t && isWebUrl(a.url)).map((a) => ({ icon: tx.appTypes[t].split(' ')[0], name: a.name, url: a.url })));
 }
 
 /** Keeps the media hub's accounts section current, if media is on and the hub has the markers. */

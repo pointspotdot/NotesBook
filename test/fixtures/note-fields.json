@@ -1,0 +1,254 @@
+{
+ "notes": [
+  {
+   "note": "---\nserves: \nstatus: to try\nmade_on: \ntried: false\nstars: \nfrom: \"a: b\"\ntags:\n  - one\naliases: [x]\nlast: 2026-12-05\n---\n# Soup\n\n%% status: to try, made, favourite · made_on: YYYY-MM-DD · stars: 1 to 5 %%\n\ntext, status: a, b\n",
+   "fields": [
+    {
+     "name": "serves",
+     "value": "",
+     "kind": "text"
+    },
+    {
+     "name": "status",
+     "value": "to try",
+     "kind": "choice",
+     "options": [
+      "to try",
+      "made",
+      "favourite"
+     ]
+    },
+    {
+     "name": "made_on",
+     "value": "",
+     "kind": "date"
+    },
+    {
+     "name": "tried",
+     "value": "false",
+     "kind": "check"
+    },
+    {
+     "name": "stars",
+     "value": "",
+     "kind": "stars"
+    },
+    {
+     "name": "from",
+     "value": "a: b",
+     "kind": "text"
+    },
+    {
+     "name": "last",
+     "value": "2026-12-05",
+     "kind": "date"
+    }
+   ]
+  },
+  {
+   "note": "---\nstatus: lost\n---\n# X\n\n%% status: em curso, em pausa ou acabado %%\n",
+   "fields": [
+    {
+     "name": "status",
+     "value": "lost",
+     "kind": "choice",
+     "options": [
+      "lost",
+      "em curso",
+      "em pausa",
+      "acabado"
+     ]
+    }
+   ]
+  },
+  {
+   "note": "---\ntype: \ngenre: \nlink: \n---\n# X\n\n%% type: book, game (video game), podcast or other · genre: anything (poetry, horror…) · link: the video or the playlist (YouTube, Twitch…) %%\n",
+   "fields": [
+    {
+     "name": "type",
+     "value": "",
+     "kind": "choice",
+     "options": [
+      "book",
+      "game",
+      "podcast",
+      "other"
+     ]
+    },
+    {
+     "name": "genre",
+     "value": "",
+     "kind": "text"
+    },
+    {
+     "name": "link",
+     "value": "",
+     "kind": "text"
+    }
+   ]
+  },
+  {
+   "note": "---\nkind: x\nday: \n---\n# X\n\n%% kind: one, two, three… · day: AAAA-MM-DD %%\n",
+   "fields": [
+    {
+     "name": "kind",
+     "value": "x",
+     "kind": "text"
+    },
+    {
+     "name": "day",
+     "value": "",
+     "kind": "date"
+    }
+   ]
+  },
+  {
+   "note": "# No properties\n",
+   "fields": []
+  }
+ ],
+ "changes": [
+  {
+   "name": "status",
+   "value": "made",
+   "line": "status: made"
+  },
+  {
+   "name": "status",
+   "value": "",
+   "line": "status: "
+  },
+  {
+   "name": "status",
+   "value": "[[Ana]]",
+   "line": "status: \"[[Ana]]\""
+  },
+  {
+   "name": "status",
+   "value": "a: b",
+   "line": "status: \"a: b\""
+  },
+  {
+   "name": "status",
+   "value": "no",
+   "line": "status: \"no\""
+  },
+  {
+   "name": "status",
+   "value": "- x",
+   "line": "status: \"- x\""
+  },
+  {
+   "name": "status",
+   "value": "\"hi\"",
+   "line": "status: \"\\\"hi\\\"\""
+  },
+  {
+   "name": "status",
+   "value": "it's # here",
+   "line": "status: \"it's # here\""
+  },
+  {
+   "name": "status",
+   "value": "2026-01-02",
+   "line": "status: 2026-01-02"
+  },
+  {
+   "name": "status",
+   "value": "4",
+   "line": "status: 4"
+  },
+  {
+   "name": "status",
+   "value": "two\nlines",
+   "line": "status: two lines"
+  }
+ ],
+ "offers": [
+  {
+   "note": "---\nstatus: to try\n---\n# X\n",
+   "template": "---\nserves: \nstatus: to try\nmade_on: \"{{date:YYYY-MM-DD}}\"\ntried: false\ntags:\n  - one\n---\n# {{title}}\n\n%% status: to try, made %%\n",
+   "rating": "rating",
+   "offers": [
+    [
+     "serves",
+     "text"
+    ],
+    [
+     "made_on",
+     "date"
+    ],
+    [
+     "tried",
+     "check"
+    ],
+    [
+     "rating",
+     "stars"
+    ]
+   ],
+   "fields": [
+    {
+     "name": "status",
+     "value": "to try",
+     "kind": "choice",
+     "options": [
+      "to try",
+      "made"
+     ]
+    }
+   ]
+  },
+  {
+   "note": "# X\n",
+   "template": "",
+   "rating": "avaliacao",
+   "offers": [
+    [
+     "avaliacao",
+     "stars"
+    ]
+   ],
+   "fields": []
+  },
+  {
+   "note": "---\nEstrelas: 4\n---\n# X\n",
+   "template": "---\nestrelas: \n---\n",
+   "rating": "avaliacao",
+   "offers": [],
+   "fields": [
+    {
+     "name": "Estrelas",
+     "value": "4",
+     "kind": "stars"
+    }
+   ]
+  }
+ ],
+ "added": [
+  {
+   "before": "---\na: x\n---\n# X\n",
+   "name": "my day",
+   "value": "2026-01-02",
+   "after": "---\na: x\nmy day: 2026-01-02\n---\n# X\n"
+  },
+  {
+   "before": "---\na: x\ntags:\n  - one\n---\n# X\n",
+   "name": "b",
+   "value": "",
+   "after": "---\na: x\ntags:\n  - one\nb: \n---\n# X\n"
+  },
+  {
+   "before": "# X\n",
+   "name": "b",
+   "value": "false",
+   "after": "---\nb: false\n---\n# X\n"
+  },
+  {
+   "before": "---\nTags:\n  - one\n---\n# X\n",
+   "name": "tags",
+   "value": "x",
+   "after": null
+  }
+ ]
+}

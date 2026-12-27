@@ -1,0 +1,124 @@
+{
+ "template": "---\nstatus: to try\nrating: \nmade_on: \"{{date:YYYY-MM-DD}}\"\nfast: false\nserves: \n---\n# {{title}}\n\n%% status: to try, made, favourite %%\n",
+ "notes": [
+  {
+   "path": "Recipes/Soup.md",
+   "text": "---\nstatus: made\nrating: 5\nmade_on: 2026-03-02\nfast: true\nserves: 4\n---\n# Soup\n\n%% status: to try, made, favourite %%\n"
+  },
+  {
+   "path": "Recipes/Bread.md",
+   "text": "---\nstatus: to try\nrating: \nserves: 2\nfast: false\n---\n# Bread\n\n%% status: to try, made, favourite %%\n"
+  },
+  {
+   "path": "Recipes/Curry.md",
+   "text": "---\nStatus: made\nrating: 3\nmade_on: 2026-05-01\nfast: true\n---\n# Curry\n\n%% status: to try, made, favourite %%\n"
+  },
+  {
+   "path": "Recipes/Cake.md",
+   "text": "---\nstatus: \"burnt\"\nrating: 4.5\nonly: 2026-01-01\n---\n# Cake\n\n%% status: to try, made, favourite %%\n"
+  },
+  {
+   "path": "Recipes/Plain.md",
+   "text": "# Plain\n"
+  }
+ ],
+ "fields": [
+  {
+   "name": "status",
+   "kind": "choice",
+   "options": [
+    "to try",
+    "made",
+    "burnt"
+   ]
+  },
+  {
+   "name": "rating",
+   "kind": "stars"
+  },
+  {
+   "name": "fast",
+   "kind": "check"
+  },
+  {
+   "name": "made_on",
+   "kind": "date"
+  }
+ ],
+ "cases": [
+  {
+   "by": {},
+   "sort": "",
+   "left": [
+    "Soup",
+    "Bread",
+    "Curry",
+    "Cake",
+    "Plain"
+   ]
+  },
+  {
+   "by": {
+    "status": "made"
+   },
+   "sort": "by:made_on",
+   "left": [
+    "Curry",
+    "Soup"
+   ]
+  },
+  {
+   "by": {
+    "rating": "3"
+   },
+   "sort": "by:rating",
+   "left": [
+    "Soup",
+    "Curry"
+   ]
+  },
+  {
+   "by": {
+    "rating": "4",
+    "fast": "true"
+   },
+   "sort": "",
+   "left": [
+    "Soup"
+   ]
+  },
+  {
+   "by": {
+    "fast": "false"
+   },
+   "sort": "",
+   "left": [
+    "Bread"
+   ]
+  },
+  {
+   "by": {
+    "status": "no longer there"
+   },
+   "sort": "name",
+   "left": [
+    "Bread",
+    "Cake",
+    "Curry",
+    "Plain",
+    "Soup"
+   ]
+  },
+  {
+   "by": {},
+   "sort": "by:rating",
+   "left": [
+    "Soup",
+    "Curry",
+    "Bread",
+    "Cake",
+    "Plain"
+   ]
+  }
+ ]
+}

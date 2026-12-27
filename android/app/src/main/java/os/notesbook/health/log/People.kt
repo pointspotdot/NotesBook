@@ -85,6 +85,7 @@ object People {
         met?.let { put(MET, HealthNotes.oneLine(it)) }
         return if (values.isEmpty()) text else DayNote.withProperties(text, values)
     }
+    fun isFact(key: String) = key in BIRTHDAY || key in MET
     fun isBirthday(said: String) = next(said, LocalDate.of(2000, 1, 1)) != null
 
     private val LINK = Regex("""\[\[([^\]|#^]+)""")

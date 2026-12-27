@@ -71,6 +71,7 @@ import {
 import { habitChoices } from './notebookDay.ts';
 import { type DataDay, type PhoneDay, parseDataFile, parsePhoneLog } from './vault/phoneLog.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
+import { taskTickedIn, tasksOf } from './habitTasks.ts';
 import { trainingDates } from './vault/treino.ts';
 import { vaultFile } from './vault/roles.ts';
 
@@ -350,11 +351,13 @@ async function updateDerivedHabits(ctx: RefreshContext, today: string, warnings:
     const media = await dayMedia(text);
     // After a conflict, the note may hold the service's own earlier values.
     const earlier = conflicted.has(date) ? state.habitEarlier?.[date] : undefined;
-    const day = habitDay(habits, text, date, (s) => sourceValue(s, date, inputs, media), thresholds, written, texts(ctx.config.language), earlier);
+    const day = habitDay(habits, text, date, (s) => (s.kind === 'task' ? taskTickedIn(text, s.title) : sourceValue(s, date, inputs, media)), thresholds, written, texts(ctx.config.language), earlier);
     warnings.push(...day.warnings);
     // Values go only into properties the note has (as always); a value typed over one, kept as "<property>_manual",
     // may add that property, so it's never lost.
-    const moved = Object.fromEntries(Object.entries(day.values).filter(([k]) => habits.some((h) => manualProperty(h) === k)));
+    const moved = Object.fromEntries(Object.entries(day.values).filter(([k, v]) => habits.some((h) => manualProperty(h) === k ||
+      // A task's tick is the person's own: a day from before the habit was made gets its property then.
+      (h.property === k && v === 'true' && tasksOf(h).length > 0 && readProperty(text, k) === undefined))));
     const set = Object.fromEntries(Object.entries(day.values).filter(([k]) => !(k in moved)));
     const afterSet = setProperties(text, set) ?? text;
     const next = setOrAddProperties(afterSet, moved) ?? (afterSet === text ? null : afterSet);
@@ -395,7 +398,7 @@ interface DayMedia {
   making: boolean;
 }
 
-function sourceValue(s: Exclude<HabitSource, { kind: 'manual' }>, date: string, m: MonthInputs, media: DayMedia): HabitValue | undefined {
+function sourceValue(s: Exclude<HabitSource, { kind: 'manual' | 'task' }>, date: string, m: MonthInputs, media: DayMedia): HabitValue | undefined {
   if (s.kind === 'vault') return m.training.has(date);
   if (s.kind === 'making') return media.making;
   if (s.kind === 'media') {

@@ -19,6 +19,10 @@ data class DayHabit(
     val restDays: List<Int> = emptyList(), val perWeek: Int? = null,
     /** The day's lists that tick it when there is something in them: "reading", for one that follows books. */
     val lists: List<String> = emptyList(),
+    /** The tasks that tick it when they are ticked in the day, by their titles. */
+    val tasks: List<String> = emptyList(),
+    /** Whether it has its squares in the history. */
+    val heatmap: Boolean = true,
 )
 
 /** A divider of the notebook: a top folder of the vault ("" for the notes in none). `kind`: its page on the PC. */
@@ -34,6 +38,8 @@ data class Divider(
     val spirit: SpiritFolders? = null,
     /** On the page of an association or a job; none on the others, or from an older NotesBook. */
     val areas: List<AreaFolders> = emptyList(),
+    /** Its colour's number, the same as on the PC, from 1; 0 is grey. Null from an older NotesBook. */
+    val colour: Int? = null,
 )
 
 /** Why a note isn't written in here: it's a day's (Today does it), a synced task list, or a file of this app's. */
@@ -41,6 +47,17 @@ enum class Closed { DAY, LIST, PHONE }
 
 /** A synced list of tasks, and its note in the vault. */
 data class DayTaskList(val name: String, val note: String)
+
+/** One of the user's pages on a media app, with its type's sign. */
+data class AppPage(val icon: String, val name: String, val url: String) {
+    companion object {
+        /** Only pages of the web: nothing else is opened from the vault's file. */
+        fun of(o: Any?): List<AppPage> = (o as? List<*>).orEmpty().mapNotNull { a ->
+            val m = a as? Map<*, *> ?: return@mapNotNull null
+            AppPage(m["icon"] as? String ?: "", m["name"] as? String ?: return@mapNotNull null, m["url"] as? String ?: return@mapNotNull null).takeIf { it.name.isNotBlank() && Regex("^https?://[^/]", RegexOption.IGNORE_CASE).containsMatchIn(it.url) }
+        }
+    }
+}
 
 /**
  * Where the day's note is, and what it doesn't say of the habits and the task lists: NotesBook.json's "day", which the
@@ -77,6 +94,8 @@ data class DayLayout(
     val moves: MoveLayout? = null,
     /** The inbox's folder; null from an older NotesBook on the PC. */
     val inbox: String? = null,
+    /** The user's own pages on media apps, for Home. */
+    val apps: List<AppPage> = emptyList(),
 ) {
     /** A day's note, as a path in the vault; null when its name has something this app doesn't know (a locale's week). */
     fun note(date: LocalDate): String? = format(date, format)?.let { listOf(folder.trim('/'), "$it.md").filter(String::isNotEmpty).joinToString("/") }
@@ -189,14 +208,14 @@ data class DayLayout(
                     m["type"] as? String ?: "text", m["combine"] as? String ?: "highest", m["when"] as? String ?: "filled",
                     target?.get("property") as? String, target?.get("default") as? Double, (m["choices"] as? List<*>).orEmpty().filterIsInstance<String>(),
                     (m["restDays"] as? List<*>).orEmpty().filterIsInstance<Double>().map { it.toInt() }, (m["perWeek"] as? Double)?.toInt()?.takeIf { it > 0 },
-                    (m["lists"] as? List<*>).orEmpty().filterIsInstance<String>(),
+                    (m["lists"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["tasks"] as? List<*>).orEmpty().filterIsInstance<String>(), m["heatmap"] != false,
                 )
             }
             val dividers = (file["dividers"] as? List<*>).orEmpty().mapNotNull { d ->
                 val m = d as? Map<*, *> ?: return@mapNotNull null
                 val at = (m["folder"] as? String)?.takeIf { it.isEmpty() || inside(it) } ?: return@mapNotNull null
                 Divider(at, m["name"] as? String ?: at, m["icon"] as? String ?: "", m["kind"] as? String ?: "list", m["archive"] == true, (m["template"] as? String)?.takeIf(::inside), m["templateText"] as? String,
-                    (m["makes"] as? List<*>).orEmpty().mapNotNull { Make.of(it, ::inside) }, NewGames.of(m["newGames"], ::inside), SpiritFolders.of(m["spirit"], ::inside), AreaFolders.of(m["areas"], ::inside))
+                    (m["makes"] as? List<*>).orEmpty().mapNotNull { Make.of(it, ::inside) }, NewGames.of(m["newGames"], ::inside), SpiritFolders.of(m["spirit"], ::inside), AreaFolders.of(m["areas"], ::inside), (m["colour"] as? Double)?.toInt()?.takeIf { it >= 0 })
             }
             val folder = path("folder")
             val formats = file["templates"] as? Map<*, *>
@@ -204,7 +223,7 @@ data class DayLayout(
             if (folder.isNotEmpty() && !inside(folder)) return null
             return DayLayout(folder, format, path("habitsNote"), path("peopleFolder"), lists, habits, if (day["language"] == "pt") "pt" else "en", dividers, ((file["phone"] as? Map<*, *>)?.get("folder") as? String).orEmpty().replace('\\', '/').trim('/'), formats?.get("dateFormat") as? String, formats?.get("timeFormat") as? String, (day["tickDays"] as? Double)?.toInt() ?: 14, MediaWords.of(file["media"], ::inside),
                 (day["template"] as? String)?.replace('\\', '/')?.takeIf(::inside), (day["dateKey"] as? String)?.takeIf(String::isNotBlank), (day["staleDays"] as? Double)?.toInt()?.takeIf { it > 0 } ?: 30, HealthWords.of(file["health"], ::inside), if (file["language"] == "en") "en" else "pt",
-                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, inbox = (file["inbox"] as? String)?.takeIf(::inside), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git")
+                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, inbox = (file["inbox"] as? String)?.takeIf(::inside), apps = AppPage.of(file["apps"]), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git")
         }
     }
 }

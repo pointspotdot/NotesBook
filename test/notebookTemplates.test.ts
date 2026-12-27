@@ -10,6 +10,7 @@ import * as nb from '../src/notebook.ts';
 import { readArea } from '../src/notebookArea.ts';
 import { keptAsCrafts } from '../src/notebookCrafts.ts';
 import { addDivider, archiveDivider, renameDivider, restoreDivider } from '../src/notebookFolders.ts';
+import { knownFields } from '../src/notebookFields.ts';
 import { addMisc } from '../src/notebookMisc.ts';
 import { deckNamed } from '../src/notebookDecks.ts';
 import { keptAsSpirit } from '../src/notebookSpirit.ts';
@@ -54,6 +55,23 @@ test('a new divider has its page, its folders and its template at once', async (
   await addDivider(c(), { name: 'Club', kind: 'area', folders: ['Events', 'Meetings', 'Ideas'] });
   assert.deepEqual((await fs.readdir(path.join(vault, 'Club'))).sort(), ['Events', 'Ideas', 'Meetings']);
   assert.equal((await readArea(c(), 'Club', now)).areas.length, 1);
+});
+
+test('what is known of a note’s fields: its section’s template, a title’s words, and what NotesBook writes', async () => {
+  const { folder } = await addDivider(c(), { name: 'Cooking', kind: 'sheets', template: 'Templates/📄 Recipe.md' });
+  const soup = await knownFields(c(), `${folder}/Soup.md`, '---\nserves: 4\n---\n');
+  assert.match(soup.template, /^---\nserves: \n---/);
+  assert.deepEqual([soup.about, soup.own, soup.rating], [{}, [], 'rating']);
+  assert.equal((await knownFields(c(), 'Notes/a.md', '')).template, '', 'no template, nothing to offer');
+
+  const { folder: shelf } = await addDivider(c(), { name: 'Shelf', kind: 'shelf' });
+  const film = await knownFields(c(), `${shelf}/X.md`, '---\ntype: film\n---\n');
+  assert.deepEqual(film.about.status, { kind: 'choice', options: ['want', 'watching', 'watched', 'dropped'] });
+  assert.equal(film.about.rating.kind, 'stars');
+  assert.match(film.template, /^---\n/);
+  assert.equal((await knownFields(c(), `${shelf}/X.md`, '---\ntype: \n---\n')).about.status.options!.length, 10);
+
+  assert.ok((await knownFields(c(), 'Notes/a.md', '---\nevent_id: abc123\n---\n')).own.includes('date'));
 });
 
 test('nothing is made when a choice is wrong', async () => {

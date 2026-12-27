@@ -88,6 +88,9 @@ Muda-os, tira-os ou junta os teus no ecrã **Hábitos**. Cada hábito tem:
   - **Projetos na nota do dia**: um dia com um projeto na lista `making` da nota (vê
     [Projetos](projects.md#os-dias-em-que-trabalhaste-nele)): um hábito **Craft** fica marcado num dia em que
     trabalhaste no cachecol.
+  - **Uma tarefa**: escolhe uma das tarefas das tuas listas, como "Vitaminas" a repetir-se todos os dias. Marca-a no
+    Google Tasks, no NotesBook ou na nota do dia, e o hábito fica marcado nesse dia. É encontrada pelo título: se mudares
+    o nome da tarefa, volta a escolhê-la aqui.
 - **Com mais de um valor, usar:** o mais alto, a soma, ou "qualquer" (nas caixas de marcar: marcado se algum estiver).
 - **Feito quando:** marcado, preenchido, pelo menos o objetivo, no máximo o objetivo, ou igual ao objetivo. É o que
   usam a revisão semanal ("Read 5/7") e os mapas de calor.
@@ -103,6 +106,11 @@ Muda-os, tira-os ou junta os teus no ecrã **Hábitos**. Cada hábito tem:
   não interrompe uma sequência nem conta contra: as revisões mostram-no como `-` e contam os dias dentro dos outros
   ("Run 5/5"). Se o fizeres na mesma, conta. Uma nota diária com `rest: true` é um dia de descanso para todos os
   hábitos (um dia de doença, uma viagem): junta a propriedade à nota quando precisares.
+- **Mapa de calor:** se o hábito tem um, na nota dos hábitos e no histórico da app do telemóvel. Desligado, o bloco dele
+  sai da nota dos hábitos quando guardas; ligado outra vez, volta para o fim da nota. O hábito continua a contar nas
+  revisões, nos dias seguidos e em todo o lado.
+- **Na página da Saúde:** mostra lá o hábito com os últimos 7 dias, e na nota de saúde do mês. Os números, e os hábitos
+  que vêm do telemóvel ou do registo de treino, começam com isto ligado.
 - **Níveis** (opcional): níveis com nome, cada um atingido a partir de um limite (ou abaixo dele). O nível atingido
   escreve-se como um número (0 nenhum, 1 o primeiro nível…) numa propriedade própria, para um mapa de calor com um tom
   por nível.

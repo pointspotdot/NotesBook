@@ -91,6 +91,8 @@ export interface Config {
   apps: AppLink[];
   /** More notes of the month linked in the Home's today section (home.ts, monthLinks). */
   homeLinks?: HomeLink[];
+  /** The titles of the tasks the health page follows, without a habit. */
+  healthTasks?: string[];
   /** The areas in the Home's areas section: each area's note, whose folder is the area (home.ts, areaActivity). */
   homeAreas?: HomeLink[];
   /** The TMDB key (a v3 API key or a v4 read access token) that films' and series' details come with; '' for none. */
@@ -331,6 +333,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     habits: raw.habits === undefined ? structuredClone(DEFAULT_HABITS) : validateHabits(raw.habits, err),
     apps: validateApps(raw.apps, err),
     homeLinks: validateHomeLinks(raw.homeLinks, err),
+    ...healthTasks(raw.healthTasks, err),
     homeAreas: validateHomeLinks(raw.homeAreas, err, 'homeAreas', 'Book Club/Book Club.md'),
     tmdbKey: raw.tmdbKey === undefined ? '' : typeof raw.tmdbKey === 'string' ? raw.tmdbKey.trim() : (err('tmdbKey', 'The TMDB key must be text.'), ''),
     igdbKey: raw.igdbKey === undefined ? ''
@@ -354,6 +357,17 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     theme: raw.theme === undefined ? 'system' : THEMES.includes(raw.theme) ? raw.theme : (err('theme', '"theme" must be "system", "light" or "dark".'), 'system'),
   };
   return { config: errors.length ? null : config, errors };
+}
+
+/** The tasks followed on the health page, each once. Left out: none. */
+function healthTasks(raw: unknown, err: (field: string, message: string) => void): { healthTasks?: string[] } {
+  if (raw === undefined) return {};
+  if (!Array.isArray(raw) || !raw.every((t) => typeof t === 'string' && t.trim())) {
+    err('healthTasks', '"healthTasks" must be a list of titles of tasks.');
+    return {};
+  }
+  const all = [...new Set(raw.map((t: string) => t.trim()))];
+  return all.length ? { healthTasks: all } : {};
 }
 
 /** The Home's links to notes of the month, or its areas' notes (HomeLink). Left out: none. */

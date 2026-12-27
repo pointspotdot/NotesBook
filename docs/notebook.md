@@ -11,10 +11,19 @@ On the side is a section for each folder at the top of your vault. **Home** and 
 **Today**.
 
 A number at the start of a folder's name sets its place, and an emoji becomes its picture: `35 🎨 Crafts` shows as 🎨
-Crafts, after the folders numbered below 35. To change the order, change the numbers in Obsidian.
+Crafts, after the folders numbered below 35.
 
 In **Settings → Appearance** you can also change the sections themselves:
 
+- **Another order**: drag a section by the dots on its left, or choose them and use the up and down arrow keys. The phone
+  app gets the same order. Your folders stay as they are, and in Obsidian they still go by their names. **Put this order
+  in Obsidian too** changes the numbers in front of them, on as few folders as it can: it shows you which before it
+  starts, and the links follow. **Go back to the order of the folders' names** forgets the order you chose here. The
+  Archive always stays behind **More**.
+- **Another colour**: click a section's colour and choose one. Each section keeps its colour when you move it, on the
+  phone too. **Show these colours in Obsidian too** puts them beside the folders in Obsidian's list of files. It's a
+  CSS snippet called `notesbook-sections`: if Obsidian is open, close it, and the colours are there when you open it
+  again a few minutes later.
 - **Another name or emoji**: choose **Change** beside the section. Its folder in your vault gets the new name too, and
   the links to its notes, NotesBook's settings and Obsidian's own follow. If Obsidian is open, close it and open it
   again afterwards. The settings of Obsidian's community plugins aren't changed: if one names the folder, change it
@@ -23,12 +32,11 @@ In **Settings → Appearance** you can also change the sections themselves:
   An area, crafts and spirituality keep each thing in its own folder: they are listed for you to choose which to make.
   For spirituality, turn on only what you use.
 - **What new notes start from**: a new note can start from one of the templates in your templates folder, from a simple
-  project, or blank. Choose it for a new section, or with **Change** for one you have. The notes already there stay as
+  project, from a simple recipe, or blank. Choose it for a new section, or with **Change** for one you have. The notes already there stay as
   they are. On some pages, such as people or crafts, each kind of note has its own template.
 - **Templates of your own**: **Settings → Appearance → Templates** puts a new one together from pieces. Fields go at the
   top: text, a date, a number, yes or no, or a choice. The parts of the note go below: text, tasks, "Where I left off",
-  the days that mention the note, or a habit's heatmap. The fields show at the top of the notes of a section that has a
-  template. The lists fill themselves in here, and in Obsidian with the Dataview and Heatmap Tracker plugins. The
+  the days that mention the note, or a habit's heatmap. The lists fill themselves in here, and in Obsidian with the Dataview and Heatmap Tracker plugins. The
   templates NotesBook makes its own notes from aren't in the list.
 - **Remove one**: choose **Change**, then **Remove**. Its folder goes to your vault's Archive with all its notes, and
   **In the Archive**, below the sections, puts it back. A folder NotesBook writes in, like the one with your daily
@@ -54,6 +62,7 @@ show them as a list instead, and each page stays as you left it.
 | **Reference** | What short notes say, by name | A folder called `Misc` or `Reference` |
 | **Tasks** | Your Google Tasks lists together | The folder with the lists' notes |
 | **Crafts** | What you are making, with its photo and its row | A folder with `Projects` and `Patterns` or `Materials` in it |
+| **Recipes** | Your recipes with their photos, and a view to cook from | A folder called `Recipes` or `Cooking` |
 | **Tabletop games** | Each game system, with its games | A folder with a game system in it |
 | **Health** | Steps, sleep, workouts, medication, appointments | The folder with the training log or the phone's files |
 | **People** | A card for each person, and birthdays | The people folder |
@@ -62,13 +71,25 @@ show them as a list instead, and each page stays as you left it.
 
 The folders' names can be in English or Portuguese, with a number and an emoji before them.
 
+On a **List**, **Loose sheets** or **Recipes** page, the notes can be found by their fields. When at least two notes have a status, a
+yes or no, or stars, a list for each shows above them: choose **made**, or three stars or more, and only those stay.
+**Order** puts them by name, by stars or by a date. What you choose is kept for the next time, and **Clear** takes it off.
+The **Shelf** has the same for stars.
+
+**Make this list in Obsidian**, beside them, makes a Base in the section's folder, with a view for each status, to open
+there. It needs Obsidian 1.9 or later with its **Bases** core plugin on. It is made once: change it there as you like, and
+your notes don't change.
+
 ## Home: everything at a glance
 
 **Home** only reads your notes, and names none of your events or tasks. The Home note in your vault is another thing,
 and stays as it is. From the top:
 
-- **Today, in a line:** the habits done, when the next event is and how many tasks are left. Click it to go to Today.
+- **The day:** today's date is the page's title. Under it are the habits done, when the next event is and how many tasks
+  are left. Click them, or **Open Today**, to go to Today.
 - **In progress:** the covers of what you're reading, watching, playing or listening to, then your projects.
+- **Your pages on other apps:** a link for each one in **Settings → Advanced → Media apps**, such as StoryGraph or Letterboxd. It opens in
+  your browser. The vault's Home note has them on one line, under the cards.
 - **The month:** each day has a sign for what's in its note: ✏️ you wrote, 📖 read, 🎬 watched, 🎮 played, 🎵 listened, 🧶
   made something or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
   and a day opens its note.
@@ -82,6 +103,9 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 
 - **Calendar:** click a day to open its note. A day without one offers **Make this day's note**. **📊 All habits**, at the
   top, opens the habits note.
+- **A day that has passed** opens as Today does, from the calendar, from Home or from a link: its habits, what you wrote,
+  its agenda and tasks, who you were with and what you read or watched. What you change goes into that day's note. **⋯** →
+  **Show everything** shows the note as it is written, and again goes back.
 - **Shelf:** titles are in **Now**, **Want**, **Finished** and **Dropped**, by the status in each note. With more than one
   kind, the buttons at the top show only books, only films and so on. The
   actual plays kept with your tabletop games are here too, with the game they play.
@@ -92,14 +116,40 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 ## Tasks
 
 The lists you chose in **Settings → Google → Tasks**, together: overdue, today, next and without a date. Tick a task,
-or write a new one with its list and, if you like, a day. Both go to Google at the next update.
+or write a new one with its list and its day: **Today**, **Tomorrow**, **Next week** (its Monday), **No date** or
+**Another day**. Both go to Google at the next update.
 
-The pencil beside a task, here and in **Today**, changes its words and its day; clear the day to leave it without one. A
-task that repeats is changed in Google Tasks, and one written in another note is changed in that note. If a task's words,
+Each list has a colour, the same here and in **Today**. The buttons at the top show one list alone, with how many tasks it
+still has. The day is at the right of each task, in red when it has passed.
+
+The pencil, which shows when you point at a task or reach it with the keyboard, changes its words and its day, here and in
+**Today**. A task that repeats (↻) is changed in Google Tasks, and one written in another note is changed in that note. If a task's words,
 or its day, changed in Google too before the update, Google's stay.
 
-**Old ones, still open** are from before today and are no longer in Google's lists. **Done lately** has what you ticked. To
-see only one list, choose it at the top.
+**Old ones, still open** are from before today and are no longer in Google's lists. **Done lately** has what you ticked.
+
+## Recipes
+
+Each recipe is a note, with a card here: its photo, the kind of dish, how long it takes and its stars. The favourites
+come first, then the ones to try. Choose **Recipes** as the page of any section, in **Settings → Appearance**.
+
+- **From a link:** choose **New recipe** and paste the address. NotesBook reads the page and fills in the note: the name,
+  the ingredients, the steps, how long it takes, how many it serves, the photo and the link. The note starts from the
+  section's template, or from a simple recipe when it has none. Some sites don't say the recipe in a way that can be
+  read, or don't let it be read: the note then has only the link, and you write the rest.
+- **By its name:** write the name instead of a link.
+- **From the phone:** share a page from its browser, or paste the link there: see [The phone app](phone-app.md).
+- **To cook:** open the recipe and choose **Cook**. It shows the ingredients and the steps in large letters, and the
+  screen stays on. Click a step to mark it as done.
+- **For more or fewer people:** change **For how many**, and the amounts follow. This needs the number of people in the
+  note (`serves`). Without it, choose half, twice and so on. Only this view changes, never the note. The amounts written
+  inside the steps stay as they are.
+- **The shopping:** tick what you already have, and choose the button below the list. The rest goes to the Google Tasks
+  list you choose, with the amounts you see. What is already open in that list isn't added again.
+
+In Obsidian a recipe is the same note, with its properties, its ingredients as boxes to tick and its steps. NotesBook finds
+the two parts by their headings, **Ingredients** and **Steps** (or **Method**), and the photo by the `cover` property or
+the first image of the note.
 
 ## Crafts
 
@@ -131,6 +181,18 @@ in Obsidian. The one used last comes first.
 ## Health
 
 - **The last 7 days:** steps and sleep, and the health habits to tick. The numbers come from the phone app.
+- **Health habits:** each with its last 7 days and how many times this month. Any habit can be here: tick **On the Health
+  page** in its settings ([Habits](vault-roles-and-habits.md#habits)).
+- **+ Follow a task** counts a task here, such as a daily "Vitamins", without making a habit of it: no heatmap, no
+  streaks and nothing new in your notes. Tick the task as usual, in Google Tasks, here or in Obsidian. The days already
+  ticked in their notes count at once. **×** stops following it; the task stays. The month's health note has its count
+  too. It is found by its title: after renaming the task, choose it again.
+- **Cycle:** when the settings read it (**Folders and notes**, **Cycle**), the day you are on, when the next period is
+  likely and the last ones. **+ Period** writes the days in their daily notes, in the property you chose. With enough
+  days written, it shows your sleep and your workouts' energy during the period and on the other days.
+- **Training plan:** **+ Workout** gives a workout its days of the week and its exercises. **I did this workout** puts it
+  in the training log, with the exercises to correct there. The plan is in the routines' note, so you can also write it
+  in Obsidian: under **Current**, a heading like `### Monday, Thursday · Legs` and an exercise on each line.
 - **The month:** each day with its workouts, steps and sleep. For each workout, choose the energy from 1 to 5 and write
   how it went: it goes to the training log.
 - **Notes for the month:** the measurements and how you felt, when you have a monthly note with those parts.
@@ -150,12 +212,16 @@ them.
 
 ## An association or a job
 
-The page **Area** has what is coming, the projects and roles, the past events, the meetings, the texts and the ideas. Each
-is a folder: `Events`, `Meetings`, `Projects`, `Roles`, `Writing`, `Ideas` and `Inbox`. Only the ones that exist show, and
-the buttons at the top make a note in each.
+The page **Area** starts with what is coming, day by day. Then come the projects and the roles, each with its notes, and at
+the end what went by and what you wrote, together: the buttons there show only the events, the meetings, the texts or the
+ideas. Each part is a folder: `Events`, `Meetings`, `Projects`, `Roles`, `Writing`, `Ideas` and `Inbox`. Only the ones that
+exist show. **+ New** makes an event, a meeting, a text or an idea.
 
-What is in its `Inbox` has **File in…**, to send it to one of the other folders. A section can have several areas, each
-in a folder of its own.
+The events waiting in its `Inbox` show with what is coming. **File … in Events** sends them all to the events' folder, after
+asking; **File in…**, beside one when you point at it, sends it to another folder. The other notes of the `Inbox` have a
+list of their own. An event's note keeps following its event wherever it is, and in Obsidian you find it in its new folder.
+
+A section can have several areas, each in a folder of its own.
 
 ## Runes, tarot and other things you draw
 
@@ -211,6 +277,12 @@ when the cursor is there. What you write is saved a moment after you stop, and t
 - **Ctrl+B** makes bold and **Ctrl+I** italics. **Ctrl+Enter** ticks a task.
 - **+ Time**, in **⋯** and above the day's text, or **Ctrl+;**, writes the time where the cursor is, with the date as
   well when the note isn't a day's. It follows the formats of Obsidian's Templates, when you set them.
+- **Fields:** what a note has at its very top, such as a status, a date or a rating, shows below its name in boxes to fill
+  in, with stars to click. Click the last star given to take them all away. In a craft project, **All fields** shows
+  what its card says already.
+- **+ Field**, beside them and in **⋯**, adds one the note hasn't: those its kind of note has, such as the end date of a
+  book, stars, or one of your own with its name and kind. In Obsidian they are the note's properties, to see and change
+  there with nothing to set up.
 - **Contents**, at the top, goes to a part of a long note.
 - **⋯**, beside it, has what is used less: the properties, adding an image, a PDF or a file, and opening the note in
   Obsidian.
@@ -232,7 +304,7 @@ At the end of a note are the ones it links to.
 NotesBook keeps a copy in your vault, in a `_files` folder beside the note, so Obsidian has it too. A file can have up to
 300 MB. If your vault goes to your phone, so do the files in it.
 
-## Another name or place for a note
+## Another name or place for a note, or deleting it
 
 Open the note and choose **⋯**:
 
@@ -240,6 +312,11 @@ Open the note and choose **⋯**:
 - **Move to…:** another section, or a folder in it. The links keep working.
 - **Archive:** the note goes to the Archive in your vault. Nothing is deleted. To have it back, open it there and choose
   **⋯** → **Put back**.
+- **Delete:** the note goes to your vault's trash, the `.trash` folder, and **Undo** brings it back for a moment. If other
+  notes link to it, it says how many: those links stay, and lead nowhere. Its photos and files stay where they are.
+
+NotesBook never empties the trash. To get a note back later, move it out of `.trash` in File Explorer: Obsidian and the
+notebook don't show that folder. Obsidian uses it too, when **Deleted files** in its settings is the vault's trash.
 
 If there is already a note with that name there, nothing is changed, and it says so. Some notes keep their name and place,
 because NotesBook finds them by it: the daily notes, the templates, the reviews, a tabletop game's own note and the like.
@@ -256,5 +333,5 @@ several words it finds the notes that have all of them.
 You can have both open. What you change in one shows in the other within moments. If the same part of a note was changed in
 both, the notebook shows you the two texts and asks which to keep.
 
-Some things are only done in Obsidian: deleting notes for good, and whatever your plugins do. Encrypted notes and the files
-the phone app writes don't open in the notebook.
+Whatever your plugins do is only done in Obsidian. Encrypted notes and the files the phone app writes don't open in the
+notebook.

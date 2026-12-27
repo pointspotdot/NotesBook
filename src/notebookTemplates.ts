@@ -10,6 +10,7 @@ import { texts } from './i18n.ts';
 import { type PageKind, type Where, byName, folderLabel, mustBeDivider, saveTemplate, templatesChosen } from './notebook.ts';
 import { inside, under } from './notebookArea.ts';
 import { NoteError } from './noteEditor.ts';
+import { recipeTemplate } from './recipeTemplate.ts';
 import { projectTemplate } from './settings/vaultRequirements.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
@@ -17,10 +18,15 @@ type C = Where & Pick<Config, 'stateDir' | 'language'>;
 
 /** The project note NotesBook knows by itself, for a vault with no template for one. */
 export const OWN_PROJECT = 'project';
+/** And the recipe, which a page of recipes starts from when it has no other. */
+export const OWN_RECIPE = 'recipe';
+/** The text of one of them; null for a template of the vault. */
+export const ownTemplate = (template: string, c: Pick<Config, 'language' | 'vault'>): string | null =>
+  template === OWN_PROJECT ? projectTemplate(texts(c.language), c.vault.dailyFolder) : template === OWN_RECIPE ? recipeTemplate(c.language) : null;
 /** The pages whose "New note" makes a plain one. The others make each kind of note from its own template. */
-export const WITH_TEMPLATE: readonly PageKind[] = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'health', 'spirit', 'misc'];
+export const WITH_TEMPLATE: readonly PageKind[] = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'health', 'spirit', 'misc', 'recipes'];
 /** The pages a new divider can have. Tasks, health and people show what the settings say, whatever the folder; the tabletop's begins with a game system's note. */
-export const NEW_KINDS: readonly PageKind[] = ['list', 'sheets', 'misc', 'projects', 'shelf', 'calendar', 'area', 'crafts', 'spirit'];
+export const NEW_KINDS: readonly PageKind[] = ['list', 'sheets', 'misc', 'projects', 'shelf', 'calendar', 'area', 'crafts', 'recipes', 'spirit'];
 
 /** The folders each page counts on, by the names it knows (notebook.ts, notebookCrafts.ts, notebookSpirit.ts, notebookDecks.ts). */
 const FOLDERS: Partial<Record<PageKind, Record<Config['language'], string[]>>> = {
@@ -48,7 +54,7 @@ export async function templateChoices(c: Where): Promise<{ template: string; nam
 
 export async function mustBeTemplate(c: Where, template: unknown): Promise<string> {
   if (template === undefined || template === '') return '';
-  if (template === OWN_PROJECT || (await templateChoices(c)).some((t) => t.template === template)) return template as string;
+  if (template === OWN_PROJECT || template === OWN_RECIPE || (await templateChoices(c)).some((t) => t.template === template)) return template as string;
   throw new NoteError('This template is not in the vault any more. Choose another one.');
 }
 
@@ -80,18 +86,17 @@ export async function dividerChoices(c: C, folders: string[]) {
   };
 }
 
-/** A new note's text, from the divider's template. A template that is gone is said, and not taken for none. */
-export async function textFor(c: C, folder: unknown, now: Date): Promise<(name: string) => string> {
+/** A new note's text, from the divider's template, or from `none` when it has none. A template that is gone is said, and not taken for none. */
+export async function textFor(c: C, folder: unknown, now: Date, none = ''): Promise<(name: string) => string> {
   const chosen = typeof folder === 'string' ? (await templatesChosen(c.stateDir))[folder] : undefined;
-  if (!chosen) return () => '';
-  let template: string;
-  if (chosen === OWN_PROJECT) template = projectTemplate(texts(c.language), c.vault.dailyFolder);
-  else {
+  if (!chosen && !none) return () => '';
+  let template = chosen ? ownTemplate(chosen, c) : none;
+  if (chosen && template === null) {
     const file = await mustBeTemplate(c, chosen).catch(() => {
       throw new NoteError('The template of this section is not in the vault any more. Choose another one in Settings → Appearance.');
     });
     template = await fs.readFile(path.join(c.vaultPath, file), 'utf8');
   }
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
-  return (name) => fillTemplate(template, { title: name, date: localDate(now), now, ...formats });
+  return (name) => fillTemplate(template!, { title: name, date: localDate(now), now, ...formats });
 }

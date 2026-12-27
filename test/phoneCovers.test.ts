@@ -49,6 +49,12 @@ test('covers for the phone: a copy of each web cover, named by its address, got 
   assert.equal(asked.length, 3, 'each address is asked for once, and only those of the shelf and the people');
 });
 
+test("covers for the phone: a recipe's too, whatever its property is called", async () => {
+  const { config, covers } = await vaultWith({ ...PHONE, 'Recipes/Soup.md': '---\nimage: https://covers.example/soup.jpg\n---\n' });
+  await savePhoneCovers({ config, io: new VaultIO(false, () => {}), log, now: NOW }, answers({ 'https://covers.example/soup.jpg': JPG }) as any);
+  assert.deepEqual(await covers(), [`${coverName('https://covers.example/soup.jpg')}.jpg`]);
+});
+
 test('covers for the phone: none without the app, in a dry run, or of what is not an image', async () => {
   const none = await vaultWith({ 'Media/One.md': film('https://covers.example/one.jpg') });
   const asked: string[] = [];

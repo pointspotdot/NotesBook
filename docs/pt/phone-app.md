@@ -51,8 +51,11 @@ sincronização dos dados de saúde.
 O **Início** é o primeiro separador em baixo, tal como no PC. Só lê as tuas notas: a nota Início do
 próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para baixo:
 
-- **Hoje, numa linha:** os hábitos feitos, quando é o próximo evento e quantas tarefas faltam. Toca nela para ires ao Hoje.
+- **O dia:** a data de hoje é o título da página. Por baixo estão os hábitos feitos, quando é o próximo evento e quantas
+  tarefas faltam. Toca aí, ou na seta ao lado, para ires ao Hoje.
 - **Em curso:** as capas do que andas a ler, a ver, a jogar ou a ouvir, e depois os teus projetos.
+- **As tuas páginas noutras apps:** um link para cada uma das que tens no PC, em **Definições → Avançado → Apps de
+  media**. Abre nessa app, se o telemóvel a tiver e ela aceitar o endereço, ou no navegador.
 - **O mês:** cada dia tem um sinal para o que está na nota: ✏️ escreveste, 📖 leste, 🎬 viste, 🎮 jogaste, 🎵 ouviste, 🧶
   fizeste alguma coisa ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
   outros meses, e um dia abre a nota dele.
@@ -63,7 +66,7 @@ próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para bai
 ## Os separadores no telemóvel
 
 Em baixo estão o **Início**, o **Hoje**, o último separador que abriste e **Mais**, que os mostra todos, os mesmos do PC,
-pela mesma ordem e sem os que desligaste. Um separador mostra as suas notas por pasta, primeiro as que mudaram há menos tempo; **Mostrar
+pela mesma ordem, com as mesmas cores, e sem os que desligaste. Um separador mostra as suas notas por pasta, primeiro as que mudaram há menos tempo; **Mostrar
 todas** abre uma pasta comprida. Toca numa nota para a leres; o quadrado com uma seta, em
 cima, abre-a no Obsidian.
 
@@ -91,6 +94,15 @@ cima, abre-a no Obsidian.
   pequeno, e outra para nenhum), **negrito**, **itálico**, uma **lista** ou uma **lista com caixas**: do que está
   selecionado, ou da palavra ou da linha onde está o cursor. Numa lista, o Enter começa o ponto seguinte, e num ponto vazio acaba-a. Dois toques rápidos na página também a abrem. O relógio escreve a hora onde está o
   cursor, e também a data quando a nota não é de um dia. **✓** guarda, e **✕** sai, perguntando antes quando há alguma coisa por guardar.
+- **Campos:** o que uma nota tem mesmo no topo, como o estado, uma data, as estrelas ou o autor, aparece por baixo do nome,
+  e um toque preenche-o ou muda-o: uma lista para o estado, estrelas para tocar, um calendário para um dia, ou palavras
+  tuas. Toca na última estrela dada para as tirares todas. Só essa linha da nota muda. Um campo com uma ligação abre-a, e o
+  lápis ao lado muda-o. Num projeto, **Campos** mostra o que o cartão já diz. **+ Campo**, ao lado deles e em **⋯**,
+  junta um que a nota não tem: um dos que esse tipo de nota costuma ter, estrelas, ou um teu. No Obsidian é uma das
+  propriedades da nota.
+- **Encontrar notas por um campo:** por cima das notas de uma lista simples ou das folhas soltas, um botão para cada
+  estado, sim ou não, ou estrelas deixa só as que escolheres, e **↕** muda a ordem. A estante tem-no para as estrelas. A
+  app guarda o que escolheste, à parte do PC.
 - **Caixas:** toca numa para a marcares, sem abrir a nota para escrever.
 - **+** cria uma nota nova no separador. Onde a página do PC cria vários tipos, a app pergunta qual: um projeto, uma
   receita ou uma ideia nos trabalhos manuais, uma sessão ou uma personagem em cada jogo, um filme ou um livro nos media,
@@ -101,7 +113,7 @@ cima, abre-a no Obsidian.
 **A estante**, no separador dos media, tem os teus livros, filmes e outros títulos pelas capas, nas mesmas prateleiras do
 PC: **Agora**, **Quero**, **Terminados**, **Desisti** e, quando não têm estado, **Na estante**. Os botões em cima mostram
 só um tipo. Toca no nome de uma prateleira para a dobrares; a dos terminados e a do que desististe começam dobradas. Toca
-numa capa para leres a nota, e usa lá o lápis para mudares o estado ou as estrelas.
+numa capa para leres a nota, e toca lá no estado, nas estrelas ou nos dias para os mudares.
 
 A app não tem acesso à internet, por isso é o PC que vai buscar as capas: em cada atualização põe uma cópia pequena das
 novas em `covers`, na pasta da app do telemóvel no vault, e elas chegam com a sincronização. Até lá, e quando um título
@@ -126,6 +138,15 @@ deixa-te escolher uma que já tenhas. Uma cópia mais pequena vai para a pasta `
 foi tirada, e a ligação para o fim das **Fotografias** da nota. A primeira fotografia de um projeto sem capa passa a ser
 a imagem dele, aqui e no **Hoje**, e a nota dele mostra-as todas, por baixo do cartão. A app não pede acesso à câmara
 nem às tuas fotografias: são as apps do telemóvel que lhe dão só essa.
+
+**O separador das receitas** tem um cartão para cada receita, como no PC: primeiro as favoritas, depois as que estão por
+experimentar. No topo da nota de uma receita, **Cozinhar** abre-a para cozinhares: letras grandes, as quantidades para as
+pessoas que disseres, e passos em que tocas quando estão feitos. O ecrã não se apaga. Assinala o que já tens, e o botão por
+baixo dos ingredientes junta o resto à lista de tarefas que escolheres; o PC envia-o para o Google. A nota não muda.
+O **＋** cria uma nova, pelo nome ou com um link. Um link é lido pelo PC, porque a app não tem acesso à internet: a receita
+aparece aqui depois de o PC estar ligado e o vault sincronizar, e até lá a página diz que vem a caminho. Também podes
+partilhar uma página do browser do telemóvel com a **Inbox do NotesBook** e escolher **Guardar em** e o nome do separador.
+Se o PC não conseguir ler o site, a nota fica só com o link. Vê [Receitas](notebook.md#receitas).
 
 **Fotografias e ficheiros em qualquer nota** em que possas escrever: **⋯** tem **+ Fotografia** e **+ Ficheiro**, que vão
 para o fim da nota. Enquanto escreves, também nas notas do dia, o clipe no topo põe-nos onde está o cursor. Uma
@@ -170,8 +191,19 @@ a nota dele. Depois vem cada treino com a **Energia**, de 1 a 5, e **Como correu
 mês sem registo só mostra os treinos. A página mostra o que está escrito e não diz o que isso significa para a tua
 saúde.
 
-**Rotina** mostra o que a nota da rotina tem em **Atual**, e **Objetivos** a tabela da nota dos objetivos, quando o
-separador tem notas com esses nomes.
+Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
+
+- **Hábitos de saúde** mostra os últimos 7 dias de cada hábito que marcas, e quantos este mês. Um hábito que segue uma
+  tarefa conta aqui, e no **Hoje**, quando a tarefa está marcada na nota do dia. As tarefas que segues na página da Saúde
+  do PC também aparecem, sem serem hábitos; escolhem-se lá.
+- **Ciclo** mostra o dia em que estás, quando deve vir o próximo período e os últimos, quando as definições no PC leem o
+  ciclo. **+ Período** escreve os dias nas notas diárias, ou tira-os. Usa-o quando a app que tem o teu período não o
+  escreve no Health Connect.
+- **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**. Toca
+  num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**, **Mudar** e **Tirar**
+  escrevem na nota, que também podes editar no Obsidian.
+
+**Objetivos** mostra a tabela da nota dos objetivos, quando o separador tem uma.
 
 Mais abaixo está o que és tu a escrever. **Notas do mês** tem as medidas e como te sentiste, quando a nota do mês tem
 essas partes: toca numa caixa para escreveres nela. **Medicação** mostra o que a nota tem em **Atual**, e **+ Mudança**
@@ -190,11 +222,16 @@ ou de uma carta tem a lista dos dias em que saiu. **+ Runa** ou **+ Carta** cria
 
 A app só conta e põe por ordem: não diz o que significa uma runa ou uma carta. Vê [O caderno](notebook.md).
 
-**O separador de uma associação ou de um trabalho** começa pelo que aí vem, de qualquer das pastas, com a hora e o sítio,
-e pelas listas de tarefas dele que ainda têm o que fazer: um toque abre as **Tarefas** nessa lista. Depois vêm a caixa de
-entrada, onde **Arrumar em…** manda cada nota para outra das pastas dele, e um cartão para cada projeto e cada papel, com o começo da nota e quando mudou. Os eventos passados, as reuniões,
-os textos e as ideias estão dobrados por baixo. Os botões no topo criam uma nota de cada tipo. Se o separador tiver mais
-do que uma área, cada uma abre e fecha com o seu nome.
+**O separador de uma associação ou de um trabalho** começa pelo que aí vem, de qualquer das pastas: cada evento uma vez, por
+dia, com a hora e o sítio. Aparecem os três primeiros dias, e **Mostrar mais** abre o resto. Quando algumas dessas notas esperam
+na caixa de entrada, **Arrumar 3 em Eventos** manda-as todas para essa pasta: mostra primeiro quais são, e muda-as no vault, por
+isso o Obsidian também as tem lá. Depois vem a caixa de entrada, com as notas que não são eventos por vir, e **Arrumar em…**
+manda cada uma para outra pasta.
+
+**+ Novo**, no topo, cria um evento, uma reunião, um texto ou uma ideia, ao lado das notas principais e das tarefas por fazer:
+um toque nestas abre as **Tarefas** nessa lista. Por baixo há um cartão para cada projeto e uma linha para cada papel, com as
+notas deles à vista. No fim, o que já passou e o que escreveste é uma lista só, com um botão para cada tipo e a primeira coisa
+que cada nota diz. Se o separador tiver mais do que uma área, cada uma abre e fecha com o seu nome.
 
 As **Folhas soltas** e a **Consulta** mostram o que diz cada nota, sem a abrires. Nas folhas soltas, as últimas que
 mudaram vêm primeiro em cada pasta. Na Consulta, vão por nome e, com muitas notas, uma caixa no topo procura só nestas.
@@ -207,11 +244,15 @@ primeiras palavras de cada dia em que escreveste e, depois, as notas sem dia. Os
 Calendar: a app mostra os que estão na nota de cada dia.
 
 **O separador das listas de tarefas** junta todas as tuas listas, pela data de cada tarefa: atrasadas, hoje, a seguir e
-sem data. Os botões em cima mostram só uma lista. Marca uma tarefa e ela fica ali, riscada, até voltares a abrir a
-página; **+** junta uma nova, à lista que estás a ver. As antigas e as feitas há pouco estão dobradas no fim. O Google
+sem data. Cada lista tem a sua cor, a mesma do PC. Os botões em cima mostram só uma lista, e dizem quantas tarefas lhe
+faltam. O dia está à direita, a vermelho quando já passou, e **↻** marca uma tarefa que se repete.
+
+Toca no círculo para marcar uma tarefa: ela fica ali, riscada, até voltares a abrir a página. **+** junta uma nova, à
+lista que estás a ver. Começa com hoje escolhido, e depois com a última escolha que fizeste. As antigas e as feitas há pouco estão dobradas no fim. O Google
 sabe do que fizeste quando o vault sincronizar e o PC atualizar.
 
-O lápis ao lado de uma tarefa, aqui e no **Hoje**, muda o texto e o dia dela, ou tira-lhe o dia com o **×**. Uma tarefa
+Toca no texto de uma tarefa, aqui e no **Hoje**, para o mudares, ou ao dia dela: **Hoje**, **Amanhã**, **Próxima semana**
+(a segunda-feira), **Sem data**, ou **Outro dia…** no calendário. Uma tarefa
 que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
 também tiver mudado no Google antes de o PC atualizar, fica o do Google.
 
@@ -237,7 +278,10 @@ têm o **⋯**. Também nenhuma nota o tem enquanto o NotesBook do PC for uma ve
 **A nota de um dia** abre como o dia no **Hoje**, para marcares os hábitos e preencheres o que falta; o lápis escreve
 nas notas. Uma tarefa de um dia com mais de duas semanas marca-se na lista dela: o PC já não lê a desse dia.
 
-Apagar notas faz-se no Obsidian, para já.
+**Apagar uma nota.** **Apagar**, no mesmo **⋯**, leva-a para o lixo do vault, a pasta `.trash`, logo e mesmo com o PC
+desligado. **Anular** trá-la de volta durante uns momentos. Se outras notas tiverem ligações para ela, a app diz quantas:
+essas ligações ficam, mas sem destino. Nada esvazia o lixo: vê
+[Outro nome ou outro sítio para uma nota](notebook.md#outro-nome-ou-outro-sítio-para-uma-nota-ou-apagá-la).
 
 Uma nota que pareça ser de quem conduz um jogo pergunta antes de abrir. Os separadores vêm do PC, no `NotesBook.json`:
 com um NotesBook mais antigo no PC, só aparece o Hoje.
@@ -434,7 +478,7 @@ deixares mostrar notificações. Com o Syncthing os ficheiros vão sozinhos, por
 mostra a notificação. Com o widget no ecrã principal também não há notificação: a linha de estado do widget diz o
 mesmo, com o seu ↗.
 
-**O ícone da app** é o caderno sem fundo, escuro no modo claro e claro no modo escuro. Muda quando abres a app, ou
+**O ícone da app** é o caderno sem fundo e de capa escura, com um rebordo claro no modo escuro. Muda quando abres a app, ou
 quando ela voltar a sincronizar. Alguns ecrãs principais põem um círculo deles por trás.
 
 **O widget** (4×2, ou de 4×1 até mais alto): no ecrã principal, toca e mantém → Widgets → NotesBook. Mostra, claro ou
@@ -483,7 +527,8 @@ seguinte faz dele uma nota na Inbox: com o nome do título, ou da primeira linha
 uma ligação (`example.com – lemon cake`), ou "Nota rápida" e a hora. Cada uma é feita uma só vez, mesmo que entretanto
 tenhas tirado a nota da Inbox. Uma ligação para um livro, filme, série ou jogo (StoryGraph, Goodreads, Letterboxd,
 Trakt, TMDB, Backloggd, IGDB) dá antes uma nota de media, e uma para um jogo de mesa a ser jogado (YouTube, Twitch) dá
-a nota de um liveplay: vê **Captura rápida** e **Liveplays** em [Como funciona](how-it-works.md).
+a nota de um liveplay. Com um separador de receitas, um link pode ir antes para lá, com o botão **Guardar em** e o nome do
+separador: vê **Captura rápida** e **Liveplays** em [Como funciona](how-it-works.md).
 
 ## Quando sincroniza
 

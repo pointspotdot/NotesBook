@@ -19,6 +19,7 @@
 
 import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
+import { taskTickedIn } from './habitTasks.ts';
 import { type HabitDef, isDone, parseValue, PHONE_TYPES, readThresholds } from './habits.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { habitChips, type TodayHabit } from './home.ts';
@@ -81,8 +82,8 @@ export function medicationChanges(text: string, month: string): { date: string; 
   return trainingEntries(text).filter((e) => e.date.startsWith(month) && e.routine).map((e) => ({ date: e.date, text: e.routine }));
 }
 
-/** The habits the health note shows: those the phone or the training log fill in, and the number habits. */
-export const healthHabits = (habits: HabitDef[]) => habits.filter((h) => h.type === 'number' || h.sources.some((s) => s.kind === 'phone' || s.kind === 'vault'));
+/** The habits the health note shows: as each one says, or those the phone or the training log fill in and the number habits. */
+export const healthHabits = (habits: HabitDef[]) => habits.filter((h) => h.health ?? (h.type === 'number' || h.sources.some((s) => s.kind === 'phone' || s.kind === 'vault')));
 
 const q = (line: string) => (line ? `> ${line}` : '>');
 const decimal = (n: number) => String(Math.round(n * 10) / 10);
@@ -131,7 +132,7 @@ export function renderHealth(month: string, r: HealthInput, language: Config['la
   if (r.habits.length) {
     out.push('', `> [!tip|strips] ${t.habitsHeading}`);
     for (const h of r.habits) {
-      const parts = [`- ${inlineText(h.name)} \`${h.strip}\` ${h.done}/${h.days}`];
+      const parts = [`- ${inlineText(h.name)} ${h.strip ? `\`${h.strip}\` ` : ''}${h.done}/${h.days}`];
       if (h.average !== undefined) parts.push(t.average(formatAverage(h.average)));
       if (h.best >= 2) parts.push(t.bestStreak(h.best));
       out.push(q(parts.join(' · ')));
@@ -194,6 +195,11 @@ export async function healthInput(config: Config, io: Pick<RefreshContext['io'],
   const habits = dates.length ? periodHabits({ kind: 'month', key: month, dates }, healthHabits(config.habits), notes, thresholds) : [];
   const medNote = config.vault.medicationNote;
   const medication = medNote ? medicationChanges((await io.read(vaultFile(config.vaultPath, medNote))) ?? '', month) : undefined;
+  for (const title of config.healthTasks ?? []) {
+    const there = notes.filter((n) => n !== null);
+    // Only its count: a task that is followed has no strip and no streak.
+    habits.push({ name: title, done: there.filter((n) => taskTickedIn(n, title)).length, days: there.length, strip: '', best: 0 });
+  }
   return { days, habits, medication, ...(cycle && dates.length ? { cycle: { periods: periodsIn(cycle, dates[0], dates.at(-1)!), length: cycle.length } } : {}) };
 }
 
@@ -269,18 +275,19 @@ export async function monthLinkLines(config: Config, io: Pick<RefreshContext['io
 /** The health habits as today's chips: done today (by today's note), a rest day, and their streak now. */
 async function todayHabits(config: Config, io: Pick<RefreshContext['io'], 'read'>, today: string): Promise<TodayHabit[]> {
   const habits = healthHabits(config.habits);
-  if (!habits.length) return [];
+  const followed = config.healthTasks ?? [];
+  if (!habits.length && !followed.length) return [];
   const note = (await io.read(dailyNotePath(config, today))) ?? '';
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   const records = new Map((await readHabitRecords(config, io, today)).map((r) => [r.name, r]));
   const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
-  return habits.map((h) => ({
+  return [...habits.map((h) => ({
     name: h.name,
     done: isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
     rest: h.restDays?.includes(weekday) ?? false,
     streak: records.get(h.name)?.current ?? 0,
     weeks: records.get(h.name)?.weeks ?? false,
-  }));
+  })), ...followed.map((title) => ({ name: title, done: taskTickedIn(note, title) === true, rest: false, streak: 0, weeks: false }))];
 }
 /** The notes next to the monthly notes (in their folder or the one above it) that could hold the month-links markers. */
 async function hubCandidates(config: Config, month: string): Promise<string[]> {

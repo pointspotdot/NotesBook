@@ -53,7 +53,9 @@ export type HabitSource =
   /** A day whose note's `media` links a media note of this type (a book in it: read that day). */
   | { kind: 'media'; mediaType: MediaSourceType }
   /** A day whose note's making list has a project in it (making.ts). */
-  | { kind: 'making' };
+  | { kind: 'making' }
+  /** A day whose note has this task ticked (habitTasks.ts). */
+  | { kind: 'task'; title: string };
 
 /** The media types a habit can follow, in the order of the language's media types (English names). */
 export const MEDIA_SOURCE_TYPES = ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'podcast', 'artist', 'other'] as const;
@@ -99,6 +101,10 @@ export interface HabitDef {
   perWeek?: number;
   /** Days of the week that don't count (0 Sunday … 6 Saturday): not done, they don't break a streak. Left out: none. */
   restDays?: number[];
+  /** Whether the health page and the month's health note show it. Left out: a number, or one from the phone or the training log. */
+  health?: boolean;
+  /** false: no heatmap, in the habits note or in the phone app. Left out: it has one. */
+  heatmap?: boolean;
 }
 
 const manual = { kind: 'manual' } as const;
@@ -178,14 +184,18 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
         if (!MEDIA_SOURCE_TYPES.includes(s.mediaType)) return err(`${sf}.mediaType`, `"${sf}.mediaType" must be one of ${MEDIA_SOURCE_TYPES.join(', ')}.`);
         sources.push({ kind: 'media', mediaType: s.mediaType });
       } else if (s.kind === 'making') sources.push({ kind: 'making' });
-      else if (s.kind === 'phone') {
+      else if (s.kind === 'task') {
+        const title = typeof s.title === 'string' ? s.title.replace(/\s+/g, ' ').trim() : '';
+        if (!title) return err(`${sf}.title`, 'Choose the task this habit follows.');
+        sources.push({ kind: 'task', title });
+      } else if (s.kind === 'phone') {
         const info = PHONE_TYPES[s.dataType as PhoneType];
         if (!info) return err(`${sf}.dataType`, `"${sf}.dataType" must be one of ${Object.keys(PHONE_TYPES).join(', ')}.`);
         if (!(info.summaries as readonly string[]).includes(s.summary)) return err(`${sf}.summary`, `${info.label} can be summarised as ${info.summaries.join(', ')}.`);
         const filter = isObj(s.filter) ? { ...(typeof s.filter.name === 'string' && s.filter.name.trim() ? { name: s.filter.name.trim() } : {}), ...(typeof s.filter.app === 'string' && s.filter.app.trim() ? { app: s.filter.app.trim() } : {}) } : undefined;
         if (filter && Object.keys(filter).length && s.dataType !== 'exercise') err(`${sf}.filter`, 'Only exercise can be filtered (by workout name or app).');
         sources.push({ kind: 'phone', dataType: s.dataType, summary: s.summary, ...(filter && Object.keys(filter).length ? { filter } : {}) });
-      } else err(`${sf}.kind`, `"${sf}.kind" must be "manual", "phone", "vault", "media" or "making".`);
+      } else err(`${sf}.kind`, `"${sf}.kind" must be "manual", "phone", "vault", "media", "making" or "task".`);
     });
     const combineHow = h.combine === undefined ? 'highest' : COMBINE.includes(h.combine) ? (h.combine as Combine) : (err(`${f}.combine`, `"${f}.combine" must be ${COMBINE.join(', ')}.`), 'highest');
     const doneRaw = isObj(h.done) ? h.done : {};
@@ -222,6 +232,8 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
       if (!ok) err(`${f}.restDays`, 'Rest days are days of the week, 0 (Sunday) to 6 (Saturday), and not all seven.');
       else if (h.restDays.length) def.restDays = [...new Set<number>(h.restDays)].sort();
     }
+    if (typeof h.health === 'boolean') def.health = h.health;
+    if (h.heatmap === false) def.heatmap = false;
     if (levelProperty) {
       def.levelProperty = levelProperty;
       claim(levelProperty, `${f}.levelProperty`, name || f);

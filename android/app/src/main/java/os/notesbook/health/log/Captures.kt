@@ -5,7 +5,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** Something shared to the app (Android's Share, or the widget's ＋), for the PC to make an inbox note of. */
-data class Capture(val id: String, val at: Instant, val title: String, val text: String)
+data class Capture(val id: String, val at: Instant, val title: String, val text: String, /** The recipes' section its link goes to. */ val recipes: String? = null)
 
 /**
  * The app's captures file: a line each, "- " and a JSON object, which the PC reads (src/capture.ts) and makes into
@@ -20,7 +20,7 @@ object Captures {
 
     /** A capture's line. */
     fun line(c: Capture): String =
-        "- {\"id\":${quote(c.id)},\"at\":${quote(c.at.toString())},\"title\":${quote(c.title)},\"text\":${quote(c.text.take(MAX_TEXT))}}"
+        "- {\"id\":${quote(c.id)},\"at\":${quote(c.at.toString())},\"title\":${quote(c.title)},\"text\":${quote(c.text.take(MAX_TEXT))}${c.recipes?.let { ",\"recipes\":${quote(it)}" }.orEmpty()}}"
 
     /** The file with a new capture at the end; the lines older than a month (or unreadable) are dropped. */
     fun withNew(existing: String?, c: Capture, now: Instant): String {
@@ -31,11 +31,15 @@ object Captures {
         return (listOf(HEADER) + kept + line(c)).joinToString("\n") + "\n"
     }
 
+    private fun read(line: String) = if (line.startsWith("- {")) runCatching { Json(line.removePrefix("- ")).document() }.getOrNull() as? Map<*, *> else null
+
     /** When a line's capture was made, or null when it isn't one. */
-    fun atOf(line: String): Instant? {
-        if (!line.startsWith("- {")) return null
-        val o = runCatching { Json(line.removePrefix("- ")).document() }.getOrNull() as? Map<*, *> ?: return null
-        return (o["at"] as? String)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+    fun atOf(line: String): Instant? = (read(line)?.get("at") as? String)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+    /** The links sent to a recipes' section, and when. */
+    fun forRecipes(text: String?, folder: String): List<Pair<Instant, String>> = text.orEmpty().lines().filter { "\"recipes\"" in it }.mapNotNull { line ->
+        val link = read(line)?.takeIf { it["recipes"] == folder }?.let { it["text"] as? String }?.let(Recipes::address)
+        if (link == null) null else atOf(line)?.let { it to link }
     }
 
     /** A JSON string: quotes, backslashes and control characters escaped. */

@@ -44,6 +44,9 @@ test('what is on the go, the month so far, the days in a row and the same day in
   assert.deepEqual([h.today, h.month], ['2027-03-05', '2027-03']);
   assert.deepEqual(h.days.map((d) => [d.date.slice(8), d.signs, d.done, d.of]), [['03', ['making'], 0, 1], ['04', [], 1, 1], ['05', ['wrote', 'reading'], 1, 1]]);
   assert.deepEqual(h.records, [{ name: 'Read', current: 2, best: 2, weeks: false }]);
+  assert.deepEqual(h.apps, []);
+  const apps = [{ name: 'Letterboxd', type: 'films', url: 'https://films.example/me' }, { name: 'StoryGraph', type: 'books', url: 'https://books.example/me' }] as Config['apps'];
+  assert.deepEqual((await readHome({ ...c, apps }, NOW)).apps, [{ icon: '📚', name: 'StoryGraph', url: 'https://books.example/me' }, { icon: '🎬', name: 'Letterboxd', url: 'https://films.example/me' }]);
   // A day with nothing written isn't there.
   assert.deepEqual(h.before, [{ date: '2026-03-05', note: 'Daily/2026-03-05.md', text: 'First swim of the year.' }]);
 });

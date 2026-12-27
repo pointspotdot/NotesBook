@@ -4,11 +4,21 @@
 const FRONTMATTER = /^---\n([^]*?)\n---[ \t]*(?:\n|$)/;
 const AGENDA_START = /^%% vault-sync:start agenda %%[ \t]*$/m;
 const SECTION_END = /^%% vault-sync:end .+? %%[ \t]*(?:\n|$)/gm;
+const SECTIONS = /^%% vault-sync:start (.+?) %%[^]*?^%% vault-sync:end \1 %%[ \t]*(?:\n|$)/gm;
 const NOTES = /^#{1,6}[ \t]+[^\p{L}\p{N}\n]*(?:notes|notas)[ \t]*$/imu;
 const AGENDA_END = /^%% vault-sync:end agenda %%[ \t]*(?:\n|$)\n?/m;
 
 /** Whether there is anything besides headings, comments and empty bullets. */
 const written = (text) => text.replace(/%%[^]*?%%/g, '').split('\n').some((l) => l.trim() && !/^\s*#{1,6}\s/.test(l) && !/^\s*[-*+]\s*$/.test(l));
+
+/** Whether the note has words of the person's that `dayParts` leaves out, above or below the part it shows. */
+export function besides(text) {
+  const { before, after = '' } = dayParts(text);
+  return [before.replace(FRONTMATTER, ''), after].some((t) => written(t.replace(SECTIONS, '')));
+}
+
+/** Whether an agenda is written in the note, in whatever form: the first ones were plain lists, which Today doesn't read. */
+export const agendaIn = (text) => /^(?:> ?)*- /m.test([...text.matchAll(SECTIONS)].find((m) => m[1] === 'agenda')?.[0] ?? '');
 
 /**
  * The day's: the properties and the agenda are kept, and what follows is the day's text; or its Notes, when they're

@@ -15,6 +15,11 @@ class DayNoteTest {
     private val layout = DayLayout.parse(written(shared["settings"]))!!
     private val notes = maps(shared["notes"]).associate { it["name"] as String to it["text"] as String }
     private fun maps(list: Any?) = (list as List<*>).map { it as Map<*, *> }
+    @Test fun `a divider's colour comes from the PC, and an older one says none`() {
+        val json = """{"day":{"folder":"Journal","format":"YYYY-MM-DD"},"dividers":[{"folder":"A","colour":7},{"folder":"B","colour":0},{"folder":"C"},{"folder":"D","colour":-1}]}"""
+        assertEquals(listOf(7, 0, null, null), DayLayout.parse(json)!!.dividers.map { it.colour })
+    }
+
     @Test fun `the dividers come from the PC, and a folder outside the vault isn't one`() {
         val json = """{"day":{"folder":"Journal","format":"YYYY-MM-DD"},"dividers":[{"folder":"10 🎨 Crafts","name":"Crafts","icon":"🎨","kind":"crafts"},{"folder":"","name":"","icon":"","kind":"list"},{"folder":"../Out","name":"Out"},{"folder":"90 Archive","name":"Archive","kind":"list","archive":true}]}"""
         assertEquals(
@@ -22,6 +27,13 @@ class DayNoteTest {
             DayLayout.parse(json)!!.dividers,
         )
         assertEquals("an older NotesBook on the PC", emptyList<Divider>(), DayLayout.parse("""{"day":{"folder":"Journal","format":"YYYY-MM-DD"}}""")!!.dividers)
+    }
+
+    @Test fun `the pages on media apps, and only the web's`() {
+        assertEquals(listOf(AppPage("📚", "StoryGraph", "https://app.example/me")), layout.apps)
+        val of = AppPage.of(listOf(mapOf("name" to "A", "url" to "intent://x"), mapOf("name" to "B", "url" to "file:///a"), mapOf("name" to " ", "url" to "https://a.example"), "x", mapOf("name" to "C", "url" to "http://a.example")))
+        assertEquals(listOf(AppPage("", "C", "http://a.example")), of)
+        assertEquals(emptyList<AppPage>(), AppPage.of(null))
     }
 
     @Test fun `any note's words, to read`() {

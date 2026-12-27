@@ -24,8 +24,14 @@ project itself. They may still apply when the Workspace account signs in: see st
 
 **Google Auth Platform** (called **APIs & Services → OAuth consent screen** in older consoles):
 
-- **Branding:** app name `NotesBook` (what Google shows when you sign in). **Support email** and **developer
-  contact:** your own address.
+- **Branding:** only three boxes need filling in. Google may ask for them one at a time the first time, under **Get
+  started**; later they're on the **Branding** page:
+  - **App name:** `NotesBook`, or any name you'll recognise.
+  - **User support email:** choose your own address from the list.
+  - **Developer contact information:** your own address again. Google writes there if something changes in the project.
+  - **All the rest:** leave it empty. The **logo**, the **App domain** links (home page, privacy policy, terms of service)
+    and the **Authorized domains** are for apps that Google verifies, and yours doesn't need that (see step 5). A logo
+    may even start a verification. Then **Save**.
 - **Audience:** **External**, so that any of your accounts can sign in.
 - **Data access (scopes):** add these three:
   - `https://www.googleapis.com/auth/calendar.events.readonly` (read your events)
@@ -45,11 +51,17 @@ project itself. They may still apply when the Workspace account signs in: see st
 Google itself says that a desktop app's "secret" isn't really secret. NotesBook still keeps it only in its settings
 file on your PC, never in the vault, and never shows it on the settings page.
 
-## 5. Publish the app ("In production")
+## 5. Leave the app in Testing, or publish it
 
-While the app is in **Testing**, Google ends every sign-in after **7 days**, so you'd sign in again each week.
+**Publishing isn't required.** A new app starts in **Testing**, and NotesBook does everything there. Choose what suits
+you, and change it whenever you like:
 
-**Audience → Publishing status → Publish app**, and confirm. An app used only by its own developer doesn't need
+- **Leave it in Testing:** there is nothing to do here. Only the accounts under **Test users** can sign in (up to 100),
+  and Google ends each sign-in after **7 days**, so you sign in again every week. NotesBook tells you when.
+- **Publish it ("In production"):** the sign-ins don't end after 7 days. It doesn't put NotesBook in any store, and
+  gives no one access to your calendars or tasks.
+
+To publish it: **Audience → Publishing status → Publish app**, and confirm. An app used only by its own developer doesn't need
 Google's verification. The status shows "In production", maybe with "Needs verification": you can ignore that; it
 only limits the app to 100 users.
 
@@ -73,7 +85,7 @@ settings**: on another PC, each account signs in again.
 
 An account has to sign in again when:
 
-- the app is still in **Testing** (step 5): every 7 days;
+- the app is in **Testing** (step 5): every 7 days;
 - you removed NotesBook's access in your Google account, or changed your Google password;
 - a new version of NotesBook needs a new permission.
 

@@ -4,6 +4,7 @@
 // vault's sync (Syncthing, Git...: see vaultSync.ts) carries it to the phone like any other file.
 
 import { readStatusProperty } from './phoneLog.ts';
+import { appsByType } from '../apps.ts';
 import type { Config } from '../config.ts';
 import type { VaultIO } from './io.ts';
 import { phoneStatusPath } from './layout.ts';
@@ -13,8 +14,9 @@ import { type NewGames, newGames } from '../notebookGames.ts';
 import { type PhoneArea, phoneAreas } from '../notebookArea.ts';
 import { type PhoneSpirit, phoneSpirit } from '../notebookSpirit.ts';
 import { dayLists } from '../dailyMedia.ts';
-import { OWN_PROJECT } from '../notebookTemplates.ts';
-import { liveplayTemplate, mediaKeys, mediaTypePatterns, projectTemplate } from '../settings/vaultRequirements.ts';
+import { tasksOf } from '../habitTasks.ts';
+import { OWN_RECIPE, ownTemplate } from '../notebookTemplates.ts';
+import { liveplayTemplate, mediaKeys, mediaTypePatterns } from '../settings/vaultRequirements.ts';
 import { detailKeys } from '../mediaDetails.ts';
 import { templateFormats, templatesJsonPath } from './templates.ts';
 import { join, mirrorNote, MONTH_TOKEN, phoneCoversFolder, phoneDataNote, phoneLogNote, trainingLogNote, TYPE_TOKEN, vaultFile } from './roles.ts';
@@ -29,7 +31,7 @@ import { texts } from '../i18n.ts';
 export const NOTESBOOK_FILE = 'NotesBook.json';
 
 /** The settings NotesBook.json is made from (the ones left out: as in a settings file without them). */
-export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<Pick<Config, 'language' | 'vaultSync' | 'syncCommand' | 'taskLists' | 'tickLookbackDays'>>;
+export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<Pick<Config, 'language' | 'vaultSync' | 'syncCommand' | 'taskLists' | 'tickLookbackDays' | 'apps' | 'healthTasks'>>;
 
 /**
  * What NotesBook.json says for these settings. Kept in step with test/fixtures/notesbook.json.
@@ -46,6 +48,7 @@ export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<P
  * habits it shows and where their marks are, and where the period's days are, when the cycle is read.
  * `dividers`: the notebook's, in its order and without the ones turned off, for the app's tabs. `templates`: the
  * Templates plugin's formats, when it has its own, for the new notes the app makes from a divider's template.
+ * `apps`: the user's own pages on media apps, for the app's Home.
  * `inbox`: the inbox's folder, for the app to list its notes and file them in the sections.
  * `moves`: what the app needs to ask for another name or place for a note, and how those went (phoneMoves.ts).
  */
@@ -64,7 +67,8 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   const command = syncCommand(method, c.syncCommand);
   const sync = { method, ...(command ? { command } : {}) };
   const inbox = c.vault.inboxFolder.split(/[\\/]/).filter(Boolean).join('/');
-  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
+  const apps = appsByType(c.apps, c.language ?? 'en');
+  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), ...(apps.length ? { apps } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
 }
 
 /**
@@ -97,7 +101,7 @@ function phoneHealth(c: NotesbookFileSettings): object {
   return {
     training: trainingLogNote(c.vault, MONTH_TOKEN), log: phoneLogNote(c.vault, MONTH_TOKEN), sleep: phoneDataNote(c.vault, PHONE_TYPES.sleep.label, MONTH_TOKEN),
     months: monthlyNotes(c, MONTH_TOKEN).map((m) => m.note), ...(c.vault.medicationNote ? { medication: c.vault.medicationNote.replace(/\\/g, '/') } : {}),
-    habits: healthHabits(c.habits).map((h) => h.property), marks: { steps: marks('steps'), sleep: marks('sleep') },
+    habits: healthHabits(c.habits).map((h) => h.property), ...(c.healthTasks?.length ? { tasks: c.healthTasks } : {}), marks: { steps: marks('steps'), sleep: marks('sleep') },
     ...(property || phone ? { cycle: { ...(property ? { property } : {}), ...(phone ? { file: phoneDataNote(c.vault, PERIOD_LABEL, MONTH_TOKEN) } : {}) } } : {}),
   };
 }
@@ -107,6 +111,8 @@ export interface PhoneDivider {
   folder: string;
   name: string;
   icon: string;
+  /** Its colour's number, the same as on the PC; 0 is grey. */
+  colour?: number;
   kind: string;
   archive?: boolean;
   /** What its new notes start from: a note of the vault, or a text of NotesBook's own (the project note). */
@@ -124,14 +130,17 @@ export interface PhoneDivider {
 
 async function phoneDividers(c: Pick<Config, 'vaultPath' | 'vault' | 'stateDir'> & Partial<Pick<Config, 'taskLists' | 'language' | 'habits'>>): Promise<PhoneDivider[]> {
   const all = (await dividerPages({ ...c, taskLists: c.taskLists ?? [] })).filter((d) => !d.hidden);
-  const template = (t: string) => (!t ? {} : t === OWN_PROJECT ? { templateText: projectTemplate(texts(c.language ?? 'en'), c.vault.dailyFolder) } : { template: t });
+  const template = (t: string) => {
+    const own = ownTemplate(t, { ...c, language: c.language ?? 'en' });
+    return !t ? {} : own === null ? { template: t } : { templateText: own };
+  };
   // As on the PC: the ones behind More come last.
   return Promise.all([...all.filter((d) => !d.more), ...all.filter((d) => d.more)].map(async (d) => {
     const makes = d.archive ? [] : await makesOf(c as Config, d.folder, d.kind);
     const games = d.archive || d.kind !== 'systems' ? null : await newGames({ ...c, language: c.language ?? 'en' }, d.folder);
     const spirit = d.archive || d.kind !== 'spirit' ? null : await phoneSpirit({ ...c, language: c.language ?? 'en', habits: c.habits ?? [] }, d.folder);
     const areas = d.archive || d.kind !== 'area' || !d.folder ? [] : await phoneAreas(c, d.folder);
-    return { folder: d.folder, name: d.name, icon: d.icon, kind: d.kind, ...(d.archive ? { archive: true } : {}), ...template(d.template), ...(makes.length ? { makes } : {}), ...(games ? { newGames: games } : {}), ...(spirit ? { spirit } : {}), ...(areas.length ? { areas } : {}) };
+    return { folder: d.folder, name: d.name, icon: d.icon, colour: d.colour, kind: d.kind, ...(d.archive ? { archive: true } : {}), ...template(d.template || (d.kind === 'recipes' ? OWN_RECIPE : '')), ...(makes.length ? { makes } : {}), ...(games ? { newGames: games } : {}), ...(spirit ? { spirit } : {}), ...(areas.length ? { areas } : {}) };
   }));
 }
 
@@ -142,8 +151,8 @@ function phoneDay(c: NotesbookFileSettings, choices: HabitLinks): object {
   const habit = (h: HabitDef) => {
     const input = usersProperty(h);
     return {
-      name: h.name, property: h.property, ...(input ? { input } : {}), ...(dayLists(h).length ? { lists: dayLists(h) } : {}), type: h.type, combine: h.combine, when: h.done.when,
-      ...(h.done.target ? { target: h.done.target } : {}), ...(h.restDays?.length ? { restDays: h.restDays } : {}), ...(h.perWeek ? { perWeek: h.perWeek } : {}), ...(choices[h.property]?.length ? { choices: choices[h.property] } : {}),
+      name: h.name, property: h.property, ...(input ? { input } : {}), ...(dayLists(h).length ? { lists: dayLists(h) } : {}), ...(tasksOf(h).length ? { tasks: tasksOf(h) } : {}), type: h.type, combine: h.combine, when: h.done.when,
+      ...(h.done.target ? { target: h.done.target } : {}), ...(h.restDays?.length ? { restDays: h.restDays } : {}), ...(h.perWeek ? { perWeek: h.perWeek } : {}), ...(h.heatmap === false ? { heatmap: false } : {}), ...(choices[h.property]?.length ? { choices: choices[h.property] } : {}),
     };
   };
   return {

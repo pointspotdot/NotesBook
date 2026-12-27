@@ -29,10 +29,15 @@ import { docTitle, renderMarkdown } from './markdown.ts';
 import { makeForGoogle } from '../newVault.ts';
 import { connect, obsidianState, type World } from '../obsidian.ts';
 import { vaultFile } from '../vault/roles.ts';
+import { isDate } from '../notebook.ts';
 import { type Alone, MAX_NOTE_REQUEST, NotebookApi, SENDS_FILE } from './notebookApi.ts';
 import { screenGuides } from './screenGuides.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
 import { editSettings, readSettings, saveSettings } from './save.ts';
+import type { HabitDef } from '../habits.ts';
+import { habitsNotePath } from '../vault/layout.ts';
+import { VaultIO } from '../vault/io.ts';
+import { withHeatmapsOf } from './vaultRequirements.ts';
 import { applyFixes, previewFixes } from './fixes.ts';
 import { readLogTail } from './logTail.ts';
 import { logPath } from '../log.ts';
@@ -82,7 +87,7 @@ const NOTEBOOK_DOCS = ['questions', 'notebook'];
 const READS = new Set(['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going', '/api/notebook/folded']);
 const ONLY_READS = 'This notebook only reads for now: nothing was changed.';
 /** What writes notes, and nothing else. */
-const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-file', 'add-craft', 'left-off', 'photo', 'training', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc'].map((r) => `/api/notebook/${r}`));
+const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-file', 'add-craft', 'left-off', 'photo', 'training', 'plan', 'plan-done', 'period', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc', 'add-recipe', 'shop'].map((r) => `/api/notebook/${r}`));
 const ONLY_NOTES = 'This notebook only writes notes for now: the settings were not changed.';
 
 /** What the page shows of the running service. */
@@ -104,8 +109,8 @@ export interface PageDeps {
   signIn: (account: string) => boolean;
   /** Asks the service to refresh now (after an account change). */
   refresh: () => void;
-  /** The day, for the Today screen (today.ts); left out by tests that don't need it. */
-  today?: () => Promise<TodayView>;
+  /** The day, for the Today screen (today.ts), or another one by its date; left out by tests that don't need it. */
+  today?: (date?: string) => Promise<TodayView>;
   /** Runs a change to the vault's folders between two refreshes (service.ts). */
   alone?: Alone;
   /** Turns the notebook on. For now only on the example vault (--dev). */
@@ -249,6 +254,18 @@ export class SettingsPage {
     };
   }
 
+  /** Puts in the habits note what was just chosen about each habit's heatmap. The settings are saved even if it can't be. */
+  private async heatmapsOf(before: HabitDef[], c: Config): Promise<void> {
+    const file = c.vault.habitsNote ? habitsNotePath(c) : '';
+    const io = new VaultIO(false, () => {});
+    // Read again when something else writes in it meanwhile.
+    for (let i = 0; file && i < 3; i++) {
+      const text = await io.read(file).catch(() => null);
+      const next = text === null ? null : withHeatmapsOf(text, before, c.habits, c.vault.dailyFolder);
+      if (next === null || next === text || (await io.update(file, text!, next, "the habits' heatmaps").catch(() => true))) return;
+    }
+  }
+
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const origin = `http://127.0.0.1:${this.port}`;
     const headers = {
@@ -366,12 +383,14 @@ export class SettingsPage {
     const accounts = deps.accounts ?? realAccounts;
     const now = (deps.now ?? (() => new Date()))();
 
-    if (deps.notebook && /^\/api\/notebook(\/|$)/.test(url.pathname)) return this.notebook.handle(route, url, body, config(), now, json, send, { apart: Boolean(deps.readOnly), readOnly: Boolean(deps.readOnly && !deps.writeNotes), configPath: deps.configPath, alone: deps.alone });
+    if (deps.notebook && /^\/api\/notebook(\/|$)/.test(url.pathname)) return this.notebook.handle(route, url, body, config(), now, json, send, { apart: Boolean(deps.readOnly), readOnly: Boolean(deps.readOnly && !deps.writeNotes), configPath: deps.configPath, obsidian: deps.obsidian, alone: deps.alone });
     switch (true) {
       case route === 'GET /api/settings':
         return json(200, await readSettings(deps.configPath));
       case route === 'POST /api/settings': {
+        const before = body?.part === 'habits' ? (await readSettings(deps.configPath)).habits : [];
         const r = await saveSettings(deps.configPath, body ?? {});
+        if (r.ok && body?.part === 'habits') await this.heatmapsOf(before, config());
         return json(r.ok ? 200 : (r as any).conflict ? 409 : 400, r);
       }
       case route === 'POST /api/settings/export':
@@ -400,7 +419,8 @@ export class SettingsPage {
         return json(r.ok ? 200 : 400, r);
       }
       case route === 'GET /api/today':
-        return deps.today ? json(200, await deps.today()) : json(404, { error: 'not found' });
+        if (url.searchParams.has('date') && !isDate(url.searchParams.get('date')!)) return json(400, { error: 'unknown day' });
+        return deps.today ? json(200, await deps.today(url.searchParams.get('date') ?? undefined)) : json(404, { error: 'not found' });
       case route === 'GET /api/status': {
         const st = deps.status();
         return json(200, {

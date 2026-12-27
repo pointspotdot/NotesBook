@@ -109,7 +109,7 @@ function reads(text: string) {
 }
 
 const layout = { ...DEFAULT_ROLES, dailyFolder: 'Journal', dailyFormat: 'YYYY/MM/YYYY-MM-DD dddd [Week] WW' };
-const settings = JSON.parse(notesbookFileContent({ vault: layout, habits: HABITS, language: 'en', taskLists: [{ key: 'home', note: 'Home' }] as any }, undefined, undefined, CHOICES));
+const settings = JSON.parse(notesbookFileContent({ vault: layout, habits: HABITS, language: 'en', taskLists: [{ key: 'home', note: 'Home' }] as any, apps: [{ name: 'StoryGraph', type: 'books', url: 'https://app.example/me' }] }, undefined, undefined, CHOICES));
 const made = {
   settings,
   days: ['2026-12-23', '2027-01-01', '2026-02-05'].map((d) => ({ date: d, note: dailyNote(layout, d) })),

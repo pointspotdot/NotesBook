@@ -5,6 +5,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { type AppShown, appsByType } from './apps.ts';
 import type { Config } from './config.ts';
 import { DAILY_MEDIA_FIELDS } from './dailyMedia.ts';
 import { addDays, localDate } from './dates.ts';
@@ -48,12 +49,14 @@ export interface HomeMonth {
 export interface HomePage extends HomeMonth {
   today: string;
   going: GoingOn[];
+  /** The user's own pages on media apps, from the settings. */
+  apps: AppShown[];
   records: HabitRecord[];
   /** This day in other years, the latest first: its first words. */
   before: { date: string; note: string; text: string }[];
 }
 
-type C = Pick<Config, 'vaultPath' | 'vault' | 'habits' | 'language' | 'stateDir' | 'taskLists'>;
+type C = Pick<Config, 'vaultPath' | 'vault' | 'habits' | 'language' | 'stateDir' | 'taskLists'> & Partial<Pick<Config, 'apps'>>;
 type Day = Awaited<ReturnType<typeof dayNotes>>[number];
 
 /** What a day's note says there was, whatever it was: words of one's own, what was read, watched or made, and who was there. */
@@ -126,6 +129,7 @@ export async function readHome(c: C, now: Date): Promise<HomePage> {
   return {
     today,
     going,
+    apps: appsByType(c.apps, c.language),
     ...monthOf(c, notes, today.slice(0, 7), today, targets),
     records: habitRecords(c.habits, dates, dates.map((d) => by.get(d)?.text ?? null), targets),
     before: yearsBefore(today, Number(notes[0]?.date.slice(0, 4) ?? today.slice(0, 4))).flatMap((date) => {

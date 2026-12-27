@@ -8,15 +8,16 @@ import { OWN } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
-import { dayParts } from './dayparts.js';
+import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
-import { noteFields, withField } from './notefields.js';
+import { asksOf, left } from './notefilters.js';
+import { isFieldName, noteFields, offersIn, withField, withNewField } from './notefields.js';
+import { recipeFacts, recipeIn, scaled, servesOf } from './recipes.js';
 import { WORDS } from './notebookwords.js';
 
 const SHOWN = 12;
 /** Of each part of an area. */
 const FEW = 6;
-const COLOURS = 10;
 const page = $('#page');
 const screens = $('#screens');
 const find = $('#find');
@@ -33,6 +34,8 @@ let beforeBook = '';
 /** The note that was opened from Home, which goes back there. */
 let fromHome = '';
 let todayTimer;
+/** Keeps the screen on while a recipe is being cooked. */
+let awake = null;
 /** The part of a note that says where its project was left off. */
 const LEFT_OFF = /^#{1,6} +(?:where i left off|onde parei|onde fiquei)[ \t]*\n(?:(?!#{1,6} ).*\n?)*/im;
 
@@ -59,17 +62,15 @@ const closed = (note) => (book?.closed ?? []).some((p) => new RegExp(p, 'i').tes
 const to = {
   folder: (folder) => `#/in/${encodeURIComponent(folder)}`,
   note: (note) => (closed(note) ? null : `#/note/${encodeURIComponent(note)}`),
+  cook: (note) => `#/cook/${encodeURIComponent(note)}`,
   book: (book, at = '') => `#/book/${encodeURIComponent(book)}${at ? `/${encodeURIComponent(at)}` : ''}`,
 };
 const topOf = (note) => (note.includes('/') ? note.split('/')[0] : '');
 const divider = (folder) => book.dividers.find((d) => d.folder === folder);
 const nameOf = (d) => (d.folder === '' ? w.loose : d.name);
-/** Its place among the dividers gives the colour: the same one everywhere. */
-function colour(folder) {
-  const i = book.dividers.findIndex((d) => d.folder === folder);
-  const d = book.dividers[i];
-  return !d || d.more ? 'grey' : `c${(i % COLOURS) + 1}`;
-}
+/** A divider's colour, the same one everywhere. */
+const colourClass = (n) => (n ? `c${n}` : 'grey');
+const colour = (folder) => colourClass(divider(folder)?.colour);
 const obsidian = (note) => `obsidian://open?vault=${encodeURIComponent(book.vaultName)}&file=${encodeURIComponent(note.replace(/\.md$/i, ''))}`;
 /** The note an obsidian:// link opens. */
 const noteOf = (uri) => `${new URL(uri).searchParams.get('file')}.md`;
@@ -106,7 +107,7 @@ function turnTo(on, cls, ...content) {
   page.replaceChildren(...content.flat().filter(Boolean));
   tabs(on);
   // Every page with covers or cards can be a list too, and stays as it was left.
-  const top = on.startsWith('in:') && page.querySelector('.shelf, .projects, .person-cards, .made, .sheets') && page.querySelector('.top > h1');
+  const top = on.startsWith('in:') && page.querySelector('.shelf, .projects, .person-cards, .made, .sheets, .cards-here') && !page.querySelector('.show-as') && page.querySelector('.top > h1');
   if (top) top.parentNode.after(el('div', { class: 'view-as' }, cardsOrList(on.slice(3), page)));
 }
 
@@ -391,6 +392,88 @@ function folderTop(folder, ...tools) {
   return [el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), ...tools, book.readOnly ? null : start), ...(book.readOnly ? [] : [form]), says];
 }
 
+/** What a section's notes can be found by; a list is never kept from showing by it. */
+const filtersOf = (folder) => ask(`/api/notebook/filters?folder=${encodeURIComponent(folder)}`).catch(() => ({ fields: [], values: {}, chosen: { by: {}, sort: '' } }));
+/** How many of them are in sight; the others wait behind a button. */
+const FILTERS = 3;
+
+/**
+ * Above a list: its fields to choose by, and the order. `changed()` when another was chosen; `see(notes)` gives the ones
+ * left. What is chosen stays for the next time.
+ */
+function filterBar(folder, { fields, values, chosen, base, takesBase }, changed, usual = w.latest) {
+  const now = { by: { ...chosen.by }, sort: chosen.sort };
+  const asked = fields.filter((f) => asksOf(f).length);
+  const ordered = fields.filter((f) => f.kind === 'stars' || f.kind === 'date');
+  const said = (f, v) => (f.kind === 'stars' ? w.starsUp(Number(v)) : f.kind === 'check' ? `${named(f)}: ${v === 'true' ? w.yes : w.no}` : v);
+  const named = (f) => f.name.replaceAll('_', ' ');
+  const valid = (f) => asksOf(f).includes(now.by[f.name]);
+  const choose = () => {
+    draw();
+    changed();
+    ask('/api/notebook/filters', { folder, ...now }).catch(() => {});
+  };
+  const picks = asked.map((f) => el('select', { 'aria-label': named(f), value: '', on: { change: (e) => {
+    if (e.target.value) now.by[f.name] = e.target.value;
+    else delete now.by[f.name];
+    choose();
+  } } }, el('option', { value: '', text: `${named(f)}: ${w.anyOf}` }), asksOf(f).map((v) => el('option', { value: v, text: said(f, v) }))));
+  const sort = el('select', { 'aria-label': w.order, on: { change: () => {
+    now.sort = sort.value;
+    choose();
+  } } }, [['', usual], ['name', w.byName], ...ordered.map((f) => [`by:${f.name}`, w.orderBy(named(f), f.kind)])].map(([v, text]) => el('option', { value: v, text: `${w.order}: ${text}` })));
+  const rest = picks.slice(FILTERS);
+  const more = el('button', { type: 'button', class: 'plain', text: w.moreFilters, hidden: !rest.length || asked.slice(FILTERS).some(valid), on: { click: () => {
+    more.hidden = true;
+    for (const p of rest) p.hidden = false;
+    rest[0].focus();
+  } } });
+  const clear = el('button', { type: 'button', class: 'plain', text: w.clearFilters, on: { click: () => {
+    now.by = {};
+    choose();
+    (picks[0] ?? sort).focus();
+  } } });
+  const count = el('p', { class: 'soft count', role: 'status' });
+  const wrong = el('p', { class: 'status bad', role: 'status' });
+  const inObs = () => (base ? el('a', { class: 'plain', href: obsidian(base), text: w.openBase }) : el('button', { type: 'button', class: 'plain', text: w.makeBase, title: w.baseText, on: { click: async (e) => {
+    e.target.disabled = true;
+    try {
+      base = (await ask('/api/notebook/base', { folder })).base;
+      const link = inObs();
+      own.replaceWith(link);
+      own = link;
+      link.focus();
+      count.textContent = w.baseMade(base.split('/').at(-1));
+    } catch (err) {
+      wrong.textContent = err instanceof TypeError ? w.failed : err.message;
+      e.target.disabled = false;
+    }
+  } } }));
+  let own = takesBase && (base || !book.readOnly) ? inObs() : null;
+  const draw = () => {
+    for (const [i, f] of asked.entries()) {
+      picks[i].value = valid(f) ? now.by[f.name] : '';
+      picks[i].classList.toggle('on', valid(f));
+    }
+    sort.value = now.sort;
+    if (sort.selectedIndex < 0) sort.value = '';
+    clear.hidden = !asked.some(valid);
+  };
+  for (const p of rest) p.hidden = !more.hidden;
+  draw();
+  return {
+    dom: fields.length ? el('div', { class: 'filters' }, picks, more, clear, sort, own, count, wrong) : null,
+    see: (notes) => left(notes, { fields, values }, now),
+    count: (n) => { count.textContent = asked.some(valid) ? w.notesLeft(n) : ''; },
+  };
+}
+/** The chapters with only the notes left. */
+const chaptersLeft = (list, bar) => {
+  const some = list.map((ch) => ({ ...ch, notes: bar.see(ch.notes) })).filter((ch) => ch.notes.length);
+  bar.count(some.reduce((n, ch) => n + ch.notes.length, 0));
+  return some;
+};
+
 function chapter(ch) {
   const ul = el('ul', { class: 'list' }, ch.notes.slice(0, SHOWN).map((n) => row(n)));
   const all = ch.notes.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(ch.notes.length), on: { click: () => {
@@ -414,9 +497,14 @@ async function showFolder(folder, mine) {
   if (kind === 'people') return showPeople(folder, mine);
   if (kind === 'spirit') return showSpirit(folder, mine);
   if (kind === 'misc') return showMisc(folder, mine);
-  const list = await ask(`/api/notebook/divider?folder=${encodeURIComponent(folder)}`);
+  if (kind === 'recipes') return showRecipes(folder, mine);
+  const [list, got] = await Promise.all([ask(`/api/notebook/divider?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
   if (mine !== turn) return;
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), list.length ? list.map(chapter) : el('p', { class: 'soft', text: w.empty }));
+  const body = el('div', {});
+  const draw = () => body.replaceChildren(...chaptersLeft(list, bar).map(chapter));
+  const bar = filterBar(folder, got, draw);
+  draw();
+  turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
 }
 
 /** The month each calendar was left on: coming back from a note finds it again. */
@@ -456,7 +544,7 @@ async function showCalendar(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), topOf(book.today) === folder ? habitsLink('p') : null, el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, arrow('›', w.monthAfter, 1), back), grid, under, rest);
 }
 
-const longDay = (date) => localDay(date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+const longDay = (date) => localDay(date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', ...(date.startsWith(dayOf(new Date()).slice(0, 4)) ? {} : { year: 'numeric' }) }).replace(/^./, (c) => c.toUpperCase());
 
 /** A month, Monday first. A day with a note opens it; one without says so, and offers to make it. */
 function monthGrid(month, days, pickEmpty) {
@@ -498,20 +586,24 @@ function emptyDay(date) {
 }
 
 const ICONS = { book: '📖', film: '🎬', series: '📺', game: '🎮', ttrpg: '🎲', liveplay: '🎭', music: '🎵', podcast: '🎙️', artist: '🎤', project: '🧶', other: '✨' };
+/** The sign of a title or, for a project, of the section it's in. */
+const iconOf = (i) => (i.kind === 'project' && i.note && divider(topOf(i.note))?.icon) || ICONS[i.kind];
 const ON_SHELF = 24;
 /** The kind each shelf was left showing. */
 const shown = new Map();
 
 async function showShelf(folder, mine) {
-  const s = await ask(`/api/notebook/shelf?folder=${encodeURIComponent(folder)}`);
+  const [s, got] = await Promise.all([ask(`/api/notebook/shelf?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
   if (mine !== turn) return;
   const kinds = Object.keys(ICONS).filter((k) => s.shelves.some((x) => x.items.some((i) => i.kind === k)));
   if (!kinds.includes(shown.get(folder))) shown.delete(folder);
-  const body = el('div', {});
+  const body = el('div', { class: s.shelves.length ? 'cards-here' : null });
   const draw = () => {
     const only = shown.get(folder);
+    let count = 0;
     body.replaceChildren(...s.shelves.flatMap(({ shelf, items }) => {
-      const some = only ? items.filter((i) => i.kind === only) : items;
+      const some = bar.see(only ? items.filter((i) => i.kind === only) : items);
+      count += some.length;
       if (!some.length) return [];
       const ul = el('ul', { class: 'shelf' }, some.slice(0, ON_SHELF).map((i) => onShelf(i, shelf)));
       const all = some.length > ON_SHELF ? el('button', { type: 'button', class: 'plain', text: w.showAll(some.length), on: { click: () => {
@@ -521,6 +613,7 @@ async function showShelf(folder, mine) {
       } } }) : null;
       return [el('section', {}, el('h2', {}, w.shelves[shelf], el('span', { class: 'soft', text: ` ${some.length}` })), ul, all)];
     }));
+    bar.count(count);
     for (const b of filter.children) b.setAttribute('aria-pressed', String((b.dataset.kind || undefined) === only));
   };
   const pick = (kind, text) => el('button', { type: 'button', class: 'button small', 'data-kind': kind, text, on: { click: () => {
@@ -529,8 +622,9 @@ async function showShelf(folder, mine) {
     draw();
   } } });
   const filter = el('div', { class: 'choices kinds', role: 'group', 'aria-label': w.whichKind, hidden: kinds.length < 2 }, pick('', w.all), kinds.map((k) => pick(k, `${ICONS[k]} ${w.media[k]}`)));
+  const bar = filterBar(folder, got, draw, w.usualOrder);
   draw();
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), filter, body,
+  turnTo(`in:${folder}`, colour(folder), folderTop(folder), filter, bar.dom, body,
     s.shelves.length ? null : el('p', { class: 'soft', text: w.emptyShelf }),
     s.others.length ? [el('h2', { text: w.otherNotes }), ...s.others.map(chapter)] : null);
 }
@@ -544,7 +638,7 @@ function picture(cover, cls, instead) {
 }
 
 function onShelf(i, shelf) {
-  const drawn = () => el('span', { class: 'cover drawn', 'aria-hidden': 'true' }, el('span', { text: i.name }), el('span', { class: 'icon', text: ICONS[i.kind] }));
+  const drawn = () => el('span', { class: 'cover drawn', 'aria-hidden': 'true' }, el('span', { text: i.name }), el('span', { class: 'icon', text: iconOf(i) }));
   const cover = picture(i.cover, 'cover', drawn);
   const day = i.day && (shelf === 'now' ? w.since(shortDay(localDay(i.day))) : shelf === 'done' || shelf === 'dropped' ? shortDay(localDay(i.day)) : '');
   return el('li', {}, el('a', { href: to.note(i.note), title: [i.name, i.creator].filter(Boolean).join(', ') },
@@ -622,9 +716,10 @@ function project(p, state, change, ...extra) {
 }
 
 async function showSheets(folder, mine) {
-  const list = await ask(`/api/notebook/sheets?folder=${encodeURIComponent(folder)}`);
+  const [list, got] = await Promise.all([ask(`/api/notebook/sheets?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
   if (mine !== turn) return;
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), list.length ? list.map((ch) => {
+  const body = el('div', { class: 'cards-here' });
+  const draw = () => body.replaceChildren(...chaptersLeft(list, bar).map((ch) => {
     const ul = el('ul', { class: 'sheets' }, ch.notes.slice(0, ON_SHELF).map(sheet));
     const all = ch.notes.length > ON_SHELF ? el('button', { type: 'button', class: 'plain', text: w.showAll(ch.notes.length), on: { click: () => {
       ul.append(...ch.notes.slice(ON_SHELF).map(sheet));
@@ -632,26 +727,224 @@ async function showSheets(folder, mine) {
       ul.children[ON_SHELF].querySelector('a').focus();
     } } }) : null;
     return el('section', {}, ch.name ? el('h2', { text: ch.name }) : null, ul, all);
-  }) : el('p', { class: 'soft', text: w.empty }));
+  }));
+  const bar = filterBar(folder, got, draw);
+  draw();
+  turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
+}
+
+/** The recipes, by their status, and a new one from a link or by its name. */
+async function showRecipes(folder, mine) {
+  const [{ groups }, got] = await Promise.all([ask(`/api/notebook/recipes?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
+  if (mine !== turn) return;
+  const says = el('p', { class: 'status', role: 'status' });
+  const said = el('input', { type: 'text', 'aria-label': w.recipeSaid, placeholder: w.recipeSaid, maxlength: 2000 });
+  const go = el('button', { class: 'button main', text: w.create });
+  const form = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
+    e.preventDefault();
+    if (go.disabled) return;
+    if (!said.value.trim()) return said.focus();
+    go.disabled = said.disabled = true;
+    says.className = 'status';
+    says.textContent = /[./]/.test(said.value) ? w.readingRecipe : '';
+    try {
+      const made = await ask('/api/notebook/add-recipe', { folder, said: said.value });
+      if (mine !== turn) return;
+      if (made.read !== false && !made.there) return void (location.hash = to.note(made.note));
+      const name = made.note.split('/').at(-1).replace(/\.md$/i, '');
+      says.replaceChildren(made.there ? w.recipeThere : w.recipeNotRead, ' ', el('a', { href: to.note(made.note), text: name }));
+      said.value = '';
+    } catch (err) {
+      says.className = 'status bad';
+      says.textContent = err instanceof TypeError ? w.failed : err.message;
+    }
+    go.disabled = said.disabled = false;
+    said.focus();
+  } } }, said, go);
+  const start = el('button', { type: 'button', class: 'button main', text: w.newRecipe, 'aria-expanded': 'false', on: { click: () => {
+    form.hidden = !form.hidden;
+    start.setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) said.focus();
+  } } });
+  const body = el('div', { class: 'cards-here' });
+  const draw = () => {
+    const some = groups.map((g) => ({ ...g, items: bar.see(g.items) })).filter((g) => g.items.length);
+    bar.count(some.reduce((n, g) => n + g.items.length, 0));
+    body.replaceChildren(...some.map((g) => {
+      const ul = el('ul', { class: 'cards made recipes' }, g.items.slice(0, ON_SHELF).map(recipeCard));
+      const all = g.items.length > ON_SHELF ? el('button', { type: 'button', class: 'plain', text: w.showAll(g.items.length), on: { click: () => {
+        ul.append(...g.items.slice(ON_SHELF).map(recipeCard));
+        all.remove();
+        ul.children[ON_SHELF].querySelector('a').focus();
+      } } }) : null;
+      return el('section', {}, g.name || some.length > 1 ? el('h2', { class: 'its-status' }, g.name || w.noStatus, el('span', { class: 'soft', text: ` ${g.items.length}` })) : null, ul, all);
+    }));
+  };
+  const bar = filterBar(folder, got, draw);
+  draw();
+  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), book.readOnly ? null : start), book.readOnly ? null : [form, says],
+    bar.dom, groups.length ? body : el('p', { class: 'soft', text: w.emptyRecipes }));
+}
+
+function recipeCard(r) {
+  const under = [r.dish, r.time].filter(Boolean).join(' · ');
+  return el('li', {}, el('a', { href: to.note(r.note) },
+    el('span', { class: 'photo' }, picture(r.cover, '', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: divider(topOf(r.note))?.icon || '🍲' }))),
+    el('span', { class: 'title', text: r.name }),
+    under ? el('span', { class: 'soft small by', text: under }) : null,
+    r.rating ? el('span', { class: 'soft by', text: '★'.repeat(r.rating), role: 'img', 'aria-label': w.stars(r.rating) }) : null));
+}
+
+/** The address of a recipe's picture: one on the web, or an image of the vault. */
+const recipePicture = (note, cover) => (!cover ? null : /^https:\/\//i.test(cover) ? { url: cover }
+  : { url: `/api/notebook/note-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(cover.replace(/^!?\[\[([^\]|#]+).*$/, '$1').trim())}` });
+/** Where a recipe is from, as a link when it's an address. */
+const recipeSource = (source) => {
+  const url = /https?:\/\/[^\s<>")\]]+/i.exec(source ?? '')?.[0];
+  return url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: new URL(url).hostname.replace(/^www\./, '') }) : null;
+};
+
+/** Above a recipe's note: its picture, and the way to cook it. */
+function recipeTop(note) {
+  const dom = el('section', { class: 'sheet-top recipe-top', hidden: true });
+  let was;
+  const show = (text) => {
+    const { cover, source } = recipeFacts(text);
+    const its = recipeIn(text);
+    const cooks = its.ingredients.some((i) => i.text) || its.steps.some((s) => s.text);
+    const now = JSON.stringify([cover, source, cooks]);
+    if (was === now) return;
+    was = now;
+    const pic = recipePicture(note, cover);
+    const from = recipeSource(source);
+    dom.hidden = !pic && !cooks && !from;
+    dom.replaceChildren(...[
+      pic ? el('span', { class: 'photo' }, picture(pic, '', () => '')) : null,
+      el('div', { class: 'inside' }, cooks ? el('div', { class: 'inline' }, el('a', { class: 'button main', href: to.cook(note), text: w.cook }), el('span', { class: 'soft', text: w.cookText })) : null,
+        from ? el('p', { class: 'soft' }, `${w.recipeFrom} `, from) : null),
+    ].filter(Boolean));
+  };
+  return { dom, show };
+}
+
+/** A recipe to cook from: large letters, for as many as are eating, and what is missing for the shopping. The note stays as it is. */
+async function showCook(note, mine) {
+  const [{ text }, shops] = await Promise.all([ask(`/api/notebook/note?note=${encodeURIComponent(note)}`), ask('/api/notebook/shopping').catch(() => ({ lists: [], last: '' }))]);
+  if (text === null) throw new Error(w.notThere);
+  if (mine !== turn) return;
+  const facts = recipeFacts(text);
+  const its = recipeIn(text);
+  const usual = servesOf(facts.serves);
+  const comma = book.language === 'pt';
+  let times = 1;
+  // As it is ticked in the note, to begin with. Nothing of this page is kept.
+  const has = its.ingredients.map((i) => Boolean(i.done));
+  const says = el('p', { class: 'status', role: 'status' });
+  const lines = its.ingredients.map((i, at) => {
+    if (i.head) return { dom: el('li', {}, el('h3', { text: i.head })) };
+    const said = el('span');
+    const box = el('input', { type: 'checkbox', checked: has[at], on: { change: () => {
+      has[at] = box.checked;
+      count();
+    } } });
+    return { said, text: i.text, dom: el('li', {}, el('label', {}, box, said)) };
+  });
+  const missing = () => lines.flatMap((l, at) => (l.text && !has[at] ? [scaled(l.text, times, comma)] : []));
+  const send = el('button', { type: 'button', class: 'button', on: { click: async () => {
+    send.disabled = true;
+    says.className = 'status';
+    try {
+      const { added, there } = await ask('/api/notebook/shop', { list: pick.value, items: missing() });
+      says.textContent = w.shopped(added, there, pick.selectedOptions[0].text);
+    } catch (e) {
+      says.className = 'status bad';
+      says.textContent = e instanceof TypeError ? w.failed : e.message;
+    }
+    count();
+  } } });
+  const pick = el('select', { 'aria-label': w.whichShopping, hidden: shops.lists.length < 2 }, shops.lists.map((l) => el('option', { value: l.key, text: l.name })));
+  pick.value = shops.last;
+  const count = () => {
+    const n = missing().length;
+    send.textContent = w.sendMissing(n);
+    send.disabled = !n;
+  };
+  const draw = () => {
+    for (const l of lines) if (l.said) l.said.textContent = scaled(l.text, times, comma);
+    changed.hidden = times === 1;
+    count();
+  };
+  const changed = el('p', { class: 'soft small', text: w.amountsOnly, hidden: true });
+  const many = usual
+    ? el('input', { type: 'number', class: 'number', min: 1, max: 500, value: usual, 'aria-label': w.servesHow, on: { input: () => {
+      const n = Number(many.value);
+      if (!(n > 0 && n <= 500)) return;
+      times = n / usual;
+      draw();
+    } } })
+    : el('select', { 'aria-label': w.howMuch, on: { change: () => {
+      times = Number(many.value);
+      draw();
+    } } }, [['0.5', '½ ×'], ['1', '1 ×'], ['2', '2 ×'], ['3', '3 ×'], ['4', '4 ×']].map(([value, t]) => el('option', { value, text: t })));
+  if (!usual) many.value = '1';
+  const by = (n) => {
+    many.value = String(Math.min(500, Math.max(1, (Math.round(Number(many.value)) || usual) + n)));
+    many.dispatchEvent(new Event('input'));
+  };
+  const serves = el('div', { class: 'count' }, el('span', { class: 'soft', text: usual ? w.servesHow : w.howMuch }),
+    usual ? el('button', { type: 'button', class: 'button', text: '−', 'aria-label': w.fewer, on: { click: () => by(-1) } }) : null, many,
+    usual ? el('button', { type: 'button', class: 'button', text: '+', 'aria-label': w.moreOf, on: { click: () => by(1) } }) : null);
+  let n = 0;
+  const steps = its.steps.map((s) => {
+    if (s.head) {
+      n = 0;
+      return el('li', {}, el('h3', { text: s.head }));
+    }
+    const line = el('button', { type: 'button', class: 'step', 'aria-pressed': 'false', on: { click: () => line.setAttribute('aria-pressed', String(line.getAttribute('aria-pressed') !== 'true')) } },
+      el('span', { class: 'n', text: String(++n) }), el('span', { text: s.text }));
+    return el('li', {}, line);
+  });
+  draw();
+  const d = divider(topOf(note));
+  turnTo(d ? `in:${d.folder}` : '', `cook ${d ? colour(d.folder) : 'c0'}`,
+    el('div', { class: 'top' }, el('a', { class: 'plain', href: to.note(note), text: `← ${w.toRecipe}` })),
+    el('h1', { text: note.split('/').at(-1).replace(/\.md$/i, '') }),
+    facts.time ? el('p', { class: 'soft', text: `${w.takes} ${facts.time}` }) : null,
+    el('div', { class: 'cooking' },
+      lines.length ? el('section', { class: 'its-ingredients' }, el('h2', { text: w.ingredients }), serves, changed, el('p', { class: 'soft', text: w.tickHave }), el('ul', {}, lines.map((l) => l.dom)),
+        book.readOnly ? null : shops.lists.length ? el('div', { class: 'inline shopping' }, send, pick) : el('p', { class: 'soft small', text: w.noShopping }), says) : null,
+      steps.length ? el('section', { class: 'its-steps' }, el('h2', { text: w.steps }), el('ol', {}, steps)) : null),
+    lines.length || steps.length ? null : el('p', { class: 'soft', text: w.nothingToCook }));
+  awake = await navigator.wakeLock?.request('screen').catch(() => null) ?? null;
+  if (mine !== turn) void awake?.release().catch(() => {});
 }
 
 /** An association, a job: what's coming, its projects and roles, what happened and what was written. */
 async function showArea(folder, mine) {
   const body = el('div', {});
-  const filed = el('p', { class: 'soft', role: 'status' });
+  const filed = el('p', { class: 'soft just-filed', role: 'status', tabindex: -1 });
   const draw = async () => {
     const p = await ask(`/api/notebook/area?folder=${encodeURIComponent(folder)}`);
     if (mine !== turn) return false;
-    const tasks = p.tasks.length ? el('section', {}, el('h2', { text: w.tasks }), el('ul', { class: 'list' }, p.tasks.map((t) => el('li', {},
-      el('a', { class: 'row', href: tasksPage() ? to.folder(tasksPage().folder) : '#/today', on: { click: () => { onlyList = t.list; } } }, el('span', { class: 'name', text: t.name }), el('span', { class: 'when', text: w.toDoCount(t.open) })))))) : null;
+    const alone = p.areas.length === 1;
+    const tasks = p.tasks.map((t) => el('a', { href: tasksPage() ? to.folder(tasksPage().folder) : '#/today', text: `${p.tasks.length > 1 || !alone ? `${t.name}: ` : `${w.tasks}: `}${w.toDoCount(t.open)}`, on: { click: () => { onlyList = t.list; } } }));
+    const withCards = p.areas.find((a) => a.projects.length);
     body.replaceChildren(...[
-      ...p.areas.map((a, i) => area(folder, a, i ? null : tasks, async (note, place) => {
-        const done = await ask('/api/notebook/sort', { divider: folder, area: a.folder, note: note.note, to: place.folder });
-        filed.replaceChildren(`${w.filed(place.name)} `, el('a', { href: to.note(done.note), text: note.name }));
+      alone ? null : el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), tasks.length ? el('p', { class: 'at-a-glance' }, tasks) : null),
+      ...p.areas.map((a) => area(folder, a, alone ? tasks : null, a === withCards && cardsOrList(folder, body), async (notes, place) => {
+        let last;
+        try {
+          for (const note of notes) last = await ask('/api/notebook/sort', { divider: folder, area: a.folder, note: note.note, to: place.folder });
+        } catch (e) {
+          // Those that went are there: the page says what is left.
+          if (last) await draw();
+          throw e;
+        }
+        filed.replaceChildren(...(notes.length > 1 ? [w.filedAll(notes.length, place.name)] : [`${w.filed(place.name)} `, el('a', { href: to.note(last.note), text: notes[0].name })]));
         await draw();
-        filed.querySelector('a').focus();
+        // Once the window has closed, which gives the focus back to what is not there any more.
+        return () => (filed.querySelector('a') ?? filed).focus();
       })),
-      p.areas.length ? null : tasks,
       ...(p.others.length ? [p.areas.length ? el('h2', { text: w.otherNotes }) : null, ...p.others.map(chapter)] : []),
       p.areas.length || p.others.length ? null : el('p', { class: 'soft', text: w.empty }),
     ].filter(Boolean));
@@ -659,81 +952,158 @@ async function showArea(folder, mine) {
   };
   const p = await draw();
   if (!p) return;
-  turnTo(`in:${folder}`, colour(folder), p.areas.length ? el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) })) : folderTop(folder), filed, body);
+  turnTo(`in:${folder}`, colour(folder), p.areas.length ? null : folderTop(folder), filed, body);
 }
 const tasksPage = () => book.dividers.find((d) => d.kind === 'tasks');
 
-function area(folder, a, tasks, sort) {
+/** The days shown before the rest is asked for. */
+const DAYS_AHEAD = 3;
+/** The notes named on a project or a role before the rest is asked for. */
+const NAMED = 4;
+const WENT_BY = { events: '📅', meetings: '💬', writing: '✍️', ideas: '💡' };
+
+/** Asks where notes go, or only whether they do when the place is known. */
+function fileDialog(title, notes, places, sort, first) {
+  const says = el('p', { class: 'status bad', role: 'alert' });
+  const where = places.length > 1 ? el('select', {}, places.map((p, i) => el('option', { value: i, text: p.name, selected: p.folder === first }))) : null;
+  const go = el('button', { class: 'button main', text: notes.length > 1 ? w.fileAll(notes.length, places[0].name) : w.fileIt });
+  const cancel = el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } });
+  const submit = async (e) => {
+    e.preventDefault();
+    if (go.disabled) return;
+    go.disabled = cancel.disabled = true;
+    try {
+      const found = await sort(notes, places[where?.value ?? 0]);
+      box.close();
+      found();
+    } catch (err) {
+      says.textContent = err instanceof TypeError ? w.failed : err.message;
+      go.disabled = cancel.disabled = false;
+    }
+  };
+  const box = el('dialog', { class: 'sure place-note', 'aria-label': title, on: { cancel: (e) => go.disabled && e.preventDefault(), close: () => box.remove() } },
+    el('h2', { text: title }), el('form', { on: { submit } },
+      where ? el('label', {}, w.fileWhere, where) : [el('p', { text: w.fileAllText(places[0].name) }), el('ul', { class: 'to-file' }, notes.map((n) => el('li', { text: n.date ? `${shortDay(localDay(n.date))} · ${n.name}` : n.name })))],
+      says, el('div', { class: 'choices' }, go, cancel)));
+  page.append(box); // where the notebook's own look is
+  box.showModal();
+}
+
+function area(folder, a, tasks, asCards, sort) {
   const says = el('p', { class: 'status bad', role: 'status' });
-  const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const dated = (list, about) => {
-    const line = (n) => row(n, { when: n.date ? shortDay(localDay(n.date)) : when(n.changed), under: [n.cancelled && w.cancelled, about && n.time, about && n.place].filter(Boolean).join(' · ') });
-    const ul = el('ul', { class: 'list' }, list.slice(0, FEW).map(line));
-    const all = list.length > FEW ? el('button', { type: 'button', class: 'plain', text: w.showAll(list.length), on: { click: () => {
+  const waiting = new Set(a.inbox.map((n) => n.note));
+  const files = !book.readOnly && a.places.length > 0;
+  const fileOne = (n, small) => el('button', { type: 'button', class: small ? 'plain to-place' : 'button', text: w.fileIn, 'aria-label': w.file(n.name), on: { click: () => fileDialog(w.file(n.name), [n], a.places, sort, n.date && a.eventsIn) } });
+  /** Notes as small links, the first few and the rest when asked for. */
+  const named = (list) => {
+    const link = (n) => el('a', { href: to.note(n.note), text: n.name });
+    const box = el('div', { class: 'named' }, list.slice(0, NAMED).map(link));
+    if (list.length > NAMED) {
+      const all = el('button', { type: 'button', class: 'plain', text: w.moreNotes(list.length - NAMED), on: { click: () => {
+        all.replaceWith(...list.slice(NAMED).map(link));
+        box.children[NAMED].focus();
+      } } });
+      box.append(all);
+    }
+    return list.length ? box : null;
+  };
+
+  // What's coming, once each, by day.
+  const days = Map.groupBy(a.coming, (n) => n.date);
+  const today = dayOf(new Date());
+  const oneDay = ([date, list]) => {
+    const d = localDay(date);
+    const part = (o) => d.toLocaleDateString(locale(), o).replace('.', '');
+    return el('li', {},
+      el('div', { class: `date${date === today ? ' now' : ''}`, role: 'img', 'aria-label': d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }) }, el('span', { text: date === today ? w.today.toLowerCase() : part({ weekday: 'short' }).slice(0, 3) }), el('strong', { text: d.getDate() }), el('span', { text: part({ month: 'short' }) })),
+      el('ul', {}, list.map((n) => el('li', { class: n.cancelled ? 'cancelled' : '' },
+        n.time ? el('span', { class: 'soft time', text: n.time }) : null,
+        el('span', { class: 'what' }, el('a', { href: to.note(n.note), text: n.name }), [n.cancelled && w.cancelled, n.place].some(Boolean) ? el('span', { class: 'soft small', text: [n.cancelled && w.cancelled, n.place].filter(Boolean).join(' · ') }) : null),
+        files && waiting.has(n.note) ? fileOne(n, true) : null))));
+  };
+  const all = [...days];
+  const ahead = el('ul', { class: 'ahead' }, all.slice(0, DAYS_AHEAD).map(oneDay));
+  const rest = all.slice(DAYS_AHEAD);
+  const further = rest.length ? el('button', { type: 'button', class: 'plain', text: w.moreComing(rest.flatMap(([, l]) => l).length), on: { click: () => {
+    ahead.append(...rest.map(oneDay));
+    further.remove();
+    ahead.children[DAYS_AHEAD].querySelector('a').focus();
+  } } }) : null;
+  const toEvents = a.coming.filter((n) => waiting.has(n.note));
+  const events = a.places.find((p) => p.folder === a.eventsIn);
+  const fileAll = files && events && toEvents.length > 1 ? el('button', { type: 'button', class: 'button', text: w.fileAll(toEvents.length, events.name), on: { click: () => fileDialog(w.fileAll(toEvents.length, events.name), toEvents, [events], sort) } }) : null;
+
+  // Only what isn't said above already.
+  const left = a.inbox.filter((n) => !a.coming.some((x) => x.note === n.note));
+  const inbox = left.length ? el('section', {}, el('h2', {}, w.inbox, el('span', { class: 'soft', text: ` ${left.length}` })), el('ul', { class: 'list' }, left.map((n) =>
+    el('li', {}, el('div', { class: 'row' }, el('div', { class: 'name' }, el('a', { href: to.note(n.note), text: n.name }), n.date ? el('span', { class: 'around', text: shortDay(localDay(n.date)) }) : null), files ? fileOne(n) : null))))) : null;
+
+  const title = (c) => (c.note ? el('a', { class: 'title', href: to.note(c.note), text: c.name }) : el('span', { class: 'title', text: c.name }));
+  const projects = a.projects.length ? el('section', {}, el('div', { class: 'top' }, el('h2', { text: w.kinds.projects }), asCards || null), el('ul', { class: 'projects' }, a.projects.map((c) => el('li', { class: 'project' },
+    title(c), c.says ? el('span', { class: 'serif', text: c.says }) : null, named(c.notes),
+    el('div', { class: 'foot soft small' }, el('span', { text: c.changed ? w.changed(when(c.changed)) : w.empty })))))) : null;
+  const roles = a.roles.length ? el('section', {}, el('h2', { text: w.roles }), el('ul', { class: 'roles' }, a.roles.map((c) => el('li', {},
+    el('div', {}, title(c), c.says ? el('span', { class: 'soft small', text: c.says }) : null), named(c.notes))))) : null;
+
+  // What went by and what was written, together, the last one first.
+  const kinds = Object.keys(WENT_BY).filter((k) => a[k].length);
+  const names = { events: w.pastEvents, meetings: w.meetings, writing: w.writing, ideas: w.ideas };
+  const at = (n) => n.date ?? dayOf(new Date(n.changed));
+  const went = kinds.flatMap((kind) => a[kind].map((n) => ({ ...n, kind }))).sort((x, y) => at(y).localeCompare(at(x)));
+  const past = el('div', {});
+  let only = '';
+  const drawPast = () => {
+    const list = went.filter((n) => !only || n.kind === only);
+    const line = (n) => row(n, { before: el('span', { class: 'kind', role: 'img', 'aria-label': names[n.kind], text: WENT_BY[n.kind] }), when: n.date ? shortDay(localDay(n.date)) : when(n.changed), under: [n.cancelled && w.cancelled, n.says].filter(Boolean).join(' · ') });
+    const ul = el('ul', { class: 'list went-by' }, list.slice(0, FEW).map(line));
+    const more = list.length > FEW ? el('button', { type: 'button', class: 'plain', text: w.showAll(list.length), on: { click: () => {
       ul.append(...list.slice(FEW).map(line));
-      all.remove();
+      more.remove();
       ul.children[FEW].querySelector('a').focus();
     } } }) : null;
-    return [ul, all];
+    past.replaceChildren(...[ul, more].filter(Boolean));
   };
-  const part = (name, list, about) => (list.length ? el('section', {}, el('h2', { text: name }), dated(list, about)) : null);
-  const cards = (name, list) => (list.length ? el('section', {}, el('h2', { text: name }), el('ul', { class: 'projects' }, list.map((c) => el('li', { class: 'project' },
-    c.note ? el('a', { class: 'title', href: to.note(c.note), text: c.name }) : el('span', { class: 'title', text: c.name }),
-    c.says ? el('span', { class: 'serif', text: c.says }) : null,
-    c.notes.length ? el('details', { class: 'fold' }, el('summary', { text: w.moreNotes(c.notes.length), 'aria-label': `${c.name}: ${w.moreNotes(c.notes.length)}` }), el('ul', { class: 'list' }, c.notes.map((n) => row(n)))) : null,
-    el('div', { class: 'foot soft small' }, el('span', { text: c.changed ? w.changed(when(c.changed)) : w.empty })))))) : null);
+  drawPast();
+  const pick = kinds.length > 1 ? el('div', { class: 'choices of-lists', role: 'group', 'aria-label': w.wentBy }, ['', ...kinds].map((k) =>
+    el('button', { type: 'button', class: 'button', value: k, 'aria-pressed': String(!k), on: { click: () => {
+      only = k;
+      for (const b of pick.children) b.setAttribute('aria-pressed', String(b.value === k));
+      drawPast();
+    } } }, el('span', { text: k ? names[k] : w.allOfThem }), el('span', { class: 'soft', text: k ? a[k].length : went.length })))) : null;
 
-  // Making one: a button for each kind, and one form.
-  let kind = '';
-  const title = el('input', { type: 'text', maxlength: 80, 'aria-label': w.noteName, placeholder: w.noteName, autocomplete: 'off' });
+  // One button to make any of them.
+  const kind = el('select', { 'aria-label': w.whatKind, hidden: a.makes.length < 2, on: { change: () => fits() } }, a.makes.map((k) => el('option', { value: k, text: w.makes[k] })));
+  const name = el('input', { type: 'text', maxlength: 80, 'aria-label': w.noteName, placeholder: w.noteName, autocomplete: 'off' });
   const day = el('input', { type: 'date', 'aria-label': w.itsDay, title: w.itsDay });
+  const fits = () => { day.hidden = kind.value !== 'events' && kind.value !== 'meetings'; };
+  fits();
   const save = el('button', { class: 'button main', text: w.create });
-  const form = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
+  const form = el('form', { class: 'inline adding', hidden: true, 'aria-label': w.newOne, on: { submit: async (e) => {
     e.preventDefault();
     if (save.disabled) return;
     save.disabled = true;
     try {
-      location.hash = to.note((await ask('/api/notebook/add-note', { divider: folder, area: a.folder, kind, title: title.value, date: day.value })).note);
+      location.hash = to.note((await ask('/api/notebook/add-note', { divider: folder, area: a.folder, kind: kind.value, title: name.value, date: day.value })).note);
     } catch (err) {
-      wrong(err);
+      says.textContent = err instanceof TypeError ? w.failed : err.message;
     }
     save.disabled = false;
-  } } }, title, day, save);
-  const makes = book.readOnly ? [] : a.makes.map((k) => {
-    const b = el('button', { type: 'button', class: 'button', text: `+ ${w.makes[k]}`, 'aria-expanded': 'false', on: { click: () => {
-      kind = kind === k ? '' : k;
-      for (const x of makes) x.setAttribute('aria-expanded', String(x === b && kind === k));
-      form.hidden = !kind;
-      form.setAttribute('aria-label', w.makes[k]);
-      day.hidden = k !== 'events' && k !== 'meetings';
-      says.textContent = '';
-      if (kind) title.focus();
-    } } });
-    return b;
-  });
+  } } }, kind, name, day, save);
+  const make = book.readOnly || !a.makes.length ? null : el('button', { type: 'button', class: 'button', text: `+ ${a.makes.length > 1 ? w.newOne : w.makes[a.makes[0]]}`, 'aria-expanded': 'false', on: { click: () => {
+    form.hidden = !form.hidden;
+    make.setAttribute('aria-expanded', String(!form.hidden));
+    says.textContent = '';
+    if (!form.hidden) name.focus();
+  } } });
 
-  const inbox = a.inbox.length ? el('section', {}, el('h2', {}, w.inbox, el('span', { class: 'soft', text: ` ${a.inbox.length}` })), el('ul', { class: 'list' }, a.inbox.map((n) => {
-    const places = el('div', { class: 'links', role: 'group', 'aria-label': w.file(n.name), hidden: true }, a.places.map((p) => {
-      const b = el('button', { type: 'button', class: colour(folder), text: p.name, on: { click: async () => {
-        b.disabled = true;
-        await sort(n, p).catch(wrong);
-        b.disabled = false;
-      } } });
-      return b;
-    }));
-    const where = el('button', { type: 'button', class: 'button', text: w.fileIn, 'aria-label': `${w.fileIn} ${n.name}`, 'aria-expanded': 'false', on: { click: () => {
-      places.hidden = !places.hidden;
-      where.setAttribute('aria-expanded', String(!places.hidden));
-      if (!places.hidden) places.querySelector('button')?.focus();
-    } } });
-    return el('li', {}, el('div', { class: 'row' }, el('div', { class: 'name' }, el('a', { href: to.note(n.note), text: n.name }), n.date ? el('span', { class: 'around', text: shortDay(localDay(n.date)) }) : null), book.readOnly || !a.places.length ? null : where), places);
-  }))) : null;
+  const glance = [a.coming.length ? el('span', { text: w.comingCount(a.coming.length) }) : null, ...(tasks ?? [])].filter(Boolean);
+  const own = [...(a.main ? [{ note: a.main, name: w.aboutIt }] : []), ...a.notes];
   return el('section', { class: 'area' },
-    el('div', { class: 'top' }, el('div', { class: 'about' }, a.main ? el('a', { class: 'title', href: to.note(a.main), text: a.name || nameOf(divider(folder)) }) : a.name ? el('strong', { class: 'title', text: a.name }) : null, a.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))), el('div', { class: 'makes' }, makes)),
-    form, says,
-    el('div', { class: 'pair' }, el('section', {}, el('h2', { text: w.coming }), a.coming.length ? dated(a.coming, true) : el('p', { class: 'soft', text: w.noneComing })), inbox || tasks ? el('div', {}, inbox, tasks) : null),
-    cards(w.kinds.projects, a.projects), cards(w.roles, a.roles),
-    el('div', { class: 'pair' }, part(w.pastEvents, a.events), part(w.meetings, a.meetings), part(w.writing, a.writing), part(w.ideas, a.ideas)));
+    el('div', { class: 'top' }, el('div', {}, el(tasks ? 'h1' : 'h2', { class: 'its-name', text: a.name || nameOf(divider(folder)) }), glance.length ? el('p', { class: 'at-a-glance soft' }, glance) : null), make),
+    form, says, named(own),
+    el('section', {}, el('div', { class: 'top' }, el('h2', { text: w.coming }), fileAll), a.coming.length ? [ahead, further] : el('p', { class: 'soft', text: w.noneComing })),
+    inbox, projects, roles,
+    went.length ? el('section', {}, el('h2', { text: w.wentBy }), pick, past) : null);
 }
 
 /** What a button opens: a name, a day when it has one, and Create. One at a time. */
@@ -1273,7 +1643,7 @@ async function showHealth(folder, mine) {
   })));
   if (today) fillChips(today);
 
-  const week = el('section', {}, el('h2', { text: w.lastWeek }), chips.children.length ? chips : null, chipsSay, p.cycle ? el('p', { class: 'soft', text: p.cycle }) : null,
+  const week = el('section', {}, el('h2', { text: w.lastWeek }), chips.children.length ? chips : null, chipsSay,
     el('div', { class: 'pair' }, weekBars(w.stepsName, p.week, (d) => d.steps, steps, p.marks.steps, (d) => d.workouts), weekBars(w.sleepName, p.week, (d) => d.sleep, hours, p.marks.sleep)),
     p.week.some((d) => d.workouts.length) ? el('p', { class: 'soft small', text: `● ${w.aWorkout}` }) : null);
 
@@ -1381,14 +1751,123 @@ async function showHealth(folder, mine) {
     a[key].length ? el('div', { class: 'asks' }, el('span', { class: 'soft small', text: says2 }), el('ul', {}, a[key].map((x) => el('li', { text: x })))) : null);
   const { coming, past } = p.appointments;
 
+  // What the page changes is read again, with what is being typed elsewhere on it kept.
+  const again = async () => { if (await typed.settle()) await route(true); };
+  const shortWeekday = (d) => localDay(d).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 3);
+  const lastDays = p.week.map((d) => d.date);
+  const task = el('select', { 'aria-label': w.whichTask });
+  const following = asking(w.followTask, async () => {
+    await ask('/api/notebook/follow', { title: task.value });
+    await again();
+  }, task);
+  following.button?.addEventListener('click', async () => {
+    if (following.form.hidden || task.options.length) return;
+    try {
+      const all = await ask('/api/notebook/follow');
+      const group = (label, repeats) => { const its = all.filter((t) => t.repeats === repeats); return its.length ? el('optgroup', { label }, its.map((t) => el('option', { value: t.title, text: t.title }))) : null; };
+      task.append(...[el('option', { value: '', text: all.length ? w.whichTask : w.noTaskToFollow }), group(w.repeating, true), group(w.onlyOnce, false)].filter(Boolean));
+      task.focus();
+    } catch (err) {
+      following.wrong.textContent = err instanceof TypeError ? w.failed : err.message;
+    }
+  });
+  const unfollow = (t) => el('button', { type: 'button', class: 'take-out', 'aria-label': w.unfollow(t.name), title: w.unfollow(t.name), text: '×', on: { click: async (e) => {
+    e.currentTarget.disabled = true;
+    try { await ask('/api/notebook/follow', { title: t.name, off: true }); await again(); } catch (err) { following.wrong.textContent = err instanceof TypeError ? w.failed : err.message; }
+  } } });
+  const ticked = !p.ticks.length && book.readOnly ? null : el('section', {}, el('h2', { text: w.theHabits }),
+    p.ticks.length ? el('ul', { class: 'seven-days' }, p.ticks.map((t) => el('li', {},
+      el('span', { class: 'seven-name' }, el('strong', { text: t.name }), el('span', { class: 'soft small', text: `${w.ofSeven(t.days.filter(Boolean).length)} · ${w.thisMonthToo(t.month)}` })),
+      el('span', { class: 'seven', role: 'img', 'aria-label': lastDays.map((d, i) => `${longDay(d)}: ${t.days[i] === null ? w.notRecorded : t.days[i] ? w.done : w.notYet}`).join(', ') },
+        t.days.map((x, i) => el('span', { class: x ? 'yes' : x === null ? 'none' : '', title: longDay(lastDays[i]), text: shortWeekday(lastDays[i]).slice(0, 1).toUpperCase() }))),
+      t.task && !book.readOnly ? unfollow(t) : null))) : null,
+    following.button, following.form, following.wrong,
+    book.readOnly ? null : el('p', { class: 'small' }, el('a', { href: '#/habits', text: w.linkHabit })));
+
+  const c = p.course;
+  const [first, last] = [day(dayOf(new Date())), day(dayOf(new Date()))];
+  for (const [input_, name] of [[first, w.firstDay], [last, w.lastDay]]) { input_.max = dayOf(new Date()); input_.title = name; input_.setAttribute('aria-label', name); }
+  first.addEventListener('change', () => { if (last.value < first.value) last.value = first.value; });
+  const had = el('select', { 'aria-label': w.period }, el('option', { value: '', text: w.hadIt }), el('option', { value: 'off', text: w.notIt }));
+  const period = asking(w.addPeriod, async () => {
+    await ask('/api/notebook/period', { from: first.value, to: last.value, ...(had.value ? { off: true } : {}) });
+    await again();
+  }, had, el('label', { class: 'dated' }, el('span', { text: w.firstDay }), first), el('label', { class: 'dated' }, el('span', { text: w.lastDay }), last));
+  const span = (x) => (x.start === x.end ? shortDay(localDay(x.start)) : `${shortDay(localDay(x.start))} – ${shortDay(localDay(x.end))}`);
+  const lateDays = c?.next && c.next < dayOf(new Date()) ? Math.round((localDay(dayOf(new Date())) - localDay(c.next)) / 86_400_000) : 0;
+  const bar = () => {
+    const of = Math.max(c.length, c.day);
+    return el('div', { class: 'cycle-bar', role: 'img', 'aria-label': w.cycleBar(c.day, c.length, c.bleeding) }, Array.from({ length: of }, (_, i) => el('span', { class: [i < c.bleeding ? 'on' : '', i + 1 === c.day ? 'now' : ''].join(' ').trim() })));
+  };
+  const went = (name, x) => {
+    const said = [x?.sleep !== undefined && w.sleepIs(hours(x.sleep)), x?.energy !== undefined && w.energyIs(x.energy.toLocaleString(locale()))].filter(Boolean).join(' · ');
+    return said ? el('li', {}, el('span', { text: name }), el('span', { class: 'soft', text: said })) : null;
+  };
+  const both = c ? [went(w.duringIt, c.during), went(w.otherDays, c.others)] : [];
+  const cycle = c ? el('section', {}, el('h2', { text: w.cycle }),
+    c.day ? el('p', { class: 'cycle-now' }, el('strong', { text: c.periodDay ? w.periodDay(c.periodDay) : w.cycleDay(c.day) }), c.next ? el('span', { class: 'soft', text: ` · ${w.nextOne(shortDay(localDay(c.next)))}${lateDays ? ` (${w.lateBy(lateDays)})` : ''}` }) : null) : null,
+    c.day && c.length ? bar() : null,
+    c.periods.length ? el('p', { class: 'soft small', text: `${w.lastOnes}: ${[...c.periods.map(span), ...(c.length ? [w.about(c.length)] : [])].join(' · ')}` }) : el('p', { class: 'soft', text: w.noPeriods }),
+    c.length ? null : el('p', { class: 'soft small', text: w.needTwo }),
+    // Only with both to look at: one alone says nothing.
+    both.every(Boolean) ? el('ul', { class: 'went' }, both) : null,
+    c.property ? [period.button, period.form, period.wrong] : book.readOnly ? null : el('p', { class: 'small' }, `${w.chooseProperty} `, el('a', { href: '#/structure', text: w.toCycle }))) : null;
+
+  // The plan: a workout a line, today's open.
+  const plan = p.routine?.plan ?? [];
+  const weekdays = [1, 2, 3, 4, 5, 6, 0].map((d) => ({ d, long: new Date(2024, 0, d || 7).toLocaleDateString(locale(), { weekday: 'long' }) }));
+  const workoutForm = (label, x, at) => {
+    const name = input(w.workoutName, { maxlength: 80, value: x?.name ?? '' });
+    const boxes = weekdays.map(({ d, long }) => el('label', { class: 'day-box' }, el('input', { type: 'checkbox', value: String(d), checked: Boolean(x?.days.includes(d)) }), el('span', { text: long.slice(0, 3), title: long })));
+    const exercises = el('textarea', { rows: 5, maxlength: 5000, 'aria-label': w.exercisesHint, placeholder: w.exercisesHint, value: x?.exercises.join('\n') ?? '' });
+    const made = asking(label, async () => {
+      await ask('/api/notebook/plan', { divider: folder, ...(x ? { at, was: x.name } : {}), name: name.value, days: boxes.map((b) => b.querySelector('input')).filter((b) => b.checked).map((b) => Number(b.value)), exercises: exercises.value });
+      await again();
+    }, name, el('fieldset', { class: 'day-boxes' }, el('legend', { class: 'soft small', text: w.planDays }), boxes), exercises,
+    x ? el('button', { type: 'button', class: 'button', text: w.takeOut, on: { click: async () => {
+      try {
+        await ask('/api/notebook/plan', { divider: folder, at, was: x.name, remove: true });
+        await again();
+      } catch (e) { made.wrong.textContent = e instanceof TypeError ? w.failed : e.message; }
+    } } }) : '');
+    made.form.classList.add('workout-form');
+    return made;
+  };
+  const planned = (x, at) => {
+    const now = x.days.includes(new Date().getDay()) && !x.done;
+    const change = workoutForm(w.changeWorkout, x, at);
+    change.button?.classList.remove('adds');
+    const did = book.readOnly || x.done?.date === dayOf(new Date()) ? null : el('button', { type: 'button', class: `button small${now ? ' main' : ''}`, text: w.didIt, on: { click: async (e) => {
+      e.target.disabled = true;
+      try {
+        await ask('/api/notebook/plan-done', { divider: folder, name: x.name, date: dayOf(new Date()) });
+        await again();
+      } catch (err) {
+        e.target.disabled = false;
+        change.wrong.textContent = err instanceof TypeError ? w.failed : err.message;
+      }
+    } } });
+    const names = x.days.map((d) => weekdays.find((y) => y.d === d).long).map((l) => l.replace(/-feira$/, '')).join(', ');
+    return el('li', { class: x.done ? 'done' : '' }, el('details', { open: now },
+      el('summary', {}, el('span', { class: 'plan-sign', 'aria-hidden': 'true', text: x.done ? '✓' : '○' }), el('span', { class: 'plan-name' }, el('strong', { text: x.name }), el('span', { class: 'soft small', text: (names || w.anyDay).replace(/^./, (l) => l.toUpperCase()) })),
+        x.done ? el('span', { class: 'soft small', text: [w.doneOn(localDay(x.done.date).toLocaleDateString(locale(), { weekday: 'long' }).replace(/-feira$/, '')), x.done.energy && `${w.energy.toLowerCase()} ${x.done.energy}/5`].filter(Boolean).join(' · ') }) : null),
+      x.exercises.length ? el('ul', { class: 'said-lines' }, x.exercises.map((e) => el('li', { text: e }))) : el('p', { class: 'soft', text: w.noExercises }),
+      el('div', { class: 'plan-does' }, did, change.button), change.form, change.wrong));
+  };
+  const adding = workoutForm(w.addWorkout);
+  const routine = plan.length ? el('section', {}, el('h2', {}, w.plan, el('a', { class: 'small open-note', href: to.note(p.routine.note), text: w.openNote })),
+    el('p', { class: 'soft small', text: w.planDone(plan.filter((x) => x.done).length, plan.length) }), el('ul', { class: 'plan' }, plan.map(planned)), adding.button, adding.form, adding.wrong)
+    : p.routine || !book.readOnly ? part(w.plan, p.routine?.note, p.routine?.words.length ? el('ul', { class: 'said-lines' }, p.routine.words.map((x) => el('li', { text: x }))) : null, adding.button, adding.form, adding.wrong) : null;
+
   const phone = folded(w.phoneFiles, p.phone);
   phone?.querySelector('summary').after(el('p', { class: 'soft small', text: w.phoneOnly }));
   turnTo(`in:${folder}`, colour(folder), folderTop(folder),
     p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
     week,
+    el('div', { class: 'pair' }, ticked, cycle),
     el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, after, back), el('div', { class: 'health-month' }, grid), under,
     el('div', { class: 'pair beside-workouts' }, did, el('div', {},
-      p.routine ? part(w.routine, p.routine.note, p.routine.words.length ? el('ul', { class: 'said-lines' }, p.routine.words.map((x) => el('li', { text: x }))) : nothing()) : null,
+      routine,
       p.goals ? part(w.goals, p.goals.note, p.goals.table ? table(p.goals.table) : nothing()) : null)),
     written,
     el('div', { class: 'pair' },
@@ -1681,7 +2160,7 @@ async function showPeople(folder, mine) {
 }
 
 /** Who was there today: the day's names, and a line to add one. */
-function withPart(date, mine) {
+function withPart(date, mine, other = false) {
   const box = el('section', { hidden: true });
   const says = el('p', { class: 'soft', role: 'status' });
   const here = el('ul', { class: 'chips with-today', 'aria-label': w.withWhom });
@@ -1689,7 +2168,7 @@ function withPart(date, mine) {
   const name = el('input', { type: 'text', 'aria-label': w.personName, placeholder: w.personName, list: 'people-names', maxlength: 80, autocomplete: 'off' });
   let shown = '';
   const show = async () => {
-    const d = await ask('/api/notebook/with').catch(() => null);
+    const d = await ask(`/api/notebook/with?date=${other ? date : ''}`).catch(() => null);
     if (!d || mine !== turn) return;
     box.hidden = !d.there || (book.readOnly && !d.today.length);
     makes = d.makes;
@@ -1706,7 +2185,7 @@ function withPart(date, mine) {
     if (sending) return;
     sending = true;
     try {
-      const { unknown } = await ask(`/api/notebook/${what}`, { date, ...sent });
+      const { unknown } = await ask(`/api/notebook/${what}`, { date, other, ...sent });
       says.className = 'soft';
       if (unknown) {
         const as = (text, how) => el('button', { type: 'button', class: 'button small', text, on: { click: () => void send('with', { ...sent, how }) } });
@@ -2058,11 +2537,12 @@ function wayBack(note) {
 }
 
 /** What was just done, at the foot of the page (Settings has its own way). It goes by itself, or with `stay` on another page. */
-function sayHere(text, stay = false) {
+function sayHere(text, stay = false, undo = null) {
   page.querySelector('.said-here')?.remove();
-  const said = el('p', { class: 'said-here', role: 'status', text });
+  const said = el('div', { class: 'said-here', role: 'status' }, el('span', { text }),
+    undo && el('button', { type: 'button', class: 'button small', text: w.undo, on: { click: () => { said.remove(); void undo(); } } }));
   page.append(said);
-  if (!stay) setTimeout(() => said.remove(), Math.max(5000, text.length * 70));
+  if (!stay) setTimeout(() => said.remove(), Math.max(undo ? 15_000 : 5000, text.length * 70));
 }
 
 /** Another name or place for the open note, at the end of its menu. */
@@ -2084,7 +2564,25 @@ function placeItems(note, place, back) {
       send: () => ['archive-note', { note }], then: () => back.hash, done: () => w.noteArchived(name) }) }] : []),
     ...(place.from ? [{ text: w.noteBack, run: () => placeDialog({ title: w.noteBackAsk(name), text: w.noteBackText(where), ok: w.noteBack,
       send: () => ['back-note', { note }], then: to.note, done: () => w.noteIsBack(name) }) }] : []),
+    { text: w.deleteNote, run: () => void deleteDialog(note, name, back).catch((err) => sayHere(err instanceof TypeError ? w.failed : err.message, true)) },
   ];
+}
+
+/** To the vault's trash, with a way back for a moment. */
+async function deleteDialog(note, name, back) {
+  const { count } = await ask(`/api/notebook/links-to?note=${encodeURIComponent(note)}`);
+  const undo = ({ trash }) => async () => {
+    try {
+      await ask('/api/notebook/undo-delete', { note, trash });
+      history.pushState(null, '', to.note(note));
+      await route(true);
+      sayHere(w.noteIsBack(name));
+    } catch (err) {
+      sayHere(err instanceof TypeError ? w.failed : err.message, true);
+    }
+  };
+  placeDialog({ title: w.deleteNoteAsk(name), text: [w.deleteNoteText, count ? w.deleteNoteLinks(count) : ''].filter(Boolean).join(' '), ok: w.deleteNote, doing: w.deletingNote,
+    send: () => ['delete-note', { note }], then: () => back.hash, done: () => w.noteDeleted(name), undo });
 }
 
 async function moveDialog(note, name) {
@@ -2106,7 +2604,7 @@ async function moveDialog(note, name) {
 }
 
 /** Asks, and does it with the note saved and still. Whatever goes wrong is said here, and the note goes on as it was. */
-function placeDialog({ title, text, fields = [], ok, send, then, done }) {
+function placeDialog({ title, text, fields = [], ok, doing = w.changingNote, send, then, done, undo }) {
   const says = el('p', { class: 'status', role: 'alert' });
   const cancel = el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } });
   const go = el('button', { type: 'submit', class: 'button main', text: ok });
@@ -2120,7 +2618,7 @@ function placeDialog({ title, text, fields = [], ok, send, then, done }) {
     const open = live;
     still(true);
     says.classList.remove('bad');
-    says.textContent = w.changingNote;
+    says.textContent = doing;
     try {
       // What can't be saved is asked about in the note itself.
       if (!(await open.saveAll())) return box.close();
@@ -2133,7 +2631,7 @@ function placeDialog({ title, text, fields = [], ok, send, then, done }) {
       box.close();
       history.replaceState(null, '', then(got.note));
       await route(true);
-      sayHere(got.left.length ? `${said} ${w.noteLinksLeft(got.left)}` : said, got.left.length > 0);
+      sayHere(got.left?.length ? `${said} ${w.noteLinksLeft(got.left)}` : said, got.left?.length > 0, undo?.(got));
     } catch (err) {
       open.held = false;
       still(false);
@@ -2147,12 +2645,43 @@ function placeDialog({ title, text, fields = [], ok, send, then, done }) {
   box.showModal();
 }
 
+/** What a craft project's card says of its note's properties. */
+const CRAFT_SAYS = ['status', 'craft', 'tools', 'materials', 'for', 'started', 'finished', 'pattern'];
+
+/** Asks for one more field: one its kind of note has, or another. `add(name, value)` is false when the note can't take it. */
+function newField(offers, add) {
+  const says = el('p', { class: 'status bad', role: 'status' });
+  const name = el('input', { type: 'text', maxlength: 40, autocomplete: 'off' });
+  const kind = el('select', {}, ['text', 'number', 'date', 'check'].map((k) => el('option', { value: k, text: w.fieldKinds[k] })));
+  const put = (what, value) => {
+    if (add(what, value)) box.close();
+    else says.textContent = w.fieldThere;
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    const what = name.value.replace(/\s+/g, ' ').trim();
+    if (!isFieldName(what)) return void (says.textContent = w.fieldNameIs);
+    put(what, kind.value === 'check' ? 'false' : kind.value === 'date' ? dayOf(new Date()) : '');
+  };
+  const box = el('dialog', { class: 'sure place-note', 'aria-label': w.newField, on: { close: () => box.remove() } }, el('h2', { text: w.newField }),
+    offers.length ? el('div', { class: 'choices offers' }, offers.map((o) => el('button', { type: 'button', class: 'button small', text: `${o.kind === 'stars' ? '★ ' : ''}${o.name.replaceAll('_', ' ')}`, on: { click: () => put(o.name, o.kind === 'check' ? 'false' : '') } }))) : null,
+    el('form', { on: { submit } }, el('label', {}, offers.length ? w.otherField : w.fieldName, name), el('label', {}, w.fieldKind, kind), says,
+      el('div', { class: 'choices' }, el('button', { class: 'button main', text: w.addDivider }), el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } }))));
+  page.append(box); // where the notebook's own look is
+  box.showModal();
+  if (!offers.length) name.focus();
+}
+
+/** The day's note shown as any other, with all that is in it. */
+let wholeDay = '';
+
 async function showNote(note, mine) {
   if (closed(note)) throw new Error(w.phoneOwn);
   const daysIn = () => ask(`/api/notebook/days?note=${encodeURIComponent(note)}`).catch(() => []);
   const [{ text, place }, found] = await Promise.all([ask(`/api/notebook/note?place&note=${encodeURIComponent(note)}`), daysIn()]);
   if (text === null) throw new Error(w.notThere);
   if (mine !== turn) return;
+  if (place.date && wholeDay !== note) return showToday(mine, { note, date: place.date, place });
   const folder = topOf(note);
   const d = divider(folder);
   const title = note.split('/').at(-1).replace(/\.md$/i, '');
@@ -2160,12 +2689,34 @@ async function showNote(note, mine) {
   const back = wayBack(note);
   const yaml = el('textarea', { class: 'properties', 'aria-label': w.properties, spellcheck: 'false', rows: 2 });
   const details = el('section', { class: 'details', hidden: true }, el('span', { class: 'soft small', text: w.properties }), yaml);
-  // A divider whose new notes start from a template has their fields at the top, ready to fill in.
-  const fields = d?.template ? noteFields({ label: w.fieldsHead, readOnly: book.readOnly, set: (name, value) => {
-    yaml.value = withField(yaml.value, name, value);
+  const written = (next) => {
+    yaml.value = next;
     yaml.dispatchEvent(new Event('input', { bubbles: true }));
     yaml.dispatchEvent(new Event('change', { bubbles: true }));
-  } }) : null;
+  };
+  // A tasks list's own properties are its list's, a day's are its habits, and a template's would be filled in for every note.
+  const fields = d && d.kind !== 'tasks' && !place.day ? noteFields({ words: () => w, readOnly: book.readOnly, set: (name, value) => written(withField(yaml.value, name, value)), add: () => addField() }) : null;
+  const addField = () => {
+    const { yaml: now, body: text } = live.parts;
+    newField(offersIn(now === null ? null : yaml.value, text, fields.known), (name, value) => {
+      const next = live.begin() ? withNewField(yaml.value, name, value) : null;
+      if (next === null) return false;
+      written(next);
+      fields.show(next, text);
+      fields.focus(name);
+      return true;
+    });
+  };
+  let typeFor;
+  const know = async () => {
+    const type = /^(?:type|tipo):.*$/m.exec(live?.parts.yaml ?? '')?.[0] ?? '';
+    if (!fields || typeFor === type) return;
+    typeFor = type;
+    const known = await ask(`/api/notebook/fields?note=${encodeURIComponent(note)}`).catch(() => null);
+    if (mine !== turn || !known) return;
+    fields.known = known;
+    fields.again();
+  };
   const status = el('span', { class: 'status', role: 'status' });
   const says = el('p', { class: 'status bad', role: 'status' });
   const body = timed(writing(w.text, note, says, mine), note, says);
@@ -2174,7 +2725,7 @@ async function showNote(note, mine) {
   const pdf = reading(note, mine, () => live?.sync());
   const oracle = noteOracle(note, mine, () => live?.sync());
   // What the page shows by itself isn't said again in the text, until everything is asked for.
-  let everything = false;
+  let everything = Boolean(place.date);
   let days = found;
   let leftOffAbove = false;
   let tidyFor;
@@ -2187,9 +2738,13 @@ async function showNote(note, mine) {
   const craft = noteCraft(note, mine, () => live?.sync(), (is) => {
     leftOffAbove = is;
     tidy();
+    if (!fields) return;
+    fields.said = is ? CRAFT_SAYS : [];
+    fields.again();
   });
   const person = aboutPerson(note, mine);
-  const helps = () => Promise.all([pdf.refresh(), oracle.refresh(), craft.refresh(), person.refresh()]);
+  const recipe = d?.kind === 'recipes' ? recipeTop(note) : null;
+  const helps = () => Promise.all([pdf.refresh(), oracle.refresh(), craft.refresh(), person.refresh(), know()]);
   let readFor;
   let daysFor = null;
   let linkedFor = '';
@@ -2207,7 +2762,7 @@ async function showNote(note, mine) {
     return all.map((h) => ({ text: h.text, deep: h.level - top, run: () => body.goTo(h.at) }));
   });
   const more = dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
-    ...pdf.more(), ...oracle.more(), ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askFiles(body, 'image/png,image/jpeg,image/gif,image/webp,image/avif') }, { text: w.addFile, run: () => askFiles(body) }, { text: w.addTime, run: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) }]),
+    ...pdf.more(), ...oracle.more(), ...(book.readOnly || !fields ? [] : [{ text: w.addField, run: addField }]), ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askFiles(body, 'image/png,image/jpeg,image/gif,image/webp,image/avif') }, { text: w.addFile, run: () => askFiles(body) }, { text: w.addTime, run: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) }]),
     ...(live?.parts.yaml === null ? [] : [{ text: w.properties, on: !details.hidden, run: () => {
       details.hidden = !details.hidden;
       if (details.hidden) return;
@@ -2215,6 +2770,10 @@ async function showNote(note, mine) {
       yaml.focus({ preventScroll: true });
     } }]),
     { text: w.showEverything, on: everything, run: () => {
+      if (place.date) {
+        wholeDay = '';
+        return void route(true);
+      }
       everything = !everything;
       tidy();
     } },
@@ -2224,11 +2783,12 @@ async function showNote(note, mine) {
   tidy();
   turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : 'today', `note ${d ? colour(folder) : 'c0'}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
-      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, body.dom, says, person.dom, runeDays(note, mine), links);
+      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, body.dom, says, person.dom, runeDays(note, mine), links);
   live = new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
     changed: (whole, parts) => {
       if (parts.yaml === null) details.hidden = true;
       fields?.show(parts.yaml, parts.body);
+      recipe?.show(whole);
       contents.hidden = body.headings().length < 2;
       void findLinks(whole);
       const says = `${parts.yaml}\n${LEFT_OFF.exec(parts.body)?.[0] ?? ''}\n${/!\[.*/.exec(parts.body)?.[0] ?? ''}`;
@@ -2273,12 +2833,42 @@ function agenda(g) {
 /** A task's title. One that is only emojis isn't crossed out when done, which would hide it: it fades. */
 const titled = (title) => el('span', { class: /\p{L}|\p{N}/u.test(title) ? '' : 'signs', text: title });
 
+/** A list's colour is its place among the synced ones: the same on every page, and on the phone. */
+const listDot = (key) => {
+  const at = (book.taskLists ?? []).indexOf(key);
+  return el('span', { class: `list-dot${at < 0 ? '' : ` l${at % 8}`}`, 'aria-hidden': 'true' });
+};
+/** What a task says, and its list below. `more`: said after the list. */
+const taskWords = (t, list, key, repeats, more = []) => el('span', { class: 'what' }, titled(t.title),
+  el('span', { class: 'soft small of-list' }, listDot(key), list, repeats && el('span', { class: 'repeats', role: 'img', 'aria-label': w.repeats, title: w.taskRepeats, text: '↻' }), ...more));
+const taskMark = (t) => el('span', { class: 'mark', role: 'img', 'aria-label': t.checked ? w.done : w.toDo, text: t.checked ? '✓' : '○' });
+/** A task's day, said as near as it is. */
+const dayTag = (date, late) => {
+  const n = daysTo(date);
+  const said = late && n > -31 || n === 1 ? new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(n, 'day')
+    : n > 1 && n < 14 ? localDay(date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) : shortDay(localDay(date));
+  return el('span', { class: `day-tag${late ? ' late' : ''}`, title: longDay(date), text: said });
+};
+/** The days a task is most often given: [name, YYYY-MM-DD]. Next week is its Monday. */
+const nearDays = () => {
+  const on = (n) => dayOf(new Date(new Date().setHours(12, 0, 0, 0) + n * 86_400_000));
+  return [[w.today, on(0)], [w.tomorrow, on(1)], [w.nextWeek, on((8 - new Date().getDay()) % 7 || 7)], [w.noDate, '']];
+};
+
 /** The pencil of a task still to do, in its list's note. `was`: { id, list, title, due, repeats } there; `done` gets the lists' page as it is then. */
 const pencil = (was, name, done) => {
   const button = el('button', { type: 'button', class: 'pencil', title: w.changeIt, 'aria-label': `${w.changeIt}: ${name}`, 'data-key': `pencil ${was.id}`, on: { click: () => {
     if (was.repeats) return sayHere(w.taskRepeats);
     const title = el('input', { type: 'text', maxlength: 500, value: was.title, autocomplete: 'off' });
-    const due = el('input', { type: 'date', value: was.due ?? '' });
+    const due = el('input', { type: 'date', value: was.due ?? '', on: { input: () => near() } });
+    const quick = el('div', { class: 'choices near-days', role: 'group', 'aria-label': w.dueOn }, nearDays().map(([text, date]) => el('button', { type: 'button', class: 'button small', value: date, text, title: date ? longDay(date) : null, on: { click: () => {
+      due.value = date;
+      near();
+    } } })));
+    const near = () => {
+      for (const b of quick.children) b.setAttribute('aria-pressed', String(!due.validity.badInput && b.value === due.value));
+    };
+    near();
     const says = el('p', { class: 'status bad', role: 'status' });
     const save = el('button', { class: 'button main', text: w.save });
     const cancel = el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } });
@@ -2298,7 +2888,7 @@ const pencil = (was, name, done) => {
       save.disabled = cancel.disabled = false;
     };
     const box = el('dialog', { class: 'sure place-note', 'aria-label': w.changeTask, on: { cancel: (e) => save.disabled && e.preventDefault(), close: () => box.remove() } },
-      el('h2', { text: w.changeTask }), el('form', { on: { submit } }, el('label', {}, w.taskWords, title), el('label', {}, w.dueOn, due), says, el('div', { class: 'choices' }, save, cancel)));
+      el('h2', { text: w.changeTask }), el('form', { on: { submit } }, el('label', {}, w.taskWords, title), quick, el('label', {}, w.otherDay, due), says, el('div', { class: 'choices' }, save, cancel)));
     page.append(box); // where the notebook's own look is
     box.showModal();
     title.focus();
@@ -2306,9 +2896,10 @@ const pencil = (was, name, done) => {
   return button;
 };
 
-/** Which list the tasks page was left on. */
+/** Which list the tasks page was left on, and the list and the day of what is added. */
 let onlyList = '';
 let addsTo = '';
+let addsOn = 0;
 
 /** Every synced list together, by when it's due. A tick stays where it was until the page is opened again. */
 async function showTasks(folder, mine) {
@@ -2323,11 +2914,10 @@ async function showTasks(folder, mine) {
   const body = el('div', {});
   const line = (t, dated) => {
     const day = (d) => shortDay(localDay(d));
-    const about = [names.get(t.list) ?? t.listName, dated && t.due && day(t.due), !t.id && w.notSent].filter(Boolean).join(', ');
-    const what = el('span', { class: 'what' }, titled(t.title), el('span', { class: 'soft small', text: ` ${about}` }));
+    const what = taskWords(t, names.get(t.list) ?? t.listName, t.list, t.repeats, [!t.id && ` · ${w.notSent}`]);
     let top;
     if (!t.id || book.readOnly) {
-      top = el('div', { class: `line${t.checked ? ' ticked' : ''}` }, el('span', { class: 'mark', role: 'img', 'aria-label': t.checked ? w.done : w.toDo, text: t.checked ? '✓' : '○' }), what);
+      top = el('div', { class: `line${t.checked ? ' ticked' : ''}` }, taskMark(t), what);
     } else {
       const box = el('input', { type: 'checkbox', on: { change: async () => {
         const checked = box.checked;
@@ -2337,6 +2927,7 @@ async function showTasks(folder, mine) {
           await ask(`/api/notebook/${t.list ? 'tick' : 'task'}`, { date: p.date, list: t.list, id: t.id, title: t.title, checked });
           t.checked = checked;
           says.textContent = '';
+          count();
         } catch (e) {
           box.checked = t.checked;
           wrong(e);
@@ -2360,76 +2951,113 @@ async function showTasks(folder, mine) {
       t.older && opens(w.older(t.older.length), el('p', { class: 'extra soft', text: w.olderOf(t.older.map(day).join(' · ')) })),
       t.details && opens(w.details, el('p', { class: 'extra' }, t.details.split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? el('a', { href: x, target: '_blank', rel: 'noopener noreferrer', text: x }) : x)))),
     ].filter(Boolean);
-    return el('li', {}, el('div', { class: 'one' }, top, t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
-      t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null), more.map((m) => m[1]));
+    return el('li', {}, el('div', { class: 'one task' }, top, t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
+      t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null, dated && t.due ? dayTag(t.due, dated === 'late') : null), more.map((m) => m[1]));
   };
   const group = (at) => {
     const all = p[at].filter((t) => !onlyList || t.list === onlyList);
     if (!all.length) return null;
-    const ul = el('ul', { class: 'tasks' }, all.map((t) => line(t, at !== 'today')));
-    if (at !== 'old' && at !== 'done') return el('section', {}, el('h2', {}, w.when[at], el('span', { class: 'soft', text: ` ${all.length}` })), ul);
+    const ul = el('ul', { class: 'tasks' }, all.map((t) => line(t, at === 'overdue' ? 'late' : at !== 'today')));
+    if (at !== 'old' && at !== 'done') {
+      const n = el('span', { class: 'soft how-done' });
+      counts.push(() => {
+        const done = all.filter((t) => t.checked).length;
+        n.textContent = at === 'today' && done ? ` ${w.doneOf(done, all.length)}` : ` ${all.length - done || ''}`;
+      });
+      return el('section', {}, el('h2', {}, w.when[at], n), ul);
+    }
     return el('details', { class: 'fold' }, el('summary', {}, w.when[at], el('span', { class: 'soft', text: ` ${all.length}` })), at === 'old' ? el('p', { class: 'soft small', text: w.oldText }) : null, ul);
   };
+  let counts = [];
+  /** The numbers beside the names: what is still to do. */
+  const count = () => {
+    for (const c of counts) c();
+    const open = ['overdue', 'today', 'next', 'noDate'].flatMap((at) => p[at]).filter((t) => !t.checked);
+    for (const b of only.children) b.lastChild.textContent = open.filter((t) => !b.value || t.list === b.value).length || '';
+  };
   const draw = () => {
+    counts = [];
     const groups = ['overdue', 'today', 'next', 'noDate', 'old', 'done'].map(group).filter(Boolean);
     body.replaceChildren(...(groups.length ? groups : [el('p', { class: 'soft', text: w.noTasksHere })]));
+    for (const b of only.children) b.setAttribute('aria-pressed', String(b.value === onlyList));
+    count();
   };
   const options = (on) => p.lists.map((l) => el('option', { value: l.key, selected: l.key === on, text: l.name }));
-  const only = el('select', { 'aria-label': w.whichList, on: { change: () => {
-    onlyList = only.value;
+  const only = el('div', { class: 'choices of-lists', role: 'group', 'aria-label': w.whichList }, [{ key: '', name: w.allLists }, ...p.lists].map((l) => el('button', { type: 'button', class: 'button small', value: l.key, on: { click: () => {
+    onlyList = l.key;
     if (onlyList) list.value = addsTo = onlyList;
     draw();
-  } } }, el('option', { value: '', text: w.allLists }), options(onlyList));
+  } } }, l.key ? listDot(l.key) : null, l.name, el('span', { class: 'soft' }))));
   const list = el('select', { 'aria-label': w.toList, on: { change: () => { addsTo = list.value; } } }, options(addsTo));
   const title = el('input', { type: 'text', maxlength: 500, 'aria-label': w.newTask, placeholder: w.newTask, autocomplete: 'off' });
-  const due = el('input', { type: 'date', 'aria-label': w.dueOn, title: w.dueOn });
+  const due = el('input', { type: 'date', 'aria-label': w.otherDay, hidden: true });
+  const days = el('select', { 'aria-label': w.dueOn, on: { change: () => {
+    due.hidden = days.value !== 'other';
+    if (!due.hidden) return due.focus();
+    addsOn = days.selectedIndex;
+  } } }, nearDays().map(([text], i) => el('option', { value: String(i), text })), el('option', { value: 'other', text: w.otherDay }));
+  days.selectedIndex = addsOn;
   const add = el('button', { class: 'button main', text: w.addIt });
   const form = el('form', { class: 'inline adding', on: { submit: async (e) => {
     e.preventDefault();
     if (add.disabled) return;
+    // Another day chosen and not written, or half written, isn't no day.
+    if (!due.hidden && !due.value) {
+      due.setCustomValidity(due.validity.badInput ? '' : w.chooseDay);
+      due.reportValidity();
+      due.setCustomValidity('');
+      return;
+    }
     add.disabled = true;
     try {
-      p = await ask('/api/notebook/add-task', { list: list.value, title: title.value, due: due.value });
-      if (onlyList && onlyList !== list.value) only.value = onlyList = '';
+      p = await ask('/api/notebook/add-task', { list: list.value, title: title.value, due: due.hidden ? nearDays()[days.value][1] : due.value });
+      if (onlyList && onlyList !== list.value) onlyList = '';
       title.value = due.value = says.textContent = '';
+      due.hidden = true;
+      days.selectedIndex = addsOn;
       draw();
     } catch (err) {
       wrong(err);
     }
     add.disabled = false;
     title.focus();
-  } } }, title, list, due, add);
+  } } }, title, list, days, due, add);
+  form.classList.add('new-task');
   draw();
-  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), p.lists.length > 1 ? only : null),
+  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) })), p.lists.length > 1 ? only : null,
     book.readOnly || !p.lists.length ? null : form, says, body,
     notes.length ? el('details', { class: 'fold' }, el('summary', { text: w.listNotes }), notes.map(chapter)) : null);
 }
 
-function tasks(g, change, again) {
+function tasks(g, change, again, past = false) {
   if (!book.google) return el('p', { class: 'soft', text: w.noGoogleTasks });
   if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
   const one = (late) => (t) => {
-    const about = el('span', { class: 'what' }, titled(t.title), el('span', { class: 'soft small', text: ` ${t.list}${late ? `, ${shortDay(localDay(t.due))}` : ''}` }));
-    if (!t.id || book.readOnly) {
-      return el('div', { class: `line${t.checked ? ' ticked' : ''}` }, el('span', { class: 'mark', role: 'img', 'aria-label': t.checked ? w.done : w.toDo, text: t.checked ? '✓' : '○' }), about);
-    }
+    const about = taskWords(t, t.list, t.key, t.recurring);
+    const row = (...inside) => el('div', { class: 'one task' }, inside, late ? past ? el('span', { class: 'day-tag', text: shortDay(localDay(t.due)) }) : dayTag(t.due, true) : null);
+    if (!t.id || book.readOnly) return row(el('div', { class: `line${t.checked ? ' ticked' : ''}` }, taskMark(t), about));
     const box = el('input', { type: 'checkbox', 'data-key': `task ${t.id}`, on: { change: () => change('task', { id: t.id, title: t.said ?? t.title, checked: box.checked }, box) } });
     box.checked = t.checked;
     const line = el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, about);
-    return t.pen ? el('div', { class: 'one' }, line, pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from))) : line;
+    return row(line, t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null);
   };
   if (!g.overdue.length && !g.dueToday.length) return el('p', { class: 'soft', text: w.noTasks });
+  const head = (text, more = '') => el('p', { class: 'small task-head' }, el('strong', { text }), more && el('span', { class: 'soft', text: ` ${more}` }));
+  const done = g.dueToday.filter((t) => t.checked).length;
   return [
-    ...(g.overdue.length ? [el('strong', { class: 'small', text: w.overdue }), ...g.overdue.map(one(true))] : []),
-    ...(g.dueToday.length ? [g.overdue.length ? el('strong', { class: 'small', text: w.dueToday }) : null, ...g.dueToday.map(one(false))] : []),
+    ...(g.overdue.length ? [head(w.overdue), ...g.overdue.map(one(true))] : []),
+    ...(g.dueToday.length ? [g.overdue.length || done ? head(past ? w.dueThen : w.dueToday, done ? w.doneOf(done, g.dueToday.length) : '') : null, ...g.dueToday.map(one(false))] : []),
   ];
 }
+/** A number of the notes' as the language writes it: 0,9 in Portuguese. */
+const decimal = (n) => (locale().startsWith('pt') && /^-?\d+\.\d+$/.test(String(n)) ? String(n).replace('.', ',') : String(n ?? ''));
+
 /** A habit: a tick is a click, a number opens a field; one filled in by itself only shows. */
 function habit(h, change) {
   const [mark, says] = h.done ? ['✓', w.done] : h.rest ? ['💤', w.rest] : ['○', w.notYet];
-  const value = h.input === 'text' ? linkName(h.typed) : h.value;
+  const value = h.input === 'text' ? linkName(h.typed) : decimal(h.value);
   const inside = () => [el('span', { role: 'img', 'aria-label': says, text: mark }), h.name,
-    value ? el('span', { class: 'soft', text: `${value}${h.target === undefined ? '' : ` / ${h.target}`}` }) : null,
+    value ? el('span', { class: 'soft', text: `${value}${h.target === undefined ? '' : ` / ${decimal(h.target)}`}` }) : null,
     h.streak > 0 ? el('span', { class: 'soft', title: w.inARow(h.streak, h.weeks), text: `🔥 ${h.streak}` }) : null];
   const item = el('li', { class: h.done ? 'done' : '' });
   if (!h.input || book.readOnly) {
@@ -2443,7 +3071,7 @@ function habit(h, change) {
     return item;
   }
   const button = el('button', { ...key, title: w.fillIn, on: { click: () => {
-    const field = el('input', { type: 'text', inputmode: 'decimal', 'aria-label': h.name, value: h.typed, autocomplete: 'off' });
+    const field = el('input', { type: 'text', inputmode: 'decimal', 'aria-label': h.name, value: h.input === 'text' ? h.typed : decimal(h.typed), autocomplete: 'off' });
     const close = () => {
       item.replaceChildren(button);
       button.focus();
@@ -2552,13 +3180,15 @@ function dayTop(d, change, choices) {
   ].filter(Boolean);
 }
 /** The day's events and tasks, side by side. */
-function dayPlans(d, change, again) {
+function dayPlans(d, change, again, past = false) {
+  // Only today's agenda is written: another day without one has none coming.
+  if (past && !(book.google && d.google)) return [];
   const g = book.google ? d.google : null;
   const open = g ? [...g.overdue, ...g.dueToday].filter((t) => !t.checked).length : 0;
   return [
     d.google?.says ? el('p', { class: 'soft', text: d.google.says }) : null,
     d.google?.missing.length ? el('p', { class: 'soft' }, `${w.missing(d.google.missing.join(', '))} `, el('a', { href: '#/accounts', text: w.accounts })) : null,
-    el('div', { class: 'two' }, folding('agenda', w.agenda, g ? g.events.filter((e) => e.state !== 'over').length : 0, agenda(d.google)).box, folding('tasks', w.tasks, open, tasks(d.google, change, again)).box),
+    el('div', { class: 'two' }, folding('agenda', w.agenda, g && !past ? g.events.filter((e) => e.state !== 'over').length : 0, past && !g.events.length ? el('p', { class: 'soft', text: w.noEventsThen }) : agenda(d.google)).box, folding('tasks', w.tasks, open, past && !g.overdue.length && !g.dueToday.length ? el('p', { class: 'soft', text: w.noTasksThen }) : tasks(d.google, change, again, past)).box),
   ].filter(Boolean);
 }
 
@@ -2567,7 +3197,7 @@ function titlesAs() {
   let titles = [];
   // An artist's note has no status, and a project worked on today is being made whatever its note says.
   const how = (m) => m.status || w.doing[m.kind] || '';
-  const image = (m) => picture(m.cover, 'thumb', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: ICONS[m.kind] }));
+  const image = (m) => picture(m.cover, 'thumb', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: iconOf(m) }));
   const stars = (m) => m.rating && el('span', { class: 'soft by', role: 'img', 'aria-label': w.stars(m.rating), text: '★'.repeat(m.rating) });
   const inside = (m) => [el('span', { class: 'photo' }, image(m)), el('span', { class: 'title', text: m.name }), how(m) ? el('span', { class: 'soft', text: how(m) }) : null, stars(m) || null];
   const card = (m) => el('li', {}, m.note ? el('a', { href: to.note(m.note) }, inside(m)) : el('div', {}, inside(m)));
@@ -2629,8 +3259,8 @@ function inboxPart(notes, mine) {
   return box;
 }
 
-/** What was watched, read, played or listened to today: what the day's note has, and a line to add to it. */
-function mediaPart(mine) {
+/** What was watched, read, played or listened to today, or on another `date`: what the day's note has, and a line to add to it. */
+function mediaPart(mine, date = '') {
   const has = titlesAs();
   let shown = '';
   const says = el('p', { class: 'soft', role: 'status' });
@@ -2638,7 +3268,7 @@ function mediaPart(mine) {
   const part = folding('media', w.dayMedia, 0, inside, has.choose);
   let known = [];
   const show = async () => {
-    const all = await ask('/api/notebook/media').catch(() => null);
+    const all = await ask(`/api/notebook/media?date=${date}`).catch(() => null);
     if (!all || mine !== turn) return;
     known = all.known;
     // Only where there are games to have been played.
@@ -2678,7 +3308,7 @@ function mediaPart(mine) {
     e.preventDefault();
     add.disabled = true;
     try {
-      const { note, made } = await ask('/api/notebook/media', { kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value, ...(isPlay() ? { system: system.value } : {}) });
+      const { note, made } = await ask('/api/notebook/media', { date, kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value, ...(isPlay() ? { system: system.value } : {}) });
       says.className = 'soft';
       says.replaceChildren(!made ? w.mediaThere : isPlay() ? w.playMade : w.mediaMade, ' ', el('a', { href: to.note(note), text: note.split('/').at(-1).replace(/\.md$/i, '') }));
       title.value = stars.value = system.value = '';
@@ -2696,11 +3326,16 @@ function mediaPart(mine) {
   return { box: part.box, show };
 }
 
-async function showToday(mine) {
+/** Today; or `other`, a day's note opened as one: { note, date, place }. */
+async function showToday(mine, other = null) {
+  const address = `/api/today${other ? `?date=${other.date}` : ''}`;
   // The notebook's own answer has the day's note: after midnight it is another one.
-  const [d, inbox, now, choices] = await Promise.all([ask('/api/today'), ask('/api/notebook/inbox'), ask('/api/notebook'), ask('/api/notebook/choices')]);
+  const [d, inbox, now, choices] = await Promise.all([ask(address), other ? null : ask('/api/notebook/inbox'), ask('/api/notebook'), ask('/api/notebook/choices')]);
   book = now;
-  const { text } = await ask(`/api/notebook/note?note=${encodeURIComponent(book.today)}`);
+  const note = other?.note ?? book.today;
+  const past = other !== null && other.date !== dayOf(new Date());
+  const { text } = await ask(`/api/notebook/note?note=${encodeURIComponent(note)}`);
+  if (other && text === null) throw new Error(w.notThere);
   if (mine !== turn) return;
   let changing = 0;
   let before = Promise.resolve();
@@ -2710,7 +3345,7 @@ async function showToday(mine) {
     changing++;
     before = before.then(async () => {
       try {
-        await ask(`/api/notebook/${what}`, { date: d.date, ...sent });
+        await ask(`/api/notebook/${what}`, { date: d.date, other: other !== null, ...sent });
         topSays.textContent = '';
         await again(from);
       } catch (e) {
@@ -2722,7 +3357,7 @@ async function showToday(mine) {
     return before;
   };
   const top = el('div', {}, dayTop(d, change, choices));
-  const plans = el('div', {}, dayPlans(d, change, (from) => again(from)));
+  const plans = el('div', {}, dayPlans(d, change, (from) => again(from), past));
   // Leaving a field saves it: the day isn't drawn again under a click that is still being made.
   let held = false;
   for (const part of [top, plans]) {
@@ -2732,18 +3367,37 @@ async function showToday(mine) {
     });
   }
   const says = el('p', { class: 'status bad', role: 'status' });
-  const body = timed(writing(w.dayText, book.today, says, mine), book.today, says);
+  const body = timed(writing(w.dayText, note, says, mine), note, says);
   const status = el('span', { class: 'status', role: 'status' });
   const question = el('section', { class: 'ask', hidden: true });
-  const media = text === null ? null : mediaPart(mine);
-  const people = text === null ? null : withPart(d.date, mine);
-  turnTo('today', 'c0', el('h1', { text: localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()) }), top, topSays,
+  const media = text === null ? null : mediaPart(mine, other?.date);
+  const people = text === null ? null : withPart(d.date, mine, other !== null);
+  const folder = topOf(note);
+  const back = other && wayBack(note);
+  const showAll = () => {
+    wholeDay = note;
+    void route(true);
+  };
+  const more = other && dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
+    ...(book.readOnly ? [] : [{ text: w.addFile, run: () => askFiles(body) }]), { text: w.showEverything, run: showAll }, { text: w.openObsidian, href: obsidian(note) },
+    ...(book.readOnly ? [] : placeItems(note, other.place, back))]);
+  const rest = el('p', { class: 'soft', hidden: true }, `${w.moreInDay} `, el('button', { type: 'button', class: 'plain', text: w.showEverything, on: { click: showAll } }));
+  const links = el('div', {});
+  // The days beside it, its week and its month: the card at the top of the note links them.
+  const near = other && /^%% vault-sync:start day %%[^]*?^(.*\[\[.*)$[^]*?^%% vault-sync:end day %%/m.exec(text)?.[1];
+  if (near) void ask('/api/notebook/links', { note, text: near }).then((found) => {
+    const open = found.filter((l) => !l.locked && !closed(l.note));
+    if (open.length) links.replaceChildren(el('h2', { text: w.linked }), el('div', { class: 'links' }, open.map((l) => el('a', { class: colour(topOf(l.note)), href: to.note(l.note), text: l.name }))));
+  }, () => {});
+  const name = other ? longDay(d.date) : localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+  turnTo(other ? `in:${folder}` : 'today', other ? `note ${colour(folder)}` : 'c0',
+    other ? el('div', { class: 'head' }, el('div', { class: 'top' }, back, el('div', { class: 'tools' }, more)), el('div', { class: 'named' }, el('h1', { text: name }))) : el('h1', { text: name }), top, topSays,
     el('div', { class: 'top day-top' }, el('h2', { text: w.theDay }), text === null ? null : el('span', { class: 'inline' }, ...(book.readOnly ? [] : [el('button', { type: 'button', class: 'plain small', text: w.addTime, title: 'Ctrl+;', on: { click: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) } }),
       el('button', { type: 'button', class: 'plain small', text: w.addImage, on: { click: () => askImages(body) } })]), status)), question,
-    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, plans, people?.box, media?.box, inboxPart(inbox, mine));
+    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, rest, plans, people?.box, media?.box, inbox && inboxPart(inbox, mine), links);
   /** `from`: what was just changed here; none for the look every minute. */
   const again = async (from = null) => {
-    const next = await ask('/api/today').catch(() => null);
+    const next = await ask(address).catch(() => null);
     if (!next || mine !== turn) return;
     if (next.date !== d.date || (text === null && next.note)) return void route(true);
     for (let i = 0; held && i < 40; i++) await new Promise((done) => setTimeout(done, 50));
@@ -2753,7 +3407,7 @@ async function showToday(mine) {
     if (!typing && (from || !changing)) {
       const key = (top.contains(on) || plans.contains(on)) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.ariaLabel)?.property}`);
       top.replaceChildren(...dayTop(next, change, choices));
-      plans.replaceChildren(...dayPlans(next, change, again));
+      plans.replaceChildren(...dayPlans(next, change, again, past));
       if (key) [top, plans].flatMap((part) => [...part.querySelectorAll('[data-key]')]).find((x) => x.dataset.key === key)?.focus();
     }
     void media?.show();
@@ -2762,8 +3416,9 @@ async function showToday(mine) {
   todayTimer = setInterval(() => document.hidden || void again(), 60_000);
   if (text === null) return;
   let kept = '';
-  live = new LiveNote({ note: book.today, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => route(true),
-    changed: (_, parts) => {
+  live = new LiveNote({ note, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (other ? (location.hash = back.hash) : route(true)),
+    changed: (whole, parts) => {
+      rest.hidden = !other || !(besides(whole) || (past && !(book.google && d.google) && agendaIn(whole)));
       // A habit or a task changed in the note: shown without waiting for the minute.
       const now = parts.before + (parts.after ?? '');
       if (kept && kept !== now) void again();
@@ -2771,7 +3426,125 @@ async function showToday(mine) {
     } });
 }
 
-/** A divider in the settings: whether it shows, and the page it opens on. The loose notes only have the first. */
+/** The dividers as they are now, after a change that can bring one out from behind More, or send it there. */
+async function dividersAgain() {
+  const { dividers } = await ask('/api/notebook');
+  book.dividers = dividers.map((now) => Object.assign(divider(now.folder) ?? {}, now));
+  if (!screens.hidden) tabs('settings');
+}
+
+/** What moves a divider's row: drawn up and down, or with the arrow keys. The others go around it, so it's never let go. */
+function gripOf(d, row, moved) {
+  const by = (up) => {
+    const other = up ? row.previousElementSibling : row.nextElementSibling;
+    return other?.dataset.moves ? other : null;
+  };
+  const step = (up) => {
+    const other = by(up);
+    if (other) row[up ? 'after' : 'before'](other);
+    return Boolean(other);
+  };
+  const middle = (x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
+  let was = null;
+  const order = () => [...row.parentNode.querySelectorAll('[data-moves]')].map((x) => x.dataset.moves).join('\n');
+  const end = () => {
+    if (was === null) return;
+    row.classList.remove('moving');
+    if (order() !== was) moved();
+    was = null;
+  };
+  return el('button', { type: 'button', class: 'grip', title: w.moveHow, 'aria-label': w.moveDivider(nameOf(d)), on: {
+    pointerdown: (e) => {
+      if (e.button) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      was = order();
+      row.classList.add('moving');
+    },
+    pointermove: (e) => {
+      if (was === null) return;
+      // Near the edge, the page goes along.
+      const box = screens.getBoundingClientRect();
+      if (e.clientY < box.top + 50) screens.scrollBy(0, -12);
+      else if (e.clientY > box.bottom - 50) screens.scrollBy(0, 12);
+      while (by(true) && e.clientY < middle(by(true))) step(true);
+      while (by(false) && e.clientY > middle(by(false))) step(false);
+    },
+    pointerup: end, pointercancel: end,
+    keydown: (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      if (step(e.key === 'ArrowUp')) { moved(); row.scrollIntoView({ block: 'nearest' }); }
+    },
+  } }, el('span', { 'aria-hidden': 'true', text: '⠿' }));
+}
+
+/** The order the rows have now, kept one change after the other. */
+let ordering = Promise.resolve();
+function keepOrder(list) {
+  const folders = [...list.querySelectorAll('[data-moves]')].map((x) => x.dataset.moves);
+  ordering = ordering.then(async () => {
+    try {
+      await ask('/api/notebook/order', { folders });
+      await dividersAgain();
+      await placesAgain();
+    } catch (err) {
+      showToast(err instanceof TypeError ? w.failed : err.message, 'err');
+    }
+  });
+}
+
+/** Under the dividers: their order and their colours, for Obsidian too. */
+let placesAgain = async () => {};
+function placesBox(first) {
+  const box = el('div', { class: 'its-places' });
+  const draw = (p) => {
+    const says = el('p', { class: 'muted', role: 'status', text: p.colours === 'waiting' ? w.coloursWait : w.coloursText });
+    const colours = el('input', { type: 'checkbox', checked: p.colours !== 'off', on: { change: async () => {
+      colours.disabled = true;
+      try {
+        draw({ ...p, ...(await ask('/api/notebook/obsidian-colours', { on: colours.checked })) });
+      } catch (err) {
+        colours.checked = !colours.checked;
+        colours.disabled = false;
+        showToast(err instanceof TypeError ? w.failed : err.message, 'err');
+      }
+    } } });
+    box.replaceChildren(...[
+      p.ordered ? el('p', { class: 'muted', text: p.renames.length ? w.orderHere : w.orderSame }) : null,
+      p.ordered ? el('div', { class: 'actions' },
+        p.renames.length ? el('button', { type: 'button', class: 'secondary', text: w.orderThere, on: { click: async () => {
+          const names = el('ul', {}, p.renames.map((m) => el('li', { text: `${m.from} → ${m.to}` })));
+          if (await confirmDialog(w.orderAsk, [w.orderAskText, names, w.orderAskAfter], w.orderDo)) await changeDividers([['number-divider', {}]], box, w.orderDone);
+        } } }) : null,
+        el('button', { type: 'button', class: 'plain small', text: w.orderByNames, on: { click: async () => {
+          try {
+            await ask('/api/notebook/order', { folders: null });
+            location.reload();
+          } catch (err) { showToast(err instanceof TypeError ? w.failed : err.message, 'err'); }
+        } } })) : null,
+      p.colours ? el('label', { class: 'switch' }, colours, w.coloursThere) : null, p.colours ? says : null,
+    ].filter(Boolean));
+  };
+  draw(first);
+  placesAgain = async () => { if (box.isConnected) draw(await ask('/api/notebook/places')); };
+  return box;
+}
+
+/** The colours to choose from, under the divider's row. */
+function colourPick(d, row, button) {
+  const pick = el('div', { class: 'colours', role: 'group', 'aria-label': w.colourOf(nameOf(d)) }, [...w.colourNames.keys()].sort((a, b) => (a || 99) - (b || 99)).map((n) =>
+    el('button', { type: 'button', class: colourClass(n), title: w.colourNames[n], 'aria-label': w.colourNames[n], 'aria-pressed': String(d.colour === n), on: { click: async () => {
+      try {
+        await ask('/api/notebook/colour', { folder: d.folder, colour: n });
+        await dividersAgain();
+        button.className = `swatch ${colour(d.folder)}`;
+        for (const b of pick.children) b.setAttribute('aria-pressed', String(b.className === colourClass(n)));
+      } catch (err) { showToast(err instanceof TypeError ? w.failed : err.message, 'err'); }
+    } } })));
+  row.append(pick);
+}
+
+/** A divider in the settings: its place, its colour, whether it shows, and the page it opens on. The loose notes only have the third. */
 function dividerRow(d, choices) {
   const says = el('span', { class: 'muted' });
   const tell = () => { says.textContent = d.hidden ? w.hiddenText : d.folder ? w.kindTexts[d.kind] : w.looseText; };
@@ -2799,13 +3572,20 @@ function dividerRow(d, choices) {
     d.hidden = !show.checked;
     row.classList.toggle('off', d.hidden);
     if (kind) kind.hidden = d.hidden;
-    // Another one may come out from behind More, or go there.
-    const { dividers } = await ask('/api/notebook');
-    for (const now of dividers) Object.assign(divider(now.folder) ?? {}, { more: now.more, hidden: now.hidden });
-    if (!screens.hidden) tabs('settings');
+    await dividersAgain();
   }, () => { show.checked = !d.hidden; }) } });
   tell();
-  const line = el('div', { class: 'kind-line' }, el('label', { class: 'switch' }, show, el('span', { class: `swatch ${colour(d.folder)}` }), el('span', { class: 'named' }, el('span', { text: nameOf(d) }), says)), ...(kind ? [kind] : []));
+  const changes = d.folder && choices;
+  // The Archive is always behind More.
+  if (changes && !d.archive) row.dataset.moves = d.folder;
+  const swatch = changes ? el('button', { type: 'button', class: `swatch ${colour(d.folder)}`, title: w.colourOf(nameOf(d)), 'aria-label': w.colourOf(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
+    const open = row.querySelector('.colours');
+    if (open) open.remove();
+    else colourPick(d, row, swatch);
+    swatch.setAttribute('aria-expanded', String(!open));
+  } } }) : el('span', { class: `swatch ${colour(d.folder)}` });
+  const line = el('div', { class: 'kind-line' }, !choices ? null : changes && !d.archive ? gripOf(d, row, () => keepOrder(row.parentNode)) : el('span', { class: 'grip' }), swatch,
+    el('label', { class: 'switch' }, show, el('span', { class: 'named' }, el('span', { text: nameOf(d) }), says)), ...(kind ? [kind] : []));
   row.append(line);
   if (d.folder && choices) {
     const edit = el('button', { type: 'button', class: 'plain small', text: w.changeIt, 'aria-label': w.changeDivider(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
@@ -2842,11 +3622,13 @@ async function changeDividers(steps, box, done) {
   }
 }
 
+/** NotesBook's own templates, and the page each one is for. */
+const OWN_TEMPLATES = { project: 'projects', recipe: 'recipes' };
 /** The template of the new notes. `value()`: what was chosen; undefined on a page that has its own for each kind of note. */
 function templatePick(choices, kind, chosen) {
-  const gone = chosen && chosen !== 'project' && !choices.templates.some((t) => t.template === chosen);
+  const gone = chosen && !OWN_TEMPLATES[chosen] && !choices.templates.some((t) => t.template === chosen);
   const pick = el('select', { name: 'template' },
-    el('option', { value: '', text: w.blankNote }), el('option', { value: 'project', text: w.simpleProject }), choices.templates.map((t) => el('option', { value: t.template, text: t.name })),
+    el('option', { value: '', text: w.blankNote }), el('option', { value: 'project', text: w.simpleProject }), el('option', { value: 'recipe', text: w.simpleRecipe }), choices.templates.map((t) => el('option', { value: t.template, text: t.name })),
     gone ? el('option', { value: chosen, text: w.templateGone, disabled: true }) : null);
   pick.value = chosen;
   const box = el('label', {}, w.newNotesFrom, pick);
@@ -2856,8 +3638,8 @@ function templatePick(choices, kind, chosen) {
   const forKind = (k) => {
     box.hidden = !choices.withTemplate.includes(k);
     own.hidden = !box.hidden;
-    // A project needs a status to show among the projects.
-    if (!touched) pick.value = k === 'projects' ? 'project' : '';
+    // A project needs a status to show among the projects, and a recipe its two parts.
+    if (!touched) pick.value = Object.keys(OWN_TEMPLATES).find((t) => OWN_TEMPLATES[t] === k) ?? '';
   };
   if (kind) { box.hidden = !choices.withTemplate.includes(kind); own.hidden = !box.hidden; }
   return { nodes: [box, own], forKind, value: () => (box.hidden ? undefined : pick.value) };
@@ -2976,7 +3758,10 @@ async function showGlance(mine) {
   const clock = new Date().toTimeString().slice(0, 5);
   const g = book.google ? d?.google : null;
   const next = g?.events.filter((e) => e.state !== 'over' && e.start > clock).map((e) => e.start).sort()[0];
-  const says = own ? [own.of && w.habitsDone(own.done, own.of), g && (next ? w.nextAt(next) : w.noMore), g && w.tasksLeft([...g.overdue, ...g.dueToday].filter((t) => !t.checked).length)].filter(Boolean).join(' · ') : w.noDay;
+  const says = own ? [own.of && ['✅', w.habitsDone(own.done, own.of)], g && ['🗓️', next ? w.nextAt(next) : w.noMore],
+    g && ['📋', w.tasksLeft([...g.overdue, ...g.dueToday].filter((t) => !t.checked).length)]].filter(Boolean) : [['', w.noDay]];
+  // What is counted stands out: "2 of 4", "21:00".
+  const numbers = (text) => text.split(/(\d[\d:]*(?: (?:of|de) \d+)?)/).map((x, i) => (i % 2 ? el('strong', { text: x }) : x));
   const covers = el('ul', { class: 'shelf' }, h.going.slice(0, GOING_SHOWN).map((i) => onShelf(i, 'now')));
   const all = h.going.length > GOING_SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(h.going.length), on: { click: () => {
     covers.append(...h.going.slice(GOING_SHOWN).map((i) => onShelf(i, 'now')));
@@ -2984,12 +3769,16 @@ async function showGlance(mine) {
     covers.children[GOING_SHOWN].querySelector('a').focus();
   } } }) : null;
   const inside = el('div', {}, h.going.length ? [covers, all] : el('p', { class: 'soft', text: w.nothingOn }));
+  const apps = h.apps.length ? el('div', { class: 'my-apps' }, el('ul', { 'aria-label': w.myApps },
+    h.apps.map((a) => el('li', {}, el('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer', title: a.url }, el('span', { 'aria-hidden': 'true', text: a.icon }), ` ${a.name} ↗`))))) : null;
   const going = folding('home-now', w.goingOn, h.going.length, inside, h.going.length ? cardsOrList('home-now', inside) : null).box;
   const run = (r) => el('li', {}, el('span', { text: r.name }), el('span', { class: 'run' }, r.current ? `🔥 ${w.runOf(r.current, r.weeks)}` : el('span', { class: 'soft', text: w.noStreak }),
     r.best > r.current ? el('span', { class: 'soft', text: w.bestRun(w.runOf(r.best, r.weeks)) }) : null));
-  turnTo('home', 'at-home', el('h1', { text: w.home }),
-    el('a', { class: 'glance', href: '#/today' }, el('strong', { text: longDay(h.today) }), el('span', { class: 'soft', text: says })),
+  turnTo('home', 'at-home', el('h1', { text: longDay(h.today) }),
+    el('a', { class: 'glance', href: '#/today' }, says.map(([icon, text]) => el('span', {}, icon && el('span', { 'aria-hidden': 'true', text: `${icon} ` }), numbers(text))), el('span', { class: 'glance-go', text: `${w.openToday} →` })),
     going,
+    // Outside the part above, so that it stays when that is folded.
+    apps,
     el('div', { class: 'two glances' }, folding('home-month', w.theMonth, 0, glanceMonth(h, mine)).box,
       el('div', {}, h.records.length ? folding('home-streaks', w.streaks, h.records.filter((r) => r.current).length, el('ul', { class: 'runs' }, h.records.map(run))).box : null,
         folding('home-before', w.thisDay, h.before.length, h.before.length
@@ -3091,7 +3880,8 @@ async function showSettings(kind, sub, mine) {
       choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => opens({ openIn })),
       el('p', { class: 'muted', text: w.opens.openInText })]),
     el('h2', { text: w.pages }), el('p', { class: 'muted', text: w.pagesText }),
-    el('div', { class: 'kinds' }, book.dividers.map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
+    el('div', { class: 'kinds' }, book.dividers.slice().sort((a, b) => Number(a.archive || !a.folder) - Number(b.archive || !b.folder)).map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
+    choices && placesBox(choices),
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
   page.hidden = true;
   screens.hidden = false;
@@ -3149,7 +3939,10 @@ async function route(again = false) {
     return;
   }
   const hash = location.hash || '#/today';
+  if (hash !== shownHash) wholeDay = '';
   live = null;
+  void awake?.release().catch(() => {});
+  awake = null;
   clearInterval(todayTimer);
   const mine = ++turn;
   const wasSettings = inSettings(kindOf(shownHash));
@@ -3171,6 +3964,7 @@ async function route(again = false) {
     }
     if (kind === 'in') await showFolder(what, mine);
     else if (kind === 'note') await showNote(what, mine);
+    else if (kind === 'cook') await showCook(what, mine);
     else if (kind === 'book') showBook(what);
     else if (kind === 'find') await showFound(what, mine);
     else if (inSettings(kind)) await showSettings(kind, what, mine);
@@ -3179,8 +3973,8 @@ async function route(again = false) {
   } catch (e) {
     if (mine !== turn) return;
     // A note that doesn't open still has its way back.
-    const d = kind === 'note' ? divider(topOf(what)) : null;
-    turnTo(d ? `in:${d.folder}` : '', d ? colour(d.folder) : 'grey', kind === 'today' || kind === 'home' ? null : wayBack(kind === 'note' ? what : ''), failed(e));
+    const d = kind === 'note' || kind === 'cook' ? divider(topOf(what)) : null;
+    turnTo(d ? `in:${d.folder}` : '', d ? colour(d.folder) : 'grey', kind === 'today' || kind === 'home' ? null : wayBack(kind === 'note' || kind === 'cook' ? what : ''), failed(e));
   }
   if (mine !== turn || kind === 'find' || again) return;
   toTop();

@@ -9,6 +9,7 @@ import type { Config } from './config.ts';
 import { dayLists, linkTarget } from './dailyMedia.ts';
 import { addDays, localDate } from './dates.ts';
 import { acceptsManual, combine, formatValue, type HabitDef, type HabitType, isAutomatic, manualProperty, parseValue, usersProperty } from './habits.ts';
+import { followedTask } from './habitTasks.ts';
 import { TEXTS } from './i18n.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
 import { type Cover, pictures } from './notebook.ts';
@@ -113,7 +114,7 @@ export function withTyped(habits: HabitDef[], note: string): string {
   for (const h of habits.filter(isAutomatic)) {
     const final = parseValue(h.type, readProperty(note, h.property));
     const typed = acceptsManual(h) ? parseValue(h.type, readProperty(note, manualProperty(h))) : undefined;
-    const listed = dayLists(h).some((l) => readListProperty(note, l).length) || undefined;
+    const listed = dayLists(h).some((l) => readListProperty(note, l).length) || followedTask(h, note) || undefined;
     if ((typed === undefined && !listed) || (h.combine === 'sum' && final !== undefined)) continue;
     values[h.property] = formatValue(combine(h.type, h.combine, [final, typed, listed])!);
   }

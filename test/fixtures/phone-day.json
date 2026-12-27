@@ -14,6 +14,13 @@
   },
   "home": "Home.md",
   "inbox": "Inbox",
+  "apps": [
+   {
+    "icon": "📚",
+    "name": "StoryGraph",
+    "url": "https://app.example/me"
+   }
+  ],
   "day": {
    "folder": "Journal",
    "format": "YYYY/MM/YYYY-MM-DD dddd [Week] WW",

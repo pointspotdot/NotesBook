@@ -172,4 +172,5 @@ tray icon offers **Restart NotesBook (updated)** (right-click it), with a notifi
 
 ## Every week an account must sign in again
 
-The Google app is still in Testing: publish it (see [Google setup](google-setup.md), step 5).
+The Google app is in Testing, where Google ends each sign-in after 7 days. You can leave it so and sign in every week,
+or publish it to stop that (see [Google setup](google-setup.md), step 5).

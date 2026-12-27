@@ -12,7 +12,7 @@ import kotlin.math.roundToLong
 // test/fixtures/phone-day.json.
 
 /** Why a change can't be made in this note, for the screen to say. */
-enum class Refusal { LINE_SAYS_MORE, NOT_A_BIRTHDAY, NOT_BY_HAND, MOVING, NOT_A_NUMBER, NO_PROPERTIES, TASK_CHANGED, NO_MARKERS, TASK_SIGNS, EMPTY, NOTE_CHANGED, HALF_SECTION, OLD_TASK, KEPT_NAME, NOT_A_YEAR, NO_PROJECT, TWO_PROJECTS, NO_SYSTEM, TWO_PLAYS, NO_ENDING, IS_A_NOTE, NOT_LINKED }
+enum class Refusal { LINE_SAYS_MORE, NOT_A_BIRTHDAY, NOT_BY_HAND, MOVING, NOT_A_NUMBER, NO_PROPERTIES, TASK_CHANGED, NO_MARKERS, TASK_SIGNS, EMPTY, NOTE_CHANGED, HALF_SECTION, OLD_TASK, KEPT_NAME, NOT_A_YEAR, NO_PROJECT, TWO_PROJECTS, NO_SYSTEM, TWO_PLAYS, NO_ENDING, IS_A_NOTE, NOT_LINKED, FIELD_THERE, BAD_DAYS, LOGGED, NO_LOG }
 
 class Refused(val why: Refusal) : Exception(why.name)
 
@@ -172,7 +172,17 @@ object DayNote {
     }
 
     /** Whether what the day's lists say ticks a habit, whatever was typed: a book read, for one that follows books. */
-    fun listed(text: String, h: DayHabit) = h.lists.any { list(text, it).isNotEmpty() }
+    fun listed(text: String, h: DayHabit) = h.lists.any { list(text, it).isNotEmpty() } || h.tasks.any { taskTicked(text, it) == true }
+
+    private val TICKED = Regex("""^(?:> ?)*- \[([ xX])] (.+?)\s*%%t\d+%%\s*$""")
+    private fun titleKey(s: String) = plainText(nfc(s)).replace(Regex("\\s+"), " ").trim().lowercase()
+
+    /** Whether the day has the task ticked, as src/habitTasks.ts finds it; null when it isn't in the day. In two lists, one tick is enough. */
+    fun taskTicked(text: String, title: String): Boolean? {
+        val asked = titleKey(title).ifEmpty { return null }
+        return text.split(Regex("\r?\n")).mapNotNull { TICKED.find(it)?.destructured }
+            .filter { (_, said) -> titleKey(said).let { it == asked || it.startsWith("$asked · ") } }.takeIf { it.isNotEmpty() }?.any { (box) -> box != " " }
+    }
 
     /** The day's value of a habit, counting what was typed by hand and what its lists say, which the PC only joins at its next refresh. */
     fun value(text: String, h: DayHabit): String {

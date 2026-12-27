@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The covers for the phone. The app on the phone has no access to the internet, so the PC keeps a copy of each web cover
-// of the shelf's, the games' and the people's notes in the app's folder in the vault, which the vault's sync carries like any other
+// of the shelf's, the games', the people's and the recipes' notes in the app's folder in the vault, which the vault's sync carries like any other
 // file. A copy is named after its address (coverName), so the app finds it from what the note says, with no list to
 // keep. Only made once the app has written its own files there: without it, no one would look at them.
 
@@ -12,6 +12,8 @@ import { texts } from './i18n.ts';
 import type { Log } from './log.ts';
 import { detailKeys } from './mediaDetails.ts';
 import { dividerPages, filesIn } from './notebook.ts';
+// @ts-expect-error: a page's module, plain JavaScript.
+import { recipeFacts } from './settings/static/page/recipes.js';
 import { readProperty } from './vault/frontmatter.ts';
 import type { VaultIO } from './vault/io.ts';
 import { phoneStatusPath } from './vault/layout.ts';
@@ -50,12 +52,12 @@ async function wanted(c: Config): Promise<{ urls: Set<string>; all: boolean }> {
   const urls = new Set<string>();
   let all = true;
   for (const d of await dividerPages(c)) {
-    if (d.hidden || !d.folder || !['shelf', 'people', 'systems'].includes(d.kind)) continue;
+    if (d.hidden || !d.folder || !['shelf', 'people', 'systems', 'recipes'].includes(d.kind)) continue;
     for await (const file of filesIn(c.vaultPath, d.folder)) {
       if (!/\.md$/i.test(file)) continue;
       const text = await fs.readFile(path.join(c.vaultPath, file), 'utf8').catch(() => null);
       if (text === null) all = false;
-      const said = (readProperty(text ?? '', key) ?? '').trim();
+      const said = d.kind === 'recipes' ? (recipeFacts(text ?? '').cover ?? '') : (readProperty(text ?? '', key) ?? '').trim();
       if (/^https:\/\/[^\s"<>]+$/i.test(said)) urls.add(said);
     }
   }

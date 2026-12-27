@@ -46,6 +46,15 @@ test('an area says what is coming, from any of its folders, and what is past', a
   assert.deepEqual([names(a.inbox), a.meetings, a.makes], [['Lunch'], [], ['events', 'meetings']]);
 });
 
+test('what went by says the first thing written in it, and the events have their folder', async () => {
+  await write(`${CLUB}/📅 Events/2027-03-09 Open day.md`, '---\ndate: 2027-03-09\n---\n%% vault-sync:start evento %%\nFrom Google\n%% vault-sync:end evento %%\n\n## Notes\nForty people **came**.\nMore.\n');
+  const a = await area();
+  assert.deepEqual(a.events.map((n) => n.says), ['Forty people came.', undefined]);
+  assert.equal(a.eventsIn, `${CLUB}/📅 Events`);
+  await write('Work/Projects/One.md');
+  assert.equal((await readArea(c, 'Work', NOW)).areas[0].eventsIn, undefined);
+});
+
 test('a project is a folder or a note, with what its main note says before its headings', async () => {
   const a = await area();
   assert.deepEqual(a.projects.map((p) => [p.name, p.says, names(p.notes)]), [['Seed library', 'Seeds to borrow.', ['2027-03-10 Sorting']], ['Map', 'Open gardens.', []]]);
@@ -88,7 +97,7 @@ test('the phone app shows the same page', async () => {
   await write(`${D}/Loose.md`);
   await write(`${D}/Other/Thing.md`);
   await write(`${D}/Choir/Reuniões/2027-02-01 Voices.md`);
-  await write(`${D}/Choir/Reuniões/No day.md`);
+  await write(`${D}/Choir/Reuniões/No day.md`, '# No day\n\n## Notes\n- We **sang**.\n');
   await write(`${D}/Choir/Reuniões/2027-03-20.md`, '---\ntime: "9:00"\n---\n');
   await write(`${D}/Choir/Ideias/Tour.md`, '- a list\n');
   await write(`${CLUB}/🔁 Projects/Empty of words/Notes/One.md`);
@@ -125,6 +134,7 @@ test('the phone app shows the same page', async () => {
     page: p.areas.map((a) => ({
       folder: a.folder, name: a.name, main: a.main ?? null, notes: a.notes.map((n) => n.note), coming: dated(a.coming), inbox: dated(a.inbox),
       projects: cards(a.projects), roles: cards(a.roles), events: dated(a.events), meetings: dated(a.meetings), writing: dated(a.writing), ideas: dated(a.ideas),
+      says: Object.fromEntries([...a.events, ...a.meetings, ...a.writing, ...a.ideas].flatMap((n) => (n.says ? [[n.note, n.says]] : []))),
     })),
   };
   const file = new URL('./fixtures/area-page.json', import.meta.url);

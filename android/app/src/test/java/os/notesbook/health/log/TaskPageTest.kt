@@ -66,6 +66,19 @@ class TaskPageTest {
         assertEquals("Call Ann", words.second.title)
     }
 
+    @Test fun `a list has its place by its note, or by its name in Google`() {
+        assertEquals(1, TaskPage.place(lists, "work", "Another name"))
+        assertEquals(0, TaskPage.place(lists, null, "🏠: Home"))
+        assertEquals(-1, TaskPage.place(lists, null, "Garden"))
+    }
+
+    @Test fun `the near days are today, tomorrow, next Monday and none`() {
+        fun d(s: String) = LocalDate.parse(s)
+        assertEquals(listOf(d("2026-12-26"), d("2026-12-27"), d("2026-12-28"), null), TaskPage.nearDays(d("2026-12-26")))
+        // On a Monday, the next one.
+        assertEquals(d("2027-01-04"), TaskPage.nearDays(d("2026-12-28"))[2])
+    }
+
     @Test fun `what is ticked while the page is open keeps its place`() {
         val home = TaskPage.ticked(note("home"), "t1", "Call Sam", true)
         fun ids(stay: Set<String>) = TaskPage.of(lists, TaskPage.tasks(home, lists[0])!!, day, today, stay).groups.mapValues { (_, all) -> all.map { it.id } }

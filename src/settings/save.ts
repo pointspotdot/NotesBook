@@ -5,12 +5,15 @@
 // never undoes a change made on another (an account added, the theme). A save is refused if that part
 // of the file changed since the page read it.
 
+import { listedTasks, type PageTask } from '../notebookTasks.ts';
+import { addDays, localDate } from '../dates.ts';
+import { repeatingIn } from '../habitTasks.ts';
 import { propertiesFor } from '../vault/propertyNames.ts';
 import { ATTENTION_KIND_INFO } from '../attention.ts';
 import { createHash } from 'node:crypto';
 import { promises as fs, statSync } from 'node:fs';
 import { type FieldError, type TaskListConfig, validateConfig } from '../config.ts';
-import { DEFAULT_ROLES, type VaultRoles } from '../vault/roles.ts';
+import { dailyNote, DEFAULT_ROLES, vaultFile, type VaultRoles } from '../vault/roles.ts';
 import { roleWarnings } from './roleWarnings.ts';
 import { APP_TYPE_LABELS } from '../apps.ts';
 import { COMBINE, DEFAULT_HABITS, DONE_WHEN, HABIT_TYPES, type HabitDef, PHONE_TYPES } from '../habits.ts';
@@ -50,7 +53,7 @@ export interface StoredSettings {
   /** The habits in effect (a new user's, for a file without a habits list). */
   habits: HabitDef[];
   /** What the Habits screen offers: the phone's data types (with their summaries and units) and the choices. */
-  habitCatalog: typeof HABIT_CATALOG;
+  habitCatalog: typeof HABIT_CATALOG & { /** The titles of the lists' tasks, for a habit to follow: those that repeat first. */ tasks: { title: string; repeats: boolean }[] };
   /** What the Apps screen offers: the types, with their headings in the vault. */
   appTypes: typeof APP_TYPE_LABELS;
   /** What the Notifications screen offers: each kind, with its level. */
@@ -85,6 +88,19 @@ export function partOf(raw: any, part: Part): unknown {
 }
 const versionsOf = (raw: any) => Object.fromEntries(PARTS.map((p) => [p, hash(partOf(raw, p))])) as Record<Part, string>;
 
+/** The tasks of the synced lists, and those that repeat in the last week's notes, each title once. */
+export async function tasksToFollow(raw: any, vault: VaultRoles): Promise<{ title: string; repeats: boolean }[]> {
+  if (typeof raw.vaultPath !== 'string' || !Array.isArray(raw.taskLists)) return [];
+  const all = await listedTasks({ vaultPath: raw.vaultPath, vault, taskLists: raw.taskLists.filter((l: any) => typeof l?.note === 'string') }).catch(() => new Map<string, PageTask>());
+  const byTitle = new Map<string, boolean>();
+  for (const t of all.values()) if (!t.checked || t.repeats) byTitle.set(t.title, byTitle.get(t.title) || Boolean(t.repeats));
+  await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async (n) => {
+    const note = await fs.readFile(vaultFile(raw.vaultPath, dailyNote(vault, addDays(localDate(new Date()), -n))), 'utf8').catch(() => '');
+    for (const title of repeatingIn(note)) byTitle.set(title, true);
+  }));
+  return [...byTitle].map(([title, repeats]) => ({ title, repeats })).sort((a, b) => Number(b.repeats) - Number(a.repeats) || a.title.localeCompare(b.title));
+}
+
 export async function readSettings(file: string): Promise<StoredSettings> {
   const raw = JSON.parse(await fs.readFile(file, 'utf8'));
   const settings = structuredClone(raw);
@@ -94,7 +110,7 @@ export async function readSettings(file: string): Promise<StoredSettings> {
   const roles = rolesOf(raw);
   return {
     settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, tmdbKeySet: !!raw.tmdbKey, igdbKeySet: !!raw.igdbKey, roles, roleWarnings: roleWarnings(raw.vaultPath, roles, undefined, Boolean(raw.accounts?.length)),
-    habits: habitsOf(raw), habitCatalog: HABIT_CATALOG, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
+    habits: habitsOf(raw), habitCatalog: { ...HABIT_CATALOG, tasks: await tasksToFollow(raw, roles) }, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
   };
 }
 

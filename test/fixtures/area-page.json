@@ -5,7 +5,7 @@
   "10 ✊ Community/Choir/Ideias/Tour.md": "- a list\n",
   "10 ✊ Community/Choir/Reuniões/2027-02-01 Voices.md": "",
   "10 ✊ Community/Choir/Reuniões/2027-03-20.md": "---\ntime: \"9:00\"\n---\n",
-  "10 ✊ Community/Choir/Reuniões/No day.md": "",
+  "10 ✊ Community/Choir/Reuniões/No day.md": "# No day\n\n## Notes\n- We **sang**.\n",
   "10 ✊ Community/Loose.md": "",
   "10 ✊ Community/Other/Thing.md": "",
   "10 ✊ Community/🌳 Garden Club/🌳 Garden Club.md": "",
@@ -285,7 +285,8 @@
    ],
    "meetings": [],
    "writing": [],
-   "ideas": []
+   "ideas": [],
+   "says": {}
   },
   {
    "folder": "10 ✊ Community/Choir",
@@ -334,7 +335,11 @@
      "",
      false
     ]
-   ]
+   ],
+   "says": {
+    "10 ✊ Community/Choir/Reuniões/No day.md": "We sang.",
+    "10 ✊ Community/Choir/Ideias/Tour.md": "a list"
+   }
   }
  ]
 }
