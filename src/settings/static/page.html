@@ -18,9 +18,10 @@
         <a href="#/today" data-screen="today">Today</a>
         <a href="#/welcome" data-screen="welcome">Getting started</a>
         <a href="#/overview" data-screen="overview">Overview</a>
-        <a href="#/accounts" data-screen="accounts">Accounts</a>
+        <a href="#/accounts" data-screen="accounts">Google</a>
         <a href="#/calendars" data-screen="calendars">Calendars</a>
         <a href="#/tasks" data-screen="tasks">Tasks</a>
+        <a href="#/linear" data-screen="linear">Linear</a>
         <a href="#/structure" data-screen="structure">Folders and notes</a>
         <a href="#/habits" data-screen="habits">Habits</a>
         <a href="#/apps" data-screen="apps">Media apps</a>
@@ -60,11 +61,9 @@
       </section>
 
       <section class="screen" id="screen-accounts" hidden>
-        <h1>Accounts</h1>
+        <h1>Google</h1>
         <p class="muted">The Google accounts NotesBook reads calendars and tasks from. Each signs in through your own Google Cloud project (its client is under General), and its sign-in stays on this PC.</p>
         <div id="accounts-list"><p class="muted">Loading…</p></div>
-        <h2>Linear</h2>
-        <div id="linear"><p class="muted">Loading…</p></div>
         <h2>Add account</h2>
         <div id="new-client" hidden>
           <p>First, a small Google Cloud project of your own, so nobody else's server is involved. It takes about ten minutes, once:
@@ -113,6 +112,11 @@
           note in the tasks folder (under Folders and notes) and a tag: <code>- [ ] task #gtask/&lt;tag&gt;</code>.</p>
         <div id="tasklists-list"><p class="muted">Loading…</p></div>
         <div class="savebar" data-part="tasks"><span class="save-status muted">No changes.</span><button type="button" class="save" disabled>Save</button></div>
+      </section>
+
+      <section class="screen" id="screen-linear" hidden>
+        <h1>Linear</h1>
+        <div id="linear"><p class="muted">Loading…</p></div>
       </section>
 
       <section class="screen" id="screen-structure" hidden>

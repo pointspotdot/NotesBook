@@ -3,7 +3,7 @@
 
 
 export const $ = (sel) => document.querySelector(sel);
-export const SCREENS = ['today', 'welcome', 'overview', 'accounts', 'calendars', 'tasks', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
+export const SCREENS = ['today', 'welcome', 'overview', 'accounts', 'calendars', 'tasks', 'linear', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
 
 // --- Language ----------------------------------------------------------------------------------------
 

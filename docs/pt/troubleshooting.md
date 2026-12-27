@@ -151,7 +151,7 @@ quando o serviço reinicia. Botão direito no ícone → **Settings** outra vez.
 
 ## As definições não mostram os meus calendários
 
-A conta mostra **Falta uma permissão** no ecrã Contas: clica em **Dar permissão** (vê [Preparar a
+A conta mostra **Falta uma permissão** no ecrã Google: clica em **Dar permissão** (vê [Preparar a
 Google](google-setup.md), "Iniciar sessão outra vez"). Até lá, só aparecem os calendários que já estão nas definições.
 
 ## A Google recusa iniciar sessão com uma conta nova ("Access blocked")
@@ -169,7 +169,7 @@ tarefas marcadas não são enviadas; uma marca feita entretanto é enviada quand
 ## As minhas issues do Linear não estão na agenda
 
 A agenda só tem as que estão atribuídas a ti e em curso, ou para hoje ou para antes. Se essas também faltarem, vê
-**Definições → Google → Contas**, em **Linear**: quando o Linear recusou a chave, cria uma nova lá. Vê
+**Definições → Contas → Linear**: quando o Linear recusou a chave, cria uma nova lá. Vê
 [Linear](linear.md#quando-alguma-coisa-corre-mal).
 
 ## Todas as contas têm de iniciar sessão outra vez depois de voltar a uma versão antiga

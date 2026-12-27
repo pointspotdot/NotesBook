@@ -642,6 +642,11 @@ li > .links { padding: 4px 4px 14px; }
 .screens .subjects:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
 .screens .subjects a { display: flex; align-items: center; min-height: 40px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--soft); text-decoration: none; }
 .screens .subjects a.active { border-color: var(--link); color: var(--ink); font-weight: 600; }
+/* What a tab holds, under it. */
+.screens .beside:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 18px; }
+.screens .beside a { display: flex; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 17px; color: var(--soft); text-decoration: none; }
+.screens .beside a:hover { background: var(--hover); }
+.screens .beside a.active { border-color: var(--link); color: var(--ink); font-weight: 600; }
 /* One group of a screen alone: the rest of it isn't there. */
 .screens[data-part="review"] :is(#screen-structure > :is(h1, p.muted), #structure-form > .group:not([data-group="review"]), .group[data-group="review"] > summary) { display: none; }
 .screens:not([data-part=""]) #screen-general > :is(h1, p.muted), .screens:not([data-part=""]) .group-tools { display: none; }

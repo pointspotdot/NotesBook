@@ -142,7 +142,7 @@ export async function importSettingsFile(file) {
   const r = await api('POST', '/api/settings/import', { file: data, version: v.version });
   if (r.status === 200) {
     await loadAll();
-    showToast(tr`Imported. Sign in to each Google account on this PC if the Accounts screen asks. The service uses the settings at its next refresh.`);
+    showToast(tr`Imported. Sign in to each Google account on this PC if the Google screen asks. The service uses the settings at its next refresh.`);
   } else if (r.status === 409) {
     showToast(tr`Not imported: the settings were changed elsewhere meanwhile. Try again.`, 'err');
   } else {

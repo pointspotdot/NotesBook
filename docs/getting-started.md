@@ -31,7 +31,7 @@ One question at a time. **Back** goes to the one before, and nothing is made unt
    all of it later, under **Settings → Appearance → Sections**.
 4. **What you want to keep up each day.** The habits to tick or fill in, and any of your own.
 5. **Google**, if you use Google Calendar or Google Tasks. **Leave it for later** and everything else works; you connect it
-   whenever you like, under **Settings → Google → Accounts**. To connect it now, [Google setup](google-setup.md) has the
+   whenever you like, under **Settings → Accounts → Google**. To connect it now, [Google setup](google-setup.md) has the
    steps: at the end you download a file, open it here, and give your account a short name, such as `personal`.
 
 **Make my notebook** makes the folders, the templates and the first notes, and opens the notebook in a window of its own.

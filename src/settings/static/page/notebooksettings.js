@@ -5,7 +5,7 @@
 import { $, SCREENS, api, el, fmtTime, said, sayHtml, speak } from './core.js';
 import { around, find } from './settingsfind.js';
 import { openReview } from './structure.js';
-import { ENTRIES, FOR_TODAY, OWN, PARTS, above, entryOf, placeOf, placesToFind } from './settingsmap.js';
+import { ENTRIES, FOR_TODAY, INSIDE, OWN, PARTS, above, besideOf, entryOf, placeOf, placesToFind, tabsOf } from './settingsmap.js';
 
 let box = null;
 let router;
@@ -29,7 +29,7 @@ export async function openScreens(paper, language) {
   if (box) return;
   paper.replaceChildren(
     el('div', { class: 'side' }, el('input', { type: 'search', id: 'find-setting', autocomplete: 'off', on: { input: () => void drawFound(), keydown: findKeys } }), el('nav', { id: 'nav' })),
-    el('div', { class: 'shown' }, el('section', { id: 'found', hidden: true }), el('a', { class: 'back', href: '#/settings' }), el('a', { class: 'up' }), el('nav', { class: 'subjects' }),
+    el('div', { class: 'shown' }, el('section', { id: 'found', hidden: true }), el('a', { class: 'back', href: '#/settings' }), el('a', { class: 'up' }), el('nav', { class: 'subjects' }), el('nav', { class: 'beside' }),
       el('details', { class: 'about' }, el('summary'), html.querySelector('#guide')),
       OWN.map((id) => el('section', { id: `own-${id}`, hidden: true })), el('h1', { id: 'part-name' }),
       [...html.querySelectorAll('main > section')]),
@@ -87,8 +87,15 @@ export function showScreen(screen, sub, w) {
   const subjects = box.querySelector('.subjects');
   subjects.hidden = !entry.tabs;
   subjects.setAttribute('aria-label', w.entries[entry.id]);
-  subjects.replaceChildren(...(entry.tabs ? entry.holds.map((p) => el('a', { href: `#/${p}`, text: w.places[p] })) : []));
-  for (const a of subjects.children) current(a, a.hash === `#/${place}`);
+  subjects.replaceChildren(...(entry.tabs ? tabsOf(entry).map((p) => el('a', { href: `#/${p}`, text: w.places[p] })) : []));
+  for (const a of subjects.children) current(a, a.hash === `#/${INSIDE[place] ?? place}`);
+  // What a tab holds besides its own screen: Google's accounts, calendars and tasks.
+  const beside = box.querySelector('.beside');
+  const together = besideOf(place);
+  beside.hidden = !together.length;
+  beside.setAttribute('aria-label', w.places[INSIDE[place] ?? place] ?? '');
+  beside.replaceChildren(...together.map((p) => el('a', { href: `#/${p}`, text: p in INSIDE ? w.places[p] : w.inTab[p] })));
+  for (const a of beside.children) current(a, a.hash === `#/${place}`);
   for (const id of OWN) $(`#own-${id}`).hidden = id !== screen;
   // A part of a screen: the rest of it is hidden (notebook.css), and it has its own name.
   box.dataset.part = PARTS[place] ?? '';
@@ -106,7 +113,7 @@ export function showScreen(screen, sub, w) {
 
 /** What the screens hold, by its name: the fields, the groups, and the person's own calendars, lists and habits. */
 const FIELDS = {
-  accounts: 'h2', calendars: 'summary strong, tbody input[type="text"]', tasks: 'summary strong, tbody tr', structure: 'summary strong, .field-label > label', habits: 'summary strong',
+  accounts: 'h2', calendars: 'summary strong, tbody input[type="text"]', tasks: 'summary strong, tbody tr', linear: '.field > label, #linear-notes strong', structure: 'summary strong, .field-label > label', habits: 'summary strong',
   apps: 'h2', notifications: 'summary strong, .kind-label, .group label:not(.kind-label, td label)', general: 'summary strong, .field-label > label, #general-move label',
 };
 /** What a field is called: its label, or the name written in it. */
@@ -117,7 +124,7 @@ function nameIn(node) {
 }
 const pathTo = (place) => {
   const e = entryOf(place);
-  const name = words.places[place];
+  const name = place in INSIDE ? `${words.places[INSIDE[place]]} › ${words.places[place]}` : words.places[place];
   return name && e.at !== place || e.tabs ? `${words.entries[e.id]} › ${name}` : words.entries[e.id];
 };
 

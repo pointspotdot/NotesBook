@@ -13,7 +13,7 @@ import { toDo } from '../src/settings/static/page/notebooksettings.js';
 // @ts-expect-error: the same.
 import { WORDS } from '../src/settings/static/page/notebookwords.js';
 // @ts-expect-error: the same.
-import { ENTRIES, OWN, PARTS, above, entryOf, placeNamed, placeOf } from '../src/settings/static/page/settingsmap.js';
+import { ENTRIES, INSIDE, OWN, PARTS, above, besideOf, entryOf, placeNamed, placeOf, tabsOf } from '../src/settings/static/page/settingsmap.js';
 
 const held: string[] = ENTRIES.flatMap((e: any) => e.holds);
 const file = (...p: string[]) => readFileSync(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', ...p), 'utf8');
@@ -25,7 +25,7 @@ test('every screen is in the settings once, under one entry (Today is a divider 
 });
 
 test('a place knows its entry and the way back, and a guide of the help is still the help', () => {
-  assert.equal(entryOf('calendars').id, 'google');
+  assert.equal(entryOf('calendars').id, 'accounts');
   assert.equal(above('calendars'), null, 'side by side with the others');
   assert.equal(above('log').id, 'advanced');
   assert.equal(above('advanced'), null);
@@ -34,6 +34,15 @@ test('a place knows its entry and the way back, and a guide of the help is still
   assert.equal(entryOf(placeOf('general', 'phone')).id, 'phone');
   assert.equal(placeOf('general', ''), 'general');
   assert.equal(placeOf('help', 'phone-app'), 'help');
+});
+
+test("Accounts has Google and Linear, and Google's calendars and tasks are inside Google", () => {
+  const accounts = ENTRIES.find((e: any) => e.id === 'accounts');
+  assert.deepEqual(tabsOf(accounts), ['accounts', 'linear']);
+  for (const p of ['accounts', 'calendars', 'tasks']) assert.deepEqual(besideOf(p), ['accounts', 'calendars', 'tasks'], p);
+  assert.deepEqual(besideOf('linear'), []);
+  for (const [p, top] of Object.entries<any>(INSIDE)) assert.equal(entryOf(p), entryOf(top), p);
+  for (const w of Object.values<any>(WORDS)) assert.deepEqual(Object.keys(w.inTab), [...new Set(Object.values(INSIDE))]);
 });
 
 test('the parts of General are groups it has', () => {
@@ -55,8 +64,12 @@ test('each entry, place, page of a divider and notice has its words, in both lan
 });
 
 test('each place a guide names is one the settings have, in its language', () => {
-  assert.equal(placeNamed('Settings → Google', WORDS.en), '#/accounts');
-  assert.equal(placeNamed('Settings →\nGoogle → Tasks', WORDS.en), '#/tasks');
+  assert.equal(placeNamed('Settings → Accounts', WORDS.en), '#/accounts');
+  assert.equal(placeNamed('Settings → Accounts → Linear', WORDS.en), '#/linear');
+  assert.equal(placeNamed('Definições → Contas → Google', WORDS.pt), '#/accounts');
+  assert.equal(placeNamed('Settings →\nAccounts → Google → Tasks', WORDS.en), '#/tasks');
+  assert.equal(placeNamed('Definições → Contas → Google → Calendários', WORDS.pt), '#/calendars');
+  assert.equal(placeNamed('Settings → Accounts → Tasks', WORDS.en), null, 'it is inside Google');
   assert.equal(placeNamed('Settings → Habits → Tasks', WORDS.en), null);
   assert.equal(placeNamed('Settings', WORDS.en), null);
   for (const [language, folder] of [['en', []], ['pt', ['pt']]] as const) {

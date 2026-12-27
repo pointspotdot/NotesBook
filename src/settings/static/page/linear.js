@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// NotesBook settings page: Linear's card on the Accounts screen.
+// NotesBook settings page: the Linear screen.
 
 import { $, api, confirmDialog, el, said, showToast, tr } from './core.js';
 import { pill } from './overview.js';
 
-/** Linear's card on the Accounts screen: connected (as whom), or a field for the API key. */
+/** The Linear screen: connected (as whom), or a field for the API key. */
 export async function loadLinear() {
   const box = $('#linear');
   const r = await api('GET', '/api/linear').catch(() => null);

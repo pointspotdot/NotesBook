@@ -25,7 +25,7 @@ também a descrição e os comentários que escreveres na nota de uma issue. O t
 1. No Linear, abre **Settings → Account → Security & Access** e cria uma chave da API só tua. Precisa de permissão para
    ler e para escrever, porque marcar uma issue muda-a. Se não consegues criar uma, os administradores do workspace
    podem ter desligado isso para os membros: fala com eles.
-2. No NotesBook, abre **Definições → Google → Contas**. Em **Linear**, cola a chave e escolhe **Ligar**. O NotesBook
+2. No NotesBook, abre **Definições → Contas → Linear**, cola a chave e escolhe **Ligar**. O NotesBook
    experimenta-a primeiro com o Linear, e só a guarda se o Linear a aceitar.
 
 As issues aparecem na próxima atualização, dentro de poucos minutos.
@@ -105,7 +105,7 @@ baixo. A app do telemóvel não tem a lista de pessoas: propõe os nomes que as 
 
 ## Uma nota para cada issue, e um quadro
 
-Está desligado até o ligares: em **Definições → Google → Contas**, em **Linear**, escolhe **Criar** ao lado de **Uma nota
+Está desligado até o ligares: em **Definições → Contas → Linear**, escolhe **Criar** ao lado de **Uma nota
 para cada issue**. Na atualização seguinte, uma pasta `Linear` no teu vault recebe:
 
 - **Uma nota para cada issue aberta** atribuída a ti, e para cada uma que criaste e deste a outra pessoa. As propriedades
@@ -216,7 +216,7 @@ de sítio na nota. Se a apagares, não volta.
 ## Quando alguma coisa corre mal
 
 - **"o Linear recusou a chave da API"**, na linha de estado da agenda e no ícone junto ao relógio: a chave foi revogada,
-  ou as chaves da API foram desligadas no workspace. Cria uma nova e põe-na no ecrã Contas. O que marcaste entretanto
+  ou as chaves da API foram desligadas no workspace. Cria uma nova e põe-na no ecrã Linear. O que marcaste entretanto
   fica guardado, e é enviado quando o Linear aceitar a chave nova.
 - **"por enviar ao Linear"**: há uma marcação ou um cartão arrastado à espera, porque não foi possível chegar ao Linear ou a chave só deixa ler. A
   próxima atualização tenta outra vez.

@@ -6,7 +6,7 @@ Google para isso.
 ## 1. Ligar
 
 1. No Linear, abre **Settings → Account → Security & Access** e cria uma chave da API só tua, que possa ler e escrever.
-2. No NotesBook, abre **Definições → Google → Contas**. Em **Linear**, cola a chave e escolhe **Ligar**.
+2. No NotesBook, abre **Definições → Contas → Linear**, cola a chave e escolhe **Ligar**.
 
 A chave fica no teu PC, encriptada.
 

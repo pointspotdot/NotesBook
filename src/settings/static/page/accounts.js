@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// NotesBook settings page: the Accounts screen: signing in, adding and removing accounts.
+// NotesBook settings page: the Google screen (#/accounts): signing in, adding and removing accounts.
 
 import { $, api, confirmDialog, el, fmtDate, SCREEN_NAMES, showToast, state, said, tr } from './core.js';
 import { current, discard } from './router.js';

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // How the notebook's Settings are arranged: a few entries by subject, each with its screens. The screens themselves are
-// the settings page's own (page.html), and keep their addresses: #/calendars opens Calendars, under Google. A part of a
+// the settings page's own (page.html), and keep their addresses: #/calendars opens Calendars, under Accounts → Google. A part of a
 // screen has an address too: #/general/phone is General's Phone group alone.
 
 /** The entries on the left, in order: the address each opens, and what it holds. Help comes last, apart from the rest. */
 export const ENTRIES = [
   { id: 'home', at: 'settings', holds: ['settings', 'overview', 'welcome'] },
   { id: 'look', at: 'look', holds: ['look', 'templates'] },
-  { id: 'google', at: 'accounts', holds: ['accounts', 'calendars', 'tasks'], tabs: true },
+  { id: 'accounts', at: 'accounts', holds: ['accounts', 'calendars', 'tasks', 'linear'], tabs: true },
   { id: 'obsidian', at: 'obsidian', holds: ['obsidian'] },
   { id: 'habits', at: 'habits', holds: ['habits'] },
   { id: 'review', at: 'structure/review', holds: ['structure/review'] },
@@ -23,6 +23,19 @@ export const OWN = ['settings', 'look', 'templates', 'obsidian', 'advanced'];
 /** The parts of a screen that open alone, and the group of it each one is. */
 export const PARTS = { 'structure/review': 'review', 'general/phone': 'phone', 'general/move': 'move' };
 
+/** The places inside another one, and which: Google's calendars and tasks are with its accounts. */
+export const INSIDE = { calendars: 'accounts', tasks: 'accounts' };
+
+/** The places side by side at the top of an entry with tabs. */
+export const tabsOf = (e) => e.holds.filter((p) => !(p in INSIDE));
+
+/** The places in the same tab as this one, the tab's own first; none when it's alone there. */
+export function besideOf(place) {
+  const top = INSIDE[place] ?? place;
+  const inside = Object.keys(INSIDE).filter((p) => INSIDE[p] === top);
+  return inside.length ? [top, ...inside] : [];
+}
+
 /** An address as the map has it: a screen, or a part of one. What else follows a screen (#/help/projects) isn't one. */
 export const placeOf = (screen, sub) => (sub && `${screen}/${sub}` in PARTS ? `${screen}/${sub}` : screen);
 
@@ -36,21 +49,22 @@ export function above(place) {
 }
 
 /**
- * The address of a place named in a guide, as "Settings → Google → Accounts", in the words of a language (WORDS in
- * notebookwords.js); null when it isn't one.
+ * The address of a place named in a guide, as "Settings → Accounts → Google" or "Settings → Accounts → Google → Tasks",
+ * in the words of a language (WORDS in notebookwords.js); null when it isn't one.
  */
 export function placeNamed(text, w) {
-  const [first, entry, place, ...more] = text.replace(/\s+/g, ' ').trim().split(' → ');
-  const e = first === w.settings && !more.length && ENTRIES.find((x) => w.entries[x.id] === entry);
+  const [first, entry, ...rest] = text.replace(/\s+/g, ' ').trim().split(' → ');
+  const e = first === w.settings && ENTRIES.find((x) => w.entries[x.id] === entry);
   if (!e) return null;
-  const at = place === undefined ? e.at : e.holds.find((p) => w.places[p] === place);
+  const named = (p) => (p in INSIDE ? [w.places[INSIDE[p]], w.places[p]] : [w.places[p]]).join(' → ');
+  const at = rest.length ? e.holds.find((p) => named(p) === rest.join(' → ')) : e.at;
   return at ? `#/${at}` : null;
 }
 
 /** Every place, as the settings' search finds it: by its name, its subject's, and other words people use for it. */
 export const placesToFind = (w) => ENTRIES.flatMap((e) => e.holds.map((place) => {
   const inner = Boolean(e.tabs || place !== e.at);
-  return { place, text: inner ? w.places[place] : w.entries[e.id], where: inner ? w.entries[e.id] : w.settings, hint: w.placeTexts[place], also: `${w.entries[e.id]} ${w.alsoCalled[place]}`, first: true };
+  return { place, text: inner ? w.places[place] : w.entries[e.id], where: place in INSIDE ? `${w.entries[e.id]} › ${w.places[INSIDE[place]]}` : inner ? w.entries[e.id] : w.settings, hint: w.placeTexts[place], also: `${w.entries[e.id]} ${w.alsoCalled[place]}`, first: true };
 }));
 
 /** What needs attention but isn't about the settings: Today shows it. */

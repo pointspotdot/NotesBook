@@ -44,7 +44,7 @@ A day you were ill or away doesn't have to break your streaks: add the property 
 | Say that you worked on a project | `[[Scarf]]` | `making`, in the day's note |
 | Rest from your habits for a day | `rest`, ticked | The day's properties |
 
-In `#gtask/home`, `home` is the tag of the list, chosen in **Settings → Google → Tasks**. NotesBook adds a code such as
+In `#gtask/home`, `home` is the tag of the list, chosen in **Settings → Accounts → Google → Tasks**. NotesBook adds a code such as
 `%%t12%%` at the end of a task's line. Leave it there: it is how it knows which task it is.
 
 **Deleting a line completes the task** in Google, in a list's note, and so does taking the tag off a task. In

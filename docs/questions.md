@@ -1,6 +1,6 @@
 # Questions
 
-Short answers to what is asked most. Names in bold, such as **Settings → Google**, say where to go.
+Short answers to what is asked most. Names in bold, such as **Settings → Accounts**, say where to go.
 
 ## The notebook
 
@@ -97,7 +97,7 @@ The phone app writes some files by itself, and changing them would confuse it. W
 
 ### How do I add a Google account?
 
-Go to **Settings → Google → Accounts**. Under **Add account**, give it a short name, such as `work`, and click **Add
+Go to **Settings → Accounts → Google**. Under **Add account**, give it a short name, such as `work`, and click **Add
 account and sign in**. Your browser opens for you to sign in at Google. If this is your very first account, the
 same page first asks for a file from Google: [Google setup](google-setup.md) shows how to get it.
 
@@ -108,13 +108,13 @@ Your Google project is still being tested, so only the accounts on its list can 
 
 ### Why don't I see a calendar?
 
-Go to **Settings → Google → Calendars**, turn the calendar on and click **Save**. If it isn't there at all, look at
-**Settings → Google → Accounts**: the account may need you to sign in again, or to give a permission. Changes made at
+Go to **Settings → Accounts → Google → Calendars**, turn the calendar on and click **Save**. If it isn't there at all, look at
+**Settings → Accounts → Google**: the account may need you to sign in again, or to give a permission. Changes made at
 Google show after the next update.
 
 ### Why don't I see my tasks?
 
-Go to **Settings → Google → Tasks**. See that **Tasks** is on for the account, and that the list you want is chosen.
+Go to **Settings → Accounts → Google → Tasks**. See that **Tasks** is on for the account, and that the list you want is chosen.
 
 ### When does a task I ticked reach Google?
 
@@ -130,13 +130,13 @@ doesn't make calendar events: do that in Google Calendar.
 
 ### How do I connect Linear?
 
-Make a personal API key in Linear, paste it in **Settings → Google → Accounts**, under **Linear**, and choose **Connect**.
+Make a personal API key in Linear, paste it in **Settings → Accounts → Linear**, and choose **Connect**.
 You don't need a Google account. [Linear](linear.md) shows where the key is made.
 
 ### Why don't I see an issue in my agenda?
 
 The agenda has the issues assigned to you that are in progress, or due today or earlier. To see all the open ones, turn on
-**A note for each issue** in **Settings → Google → Accounts**: they get a page with a board.
+**A note for each issue** in **Settings → Accounts → Linear**: they get a page with a board.
 
 ### How do I make an issue?
 
