@@ -81,6 +81,34 @@ data class FileWords(
 /** What the sheets of short notes say. */
 data class SheetWords(val empty: String, val look: String, val none: (String) -> String, val locked: String)
 
+/** The recipes, and the view to cook from. */
+data class RecipeWords(
+    val new: String, val said: String, val how: String, val there: (String) -> String, val sent: String, val keepIn: (String) -> String, val coming: (String) -> String, val empty: String,
+    val cook: String, val toNote: String, val takes: String, val ingredients: String, val steps: String, val serves: String, val howMuch: String, val fewer: String, val more: String, val amountsOnly: String,
+    val tick: String, val send: (Int) -> String, val whichList: String, val noLists: String, val sentTo: (Int, Int, String) -> String, val nothing: String, val opens: (String) -> String,
+) {
+    companion object {
+        val EN = RecipeWords(
+            "New recipe", "Paste a link, or write its name", "The PC reads a link and makes the note, when it's on. A name starts the note here.", { "You already have this one: $it." },
+            "Sent. The PC makes the recipe the next time it's on and the vault syncs.", { "Save to $it" }, { "On its way: $it. The PC makes the recipe, and it shows here once the vault syncs." }, "No recipes here yet: tap ＋ to add one, from a link or by its name.",
+            "Cook", "The recipe's note", "Takes", "Ingredients", "Steps", "For how many", "How much", "One fewer", "One more", "Only this list changes. The note, and any amounts written in the steps, stay as they are.",
+            "Tick what you already have.", { if (it == 0) "Nothing is missing" else if (it == 1) "Add the missing one to the shopping" else "Add the $it missing to the shopping" }, "Which list",
+            "With a Google Tasks list synced, what is missing can go there, for the shopping.",
+            { n, there, list -> listOf(if (n > 0) "$n added to $list. The PC sends ${if (n == 1) "it" else "them"} to Google." else "", if (there > 0) "$there ${if (there == 1) "was" else "were"} already there." else "").filter(String::isNotEmpty).joinToString(" ") },
+            "This note has no ingredients or steps yet: they go under the headings Ingredients and Steps.", { "Open the recipe at $it" },
+        )
+        val PT = RecipeWords(
+            "Nova receita", "Cola um link, ou escreve o nome", "O PC lê o link e cria a nota, quando estiver ligado. Com um nome, a nota começa aqui.", { "Já tens esta: $it." },
+            "Enviado. O PC cria a receita da próxima vez que estiver ligado e o vault sincronizar.", { "Guardar em $it" }, { "A caminho: $it. O PC cria a receita, e ela aparece aqui quando o vault sincronizar." }, "Ainda não há receitas aqui: toca em ＋ para juntar uma, com um link ou pelo nome.",
+            "Cozinhar", "A nota da receita", "Demora", "Ingredientes", "Passos", "Para quantas pessoas", "Quantidade", "Menos uma", "Mais uma", "Só muda esta lista. A nota, e as quantidades escritas nos passos, ficam como estão.",
+            "Assinala o que já tens.", { if (it == 0) "Não falta nada" else if (it == 1) "Juntar o que falta às compras" else "Juntar os $it que faltam às compras" }, "Que lista",
+            "Com uma lista do Google Tasks sincronizada, o que falta pode ir para lá, para as compras.",
+            { n, there, list -> listOf(if (n > 0) "$n ${if (n == 1) "acrescentado" else "acrescentados"} a $list. O PC envia-${if (n == 1) "o" else "os"} para o Google." else "", if (there > 0) "$there já lá ${if (there == 1) "estava" else "estavam"}." else "").filter(String::isNotEmpty).joinToString(" ") },
+            "Esta nota ainda não tem ingredientes nem passos: vão por baixo dos títulos Ingredientes e Passos.", { "Abrir a receita em $it" },
+        )
+    }
+}
+
 /** The health habits, the cycle and the training plan. */
 data class CourseWords(
     val habits: String, val counts: (Int, Int) -> String,
@@ -138,6 +166,7 @@ data class Words(
     val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords, val fields: FieldWords,
 ) {
     val course get() = if (this === PT) CourseWords.PT else CourseWords.EN
+    val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 
     companion object {
         fun of(language: String?): Words = if ((language ?: Locale.getDefault().language) == "pt") PT else EN

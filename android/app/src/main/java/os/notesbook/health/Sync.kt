@@ -47,6 +47,11 @@ class Prefs(context: Context) {
         get() = p.getStringSet("lists", null)?.toSet().orEmpty()
         set(v) = p.edit().putStringSet("lists", v).apply()
 
+    /** The note of the list the shopping last went to. */
+    var shopping: String?
+        get() = p.getString("shopping", null)
+        set(v) = p.edit().putString("shopping", v).apply()
+
     private var filters: Set<String>
         get() = p.getStringSet("filters", null)?.toSet().orEmpty()
         set(v) = p.edit().putStringSet("filters", v).apply()

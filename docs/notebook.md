@@ -32,7 +32,7 @@ In **Settings → Appearance** you can also change the sections themselves:
   An area, crafts and spirituality keep each thing in its own folder: they are listed for you to choose which to make.
   For spirituality, turn on only what you use.
 - **What new notes start from**: a new note can start from one of the templates in your templates folder, from a simple
-  project, or blank. Choose it for a new section, or with **Change** for one you have. The notes already there stay as
+  project, from a simple recipe, or blank. Choose it for a new section, or with **Change** for one you have. The notes already there stay as
   they are. On some pages, such as people or crafts, each kind of note has its own template.
 - **Templates of your own**: **Settings → Appearance → Templates** puts a new one together from pieces. Fields go at the
   top: text, a date, a number, yes or no, or a choice. The parts of the note go below: text, tasks, "Where I left off",
@@ -62,6 +62,7 @@ show them as a list instead, and each page stays as you left it.
 | **Reference** | What short notes say, by name | A folder called `Misc` or `Reference` |
 | **Tasks** | Your Google Tasks lists together | The folder with the lists' notes |
 | **Crafts** | What you are making, with its photo and its row | A folder with `Projects` and `Patterns` or `Materials` in it |
+| **Recipes** | Your recipes with their photos, and a view to cook from | A folder called `Recipes` or `Cooking` |
 | **Tabletop games** | Each game system, with its games | A folder with a game system in it |
 | **Health** | Steps, sleep, workouts, medication, appointments | The folder with the training log or the phone's files |
 | **People** | A card for each person, and birthdays | The people folder |
@@ -70,7 +71,7 @@ show them as a list instead, and each page stays as you left it.
 
 The folders' names can be in English or Portuguese, with a number and an emoji before them.
 
-On a **List** or **Loose sheets** page, the notes can be found by their fields. When at least two notes have a status, a
+On a **List**, **Loose sheets** or **Recipes** page, the notes can be found by their fields. When at least two notes have a status, a
 yes or no, or stars, a list for each shows above them: choose **made**, or three stars or more, and only those stay.
 **Order** puts them by name, by stars or by a date. What you choose is kept for the next time, and **Clear** takes it off.
 The **Shelf** has the same for stars.
@@ -126,6 +127,29 @@ The pencil, which shows when you point at a task or reach it with the keyboard, 
 or its day, changed in Google too before the update, Google's stay.
 
 **Old ones, still open** are from before today and are no longer in Google's lists. **Done lately** has what you ticked.
+
+## Recipes
+
+Each recipe is a note, with a card here: its photo, the kind of dish, how long it takes and its stars. The favourites
+come first, then the ones to try. Choose **Recipes** as the page of any section, in **Settings → Appearance**.
+
+- **From a link:** choose **New recipe** and paste the address. NotesBook reads the page and fills in the note: the name,
+  the ingredients, the steps, how long it takes, how many it serves, the photo and the link. The note starts from the
+  section's template, or from a simple recipe when it has none. Some sites don't say the recipe in a way that can be
+  read, or don't let it be read: the note then has only the link, and you write the rest.
+- **By its name:** write the name instead of a link.
+- **From the phone:** share a page from its browser, or paste the link there: see [The phone app](phone-app.md).
+- **To cook:** open the recipe and choose **Cook**. It shows the ingredients and the steps in large letters, and the
+  screen stays on. Click a step to mark it as done.
+- **For more or fewer people:** change **For how many**, and the amounts follow. This needs the number of people in the
+  note (`serves`). Without it, choose half, twice and so on. Only this view changes, never the note. The amounts written
+  inside the steps stay as they are.
+- **The shopping:** tick what you already have, and choose the button below the list. The rest goes to the Google Tasks
+  list you choose, with the amounts you see. What is already open in that list isn't added again.
+
+In Obsidian a recipe is the same note, with its properties, its ingredients as boxes to tick and its steps. NotesBook finds
+the two parts by their headings, **Ingredients** and **Steps** (or **Method**), and the photo by the `cover` property or
+the first image of the note.
 
 ## Crafts
 

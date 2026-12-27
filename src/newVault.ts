@@ -32,6 +32,7 @@ export const PARTS: readonly Part[] = [
   { id: 'people', icon: '👋', name: { en: 'People', pt: 'Pessoas' }, kind: 'people' },
   { id: 'health', icon: '💚', name: { en: 'Health', pt: 'Saúde' }, kind: 'health' },
   { id: 'crafts', icon: '🧶', name: { en: 'Crafts', pt: 'Trabalhos manuais' }, kind: 'crafts' },
+  { id: 'recipes', icon: '🍲', name: { en: 'Recipes', pt: 'Receitas' }, kind: 'recipes' },
   { id: 'area', icon: '🤝', name: { en: 'Community', pt: 'Comunidade' }, kind: 'area' },
   { id: 'tabletop', icon: '🎲', name: { en: 'Tabletop', pt: 'RPG' }, kind: 'systems' },
   { id: 'spirit', icon: '🌙', name: { en: 'Spirituality', pt: 'Espiritualidade' }, kind: 'spirit' },

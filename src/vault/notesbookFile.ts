@@ -15,8 +15,8 @@ import { type PhoneArea, phoneAreas } from '../notebookArea.ts';
 import { type PhoneSpirit, phoneSpirit } from '../notebookSpirit.ts';
 import { dayLists } from '../dailyMedia.ts';
 import { tasksOf } from '../habitTasks.ts';
-import { OWN_PROJECT } from '../notebookTemplates.ts';
-import { liveplayTemplate, mediaKeys, mediaTypePatterns, projectTemplate } from '../settings/vaultRequirements.ts';
+import { OWN_RECIPE, ownTemplate } from '../notebookTemplates.ts';
+import { liveplayTemplate, mediaKeys, mediaTypePatterns } from '../settings/vaultRequirements.ts';
 import { detailKeys } from '../mediaDetails.ts';
 import { templateFormats, templatesJsonPath } from './templates.ts';
 import { join, mirrorNote, MONTH_TOKEN, phoneCoversFolder, phoneDataNote, phoneLogNote, trainingLogNote, TYPE_TOKEN, vaultFile } from './roles.ts';
@@ -130,14 +130,17 @@ export interface PhoneDivider {
 
 async function phoneDividers(c: Pick<Config, 'vaultPath' | 'vault' | 'stateDir'> & Partial<Pick<Config, 'taskLists' | 'language' | 'habits'>>): Promise<PhoneDivider[]> {
   const all = (await dividerPages({ ...c, taskLists: c.taskLists ?? [] })).filter((d) => !d.hidden);
-  const template = (t: string) => (!t ? {} : t === OWN_PROJECT ? { templateText: projectTemplate(texts(c.language ?? 'en'), c.vault.dailyFolder) } : { template: t });
+  const template = (t: string) => {
+    const own = ownTemplate(t, { ...c, language: c.language ?? 'en' });
+    return !t ? {} : own === null ? { template: t } : { templateText: own };
+  };
   // As on the PC: the ones behind More come last.
   return Promise.all([...all.filter((d) => !d.more), ...all.filter((d) => d.more)].map(async (d) => {
     const makes = d.archive ? [] : await makesOf(c as Config, d.folder, d.kind);
     const games = d.archive || d.kind !== 'systems' ? null : await newGames({ ...c, language: c.language ?? 'en' }, d.folder);
     const spirit = d.archive || d.kind !== 'spirit' ? null : await phoneSpirit({ ...c, language: c.language ?? 'en', habits: c.habits ?? [] }, d.folder);
     const areas = d.archive || d.kind !== 'area' || !d.folder ? [] : await phoneAreas(c, d.folder);
-    return { folder: d.folder, name: d.name, icon: d.icon, colour: d.colour, kind: d.kind, ...(d.archive ? { archive: true } : {}), ...template(d.template), ...(makes.length ? { makes } : {}), ...(games ? { newGames: games } : {}), ...(spirit ? { spirit } : {}), ...(areas.length ? { areas } : {}) };
+    return { folder: d.folder, name: d.name, icon: d.icon, colour: d.colour, kind: d.kind, ...(d.archive ? { archive: true } : {}), ...template(d.template || (d.kind === 'recipes' ? OWN_RECIPE : '')), ...(makes.length ? { makes } : {}), ...(games ? { newGames: games } : {}), ...(spirit ? { spirit } : {}), ...(areas.length ? { areas } : {}) };
   }));
 }
 

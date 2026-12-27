@@ -30,6 +30,8 @@ const MAX_FOUND = 60;
 export const ARCHIVE = /^(archive|arquivo)$/i;
 const PROJECTS = /^(projects|projec?tos)$/i;
 const IDEAS = /^(ideas|ideias)$/i;
+/** By its name: the folder of recipes. */
+const RECIPES = /^(recipes|cookbook|cooking|receitas|culin[áa]ria|cozinha)$/i;
 const MISC = /^(misc|miscellaneous|reference|diversos|refer[êe]ncias?)$/i;
 
 export interface Divider {
@@ -304,10 +306,10 @@ const windowFile = (stateDir: string) => path.join(stateDir, 'notebook.json');
 
 /** How a divider's page looks: its notes in a list, on a calendar, as covers on a shelf, as projects by their status,
  * as loose sheets with what each one says, or as an area: what's coming, its projects, roles, events (notebookArea.ts). `systems`: tabletop games by system (notebookSystems.ts). `crafts`: things made by hand (notebookCrafts.ts). `health`: the health notes (notebookHealth.ts). `people`: people's notes (notebookPeople.ts). `spirit`: runes, the wheel of the year, practices and study (notebookSpirit.ts). `misc`: short notes to look things up in (notebookMisc.ts). */
-export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc'] as const;
+export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc', 'recipes'] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; origins?: unknown; order?: unknown; colours?: Record<string, unknown>; obsidianColours?: unknown }> {
+async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; shopping?: unknown; origins?: unknown; order?: unknown; colours?: Record<string, unknown>; obsidianColours?: unknown }> {
   const saved = await fs.readFile(windowFile(stateDir), 'utf8').then(JSON.parse).catch(() => null);
   return saved && typeof saved === 'object' ? saved : {};
 }
@@ -379,6 +381,13 @@ export async function saveTemplate(stateDir: string, folder: string, template: s
     return { templates: template ? { ...others, [folder]: template } : others };
   });
 }
+
+/** The tasks list the last shopping went to. */
+export async function shoppingList(stateDir: string): Promise<string> {
+  const { shopping } = await windowSettings(stateDir);
+  return typeof shopping === 'string' ? shopping : '';
+}
+export const saveShopping = (stateDir: string, list: string): Promise<void> => saveWindow(stateDir, { shopping: list });
 
 export async function windowLanguage(stateDir: string): Promise<WindowLanguage> {
   const { language } = await windowSettings(stateDir);
@@ -473,7 +482,7 @@ export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLis
     const chosen = Object.hasOwn(kinds, d.folder) ? (kinds[d.folder] as PageKind) : undefined;
     const holds = (role: string | undefined) => d.folder !== '' && d.folder.toLowerCase() === top(role ?? '');
     const tasks = c.taskLists.length > 0 && holds(c.vault.tasksFolder);
-    const usual = tasks ? 'tasks' : holds(c.vault.dailyFolder) ? 'calendar' : holds(c.vault.mediaFolder) ? 'shelf' : holds(c.vault.trainingLog.note) || holds(c.vault.phone.folder) ? 'health' : holds(c.vault.peopleFolder) ? 'people' : PROJECTS.test(d.name) ? 'projects' : IDEAS.test(d.name) ? 'sheets' : MISC.test(d.name) ? 'misc' : (await holdsSystems(c, d.folder)) ? 'systems' : (await holdsCrafts(c, d.folder)) ? 'crafts' : (await holdsSpirit(c, d.folder)) ? 'spirit' : (await keptAsArea(c, d.folder)) ? 'area' : 'list';
+    const usual = tasks ? 'tasks' : holds(c.vault.dailyFolder) ? 'calendar' : holds(c.vault.mediaFolder) ? 'shelf' : holds(c.vault.trainingLog.note) || holds(c.vault.phone.folder) ? 'health' : holds(c.vault.peopleFolder) ? 'people' : PROJECTS.test(d.name) ? 'projects' : IDEAS.test(d.name) ? 'sheets' : MISC.test(d.name) ? 'misc' : (await holdsSystems(c, d.folder)) ? 'systems' : (await holdsCrafts(c, d.folder)) ? 'crafts' : (await holdsSpirit(c, d.folder)) ? 'spirit' : (await keptAsArea(c, d.folder)) ? 'area' : RECIPES.test(d.name) ? 'recipes' : 'list';
     return { ...d, colour, tasks, used: d.folder !== '' && usedBySettings(c, d.folder), archive: ARCHIVE.test(d.name), template: templates[d.folder] ?? '', kind: chosen && PAGE_KINDS.includes(chosen) && (chosen !== 'tasks' || tasks) ? chosen : usual };
   }));
 }

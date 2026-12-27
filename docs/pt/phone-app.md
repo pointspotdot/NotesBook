@@ -139,6 +139,15 @@ foi tirada, e a ligação para o fim das **Fotografias** da nota. A primeira fot
 a imagem dele, aqui e no **Hoje**, e a nota dele mostra-as todas, por baixo do cartão. A app não pede acesso à câmara
 nem às tuas fotografias: são as apps do telemóvel que lhe dão só essa.
 
+**O separador das receitas** tem um cartão para cada receita, como no PC: primeiro as favoritas, depois as que estão por
+experimentar. No topo da nota de uma receita, **Cozinhar** abre-a para cozinhares: letras grandes, as quantidades para as
+pessoas que disseres, e passos em que tocas quando estão feitos. O ecrã não se apaga. Assinala o que já tens, e o botão por
+baixo dos ingredientes junta o resto à lista de tarefas que escolheres; o PC envia-o para o Google. A nota não muda.
+O **＋** cria uma nova, pelo nome ou com um link. Um link é lido pelo PC, porque a app não tem acesso à internet: a receita
+aparece aqui depois de o PC estar ligado e o vault sincronizar, e até lá a página diz que vem a caminho. Também podes
+partilhar uma página do browser do telemóvel com a **Inbox do NotesBook** e escolher **Guardar em** e o nome do separador.
+Se o PC não conseguir ler o site, a nota fica só com o link. Vê [Receitas](notebook.md#receitas).
+
 **Fotografias e ficheiros em qualquer nota** em que possas escrever: **⋯** tem **+ Fotografia** e **+ Ficheiro**, que vão
 para o fim da nota. Enquanto escreves, também nas notas do dia, o clipe no topo põe-nos onde está o cursor. Uma
 fotografia fica mais pequena, como acima; qualquer outro ficheiro é copiado como está, para a mesma pasta `_files`.
@@ -518,7 +527,8 @@ seguinte faz dele uma nota na Inbox: com o nome do título, ou da primeira linha
 uma ligação (`example.com – lemon cake`), ou "Nota rápida" e a hora. Cada uma é feita uma só vez, mesmo que entretanto
 tenhas tirado a nota da Inbox. Uma ligação para um livro, filme, série ou jogo (StoryGraph, Goodreads, Letterboxd,
 Trakt, TMDB, Backloggd, IGDB) dá antes uma nota de media, e uma para um jogo de mesa a ser jogado (YouTube, Twitch) dá
-a nota de um liveplay: vê **Captura rápida** e **Liveplays** em [Como funciona](how-it-works.md).
+a nota de um liveplay. Com um separador de receitas, um link pode ir antes para lá, com o botão **Guardar em** e o nome do
+separador: vê **Captura rápida** e **Liveplays** em [Como funciona](how-it-works.md).
 
 ## Quando sincroniza
 

@@ -22,6 +22,8 @@ import os.notesbook.health.log.GamesPage
 import os.notesbook.health.log.Make
 import os.notesbook.health.log.AreaPage
 import os.notesbook.health.log.Areas
+import os.notesbook.health.log.Recipes
+import os.notesbook.health.log.RecipesPage
 import os.notesbook.health.log.Sheets
 import os.notesbook.health.log.SheetsPage
 import os.notesbook.health.log.DayHabit
@@ -391,6 +393,12 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val read = notes.together { n -> once("sheet", n) { Sheets.read(n.path, it) } }
         val changed = notes.associate { it.path to it.changed }
         return if (looks) Sheets.toLookIn(divider.folder, read, all(divider.folder).filter { !it.second && Sheets.locked(it.first) }.map { it.first }, changed) else Sheets.loose(divider.folder, read, changed)
+    }
+
+    /** The recipes, with the photo of each. [captures]: what was shared and the PC may not have taken yet. */
+    fun recipes(notes: List<Listed>, divider: Divider, captures: String?): Pair<RecipesPage, Map<String, Uri>> {
+        val all = notes.sortedByDescending { it.changed }.together { n -> once("recipe", n) { Recipes.of(n.path, it) } }
+        return Recipes.page(divider.folder, all, Recipes.coming(captures, divider.folder, all, Instant.now())) to pictures(all.mapNotNull { r -> r.cover?.let { r.path to it } })
     }
 
     /** What the notes of a section can be found by. */

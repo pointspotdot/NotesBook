@@ -24,6 +24,7 @@ import { makeBase, readFilters } from '../notebookFilters.ts';
 import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
 import { deleteNote, linksTo, undoDelete } from '../notebookTrash.ts';
+import { type ReadPage, addRecipe, readPage, readRecipes, shop, shoppingLists } from '../notebookRecipes.ts';
 import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
@@ -59,6 +60,7 @@ export class NotebookApi {
   private editor: { vault: string; editor: NoteEditor } | null = null;
   /** Overridable in tests. */
   openFile = openFile;
+  readPage: ReadPage = readPage;
 
   /** At the start: a folder that was being moved when NotesBook ended. */
   finishMove(c: Config, configPath: string) {
@@ -314,6 +316,14 @@ export class NotebookApi {
           return await change(text('note'), (t) => monthNoteSet(t, body));
         case 'POST /api/notebook/add-appointment':
           return json(200, { note: await addAppointment(c, body, now) });
+        case 'GET /api/notebook/recipes':
+          return json(200, await readRecipes(c, asked('folder')));
+        case 'POST /api/notebook/add-recipe':
+          return json(200, await addRecipe(c, body, now, this.readPage));
+        case 'GET /api/notebook/shopping':
+          return json(200, await shoppingLists(c));
+        case 'POST /api/notebook/shop':
+          return json(200, await shop(c, body, edit));
         case 'GET /api/notebook/crafts':
           return json(200, await readCrafts(c, asked('folder'), now));
         case 'GET /api/notebook/craft': {

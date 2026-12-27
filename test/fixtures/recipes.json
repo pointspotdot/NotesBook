@@ -1,0 +1,51 @@
+{
+  "amounts": [
+    { "line": "200 g flour", "times": 2, "is": "400 g flour" },
+    { "line": "200g flour", "times": 1.5, "is": "300g flour" },
+    { "line": "1 1/2 cups milk", "times": 2, "is": "3 cups milk" },
+    { "line": "1½ cups milk", "times": 0.5, "is": "¾ cups milk" },
+    { "line": "1/2 tsp salt", "times": 3, "is": "1½ tsp salt" },
+    { "line": "2-3 cloves of garlic", "times": 2, "is": "4-6 cloves of garlic" },
+    { "line": "1 to 2 onions", "times": 2, "is": "2 to 4 onions" },
+    { "line": "1 a 2 cebolas", "times": 3, "is": "3 a 6 cebolas" },
+    { "line": "1,5 kg de batatas", "times": 0.5, "is": "0,75 kg de batatas" },
+    { "line": "1,000 g potatoes", "times": 2, "is": "2000 g potatoes" },
+    { "line": "2 x 400 g tins of tomatoes", "times": 2, "is": "4 x 400 g tins of tomatoes" },
+    { "line": "1 (400 g) tin of beans", "times": 2, "is": "2 (400 g) tin of beans" },
+    { "line": "2 latas (400 g cada) de grão", "times": 2, "is": "4 latas (400 g cada) de grão" },
+    { "line": "1 cup (240 ml) cream (35% fat)", "times": 2, "is": "2 cup (480 ml) cream (35% fat)" },
+    { "line": "225g/8oz plain flour", "times": 2, "is": "450g/16oz plain flour" },
+    { "line": "1 cup plus 2 tbsp sugar", "times": 2, "is": "2 cup plus 4 tbsp sugar" },
+    { "line": "1 chávena e 2 colheres de açúcar", "times": 0.5, "is": "½ chávena e 1 colheres de açúcar" },
+    { "line": "Farinha T55: 500 g", "times": 2, "is": "Farinha T55: 1000 g" },
+    { "line": "70% dark chocolate, 100 g", "times": 0.5, "is": "70% dark chocolate, 50 g" },
+    { "line": "cerca de 300 ml de água", "times": 2, "is": "cerca de 600 ml de água" },
+    { "line": "1 egg", "times": 0.75, "is": "¾ egg" },
+    { "line": "1 ovo", "times": 0.8, "comma": true, "is": "0,8 ovo" },
+    { "line": "1/3 cup oil", "times": 2, "is": "⅔ cup oil" },
+    { "line": "Salt to taste", "times": 4, "is": "Salt to taste" },
+    { "line": "Sal q.b.", "times": 4, "is": "Sal q.b." },
+    { "line": "2 1/4 cups flour", "times": 1, "is": "2 1/4 cups flour" }
+  ],
+  "serves": [["4", 4], ["4-6 people", 4], ["Makes 12", 12], ["", null], ["a crowd", null], ["0", null]],
+  "notes": [
+    {
+      "text": "---\nstatus: made\ntime: 45 min\nserves: \"4 people\"\nsource: \"https://example.com/soup\"\ncapa: '[[soup.jpg]]'\nrating: \n---\n# Soup\n\n## 🥕 Ingredients\n%% a comment %%\n- [ ] 200 g **carrots**\n- [x] 1 [[Onions|onion]]\n- salt\n\n### For the topping\n* bread\n\n## Method\n1. Chop the carrots.\n   Slowly.\n2. Boil.\n\nServe it hot,\nwith the bread.\n\n## Notes\n- not a step\n",
+      "facts": { "status": "made", "time": "45 min", "serves": "4 people", "source": "https://example.com/soup", "cover": "[[soup.jpg]]" },
+      "is": {
+        "ingredients": [{ "text": "200 g carrots" }, { "text": "1 onion", "done": true }, { "text": "salt" }, { "head": "For the topping" }, { "text": "bread" }],
+        "steps": [{ "text": "Chop the carrots. Slowly." }, { "text": "Boil." }, { "text": "Serve it hot, with the bread." }]
+      }
+    },
+    {
+      "text": "# Bolo\n\n## Ingredientes\n- [ ] \n\n## Modo de preparação\n1. \n",
+      "facts": {},
+      "is": { "ingredients": [], "steps": [] }
+    },
+    {
+      "text": "Only words, and no ingredients.\n",
+      "facts": {},
+      "is": { "ingredients": [], "steps": [] }
+    }
+  ]
+}

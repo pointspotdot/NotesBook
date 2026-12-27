@@ -434,6 +434,7 @@ li > .links { padding: 4px 4px 14px; }
   .cards .photo { display: flex; align-items: center; justify-content: center; height: 150px; margin-bottom: 8px; }
   .cards img { max-width: 100%; max-height: 150px; border-radius: 4px; box-shadow: 1px 1px 5px rgba(0, 0, 0, .35); }
   .cards span.thumb { font-size: 56px; }
+  .cards.recipes img { width: 100%; height: 100%; border-radius: 6px; object-fit: cover; }
   .cards .title { font: 600 17px/1.3 var(--serif); overflow-wrap: anywhere; }
   .cards .by { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
@@ -776,6 +777,27 @@ li > .links { padding: 4px 4px 14px; }
   .sheet-top .inline { margin: 12px 0 0; }
   .sheet-top .status:empty { display: none; }
   .details { margin: 0 0 18px; }
+  .recipe-top .inline { align-items: center; margin-top: 0; }
+  .recipe-top p { margin-top: 10px; }
+  .its-status::first-letter { text-transform: uppercase; }
+  :scope.cook h1 { margin: 6px 0 4px; }
+  .cooking { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 40px; margin-top: 18px; }
+  .cooking .number { border: 1px solid var(--edge); border-radius: 8px; background: var(--field); }
+  .its-ingredients { flex: 2 1 300px; min-width: 0; }
+  .its-steps { flex: 3 1 380px; min-width: 0; }
+  .cooking h2 { margin-top: 0; }
+  .cooking h3 { margin: 18px 0 4px; font: 600 19px/1.35 var(--serif); }
+  .cooking :is(ul, ol) { margin: 8px 0 0; padding: 0; list-style: none; }
+  .cooking > * > p { margin: 10px 0 0; }
+  .cooking label { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font: 20px/1.4 var(--serif); cursor: pointer; }
+  .cooking label input { flex: none; width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--c); }
+  .cooking label:has(:checked) { color: var(--soft); text-decoration: line-through; }
+  .step { display: flex; gap: 14px; width: 100%; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; font: 21px/1.5 var(--serif); text-align: left; }
+  .step:hover { background: var(--hover); }
+  .step .n { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--c); color: var(--tab-ink); font: 600 17px/34px var(--serif); text-align: center; }
+  .step[aria-pressed="true"] { color: var(--soft); }
+  .step[aria-pressed="true"] .n { background: var(--hover); color: var(--soft); }
+  .shopping { flex-wrap: wrap; margin-top: 16px; }
   .write .untold { height: 0; overflow: hidden; visibility: hidden; font-size: 0; line-height: 0; }
   .write .in-place { background: none; }
   .write .worked-days { display: inline-block; width: 100%; font: 16px/32px "Segoe UI", system-ui, sans-serif; vertical-align: top; white-space: normal; }

@@ -31,7 +31,7 @@ Em **Definições → Aspeto** também podes mudar os próprios separadores:
   trabalhos manuais e a espiritualidade guardam cada coisa na sua pasta: aparecem ali, para escolheres quais criar. Na
   espiritualidade, liga só o que usas.
 - **Com o que começam as notas novas**: uma nota nova pode começar com um dos modelos da tua pasta de modelos, com um
-  projeto simples ou em branco. Escolhes ao criar o separador, ou em **Mudar** nos que já tens. As notas que já existem
+  projeto simples, com uma receita simples ou em branco. Escolhes ao criar o separador, ou em **Mudar** nos que já tens. As notas que já existem
   ficam como estão. Em algumas páginas, como pessoas ou trabalhos manuais, cada tipo de nota tem o seu modelo.
 - **Modelos teus**: em **Definições → Aspeto → Modelos** montas um novo com peças. Os campos ficam no topo: texto, uma
   data, um número, sim ou não, ou uma escolha. As secções ficam por baixo: texto, tarefas, "Onde parei", os dias que
@@ -62,6 +62,7 @@ superior direito mostram-nos em lista, e cada página fica como a deixaste.
 | **Consulta** | O que dizem as notas curtas, por nome | Uma pasta chamada `Diversos` ou `Referências` |
 | **Tarefas** | As tuas listas do Google Tasks juntas | A pasta com as notas das listas |
 | **Trabalhos manuais** | O que estás a fazer, com a fotografia e a carreira | Uma pasta com `Projetos` e `Receitas` ou `Materiais` lá dentro |
+| **Receitas** | As tuas receitas com fotografia, e uma vista para cozinhar | Uma pasta chamada `Receitas` ou `Culinária` |
 | **RPG de mesa** | Cada sistema de jogo, com os seus jogos | Uma pasta com um sistema de jogo lá dentro |
 | **Saúde** | Passos, sono, treinos, medicação, consultas | A pasta com o registo de treinos ou os ficheiros do telemóvel |
 | **Pessoas** | Um cartão para cada pessoa, e os aniversários | A pasta das pessoas |
@@ -70,7 +71,7 @@ superior direito mostram-nos em lista, e cada página fica como a deixaste.
 
 Os nomes das pastas podem estar em português ou em inglês, com um número e um emoji antes.
 
-Numa página **Lista** ou **Folhas soltas**, as notas encontram-se pelos campos. Quando pelo menos duas notas têm um
+Numa página **Lista**, **Folhas soltas** ou **Receitas**, as notas encontram-se pelos campos. Quando pelo menos duas notas têm um
 estado, um sim ou não, ou estrelas, aparece por cima uma lista para cada um: escolhe **feita**, ou três estrelas ou mais,
 e só essas ficam. A **Ordem** põe-nas por nome, por estrelas ou por uma data. O que escolhes fica para a próxima vez, e
 **Limpar** tira-o. A **Estante** tem o mesmo para as estrelas.
@@ -126,6 +127,30 @@ dia, também tiver mudado no Google antes da atualização, fica o do Google.
 
 **Antigas, ainda por marcar** são de antes de hoje e já não estão nas listas do Google. **Feitas há pouco** tem o que
 marcaste.
+
+## Receitas
+
+Cada receita é uma nota, com um cartão aqui: a fotografia, o tipo de prato, o tempo que demora e as estrelas. As favoritas
+vêm primeiro, e depois as que estão por experimentar. Escolhe **Receitas** como a página de qualquer separador, em
+**Definições → Aspeto**.
+
+- **A partir de um link:** escolhe **Nova receita** e cola o endereço. O NotesBook lê a página e preenche a nota: o nome,
+  os ingredientes, os passos, o tempo, as doses, a fotografia e o link. A nota começa pelo modelo do separador, ou por uma
+  receita simples quando não tem nenhum. Alguns sites não dizem a receita de uma forma que se consiga ler, ou não deixam
+  que seja lida: a nota fica então só com o link, e escreves o resto.
+- **Pelo nome:** escreve o nome em vez de um link.
+- **Pelo telemóvel:** partilha uma página do browser dele, ou cola lá o link: vê [App do telemóvel](phone-app.md).
+- **Para cozinhar:** abre a receita e escolhe **Cozinhar**. Mostra os ingredientes e os passos em letras grandes, e o ecrã
+  não se apaga. Carrega num passo para o marcar como feito.
+- **Para mais ou menos pessoas:** muda **Para quantas pessoas**, e as quantidades acompanham. Para isso, a nota tem de
+  dizer para quantas é (`doses`, ou `serves`). Sem isso, escolhe metade, o dobro e assim por diante. Só muda esta vista,
+  nunca a nota. As quantidades escritas dentro dos passos ficam como estão.
+- **As compras:** assinala o que já tens, e carrega no botão por baixo da lista. O resto vai para a lista do Google Tasks
+  que escolheres, com as quantidades que vês. O que já está por fazer nessa lista não é acrescentado outra vez.
+
+No Obsidian, uma receita é a mesma nota, com as propriedades, os ingredientes como caixas para assinalar e os passos. O
+NotesBook encontra as duas partes pelos títulos, **Ingredientes** e **Passos** (ou **Preparação**), e a fotografia pela
+propriedade `capa` (ou `cover`) ou pela primeira imagem da nota.
 
 ## Trabalhos manuais
 

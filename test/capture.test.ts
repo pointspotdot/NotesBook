@@ -93,6 +93,26 @@ test("the phone's captures become inbox notes once each, dated when they were sh
   assert.deepEqual(state.captures, {});
 });
 
+test('a link sent to a recipes section becomes a recipe there, once; one that can not goes to the inbox', async () => {
+  const file = path.join(vault, ...phoneCapturesNote(config).split('/'));
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.mkdir(path.join(vault, 'Recipes'));
+  const c = { ...config, stateDir: path.join(vault, '.state'), taskLists: [], habits: [] } as unknown as Config;
+  const page = async (url: URL) => (url.pathname === '/soup' ? '<script type="application/ld+json">{"@type":"Recipe","name":"Carrot soup","recipeIngredient":["200 g carrots"]}</script>' : null);
+  const said = [
+    { id: 'r1', title: 'Soup | A site', text: 'Look: https://example.com/soup', recipes: 'Recipes' }, { id: 'r2', title: 'Lentil stew', text: 'https://example.com/x/9', recipes: 'Recipes' },
+    { id: 'r3', text: 'https://example.com/soup', recipes: 'Recipes' }, { id: 'r4', title: 'Lost', text: 'https://example.com/lost', recipes: 'Gone/Folder' }, { id: 'r5', title: 'Words', text: 'No link here', recipes: 'Recipes' },
+  ];
+  await fs.writeFile(file, said.map((x) => `- ${JSON.stringify(x)}\n`).join(''));
+  const run = () => importPhoneCaptures({ config: c, io: io(), log, now: NOW, state }, (async () => { throw new Error('offline'); }) as any, page);
+  await run();
+  await run();
+  assert.deepEqual((await fs.readdir(path.join(vault, 'Recipes'))).sort(), ['Carrot soup.md', 'Lentil stew.md']);
+  assert.match(await read('Recipes/Carrot soup.md'), /source: "?https:\/\/example\.com\/soup[^]*- \[ \] 200 g carrots/);
+  assert.match(await read('Recipes/Lentil stew.md'), /https:\/\/example\.com\/x\/9/);
+  assert.deepEqual((await fs.readdir(path.join(vault, 'Inbox'))).sort(), ['Lost.md', 'Words.md']);
+});
+
 test('the tray: POST /capture with the token makes the note and answers its Obsidian link', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-os-capture-control-'));
   const got: unknown[] = [];

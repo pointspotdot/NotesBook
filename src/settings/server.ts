@@ -87,7 +87,7 @@ const NOTEBOOK_DOCS = ['questions', 'notebook'];
 const READS = new Set(['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going', '/api/notebook/folded']);
 const ONLY_READS = 'This notebook only reads for now: nothing was changed.';
 /** What writes notes, and nothing else. */
-const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-file', 'add-craft', 'left-off', 'photo', 'training', 'plan', 'plan-done', 'period', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc'].map((r) => `/api/notebook/${r}`));
+const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-file', 'add-craft', 'left-off', 'photo', 'training', 'plan', 'plan-done', 'period', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc', 'add-recipe', 'shop'].map((r) => `/api/notebook/${r}`));
 const ONLY_NOTES = 'This notebook only writes notes for now: the settings were not changed.';
 
 /** What the page shows of the running service. */

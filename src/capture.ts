@@ -4,7 +4,7 @@
 // folder; each refresh turns the lines it hasn't yet into inbox notes, once each (the state keeps their ids). The
 // phone drops lines older than a month, so the file stays small. A link to a book, film, series or game on a site
 // NotesBook knows makes a media note instead (mediaLink.ts), and one to a tabletop game being played, a liveplay's note
-// or an episode in it (liveplay.ts).
+// or an episode in it (liveplay.ts). A link sent to a recipes' section becomes a recipe there (notebookRecipes.ts).
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -12,6 +12,7 @@ import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
 import { createLiveplayFromLink } from './liveplay.ts';
 import { type PageHttp, createMediaNoteFromLink } from './mediaLink.ts';
+import { type ReadPage, addRecipe, webAddress } from './notebookRecipes.ts';
 import type { RefreshContext } from './sync.ts';
 import type { VaultIO } from './vault/io.ts';
 import { join, vaultFile } from './vault/roles.ts';
@@ -23,6 +24,8 @@ export interface Capture {
   at?: string;
   title?: string;
   text?: string;
+  /** The recipes' section its link was sent to. */
+  recipes?: string;
 }
 
 /** How long the state remembers a phone capture it made a note for (the phone keeps them a month). */
@@ -105,6 +108,19 @@ export async function createCaptureNote(
   return rel === null ? null : { rel, what: 'an inbox note' };
 }
 
+/** The recipe of a link sent to a recipes' section; null when it can't be one, and it goes where the others do. */
+async function createRecipeNote(config: Config, io: VaultIO, c: Capture, now: Date, page?: ReadPage): Promise<CaptureMade | null> {
+  const url = c.recipes && !io.dryRun ? webAddress(c.text) : null;
+  if (!url) return null;
+  try {
+    const made = await addRecipe(config, { folder: c.recipes, said: url.href, called: c.title }, now, page);
+    return { rel: made.note, what: made.there ? 'the recipe there already' : made.read ? 'a recipe' : 'a recipe with only its link: the site could not be read' };
+  } catch {
+    // Its section may have another page by now, or be gone.
+    return null;
+  }
+}
+
 /** The captures in the phone's file: one JSON object a line, after "- ". Lines that aren't one are skipped. */
 export function parseCaptures(text: string): Capture[] {
   const out: Capture[] = [];
@@ -115,14 +131,14 @@ export function parseCaptures(text: string): Capture[] {
       const o = JSON.parse(m[1]);
       if (typeof o?.id !== 'string' || !o.id) continue;
       const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
-      out.push({ id: o.id, at: str(o.at), title: str(o.title), text: str(o.text) });
+      out.push({ id: o.id, at: str(o.at), title: str(o.title), text: str(o.text), ...(str(o.recipes) ? { recipes: o.recipes } : {}) });
     } catch {}
   }
   return out;
 }
 
-/** Each refresh: the phone's captures not made into notes yet become inbox notes (or media notes). */
-export async function importPhoneCaptures(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now' | 'state'>, http?: PageHttp): Promise<void> {
+/** Each refresh: the phone's captures not made into notes yet become inbox notes (or media notes, or recipes). */
+export async function importPhoneCaptures(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now' | 'state'>, http?: PageHttp, page?: ReadPage): Promise<void> {
   const { config, io, log, state, now } = ctx;
   const text = await io.read(vaultFile(config.vaultPath, phoneCapturesNote(config)));
   const done = (state.captures ??= {});
@@ -132,7 +148,7 @@ export async function importPhoneCaptures(ctx: Pick<RefreshContext, 'config' | '
   for (const c of parseCaptures(text)) {
     if (done[c.id!]) continue;
     const at = c.at && !Number.isNaN(Date.parse(c.at)) ? new Date(c.at) : now;
-    const made = await createCaptureNote(config, io, c, at, http);
+    const made = (await createRecipeNote(config, io, c, at, page)) ?? (await createCaptureNote(config, io, c, at, http));
     if (made === null) {
       log.warn(`A note shared on the phone couldn't be made (${c.id}).`);
       continue;

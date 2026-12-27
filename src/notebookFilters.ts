@@ -41,7 +41,7 @@ async function factsIn(c: Config, folder: string): Promise<Facts & { list: boole
     const rated = (await shelfPage(c, folder)).shelves.flatMap((s) => s.items).filter((i) => i.rating);
     return { list: false, fields: rated.length > 1 ? [{ name: rating, kind: 'stars' }] : [], values: Object.fromEntries(rated.map((i) => [i.note, { [rating]: String(i.rating) }])) };
   }
-  if (!page?.folder || page.archive || !['list', 'sheets'].includes(page.kind)) return { list: false, fields: [], values: {} };
+  if (!page?.folder || page.archive || !['list', 'sheets', 'recipes'].includes(page.kind)) return { list: false, fields: [], values: {} };
   const notes = (await chapters(c, folder)).flatMap((ch) => ch.notes);
   const read = await Promise.all(notes.map(async ({ note }) => ({ note, text: await fs.readFile(path.join(c.vaultPath, note), 'utf8').catch(() => '') })));
   const { template } = await knownFields(c, `${folder}/.md`, '');

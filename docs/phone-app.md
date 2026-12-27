@@ -137,6 +137,15 @@ link to the end of the note's **Photos**. The first photo of a project without a
 **Today**, and its note shows them all, below its card. The app doesn't ask for access to the camera or to your photos:
 the phone's own apps give it only that one.
 
+**The recipes' section** has a card for each recipe, as on the PC: the favourites first, then the ones to try. At the top
+of a recipe's note, **Cook** opens it to cook from: large letters, the amounts for as many people as you say, and steps
+to tap when they're done. The screen stays on. Tick what you already have, and the button below the ingredients adds the
+rest to the tasks list you choose; the PC sends it to Google. The note itself doesn't change.
+**＋** makes a new one, from its name or from a link. A link is read by the PC, as the app has no internet access: the
+recipe shows here once the PC is on and the vault has synced, and until then the page says it's on its way. You can also
+share a page from the phone's browser to **NotesBook inbox** and choose **Save to** and the section's name. If the PC
+can't read the site, the note has only the link. See [Recipes](notebook.md#recipes).
+
 **Photos and files in any note** you can write in: **⋯** has **+ Photo** and **+ File**, which go to the note's end.
 While you write, also in the day's notes, the paper clip at the top puts them where the cursor is. A photo is kept
 smaller, as above; any other file is copied as it is, into the same `_files` folder. When you read a note, its pictures
@@ -499,7 +508,8 @@ file. When that file reaches the PC with the vault sync, the next refresh makes 
 the title, or the text's first line, or a link's site and page (`example.com – lemon cake`), or "Quick note" and the
 time. Each one is made once, even if you've moved the note out of the inbox since. A link to a book, film, series or
 game (StoryGraph, Goodreads, Letterboxd, Trakt, TMDB, Backloggd, IGDB) makes a media note instead, and one to a
-tabletop game being played (YouTube, Twitch) a liveplay's note: see **Quick capture** and **Liveplays** in [How it works](how-it-works.md).
+tabletop game being played (YouTube, Twitch) a liveplay's note. With a recipes' section,
+a link can go there instead, with the button **Save to** and the section's name: see **Quick capture** and **Liveplays** in [How it works](how-it-works.md).
 
 ## When it syncs
 

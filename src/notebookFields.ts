@@ -8,8 +8,8 @@ import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
 import { dividerPages, PLAY_KEYS } from './notebook.ts';
 import { makesOf } from './notebookMakes.ts';
-import { OWN_PROJECT } from './notebookTemplates.ts';
-import { mediaKeys, mediaType, projectTemplate } from './settings/vaultRequirements.ts';
+import { OWN_RECIPE, ownTemplate } from './notebookTemplates.ts';
+import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import { NAME_KEYS } from './vault/propertyNames.ts';
 import { vaultFile } from './vault/roles.ts';
@@ -49,8 +49,9 @@ export async function knownFields(c: Config, note: string, text: string): Promis
     out.rating = k.rating;
     out.template = play ? t.liveplayTemplate.join('\n')
       : (c.vault.mediaTemplate.trim() && (await read(c.vault.mediaTemplate.trim()))) || `---\n${t.mediaProperties.map(([key, v]) => `${key}: ${v}`).join('\n')}\n---\n`;
-  } else if (page?.template) {
-    out.template = page.template === OWN_PROJECT ? projectTemplate(t, c.vault.dailyFolder) : await read(page.template);
+  } else if (page && (page.template || page.kind === 'recipes')) {
+    const its = page.template || OWN_RECIPE;
+    out.template = ownTemplate(its, c) ?? await read(its);
   } else if (page) {
     const make = (await makesOf(c, folder, page.kind)).filter((m) => note.startsWith(`${m.folder}/`)).sort((a, b) => b.folder.length - a.folder.length)[0];
     out.template = make?.templateText ?? (make?.template ? await read(make.template) : '');
