@@ -1,0 +1,155 @@
+{
+  "today": "2027-03-20",
+  "linear": {
+    "folder": "Linear",
+    "columns": [
+      "Todo",
+      "In Progress",
+      "Done",
+      "Ideas"
+    ],
+    "teams": [
+      {
+        "key": "ENG",
+        "name": "Engineering",
+        "states": [
+          "Todo",
+          "In Progress",
+          "Done"
+        ]
+      },
+      {
+        "key": "DES",
+        "name": "Design",
+        "states": [
+          "Ideas",
+          "Done"
+        ]
+      },
+      {
+        "key": "OPS",
+        "name": "Operations"
+      }
+    ]
+  },
+  "notes": {
+    "Linear/ENG-1 One.md": "---\nissue: ENG-1\ntitle: \"One: \\\"a\\\"\"\nstate: Todo\nteam: ENG\nassignee: Ana\ndue:\npriority: High\nclosed:\nurl: \"https://linear.app/example/issue/ENG-1/one\"\n---\nMine.\n",
+    "Linear/Old/DES-2 Two.md": "---\nissue: DES-2\ntitle: Two\nstate: Ideas\nteam: DES\nassignee:\ndue: 2027-03-22\npriority: alta\nclosed:\nurl: \"javascript:alert(1)\"\n---\nMine.\n",
+    "Linear/ENG-10 Ten.md": "---\nissue: ENG-10\ntitle: 'It''s ten'\nstate: In Progress\nteam: ENG\nassignee:\ndue: 2027-03-22\npriority:\nclosed:\nurl:\n---\nMine.\n",
+    "Linear/ENG-3 Three.md": "---\nissue: ENG-3\ntitle: Three\nstate: Done\nteam: ENG\nclosed: 2027-03-18\n---\nMine.\n",
+    "Linear/ENG-4 Four.md": "---\nissue: ENG-4\ntitle: Four\nstate: Done\nteam: ENG\nclosed: 2027-01-02\n---\nMine.\n",
+    "Linear/ENG-5 Five.md": "---\nissue: ENG-5\ntitle: Five\nstate: Triage\nteam: ENG\ndue: soon\npriority: 1\n---\nMine.\n",
+    "Linear/Ideas.md": "---\ntags: x\n---\n"
+  },
+  "items": [
+    {
+      "issue": "DES-2",
+      "title": "Two",
+      "state": "Ideas",
+      "states": [
+        "Ideas",
+        "Done"
+      ],
+      "due": "2027-03-22",
+      "priority": "High"
+    },
+    {
+      "issue": "ENG-10",
+      "title": "It's ten",
+      "state": "In Progress",
+      "states": [
+        "Todo",
+        "In Progress",
+        "Done"
+      ],
+      "due": "2027-03-22"
+    },
+    {
+      "issue": "ENG-1",
+      "title": "One: \"a\"",
+      "state": "Todo",
+      "states": [
+        "Todo",
+        "In Progress",
+        "Done"
+      ],
+      "assignee": "Ana",
+      "priority": "High",
+      "url": "https://linear.app/example/issue/ENG-1/one"
+    },
+    {
+      "issue": "ENG-5",
+      "title": "Five",
+      "state": "Triage",
+      "states": [
+        "Todo",
+        "In Progress",
+        "Done"
+      ],
+      "priority": "Urgent"
+    },
+    {
+      "issue": "ENG-3",
+      "title": "Three",
+      "state": "Done",
+      "states": [
+        "Todo",
+        "In Progress",
+        "Done"
+      ],
+      "closed": "2027-03-18"
+    }
+  ],
+  "changes": [
+    {
+      "what": "state",
+      "value": "In Progress"
+    },
+    {
+      "what": "due",
+      "value": "2027-03-25"
+    },
+    {
+      "what": "priority",
+      "value": "Low"
+    },
+    {
+      "what": "priority",
+      "value": ""
+    }
+  ],
+  "lines": [
+    {
+      "title": "Fix the menu",
+      "line": "- [ ] Fix the menu #linear",
+      "says": {
+        "checked": false,
+        "title": "Fix the menu"
+      }
+    },
+    {
+      "title": " Mail  a@b.test ",
+      "team": "ENG",
+      "who": "Ana Silva",
+      "due": "2027-03-30",
+      "line": "- [ ] Mail a@b.test #linear/eng @Ana Silva 📅 2027-03-30",
+      "says": {
+        "checked": false,
+        "title": "Mail a@b.test",
+        "team": "eng",
+        "who": "Ana Silva",
+        "due": "2027-03-30"
+      }
+    },
+    {
+      "title": "Plan",
+      "who": " @Rui #x ",
+      "line": "- [ ] Plan #linear @Rui x",
+      "says": {
+        "checked": false,
+        "title": "Plan",
+        "who": "Rui x"
+      }
+    }
+  ]
+}

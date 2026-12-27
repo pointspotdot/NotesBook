@@ -1356,6 +1356,18 @@ const plan = async (text?: string) => {
   return fs.readFile(file, 'utf8');
 };
 
+test('Linear: its teams are kept for the phone, and gone without a key', async () => {
+  const l = withLinear();
+  await run();
+  assert.deepEqual(state.linearTeams, l.teams);
+  l.offline = true;
+  await run();
+  assert.deepEqual(state.linearTeams, l.teams, 'offline, they stay');
+  linear = null;
+  await run();
+  assert.equal(state.linearTeams, undefined);
+});
+
 test('Linear: a line with #linear becomes an issue, once, and shares its tick', async () => {
   const l = withLinear();
   l.issues_ = [];

@@ -99,6 +99,17 @@ async function linesIn(ctx: Pick<RefreshContext, 'config'>): Promise<{ lines: Fo
   return { lines, changed };
 }
 
+/** Keeps which teams there are, for the phone to make issues in; without Linear, none. */
+export async function rememberTeams(ctx: Pick<RefreshContext, 'log' | 'state' | 'linear'>, linear: LinearRun): Promise<void> {
+  if (!ctx.linear) return void delete ctx.state.linearTeams;
+  if (linear.refused || linear.unreadable) return;
+  try {
+    ctx.state.linearTeams = (await ctx.linear.me()).teams.map(({ id, key, name }) => ({ id, key, name }));
+  } catch (e) {
+    ctx.log.warn(`Could not read the Linear teams: ${(e as Error).message}`);
+  }
+}
+
 export async function syncIssueLines(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'state' | 'linear' | 'saveState'>, linear: LinearRun, warnings: string[]): Promise<void> {
   const { config, io, log, state } = ctx;
   if (!ctx.linear) return;

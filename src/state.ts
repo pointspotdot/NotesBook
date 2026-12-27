@@ -57,6 +57,8 @@ export interface State {
     /** By the note and the line's text: the ID its issue will have. */
     next: Record<string, string>;
   };
+  /** Your teams in Linear, as last read, for the phone to offer (notebookIssues.ts); left out without Linear. */
+  linearTeams?: { id: string; key: string; name: string }[];
   /** The projects' notes that got the part with their Linear issues (linearProjects.ts): one taken out isn't put back. */
   linearProjects?: Record<string, true>;
   /** Linear's issues with a note of their own (linearNotes.ts), by the issue's ID. */

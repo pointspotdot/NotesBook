@@ -45,7 +45,7 @@ import { updateTtrpgCards } from './ttrpg.ts';
 import { updateDiscographies } from './discography.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { followProjects } from './projectDates.ts';
-import { syncIssueLines } from './linearNew.ts';
+import { rememberTeams, syncIssueLines } from './linearNew.ts';
 import { sendAssigned } from './linearPeople.ts';
 import { updateLinearProjects } from './linearProjects.ts';
 import { sendIssueMoves, updateIssueNotes } from './linearNotes.ts';
@@ -254,6 +254,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   try {
     await updateIssueNotes(ctx, linear);
     await syncIssueTexts(ctx, linear, warnings, true);
+    await rememberTeams(ctx, linear);
   } catch (e) {
     log.warn(`Linear's issue notes not updated: ${(e as Error).stack ?? e}`);
   }

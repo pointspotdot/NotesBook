@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { dividerPages, pagesAsColumns, pagesAsList, setPageAs } from '../src/notebook.ts';
-import { issueChanged, issuesPage } from '../src/notebookIssues.ts';
+import { issueLine } from '../src/linearNew.ts';
+import { issueChanged, issuesPage, phoneLinear } from '../src/notebookIssues.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 const NOW = new Date(2027, 2, 20, 9);
@@ -79,4 +80,26 @@ test('groups, a list or columns: the one chosen stays', async () => {
   await setPageAs(c.stateDir, 'Linear', 'cards');
   assert.deepEqual(await now(), [[], []]);
   await assert.rejects(setPageAs(c.stateDir, 'Linear', 'x'));
+});
+
+test('the phone app reads the same issues, and its lines are read here (test/fixtures/issues-page.json)', async () => {
+  const f = JSON.parse(await fs.readFile(path.join(import.meta.dirname, 'fixtures', 'issues-page.json'), 'utf8'));
+  await fs.rm(path.join(dir, 'Linear'), { recursive: true });
+  for (const [name, text] of Object.entries<string>(f.notes)) {
+    await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+    await fs.writeFile(path.join(dir, name), text);
+  }
+  const file = path.join(dir, '.state', 'state.json');
+  const state = JSON.parse(await fs.readFile(file, 'utf8'));
+  assert.equal(await phoneLinear(c), undefined, 'without Linear');
+  state.linearTeams = [{ id: 'eng', key: 'ENG', name: 'Engineering' }, { id: 'des', key: 'DES', name: 'Design' }, { id: 'ops', key: 'OPS', name: 'Operations' }];
+  state.linear.notes = Object.fromEntries(['ENG-1', 'DES-2', 'ENG-10', 'ENG-3', 'ENG-4', 'ENG-5'].map((issue) => [issue, { issue, team: issue.slice(0, 3).toLowerCase(), state: '', assignee: '' }]));
+  await fs.writeFile(file, JSON.stringify(state));
+  assert.deepEqual(await phoneLinear(c), f.linear);
+  assert.deepEqual(await phoneLinear({ ...c, vault: { ...c.vault, linearFolder: '' } }), { teams: f.linear.teams.map(({ key, name }: any) => ({ key, name })) }, 'without notes, only to make them');
+  const { items } = await issuesPage(c, 'Linear', new Date(`${f.today}T09:00`));
+  assert.deepEqual(items.map(({ note: _, ...i }) => i), f.items);
+  const one = f.notes['Linear/ENG-1 One.md'];
+  for (const { what, value } of f.changes) assert.equal((await issueChanged(c, what, value))(one).replace(/ +$/gm, ''), one.replace(new RegExp(`^${what}:.*$`, 'm'), `${what}: ${value}`.trimEnd()));
+  for (const l of f.lines) assert.deepEqual(issueLine(l.line), l.says);
 });

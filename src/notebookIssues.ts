@@ -43,6 +43,27 @@ async function statesKept(c: Where): Promise<{ of: Map<string, string[]>; column
   };
 }
 
+/** What the phone app needs to show the issues and make them, in NotesBook.json. */
+export interface PhoneLinear {
+  /** Where the issues' notes are, and the states in the order of the columns; left out without those notes. */
+  folder?: string;
+  columns?: string[];
+  /** `states`: those it has, in order; left out while none of its issues has a note. */
+  teams: { key: string; name: string; states?: string[] }[];
+}
+
+/** Undefined without Linear, or before it is first read. */
+export async function phoneLinear(c: Where): Promise<PhoneLinear | undefined> {
+  const state = await loadState(c.stateDir);
+  if (!state.linearTeams?.length) return undefined;
+  const folder = tidy(c.vault.linearFolder ?? '');
+  const states = folder && state.linear?.folder === folder ? (state.linear.states ?? {}) : {};
+  return {
+    ...(folder ? { folder, columns: (await statesKept(c)).columns } : {}),
+    teams: state.linearTeams.map((t) => ({ key: t.key, name: t.name, ...(states[t.id]?.length ? { states: states[t.id] } : {}) })),
+  };
+}
+
 /** The open issues and those done in the last days, as on the board; the folder's other notes come after. */
 export async function issuesPage(c: Where, folder: string, now: Date): Promise<{ columns: string[]; items: IssueItem[]; others: Chapter[] }> {
   const { of, columns } = await statesKept(c);

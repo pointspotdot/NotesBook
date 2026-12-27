@@ -273,6 +273,9 @@ Toca no texto de uma tarefa, aqui e no **Hoje**, para o mudares, ou ao dia dela:
 que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
 também tiver mudado no Google antes de o PC atualizar, fica o do Google.
 
+Com o [Linear](linear.md), o **+** também cria uma issue, e o separador com as notas das issues mostra-as por estado, para lhes
+mudares o estado, a prioridade, a data e a pessoa.
+
 **Nada do que escreves se perde.** Quando a nota mudou noutro sítio enquanto escrevias, no PC ou no Obsidian, a app
 junta as duas; quando ambas mudaram o mesmo sítio, mostra as duas e pergunta qual fica. O que estás a escrever fica
 guardado na app de poucos em poucos momentos: se a app se fechar, volta a abrir aí.

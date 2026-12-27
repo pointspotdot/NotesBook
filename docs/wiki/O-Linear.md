@@ -34,6 +34,8 @@ Linear.
 
 ## No telemóvel
 
-A app mostra as issues da agenda, e podes marcá-las. O Linear recebe isso depois de o telemóvel sincronizar com o PC.
+A app mostra as issues da agenda, e podes marcá-las. O **+** cria uma nova. No separador **Linear**, toca no estado de uma
+issue para o mudares, ou abre a issue para lhe mudares a prioridade, a data ou a pessoa. O Linear recebe isso depois de o
+telemóvel sincronizar com o PC.
 
 Mais: [o guia do Linear](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/linear.md)

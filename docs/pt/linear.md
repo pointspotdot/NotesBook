@@ -35,7 +35,7 @@ As issues aparecem na próxima atualização, dentro de poucos minutos.
 ## Onde as vês
 
 - **No caderno:** em **Hoje** e na página **Tarefas**, com o nome da equipa. **↗** abre a issue no Linear.
-- **No telemóvel:** o mesmo, como o PC as escreveu da última vez. O que marcas chega ao Linear depois de o vault
+- **No telemóvel:** o mesmo, como o PC as escreveu da última vez, e todas no separador com as notas das issues. O que marcas chega ao Linear depois de o vault
   sincronizar e de o PC atualizar.
 - **No Obsidian:** na agenda da nota do dia, para marcar também lá. O número da issue é uma ligação para a página dela:
 
@@ -47,6 +47,8 @@ Atualiza a app do telemóvel ao mesmo tempo que o PC: uma mais antiga mostra o e
 
 - **No caderno:** em **Tarefas**, escolhe **Linear** como a lista quando juntas uma tarefa. No separador com as notas das
   issues, escolhe **Nova issue**. A issue é tua, a não ser que escolhas outra pessoa, e fica logo no Linear.
+- **No telemóvel:** toca em **+**, no **Hoje**, nas **Tarefas** ou no separador com as notas das issues, e escolhe **Issue
+  do Linear**. Fica escrita na nota do dia, como no Obsidian, e o PC cria-a depois de o vault sincronizar.
 - **No Obsidian:** escreve uma tarefa com `#linear`, em qualquer nota:
 
   ```md
@@ -77,12 +79,13 @@ o quadro aqui em baixo, ou o `state` na nota da issue.
 
 - **No caderno:** em **Hoje** ou em **Tarefas**, escolhe **Mudar** ao lado da issue, e depois a prioridade, **Para quando** ou
   **Sem data**. O Linear muda logo. Na página **Issues do Linear** (mais abaixo), estão as duas debaixo do título.
+- **No telemóvel:** abre a nota da issue, e toca na prioridade ou na data, em cima. Segue depois de o vault sincronizar.
 - **No Obsidian:** na nota da issue (mais abaixo), muda `due` ou `priority`. A prioridade fica com a palavra do Linear
   (`Urgent`, `High`, `Medium` ou `Low`), mas podes escrever `Urgente`, `Alta`, `Média` ou `Baixa`. Para a tirares, deixa a
   propriedade vazia. Segue na atualização seguinte.
 
 Um dia ou uma prioridade que o Linear não tenha volta ao que era, e a linha de estado da agenda di-lo. Uma issue para
-depois de hoje sai da agenda de hoje, a não ser que esteja em curso. A app do telemóvel não as muda.
+depois de hoje sai da agenda de hoje, a não ser que esteja em curso.
 
 ## Dar uma issue a outra pessoa
 
@@ -92,13 +95,13 @@ depois de hoje sai da agenda de hoje, a não ser que esteja em curso. A app do t
 
   `- [ ] [ENG-12](https://linear.app/…) Corrigir a página de entrada · *Linear ENG* %%t42%% @Ana`
 
-- **Na nota da issue** (mais abaixo): muda `assignee` para o nome da outra pessoa.
+- **Na nota da issue** (mais abaixo): muda `assignee` para o nome da outra pessoa. No telemóvel, toca em **Pessoa**, em cima.
 
 O primeiro nome chega, quando só uma pessoa da equipa o tem. Se ninguém tiver esse nome, ou se houver mais do que uma
 pessoa com ele, nada muda, e a linha de estado da agenda di-lo até à atualização seguinte. A pessoa tem de ser membro da equipa da issue no Linear.
 
 Uma issue dada a outra pessoa sai da tua agenda. Se foste tu que a criaste, ou se tem uma nota, continua no quadro aqui em
-baixo. A app do telemóvel não tem a lista de pessoas: aí, escreve o nome no Obsidian.
+baixo. A app do telemóvel não tem a lista de pessoas: propõe os nomes que as tuas issues já têm, e podes escrever outro.
 
 ## Uma nota para cada issue, e um quadro
 
@@ -127,6 +130,13 @@ O separador com as notas abre numa página própria, **Issues do Linear**. Os tr
 
 Em **Grupos** e **Lista**, cada issue tem também um menu com o estado. Nas três, podes mudar lá a prioridade e a data. O que
 mudas segue para o Linear, e sem internet segue mais tarde. Esta página é para uma pasta no topo do vault, como a `Linear`, e não para uma dentro de outra.
+
+### No telemóvel
+
+O separador com as notas mostra as issues debaixo de cada estado em que estão. Toca no estado ao lado de uma issue para lhe
+dares outro, e no título para abrires a nota, onde estão também a prioridade, a data e a pessoa. Uma issue que cries no
+telemóvel fica em **A caminho do Linear** até o PC a criar. A app não tem acesso à internet: o que mudas fica escrito na
+nota, e é o PC que o envia.
 
 ### Bom saber
 

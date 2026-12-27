@@ -33,6 +33,8 @@ to Linear.
 
 ## On the phone
 
-The app shows the issues in the agenda, and you can tick them. Linear gets it once the phone has synced with the PC.
+The app shows the issues in the agenda, and you can tick them. **+** makes a new one. In the **Linear** section, tap an
+issue's state to change it, or open the issue to change its priority, date or person. Linear gets it once the phone has
+synced with the PC.
 
 More: [the Linear guide](https://github.com/pointspotdot/NotesBook/blob/main/docs/linear.md)

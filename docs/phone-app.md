@@ -270,6 +270,9 @@ Tap a task's words, here and in **Today**, to change them or its day: **Today**,
 **No date**, or **Another day…** from the calendar. A task that repeats is changed in Google Tasks, and one written in
 another note is changed in that note. If a task's words, or its day, changed in Google too before the PC refreshed, Google's stay.
 
+With [Linear](linear.md), **+** also makes an issue, and the section with the issues' notes shows them by state, to change
+their state, priority, date and person.
+
 **Nothing you write is lost.** When the note changed somewhere else while you were writing, on the PC or in Obsidian,
 the app joins the two; when both changed the same place, it shows both and asks which one stays. What you're writing is
 kept in the app every few moments: if the app closes, it opens there again.

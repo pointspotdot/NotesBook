@@ -35,7 +35,7 @@ Your issues show at the next refresh, within a few minutes.
 ## Where you see them
 
 - **In the notebook:** in **Today** and on the **Tasks** page, with the team's name. **↗** opens the issue in Linear.
-- **On the phone:** the same, as the PC last wrote them. A tick reaches Linear once the vault has synced and the PC has
+- **On the phone:** the same, as the PC last wrote them, and all of them in the section with the issues' notes. A tick reaches Linear once the vault has synced and the PC has
   refreshed.
 - **In Obsidian:** in the daily note's agenda, to tick there too. The issue's number is a link to its page:
 
@@ -47,6 +47,8 @@ Update the phone app together with the PC: an older one shows the link's address
 
 - **In the notebook:** in **Tasks**, choose **Linear** as the list when you add a task. In the section with the issues'
   notes, choose **New issue**. The issue is yours unless you choose someone else, and Linear has it at once.
+- **On the phone:** tap **+**, in **Today**, in **Tasks** or in the section with the issues' notes, and choose **Linear
+  issue**. It's written in the day's note as in Obsidian, and the PC makes it once the vault has synced.
 - **In Obsidian:** write a task with `#linear`, in any note:
 
   ```md
@@ -77,11 +79,12 @@ board below, or the `state` in the issue's note.
 
 - **In the notebook:** in **Today** or **Tasks**, choose **Change** beside the issue, and then the priority, **Due date** or
   **No date**. Linear is changed at once. On the **Linear issues** page (below), both are under each issue's title.
+- **On the phone:** open the issue's note, and tap the priority or the date at its top. It goes once the vault has synced.
 - **In Obsidian:** in the issue's note (below), change `due` or `priority`. The priority is `Urgent`, `High`, `Medium` or
   `Low`. Empty either one to take it off. It goes at the next refresh.
 
 A day or a priority that Linear doesn't have goes back to what it was, and the agenda's status line says so. An issue due
-later than today leaves today's agenda, unless it is in progress. The phone app can't change them.
+later than today leaves today's agenda, unless it is in progress.
 
 ## Giving an issue to someone else
 
@@ -91,13 +94,13 @@ later than today leaves today's agenda, unless it is in progress. The phone app 
 
   `- [ ] [ENG-12](https://linear.app/…) Fix the login page · *Linear ENG* %%t42%% @Ana`
 
-- **In the issue's note** (below): change `assignee` to the other person's name.
+- **In the issue's note** (below): change `assignee` to the other person's name. On the phone, tap **Person** at its top.
 
 The first name is enough when only one person in the team has it. If no one has that name, or more than one person does,
 nothing changes, and the agenda's status line says so until the next refresh. The person has to be a member of the issue's team in Linear.
 
 An issue given to someone else leaves your agenda. If you made it, or it has a note, it stays on the board below. The phone
-app doesn't have the list of people: there, write the name in Obsidian.
+app doesn't have the list of people: it offers the names your issues already have, and you can write another.
 
 ## A note for each issue, and a board
 
@@ -125,6 +128,13 @@ The section with the notes opens on a page of its own, **Linear issues**. The th
 
 In **Groups** and **List**, each issue also has a menu with its state. In all three, its priority and date can be changed on
 it. What you change goes to Linear, and without internet it goes later. This page is for a folder at the top of the vault, as `Linear` is, not for one inside another.
+
+### On the phone
+
+The section with the notes shows the issues under each state they are in. Tap the state beside an issue to give it another,
+and its title to open its note, where the priority, the date and the person are too. An issue you make on the phone is
+under **On their way to Linear** until the PC makes it. The app has no access to the internet: what you change is written in
+the note, and the PC sends it.
 
 ### Good to know
 
