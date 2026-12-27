@@ -73,7 +73,7 @@ again by hand isn't undone. This works all week, in this week's review and last 
 review's checklist: an unticked one doesn't keep the review in the tray's list.
 
 **Moving** is the last update in its **Updates** section, when it has one. Without one, any change to the note counts,
-as Windows sees it (the file's last change). A later day whose `making` list links the project counts too. The days are set on the Folders and notes screen, under Weekly review.
+as Windows sees it (the file's last change). A later day whose `making` list links the project counts too. The days are set in **Settings → Weekly review**.
 
 ## The template
 
@@ -114,8 +114,32 @@ SORT file.day ASC
 - It's made in the language NotesBook is set to. The property names stay the same in every language: the agenda
   reads `status`.
 
-Change it to suit a kind of project: a crochet project might have `pattern`, `materials` and `Row / round:` under
-**Where I left off**. Keep `status` and the **Where I left off** heading, and it still shows in the agenda.
+Change it as you like. Keep `status` and the **Where I left off** heading, and it still shows in the agenda.
+
+## Types of project
+
+In the notebook, **New note** in your projects' section asks for a type. The list has the types you already use, and
+**+ Add a type…** makes another: give it a name and choose what its notes are like. You see what each one brings first.
+
+| Its notes are like | Fields at the top | Where I left off | Parts |
+| --- | --- | --- | --- |
+| **Writing** | format, word goal, deadline | chapter or scene | Idea, Outline, Draft, Notes |
+| **Course** | teacher, link, deadline | lesson | Lessons (to tick), Notes, To practise |
+| **Crochet and knitting** | pattern, yarn, needle, for | row | Materials, Updates, Photos |
+| **Painting** | technique, surface, size | step | References, Colours used, Updates, Photos |
+| **Woodwork** | wood, measures, place | step | Materials, Cut list, Updates, Photos |
+| **Simple** | | step | Updates, Notes, Photos |
+
+The name is yours to choose: "Pottery" can start like a painting.
+
+Each type is a note in your templates folder, such as `Project - Writing`, with its name in `category`. Change it there, in
+the notebook or in Obsidian, and the next projects start that way. In Obsidian, insert it with the Templates plugin.
+A template of your own counts as a type too, when it has a `status` and says a `category`.
+
+To change a project's type, choose another in **Type**, at the top of its note. If notes of that type have more fields or
+parts, NotesBook offers to put them in. What you wrote stays as it is.
+
+On the phone, you choose among the same types. New ones are made on the PC.
 
 ## Lists of projects
 

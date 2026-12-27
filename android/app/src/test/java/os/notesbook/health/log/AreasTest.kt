@@ -22,7 +22,7 @@ class AreasTest {
         )
     }
     private fun dated(all: List<DatedGame>) = all.map { listOf(it.path, it.name, it.date?.toString(), it.time, it.place, it.cancelled) }
-    private fun cards(all: List<AreaCard>) = all.map { listOf(it.name, it.note, it.says, it.changed?.toDouble(), it.notes) }
+    private fun cards(all: List<AreaCard>) = all.map { listOf(it.name, it.note, it.says, it.changed?.toDouble(), it.notes, it.folder, it.toDo.toDouble()) }
 
     @Test fun `the areas are the PC's`() {
         val theirs = (said["page"] as List<*>).map { it as Map<*, *> }

@@ -4,6 +4,7 @@
 
 import { $, SCREENS, api, el, fmtTime, said, sayHtml, speak } from './core.js';
 import { around, find } from './settingsfind.js';
+import { openReview } from './structure.js';
 import { ENTRIES, FOR_TODAY, OWN, PARTS, above, entryOf, placeOf, placesToFind } from './settingsmap.js';
 
 let box = null;
@@ -93,7 +94,8 @@ export function showScreen(screen, sub, w) {
   box.dataset.part = PARTS[place] ?? '';
   $('#part-name').hidden = !(place in PARTS);
   $('#part-name').textContent = w.places[place] ?? '';
-  if (place in PARTS) general.openGroup(PARTS[place]);
+  if (PARTS[place] === 'review') openReview();
+  else if (place in PARTS) general.openGroup(PARTS[place]);
   box.classList.toggle('index', screen === 'settings');
   const to = wanted;
   wanted = null;

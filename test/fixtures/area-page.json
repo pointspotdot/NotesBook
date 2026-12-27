@@ -25,6 +25,7 @@
   "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 5.md": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
   "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 6.md": "# Another\ntext",
   "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 7.md": "# Says 7\r\n\r\nWith **returns**.\r\n",
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 8.md": "## To do\n- [ ] One\n- [x] Two\n- [ ] Three\n",
   "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website/Website.md": "## Inventory\nwords\n",
   "Tasks/Choir.md": "%% vault-sync:start tarefas %%\n- [x] Five %%t5%%\n%% vault-sync:end tarefas %%\n",
   "Tasks/Community.md": "%% vault-sync:start tarefas %%\n- [ ] One %%t1%%\n- [x] Two %%t2%%\n%% vault-sync:end tarefas %%\n",
@@ -75,11 +76,12 @@
   "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 5.md": 1800532800000,
   "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 6.md": 1800619200000,
   "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 7.md": 1800705600000,
-  "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website/Website.md": 1800792000000,
-  "Tasks/Choir.md": 1800878400000,
-  "Tasks/Community.md": 1800964800000,
-  "Tasks/Home.md": 1801051200000,
-  "Tasks/Seed Library.md": 1801137600000
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 8.md": 1800792000000,
+  "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website/Website.md": 1800878400000,
+  "Tasks/Choir.md": 1800964800000,
+  "Tasks/Community.md": 1801051200000,
+  "Tasks/Home.md": 1801137600000,
+  "Tasks/Seed Library.md": 1801224000000
  },
  "areas": [
   {
@@ -174,14 +176,18 @@
      1799755200000,
      [
       "10 ✊ Community/🌳 Garden Club/🔁 Projects/Empty of words/Notes/One.md"
-     ]
+     ],
+     "10 ✊ Community/🌳 Garden Club/🔁 Projects/Empty of words",
+     0
     ],
     [
      "Nothing yet",
      null,
      null,
      null,
-     []
+     [],
+     "10 ✊ Community/🌳 Garden Club/🔁 Projects/Nothing yet",
+     0
     ],
     [
      "Seed library",
@@ -190,14 +196,18 @@
      1800014400000,
      [
       "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library/Sessions/2027-03-10 Sorting.md"
-     ]
+     ],
+     "10 ✊ Community/🌳 Garden Club/🔁 Projects/Seed library",
+     0
     ],
     [
      "Map",
      "10 ✊ Community/🌳 Garden Club/🔁 Projects/Map.md",
      "Open gardens.",
      1799841600000,
-     []
+     [],
+     null,
+     0
     ]
    ],
    "roles": [
@@ -205,64 +215,91 @@
      "Website",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website/Website.md",
      null,
-     1800792000000,
-     []
+     1800878400000,
+     [],
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/💻 Website",
+     0
     ],
     [
      "Says 0",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 0.md",
      null,
      1800100800000,
-     []
+     [],
+     null,
+     0
     ],
     [
      "Says 1",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 1.md",
      "The hall one.",
      1800187200000,
-     []
+     [],
+     null,
+     0
     ],
     [
      "Says 2",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 2.md",
      null,
      1800273600000,
-     []
+     [],
+     null,
+     0
     ],
     [
      "Says 3",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 3.md",
      "Titled",
      1800360000000,
-     []
+     [],
+     null,
+     0
     ],
     [
      "Says 4",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 4.md",
      null,
      1800446400000,
-     []
+     [],
+     null,
+     0
     ],
     [
      "Says 5",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 5.md",
      "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…",
      1800532800000,
-     []
+     [],
+     null,
+     0
     ],
     [
      "Says 6",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 6.md",
      null,
      1800619200000,
-     []
+     [],
+     null,
+     0
     ],
     [
      "Says 7",
      "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 7.md",
      "With returns.",
      1800705600000,
-     []
+     [],
+     null,
+     0
+    ],
+    [
+     "Says 8",
+     "10 ✊ Community/🌳 Garden Club/🧭 Roles/Says 8.md",
+     null,
+     1800792000000,
+     [],
+     null,
+     2
     ]
    ],
    "events": [

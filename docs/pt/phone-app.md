@@ -28,9 +28,7 @@ ser atualizada pelo PC, ao ritmo dele.
   PC: escolhe o que fizeste (vi um filme, ouvi um podcast, trabalhei num projeto…), depois toca num dos teus títulos ou
   escreve um novo, e diz se o terminaste e quantas estrelas leva. Esta parte também se dobra e, fechada, diz quantos são.
 - **Com:** as pessoas que o dia tem. Toca numa para leres a nota dela. O **×** ao lado de um nome tira essa pessoa do dia.
-- **Caixa de entrada:** no fim, as notas que lá esperam, primeiro as mais recentes; sem nenhuma, esta parte não aparece.
-  Toca numa para a leres, ou em **Arrumar em…** para a mandares para um separador, e para uma pasta dele quando as há. Uma
-  nota aberta tem o mesmo botão. A app muda-a logo, sem esperar pelo PC; se o nome já lá existir, a nota leva um número.
+- **Inbox:** no fim, uma linha diz quantas notas lá esperam, e abre [a Inbox](#a-inbox-e-a-página-da-semana).
 - **Abrir no Obsidian**, o quadrado com uma seta no canto superior direito, abre lá a nota do dia.
 - **+**, no canto superior direito, junta uma nota rápida para a Inbox, uma tarefa (numa das tuas listas sincronizadas, com dia se quiseres), algo que leste, viste,
   jogaste, ouviste ou fizeste, ou alguém com quem estiveste. Um título ainda sem nota fica com uma, e com a capa na
@@ -53,6 +51,8 @@ próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para bai
 
 - **O dia:** a data de hoje é o título da página. Por baixo estão os hábitos feitos, quando é o próximo evento e quantas
   tarefas faltam. Toca aí, ou na seta ao lado, para ires ao Hoje.
+- **A semana:** uma linha que abre a última [página da semana](#a-inbox-e-a-página-da-semana). Quando é feita uma nova,
+  diz que a tua semana está pronta e quanto há por arrumar.
 - **Em curso:** as capas do que andas a ler, a ver, a jogar ou a ouvir, e depois os teus projetos.
 - **As tuas páginas noutras apps:** um link para cada uma das que tens no PC, em **Definições → Avançado → Apps de
   media**. Abre nessa app, se o telemóvel a tiver e ela aceitar o endereço, ou no navegador.
@@ -62,6 +62,22 @@ próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para bai
 - **Dias seguidos:** há quanto tempo manténs cada hábito e o melhor até agora, em semanas quando a meta é por semana.
   Precisam que o PC tenha atualizado uma vez com esta versão, para saber os teus dias de descanso.
 - **Neste dia:** as primeiras palavras que escreveste nesta data noutros anos.
+
+## A Inbox e a página da semana
+
+A **📥 Inbox** é a última em **Mais**. Tem tudo o que espera pelo seu lugar, como no PC: o que apontaste, e a inbox de cada
+associação ou trabalho. **Arrumar** manda uma nota para um separador, e para uma pasta dele quando as há; se o nome já lá
+existir, leva um número. **Eliminar** manda-a para o lixo do vault, e **Anular** trá-la de volta durante uns momentos. A app
+faz as duas coisas logo, sem esperar pelo PC.
+
+A **página da semana** é [a revisão semanal](how-it-works.md#a-revisão-semanal) que o PC faz: os dias, o que está por
+arrumar, os projetos parados, os hábitos, o que leste, viste e fizeste, a próxima semana, e as tuas notas. As setas vão para
+as semanas ao lado, e **⋯** → **Mostrar tudo** mostra a nota como está escrita.
+
+**+ Atualização**, **Pausar** e **Terminar**, num projeto parado, ficam na revisão, e o PC muda o projeto quando o vault
+sincronizar. Aparecem nas duas últimas semanas; uma revisão mais antiga só mostra o que diz.
+
+O que a revisão tem, e quando é feita, escolhe-se no PC, em **Definições → Revisão da semana**.
 
 ## Os separadores no telemóvel
 
@@ -76,7 +92,7 @@ cima, abre-a no Obsidian.
   escolhe **Vi um actual play** ou **Ouvi um actual play**, e o jogo. Aparecem quando tens um separador com jogos de
   mesa: vê **Liveplays** em [Como funciona](how-it-works.md).
 - **Procurar:** **Procurar nas tuas notas**, no topo de **Mais**, procura nos nomes e no texto de todas as
-  notas, também nos separadores que desligaste e na caixa de entrada. A lupa em cima, no **Início** e em cada separador,
+  notas, também nos separadores que desligaste e na Inbox. A lupa em cima, no **Início** e em cada separador,
   faz o mesmo. Funciona como no PC: os acentos e as maiúsculas não contam, e com várias palavras encontra as notas que
   as têm todas. Primeiro vêm as que têm as palavras no nome. A primeira procura demora mais, enquanto a app lê as
   notas.
@@ -158,7 +174,8 @@ algum não estiver no telemóvel, porque a sincronização do vault o deixa de f
 tarefas dele estão feitas e, quando está parado há demasiado tempo, há quantos dias. A próxima tarefa está ali para a
 marcares, e a seguinte toma o lugar dela. **+ Atualização** escreve o que fizeste nas **Atualizações** da nota, com a
 data de hoje, e o botão com o estado põe o projeto em pausa ou dá-o por acabado. O mesmo cartão está no topo da nota do
-projeto. Mais abaixo estão os projetos que esperam, os acabados e as notas sem estado. Vê [Projetos](projects.md).
+projeto. Mais abaixo estão os projetos que esperam, os acabados e as notas sem estado. **+** pergunta o tipo do projeto
+novo, entre os que tens. Vê [Projetos](projects.md#tipos-de-projeto).
 
 **O separador dos jogos** começa pelo que vem aí: as sessões e os one-shots com data pela frente. Por baixo estão os
 teus sistemas, o último usado primeiro: esse está aberto, e um toque no nome abre ou fecha os outros. Cada jogo tem um
@@ -224,13 +241,13 @@ A app só conta e põe por ordem: não diz o que significa uma runa ou uma carta
 
 **O separador de uma associação ou de um trabalho** começa pelo que aí vem, de qualquer das pastas: cada evento uma vez, por
 dia, com a hora e o sítio. Aparecem os três primeiros dias, e **Mostrar mais** abre o resto. Quando algumas dessas notas esperam
-na caixa de entrada, **Arrumar 3 em Eventos** manda-as todas para essa pasta: mostra primeiro quais são, e muda-as no vault, por
-isso o Obsidian também as tem lá. Depois vem a caixa de entrada, com as notas que não são eventos por vir, e **Arrumar em…**
+na Inbox, **Arrumar 3 em Eventos** manda-as todas para essa pasta: mostra primeiro quais são, e muda-as no vault, por
+isso o Obsidian também as tem lá. Depois vem a Inbox, com as notas que não são eventos por vir, e **Arrumar em…**
 manda cada uma para outra pasta.
 
 **+ Novo**, no topo, cria um evento, uma reunião, um texto ou uma ideia, ao lado das notas principais e das tarefas por fazer:
 um toque nestas abre as **Tarefas** nessa lista. Por baixo há um cartão para cada projeto e uma linha para cada papel, com as
-notas deles à vista. No fim, o que já passou e o que escreveste é uma lista só, com um botão para cada tipo e a primeira coisa
+notas deles à vista. O **+** de um papel cria uma nota na pasta dele, ou uma tarefa em **A fazer** na nota do papel. No fim, o que já passou e o que escreveste é uma lista só, com um botão para cada tipo e a primeira coisa
 que cada nota diz. Se o separador tiver mais do que uma área, cada uma abre e fecha com o seu nome.
 
 As **Folhas soltas** e a **Consulta** mostram o que diz cada nota, sem a abrires. Nas folhas soltas, as últimas que
@@ -278,7 +295,7 @@ têm o **⋯**. Também nenhuma nota o tem enquanto o NotesBook do PC for uma ve
 **A nota de um dia** abre como o dia no **Hoje**, para marcares os hábitos e preencheres o que falta; o lápis escreve
 nas notas. Uma tarefa de um dia com mais de duas semanas marca-se na lista dela: o PC já não lê a desse dia.
 
-**Apagar uma nota.** **Apagar**, no mesmo **⋯**, leva-a para o lixo do vault, a pasta `.trash`, logo e mesmo com o PC
+**Eliminar uma nota.** **Eliminar**, no mesmo **⋯**, leva-a para o lixo do vault, a pasta `.trash`, logo e mesmo com o PC
 desligado. **Anular** trá-la de volta durante uns momentos. Se outras notas tiverem ligações para ela, a app diz quantas:
 essas ligações ficam, mas sem destino. Nada esvazia o lixo: vê
 [Outro nome ou outro sítio para uma nota](notebook.md#outro-nome-ou-outro-sítio-para-uma-nota-ou-apagá-la).

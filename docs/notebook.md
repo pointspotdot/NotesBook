@@ -7,8 +7,9 @@ or moved. To keep Obsidian as the only place for your notes, see
 ## The sections
 
 On the side is a section for each folder at the top of your vault. **Home** and **Today** always come first;
-**Settings** stays at the bottom, with **More** just above it when there are too many folders to show. NotesBook opens on
-**Today**.
+**Settings** stays at the bottom, with **📥 Inbox** and **More** just above it. **More** has the folders there is no room for,
+and the Inbox while it is empty.
+NotesBook opens on **Today**.
 
 A number at the start of a folder's name sets its place, and an emoji becomes its picture: `35 🎨 Crafts` shows as 🎨
 Crafts, after the folders numbered below 35.
@@ -87,6 +88,8 @@ and stays as it is. From the top:
 
 - **The day:** today's date is the page's title. Under it are the habits done, when the next event is and how many tasks
   are left. Click them, or **Open Today**, to go to Today.
+- **The week:** a line that opens the last [week's page](#the-weeks-page). When a new one is made, it says that your week
+  is ready and how much there is to clear, until the day after the week ends.
 - **In progress:** the covers of what you're reading, watching, playing or listening to, then your projects.
 - **Your pages on other apps:** a link for each one in **Settings → Advanced → Media apps**, such as StoryGraph or Letterboxd. It opens in
   your browser. The vault's Home note has them on one line, under the cards.
@@ -110,8 +113,9 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
   kind, the buttons at the top show only books, only films and so on. The
   actual plays kept with your tabletop games are here too, with the game they play.
 - **Projects:** each card has where you left off, the last update and the next task. Change its status there, or choose
-  **Add an update** to say what you did. A project that has stood still says for how many days. See
-  [Projects](projects.md).
+  **Add an update** to say what you did. A project that has stood still says for how many days. A new project can have a
+  type, such as a course or a piece of writing, and its note starts with what that type needs. See
+  [Projects](projects.md#types-of-project).
 
 ## Tasks
 
@@ -217,6 +221,10 @@ the end what went by and what you wrote, together: the buttons there show only t
 ideas. Each part is a folder: `Events`, `Meetings`, `Projects`, `Roles`, `Writing`, `Ideas` and `Inbox`. Only the ones that
 exist show. **+ New** makes an event, a meeting, a text or an idea.
 
+The **+** beside a role makes something for it: a note, which goes to the role's folder, or a task, written under **To do**
+in the role's own note. The role then says how many are open. In Obsidian it is the same folder and the same note, and the
+task is ticked there too. These tasks stay in the note: one that should be in Google is made in **Tasks**.
+
 The events waiting in its `Inbox` show with what is coming. **File … in Events** sends them all to the events' folder, after
 asking; **File in…**, beside one when you point at it, sends it to another folder. The other notes of the `Inbox` have a
 list of their own. An event's note keeps following its event wherever it is, and in Obsidian you find it in its new folder.
@@ -245,8 +253,8 @@ and opens in Obsidian.
 
 ## The Today page
 
-Today has the habits, the text of the day's note, the day's events and tasks, and the Inbox. What you tick or write here goes
-to the day's note, and ticked tasks go to Google at the next update.
+Today has the habits, the text of the day's note, the day's events and tasks, and a field for the Inbox. What you tick or
+write here goes to the day's note, and ticked tasks go to Google at the next update.
 
 - **Habits:** click one to tick it, or to write its number. What you draw or write each day has a field of its own.
 - **The day's text:** your notes on the day, saved as you write.
@@ -258,10 +266,44 @@ to the day's note, and ticked tasks go to Google at the next update.
   cover comes at the next update. Tick **Finished** to give it stars. For an actual play, say if you
   watched it or listened to it and which game it is: its note goes with that game. The two small buttons show the titles as cards or as
   a list.
-- **Inbox:** for what comes to mind. Write it now, and **File in…** sends it to its section later.
+- **Inbox:** for what comes to mind. Write it now, and file it later: the link beside it says how many notes wait, and
+  opens the Inbox.
 
 To write something down without opening the notebook, right-click its icon, next to the clock, and choose **New note in the
 inbox**.
+
+## The Inbox
+
+**📥 Inbox**, at the bottom of the sections, or in **More** when nothing waits, has everything that waits for its place, with the count beside its name: what
+you wrote down, and what is in the `Inbox` folder of each association or job, under its name. Each note has two buttons:
+
+- **File** sends it to a section, or to one of the area's folders when it came from there.
+- **Delete** sends it to your vault's trash, and **Undo** brings it back for a moment. If other notes link to it,
+  NotesBook asks first.
+
+Nothing leaves the Inbox by itself. The notes stay in their own folders until you file them, so Obsidian shows them where
+they always were.
+
+## The week's page
+
+Once a week, NotesBook makes a note with a summary of it: [the weekly review](how-it-works.md#the-weekly-review). The
+notebook shows it as a page, opened from Home:
+
+- **The days**, with the first words you wrote in each. Click one to open it.
+- **To clear:** how many notes wait in the Inbox, with **File** to go there, and the overdue tasks, to tick here. The last
+  review shows what is still to clear now; an older one, what there was then.
+- **Stalled projects:** write what you did, or choose **Pause** or **Finish**. The project's note changes at once.
+- **The habits**, **what you read, watched and made**, and **next week's** events.
+- **My notes:** yours to write in, under the summary.
+
+The arrows at the top go to the weeks beside it. **⋯** → **Show everything** shows the note as it is written, and
+**What the review has** opens its settings.
+
+In **Settings → Weekly review** you choose the day and the hour it is made, what goes in it, or to have none. The choice
+is for the note itself, so the phone and Obsidian show the same.
+
+In Obsidian the review is a note in your reviews folder, with the same parts. Its boxes and its **Update** field do what
+the buttons do here, at the next refresh.
 
 ## Heatmaps
 

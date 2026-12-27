@@ -120,6 +120,13 @@ export class LiveNote {
     return true;
   }
 
+  /** Writes in the properties and in the text at once, as if it had been typed. */
+  write(yaml, text) {
+    show(this.yaml, yaml);
+    show(this.body, text);
+    this.later();
+  }
+
   put(text) {
     this.parts = this.split(text);
     show(this.body, this.parts.body);

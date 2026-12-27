@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The weekly review (vault roles reviewsFolder and reviewTemplate): on Sunday from 06:00 the service makes the week's
-// review note, "2026-W49 Revisão", from the template, and keeps its "review" section current until the day ends.
+// The weekly review (vault roles reviewsFolder, reviewTemplate and review): on Sunday from 06:00, or the day and hour
+// chosen, the service makes the week's review note, "2026-W49 Revisão", from the template, and keeps its "review" section
+// current until the week ends (chosen for Monday, until that day ends).
 //
-// Create-only: a review that exists is never made again, and past weeks never get one (on a Sunday the PC is off,
-// no review is made). Only the section between the markers is the service's; the rest of the note is the user's.
+// Create-only: a review that exists is never made again, and past weeks never get one (with the PC off all
+// that time, no review is made). Only the section between the markers is the service's; the rest of the note is the user's.
 //
 // The section sums up the week: the inboxes (the inbox folder and each calendar's notes folder) and how many notes
 // wait in each; overdue tasks; next week's events; the projects in progress that haven't moved for a while (where they
@@ -12,7 +13,7 @@
 // daily notes.
 
 import type { Language } from './config.ts';
-import { texts } from './i18n.ts';
+import { type Texts, texts } from './i18n.ts';
 import { type CalendarEvent, cellCover, eventTitle, eventsForDay, inlineText, noteLink } from './agenda.ts';
 import { addUpdate, projectActions, projectAfter, projectsInProgress, staleProjects, type Update } from './projects.ts';
 import { promises as fs } from 'node:fs';
@@ -27,7 +28,7 @@ import type { RefreshContext } from './sync.ts';
 import { dayMediaItems } from './dailyMedia.ts';
 import { lastMade, type Made, madeIn } from './making.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
-import { join, vaultFile } from './vault/roles.ts';
+import { DEFAULT_ROLES, join, REVIEW_PARTS, type ReviewChoices, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
 import { fillTemplate, formatMoment, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
@@ -36,8 +37,6 @@ export const REVIEW = 'review';
 const GOAL_WEEKS = 52;
 /** How far back the daily notes' making lists are read for the stalled projects. */
 const MADE_LOOKBACK = 366;
-/** The hour on Sunday from which the review is made. */
-export const REVIEW_HOUR = 6;
 /** The daily notes' older property with the media of the day (dailyMedia.ts has the lists that replace it). */
 export { MEDIA_PROPERTY } from './dailyMedia.ts';
 
@@ -51,9 +50,17 @@ export function reviewNote(reviewsFolder: string, sunday: string, language: Lang
   return join(reviewsFolder, `${formatMoment(dateOf(sunday), 'GGGG-[W]WW')} ${texts(language).reviewName}.md`);
 }
 
-/** Whether the review is made and refreshed now: on Sunday, from 06:00. */
-export function isReviewTime(now: Date): boolean {
-  return now.getDay() === 0 && now.getHours() >= REVIEW_HOUR;
+/**
+ * The Sunday that ends the week whose review is made and refreshed now, if there is one: from the hour of the day chosen
+ * to the end of that Sunday; chosen for Monday, that day, for the week that just ended.
+ */
+export function reviewSunday(now: Date, at: ReviewChoices = DEFAULT_ROLES.review): string | undefined {
+  if (at.day === 'never') return undefined;
+  const today = localDate(now);
+  const day = (now.getDay() + 6) % 7; // Monday is 0
+  const from = { friday: 4, saturday: 5, sunday: 6, monday: 0 }[at.day];
+  if (day === from ? now.getHours() < at.hour : day < from || from === 0) return undefined;
+  return from === 0 ? addDays(today, -1) : addDays(today, 6 - day);
 }
 
 export interface ReviewInput {
@@ -100,30 +107,38 @@ const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
  * most days listed once, after them); the stalled projects (plain lines: their boxes and fields are read back); the
  * habits; and the week's media and projects as cards.
  */
-export function renderReview(r: ReviewInput, language: Language = 'pt'): string[] {
-  const t = texts(language);
-  const out: string[] = [];
+export function renderReview(r: ReviewInput, language: Language = 'pt', leaveOut: ReviewChoices['leaveOut'] = []): string[] {
+  const its = { week: weekPart, clear: clearPart, next: nextPart, projects: projectsPart, habits: habitsPart, media: mediaPart };
+  return REVIEW_PARTS.filter((p) => !leaveOut.includes(p)).map((p) => its[p](r, texts(language))).filter((lines) => lines.length)
+    .flatMap((lines, i) => (i ? ['', ...lines] : lines));
+}
 
-  if (r.week?.days.length) {
-    const w = r.week;
-    const numbers = [
-      ...(w.tasksDone !== undefined ? [`✅ ${t.tasksDone(w.tasksDone)}`] : []),
-      ...(w.events !== undefined ? [`📅 ${t.events(w.events)}`] : []),
-      t.daysWritten(w.written, w.days.length),
-    ];
-    const cards = calendarLines(w.days, w.today, t).slice(1);
-    out.push(`> [!calendar] ${t.weekTitle(t.dayMonth(w.days[0].date), t.dayMonth(w.days.at(-1)!.date))}`, q(numbers.join(' · ')), '>', ...cards, '');
-  }
+function weekPart(r: ReviewInput, t: Texts): string[] {
 
+  const w = r.week;
+  if (!w?.days.length) return [];
+  const numbers = [
+    ...(w.tasksDone !== undefined ? [`✅ ${t.tasksDone(w.tasksDone)}`] : []),
+    ...(w.events !== undefined ? [`📅 ${t.events(w.events)}`] : []),
+    t.daysWritten(w.written, w.days.length),
+  ];
+  const cards = calendarLines(w.days, w.today, t).slice(1);
+  return [`> [!calendar] ${t.weekTitle(t.dayMonth(w.days[0].date), t.dayMonth(w.days.at(-1)!.date))}`, q(numbers.join(' · ')), '>', ...cards];
+}
+
+function clearPart(r: ReviewInput, t: Texts): string[] {
   const inboxNotes = r.inboxes.reduce((a, i) => a + i.count, 0);
-  out.push(`> [!todo|clear] ${t.toClear(inboxNotes + (r.overdue?.length ?? 0))}`);
+  const out = [`> [!todo|clear] ${t.toClear(inboxNotes + (r.overdue?.length ?? 0))}`];
   for (const i of r.inboxes) out.push(q(`- [${inlineText(i.label)}](${i.search}) · ${t.notes(i.count)}`));
   if (!r.overdue) out.push(q(`- ⏰ ${t.tasksUnreadable}`));
   else for (const k of r.overdue) out.push(q(`- ⏰ ${inlineText(k.title)} · *${inlineText(k.list)}* · ${t.dayMonth(k.due)}`));
+  return out;
+}
 
+function nextPart(r: ReviewInput, t: Texts): string[] {
   const count = r.nextWeek.reduce((a, d) => a + d.events.length, 0);
   const heading = r.nextWeek.length ? t.nextWeek(t.dayMonth(r.nextWeek[0].date), t.dayMonth(r.nextWeek.at(-1)!.date)) : t.nextWeek('', '').replace(/ \(.*\)$/, '');
-  out.push('', `> [!calendar|next] ${heading} · ${t.events(count)}`);
+  const out = [`> [!calendar|next] ${heading} · ${t.events(count)}`];
   // The same event (title and times) on most days: once, after the days.
   const when = (e: CalendarEvent) => (e.allDay ? '' : `${hhmm(e.start!)}–${hhmm(e.end!)}`);
   const key = (e: CalendarEvent) => `${when(e)}|${e.title}`;
@@ -143,19 +158,23 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
   }
   for (const [, v] of repeated) out.push(q(`- 🔁 ${item(v.event)} · ${t.repeatsOn(v.days)}`));
   if (!count) out.push(q(t.nothingPlanned));
+  return out;
+}
 
-  if (r.stalled?.length) {
-    out.push('', `### ${t.staleProjects(r.stalled.length)}`);
-    out.push(`*${t.staleProjectsHint}*`);
-    for (const p of r.stalled) {
-      out.push(`- ${noteLink(p.note, p.name)} · ${t.daysUntouched(p.days)}`);
-      if (p.lastUpdate) out.push(`  - *${t.lastUpdate}:* ${t.dayMonth(p.lastUpdate.date)} · ${inlineText(p.lastUpdate.text)}`);
-      if (p.leftOff?.length) out.push(`  - *${t.leftOff}:* ${p.leftOff.map(inlineText).join(' · ')}`);
-      out.push(`  - ${t.updateField}: `, `  - [ ] ${t.pauseProject}`, `  - [ ] ${t.finishProject}`);
-    }
+function projectsPart(r: ReviewInput, t: Texts): string[] {
+  if (!r.stalled?.length) return [];
+  const out = [`### ${t.staleProjects(r.stalled.length)}`, `*${t.staleProjectsHint}*`];
+  for (const p of r.stalled) {
+    out.push(`- ${noteLink(p.note, p.name)} · ${t.daysUntouched(p.days)}`);
+    if (p.lastUpdate) out.push(`  - *${t.lastUpdate}:* ${t.dayMonth(p.lastUpdate.date)} · ${inlineText(p.lastUpdate.text)}`);
+    if (p.leftOff?.length) out.push(`  - *${t.leftOff}:* ${p.leftOff.map(inlineText).join(' · ')}`);
+    out.push(`  - ${t.updateField}: `, `  - [ ] ${t.pauseProject}`, `  - [ ] ${t.finishProject}`);
   }
+  return out;
+}
 
-  out.push('', `> [!tip|habits] ${t.habitsHeading}`);
+function habitsPart(r: ReviewInput, t: Texts): string[] {
+  const out = [`> [!tip|habits] ${t.habitsHeading}`];
   if (!r.habits.length) out.push(q(t.noHabits));
   for (const h of r.habits) {
     const parts = [`- ${inlineText(h.name)}${h.strip ? ` \`${h.strip}\`` : ''} ${h.done}/${h.days}`];
@@ -167,9 +186,12 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
     } else if (h.streak !== undefined && h.streak >= 2) parts.push(t.inARow(h.streak)); // one day says nothing the strip doesn't
     out.push(q(parts.join(' · ')));
   }
+  return out;
+}
 
+function mediaPart(r: ReviewInput, t: Texts): string[] {
   const cards = weekCards(r, t);
-  out.push('', `> [!quote|progress] ${t.weekMediaTitle}${cards.length ? ` · ${cards.length}` : ''}`);
+  const out = [`> [!quote|progress] ${t.weekMediaTitle}${cards.length ? ` · ${cards.length}` : ''}`];
   if (!cards.length) out.push(q(t.nothingRecorded));
   else out.push(q(`|${'  |'.repeat(cards.length)}`), q(`|${':-:|'.repeat(cards.length)}`), q(`| ${cards.join(' | ')} |`));
   return out;
@@ -179,7 +201,7 @@ export function renderReview(r: ReviewInput, language: Language = 'pt'): string[
  * The week's media and projects as cards: each title listed in the daily notes (with on how many days), or started or
  * finished in the week (by its note: its cover and 🏁 or ▶️), once; then each project worked on, with 🧶.
  */
-function weekCards(r: ReviewInput, t: ReturnType<typeof texts>): string[] {
+function weekCards(r: ReviewInput, t: Texts): string[] {
   const nameOf = (m: string) => (/^\[\[([^\]|#]+)/.exec(m)?.[1] ?? m).split('/').at(-1)!.trim().toLowerCase();
   const media: { name: string; link: string; cover?: string; badges: string[]; days?: number }[] = [];
   r.media.forEach((m, i) => media.push({ name: nameOf(m), link: itemText(m), badges: [], days: r.mediaDays?.[i] }));
@@ -303,17 +325,17 @@ export interface ReviewTask {
 }
 
 /**
- * On Sunday from 06:00: makes the week's review if it doesn't exist. Returns its path in the vault when its section
+ * On Sunday from 06:00, or when chosen: makes the week's review if it doesn't exist. Returns its path in the vault when its section
  * is to be filled (after the agenda, with the tasks it read: see fillReview); its problems go to `warnings` now, so
  * the agenda's status line shows them.
  */
 export async function makeReview(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>, warnings: string[]): Promise<string | undefined> {
   const { config, io, log } = ctx;
   const { reviewsFolder, reviewTemplate } = config.vault;
-  if (!reviewsFolder || !isReviewTime(ctx.now)) return undefined;
-  const today = localDate(ctx.now);
+  const sunday = reviewSunday(ctx.now, config.vault.review);
+  if (!reviewsFolder || !sunday) return undefined;
   const t = texts(config.language);
-  const rel = reviewNote(reviewsFolder, today, config.language);
+  const rel = reviewNote(reviewsFolder, sunday, config.language);
   const file = vaultFile(config.vaultPath, rel);
 
   let text = await io.read(file);
@@ -325,7 +347,7 @@ export async function makeReview(ctx: Pick<RefreshContext, 'config' | 'io' | 'lo
     }
     const formats = templateFormats(await io.read(templatesJsonPath(config.vaultPath)));
     const title = rel.split('/').at(-1)!.replace(/\.md$/, '');
-    text = fillTemplate(template, { title, date: today, now: ctx.now, ...formats });
+    text = fillTemplate(template, { title, date: sunday, now: ctx.now, ...formats });
     if (await io.create(file, text)) log.info(`Created ${rel}`);
   }
   if (!findSection(text, REVIEW)) {
@@ -338,17 +360,16 @@ export async function makeReview(ctx: Pick<RefreshContext, 'config' | 'io' | 'lo
 /**
  * Under the stalled projects of this week's and last week's reviews: a filled-in Update field goes to the project's
  * updates log; a ticked Pause or Finish box sets its status. Then the line says what was done ("Paused · 19/12"), so
- * it's done once. Runs before the
- * review's section is refreshed on Sunday, which would otherwise drop the ticks.
+ * it's done once. Runs before the review's section is refreshed, which would otherwise drop the ticks.
  */
 export async function applyReviewActions(ctx: Pick<RefreshContext, 'config' | 'io' | 'log' | 'now'>): Promise<void> {
   const { config, io, log } = ctx;
   if (!config.vault.reviewsFolder) return;
   const today = localDate(ctx.now);
   const t = texts(config.language);
-  // The last two Sundays (today, if it's one).
+  // The last two Sundays (today, if it's one), and the one to come: its review may be there from Friday.
   const sunday = addDays(today, -ctx.now.getDay());
-  for (const week of [sunday, addDays(sunday, -7)]) {
+  for (const week of [addDays(sunday, 7), sunday, addDays(sunday, -7)]) {
     const rel = reviewNote(config.vault.reviewsFolder, week, config.language);
     const file = vaultFile(config.vaultPath, rel);
     const text = await io.read(file);
@@ -386,11 +407,13 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
   const { config, io, log, google } = ctx;
   const today = localDate(ctx.now);
   const file = vaultFile(config.vaultPath, rel);
+  const sunday = reviewSunday(ctx.now, config.vault.review) ?? today;
+  const { leaveOut } = config.vault.review;
 
   // Next week's events, from the calendars shown in the agenda.
-  const monday = addDays(today, 1);
+  const monday = addDays(sunday, 1);
   const events: CalendarEvent[] = [];
-  for (const account of config.accounts) {
+  for (const account of leaveOut.includes('next') ? [] : config.accounts) {
     if (authFailed.has(account.key)) continue;
     try {
       for (const cal of account.calendars.filter((c) => c.agenda)) {
@@ -414,7 +437,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
     return { date, events: day };
   });
 
-  const weekDates = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const weekDates = Array.from({ length: 7 }, (_, i) => addDays(sunday, i - 6));
   const notes = await Promise.all(weekDates.map((d) => io.read(dailyNotePath(config, d))));
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   // A day that links a project moves it: the year's daily notes, read only when there are projects.
@@ -434,7 +457,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
   // The weeks before, for a weekly goal's weeks in a row: a year's notes, read only when a habit has one.
   const goalHistory = async () => {
     if (!config.habits.some((h) => h.perWeek)) return undefined;
-    const dates = Array.from({ length: GOAL_WEEKS * 7 }, (_, i) => addDays(today, i - GOAL_WEEKS * 7 + 1));
+    const dates = Array.from({ length: GOAL_WEEKS * 7 }, (_, i) => addDays(sunday, i - GOAL_WEEKS * 7 + 1));
     return { dates, notes: await Promise.all(dates.map((d) => io.read(dailyNotePath(config, d)))) };
   };
   const [finished, started] = await Promise.all((['finished', 'started'] as const).map((w) => periodMedia(week, config, io, w)
@@ -461,7 +484,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
     ...weekFromNotes(config.habits, notes, thresholds, weekDates, await goalHistory()),
     finished,
     started,
-  }, config.language);
+  }, config.language, leaveOut);
 
   const text = await io.read(file);
   const sec = text === null ? null : findSection(text, REVIEW);

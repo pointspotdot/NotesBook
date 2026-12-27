@@ -78,7 +78,7 @@ caixas não fazem parte da lista de verificação da revisão: uma por marcar n�
 
 **Avançar** é a última atualização na secção **Atualizações**, quando ele tem uma. Sem ela, conta qualquer alteração à
 nota, como o Windows a vê (a última alteração do ficheiro). Um dia mais recente cuja lista `making` tem o projeto
-também conta. O número de dias define-se no ecrã Pastas e notas, em Revisão semanal.
+também conta. O número de dias define-se em **Definições → Revisão da semana**.
 
 ## O modelo
 
@@ -120,8 +120,32 @@ SORT file.day ASC
 - É feito na língua em que o NotesBook escreve. Os nomes das propriedades são os mesmos em todas as línguas: a agenda
   lê `status`.
 
-Muda-o para servir um tipo de projeto: um de croché pode ter `pattern`, `materials` e `Row / round:` em **Onde
-parei**. Mantém o `status` e o título **Onde parei**, e ele continua a aparecer na agenda.
+Muda-o como quiseres. Mantém o `status` e o título **Onde parei**, e ele continua a aparecer na agenda.
+
+## Tipos de projeto
+
+No caderno, **Nova nota** no separador dos projetos pergunta o tipo. A lista tem os tipos que já usas, e
+**+ Adicionar tipo…** cria outro: dás-lhe um nome e escolhes a forma das notas. Vês primeiro o que cada uma traz.
+
+| Forma da nota | Campos no topo | Onde parei | Partes |
+| --- | --- | --- | --- |
+| **Escrita** | formato, meta de palavras, prazo | capítulo ou cena | Ideia, Estrutura, Rascunho, Notas |
+| **Curso** | quem dá, ligação, prazo | aula | Aulas (para marcar), Apontamentos, Para praticar |
+| **Croché e tricô** | receita, fio, agulha, para quem | carreira | Materiais, Atualizações, Fotos |
+| **Pintura** | técnica, suporte, tamanho | passo | Referências, Cores usadas, Atualizações, Fotos |
+| **Marcenaria** | madeira, medidas, para onde | passo | Materiais, Lista de cortes, Atualizações, Fotos |
+| **Simples** | | passo | Atualizações, Notas, Fotos |
+
+O nome és tu que escolhes: "Cerâmica" pode começar como uma pintura.
+
+Cada tipo é uma nota na tua pasta de modelos, como `Projeto - Escrita`, com o nome dele em `category`. Muda-a lá, no caderno
+ou no Obsidian, e os projetos seguintes já começam assim. No Obsidian, insere-a com o plugin Templates (Modelos).
+Um modelo teu também conta como tipo, quando tem um `status` e diz uma `category`.
+
+Para mudar o tipo de um projeto, escolhe outro em **Tipo**, no topo da nota. Se as notas desse tipo tiverem mais campos ou
+partes, o NotesBook oferece-se para os juntar. O que escreveste fica como está.
+
+No telemóvel, escolhes entre os mesmos tipos. Os novos criam-se no PC.
 
 ## Listas de projetos
 

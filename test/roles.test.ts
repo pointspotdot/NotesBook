@@ -195,7 +195,7 @@ test('NotesBook.json is written when missing or different, and otherwise left al
   const { folder, logFile, statusFile } = DEFAULT_ROLES.phone;
   const { day, ...file } = JSON.parse(await read('NotesBook.json'));
   assert.deepEqual([day.folder, day.habits.length], [DEFAULT_ROLES.dailyFolder, ptHabits().length]);
-  assert.deepEqual(file, { version: 1, language: 'en', phone: { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', inbox: 'Inbox', sync: { method: 'syncthing' } });
+  assert.deepEqual(file, { version: 1, language: 'en', phone: { folder, logFile, statusFile, capturesFile: 'Shared notes (phone).md', dataTypes: ['steps', 'exercise'], dataFiles: {} }, home: 'Home.md', inbox: 'Inbox', reviews: 'Reviews', sync: { method: 'syncthing' } });
   const { mtimeMs } = await fs.stat(path.join(vault, 'NotesBook.json'));
   assert.equal(await writeNotesbookFile(c, io), false);
   assert.equal((await fs.stat(path.join(vault, 'NotesBook.json'))).mtimeMs, mtimeMs);

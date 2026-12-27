@@ -27,6 +27,15 @@ export interface PhoneRoles {
   dataFile: string;
 }
 
+/** The weekly review's parts, in the order they are in the note. */
+export const REVIEW_PARTS = ['week', 'clear', 'next', 'projects', 'habits', 'media'] as const;
+export const REVIEW_DAYS = ['friday', 'saturday', 'sunday', 'monday', 'never'] as const;
+export interface ReviewChoices {
+  day: (typeof REVIEW_DAYS)[number];
+  hour: number;
+  leaveOut: (typeof REVIEW_PARTS)[number][];
+}
+
 export interface VaultRoles {
   /** Daily notes: their folder, their name as a moment.js format ("/" makes subfolders), their template. */
   dailyFolder: string;
@@ -56,6 +65,8 @@ export interface VaultRoles {
    */
   monthReviewTemplate: string;
   yearReviewTemplate: string;
+  /** The weekly review: when it's made (from that hour of that day; `never`, none is) and the parts left out of it. */
+  review: ReviewChoices;
   /** The review lists the projects in progress whose note hasn't changed for more than this many days. */
   staleProjectDays: number;
   /**
@@ -104,6 +115,7 @@ export const DEFAULT_ROLES: VaultRoles = {
   reviewTemplate: 'Templates/Weekly review.md',
   monthReviewTemplate: 'Templates/Monthly review.md',
   yearReviewTemplate: 'Templates/Yearly review.md',
+  review: { day: 'sunday', hour: 6, leaveOut: [] },
   staleProjectDays: 30,
   mediaFolder: 'Media',
   mediaHub: 'Media/Media.md',

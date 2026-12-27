@@ -12,6 +12,9 @@ import { inside, under } from './notebookArea.ts';
 import { NoteError } from './noteEditor.ts';
 import { recipeTemplate } from './recipeTemplate.ts';
 import { projectTemplate } from './settings/vaultRequirements.ts';
+import { yaml } from './mediaDetails.ts';
+import { projectTypes, typeNamed } from './projectTypes.ts';
+import { setOrAddProperties } from './vault/frontmatter.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
 type C = Where & Pick<Config, 'stateDir' | 'language'>;
@@ -84,6 +87,16 @@ export async function dividerChoices(c: C, folders: string[]) {
     folders: Object.fromEntries((Object.keys(FOLDERS) as PageKind[]).map((k) => [k, foldersFor(k, c.language)])),
     asked: Object.fromEntries((Object.keys(FOLDERS) as PageKind[]).map((k) => [k, askedFor(k, c.language)])), bare: bare.filter((f) => f !== null),
   };
+}
+
+/** A new project's text: its kind's own template, or the section's with the kind written in it. */
+export async function projectTextFor(c: C, folder: unknown, now: Date, type: unknown): Promise<(name: string) => string> {
+  if (!type) return textFor(c, folder, now);
+  const its = typeNamed(await projectTypes(c, await mustBeDivider(c, folder)), String(type));
+  if (!its) throw new NoteError('This kind of project is not there any more. Choose another one.');
+  if (its.template) return textFor(c, null, now, await fs.readFile(path.join(c.vaultPath, its.template), 'utf8'));
+  const text = await textFor(c, folder, now, ownTemplate(OWN_PROJECT, c)!);
+  return (name) => setOrAddProperties(text(name), { category: yaml(its.name) }) ?? `---\ncategory: ${yaml(its.name)}\n---\n${text(name)}`;
 }
 
 /** A new note's text, from the divider's template, or from `none` when it has none. A template that is gone is said, and not taken for none. */

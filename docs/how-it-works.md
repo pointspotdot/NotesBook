@@ -20,7 +20,7 @@ habits](vault-roles-and-habits.md)).
 6. **Syncs the task lists** both ways with their notes and with tagged tasks.
 7. **Fills today's agenda:** today's events, the tasks due today or overdue, the projects in progress, and what
    you're reading, watching or playing.
-8. On Sundays, **makes the weekly review**.
+8. Once a week, on Sunday unless you choose another day, **makes the weekly review**.
 
 Past days' agendas are never rewritten, but ticks in them are still sent. The settings are read again before every
 refresh, so changes take effect without restarting.
@@ -218,7 +218,7 @@ Other lists, and accounts with **Tasks** off, are never written to.
 
 ## The weekly review
 
-On Sunday from 06:00, NotesBook makes the week's review, `Reviews/2026-W49 Review.md` (the ISO week), from the weekly
+On Sunday from 06:00, or on the day and hour you choose, NotesBook makes the week's review, `Reviews/2026-W49 Review.md` (the ISO week), from the weekly
 review template. The template's checklist is yours; between its `review` markers NotesBook writes a summary of the
 week, kept current until Sunday ends, in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet
 styles like the Home's:
@@ -244,8 +244,12 @@ styles like the Home's:
   `watching`, `playing` and `listening` (and the older `media`), with on how many days; the media notes started or
   finished in the week (by their `start`, or their `end` with a finished status), with their cover and ▶️ started or
   🏁 finished; then the projects in the daily notes' `making` list, with 🧶 and their days.
-A review that exists is never made again, and past weeks never get one: if the PC is off all Sunday, that week has no
-review. With no reviews folder set, there's no review.
+In **Settings → Weekly review** you choose the day (Friday to Monday) and the hour, which of these parts it has, or
+**Never** to have none made. Made on Friday or Saturday, it's kept current until Sunday ends; on Monday, it's about the week
+before. The notebook and the phone app show it as [the week's page](notebook.md#the-weeks-page).
+
+A review that exists is never made again, and past weeks never get one: if the PC is off from the hour chosen until the
+week ends (on Monday, until the day ends), that week has no review. With no reviews folder set, there's no review.
 
 **Ticked on the phone while the PC refreshed it:** the vault's sync may keep both versions, the phone's as a conflict
 copy next to the review (`2026-W51 Review.sync-conflict-….md`). At the next refresh NotesBook ticks in the review
@@ -257,7 +261,7 @@ have stays where it is, and the agenda's status line names it. This holds for ev
 
 In the first 7 days of a month, NotesBook makes the review of the month that ended, `Reviews/2026-11 Review.md`, from
 the monthly review template; in January, also the year's, `Reviews/2026 Review.md`, from the yearly review template.
-Each goes in the reviews folder, and each is on when its template is set (Folders and notes, under Weekly review). As in
+Each goes in the reviews folder, and each is on when its template is set (in **Settings → Weekly review**). As in
 the weekly review, the template's own sections are yours, and between its `review` markers NotesBook writes a summary,
 kept current during those 7 days, so a late phone sync for the last day still gets in. As in the weekly review, it's
 in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet styles like the Home's:

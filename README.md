@@ -55,7 +55,7 @@ Every few minutes while your PC is on:
   vault (`#gtask/home`). Tick, edit, add or delete on either side.
 - **Habits** as properties of the daily note: typed by you, or filled from the phone (steps, workouts, sleep,
   water…) through Health Connect, with targets and levels for heatmaps.
-- **A weekly review** every Sunday: your inboxes, overdue tasks, next week's events, the week's habits and media. And
+- **A weekly review**, on Sunday or the day you choose: your inboxes, overdue tasks, next week's events, the week's habits and media. And
   a **monthly and yearly review**: each habit's month or year, the tasks done, the projects started and finished, the
   media finished, the busiest days.
 - **Monthly notes** (health, training log) made at the start of each month.

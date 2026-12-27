@@ -10,6 +10,7 @@ export const ENTRIES = [
   { id: 'google', at: 'accounts', holds: ['accounts', 'calendars', 'tasks'], tabs: true },
   { id: 'obsidian', at: 'obsidian', holds: ['obsidian'] },
   { id: 'habits', at: 'habits', holds: ['habits'] },
+  { id: 'review', at: 'structure/review', holds: ['structure/review'] },
   { id: 'notifications', at: 'notifications', holds: ['notifications'] },
   { id: 'phone', at: 'phone', holds: ['phone', 'general/phone'], tabs: true },
   { id: 'advanced', at: 'advanced', holds: ['advanced', 'structure', 'vault', 'apps', 'general', 'general/move', 'log'] },
@@ -19,8 +20,8 @@ export const ENTRIES = [
 /** The notebook's own pages of the settings, which the settings page doesn't have. */
 export const OWN = ['settings', 'look', 'templates', 'obsidian', 'advanced'];
 
-/** The parts of General that open alone, and the group of General each one is. */
-export const PARTS = { 'general/phone': 'phone', 'general/move': 'move' };
+/** The parts of a screen that open alone, and the group of it each one is. */
+export const PARTS = { 'structure/review': 'review', 'general/phone': 'phone', 'general/move': 'move' };
 
 /** An address as the map has it: a screen, or a part of one. What else follows a screen (#/help/projects) isn't one. */
 export const placeOf = (screen, sub) => (sub && `${screen}/${sub}` in PARTS ? `${screen}/${sub}` : screen);

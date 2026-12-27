@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
 
-import { isReviewTime, journalWritten, renderReview, reviewNote, weekFromNotes } from '../src/review.ts';
+import { journalWritten, renderReview, reviewNote, reviewSunday, weekFromNotes } from '../src/review.ts';
 import { addUpdate, lastUpdate, projectActions, projectAfter, staleProjects } from '../src/projects.ts';
 import { plannedInsertions, REVIEW_TEMPLATE } from '../src/settings/vaultRequirements.ts';
 import { readListProperty } from '../src/vault/frontmatter.ts';
+import { DEFAULT_ROLES, type VaultRoles } from '../src/vault/roles.ts';
 import { ptHabits } from './helpers.ts';
 
 test("the review's note is named after the ISO week of the Sunday", () => {
@@ -17,11 +18,17 @@ test("the review's note is named after the ISO week of the Sunday", () => {
 });
 
 test('it is made on Sunday from 06:00, and never on other days', () => {
-  assert.equal(isReviewTime(new Date(2026, 11, 6, 5, 59)), false);
-  assert.equal(isReviewTime(new Date(2026, 11, 6, 6, 0)), true);
-  assert.equal(isReviewTime(new Date(2026, 11, 6, 23, 59)), true);
-  assert.equal(isReviewTime(new Date(2026, 11, 7, 0, 0)), false, 'Monday: the week is past');
-  assert.equal(isReviewTime(new Date(2026, 11, 5, 12, 0)), false);
+  const at = (day: number, hour: number, choice?: Partial<VaultRoles['review']>) => reviewSunday(new Date(2026, 11, day, hour, 59), choice && { ...DEFAULT_ROLES.review, ...choice });
+  assert.equal(at(6, 5), undefined);
+  assert.equal(at(6, 6), '2026-12-06');
+  assert.equal(at(6, 23), '2026-12-06');
+  assert.equal(at(7, 0), undefined, 'Monday: the week is past');
+  assert.equal(at(5, 12), undefined);
+  // From another day: until that week ends; on Monday, for the week before.
+  const friday = { day: 'friday', hour: 18 } as const;
+  assert.deepEqual([at(4, 17, friday), at(4, 18, friday), at(5, 0, friday), at(6, 23, friday), at(7, 20, friday)], [undefined, '2026-12-06', '2026-12-06', '2026-12-06', undefined]);
+  assert.deepEqual([at(7, 5, { day: 'monday' }), at(7, 6, { day: 'monday' }), at(8, 9, { day: 'monday' }), at(6, 9, { day: 'monday' })], [undefined, '2026-12-06', undefined, undefined]);
+  assert.equal(at(6, 9, { day: 'never' }), undefined);
 });
 
 test('the section: what to clear, next week a line a day, habits, the week as cards', () => {
@@ -145,6 +152,20 @@ test('stalled projects go before the habits, longest first, with where they left
   ]);
   assert.ok(at < lines.indexOf('> [!tip|habits] 🎯 Habits'));
   assert.ok(!renderReview({ ...base, stalled: [] }, 'en').some((l) => l.includes('Stalled')));
+});
+
+test('the parts left out are not in the note, and the choices are checked', () => {
+  const r = { inboxes: [], overdue: [], nextWeek: [], habits: [], media: [], stalled: [{ note: 'Projects/Hat', name: 'Hat', days: 31 }] };
+  const heads = (leaveOut: VaultRoles['review']['leaveOut']) => renderReview(r, 'en', leaveOut).filter((l) => /^(> \[!|###)/.test(l)).length;
+  assert.deepEqual([heads([]), heads(['clear', 'projects']), heads(['next', 'habits', 'media', 'clear', 'projects'])], [5, 3, 0]);
+  assert.equal(renderReview(r, 'en', ['clear'])[0].slice(0, 18), '> [!calendar|next]', 'no empty line first');
+
+  const base = { vaultPath: 'C:/v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
+  const review = (x: unknown) => validateConfig({ ...base, vault: { review: x } });
+  assert.deepEqual(validateConfig({ ...base, vault: {} }).config!.vault.review, { day: 'sunday', hour: 6, leaveOut: [] });
+  assert.deepEqual(review({ day: 'friday', hour: 18, leaveOut: ['media', 'clear'] }).config!.vault.review, { day: 'friday', hour: 18, leaveOut: ['clear', 'media'] });
+  assert.deepEqual(review({ day: 'tuesday', hour: 24, leaveOut: ['x'] }).errors.map((e) => e.field), ['vault.review.day', 'vault.review.hour', 'vault.review.leaveOut']);
+  assert.deepEqual(review('no').errors.map((e) => e.field), ['vault.review']);
 });
 
 test('stale project days: 30 when left out, a whole number of at least 1', () => {

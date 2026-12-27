@@ -1,0 +1,317 @@
+{
+  "weeks": [
+    {
+      "name": "2026-W51 Review",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n> [!calendar] 📊 The week (14 Dec–20 Dec)\n> ✅ 4 tasks done · 📅 3 events · ✍️ 4/7 days written\n>\n> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |\n> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n> | [[Daily/2026-12-14\\|14 Dec]]<br>✅ | 15 Dec | [[Daily/2026-12-16\\|16 Dec]]<br>📅2 | 17 Dec | [[Daily/2026-12-18\\|18 Dec]]<br>🔨<br>📅<br>✅3 | 19 Dec | **[[Daily/2026-12-20\\|20 Dec]]** |\n>\n> *○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)*\n\n> [!todo|clear] 🧹 To clear · 14\n> - [05 📥 Inbox](obsidian://search?q=1) · 12 notes\n> - [📥 Inbox · Book \\[Club\\]](obsidian://search?q=2) · 1 note\n> - ⏰ Renew \\*the\\* domain · *House* · 1 Dec\n\n> [!calendar|next] 📅 Next week (21 Dec–22 Dec) · 2 events\n> - **Mon 21 Dec** · 18:00–19:00 [[Club/2026-12-21 Assembly|Assembly]]\n> - **Tue 22 Dec** · Holiday\n\n### 🧶 Stalled projects · 4\n*Write after Update and NotesBook adds it to the project; or tick Pause or Finish.*\n- [[Projects/Scarf|Scarf]] · 45 days without changes\n  - *Last update:* 4 Nov · Changed \\*needles\\*\n  - *Where I left off:* Second ball of wool · Row 40\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Hat|Hat]] · 31 days without changes\n  - *Updated · 19 Dec:* Found the [[Pattern]]\n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Shelf|Shelf]] · 33 days without changes\n  - Update: \n  - [x] Pause\n  - [ ] Finish\n- [[Projects/Quilt|Quilt]] · 40 days without changes\n  - Update: \n  - [x] Paused · 19 Dec\n  - [ ] Finish\n\n> [!tip|habits] 🎯 Habits\n> - Read `✓✓·✓✓✓-` 5/7 · 3 days in a row\n> - Water 4/7 · avg 1.5\n\n> [!quote|progress] 🎬 This week · 3\n> |  |  |  |\n> |:-:|:-:|:-:|\n> | ![\\|80](https://example.com/road.jpg)<br>**[[Media/A Quiet Road\\|A Quiet Road]]**<br>🏁 finished · 3 days | **Severance \\#2**<br>1 day | 🧶<br>**[[Projects/Lamp\\|Lamp]]**<br>2 days |\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n",
+      "is": {
+        "n": 51,
+        "from": "2026-12-14",
+        "to": "2026-12-20",
+        "numbers": [
+          "✅ 4 tasks done",
+          "📅 3 events",
+          "✍️ 4/7 days written"
+        ],
+        "days": [
+          {
+            "date": "2026-12-14",
+            "note": "Daily/2026-12-14",
+            "events": 0,
+            "tasks": 1,
+            "making": false
+          },
+          {
+            "date": "2026-12-15",
+            "events": 0,
+            "tasks": 0,
+            "making": false
+          },
+          {
+            "date": "2026-12-16",
+            "note": "Daily/2026-12-16",
+            "events": 2,
+            "tasks": 0,
+            "making": false
+          },
+          {
+            "date": "2026-12-17",
+            "events": 0,
+            "tasks": 0,
+            "making": false
+          },
+          {
+            "date": "2026-12-18",
+            "note": "Daily/2026-12-18",
+            "events": 1,
+            "tasks": 3,
+            "making": true
+          },
+          {
+            "date": "2026-12-19",
+            "events": 0,
+            "tasks": 0,
+            "making": false
+          },
+          {
+            "date": "2026-12-20",
+            "note": "Daily/2026-12-20",
+            "events": 0,
+            "tasks": 0,
+            "making": false
+          }
+        ],
+        "clears": true,
+        "inboxes": [
+          {
+            "name": "05 📥 Inbox",
+            "count": 12
+          },
+          {
+            "name": "📥 Inbox · Book [Club]",
+            "count": 1
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Renew *the* domain",
+            "list": "House",
+            "due": "1 Dec"
+          }
+        ],
+        "next": [
+          {
+            "day": "Mon 21 Dec",
+            "says": [
+              {
+                "text": "18:00–19:00 "
+              },
+              {
+                "text": "Assembly",
+                "note": "Club/2026-12-21 Assembly"
+              }
+            ]
+          },
+          {
+            "day": "Tue 22 Dec",
+            "says": [
+              {
+                "text": "Holiday"
+              }
+            ]
+          }
+        ],
+        "stalled": [
+          {
+            "name": "Scarf",
+            "note": "Projects/Scarf",
+            "says": "45 days without changes",
+            "about": [
+              {
+                "name": "Last update",
+                "text": "4 Nov · Changed *needles*"
+              },
+              {
+                "name": "Where I left off",
+                "text": "Second ball of wool · Row 40"
+              }
+            ]
+          },
+          {
+            "name": "Hat",
+            "note": "Projects/Hat",
+            "says": "31 days without changes",
+            "about": [],
+            "did": "Updated · 19 Dec: Found the Pattern"
+          },
+          {
+            "name": "Shelf",
+            "note": "Projects/Shelf",
+            "says": "33 days without changes",
+            "about": [],
+            "asked": "pause"
+          },
+          {
+            "name": "Quilt",
+            "note": "Projects/Quilt",
+            "says": "40 days without changes",
+            "about": [],
+            "did": "Paused · 19 Dec"
+          }
+        ],
+        "habits": [
+          {
+            "name": "Read",
+            "strip": "✓✓·✓✓✓-",
+            "done": 5,
+            "of": 7,
+            "more": "3 days in a row"
+          },
+          {
+            "name": "Water",
+            "strip": "",
+            "done": 4,
+            "of": 7,
+            "more": "avg 1.5"
+          }
+        ],
+        "cards": [
+          {
+            "name": "A Quiet Road",
+            "note": "Media/A Quiet Road",
+            "says": "🏁 finished · 3 days"
+          },
+          {
+            "name": "Severance #2",
+            "says": "1 day"
+          },
+          {
+            "name": "Lamp",
+            "note": "Projects/Lamp",
+            "made": true,
+            "says": "2 days"
+          }
+        ]
+      }
+    },
+    {
+      "name": "2026-W51 Revisão",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n> [!todo|clear] 🧹 Para arrumar · 13\n> - [05 📥 Inbox](obsidian://search?q=1) · 12 notas\n> - [📥 Inbox · Book \\[Club\\]](obsidian://search?q=2) · 1 nota\n> - ⏰ Não foi possível ler o Google Tasks.\n\n### 🧶 Projetos parados · 1\n*Escreve a seguir a Atualização e o NotesBook junta-a ao projeto; ou marca Pausar ou Terminar.*\n- [[Projects/Hat|Hat]] · 31 dias sem mudanças\n  - Atualização: \n  - [ ] Pausar\n  - [ ] Terminar\n\n> [!tip|habits] 🎯 Hábitos\n> - Read `✓✓·✓✓✓-` 5/7 · 3 dias seguidos\n> - Water 4/7 · média 1.5\n\n> [!quote|progress] 🎬 Esta semana · 3\n> |  |  |  |\n> |:-:|:-:|:-:|\n> | ![\\|80](https://example.com/road.jpg)<br>**[[Media/A Quiet Road\\|A Quiet Road]]**<br>🏁 acabado · 3 dias | **Severance \\#2**<br>1 dia | 🧶<br>**[[Projects/Lamp\\|Lamp]]**<br>2 dias |\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n",
+      "is": {
+        "n": 51,
+        "from": "2026-12-14",
+        "to": "2026-12-20",
+        "numbers": [],
+        "days": [],
+        "clears": true,
+        "inboxes": [
+          {
+            "name": "05 📥 Inbox",
+            "count": 12
+          },
+          {
+            "name": "📥 Inbox · Book [Club]",
+            "count": 1
+          }
+        ],
+        "overdue": [],
+        "next": null,
+        "stalled": [
+          {
+            "name": "Hat",
+            "note": "Projects/Hat",
+            "says": "31 dias sem mudanças",
+            "about": []
+          }
+        ],
+        "habits": [
+          {
+            "name": "Read",
+            "strip": "✓✓·✓✓✓-",
+            "done": 5,
+            "of": 7,
+            "more": "3 dias seguidos"
+          },
+          {
+            "name": "Water",
+            "strip": "",
+            "done": 4,
+            "of": 7,
+            "more": "média 1.5"
+          }
+        ],
+        "cards": [
+          {
+            "name": "A Quiet Road",
+            "note": "Media/A Quiet Road",
+            "says": "🏁 acabado · 3 dias"
+          },
+          {
+            "name": "Severance #2",
+            "says": "1 dia"
+          },
+          {
+            "name": "Lamp",
+            "note": "Projects/Lamp",
+            "made": true,
+            "says": "2 dias"
+          }
+        ],
+        "unread": "Não foi possível ler o Google Tasks."
+      }
+    },
+    {
+      "name": "2027-W01 Review",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n> [!todo|clear] 🧹 To clear · 0\n\n> [!calendar|next] 📅 Next week · 0 events\n> Nothing planned\n\n> [!tip|habits] 🎯 Habits\n> No habits\n\n> [!quote|progress] 🎬 This week\n> Nothing recorded\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n",
+      "is": {
+        "n": 1,
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "numbers": [],
+        "days": [],
+        "clears": true,
+        "inboxes": [],
+        "overdue": [],
+        "next": [],
+        "stalled": [],
+        "habits": [],
+        "cards": []
+      }
+    }
+  ],
+  "none": [
+    {
+      "name": "Notes",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n> [!calendar] 📊 The week (14 Dec–20 Dec)\n> ✅ 4 tasks done · 📅 3 events · ✍️ 4/7 days written\n>\n> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |\n> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n> | [[Daily/2026-12-14\\|14 Dec]]<br>✅ | 15 Dec | [[Daily/2026-12-16\\|16 Dec]]<br>📅2 | 17 Dec | [[Daily/2026-12-18\\|18 Dec]]<br>🔨<br>📅<br>✅3 | 19 Dec | **[[Daily/2026-12-20\\|20 Dec]]** |\n>\n> *○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)*\n\n> [!todo|clear] 🧹 To clear · 14\n> - [05 📥 Inbox](obsidian://search?q=1) · 12 notes\n> - [📥 Inbox · Book \\[Club\\]](obsidian://search?q=2) · 1 note\n> - ⏰ Renew \\*the\\* domain · *House* · 1 Dec\n\n> [!calendar|next] 📅 Next week (21 Dec–22 Dec) · 2 events\n> - **Mon 21 Dec** · 18:00–19:00 [[Club/2026-12-21 Assembly|Assembly]]\n> - **Tue 22 Dec** · Holiday\n\n### 🧶 Stalled projects · 4\n*Write after Update and NotesBook adds it to the project; or tick Pause or Finish.*\n- [[Projects/Scarf|Scarf]] · 45 days without changes\n  - *Last update:* 4 Nov · Changed \\*needles\\*\n  - *Where I left off:* Second ball of wool · Row 40\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Hat|Hat]] · 31 days without changes\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Shelf|Shelf]] · 33 days without changes\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Quilt|Quilt]] · 40 days without changes\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n\n> [!tip|habits] 🎯 Habits\n> - Read `✓✓·✓✓✓-` 5/7 · 3 days in a row\n> - Water 4/7 · avg 1.5\n\n> [!quote|progress] 🎬 This week · 3\n> |  |  |  |\n> |:-:|:-:|:-:|\n> | ![\\|80](https://example.com/road.jpg)<br>**[[Media/A Quiet Road\\|A Quiet Road]]**<br>🏁 finished · 3 days | **Severance \\#2**<br>1 day | 🧶<br>**[[Projects/Lamp\\|Lamp]]**<br>2 days |\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n"
+    },
+    {
+      "name": "2026-W54 Review",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n> [!calendar] 📊 The week (14 Dec–20 Dec)\n> ✅ 4 tasks done · 📅 3 events · ✍️ 4/7 days written\n>\n> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |\n> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n> | [[Daily/2026-12-14\\|14 Dec]]<br>✅ | 15 Dec | [[Daily/2026-12-16\\|16 Dec]]<br>📅2 | 17 Dec | [[Daily/2026-12-18\\|18 Dec]]<br>🔨<br>📅<br>✅3 | 19 Dec | **[[Daily/2026-12-20\\|20 Dec]]** |\n>\n> *○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)*\n\n> [!todo|clear] 🧹 To clear · 14\n> - [05 📥 Inbox](obsidian://search?q=1) · 12 notes\n> - [📥 Inbox · Book \\[Club\\]](obsidian://search?q=2) · 1 note\n> - ⏰ Renew \\*the\\* domain · *House* · 1 Dec\n\n> [!calendar|next] 📅 Next week (21 Dec–22 Dec) · 2 events\n> - **Mon 21 Dec** · 18:00–19:00 [[Club/2026-12-21 Assembly|Assembly]]\n> - **Tue 22 Dec** · Holiday\n\n### 🧶 Stalled projects · 4\n*Write after Update and NotesBook adds it to the project; or tick Pause or Finish.*\n- [[Projects/Scarf|Scarf]] · 45 days without changes\n  - *Last update:* 4 Nov · Changed \\*needles\\*\n  - *Where I left off:* Second ball of wool · Row 40\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Hat|Hat]] · 31 days without changes\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Shelf|Shelf]] · 33 days without changes\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Quilt|Quilt]] · 40 days without changes\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n\n> [!tip|habits] 🎯 Habits\n> - Read `✓✓·✓✓✓-` 5/7 · 3 days in a row\n> - Water 4/7 · avg 1.5\n\n> [!quote|progress] 🎬 This week · 3\n> |  |  |  |\n> |:-:|:-:|:-:|\n> | ![\\|80](https://example.com/road.jpg)<br>**[[Media/A Quiet Road\\|A Quiet Road]]**<br>🏁 finished · 3 days | **Severance \\#2**<br>1 day | 🧶<br>**[[Projects/Lamp\\|Lamp]]**<br>2 days |\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n"
+    },
+    {
+      "name": "2026-W51 Review",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n"
+    },
+    {
+      "name": "2026-W51 Review",
+      "text": "# Nothing here\n"
+    },
+    {
+      "name": "2026-W50 Review",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n### 📥 Inbox\n- 3 notes\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n"
+    }
+  ],
+  "asks": [
+    {
+      "week": 0,
+      "project": "Projects/Scarf",
+      "action": "finish",
+      "was": "  - [ ] Finish",
+      "is": "  - [x] Finish"
+    },
+    {
+      "week": 0,
+      "project": "Projects/Scarf",
+      "action": "update",
+      "text": " Row\n 60 ",
+      "was": "  - Update: ",
+      "is": "  - Update: Row 60"
+    },
+    {
+      "week": 1,
+      "project": "Projects/Hat",
+      "action": "pause",
+      "was": "  - [ ] Pausar",
+      "is": "  - [x] Pausar"
+    },
+    {
+      "week": 0,
+      "project": "Projects/Quilt",
+      "action": "pause"
+    },
+    {
+      "week": 0,
+      "project": "Projects/Other",
+      "action": "pause"
+    }
+  ]
+}

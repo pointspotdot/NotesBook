@@ -28,9 +28,7 @@ refreshes the agenda at its own pace.
   PC: choose what you did (watched a film, listened to a podcast, worked on a project…), then tap one of your titles or
   write a new one, and say if you finished it and how many stars it gets. This part folds too, and closed says how many there are.
 - **With:** the people the day has. Tap one to read their note. The **×** next to a name takes that person out of the day.
-- **Inbox:** at the end, the notes that wait there, the newest first; without any, this part isn't there. Tap one to read
-  it, or **File in…** to send it to a section, and to a folder of it when there are some. An open note has the same button.
-  The app moves it at once, without waiting for the PC; when the name is taken there, the note gets a number.
+- **Inbox:** at the end, a line says how many notes wait there, and opens [the Inbox](#the-inbox-and-the-weeks-page).
 - **Open in Obsidian**, the square with an arrow at the top right, opens the day's note there.
 - **+**, at the top right, adds a quick note for the inbox, a task (in one of your synced lists, with a day if you want), something you read, watched, played,
   heard or made, or someone you were with. A title with no note yet gets one, and its cover at the PC's next refresh.
@@ -52,6 +50,8 @@ Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 
 - **The day:** today's date is the page's title. Under it are the habits done, when the next event is and how many tasks
   are left. Tap them, or the arrow beside them, to go to Today.
+- **The week:** a line that opens the last [week's page](#the-inbox-and-the-weeks-page). When a new one is made, it says
+  that your week is ready and how much there is to clear.
 - **In progress:** the covers of what you're reading, watching, playing or listening to, then your projects.
 - **Your pages on other apps:** a link for each one set on the PC, in **Settings → Advanced → Media apps**. It
   opens in that app, if the phone has it and it takes the address, or in the browser.
@@ -61,6 +61,22 @@ Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 - **Days in a row:** for each habit, how long it has been kept up and the best so far, in weeks when its goal is by the
   week. They need the PC to have refreshed once with this version, to know your rest days.
 - **On this day:** the first words you wrote on this date in other years.
+
+## The Inbox and the week's page
+
+**📥 Inbox** is the last one in **More**. It has everything that waits for its place, as on the PC: what you wrote down, and
+the inbox of each association or job. **File** sends a note to a section, and to a folder of it when there are some; a name
+taken there gets a number. **Delete** sends it to the vault's trash, and **Undo** brings it back for a moment. The app does
+both at once, without waiting for the PC.
+
+The **week's page** is [the weekly review](how-it-works.md#the-weekly-review) the PC makes: the days, what is to clear, the
+stalled projects, the habits, what you read, watched and made, next week, and your own notes. The arrows go to the weeks
+beside it, and **⋯** → **Show everything** shows the note as it is written.
+
+**+ Update**, **Pause** and **Finish**, on a stalled project, are kept in the review, and the PC changes the project once
+the vault has synced. They are there for the last two weeks; an older review only shows what it says.
+
+What the review has, and when it is made, is chosen on the PC, in **Settings → Weekly review**.
 
 ## The sections on the phone
 
@@ -156,7 +172,8 @@ vault's sync leaves it out, the note says so.
 tasks are done and, when it has stood still for too long, for how many days. The next task is there to tick, and the one
 after it takes its place. **+ Update** writes what you did in the note's **Updates**, with today's date, and the button
 with the status pauses or finishes the project. The same card is at the top of the project's own note. Below are the
-projects waiting, the finished ones, and the notes without a status. See [Projects](projects.md).
+projects waiting, the finished ones, and the notes without a status. **+** asks for the new project's type, among the ones
+you have. See [Projects](projects.md#types-of-project).
 
 **The games' section** starts with what is coming up: the sessions and one-shots with a day ahead. Below are your
 systems, the last used first: that one is open, and a tap on a name opens or closes the others. Each game has a card
@@ -227,6 +244,7 @@ another folder.
 
 **+ New** at the top makes an event, a meeting, a text or an idea, beside the main notes and the tasks still to do: a tap on
 these opens **Tasks** on that list. Below are a card for each project and a line for each role, with their notes in sight.
+The **+** of a role makes a note in its folder, or a task under **To do** in its own note.
 Last, what happened and what you wrote are one list, with a button for each kind and the first thing each note says. With more
 than one area in the section, each opens and closes under its name.
 

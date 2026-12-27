@@ -26,6 +26,7 @@ export const PT_LAYOUT: VaultRoles = {
   reviewTemplate: '',
   monthReviewTemplate: '',
   yearReviewTemplate: '',
+  review: { day: 'sunday', hour: 6, leaveOut: [] },
   staleProjectDays: 30,
   mediaFolder: '',
   mediaHub: '',

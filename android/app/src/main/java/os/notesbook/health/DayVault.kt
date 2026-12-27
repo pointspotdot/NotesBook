@@ -37,6 +37,11 @@ import os.notesbook.health.log.Rich
 import os.notesbook.health.log.Search
 import os.notesbook.health.log.FoundNote
 import os.notesbook.health.log.DayNote
+import os.notesbook.health.log.AreaFolders
+import os.notesbook.health.log.Weeks
+import os.notesbook.health.log.WeekDates
+import os.notesbook.health.log.Week
+import os.notesbook.health.log.Part
 import os.notesbook.health.log.Divider
 import os.notesbook.health.log.NewGame
 import os.notesbook.health.log.NewGames
@@ -48,6 +53,7 @@ import os.notesbook.health.log.AboutPerson
 import os.notesbook.health.log.Person
 import os.notesbook.health.log.Piece
 import os.notesbook.health.log.Project
+import os.notesbook.health.log.ProjectType
 import os.notesbook.health.log.Projects
 import os.notesbook.health.log.Captures
 import os.notesbook.health.log.CalendarMonth
@@ -879,6 +885,54 @@ class DayVault(private val context: Context, private val tree: Uri) {
     /** What waits in the inbox, the newest first; null when this app isn't told where it is. */
     fun inbox(): List<Listed>? = layout?.inbox?.let { f -> notes(f, whole = false).sortedWith(compareByDescending<Listed> { it.changed }.then { a, b -> ScreenText.natural(a.name, b.name) }) }
 
+    /** What waits in an area's inbox, by day. */
+    class Waiting(val divider: Divider, val area: AreaFolders, val notes: List<Listed>) {
+        override fun equals(other: Any?) = other is Waiting && other.divider == divider && other.area == area && other.notes == notes
+        override fun hashCode() = notes.hashCode()
+    }
+
+    /** What waits in the areas' own inboxes. */
+    fun areaInboxes(): List<Waiting> = layout?.let { l ->
+        l.withInbox.map { (d, a) -> Waiting(d, a, a.sections["inbox"].orEmpty().filter { it != l.inbox }.flatMap { notes(it) }.sortedByDescending { it.changed }) }
+    }.orEmpty()
+
+    /** How many notes wait in all the inboxes; null when there is none. */
+    fun waiting(): Int? = layout?.takeIf { it.inbox != null || it.withInbox.isNotEmpty() }?.let { inbox().orEmpty().size + areaInboxes().sumOf { it.notes.size } }
+
+    /** Every week's review, the oldest first. */
+    private fun weeks(): List<Listed> = layout?.let { l -> l.reviews?.let { f -> notes(f, whole = false).filter { l.weekOf(it.path) != null }.sortedBy { it.path } } }.orEmpty()
+
+    /** What there is to clear now, in the inboxes and among the tasks. */
+    data class ToClear(val notes: Int, val late: List<ListTask>) { val all get() = notes + late.count { !it.checked } }
+    private fun toClear(today: LocalDate, stay: Set<String> = emptySet()) = ToClear(waiting() ?: 0, tasks(today, stay).groups["overdue"].orEmpty())
+
+    /** The last review, for Home. [left]: how much there is to clear, on the days it's new; null on the others. */
+    data class LastWeek(val path: String, val dates: WeekDates, val left: Int?)
+    fun lastWeek(today: LocalDate): LastWeek? {
+        val path = weeks().lastOrNull()?.path ?: return null
+        val dates = layout!!.weekOf(path)!!
+        if (dates.to < today.minusDays(1)) return LastWeek(path, dates, null)
+        return LastWeek(path, dates, if (read(path)?.let { Weeks.read(it, path.substringAfterLast('/')) }?.clears == true) toClear(today).all else 0)
+    }
+
+    /** A week's review as its page shows it. [words]: how each day's note begins; [notes]: where each title's note is, and [kinds] what each of those is; [now]: what is still to clear, for the last one. */
+    data class WeekNote(val its: Week, val words: Map<LocalDate, String>, val notes: Map<String, String>, val kinds: Map<String, String>, val pictures: Map<String, Uri>, val before: String?, val after: String?, val now: ToClear?, val acts: Boolean, val rest: List<Part>)
+    fun week(path: String, text: String, today: LocalDate, stay: Set<String>): WeekNote? {
+        if (layout?.weekOf(path) == null) return null
+        val its = Weeks.read(text, path.substringAfterLast('/')) ?: return null
+        val all = weeks().map { it.path }
+        val at = all.indexOf(path)
+        val links = its.cards.mapNotNull { it.note }.distinct()
+        val found = if (links.isEmpty()) emptyMap() else links.zip(linked(path, links)).mapNotNull { (l, p) -> p?.let { l to it } }.toMap()
+        val media = layout?.media
+        val by = LISTED?.takeIf { it.first == tree }?.second.orEmpty().associateBy { it.path }
+        val titles = if (media == null) emptyList() else found.values.mapNotNull(by::get).together { n -> once("week's title ${media.hashCode()}", n) { Shelf.title(n.path, it, media) } }
+        return WeekNote(
+            its, its.days.mapNotNull { d -> d.note?.let { read("$it.md") }?.let(CalendarMonth::words)?.takeIf(String::isNotEmpty)?.let { d.date to it } }.toMap(), found, titles.associate { it.path to it.kind }, pictures(titles.mapNotNull { t -> t.cover?.let { t.path to it } }),
+            all.getOrNull(at - 1), if (at < 0) null else all.getOrNull(at + 1), if (its.clears && at == all.lastIndex) toClear(today, stay) else null, Weeks.acts(its.dates, today), DayNote.page(Weeks.rest(text)),
+        )
+    }
+
     /**
      * Files a note of an inbox in a folder, as the PC does (src/notebook.ts, moveNote): with a number after its name when
      * that's taken there, never over another. The storage moves the file itself. Returns its new path.
@@ -957,19 +1011,21 @@ class DayVault(private val context: Context, private val tree: Uri) {
         return listOf(folder) + if (folder.isEmpty()) emptyList() else under(top.id, folder, 3)
     }
 
-    /** Makes a note, with a number after its name when that's taken, from the divider's template. Returns its path. */
-    fun create(divider: Divider, folder: String, title: String): String = synchronized(LOCK) {
+    /** Makes a note, with a number after its name when that's taken, from the divider's template or its [type]'s. Returns its path. */
+    fun create(divider: Divider, folder: String, title: String, type: ProjectType? = null): String = synchronized(LOCK) {
         val dir = if (folder.isEmpty()) Doc(rootId, "", true) else find(folder)?.takeIf { it.isFolder } ?: throw NoSuchNote()
         val name = free(dir, title)
         // A template that's gone is said, and not taken for none.
-        val template = divider.templateText ?: divider.template?.let { read(it) ?: throw NoTemplate() }.orEmpty()
-        val text = NoteText.fill(template.replace("\r\n", "\n"), name, LocalDateTime.now(), layout?.dateFormat, layout?.timeFormat)
+        val template = type?.template?.let { read(it) ?: throw NoTemplate() } ?: divider.templateText ?: divider.template?.let { read(it) ?: throw NoTemplate() } ?: type?.text.orEmpty()
+        val filled = NoteText.fill(template.replace("\r\n", "\n"), name, LocalDateTime.now(), layout?.dateFormat, layout?.timeFormat)
+        val text = if (type == null || type.template != null) filled else ProjectType.written(filled, type.name)
         writeNew(dir, name, text)
         return if (folder.isEmpty()) "$name.md" else "$folder/$name.md"
     }
 
     /** The text a note of this kind starts from, by where it is; empty when none is known. */
-    fun templateOf(divider: Divider, note: String): String {
+    fun templateOf(divider: Divider, note: String, text: String = ""): String {
+        if (text.isNotEmpty()) ProjectType.of(divider.types, text)?.template?.let(::read)?.let { return it }
         val make = divider.makes.filter { note.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length } ?: divider.makes.firstOrNull().takeIf { divider.kind == "shelf" }
         return (divider.templateText ?: divider.template?.let(::read) ?: make?.templateText ?: make?.template?.let(::read)).orEmpty()
     }

@@ -13,6 +13,7 @@ import {
   item, moveNote, mustBeDivider, newestFirst, present, said, sectionOf, sheetLines,
 } from './notebook.ts';
 import { readTaskPage } from './notebookTasks.ts';
+import { openTasks, taskSaid, withTask } from './roleTasks.ts';
 import { NoteError } from './noteEditor.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import type { Make } from './notebookMakes.ts';
@@ -38,6 +39,10 @@ export interface AreaCard {
   /** When any of its notes last changed. */
   changed?: string;
   notes: NoteItem[];
+  /** Its folder; none when it's a single note. */
+  folder?: string;
+  /** The tasks open in its main note. */
+  toDo?: number;
 }
 
 /** What can be made here, each in its own folder. */
@@ -147,11 +152,13 @@ export async function readArea(c: Where & Pick<Config, 'taskLists'>, divider: st
     const notes = (await items((await under(vault, dir)).notes)).sort(newestFirst);
     const name = label(dir);
     const main = notes.find((n) => path.posix.dirname(n.note) === dir && same(n.name) === fold(name));
-    return { name, ...(main ? await about(main) : {}), ...(notes[0] ? { changed: notes[0].changed } : {}), notes: notes.filter((n) => n !== main) };
+    return { name, folder: dir, ...(main ? await about(main) : {}), ...(notes[0] ? { changed: notes[0].changed } : {}), notes: notes.filter((n) => n !== main) };
   };
   const about = async (n: NoteItem) => {
-    const [first] = sheetLines(await text(n.note), folderLabel(n.name).name).lines;
-    return { note: n.note, ...(first && (!first.as || first.as === 'quote') ? { says: first.text } : {}) };
+    const its = await text(n.note);
+    const [first] = sheetLines(its, folderLabel(n.name).name).lines;
+    const toDo = openTasks(its);
+    return { note: n.note, ...(toDo ? { toDo } : {}), ...(first && (!first.as || first.as === 'quote') ? { says: first.text } : {}) };
   };
   const cards = async (dirs: string[]) => {
     const out: AreaCard[] = [];
@@ -175,13 +182,7 @@ export async function readArea(c: Where & Pick<Config, 'taskLists'>, divider: st
     const all = { inbox: await read('inbox'), projects: await read('projects'), roles: await read('roles'), events: await read('events'), meetings: await read('meetings'), writing: await read('writing'), ideas: await read('ideas') };
     const own = await items(a.notes);
     const main = own.find((n) => same(n.name) === fold(label(a.folder)));
-    const places: Area['places'] = [];
-    for (const [s, list] of a.sections) {
-      if (s === 'inbox') continue;
-      for (const d of list) {
-        for (const f of [d, ...(await under(vault, d)).folders]) places.push({ folder: f, name: f.slice(a.folder.length + 1).split('/').map((x) => folderLabel(x).name).join(' / ') });
-      }
-    }
+    const places = await placesIn(vault, a.folder, a.sections);
     areas.push({
       folder: a.folder,
       name: a.folder === divider ? '' : label(a.folder),
@@ -206,6 +207,47 @@ export async function readArea(c: Where & Pick<Config, 'taskLists'>, divider: st
   const tasks = (t?.lists ?? []).filter((l) => called.has(same(l.name)))
     .map((l) => ({ list: l.key, name: l.name, open: open.filter((x) => x.list === l.key).length })).filter((l) => l.open);
   return { areas, others: others.sort((a, b) => byName(a.name, b.name)), tasks };
+}
+
+/** An area's inbox. */
+export interface AreaInbox {
+  /** The area's folder, and its name: '' when the divider itself is the area. */
+  area: string;
+  name: string;
+  notes: DatedNote[];
+  waiting: number;
+  places: { folder: string; name: string }[];
+  /** Where a note with a day goes most often. */
+  eventsIn?: string;
+}
+
+/** Where a note of an area's inbox can go: the folders of its other parts, and those in them. */
+async function placesIn(vault: string, area: string, sections: Map<Section, string[]>): Promise<Area['places']> {
+  const places: Area['places'] = [];
+  for (const [s, list] of sections) {
+    if (s === 'inbox') continue;
+    for (const d of list) {
+      for (const f of [d, ...(await under(vault, d)).folders]) places.push({ folder: f, name: f.slice(area.length + 1).split('/').map((x) => folderLabel(x).name).join(' / ') });
+    }
+  }
+  return places;
+}
+
+/** The inboxes of a divider's areas, without the folders in `not`. Without `whole`, only how many notes wait in each. */
+export async function areaInboxes(c: Where, divider: string, not: string[], whole = true): Promise<AreaInbox[]> {
+  const out: AreaInbox[] = [];
+  for (const a of (await findAreas(c.vaultPath, divider)).areas) {
+    const dirs = (a.sections.get('inbox') ?? []).filter((d) => !not.includes(d));
+    if (!dirs.length) continue;
+    const files = (await Promise.all(dirs.map((d) => under(c.vaultPath, d)))).flatMap((u) => u.notes);
+    out.push({
+      area: a.folder, name: a.folder === divider ? '' : label(a.folder), waiting: files.length,
+      notes: whole ? (await datedNotes(c, files)).sort((x, y) => (x.date ?? '').localeCompare(y.date ?? '') || newestFirst(x, y)) : [],
+      places: whole ? await placesIn(c.vaultPath, a.folder, a.sections) : [],
+      ...(a.sections.has('events') ? { eventsIn: a.sections.get('events')![0] } : {}),
+    });
+  }
+  return out;
 }
 
 /** The areas of a divider and the folders of each part, for the phone app to show the same page. */
@@ -264,6 +306,31 @@ export async function addToArea(c: Where, body: any, now: Date): Promise<string>
     if (!day || readProperty(text, key) === day) return text;
     return setOrAddProperties(text, { [key]: day }) ?? `---\n${key}: ${day}\n---\n${text}`;
   });
+}
+
+/** Makes a note in a role's folder, or adds a task to the role's own note, which is made if it has none. Returns the note's path. */
+export async function addToRole(c: Where & Pick<Config, 'language'>, body: any, edit: (note: string, to: (now: string) => string) => Promise<void>): Promise<string> {
+  const gone = () => new NoteError('This folder is not in the vault any more.');
+  // Its folder, or its note when that is all it is.
+  const role = body?.role;
+  let own: { folder: string; name: string; main?: string } | undefined;
+  for (const dir of (await areaOf(c, body?.divider, body?.area)).sections.get('roles') ?? []) {
+    const { folders, notes } = await inside(c.vaultPath, dir);
+    if (notes.includes(role)) own = { folder: '', name: '', main: role };
+    if (folders.includes(role)) own = { folder: role, name: label(role), main: (await inside(c.vaultPath, role)).notes.find((n) => same(path.posix.basename(n).replace(/\.md$/i, '')) === fold(label(role))) };
+  }
+  if (!own) throw gone();
+  if (body.kind === 'note') {
+    const title = safeName(typeof body.title === 'string' ? body.title : '').replace(/^[\s.]+/, '');
+    if (!title) throw new NoteError('Give the note a name.');
+    if (!own.folder) throw gone();
+    return createIn(c, own.folder, title, () => '');
+  }
+  const task = taskSaid(body.title);
+  if (!task) throw new NoteError('Write something first.');
+  if (!own.main) return createIn(c, own.folder, own.name, () => withTask('', task, c.language));
+  await edit(own.main, (text) => withTask(text, task, c.language));
+  return own.main;
 }
 
 /** Moves a note from an area's inbox to one of its folders. Returns its new path. */

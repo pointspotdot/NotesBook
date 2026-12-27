@@ -8,7 +8,8 @@ import type { Config } from './config.ts';
 import { texts } from './i18n.ts';
 import { dividerPages, PLAY_KEYS } from './notebook.ts';
 import { makesOf } from './notebookMakes.ts';
-import { OWN_RECIPE, ownTemplate } from './notebookTemplates.ts';
+import { OWN_PROJECT, OWN_RECIPE, ownTemplate } from './notebookTemplates.ts';
+import { kindIn, projectTypes, typeNamed } from './projectTypes.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import { NAME_KEYS } from './vault/propertyNames.ts';
@@ -23,6 +24,8 @@ export interface KnownFields {
   own: string[];
   /** The one for stars. */
   rating: string;
+  /** Of a project: the kinds it can be, each with the text its notes start from when it has one. */
+  types?: { name: string; text?: string }[];
 }
 
 /** By type (book, film, series, game, ttrpg, music, podcast, artist, other): which of the statuses' words it takes. */
@@ -55,6 +58,13 @@ export async function knownFields(c: Config, note: string, text: string): Promis
   } else if (page) {
     const make = (await makesOf(c, folder, page.kind)).filter((m) => note.startsWith(`${m.folder}/`)).sort((a, b) => b.folder.length - a.folder.length)[0];
     out.template = make?.templateText ?? (make?.template ? await read(make.template) : '');
+  }
+  if (page?.kind === 'projects' && has('status')) {
+    const types = await projectTypes(c, folder);
+    out.types = await Promise.all(types.map(async (x) => ({ name: x.name, ...(x.template ? { text: (await read(x.template)).replace(/\r\n/g, '\n') } : {}) })));
+    const its = typeNamed(types, kindIn(text))?.name;
+    out.template = out.types.find((x) => x.name === its)?.text ?? (out.template || ownTemplate(OWN_PROJECT, c)!);
+    out.about.category = { kind: 'choice', options: ['', ...types.map((x) => x.name)] };
   }
   out.template = out.template.replace(/\r\n/g, '\n');
   return out;

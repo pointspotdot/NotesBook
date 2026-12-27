@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, promises as fs } from 'node:fs';
 import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
-import { REVIEW, reviewNote, REVIEW_HOUR } from './review.ts';
+import { REVIEW, reviewNote, reviewSunday } from './review.ts';
 import { type PhoneFiles, type PhoneStatus, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './settings/phone.ts';
 import { vaultFile } from './vault/roles.ts';
 import { findSection } from './vault/sections.ts';
@@ -128,16 +128,15 @@ export function attentionItems(a: AttentionInput): AttentionItem[] {
 export const attentionLevel = (items: AttentionItem[]): AttentionLevel | null => items[0]?.level ?? null;
 
 /**
- * This week's review, when it should be shown: from Sunday REVIEW_HOUR to the end of Monday, while its note is
- * there with a box still to tick. Returns its path in the vault.
+ * This week's review, when it should be shown: from when it's made to the end of the day after the last it's
+ * refreshed on (Monday; chosen for Monday, Tuesday), while its note is there with a box still to tick. Returns its path in the vault.
  */
 export async function pendingReview(c: Pick<Config, 'vaultPath' | 'vault'> & { language?: Config['language'] }, now: Date): Promise<string | undefined> {
   if (!c.vault.reviewsFolder) return undefined;
-  const today = localDate(now);
-  const day = now.getDay();
-  if (day === 0 && now.getHours() < REVIEW_HOUR) return undefined;
-  if (day !== 0 && day !== 1) return undefined;
-  const rel = reviewNote(c.vault.reviewsFolder, day === 0 ? today : addDays(today, -1), c.language);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59);
+  const sunday = reviewSunday(now, c.vault.review) ?? reviewSunday(yesterday, c.vault.review);
+  if (!sunday) return undefined;
+  const rel = reviewNote(c.vault.reviewsFolder, sunday, c.language);
   const text = await fs.readFile(vaultFile(c.vaultPath, rel), 'utf8').catch(() => null);
   if (text === null) return undefined;
   // The checklist is the user's: the boxes in the service's section (a stalled project's Pause and Finish) don't count.

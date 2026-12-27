@@ -86,19 +86,20 @@ object NoteFields {
     private fun body(text: String) = text.replace("\r\n", "\n").split("\n").let { lines -> lines.drop((inside(lines) ?: return@let text).last + 2).joinToString("\n") }
 
     /** What each field takes: as the [template] says, the note itself, and what is known of a title's. */
-    private fun about(path: String, text: String, shelf: MediaWords?, template: String) = said(body(template)) + said(body(text)) + shelf?.let { ofTitle(path, text, it) }.orEmpty()
+    private fun about(path: String, text: String, shelf: MediaWords?, template: String, types: List<String>) = said(body(template)) + said(body(text)) + shelf?.let { ofTitle(path, text, it) }.orEmpty() +
+        if (types.isEmpty()) emptyMap() else mapOf("category" to (FieldKind.CHOICE to types))
 
     private fun pcs(names: List<String>, event: EventWords?) =
         if (names.any { it in EVENT_ID || it == event?.status }) EVENT_ID + EVENT + listOfNotNull(event?.date, event?.time, event?.place, event?.status) else emptySet()
 
     /**
      * [shelf]: the words of a title's note, for one on the shelf. [template]: the text its kind of note starts from. What the PC
-     * writes itself of an [event] is left out.
+     * writes itself of an [event] is left out. [types]: in a project, the kinds it can be.
      */
-    fun of(path: String, text: String, shelf: MediaWords? = null, event: EventWords? = null, template: String = ""): List<NoteField> {
+    fun of(path: String, text: String, shelf: MediaWords? = null, event: EventWords? = null, template: String = "", types: List<String> = emptyList()): List<NoteField> {
         val lines = text.replace("\r\n", "\n").split("\n")
         val at = inside(lines) ?: return emptyList()
-        val about = about(path, text, shelf, template)
+        val about = about(path, text, shelf, template, types)
         val names = at.mapNotNull { LINE.find(lines[it])?.groupValues?.get(1) }
         val pcs = pcs(names, event)
         return at.mapNotNull { i ->
@@ -118,14 +119,14 @@ object NoteFields {
     }
 
     /** The fields the note could have and hasn't: its [template]'s, and one for stars, called [rating]. Empty, as they would be added. */
-    fun offers(path: String, text: String, shelf: MediaWords? = null, event: EventWords? = null, template: String = "", rating: String? = null): List<NoteField> {
+    fun offers(path: String, text: String, shelf: MediaWords? = null, event: EventWords? = null, template: String = "", rating: String? = null, types: List<String> = emptyList()): List<NoteField> {
         val there = keys(text).toMutableSet()
-        val about = about(path, text, shelf, template)
+        val about = about(path, text, shelf, template, types)
         val lines = text.replace("\r\n", "\n").split("\n")
         val pcs = pcs(inside(lines)?.mapNotNull { LINE.find(lines[it])?.groupValues?.get(1) }.orEmpty(), event)
         val dated = Regex("(?m)^([^:\n]+):.*\\{\\{date.*$", RegexOption.IGNORE_CASE)
         val days = dated.findAll(template).map { it.groupValues[1] }.toSet()
-        val out = of(path, dated.replace(template, "$1: "), shelf, null, template).filter { it.name !in pcs && there.add(it.name.lowercase()) }.map {
+        val out = of(path, dated.replace(template, "$1: "), shelf, null, template, types).filter { it.name !in pcs && there.add(it.name.lowercase()) }.map {
             it.copy(value = "", kind = if (it.name in days && it.kind == FieldKind.TEXT) FieldKind.DAY else it.kind, options = about[it.name.lowercase()]?.second.orEmpty())
         }
         val more = rating != null && rating.lowercase() !in there && there.none { STARS.matches(it) || about[it]?.first == FieldKind.STARS }
