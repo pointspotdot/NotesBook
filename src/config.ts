@@ -9,7 +9,7 @@ import { minutesOf } from './morning.ts';
 import os from 'node:os';
 import path from 'node:path';
 import { localDataDir } from './paths.ts';
-import { DEFAULT_ROLES, MONTH_TOKEN, type MonthlyNoteRole, TYPE_TOKEN, type VaultRoles } from './vault/roles.ts';
+import { DEFAULT_ROLES, MONTH_TOKEN, type MonthlyNoteRole, REVIEW_DAYS, REVIEW_PARTS, TYPE_TOKEN, type VaultRoles } from './vault/roles.ts';
 import { COMMAND_ID, VAULT_SYNC, VAULT_SYNC_METHODS, type VaultSyncMethod } from './vaultSync.ts';
 
 /** What a calendar's events do in the vault (feature 2). */
@@ -463,6 +463,24 @@ export function reloadConfig(
 type InVault = (v: unknown, field: string, example: string, note: boolean) => string;
 
 /** The settings' `vault` block (a field left out: its neutral default); without one, the defaults. */
+/** The weekly review's choices: its day, its hour and the parts left out. Left out: on Sunday from 06:00, with everything. */
+function reviewRole(raw: unknown, err: (field: string, message: string) => void): VaultRoles['review'] {
+  const out = structuredClone(DEFAULT_ROLES.review);
+  if (raw === undefined) return out;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    err('vault.review', '"vault.review" must be an object, like { "day": "sunday", "hour": 6, "leaveOut": [] }.');
+    return out;
+  }
+  const r = raw as Record<string, any>;
+  if (REVIEW_DAYS.includes(r.day)) out.day = r.day;
+  else if (r.day !== undefined) err('vault.review.day', '"vault.review.day" must be friday, saturday, sunday, monday or never.');
+  if (Number.isInteger(r.hour) && r.hour >= 0 && r.hour <= 23) out.hour = r.hour;
+  else if (r.hour !== undefined) err('vault.review.hour', '"vault.review.hour" must be a whole hour, from 0 to 23.');
+  if (Array.isArray(r.leaveOut) && r.leaveOut.every((p: any) => REVIEW_PARTS.includes(p))) out.leaveOut = REVIEW_PARTS.filter((p) => r.leaveOut.includes(p));
+  else if (r.leaveOut !== undefined) err('vault.review.leaveOut', '"vault.review.leaveOut" must be a list of the review\'s parts: week, clear, next, projects, habits, media.');
+  return out;
+}
+
 /** The cycle block: a property name (a word, no colon) and whether the phone reads the periods. Left out: off. */
 function cycleRole(raw: unknown, err: (field: string, message: string) => void): VaultRoles['cycle'] {
   if (raw === undefined) return { property: '', phone: false };
@@ -562,6 +580,7 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     reviewTemplate,
     monthReviewTemplate,
     yearReviewTemplate,
+    review: reviewRole(v.review, err),
     staleProjectDays,
     mediaFolder,
     mediaHub: mediaNote('mediaHub'),

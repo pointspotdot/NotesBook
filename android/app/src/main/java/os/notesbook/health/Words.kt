@@ -20,6 +20,7 @@ data class AreaWords(
     val none: String, val inbox: String, val projects: String, val roles: String, val past: Map<String, String>, val changed: (String) -> String, val toDo: (Int) -> String,
     val about: String, val newOne: String, val coming: (Int) -> String, val moreComing: (Int) -> String, val moreNotes: (Int) -> String,
     val fileAll: (Int, String) -> String, val fileAllText: (String) -> String, val filedAll: (Int, String) -> String, val wentBy: String, val all: String,
+    val newIn: (String) -> String, val roleMakes: List<String>, val whatToDo: String, val taskAdded: (String) -> String,
 )
 
 /** What was watched, read, played, listened to or made, to add to a day. */
@@ -67,7 +68,8 @@ data class ViewWords(
 
 /** The fields at the top of a note. */
 data class FieldWords(val all: String, val fill: (String) -> String, val yes: String, val no: String,
-    val add: String, val new: String, val other: String, val name: String, val kind: String, val kinds: Map<FieldKind, String>, val nameIs: String, val filter: FilterWords)
+    val add: String, val new: String, val other: String, val name: String, val kind: String, val kinds: Map<FieldKind, String>, val nameIs: String, val filter: FilterWords,
+    /** The fields every project has, by their property. */ val project: Map<String, String>, val noType: String)
 
 /** What is said above a list, to find its notes by their fields. */
 data class FilterWords(val any: String, val latest: String, val shelf: String, val byName: String, val by: (String, Boolean) -> String, val order: String, val stars: (Int) -> String, val more: String, val none: String)
@@ -105,6 +107,29 @@ data class RecipeWords(
             "Com uma lista do Google Tasks sincronizada, o que falta pode ir para lá, para as compras.",
             { n, there, list -> listOf(if (n > 0) "$n ${if (n == 1) "acrescentado" else "acrescentados"} a $list. O PC envia-${if (n == 1) "o" else "os"} para o Google." else "", if (there > 0) "$there já lá ${if (there == 1) "estava" else "estavam"}." else "").filter(String::isNotEmpty).joinToString(" ") },
             "Esta nota ainda não tem ingredientes nem passos: vão por baixo dos títulos Ingredientes e Passos.", { "Abrir a receita em $it" },
+        )
+    }
+}
+
+/** The Inbox's page, and a week's review. */
+data class WeekWords(
+    val file: String, val delete: String, val own: String, val empty: String, val waits: (Int) -> String,
+    val number: (Int) -> String, val ready: String, val left: (Int) -> String, val before: String, val after: String,
+    val days: String, val clear: String, val allClear: String, val stalled: String, val update: String, val pause: String, val finish: String, val asked: String, val sent: String,
+    val of: (Int, Int) -> String, val cards: String, val next: String, val noneNext: String, val mine: String, val all: String, val page: String,
+) {
+    companion object {
+        val EN = WeekWords(
+            "File", "Delete", "Written down", "Nothing waits in the Inbox.", { if (it == 1) "1 note in the Inbox" else "$it notes in the Inbox" },
+            { "Week $it" }, "Your week is ready", { if (it == 1) "1 thing to clear" else "$it things to clear" }, "The week before", "The week after",
+            "The days", "To clear", "All clear.", "Stalled projects", "What did you do in it?", "Pause", "Finish", "Waiting for the PC, which changes the project.", "Kept in the review. The PC changes the project once it syncs.",
+            { n, of -> "$n of $of" }, "Read, watched and made", "Next week", "Nothing planned.", "My notes", "Show everything", "Show the week",
+        )
+        val PT = WeekWords(
+            "Arrumar", "Eliminar", "Apontadas", "Não há nada na Inbox por arrumar.", { if (it == 1) "1 nota na Inbox" else "$it notas na Inbox" },
+            { "Semana $it" }, "A tua semana está pronta", { if (it == 1) "1 coisa por arrumar" else "$it coisas por arrumar" }, "A semana anterior", "A semana seguinte",
+            "Os dias", "Para arrumar", "Está tudo arrumado.", "Projetos parados", "O que fizeste nele?", "Pausar", "Terminar", "À espera do PC, que muda o projeto.", "Ficou na revisão. O PC muda o projeto quando sincronizar.",
+            { n, of -> "$n de $of" }, "Li, vi e fiz", "A próxima semana", "Nada marcado.", "As minhas notas", "Mostrar tudo", "Mostrar a semana",
         )
     }
 }
@@ -166,6 +191,7 @@ data class Words(
     val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords, val fields: FieldWords,
 ) {
     val course get() = if (this === PT) CourseWords.PT else CourseWords.EN
+    val week get() = if (this === PT) WeekWords.PT else WeekWords.EN
     val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 
     companion object {
@@ -257,6 +283,7 @@ data class Words(
                 "Nothing with a day ahead.", "Inbox", "Projects", "Roles", mapOf("events" to "Past events", "meetings" to "Meetings", "writing" to "Writing", "ideas" to "Ideas"),
                 { "Changed $it" }, { "$it to do" }, "About", "New", { "$it coming up" }, { "Show $it more" }, { if (it == 1) "1 more note" else "$it more notes" },
                 { n, place -> "File $n in $place" }, { "These notes move from the inbox to $it, in the vault:" }, { n, place -> if (n == 1) "1 note filed in $place." else "$n notes filed in $place." }, "What happened and what you wrote", "All",
+                { "New in $it" }, listOf("Note", "Task"), "What there is to do", { "Task added to $it" },
             ),
             SheetWords("Nothing written yet.", "Look in these notes", { "No notes with “$it”." }, "Encrypted: NotesBook doesn’t read it. A tap opens it in Obsidian."),
             SeenWords(
@@ -297,7 +324,8 @@ data class Words(
             ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List"),
             FieldWords("Fields", { "Fill in: $it" }, "yes", "no", "+ Field", "A new field", "Another one…", "Name of the field", "Kind",
                 mapOf(FieldKind.TEXT to "Text or a number", FieldKind.DAY to "Date", FieldKind.CHECK to "Yes or no"), "Only letters, numbers, spaces and dashes, starting with a letter.",
-                FilterWords("Any", "Last changed", "As usual", "Name", { f, stars -> if (stars) "$f, most first" else "$f, latest first" }, "Order", { "★".repeat(it) + if (it < 5) " or more" else "" }, "More filters", "No notes like that.")),
+                FilterWords("Any", "Last changed", "As usual", "Name", { f, stars -> if (stars) "$f, most first" else "$f, latest first" }, "Order", { "★".repeat(it) + if (it < 5) " or more" else "" }, "More filters", "No notes like that."),
+                mapOf("category" to "Type", "status" to "Status", "started" to "Started", "finished" to "Finished"), "No type"),
         )
 
         val PT = Words(
@@ -331,7 +359,7 @@ data class Words(
             ),
             "Esta nota não está no vault deste telemóvel.",
             "Notas soltas",
-            "Toca numa nota para a ler, e no lápis em cima para escreveres nela. Para lhe mudares o nome, a moveres, arquivares ou apagares, abre-a e toca em ⋯.",
+            "Toca numa nota para a ler, e no lápis em cima para escreveres nela. Para lhe mudares o nome, a moveres, arquivares ou eliminares, abre-a e toca em ⋯.",
             mapOf(
                 "calendar" to "Isto são as notas do vault, por dia: os eventos dos outros dias estão no Google Calendar.", "shelf" to "As capas vêm do PC, porque esta app não tem acesso à internet: uma nova aparece aqui depois de o PC atualizar e o vault sincronizar.",
  
@@ -383,9 +411,10 @@ data class Words(
                 "Roda do ano", "A seguir", "por volta de", "+ Celebração", "Que sabbat", "Ano", "O que fiz", "Práticas", "Tipo (opcional)", "Estudo", "A estudar",
             ),
             AreaWords(
-                "Nada com data pela frente.", "Caixa de entrada", "Projetos", "Papéis", mapOf("events" to "Eventos passados", "meetings" to "Reuniões", "writing" to "Escrita", "ideas" to "Ideias"),
+                "Nada com data pela frente.", "Inbox", "Projetos", "Papéis", mapOf("events" to "Eventos passados", "meetings" to "Reuniões", "writing" to "Escrita", "ideas" to "Ideias"),
                 { "Mudou: $it" }, { "$it por fazer" }, "Sobre", "Novo", { "$it a seguir" }, { "Mostrar mais $it" }, { if (it == 1) "mais 1 nota" else "mais $it notas" },
-                { n, place -> "Arrumar $n em $place" }, { "Estas notas passam da caixa de entrada para $it, no vault:" }, { n, place -> if (n == 1) "1 nota arrumada em $place." else "$n notas arrumadas em $place." }, "O que já passou e o que escreveste", "Tudo",
+                { n, place -> "Arrumar $n em $place" }, { "Estas notas passam da Inbox para $it, no vault:" }, { n, place -> if (n == 1) "1 nota arrumada em $place." else "$n notas arrumadas em $place." }, "O que já passou e o que escreveste", "Tudo",
+                { "Novo em $it" }, listOf("Nota", "Tarefa"), "O que há a fazer", { "Tarefa junta a $it" },
             ),
             SheetWords("Ainda sem nada escrito.", "Procurar nestas notas", { "Nenhuma nota com “$it”." }, "Encriptada: o NotesBook não a lê. Um toque abre-a no Obsidian."),
             SeenWords(
@@ -409,7 +438,7 @@ data class Words(
                 ),
                 "Muda quando o PC estiver ligado e o vault sincronizar. Até lá, não podes escrever nela aqui.", "Cancelar a mudança",
                 "O PC já mudou esta nota. Falta a mudança chegar a este telemóvel.", { "O PC não pôde mudar esta nota. $it" }, "Está bem",
-                "Apagar", { "Apagar $it?" }, "A nota vai para o lixo do teu vault, a pasta .trash, que o NotesBook nunca esvazia. As fotografias e os ficheiros dela ficam onde estão.",
+                "Eliminar", { "Eliminar $it?" }, "A nota vai para o lixo do teu vault, a pasta .trash, que o NotesBook nunca esvazia. As fotografias e os ficheiros dela ficam onde estão.",
                 { if (it == 1) "Uma nota tem uma ligação para ela, que fica sem destino." else "$it notas têm ligações para ela, que ficam sem destino." }, { "$it está no lixo do vault." }, "Anular",
             ),
             FileWords(
@@ -426,7 +455,8 @@ data class Words(
             ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista"),
             FieldWords("Campos", { "Preencher: $it" }, "sim", "não", "+ Campo", "Um campo novo", "Outro…", "Nome do campo", "Tipo",
                 mapOf(FieldKind.TEXT to "Texto ou número", FieldKind.DAY to "Data", FieldKind.CHECK to "Sim ou não"), "Só letras, números, espaços e traços, a começar por uma letra.",
-                FilterWords("Qualquer", "Últimas mudadas", "A de sempre", "Nome", { f, stars -> if (stars) "$f, mais primeiro" else "$f, recentes primeiro" }, "Ordem", { "★".repeat(it) + if (it < 5) " ou mais" else "" }, "Mais filtros", "Nenhuma nota assim.")),
+                FilterWords("Qualquer", "Últimas mudadas", "A de sempre", "Nome", { f, stars -> if (stars) "$f, mais primeiro" else "$f, recentes primeiro" }, "Ordem", { "★".repeat(it) + if (it < 5) " ou mais" else "" }, "Mais filtros", "Nenhuma nota assim."),
+                mapOf("category" to "Tipo", "status" to "Estado", "started" to "Começado", "finished" to "Acabado"), "Sem tipo"),
         )
     }
 }

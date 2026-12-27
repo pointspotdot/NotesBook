@@ -9,7 +9,7 @@ import { type Config, loadConfig } from '../config.ts';
 import { NoteEditor, NoteError } from '../noteEditor.ts';
 import { addDays, localDate } from '../dates.ts';
 import * as notebook from '../notebook.ts';
-import { addToArea, readArea, sortInArea } from '../notebookArea.ts';
+import { addToArea, addToRole, readArea, sortInArea } from '../notebookArea.ts';
 import { habitChoices, habitGiven, linkChosen, withTyped } from '../notebookDay.ts';
 import { addMedia, dayMedia } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
@@ -20,6 +20,8 @@ import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { heatmaps } from '../notebookHeat.ts';
 import { homeMonth, readHome } from '../notebookHome.ts';
+import { readInbox, waiting, withInboxes } from '../notebookInbox.ts';
+import { isWeek, readWeek, weekProject } from '../notebookWeek.ts';
 import { makeBase, readFilters } from '../notebookFilters.ts';
 import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
@@ -39,8 +41,9 @@ import { MAX_FILE, addFile, fileIn, openFile } from '../notebookFiles.ts';
 import { MAX_IMAGE, addImage, imageIn } from '../notebookImages.ts';
 import { MAX_PDF, addPdf, linkName, onPage, readingOf, vaultPdfs, withBook } from '../notebookReading.ts';
 import { addToSystem, findBook, gameIn, readSystems, sortInSystem } from '../notebookSystems.ts';
-import { WITH_TEMPLATE, addFolders, chooseTemplate, dividerChoices, textFor } from '../notebookTemplates.ts';
+import { WITH_TEMPLATE, addFolders, chooseTemplate, dividerChoices, projectTextFor, textFor } from '../notebookTemplates.ts';
 import { doPhoneMoves } from '../phoneMoves.ts';
+import { addProjectType, projectTypes, shapes } from '../projectTypes.ts';
 import { copyTemplate, heatHabits, makeTemplate, ownTemplates } from '../templateMaker.ts';
 import { addToList, changeInList, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
 
@@ -115,8 +118,10 @@ export class NotebookApi {
     };
     try {
       switch (route) {
-        case 'GET /api/notebook':
-          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), apart: mode.apart, readOnly: mode.readOnly });
+        case 'GET /api/notebook': {
+          const dividers = await notebook.dividerPages(c);
+          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers, inbox: notebook.inboxOf(c), waiting: await waiting(c, withInboxes(dividers)), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), apart: mode.apart, readOnly: mode.readOnly });
+        }
         case 'POST /api/notebook/language':
           await notebook.setWindowLanguage(c.stateDir, body?.language);
           return json(200, { ok: true });
@@ -217,6 +222,8 @@ export class NotebookApi {
           return json(200, await readArea(c, asked('folder'), now));
         case 'POST /api/notebook/add-note':
           return json(200, { note: await addToArea(c, body, now) });
+        case 'POST /api/notebook/add-to-role':
+          return json(200, { note: await addToRole(c, body, edit) });
         case 'POST /api/notebook/sort':
           return json(200, { note: await sortInArea(c, body) });
         case 'GET /api/notebook/days': {
@@ -437,7 +444,7 @@ export class NotebookApi {
           return json(200, await notebook.search(c, asked('q')));
         case 'GET /api/notebook/note': {
           const content = await this.editorFor(c).open(asked('note'));
-          return json(200, { text: content, ...(content !== null && url.searchParams.has('place') ? { place: await placeOf(c, asked('note'), now) } : {}) });
+          return json(200, { text: content, ...(content !== null && url.searchParams.has('place') ? { place: { ...(await placeOf(c, asked('note'), now)), ...(isWeek(c, asked('note'), content) ? { week: true } : {}) } } : {}) });
         }
         case 'GET /api/notebook/filters':
           return json(200, await readFilters(c, asked('folder')));
@@ -446,6 +453,10 @@ export class NotebookApi {
           return json(200, { ok: true });
         case 'POST /api/notebook/base':
           return json(200, { base: await makeBase(c, body?.folder) });
+        case 'GET /api/notebook/project-types':
+          return json(200, { types: await projectTypes(c, await notebook.mustBeDivider(c, asked('folder'))), shapes: shapes(c.language) });
+        case 'POST /api/notebook/add-project-type':
+          return json(200, await addProjectType(c, body));
         case 'GET /api/notebook/fields': {
           const content = await this.editorFor(c).open(asked('note'));
           return json(200, content === null ? {} : await knownFields(c, asked('note'), content));
@@ -457,7 +468,14 @@ export class NotebookApi {
         case 'POST /api/notebook/put-back':
           return json(200, { made: await this.editorFor(c).putBack(text('note'), text('mine')) });
         case 'POST /api/notebook/new':
-          return json(200, { note: await notebook.newNote(c, body?.folder, body?.title, await textFor(c, body?.folder, now)) });
+          return json(200, { note: await notebook.newNote(c, body?.folder, body?.title, await projectTextFor(c, body?.folder, now, body?.type)) });
+        case 'GET /api/notebook/inboxes':
+          return json(200, await readInbox(c));
+        case 'GET /api/notebook/week':
+          return json(200, await readWeek(c, asked('note'), now));
+        case 'POST /api/notebook/week-project':
+          await weekProject(c, body, now, edit);
+          return json(200, { ok: true });
         case 'GET /api/notebook/inbox':
           return json(200, await notebook.inboxNotes(c));
         case 'POST /api/notebook/inbox':

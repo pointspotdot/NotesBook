@@ -6,6 +6,12 @@ import { $, el, markDirty, state, said, tr } from './core.js';
 
 /** The groups open on this screen, by title (kept while the page is open, across redraws). */
 const opened = new Set();
+/** Opens the weekly review's group, which is also a page of its own in the notebook. */
+export function openReview() {
+  opened.add(tr`Weekly review`);
+  const d = document.querySelector('#structure-form [data-group="review"]');
+  if (d) d.open = true;
+}
 
 /** The folder paths that suggest the vault's folders as you type. */
 const FOLDER_FIELDS = new Set(['dailyFolder', 'templatesFolder', 'inboxFolder', 'tasksFolder', 'reviewsFolder', 'mediaFolder', 'peopleFolder', 'phone.folder']);
@@ -58,6 +64,42 @@ export function renderStructure() {
     showRoleWarnings();
   };
 
+  const DAYS = { friday: tr`Friday`, saturday: tr`Saturday`, sunday: tr`Sunday`, monday: tr`Monday`, never: tr`Never` };
+  const hourOf = (h) => `${String(h).padStart(2, '0')}:00`;
+  const choose = (key, options) => el('select', { on: { change: (e) => { v.review[key] = key === 'hour' ? Number(e.target.value) : e.target.value; changed(); drawReview(); } } },
+    options.map(([value, name]) => el('option', { value, text: name, selected: value === v.review[key] })));
+  const hour = field(tr`From`, 'review.hour', choose('hour', Array.from({ length: 24 }, (_, h) => [h, hourOf(h)])), tr`With the PC off then, it's made when the PC is on again, while there is still time.`);
+  const parts = el('div', { class: 'field two-col' },
+    el('div', { class: 'field-label' }, el('strong', { id: 'review-parts', text: tr`What it has` }), el('div', { class: 'hint', text: tr`From the next review on. What you write in the note is always yours.` })),
+    el('div', { class: 'field-input', role: 'group', 'aria-labelledby': 'review-parts', 'data-field': 'vault.review.leaveOut' },
+      [['week', tr`The days, with what each one had`], ['clear', tr`What is to clear: the inboxes and the overdue tasks`], ['next', tr`Next week's events`], ['projects', tr`Stalled projects`], ['habits', tr`The habits`], ['media', tr`What you read, watched and made`]].map(([id, name]) =>
+        el('label', { class: 'one-of' }, el('input', { type: 'checkbox', checked: !v.review.leaveOut.includes(id), on: { change: (e) => {
+          v.review.leaveOut = v.review.leaveOut.filter((p) => p !== id).concat(e.target.checked ? [] : [id]);
+          changed();
+        } } }), ` ${name}`))));
+  const until = el('p', { class: 'hint' });
+  const drawReview = () => {
+    const { day } = v.review;
+    hour.hidden = parts.hidden = day === 'never';
+    until.textContent = day === 'never' ? tr`No weekly review is made. The ones you have stay.`
+      : day === 'monday' ? tr`It's about the week that just ended, and is kept current until the end of the day.` : tr`It's kept current until the end of Sunday.`;
+  };
+  drawReview();
+
+  const review = group(tr`Weekly review`, () => off(v.reviewsFolder, () => (v.review.day === 'never' ? tr`Never` : `${DAYS[v.review.day]}, ${hourOf(v.review.hour)} · ${v.reviewsFolder}`)),
+      el('p', { class: 'hint', text: tr`A note for the week is made by itself (e.g. 2026-W49 Review), with a summary of it. The notebook shows it as a page, on this PC and on the phone, and it opens in Obsidian too.` }),
+      field(tr`Made on`, 'review.day', choose('day', Object.entries(DAYS))), hour, until, parts,
+      field(tr`Stalled projects after (days)`, 'staleProjectDays',
+        el('input', { type: 'number', min: '1', step: '1', class: 'narrow', value: v.staleProjectDays ?? 30,
+          on: { input: (e) => { v.staleProjectDays = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } }),
+        tr`The review lists the projects in progress (status: in progress) whose note hasn't changed for longer than this.`),
+      field(tr`Folder`, 'reviewsFolder', text(v, 'reviewsFolder'), tr`Where the reviews are kept. Leave it empty for none at all.`),
+      field(tr`Template`, 'reviewTemplate', text(v, 'reviewTemplate'), tr`The review is made from it. The summary goes where its review markers are; the vault check's Fix adds them.`),
+      field(tr`Monthly review template`, 'monthReviewTemplate', text(v, 'monthReviewTemplate'), tr`In the first 7 days of a month, the review of the month that ended (e.g. 2026-11 Review) is made from it: each habit's month, tasks done, projects started and finished, media finished, the busiest days. Leave it empty for none.`),
+      field(tr`Yearly review template`, 'yearReviewTemplate', text(v, 'yearReviewTemplate'), tr`The same in January, for the year that ended (e.g. 2026 Review). Leave it empty for none.`),
+  );
+  review.dataset.group = 'review';
+
   const groups = [
     group(tr`Daily notes`, () => `${v.dailyFolder}/${v.dailyFormat}.md`,
       field(tr`Folder`, 'dailyFolder', text(v, 'dailyFolder')),
@@ -75,17 +117,7 @@ export function renderStructure() {
       field(tr`Habits note`, 'habitsNote', text(v, 'habitsNote'), tr`Its properties are the habits' targets and level thresholds (see Habits).`),
       field(tr`Home note`, 'homeNote', text(v, 'homeNote'), tr`The vault's start page: Open Home in the tray menu and the phone app opens it.`),
     ),
-    group(tr`Weekly review`, () => off(v.reviewsFolder, () => tr`${v.reviewsFolder} · stalled projects after ${plural(v.staleProjectDays ?? 30, tr`day`, tr`days`)}`),
-      el('p', { class: 'hint', text: tr`On Sunday from 06:00, a note for the week is made in this folder (e.g. 2026-W49 Review), with a summary of the week that is kept current until the end of the day. Leave the folder empty for no review.` }),
-      field(tr`Folder`, 'reviewsFolder', text(v, 'reviewsFolder')),
-      field(tr`Template`, 'reviewTemplate', text(v, 'reviewTemplate'), tr`The review is made from it. The summary goes where its review markers are; the vault check's Fix adds them.`),
-      field(tr`Monthly review template`, 'monthReviewTemplate', text(v, 'monthReviewTemplate'), tr`In the first 7 days of a month, the review of the month that ended (e.g. 2026-11 Review) is made from it: each habit's month, tasks done, projects started and finished, media finished, the busiest days. Leave it empty for none.`),
-      field(tr`Yearly review template`, 'yearReviewTemplate', text(v, 'yearReviewTemplate'), tr`The same in January, for the year that ended (e.g. 2026 Review). Leave it empty for none.`),
-      field(tr`Stalled projects after (days)`, 'staleProjectDays',
-        el('input', { type: 'number', min: '1', step: '1', class: 'narrow', value: v.staleProjectDays ?? 30,
-          on: { input: (e) => { v.staleProjectDays = e.target.value === '' ? undefined : Number(e.target.value); changed(); } } }),
-        tr`The review lists the projects in progress (status: in progress) whose note hasn't changed for longer than this.`),
-    ),
+    review,
     group(tr`Media`, () => off(v.mediaFolder, () => `${v.mediaFolder}${v.peopleFolder?.trim() ? tr` · people in ${v.peopleFolder}` : ''}`),
       el('p', { class: 'hint', text: tr`Films, books, series, games: list the day's titles in the daily note's media property. A title's note shows the days it appears and who you were with; the hub shows this week's and this month's. Leave the folder empty for none of it.` }),
       field(tr`Folder`, 'mediaFolder', text(v, 'mediaFolder')),

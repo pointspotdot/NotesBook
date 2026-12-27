@@ -15,9 +15,10 @@ import { type PhoneArea, phoneAreas } from '../notebookArea.ts';
 import { type PhoneSpirit, phoneSpirit } from '../notebookSpirit.ts';
 import { dayLists } from '../dailyMedia.ts';
 import { tasksOf } from '../habitTasks.ts';
-import { OWN_RECIPE, ownTemplate } from '../notebookTemplates.ts';
+import { OWN_PROJECT, OWN_RECIPE, ownTemplate } from '../notebookTemplates.ts';
 import { liveplayTemplate, mediaKeys, mediaTypePatterns } from '../settings/vaultRequirements.ts';
 import { detailKeys } from '../mediaDetails.ts';
+import { type ProjectType, projectTypes } from '../projectTypes.ts';
 import { templateFormats, templatesJsonPath } from './templates.ts';
 import { join, mirrorNote, MONTH_TOKEN, phoneCoversFolder, phoneDataNote, phoneLogNote, trainingLogNote, TYPE_TOKEN, vaultFile } from './roles.ts';
 import { PERIOD_LABEL } from '../cycle.ts';
@@ -50,6 +51,7 @@ export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<P
  * Templates plugin's formats, when it has its own, for the new notes the app makes from a divider's template.
  * `apps`: the user's own pages on media apps, for the app's Home.
  * `inbox`: the inbox's folder, for the app to list its notes and file them in the sections.
+ * `reviews`: the weekly reviews' folder, for the week's page.
  * `moves`: what the app needs to ask for another name or place for a note, and how those went (phoneMoves.ts).
  */
 export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: string, attention?: PhoneAttention[], choices: HabitLinks = {}, language?: string, dividers?: PhoneDivider[], templates: ReturnType<typeof templateFormats> = {}, moves?: PhoneMoves): string {
@@ -67,8 +69,9 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   const command = syncCommand(method, c.syncCommand);
   const sync = { method, ...(command ? { command } : {}) };
   const inbox = c.vault.inboxFolder.split(/[\\/]/).filter(Boolean).join('/');
+  const reviews = c.vault.reviewsFolder.split(/[\\/]/).filter(Boolean).join('/');
   const apps = appsByType(c.apps, c.language ?? 'en');
-  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), ...(apps.length ? { apps } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
+  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), ...(reviews ? { reviews } : {}), ...(apps.length ? { apps } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
 }
 
 /**
@@ -118,6 +121,8 @@ export interface PhoneDivider {
   /** What its new notes start from: a note of the vault, or a text of NotesBook's own (the project note). */
   template?: string;
   templateText?: string;
+  /** On a projects' page: the kinds they can be, and what each starts from (projectTypes.ts). */
+  types?: (ProjectType & { text?: string })[];
   /** The kinds of note its page makes, each from its own template (notebookMakes.ts). */
   makes?: Make[];
   /** On the games' page: what a new game needs (notebookGames.ts). */
@@ -139,8 +144,9 @@ async function phoneDividers(c: Pick<Config, 'vaultPath' | 'vault' | 'stateDir'>
     const makes = d.archive ? [] : await makesOf(c as Config, d.folder, d.kind);
     const games = d.archive || d.kind !== 'systems' ? null : await newGames({ ...c, language: c.language ?? 'en' }, d.folder);
     const spirit = d.archive || d.kind !== 'spirit' ? null : await phoneSpirit({ ...c, language: c.language ?? 'en', habits: c.habits ?? [] }, d.folder);
+    const types = d.archive || d.kind !== 'projects' ? [] : (await projectTypes(c, d.folder)).map((x) => (x.template || d.template ? x : { ...x, text: ownTemplate(OWN_PROJECT, { ...c, language: c.language ?? 'en' })! }));
     const areas = d.archive || d.kind !== 'area' || !d.folder ? [] : await phoneAreas(c, d.folder);
-    return { folder: d.folder, name: d.name, icon: d.icon, colour: d.colour, kind: d.kind, ...(d.archive ? { archive: true } : {}), ...template(d.template || (d.kind === 'recipes' ? OWN_RECIPE : '')), ...(makes.length ? { makes } : {}), ...(games ? { newGames: games } : {}), ...(spirit ? { spirit } : {}), ...(areas.length ? { areas } : {}) };
+    return { folder: d.folder, name: d.name, icon: d.icon, colour: d.colour, kind: d.kind, ...(d.archive ? { archive: true } : {}), ...template(d.template || (d.kind === 'recipes' ? OWN_RECIPE : '')), ...(types.length ? { types } : {}), ...(makes.length ? { makes } : {}), ...(games ? { newGames: games } : {}), ...(spirit ? { spirit } : {}), ...(areas.length ? { areas } : {}) };
   }));
 }
 

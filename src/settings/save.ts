@@ -136,6 +136,7 @@ export function rolesOf(raw: any): VaultRoles {
     monthlyNotes: Array.isArray(v.monthlyNotes) ? v.monthlyNotes : structuredClone(DEFAULT_ROLES.monthlyNotes),
     phone: { ...DEFAULT_ROLES.phone, ...obj(v.phone) },
     cycle: { ...DEFAULT_ROLES.cycle, ...obj(v.cycle) },
+    review: { ...structuredClone(DEFAULT_ROLES.review), ...obj(v.review) },
     propertyNames: { ...propertiesFor(raw.language ?? 'en'), ...obj(v.propertyNames) },
   };
 }

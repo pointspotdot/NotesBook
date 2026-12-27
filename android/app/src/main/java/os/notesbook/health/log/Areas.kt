@@ -27,10 +27,10 @@ data class AreaFolders(val folder: String, val name: String, val sections: Map<S
 }
 
 /** What the page needs of a note, read once. [says]: how it begins, when that is words. */
-data class AreaNote(val path: String, val date: LocalDate?, val time: String, val place: String, val cancelled: Boolean, val says: String?, /** The first thing written in it that isn't a heading. */ val first: String? = null)
+data class AreaNote(val path: String, val date: LocalDate?, val time: String, val place: String, val cancelled: Boolean, val says: String?, /** The first thing written in it that isn't a heading. */ val first: String? = null, /** The tasks open in it. */ val toDo: Int = 0)
 
-/** A project or a role: a folder with its notes, or a single note. [note]: the one with the folder's name. */
-data class AreaCard(val name: String, val note: String?, val says: String?, val changed: Long?, val notes: List<String>)
+/** A project or a role: a folder with its notes, or a single note. [note]: the one with the folder's name. [toDo]: the tasks open in that one. */
+data class AreaCard(val name: String, val note: String?, val says: String?, val changed: Long?, val notes: List<String>, val folder: String? = null, val toDo: Int = 0)
 
 data class Area(
     val folders: AreaFolders, val main: String?, val notes: List<String>, val coming: List<DatedGame>, val inbox: List<DatedGame>,
@@ -68,7 +68,7 @@ object Areas {
         val date = DAY.find(Games.name(path))?.value?.let(Crafts::date) ?: Crafts.date(said(w.date))
         return AreaNote(path, date, said(w.time), said(w.place), w.cancelled != null && said(w.status) == w.cancelled, says(text, Games.label(Games.name(path))),
             // The PC takes the name whole here, without its day.
-            Sheets.lines(text, Games.name(path)).first.firstOrNull { it.kind != "head" }?.text)
+            Sheets.lines(text, Games.name(path)).first.firstOrNull { it.kind != "head" }?.text, RoleTasks.open(text))
     }
 
     /** A note's first line, when it's neither a heading nor in a list. */
@@ -94,8 +94,8 @@ object Areas {
             folders.filter { parent(it) == dir }.sortedWith(byName).map { f ->
                 val all = under(f).map { it.path }.sortedWith(newest)
                 val main = main(all, f)
-                AreaCard(Games.label(f), main, main?.let { by.getValue(it).says }, all.firstOrNull()?.let { changed[it] }, all - setOfNotNull(main))
-            } + paths.filter { parent(it) == dir }.sortedWith(byName).map { AreaCard(Games.label(Games.name(it)), it, by.getValue(it).says, changed[it], emptyList()) }
+                AreaCard(Games.label(f), main, main?.let { by.getValue(it).says }, all.firstOrNull()?.let { changed[it] }, all - setOfNotNull(main), f, main?.let { by.getValue(it).toDo } ?: 0)
+            } + paths.filter { parent(it) == dir }.sortedWith(byName).map { AreaCard(Games.label(Games.name(it)), it, by.getValue(it).says, changed[it], emptyList(), null, by.getValue(it).toDo) }
         }
         fun day(n: DatedGame) = n.date ?: Instant.ofEpochMilli(changed[n.path] ?: 0).atZone(ZoneId.systemDefault()).toLocalDate()
         val newestDated = Comparator<DatedGame> { a, b -> newest.compare(a.path, b.path) }

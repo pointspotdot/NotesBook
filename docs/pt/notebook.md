@@ -7,8 +7,8 @@ copiado nem mudado de sítio. Para as notas ficarem só no Obsidian, vê
 ## Os separadores
 
 Ao lado há um separador para cada pasta do primeiro nível do teu vault. **Início** e **Hoje** vêm sempre
-primeiro; **Definições** fica em baixo, com **Mais** logo acima quando há pastas a mais para mostrar. O NotesBook abre no
-**Hoje**.
+primeiro; **Definições** fica em baixo, com a **📥 Inbox** e **Mais** logo acima. Em **Mais** estão
+as pastas que não cabem, e a Inbox enquanto está vazia. O NotesBook abre no **Hoje**.
 
 Um número no início do nome da pasta marca o seu lugar, e um emoji passa a ser a sua imagem: `35 🎨 Crafts` aparece como 🎨
 Crafts, depois das pastas com números abaixo de 35.
@@ -87,6 +87,8 @@ outra coisa, e fica como está. De cima para baixo:
 
 - **O dia:** a data de hoje é o título da página. Por baixo estão os hábitos feitos, quando é o próximo evento e quantas
   tarefas faltam. Clica aí, ou em **Abrir o Hoje**, para ires ao Hoje.
+- **A semana:** uma linha que abre a última [página da semana](#a-página-da-semana). Quando é feita uma nova, diz que a
+  tua semana está pronta e quanto há por arrumar, até ao dia a seguir ao fim da semana.
 - **Em curso:** as capas do que andas a ler, a ver, a jogar ou a ouvir, e depois os teus projetos.
 - **As tuas páginas noutras apps:** um link para cada uma das que tens em **Definições → Avançado → Apps de media**, como o
   StoryGraph ou o Letterboxd. Abre no navegador. A nota Home do vault tem-nas numa linha, por baixo dos cartões.
@@ -109,8 +111,9 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
   mais do que um tipo, os botões no topo mostram só livros, só filmes, e assim por diante. Os
   actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam.
 - **Projetos:** cada cartão tem onde paraste, a última atualização e a próxima tarefa. Muda ali o estado, ou escolhe
-  **Juntar atualização** para dizeres o que fizeste. Um projeto parado diz há quantos dias. Vê
-  [Projetos](projects.md).
+  **Juntar atualização** para dizeres o que fizeste. Um projeto parado diz há quantos dias. Um projeto novo pode ter um
+  tipo, como um curso ou um texto, e a nota já começa com o que esse tipo precisa. Vê
+  [Projetos](projects.md#tipos-de-projeto).
 
 ## Tarefas
 
@@ -217,6 +220,10 @@ o que já passou e o que escreveste, tudo junto: os botões ali mostram só os e
 Cada parte é uma pasta: `Eventos`, `Reuniões`, `Projetos`, `Papéis`, `Escrita`, `Ideias` e `Inbox`. Só aparecem as que
 existem. **+ Novo** cria um evento, uma reunião, um texto ou uma ideia.
 
+O **+** ao lado de um papel cria uma coisa para ele: uma nota, que vai para a pasta do papel, ou uma tarefa, escrita em
+**A fazer** na nota do próprio papel. O papel passa a dizer quantas estão por fazer. No Obsidian é a mesma pasta e a mesma
+nota, e a tarefa também se marca lá. Estas tarefas ficam na nota: uma que deva estar no Google cria-se em **Tarefas**.
+
 Os eventos que esperam na `Inbox` dela aparecem com o que vem aí. **Arrumar … em Eventos** envia-os todos para a pasta dos
 eventos, depois de perguntar; **Arrumar em…**, ao lado de um quando lhe apontas, envia-o para outra pasta. As outras notas da
 `Inbox` têm uma lista própria. A nota de um evento continua a acompanhá-lo onde quer que esteja, e no Obsidian está na pasta nova.
@@ -245,8 +252,8 @@ cadeado, e abre no Obsidian.
 
 ## A página Hoje
 
-O Hoje tem os hábitos, o texto da nota do dia, os eventos e as tarefas do dia, e a Inbox. O que marcas ou escreves aqui
-vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atualização.
+O Hoje tem os hábitos, o texto da nota do dia, os eventos e as tarefas do dia, e um campo para a Inbox. O que marcas ou
+escreves aqui vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atualização.
 
 - **Hábitos:** clica num para o marcares, ou para escreveres o número. O que tiras ou escreves em cada dia tem um campo só
   dele.
@@ -259,10 +266,44 @@ vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atu
   próxima atualização. Marca **Terminei** para lhe dares estrelas. Num actual play, diz se o
   viste ou ouviste e que jogo é: a nota dele fica com esse jogo. Os dois botões pequenos mostram os títulos em cartões ou em
   lista.
-- **Inbox:** para o que te vem à cabeça. Escreve agora, e depois **Arrumar em…** manda a nota para o separador certo.
+- **Inbox:** para o que te vem à cabeça. Escreve agora e arruma depois: a ligação ao lado diz quantas notas esperam, e
+  abre a Inbox.
 
 Para apontares alguma coisa sem abrir o caderno, clica com o botão direito no ícone, junto ao relógio, e escolhe **Nova nota
 na Inbox**.
+
+## A Inbox
+
+A **📥 Inbox**, em baixo nos separadores, ou em **Mais** quando não há nada à espera, tem tudo o que espera pelo seu lugar, com a conta ao lado do nome: o que
+apontaste, e o que está na pasta `Inbox` de cada associação ou trabalho, por baixo do nome. Cada nota tem dois botões:
+
+- **Arrumar** manda-a para um separador, ou para uma das pastas da área quando veio de lá.
+- **Eliminar** manda-a para o lixo do teu vault, e **Anular** trá-la de volta durante uns momentos. Se outras notas tiverem
+  ligações para ela, o NotesBook pergunta primeiro.
+
+Nada sai da Inbox sozinho. As notas ficam nas suas pastas até as arrumares, por isso o Obsidian mostra-as onde sempre
+estiveram.
+
+## A página da semana
+
+Uma vez por semana, o NotesBook faz uma nota com um resumo dela: [a revisão semanal](how-it-works.md#a-revisão-semanal). O
+caderno mostra-a como uma página, que se abre a partir do Início:
+
+- **Os dias**, com as primeiras palavras que escreveste em cada um. Clica num para o abrires.
+- **Para arrumar:** quantas notas esperam na Inbox, com **Arrumar** para ires lá, e as tarefas atrasadas, para marcares
+  aqui. A última revisão mostra o que ainda está por arrumar agora; uma mais antiga, o que havia nessa altura.
+- **Projetos parados:** escreve o que fizeste, ou escolhe **Pausar** ou **Terminar**. A nota do projeto muda logo.
+- **Os hábitos**, **o que leste, viste e fizeste**, e os eventos da **próxima semana**.
+- **As minhas notas:** para escreveres, por baixo do resumo.
+
+As setas no topo vão para as semanas ao lado. **⋯** → **Mostrar tudo** mostra a nota como está escrita, e **O que a
+revisão tem** abre as definições dela.
+
+Em **Definições → Revisão da semana** escolhes o dia e a hora em que é feita, o que tem, ou não ter nenhuma. A escolha é
+para a própria nota, por isso o telemóvel e o Obsidian mostram o mesmo.
+
+No Obsidian, a revisão é uma nota na pasta das revisões, com as mesmas partes. As caixas e o campo **Atualização** dela
+fazem o que os botões fazem aqui, na atualização seguinte.
 
 ## Mapas de calor
 
@@ -314,7 +355,7 @@ Abre a nota e escolhe **⋯**:
 - **Mover para…:** outro separador, ou uma pasta dentro dele. As ligações continuam a funcionar.
 - **Arquivar:** a nota vai para o Archive do teu vault. Nada é apagado. Para a teres de volta, abre-a lá e escolhe **⋯** →
   **Voltar a pôr**.
-- **Apagar:** a nota vai para o lixo do teu vault, a pasta `.trash`, e **Anular** trá-la de volta durante uns momentos. Se
+- **Eliminar:** a nota vai para o lixo do teu vault, a pasta `.trash`, e **Anular** trá-la de volta durante uns momentos. Se
   outras notas tiverem ligações para ela, diz quantas: essas ligações ficam, mas sem destino. As fotografias e os
   ficheiros dela ficam onde estão.
 

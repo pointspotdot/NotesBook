@@ -19,6 +19,7 @@ import { withTyped } from './notebookDay.ts';
 import { dayNotes } from './notebookDays.ts';
 import { whoIn } from './notebookPeople.ts';
 import { shelfPage } from './notebookPlays.ts';
+import { lastWeek } from './notebookWeek.ts';
 import { readListProperty } from './vault/frontmatter.ts';
 import { habitsNotePath } from './vault/layout.ts';
 
@@ -49,6 +50,8 @@ export interface HomeMonth {
 export interface HomePage extends HomeMonth {
   today: string;
   going: GoingOn[];
+  /** The last weekly review, when there is one. */
+  week: Awaited<ReturnType<typeof lastWeek>>;
   /** The user's own pages on media apps, from the settings. */
   apps: AppShown[];
   records: HabitRecord[];
@@ -122,13 +125,14 @@ async function goingOn(c: C, now: Date): Promise<GoingOn[]> {
 
 export async function readHome(c: C, now: Date): Promise<HomePage> {
   const today = localDate(now);
-  const [all, targets, going] = await Promise.all([readDays(c), goals(c), goingOn(c, now)]);
+  const [all, targets, going, week] = await Promise.all([readDays(c), goals(c), goingOn(c, now), lastWeek(c, now)]);
   const notes = all.filter((d) => d.date <= today);
   const by = new Map(notes.map((d) => [d.date, d]));
   const dates = Array.from({ length: RECORD_DAYS }, (_, i) => addDays(today, i - RECORD_DAYS + 1));
   return {
     today,
     going,
+    week,
     apps: appsByType(c.apps, c.language),
     ...monthOf(c, notes, today.slice(0, 7), today, targets),
     records: habitRecords(c.habits, dates, dates.map((d) => by.get(d)?.text ?? null), targets),

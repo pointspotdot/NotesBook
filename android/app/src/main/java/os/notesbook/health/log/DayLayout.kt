@@ -30,6 +30,8 @@ data class Divider(
     val folder: String, val name: String, val icon: String, val kind: String, val archive: Boolean = false,
     /** What its new notes start from: a note of the vault, or a text of NotesBook's own. */
     val template: String? = null, val templateText: String? = null,
+    /** On a projects' page: the kinds they can be; none on the others, or from an older NotesBook. */
+    val types: List<ProjectType> = emptyList(),
     /** The kinds of note its page makes on the PC; none for a page without them, or from an older NotesBook. */
     val makes: List<Make> = emptyList(),
     /** What a new game needs; null when no system takes one, or from an older NotesBook. */
@@ -41,6 +43,20 @@ data class Divider(
     /** Its colour's number, the same as on the PC, from 1; 0 is grey. Null from an older NotesBook. */
     val colour: Int? = null,
 )
+
+/** A kind of project (its `category`), and the template its notes start from; null for one that is only written in some. */
+data class ProjectType(val name: String, val template: String? = null, /** Without one, the simple project, when the section has no template either. */ val text: String? = null) {
+    companion object {
+        /** The one this project says it is, whatever its capitals. */
+        fun of(types: List<ProjectType>, text: String): ProjectType? {
+            val said = NoteFields.of("", text).find { it.name == "category" }?.value?.trim().orEmpty()
+            return types.find { said.isNotEmpty() && it.name.equals(said, ignoreCase = true) }
+        }
+
+        /** A new note's text with the kind written in it. */
+        fun written(text: String, name: String) = DayNote.withProperties(text, mapOf("category" to DayNote.yaml(name)))
+    }
+}
 
 /** Why a note isn't written in here: it's a day's (Today does it), a synced task list, or a file of this app's. */
 enum class Closed { DAY, LIST, PHONE }
@@ -94,6 +110,8 @@ data class DayLayout(
     val moves: MoveLayout? = null,
     /** The inbox's folder; null from an older NotesBook on the PC. */
     val inbox: String? = null,
+    /** The weekly reviews' folder; null without them, or from an older NotesBook on the PC. */
+    val reviews: String? = null,
     /** The user's own pages on media apps, for Home. */
     val apps: List<AppPage> = emptyList(),
 ) {
@@ -102,6 +120,12 @@ data class DayLayout(
 
     /** Whether a note is in the inbox itself, and waits to be filed. */
     fun inInbox(path: String) = inbox != null && path.substringBeforeLast('/', "") == inbox
+
+    /** The week of a review, by its note; null for another note. */
+    fun weekOf(path: String): WeekDates? = if (reviews != null && path.substringBeforeLast('/', "") == reviews) Weeks.of(path.substringAfterLast('/').removeSuffix(".md")) else null
+
+    /** The areas with an inbox of their own, each with its section. */
+    val withInbox: List<Pair<Divider, AreaFolders>> get() = dividers.filter { it.kind == "area" }.flatMap { d -> d.areas.filter { it.sections["inbox"].orEmpty().any { i -> i != inbox } }.map { d to it } }
 
     /** The heading of what a person writes in a day. */
     val notesHeading get() = if (language == "pt") "## Notas" else "## Notes"
@@ -215,6 +239,7 @@ data class DayLayout(
                 val m = d as? Map<*, *> ?: return@mapNotNull null
                 val at = (m["folder"] as? String)?.takeIf { it.isEmpty() || inside(it) } ?: return@mapNotNull null
                 Divider(at, m["name"] as? String ?: at, m["icon"] as? String ?: "", m["kind"] as? String ?: "list", m["archive"] == true, (m["template"] as? String)?.takeIf(::inside), m["templateText"] as? String,
+                    (m["types"] as? List<*>).orEmpty().mapNotNull { t -> (t as? Map<*, *>)?.let { x -> (x["name"] as? String)?.takeIf(String::isNotBlank)?.let { ProjectType(it, (x["template"] as? String)?.takeIf(::inside), x["text"] as? String) } } },
                     (m["makes"] as? List<*>).orEmpty().mapNotNull { Make.of(it, ::inside) }, NewGames.of(m["newGames"], ::inside), SpiritFolders.of(m["spirit"], ::inside), AreaFolders.of(m["areas"], ::inside), (m["colour"] as? Double)?.toInt()?.takeIf { it >= 0 })
             }
             val folder = path("folder")
@@ -223,7 +248,7 @@ data class DayLayout(
             if (folder.isNotEmpty() && !inside(folder)) return null
             return DayLayout(folder, format, path("habitsNote"), path("peopleFolder"), lists, habits, if (day["language"] == "pt") "pt" else "en", dividers, ((file["phone"] as? Map<*, *>)?.get("folder") as? String).orEmpty().replace('\\', '/').trim('/'), formats?.get("dateFormat") as? String, formats?.get("timeFormat") as? String, (day["tickDays"] as? Double)?.toInt() ?: 14, MediaWords.of(file["media"], ::inside),
                 (day["template"] as? String)?.replace('\\', '/')?.takeIf(::inside), (day["dateKey"] as? String)?.takeIf(String::isNotBlank), (day["staleDays"] as? Double)?.toInt()?.takeIf { it > 0 } ?: 30, HealthWords.of(file["health"], ::inside), if (file["language"] == "en") "en" else "pt",
-                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, inbox = (file["inbox"] as? String)?.takeIf(::inside), apps = AppPage.of(file["apps"]), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git")
+                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, inbox = (file["inbox"] as? String)?.takeIf(::inside), reviews = (file["reviews"] as? String)?.takeIf(::inside), apps = AppPage.of(file["apps"]), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git")
         }
     }
 }

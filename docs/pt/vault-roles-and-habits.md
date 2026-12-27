@@ -20,7 +20,7 @@ Os caminhos são relativos à pasta do vault, com `/` entre pastas. Os normais, 
 | Modelo dos eventos | `Templates/Calendar event.md` | As notas dos eventos são feitas a partir dele. |
 | Nota dos hábitos | `Habits.md` | As propriedades dela são os objetivos dos hábitos e os limites dos níveis; mostra os mapas de calor. |
 | Nota Home | `Home.md` | A página inicial do vault: é a que abre com **Open Home**, no ícone junto ao relógio, e com **Abrir a Home**, na app do telemóvel. |
-| Pasta e modelo da revisão semanal | `Reviews`, `Templates/Weekly review.md` | A revisão de cada domingo (pasta vazia: sem revisão). |
+| Pasta e modelo da revisão semanal | `Reviews`, `Templates/Weekly review.md` | A revisão da semana (pasta vazia: sem revisão). |
 | Modelos das revisões mensal e anual | `Templates/Monthly review.md`, `Templates/Yearly review.md` | A revisão de cada mês e de cada ano, na pasta das revisões (vazio: não há desse tipo). |
 | Projetos parados depois de (dias) | `30` | A revisão lista os projetos em curso cuja nota não muda há mais tempo do que isto. |
 | Pasta, nota principal e modelo dos media | `Media`, `Media/Media.md`, `Templates/Media.md` | As notas de filmes, livros, séries, jogos e do que ouves, e a nota que as lista. A nota de um artista musical pode ter o seu próprio modelo, `Artist.md`, na pasta dos modelos. |

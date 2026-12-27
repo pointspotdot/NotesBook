@@ -7,7 +7,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import * as nb from '../src/notebook.ts';
-import { addToArea, phoneAreas, readArea, sortInArea } from '../src/notebookArea.ts';
+import { addToArea, addToRole, phoneAreas, readArea, sortInArea } from '../src/notebookArea.ts';
+import { openTasks, taskSaid, withTask } from '../src/roleTasks.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 let vault: string;
@@ -105,6 +106,7 @@ test('the phone app shows the same page', async () => {
   const says = [
     '# Says 0\n## Head\nx', '---\na: b\n---\n%% hint %%\n![[x.png]]\n---\n| a |\nThe [[Hall|hall]] one.\nTwo.', '- item\nafter', '> [!note] Titled\n> in',
     '```\ncode\n```\n%% vault-sync:start x %%\nmine\n%% vault-sync:end x %%\n1. n', 'word '.repeat(90), '# Another\ntext', '# Says 7\r\n\r\nWith **returns**.\r\n',
+    '## To do\n- [ ] One\n- [x] Two\n- [ ] Three\n',
   ];
   for (const [i, text] of says.entries()) await write(`${CLUB}/🧭 Roles/Says ${i}.md`, text);
   c.taskLists = ['Community', 'Seed Library', 'Choir', 'Home'].map((n) => ({ key: n, note: n })) as Config['taskLists'];
@@ -126,7 +128,7 @@ test('the phone app shows the same page', async () => {
   const p = await readArea(c, D, NOW);
   const dated = (l: { note: string; name: string; date?: string; time?: string; place?: string; cancelled?: boolean }[]) =>
     l.map((n) => [n.note, n.name, n.date ?? null, n.time ?? '', n.place ?? '', Boolean(n.cancelled)]);
-  const cards = (l: (typeof p.areas)[0]['projects']) => l.map((x) => [x.name, x.note ?? null, x.says ?? null, x.changed ? Date.parse(x.changed) : null, x.notes.map((n) => n.note)]);
+  const cards = (l: (typeof p.areas)[0]['projects']) => l.map((x) => [x.name, x.note ?? null, x.says ?? null, x.changed ? Date.parse(x.changed) : null, x.notes.map((n) => n.note), x.folder ?? null, x.toDo ?? 0]);
   const said = {
     divider: D, today: '2027-03-10', files, folders: paths(true), changed, areas: await phoneAreas(c, D),
     others: p.others.flatMap((o) => o.notes.map((n) => n.note)).sort(),
@@ -156,6 +158,35 @@ test('an event and a meeting are made from their templates, with their day, and 
   await assert.rejects(make({ kind: 'events', title: ' ', date: '2027-05-02' }), /name/);
   await assert.rejects(make({ kind: 'writing', title: 'x' }), /not in the vault/);
   await assert.rejects(make({ kind: 'events', title: 'x', date: '2027-05-02', area: '../out' }), /not in the vault/);
+});
+
+test('a task goes to the to do of a note', async () => {
+  for (const x of JSON.parse(await fs.readFile(new URL('./fixtures/role-tasks.json', import.meta.url), 'utf8'))) {
+    const after = withTask(x.text, 'Call Ana', x.language);
+    assert.deepEqual([after, openTasks(after)], [x.after, x.open], x.what);
+  }
+  assert.deepEqual(['- [ ] One\n two ', ' %%x%% ', null].map(taskSaid), ['One two', '%x%', '']);
+});
+
+test('a role gets notes in its folder and tasks in its own note', async () => {
+  const roles = `${CLUB}/🧭 Roles`;
+  const edit = async (note: string, to: (now: string) => string) => write(note, to(await read(note)));
+  const add = (body: object) => addToRole(c, { divider: '10 ✊ Community', area: CLUB, ...body }, edit);
+  const web = `${roles}/💻 Website`;
+  assert.equal(await add({ role: web, kind: 'note', title: 'Plan: spring' }), `${web}/Plan spring.md`);
+  assert.equal(await add({ role: web, kind: 'note', title: 'Plan spring' }), `${web}/Plan spring 2.md`);
+  assert.equal(await add({ role: web, kind: 'task', title: 'Renew the name' }), `${web}/Website.md`);
+  assert.equal(await read(`${web}/Website.md`), '## Inventory\nwords\n\n## To do\n- [ ] Renew the name\n');
+  assert.deepEqual((await area()).roles.map((r) => [r.name, r.folder, r.toDo, r.notes.length]), [['Website', web, 1, 2]]);
+  // A role without a note of its own gets one; one that is only a note has no folder for others.
+  await fs.mkdir(path.join(vault, roles, '📣 News'));
+  await write(`${roles}/Keys.md`);
+  assert.equal(await add({ role: `${roles}/📣 News`, kind: 'task', title: 'Write' }), `${roles}/📣 News/News.md`);
+  assert.equal(await add({ role: `${roles}/Keys.md`, kind: 'task', title: 'Copy them' }), `${roles}/Keys.md`);
+  await assert.rejects(add({ role: `${roles}/Keys.md`, kind: 'note', title: 'x' }), /not in the vault/);
+  for (const role of [CLUB, '..', undefined, `${CLUB}/📖 About.md`]) await assert.rejects(add({ role, kind: 'task', title: 'x' }), /not in the vault/);
+  await assert.rejects(add({ role: web, kind: 'note', title: ' ' }), /name/);
+  await assert.rejects(add({ role: web, kind: 'task', title: ' ' }), /Write something/);
 });
 
 test("a note of the area's inbox goes only to the area's folders, and never replaces one", async () => {

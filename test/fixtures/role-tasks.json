@@ -1,0 +1,9 @@
+[
+ { "what": "an empty note", "language": "en", "text": "", "after": "## To do\n- [ ] Call Ana\n", "open": 1 },
+ { "what": "in Portuguese", "language": "pt", "text": "Fala com quem escreve.\n\n\n", "after": "Fala com quem escreve.\n\n## A fazer\n- [ ] Call Ana\n", "open": 1 },
+ { "what": "after the ones there are", "language": "en", "text": "# Website\n\n## ✅ To do\n- [ ] One\n- [x] Two\n\n## Notes\nwords\n", "after": "# Website\n\n## ✅ To do\n- [ ] One\n- [x] Two\n- [ ] Call Ana\n\n## Notes\nwords\n", "open": 2 },
+ { "what": "a heading in the other language", "language": "en", "text": "## Tarefas\n", "after": "## Tarefas\n- [ ] Call Ana\n", "open": 1 },
+ { "what": "Windows lines", "language": "en", "text": "## Tasks\r\n- [ ] One\r\n", "after": "## Tasks\r\n- [ ] One\r\n- [ ] Call Ana\r\n", "open": 2 },
+ { "what": "code and properties are not looked at", "language": "en", "text": "---\nrole: x\n---\n```\n## To do\n- [ ] not one\n```\n- [ ] \n", "after": "---\nrole: x\n---\n```\n## To do\n- [ ] not one\n```\n- [ ]\n\n## To do\n- [ ] Call Ana\n", "open": 1 },
+ { "what": "a list of code under the heading", "language": "en", "text": "## Tasks\n```tasks\nnot done\n```", "after": "## Tasks\n```tasks\nnot done\n```\n- [ ] Call Ana", "open": 1 }
+]

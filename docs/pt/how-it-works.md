@@ -23,7 +23,7 @@ Geral, à parte da língua do caderno.
 6. **Sincroniza as listas de tarefas** nos dois sentidos com as suas notas e com as tarefas com etiqueta.
 7. **Preenche a agenda de hoje:** os eventos de hoje, as tarefas para hoje ou atrasadas, os projetos em curso, e o que
    estás a ler, a ver ou a jogar.
-8. Ao domingo, **faz a revisão semanal**.
+8. Uma vez por semana, ao domingo se não escolheres outro dia, **faz a revisão semanal**.
 
 As agendas dos dias passados nunca são escritas outra vez, mas o que marcares nelas continua a ser enviado. As
 definições são lidas antes de cada atualização, por isso as alterações contam sem reiniciar.
@@ -235,7 +235,7 @@ Nas outras listas, e nas contas com as **Tarefas** desligadas, nunca se escreve 
 
 ## A revisão semanal
 
-Ao domingo, a partir das 06:00, o NotesBook faz a revisão da semana, `Reviews/2026-W49 Review.md` (a semana ISO), a
+Ao domingo, a partir das 06:00, ou no dia e na hora que escolheres, o NotesBook faz a revisão da semana, `Reviews/2026-W49 Review.md` (a semana ISO), a
 partir do modelo da revisão semanal. A lista de verificação do modelo é tua; entre os marcadores `review`, o NotesBook
 escreve um resumo da semana, posto em dia até o domingo acabar, em caixas a que o snippet
 [notesbook-calendar.css](../snippets/notesbook-calendar.css) dá o aspeto das da Home:
@@ -263,8 +263,13 @@ escreve um resumo da semana, posto em dia até o domingo acabar, em caixas a que
   acabadas na semana (pelo `start`, ou pelo `end` com um estado de acabado), com a capa e ▶️ começado ou 🏁 acabado; e
   os projetos na lista `making` das notas diárias, com 🧶 e os seus dias.
 
+Em **Definições → Revisão da semana** escolhes o dia (de sexta a segunda) e a hora, quais destas partes tem, ou **Nunca**
+para não ser feita nenhuma. Feita à sexta ou ao sábado, vai sendo posta em dia até o domingo acabar; à segunda, é sobre a
+semana anterior. O caderno e a app do telemóvel mostram-na como [a página da semana](notebook.md#a-página-da-semana).
+
 Uma revisão que já existe nunca é feita outra vez, e as semanas passadas nunca recebem uma: se o PC estiver desligado
-o domingo todo, essa semana fica sem revisão. Sem pasta das revisões definida, não há revisão.
+desde a hora escolhida até ao fim da semana (à segunda, até ao fim do dia), essa semana fica sem revisão. Sem pasta das
+revisões definida, não há revisão.
 
 **Marcada no telemóvel enquanto o PC a atualizava:** a sincronização do vault pode guardar as duas versões, a do
 telemóvel como uma cópia de conflito ao lado da revisão (`2026-W51 Review.sync-conflict-….md`). Na atualização
@@ -277,8 +282,8 @@ Isto vale para todas as notas da pasta das revisões.
 
 Nos primeiros 7 dias de um mês, o NotesBook faz a revisão do mês que acabou, `Reviews/2026-11 Review.md`, a partir do
 modelo da revisão mensal; em janeiro, também a do ano, `Reviews/2026 Review.md`, a partir do modelo da revisão anual.
-Ficam na pasta das revisões, e cada uma está ligada quando o seu modelo está definido (Pastas e notas, em Revisão
-semanal). Como na revisão semanal, as secções do modelo são tuas, e entre os marcadores `review` o NotesBook escreve
+Ficam na pasta das revisões, e cada uma está ligada quando o seu modelo está definido (em **Definições → Revisão da
+semana**). Como na revisão semanal, as secções do modelo são tuas, e entre os marcadores `review` o NotesBook escreve
 um resumo, posto em dia durante esses 7 dias, para uma sincronização atrasada do telemóvel ainda contar no último dia.
 Como na semanal, está em caixas a que o snippet [notesbook-calendar.css](../snippets/notesbook-calendar.css) dá o
 aspeto das da Home:

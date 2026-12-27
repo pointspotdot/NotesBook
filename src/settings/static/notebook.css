@@ -40,7 +40,7 @@
 .c10 { --c: light-dark(#b5b98c, #5b5f36); }
 .grey { --c: light-dark(#b3aca6, #4f4a47); }
 .more { --c: light-dark(#d8d3c8, #45434a); }
-.settings { --c: light-dark(#c3bdb0, #5b574f); }
+.settings, .inbox { --c: light-dark(#c3bdb0, #5b574f); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -509,11 +509,16 @@ li > .links { padding: 4px 4px 14px; }
   .to-place { flex: none; opacity: 0; }
   .ahead li:hover > .to-place, .to-place:focus-visible { opacity: 1; }
   @media (hover: none) { .to-place { opacity: 1; } }
-  .roles li { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); align-items: center; gap: 4px 18px; min-height: 52px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .roles li { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto; align-items: center; gap: 4px 18px; min-height: 52px; padding: 4px 0; border-bottom: 1px solid var(--line); }
   .roles .title { display: block; color: inherit; font: 600 18px/1.35 var(--serif); text-decoration: none; overflow-wrap: anywhere; }
   .roles a.title:hover { text-decoration: underline; }
   .roles .named { margin: 4px 0; }
-  @media (max-width: 640px) { .roles li { grid-template-columns: minmax(0, 1fr); } }
+  .roles .to-do { display: block; }
+  .roles .plus { min-width: 40px; padding: 6px 10px; }
+  .roles form { grid-column: 1 / -1; margin: 4px 0 10px; }
+  .roles form p { flex-basis: 100%; margin: 0; }
+  .roles form p:empty { display: none; }
+  @media (max-width: 640px) { .roles li { grid-template-columns: minmax(0, 1fr) auto; } .roles .named, .roles li > span { grid-row: 2; grid-column: 1 / -1; } }
   .went-by .kind { flex: none; width: 26px; text-align: center; }
   .went-by .name { flex: 1; }
   .went-by .around { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
@@ -604,7 +609,8 @@ li > .links { padding: 4px 4px 14px; }
 .screens .subjects:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
 .screens .subjects a { display: flex; align-items: center; min-height: 40px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--soft); text-decoration: none; }
 .screens .subjects a.active { border-color: var(--link); color: var(--ink); font-weight: 600; }
-/* One group of General alone: the rest of the screen isn't there. */
+/* One group of a screen alone: the rest of it isn't there. */
+.screens[data-part="review"] :is(#screen-structure > :is(h1, p.muted), #structure-form > .group:not([data-group="review"]), .group[data-group="review"] > summary) { display: none; }
 .screens:not([data-part=""]) #screen-general > :is(h1, p.muted), .screens:not([data-part=""]) .group-tools { display: none; }
 .screens[data-part="phone"] :is(#general-form > .group:not([data-group="phone"]), #screen-general > .group) { display: none; }
 .screens[data-part="move"] #screen-general > :not(#general-move) { display: none; }
@@ -1002,6 +1008,14 @@ li > .links { padding: 4px 4px 14px; }
 @media (max-width: 760px) { .screens .template-row:has(.copy-form) { flex-wrap: wrap; padding: 8px 0; } }
 /* A note's fields, in a divider whose notes start from a template. */
 .note-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: end; gap: 12px 16px; margin: 0 0 20px; }
+.joins { margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.joins[hidden] { display: none; }
+.joins p { margin: 0 0 10px; }
+.add-type .shape { margin: 14px 0; }
+.add-type .shape p { margin: 10px 0 6px; }
+.add-type .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.add-type .chips li { padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.add-type .chips li::first-letter { text-transform: uppercase; }
 .note-fields[hidden] { display: none; }
 .note-fields label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: 14px; }
 .note-fields label > span { overflow-wrap: anywhere; }
@@ -1018,6 +1032,55 @@ li > .links { padding: 4px 4px 14px; }
 .note-fields > .plain { justify-self: start; height: 40px; }
 .offers { margin-bottom: 18px; }
 .note-fields .tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--c); }
+
+/* The Inbox: what waits, on its tab and on its page. */
+.how-many-wait { flex: none; min-width: 24px; margin-right: 8px; padding: 0 7px; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 13px; line-height: 22px; text-align: center; }
+.row > .tidy { flex: none; margin: 0; }
+@media (max-width: 760px) { .row:has(> .tidy) { flex-wrap: wrap; } }
+
+/* A week's review, and the line to it on Home. */
+@scope (#page) {
+  .week-line { display: flex; align-items: center; gap: 12px; margin: 0 -8px 8px; padding: 8px; border-radius: 8px; color: inherit; text-decoration: none; }
+  .week-line:hover { background: var(--hover); }
+  .week-line .about { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+  .week-line.ready { margin: 0 0 14px; padding: 14px 16px; border-left: 6px solid light-dark(#d9694a, #ee9a82); background: var(--hover); }
+  .week-line.ready .about { display: block; }
+  .week-line.ready .about > * { display: block; }
+  .week-named { justify-content: center; }
+  .head .week-named { justify-content: flex-start; flex-wrap: nowrap; }
+  .week-named .heat-arrow { display: grid; place-items: center; min-height: 44px; }
+  .week-days, .week-projects, .week-habits, .week-cards, .week-next { margin: 8px 0 0; padding: 0; list-style: none; }
+  .week-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .week-days li > * { display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; height: 100%; min-height: 104px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: inherit; text-decoration: none; }
+  .week-days a:hover { background: var(--hover); }
+  .week-days li[aria-current] > * { border: 2px solid var(--button); padding: 9px 11px; }
+  .week-days strong::first-letter { text-transform: uppercase; }
+  .week-days .says { flex: 1; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font: 16px/1.4 var(--serif); overflow-wrap: anywhere; }
+  .week-projects li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .week-projects p { margin: 4px 0 0; }
+  .week-projects .inline { margin: 10px 0 0; }
+  .named-project { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+  .named-project .title { font: 600 18px/1.4 var(--serif); }
+  .week-habits li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .week-habits .name { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+  .week-habits strong { min-width: 52px; text-align: right; font-size: 15px; }
+  .week-habits .small { flex-basis: 100%; }
+  .week-marks { display: flex; align-items: flex-end; gap: 4px; height: 16px; }
+  .week-marks span { width: 12px; height: 12px; margin-bottom: 2px; box-sizing: border-box; border: 1.5px solid var(--edge); border-radius: 50%; }
+  .week-marks .yes { border-color: var(--done); background: var(--done); }
+  .week-marks .rest { height: 0; margin-bottom: 7px; border-width: 1.5px 0 0; border-radius: 0; }
+  .week-marks .bar { min-height: 2px; margin-bottom: 0; border: 0; border-radius: 3px 3px 0 0; background: var(--done); }
+  .week-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .week-cards li > * { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+  .week-cards a:hover strong { text-decoration: underline; }
+  .week-cards .photo { flex: 0 0 48px; display: grid; place-items: center; height: 68px; border-radius: 4px; background: var(--hover); font-size: 24px; overflow: hidden; }
+  .week-cards img { width: 100%; height: 100%; object-fit: cover; }
+  .week-cards .about { min-width: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+  .week-cards .about > * { display: block; }
+  .week-next li { display: flex; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .week-next strong { flex: 0 0 96px; }
+  .week-next span { min-width: 0; overflow-wrap: anywhere; }
+}
 
 /* The same pages as a list: each cover or card is a line, with its picture small and what matters of it. */
 @scope (.as-list) {

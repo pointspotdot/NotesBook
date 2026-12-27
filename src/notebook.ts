@@ -134,7 +134,7 @@ function inOrder(folders: string[], order: readonly string[]): string[] {
   return out;
 }
 
-/** The top folders in order (`order`: the one chosen; else their names'). The templates and the inbox aren't dividers: one is a tool, the other is in Today. `off`: the folders turned off, which leave their place to others. `chosen`: those with a page chosen, shown also when empty. */
+/** The top folders in order (`order`: the one chosen; else their names'). The templates and the inbox aren't dividers: one is a tool, the other has a page of its own (notebookInbox.ts). `off`: the folders turned off, which leave their place to others. `chosen`: those with a page chosen, shown also when empty. */
 export async function dividers(c: Where, off: readonly string[] = [], chosen: readonly string[] = [], order: readonly string[] = []): Promise<Divider[]> {
   const all = await entries(c.vaultPath);
   const out: Divider[] = [];
@@ -250,13 +250,16 @@ export async function createIn(c: Where, dir: string, name: string, text: (name:
   throw new NoteError('There are too many notes with this name.');
 }
 
-const inboxOf = (c: Where) => c.vault.inboxFolder.split(/[\\/]/).filter(Boolean).join('/');
+export const inboxOf = (c: Where) => c.vault.inboxFolder.split(/[\\/]/).filter(Boolean).join('/');
 
-export async function inboxNotes(c: Where): Promise<NoteItem[]> {
+/** The notes in the inbox, by their paths. */
+export async function inboxFiles(c: Where): Promise<string[]> {
   const inbox = inboxOf(c);
-  const files = inbox ? (await entries(path.join(c.vaultPath, inbox))).filter((e) => e.isFile() && isNote(e.name)) : [];
-  return (await Promise.all(files.map((e) => item(c.vaultPath, `${inbox}/${e.name}`)))).filter(present).sort(newestFirst);
+  return inbox ? (await entries(path.join(c.vaultPath, inbox))).filter((e) => e.isFile() && isNote(e.name)).map((e) => `${inbox}/${e.name}`) : [];
 }
+
+export const inboxNotes = async (c: Where): Promise<NoteItem[]> =>
+  (await Promise.all((await inboxFiles(c)).map((n) => item(c.vaultPath, n)))).filter(present).sort(newestFirst);
 
 /** Writes something down in the inbox. */
 export async function addToInbox(c: Pick<Config, 'vaultPath' | 'vault' | 'language'>, text: unknown, now: Date): Promise<void> {
