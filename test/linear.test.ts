@@ -77,6 +77,16 @@ test('people who left and apps are not offered; an issue is given by the personâ
   assert.deepEqual(calls[1].variables, { id: 'u1', input: { assigneeId: '1' } });
 });
 
+test('the priority is read, and a day or a priority changed or taken off', async () => {
+  const ok = { body: { data: { issueUpdate: { success: true } } } };
+  const { f, calls } = fakeLinear([{ body: { data: { issues: { nodes: [node(1, { priority: 2 }), node(2)] } } } }, ok, ok]);
+  const api = linearApi(KEY, f);
+  assert.deepEqual((await api.byId(['u1', 'u2'])).map((i) => i.priority), [2, 0]);
+  await api.change('u1', { dueDate: null });
+  await api.change('u1', { priority: 0 });
+  assert.deepEqual(calls.slice(1).map((c: any) => c.variables.input), [{ dueDate: null }, { priority: 0 }]);
+});
+
 test('a new issue is looked for by its ID first, and read again once made', async () => {
   const none = { body: { data: { issues: { nodes: [] } } } };
   const one = { body: { data: { issues: { nodes: [node(7)] } } } };
@@ -101,7 +111,7 @@ test('a project is asked for by its addressâ€™s ID or its name, with its open is
 });
 
 test('which issues the agenda shows', () => {
-  const i = (over: Partial<LinearIssue>): LinearIssue => ({ id: 'u', identifier: 'ENG-1', title: 'T', url: '', dueDate: null, stateType: 'unstarted', teamId: 't', teamKey: 'ENG', completedAt: null, canceledAt: null, stateName: 'Todo', assignee: 'Pat', ...over });
+  const i = (over: Partial<LinearIssue>): LinearIssue => ({ id: 'u', identifier: 'ENG-1', title: 'T', url: '', dueDate: null, priority: 0, stateType: 'unstarted', teamId: 't', teamKey: 'ENG', completedAt: null, canceledAt: null, stateName: 'Todo', assignee: 'Pat', ...over });
   const today = '2026-11-30';
   assert.equal(showIssue(i({ stateType: 'started' }), today, false, localDate), true, 'in progress, no date');
   assert.equal(showIssue(i({ dueDate: '2026-11-30' }), today, false, localDate), true, 'due today');

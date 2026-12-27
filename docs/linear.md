@@ -13,7 +13,8 @@ tick it. It works with or without a Google account.
   agenda. A canceled one leaves it at once.
 
 NotesBook makes the issues you ask for. In the others it only changes the status, when you tick one, drag its card or choose
-another, and who it is assigned to, when you give it to someone. Change its title and its day in Linear.
+another, who it is assigned to, when you give it to someone, and its date and priority, when you change them. Its title is
+changed in Linear.
 
 ## Where you see them
 
@@ -53,12 +54,22 @@ connected.
 ## Changing an issue's state
 
 A tick only says that an issue is done. For the other states (In Progress, In Review and any others your team has), choose
-**Change state** beside the issue in **Today** or **Tasks**, in the notebook. Linear is changed at once. In Obsidian, use the
+**Change** beside the issue in **Today** or **Tasks**, in the notebook, and then **Change state**. Linear is changed at once. In Obsidian, use the
 board below, or the `state` in the issue's note.
+
+## Changing the date and the priority
+
+- **In the notebook:** in **Today** or **Tasks**, choose **Change** beside the issue, and then the priority, **Due date** or
+  **No date**. Linear is changed at once. On the **Linear issues** page (below), both are under each issue's title.
+- **In Obsidian:** in the issue's note (below), change `due` or `priority`. The priority is `Urgent`, `High`, `Medium` or
+  `Low`. Empty either one to take it off. It goes at the next refresh.
+
+A day or a priority that Linear doesn't have goes back to what it was, and the agenda's status line says so. An issue due
+later than today leaves today's agenda, unless it is in progress. The phone app can't change them.
 
 ## Giving an issue to someone else
 
-- **In the notebook:** beside the issue, in **Today** or **Tasks**, choose **Assign to** and then the person. Linear is
+- **In the notebook:** beside the issue, in **Today** or **Tasks**, choose **Change**, **Assign to** and then the person. Linear is
   changed at once.
 - **In Obsidian:** type `@` and the name at the end of the issue's line in the agenda. It goes at the next refresh:
 
@@ -78,7 +89,7 @@ This is off until you turn it on: in **Settings → Google → Accounts**, under
 **A note for each issue**. At the next refresh, a `Linear` folder in your vault gets:
 
 - **A note for each open issue** assigned to you, and for each one you made and gave to someone else. Its properties say
-  the title, the status (`state`), the team, who it is assigned to and when it is due.
+  the title, the status (`state`), the team, who it is assigned to, when it is due and its priority.
 - **A kanban board**, `Linear.base`, with a column for each status of your teams. It needs Obsidian 1.14 or later, with the
   **Bases** core plugin on.
 
@@ -94,17 +105,18 @@ The section with the notes opens on a page of its own, **Linear issues**. The th
 - **List:** all together, those due first at the top.
 - **Columns:** a column for each state, and you drag the issues between them, as in Obsidian.
 
-In all three, each issue has a menu with its state: choose another, and it goes to Linear. Without internet, it goes later.
-This page is for a folder at the top of the vault, as `Linear` is, not for one inside another.
+In **Groups** and **List**, each issue also has a menu with its state. In all three, its priority and date can be changed on
+it. What you change goes to Linear, and without internet it goes later. This page is for a folder at the top of the vault, as `Linear` is, not for one inside another.
 
 ### Good to know
 
-- **What you write in a note is yours:** NotesBook only updates the properties, and of those only `state` and `assignee` go
-  to Linear. The issue's description and comments stay in Linear.
+- **What you write in a note is yours:** NotesBook only updates the properties, and of those only `state`, `assignee`,
+  `due` and `priority` go to Linear. The issue's description and comments stay in Linear.
 - **Done or canceled issues** leave the board after 14 days. Their notes stay.
 - **Rename a note, or put it in a folder inside**, and it still follows its issue, by its `issue` property. A note you delete
   isn't made again.
-- **The board is made once:** change it in Obsidian as you like. A new status in Linear gets a column at the end.
+- **The board is made once:** change it in Obsidian as you like. A new status in Linear gets a column at the end. A board
+  made before the notes had a priority doesn't show it: add it under **Properties** in the board.
 
 To have the notes in another folder, change **Linear issues folder** in **Settings → Advanced → Folders and notes**. **Stop
 making them** leaves the notes that are there.

@@ -114,6 +114,7 @@ class FakeLinear implements LinearApi {
     return [];
   }
   async setState() {}
+  async change() {}
   teams = [{ id: 'team1', key: 'ENG', name: 'Engineering' }];
   async me() {
     if (this.offline) throw new LinearError("Linear can't be reached");
@@ -161,7 +162,7 @@ class FakeLinear implements LinearApi {
 
 const issue = (id: string, identifier: string, title: string, over: Partial<LinearIssue> = {}): LinearIssue => ({
   id, identifier, title, url: `https://linear.app/example/issue/${identifier}/x`, dueDate: null, stateType: 'unstarted',
-  stateName: 'Todo', assignee: 'Pat', teamId: 'team1', teamKey: 'ENG', completedAt: null, canceledAt: null, ...over,
+  stateName: 'Todo', assignee: 'Pat', teamId: 'team1', teamKey: 'ENG', completedAt: null, canceledAt: null, priority: 0, ...over,
 });
 
 /** How an issue's line begins. */

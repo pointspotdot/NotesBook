@@ -2,7 +2,7 @@
 // A note for each open Linear issue, and their board in Obsidian: yours, and those you made for someone else. Only when
 // a folder is chosen for them (the Accounts screen). The properties are Linear's, written again at each refresh; the
 // text is the person's, and is never touched. A status changed in the note (a card dragged on the board) goes to Linear,
-// and so does another person in `assignee`.
+// and so do another person in `assignee`, and the day in `due` and the `priority`, which can also be emptied.
 //
 // The property is `state`, not `status`: a note with a status is a project (projects.ts), and an issue isn't one.
 // A note is known by its `issue` property, so it can have another name or be in a folder inside. One that's deleted
@@ -12,9 +12,10 @@ import path from 'node:path';
 import { safeName } from './capture.ts';
 import { addDays, localDate, startOfLocalDay } from './dates.ts';
 import { texts } from './i18n.ts';
-import { DONE_TYPES, LinearAuthError, type LinearIssue, type LinearState, safeLinearUrl } from './linear.ts';
+import { DONE_TYPES, LinearAuthError, type LinearIssue, type LinearState, PRIORITIES, safeLinearUrl } from './linear.ts';
 import { notFound, personNamed } from './linearPeople.ts';
 import { yaml } from './mediaDetails.ts';
+import { isDate } from './notebook.ts';
 import { boardIn } from './notebookFilters.ts';
 import { vaultNotes } from './projects.ts';
 import type { State } from './state.ts';
@@ -49,7 +50,27 @@ async function issueNotes(ctx: Ctx, folder: string): Promise<Map<string, { rel: 
   return found;
 }
 
-/** Sends the statuses and the people changed in the notes, before Linear is read. */
+/** What goes to Linear when it's changed in a note. */
+const SENT = ['state', 'assignee', 'due', 'priority'] as const;
+type Sent = (typeof SENT)[number];
+/** These can also be emptied; the others are put back. */
+const CAN_BE_NONE: readonly Sent[] = ['due', 'priority'];
+
+/** What the note says now, when it isn't what was last known. */
+function changedIn(text: string, entry: Partial<Record<Sent, string>>, what: Sent): string | null {
+  if (entry[what] === undefined || readProperty(text, what) === undefined) return null;
+  const now = said(text, what);
+  return now === entry[what] || (!now && !CAN_BE_NONE.includes(what)) ? null : now;
+}
+
+const OTHER_WORDS: Record<string, number> = { 'no priority': 0, 'sem prioridade': 0, urgente: 1, alta: 2, média: 3, media: 3, baixa: 4 };
+/** A priority as it can be written: Linear's word, the Portuguese one, or its number. Undefined: none of them. */
+export function priorityNamed(name: string): number | undefined {
+  const at = PRIORITIES.findIndex((p, i) => p.toLowerCase() === name.toLowerCase() || String(i) === name);
+  return at >= 0 ? at : OTHER_WORDS[name.toLowerCase()];
+}
+
+/** Sends the statuses, people, days and priorities changed in the notes, before Linear is read. */
 export async function sendIssueMoves(ctx: Ctx, linear: LinearRun, warnings: string[]): Promise<void> {
   const { config, io, log } = ctx;
   const folder = tidy(config.vault.linearFolder);
@@ -61,7 +82,7 @@ export async function sendIssueMoves(ctx: Ctx, linear: LinearRun, warnings: stri
   const unknown = (linear.unknown = new Set<string>());
   const t = texts(config.language);
   /** One changed property: `send` gives false when Linear has nothing by that name. */
-  const changed = async (id: string, entry: { issue: string }, what: 'state' | 'assignee', to: string, send: () => Promise<boolean>) => {
+  const changed = async (id: string, entry: { issue: string }, what: Sent, to: string, send: () => Promise<boolean>) => {
     const key = `${id} ${what}`;
     if (io.dryRun) {
       held.add(key);
@@ -81,8 +102,8 @@ export async function sendIssueMoves(ctx: Ctx, linear: LinearRun, warnings: stri
   for (const [id, entry] of Object.entries(kept.notes)) {
     const note = notes.get(entry.issue);
     if (!note) continue;
-    const wanted = said(note.text, 'state');
-    if (wanted && wanted !== entry.state) {
+    const wanted = changedIn(note.text, entry, 'state');
+    if (wanted !== null) {
       await changed(id, entry, 'state', wanted, async () => {
         const states = await ctx.linear!.states(entry.team);
         const to = states.find((s) => s.name === wanted) ?? states.find((s) => s.name.toLowerCase() === wanted.toLowerCase());
@@ -95,8 +116,33 @@ export async function sendIssueMoves(ctx: Ctx, linear: LinearRun, warnings: stri
         return true;
       });
     }
-    const who = said(note.text, 'assignee');
-    if (who && who !== entry.assignee) {
+    const due = changedIn(note.text, entry, 'due');
+    if (due !== null) {
+      await changed(id, entry, 'due', due, async () => {
+        if (due && !isDate(due)) {
+          warnings.push(t.linearNoDay(entry.issue, due));
+          return false;
+        }
+        await ctx.linear!.change(id, { dueDate: due || null });
+        entry.due = due;
+        return true;
+      });
+    }
+    const priority = changedIn(note.text, entry, 'priority');
+    if (priority !== null) {
+      await changed(id, entry, 'priority', priority, async () => {
+        const to = priorityNamed(priority);
+        if (to === undefined) {
+          warnings.push(t.linearNoPriority(entry.issue, priority, PRIORITIES.filter(Boolean).join(', ')));
+          return false;
+        }
+        await ctx.linear!.change(id, { priority: to });
+        entry.priority = priority;
+        return true;
+      });
+    }
+    const who = changedIn(note.text, entry, 'assignee');
+    if (who !== null) {
       await changed(id, entry, 'assignee', who, async () => {
         const to = personNamed(await ctx.linear!.people(entry.team), who);
         if (!('person' in to)) {
@@ -116,7 +162,7 @@ const isClosed = (i: LinearIssue) => DONE_TYPES.includes(i.stateType);
 function propertiesOf(i: LinearIssue, today: string): Record<string, string> {
   const at = i.completedAt ?? i.canceledAt;
   return {
-    issue: i.identifier, title: i.title.replace(/\s+/g, ' ').trim(), state: i.stateName, team: i.teamKey, assignee: i.assignee.replace(/\s+/g, ' ').trim(), due: i.dueDate ?? '',
+    issue: i.identifier, title: i.title.replace(/\s+/g, ' ').trim(), state: i.stateName, team: i.teamKey, assignee: i.assignee.replace(/\s+/g, ' ').trim(), due: i.dueDate ?? '', priority: PRIORITIES[i.priority],
     closed: isClosed(i) ? (at ? localDate(new Date(at)) : today) : '', url: safeLinearUrl(i.url) ?? '',
   };
 }
@@ -169,19 +215,16 @@ export async function updateIssueNotes(ctx: Ctx, linear: LinearRun): Promise<voi
     if (!before && !note && (isClosed(i) || !i.title.trim())) continue;
     const values = propertiesOf(i, today);
     // One waiting to be sent, or changed since this refresh looked, stays: the next refresh sends it.
-    const waits = (what: 'state' | 'assignee') => {
-      const now = before && note ? said(note.text, what) : '';
-      return now !== '' && now !== before![what] && !linear.unknown?.has(`${i.id} ${what}`);
-    };
+    const waits = (what: Sent) => Boolean(before && note && changedIn(note.text, before, what) !== null && !linear.unknown?.has(`${i.id} ${what}`));
     // What the note says is what's remembered: anything else would look like a change made in it.
-    let says = { state: values.state, assignee: values.assignee };
+    const pick = (of: (what: Sent) => string | undefined) => Object.fromEntries(SENT.map((k) => [k, of(k)])) as { state: string; assignee: string; due?: string; priority?: string };
+    let says = pick((k) => values[k]);
     if (note) {
-      const kept = { state: waits('state'), assignee: waits('assignee') };
-      const done = await update(note, Object.fromEntries(Object.entries(values).filter(([k]) => !kept[k as keyof typeof kept])));
-      if (before && !done) says = { state: before.state, assignee: before.assignee };
-      else if (!done) continue;
-      else if (before) says = { state: kept.state ? before.state : says.state, assignee: kept.assignee ? before.assignee : says.assignee };
-    } else if (before) says = { state: before.state, assignee: before.assignee };
+      const stay = new Set<string>(SENT.filter(waits));
+      const done = await update(note, Object.fromEntries(Object.entries(values).filter(([k]) => !stay.has(k))));
+      if (!before && !done) continue;
+      if (before) says = pick((k) => (!done || stay.has(k) ? before[k] : values[k]));
+    } else if (before) says = pick((k) => before[k]);
     else {
       const rel = `${folder}/${`${i.identifier} ${safeName(i.title)}`.trim()}.md`;
       const text = ['---', ...Object.entries(values).map(([k, v]) => `${k}: ${written(v)}`.trimEnd()), '---', values.url ? `[${i.identifier}](${values.url})` : i.identifier, '', ''].join('\n');
@@ -219,7 +262,7 @@ export function issueBoard(folder: string, columns: string[], name: string): str
     'views:', '  - type: kanban', `    name: ${JSON.stringify(name)}`,
     '    groupBy:', '      property: note.state', '      direction: ASC',
     '    groupOrder:', ...columns.map((c) => `      - ${y(c)}`),
-    '    order:', ...['title', 'issue', 'assignee', 'due'].map((k) => `      - note.${k}`),
+    '    order:', ...['title', 'issue', 'assignee', 'due', 'priority'].map((k) => `      - note.${k}`),
   ].join('\n') + '\n';
 }
 

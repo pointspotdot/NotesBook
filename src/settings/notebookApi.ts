@@ -6,9 +6,9 @@ import { readProperty } from '../vault/frontmatter.ts';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { type Config, loadConfig } from '../config.ts';
-import { hasLinearKey, type LinearApi, linearApi, LinearAuthError, LinearError, readLinearKey, safeLinearUrl } from '../linear.ts';
+import { hasLinearKey, type LinearApi, linearApi, LinearAuthError, LinearError, PRIORITIES, readLinearKey, safeLinearUrl } from '../linear.ts';
 import { inOrder } from '../linearNotes.ts';
-import { issuesPage, issueState } from '../notebookIssues.ts';
+import { issueChanged, issuesPage } from '../notebookIssues.ts';
 import { loadState } from '../state.ts';
 import { setOrAddProperties } from '../vault/frontmatter.ts';
 import { NoteEditor, NoteError } from '../noteEditor.ts';
@@ -556,10 +556,20 @@ export class NotebookApi {
         }
         case 'GET /api/notebook/issues':
           return json(200, { ...(await issuesPage(c, asked('folder'), now)), board: await boardIn(c, asked('folder')) });
+        // The day or the priority of an issue in the day's tasks.
+        case 'POST /api/notebook/linear-change': {
+          const ref = (await loadState(c.stateDir)).tasks[text('id')];
+          if (ref?.source !== 'linear') throw new NoteError('This task has just changed in the note. Try again.');
+          const value = text('value');
+          const priority = PRIORITIES.indexOf(value);
+          if (body.what === 'due' ? value && !notebook.isDate(value) : body.what !== 'priority' || priority < 0) throw new NoteError('Unknown day.');
+          await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.change(ref.taskId, body.what === 'due' ? { dueDate: value || null } : { priority })));
+          return json(200, { ok: true });
+        }
         // In its note, as a card dragged in Obsidian: the refresh that follows sends it, or a later one when Linear can't be reached.
-        case 'POST /api/notebook/issue-state': {
-          const to = await issueState(c, text('note'), text('state'));
-          await (mode.alone ?? ((run) => run()))(() => edit(body.note, to));
+        case 'POST /api/notebook/issue-change': {
+          const to = await issueChanged(c, text('what'), text('value'));
+          await (mode.alone ?? ((run) => run()))(() => edit(text('note'), to));
           return json(200, { ok: true });
         }
         case 'GET /api/notebook/linear-projects':

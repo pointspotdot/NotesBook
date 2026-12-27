@@ -11,7 +11,7 @@
 // - Written: only an issue's status, when you tick or untick it in the daily note: the team's first "completed"
 //   status, or back to its first "unstarted" one (backlog when it has none); or to the one its note was given. And who
 //   it is assigned to, when you give it to someone (linearPeople.ts). New issues, from the notebook or a line with
-//   #linear (linearNew.ts).
+//   #linear (linearNew.ts). And its due date and priority, changed in its note or in the notebook.
 //
 // Linear allows 2,500 requests an hour for an API key; a refresh makes a few (more only for over 50 open issues).
 
@@ -42,6 +42,8 @@ export interface LinearIssue {
   url: string;
   /** YYYY-MM-DD, or null. */
   dueDate: string | null;
+  /** Its place in PRIORITIES. */
+  priority: number;
   /** triage, backlog, unstarted, started, completed, canceled or duplicate. */
   stateType: string;
   /** The status, by the team's own name for it. */
@@ -54,6 +56,9 @@ export interface LinearIssue {
   completedAt: string | null;
   canceledAt: string | null;
 }
+
+/** Linear's priorities, by their number there; 0 is none. The words are Linear's, as the states' are. */
+export const PRIORITIES = ['', 'Urgent', 'High', 'Medium', 'Low'];
 
 /** You, and the teams you can make issues in. */
 export interface LinearMe {
@@ -113,6 +118,8 @@ export interface LinearApi {
   /** The team's active members. */
   people(teamId: string): Promise<LinearPerson[]>;
   assign(issueId: string, personId: string): Promise<void>;
+  /** Its due date (null: none) or its priority (a place in PRIORITIES). */
+  change(issueId: string, to: { dueDate?: string | null; priority?: number }): Promise<void>;
   me(): Promise<LinearMe>;
   /** Makes the issue, or finds the one already made with that ID. */
   create(issue: NewIssue): Promise<LinearIssue>;
@@ -128,7 +135,7 @@ export const LINEAR_KEY = /^lin_api_[A-Za-z0-9]{20,100}$/;
 const PAGE = 50;
 const MAX_PAGES = 4;
 export const DONE_TYPES = ['completed', 'canceled', 'duplicate'];
-const FIELDS = 'nodes { id identifier title url dueDate completedAt canceledAt state { type name } team { id key } assignee { name } } pageInfo { hasNextPage endCursor }';
+const FIELDS = 'nodes { id identifier title url dueDate priority completedAt canceledAt state { type name } team { id key } assignee { name } } pageInfo { hasNextPage endCursor }';
 const OPEN = `state: { type: { nin: ${JSON.stringify(DONE_TYPES)} } }`;
 
 const ISSUES = `query Issues($after: String, $since: DateTimeOrDuration!) {
@@ -157,6 +164,7 @@ function readIssues(conn: any): LinearIssue[] {
     title: String(n.title ?? ''),
     url: String(n.url ?? ''),
     dueDate: typeof n.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(n.dueDate) ? n.dueDate : null,
+    priority: PRIORITIES[n.priority] ? Number(n.priority) : 0,
     stateType: String(n.state?.type ?? ''),
     stateName: String(n.state?.name ?? ''),
     assignee: String(n.assignee?.name ?? ''),
@@ -218,7 +226,7 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
     return out;
   }
 
-  async function update(issueId: string, input: { stateId?: string; assigneeId?: string }): Promise<void> {
+  async function update(issueId: string, input: { stateId?: string; assigneeId?: string; dueDate?: string | null; priority?: number }): Promise<void> {
     const data = await call<any>('mutation Update($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }', { id: issueId, input });
     if (!data?.issueUpdate?.success) throw new LinearError('Linear did not change the issue');
   }
@@ -277,6 +285,7 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
       if (!made) throw new LinearError('Linear did not make the issue');
       return made;
     },
+    change: update,
     assign: (issueId, personId) => update(issueId, { assigneeId: personId }),
     async setDone(issueId, teamId, done) {
       const all = await states(teamId);

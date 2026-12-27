@@ -62,7 +62,7 @@ export interface State {
   /** Linear's issues with a note of their own (linearNotes.ts), by the issue's ID. */
   linear?: {
     folder: string;
-    notes: Record<string, { issue: string; team: string; state: string; assignee: string; closed?: true }>;
+    notes: Record<string, { issue: string; team: string; state: string; assignee: string; due?: string; priority?: string; closed?: true }>;
     /** Each team's statuses as Linear has them now, in the order work goes through them (notebookIssues.ts). */
     states?: Record<string, string[]>;
     /** The statuses the board has had a column for: one taken off it isn't put back. */

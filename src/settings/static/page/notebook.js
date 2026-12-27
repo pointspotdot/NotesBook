@@ -795,34 +795,41 @@ async function showIssues(folder, mine) {
   const now = () => (book.columns.includes(folder) ? 'columns' : book.lists.includes(folder) ? 'list' : 'groups');
   let p = null;
   let moving = false;
-  const move = async (i, state) => {
-    if (moving || i.state === state) return;
+  /** `what`: its state, its day (due) or its priority. */
+  const move = async (i, value, what = 'state', from = '.state') => {
+    if (moving || (i[what] ?? '') === value) return;
     moving = true;
     says.className = 'status';
     says.textContent = '';
-    const was = i.state;
-    i.state = state;
+    const was = i[what];
+    i[what] = value;
     draw();
     try {
-      await ask('/api/notebook/issue-state', { note: i.note, state });
-      says.textContent = w.issueMoved(i.issue, state);
+      await ask('/api/notebook/issue-change', { note: i.note, what, value });
+      says.textContent = w.issueMoved(i.issue, what === 'due' ? value ? longDay(value) : w.noDate : what === 'priority' ? w.priorities[value] : value);
     } catch (e) {
-      i.state = was;
+      i[what] = was;
       says.className = 'status bad';
       says.textContent = e instanceof TypeError ? w.failed : e.message;
       draw();
     }
     moving = false;
-    [...body.querySelectorAll('[data-note]')].find((x) => x.dataset.note === i.note)?.querySelector('select')?.focus();
+    [...body.querySelectorAll('[data-note]')].find((x) => x.dataset.note === i.note)?.querySelector(now() === 'columns' && what === 'state' ? '.title' : from)?.focus({ preventScroll: true });
+  };
+  /** Its day and its priority, under its words. */
+  const more = (i) => {
+    if (i.closed || book.readOnly) return i.due && !i.closed ? dayTag(i.due, daysTo(i.due) < 0) : null;
+    return el('div', { class: 'more' }, priorityPick(i.title, i.priority ?? '', (v) => void move(i, v, 'priority', '.priority')), dayPick(i.title, i.due ?? '', (v) => void move(i, v, 'due', '.its-day')));
   };
   const issue = (i, as) => {
-    const pick = el('select', { 'aria-label': w.statusOf(i.title), disabled: book.readOnly, on: { change: () => void move(i, pick.value) } },
+    // In columns, the column is its state: it's dragged to another.
+    const pick = as === 'columns' ? null : el('select', { class: 'state', 'aria-label': w.statusOf(i.title), disabled: book.readOnly, on: { change: () => void move(i, pick.value) } },
       [...new Set([...i.states, i.state])].map((s) => el('option', { value: s, text: s })));
-    pick.value = i.state;
+    if (pick) pick.value = i.state;
     const item = el('li', { class: 'issue', 'data-note': i.note, draggable: as === 'columns' && !book.readOnly ? 'true' : null },
       el('div', { class: 'what' }, el('a', { class: 'title', href: to.note(i.note), draggable: 'false', text: i.title }),
-        el('span', { class: 'soft small', text: [i.issue, i.assignee].filter(Boolean).join(' · ') })),
-      i.due && !i.closed ? dayTag(i.due, daysTo(i.due) < 0) : null, pick, itsLink({ url: i.url, title: `${i.issue} ${i.title}` }));
+        el('span', { class: 'soft small', text: [i.issue, i.assignee].filter(Boolean).join(' · ') }), more(i)),
+      pick, itsLink({ url: i.url, title: `${i.issue} ${i.title}` }));
     item.addEventListener('dragstart', (e) => {
       e.dataTransfer.setData('text/plain', i.issue);
       e.dataTransfer.effectAllowed = 'move';
@@ -3375,8 +3382,77 @@ const moveIt = (t) => linearPick(w.changeState, t.title, async () => (await ask(
 const giveIt = (t) => linearPick(w.giveTo, t.title, async () => (await ask(`/api/notebook/linear-people?id=${encodeURIComponent(t.id)}`)).people,
   (p) => ask('/api/notebook/linear-assign', { id: t.id, person: p.id }), w.givenTo);
 
+/** Linear's priorities, with none first. */
+const priorityPick = (title, now, chosen) => {
+  const pick = el('select', { class: `priority${now ? '' : ' none'}`, 'aria-label': `${w.priority}: ${title}`, on: { change: () => chosen(pick.value) } },
+    now === null ? el('option', { value: '-', disabled: true, text: `${w.priority}…` }) : null, Object.entries(w.priorities).map(([v, text]) => el('option', { value: v, text })));
+  pick.value = now ?? '-';
+  return pick;
+};
+/** The day as a button, and a field once it's pressed; leaving the field, or Enter, keeps what it says. */
+const dayPick = (title, now, chosen) => {
+  const name = `${w.issueDay}: ${title}`;
+  const button = el('button', { type: 'button', class: `plain its-day${now && daysTo(now) < 0 ? ' late' : ''}`, 'aria-label': now ? `${name}, ${longDay(now)}` : name, text: now ? shortDay(localDay(now)) : w.issueDay, on: { click: () => {
+    const field = el('input', { type: 'date', value: now ?? '', 'aria-label': name });
+    let left = false;
+    const close = (keep) => {
+      if (left) return;
+      // Half a date is neither a day nor none.
+      const value = keep && !field.validity.badInput ? field.value : now ?? '';
+      left = true;
+      field.replaceWith(button);
+      if (value !== (now ?? '')) chosen(value);
+      else button.focus();
+    };
+    field.addEventListener('blur', () => close(true));
+    field.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close(e.key === 'Enter');
+    });
+    button.replaceWith(field);
+    field.focus();
+  } } });
+  return button;
+};
+/** The day and the priority of an issue in the tasks, which don't say which it has. */
+const dayAndPriority = (t) => {
+  const says = el('span', { class: 'soft small', role: 'status' });
+  const box = el('span', { class: 'linear-pick' });
+  const send = async (what, value, said) => {
+    says.textContent = '';
+    try {
+      await ask('/api/notebook/linear-change', { id: t.id, what, value });
+      says.textContent = said;
+    } catch (e) {
+      says.textContent = e instanceof TypeError ? w.failed : e.message;
+      draw();
+    }
+  };
+  const draw = () => box.replaceChildren(priorityPick(t.title, null, (v) => void send('priority', v, `${w.priority}: ${w.priorities[v]}.`)),
+    dayPick(t.title, null, (v) => void send('due', v, `${w.issueDay}: ${longDay(v)}.`)),
+    el('button', { type: 'button', class: 'plain', text: w.noDate, 'aria-label': `${w.noDate}: ${t.title}`, on: { click: () => void send('due', '', `${w.noDate}.`) } }), says);
+  draw();
+  return box;
+};
+/** What can be changed of an issue in the tasks, behind one button. */
+const changeIssue = (t) => {
+  const box = el('span', { class: 'changes', hidden: true });
+  const button = el('button', { type: 'button', class: 'plain', text: w.changeIt, 'aria-label': `${w.changeIt}: ${t.title}`, 'aria-expanded': 'false', on: { click: () => {
+    if (!box.firstChild) box.append(moveIt(t), giveIt(t), dayAndPriority(t));
+    box.hidden = !box.hidden;
+    button.setAttribute('aria-expanded', String(!box.hidden));
+  } } });
+  return [button, box];
+};
+
 /** A Linear issue's own page, and the way to give it to someone: beside its line, so that a click there doesn't tick it. */
-const itsPage = (t) => (t.url ? el('span', { class: 'in-linear' }, t.id && !t.checked && !book.readOnly && book.linear ? [moveIt(t), giveIt(t)] : null, itsLink(t)) : null);
+const itsPage = (t) => {
+  if (!t.url) return null;
+  const [button, box] = t.id && !t.checked && !book.readOnly && book.linear ? changeIssue(t) : [];
+  return el('span', { class: 'in-linear' }, button, itsLink(t), box);
+};
 const itsLink = (t) => (t.url ? el('a', { class: 'its-page', href: t.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': w.inLinear(t.title), title: w.inLinear(t.title), text: '↗' }) : null);
 
 /** A task's title. One that is only emojis isn't crossed out when done, which would hide it: it fades. */

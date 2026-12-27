@@ -52,6 +52,11 @@ class Pretend implements LinearApi {
     this.put(id, STATES[this.all.find((i) => i.id === id)!.teamId].find((s) => s.id === stateId)!.name);
   }
   async setDone() {}
+  async change(id: string, to: { dueDate?: string | null; priority?: number }) {
+    this.check();
+    this.moves.push(`${id} ${JSON.stringify(to)}`);
+    Object.assign(this.all.find((i) => i.id === id)!, to);
+  }
   async me() {
     return { id: 'me', teams: [{ id: 'team1', key: 'ENG', name: 'Engineering' }] };
   }
@@ -82,7 +87,7 @@ class Pretend implements LinearApi {
 }
 const issue = (n: number, title: string, over: Partial<LinearIssue & { creator: string }> = {}) => ({
   id: `u${n}`, identifier: `ENG-${n}`, title, url: `https://linear.app/example/issue/ENG-${n}/x`, dueDate: null, stateType: 'unstarted', stateName: 'Todo',
-  assignee: 'Pat', teamId: 'eng', teamKey: 'ENG', completedAt: null, canceledAt: null, ...over,
+  assignee: 'Pat', teamId: 'eng', teamKey: 'ENG', completedAt: null, canceledAt: null, priority: 0, ...over,
 });
 
 let vault: string;
@@ -121,7 +126,7 @@ afterEach(() => fs.rm(vault, { recursive: true, force: true }));
 test('a note for each open issue that is yours, or that you made for someone else, and the board', async () => {
   await refresh();
   assert.deepEqual((await fs.readdir(file('Linear'))).sort(), ['ENG-1 Fix the page.md', 'ENG-2 Say hello 2.md', 'Linear.base']);
-  assert.equal(await read(PAGE), '---\nissue: ENG-1\ntitle: Fix the page\nstate: Todo\nteam: ENG\nassignee: Pat\ndue: 2026-12-30\nclosed:\nurl: "https://linear.app/example/issue/ENG-1/x"\n---\n[ENG-1](https://linear.app/example/issue/ENG-1/x)\n\n');
+  assert.equal(await read(PAGE), '---\nissue: ENG-1\ntitle: Fix the page\nstate: Todo\nteam: ENG\nassignee: Pat\ndue: 2026-12-30\npriority:\nclosed:\nurl: "https://linear.app/example/issue/ENG-1/x"\n---\n[ENG-1](https://linear.app/example/issue/ENG-1/x)\n\n');
   assert.match(await read('Linear/ENG-2 Say hello 2.md'), /title: "Say: \\"hello\\" \/ #2"\n[^]*assignee: Ana\n/);
   const base = await read('Linear/Linear.base');
   assert.match(base, /property: note\.state\n[^]*groupOrder:\n      - 'Backlog'\n      - 'Todo'\n      - 'In Progress'\n      - 'Done'\n      - 'Won''t do'\n    order:/);
@@ -129,6 +134,65 @@ test('a note for each open issue that is yours, or that you made for someone els
   const io = new VaultIO(false, () => {});
   await refresh(io);
   assert.equal(io.writes, 0);
+  assert.deepEqual(linear.moves, []);
+});
+
+const set = async (what: string, to: string, n = PAGE) => {
+  const text = await read(n);
+  const next = text.replace(new RegExp(`^${what}:.*$`, 'm'), `${what}: ${to}`.trimEnd());
+  assert.notEqual(next, text);
+  await fs.writeFile(file(n), next);
+};
+
+test('the day and the priority go to Linear from the note, and can be emptied', async () => {
+  await refresh();
+  await set('due', '2027-01-05');
+  await set('priority', 'alta');
+  await refresh();
+  assert.deepEqual(linear.moves.splice(0), ['u1 {"dueDate":"2027-01-05"}', 'u1 {"priority":2}']);
+  assert.match(await read(PAGE), /\ndue: 2027-01-05\npriority: High\n/, "in Linear's words");
+  await refresh();
+  assert.deepEqual(linear.moves, []);
+  await set('due', '');
+  await set('priority', '');
+  await refresh();
+  assert.deepEqual(linear.moves.splice(0), ['u1 {"dueDate":null}', 'u1 {"priority":0}']);
+  linear.all[0].priority = 1;
+  linear.all[0].dueDate = '2027-02-01';
+  await refresh();
+  assert.match(await read(PAGE), /\ndue: 2027-02-01\npriority: Urgent\n/, 'from Linear');
+  assert.deepEqual(linear.moves, []);
+});
+
+test('a day or a priority that is none goes back, and says so; offline, a change waits', async () => {
+  await refresh();
+  await set('due', '2027-02-31');
+  await set('priority', 'Huge');
+  await refresh();
+  assert.deepEqual(linear.moves, []);
+  assert.equal(warnings.length, 2);
+  assert.match(warnings.join('\n'), /"2027-02-31" is not a day[^]*"Huge" is not a priority/);
+  assert.match(await read(PAGE), /\ndue: 2026-12-30\npriority: ?\n/);
+  await set('due', '');
+  linear.fail = new LinearError('offline');
+  await refresh();
+  assert.deepEqual(run.unsent, ['ENG-1']);
+  assert.match(await read(PAGE), /\ndue:\n/);
+  linear.fail = null;
+  await refresh();
+  assert.deepEqual(linear.moves, ['u1 {"dueDate":null}']);
+});
+
+test('notes from before the priority get it, and nothing is sent', async () => {
+  linear.all[0].priority = 3;
+  await refresh();
+  await fs.writeFile(file(PAGE), (await read(PAGE)).replace('priority: Medium\n', ''));
+  for (const n of Object.values(state.linear!.notes)) {
+    delete n.due;
+    delete n.priority;
+  }
+  await refresh();
+  assert.match(await read(PAGE), /\npriority: Medium\n/);
   assert.deepEqual(linear.moves, []);
 });
 

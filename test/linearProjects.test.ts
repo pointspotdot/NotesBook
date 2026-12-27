@@ -16,7 +16,7 @@ import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 const URL_ = 'https://linear.app/example/project/new-site-0a1b2c3d4e5f';
 const issue = (n: number, title: string, over: Partial<LinearIssue> = {}): LinearIssue => ({
   id: `u${n}`, identifier: `ENG-${n}`, title, url: `https://linear.app/example/issue/ENG-${n}/x`, dueDate: null, stateType: 'unstarted', stateName: 'Todo',
-  assignee: '', teamId: 'eng', teamKey: 'ENG', completedAt: null, canceledAt: null, ...over,
+  assignee: '', teamId: 'eng', teamKey: 'ENG', completedAt: null, canceledAt: null, priority: 0, ...over,
 });
 let vault: string;
 let found: { name: string; url: string; issues: LinearIssue[]; more: boolean }[];

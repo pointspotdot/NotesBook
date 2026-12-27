@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { dividerPages, pagesAsColumns, pagesAsList, setPageAs } from '../src/notebook.ts';
-import { issuesPage, issueState } from '../src/notebookIssues.ts';
+import { issueChanged, issuesPage } from '../src/notebookIssues.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 const NOW = new Date(2027, 2, 20, 9);
@@ -43,9 +43,23 @@ test('the open issues and those done lately, with the states their teams have; o
 test('a state is written in the note, and only one its team has', async () => {
   const file = path.join(dir, 'Linear/ENG-1 One.md');
   const text = await fs.readFile(file, 'utf8');
-  assert.equal((await issueState(c, 'Linear/ENG-1 One.md', 'In Progress'))(text), text.replace('state: Todo', 'state: In Progress'));
-  await assert.rejects(async () => (await issueState(c, 'x', 'Ideas'))(text), /no such state/);
-  await assert.rejects(async () => (await issueState(c, 'x', 'Todo'))('---\ntags: x\n---\n'), /not an issue/);
+  assert.equal((await issueChanged(c, 'state', 'In Progress'))(text), text.replace('state: Todo', 'state: In Progress'));
+  await assert.rejects(async () => (await issueChanged(c, 'state', 'Ideas'))(text), /no such state/);
+  await assert.rejects(async () => (await issueChanged(c, 'state', 'Todo'))('---\ntags: x\n---\n'), /not an issue/);
+});
+
+test('a day and a priority are written, or emptied, and shown', async () => {
+  const file = path.join(dir, 'Linear/ENG-1 One.md');
+  let text = await fs.readFile(file, 'utf8');
+  for (const [what, value] of [['due', '2027-03-25'], ['priority', 'High']]) text = (await issueChanged(c, what, value))(text);
+  await fs.writeFile(file, text);
+  const one = async () => (await issuesPage(c, 'Linear', NOW)).items.find((i) => i.issue === 'ENG-1')!;
+  assert.deepEqual([(await one()).due, (await one()).priority], ['2027-03-25', 'High']);
+  assert.equal((await issueChanged(c, 'priority', 'High'))(text), text);
+  for (const what of ['due', 'priority']) text = (await issueChanged(c, what, ''))(text);
+  await fs.writeFile(file, text);
+  assert.deepEqual([(await one()).due, (await one()).priority], [undefined, undefined]);
+  for (const [what, value] of [['due', '2027-02-31'], ['priority', 'Huge'], ['title', 'x']]) await assert.rejects(async () => (await issueChanged(c, what, value))(text));
 });
 
 test('only the issues’ own folder has this page, unless another is chosen for it', async () => {

@@ -28,6 +28,7 @@ beforeEach(async () => {
     people: async (team: string) => (await answer(null)(), team === 'eng' ? [{ id: 'p1', name: 'Ana', displayName: 'ana' }] : []),
     assign: async (...of: string[]) => { await answer(null)(); sent.push(of.join('>')); },
     states: async (team: string) => (await answer(null)(), team === 'eng' ? [{ id: 's2', name: 'Done', type: 'completed', position: 0 }, { id: 's1', name: 'In Review', type: 'started', position: 1 }] : []),
+    change: async (id: string, to: object) => { await answer(null)(); sent.push(`${id} ${JSON.stringify(to)}`); },
     setState: async (...of: string[]) => { await answer(null)(); sent.push(of.join('>')); },
     me: answer({ id: 'me', teams: [{ id: 'eng', key: 'ENG', name: 'Engineering' }] }),
     create: async (n: any) => { await answer(null)(); sent.push(JSON.stringify(n)); return { identifier: 'ENG-9', url: 'https://linear.app/example/issue/ENG-9/x' }; },
@@ -58,6 +59,14 @@ test('the states of the issue’s team, in order, and changing it to one', async
   assert.equal((await call('POST /api/notebook/linear-state', { id: 't2', state: 's1' })).code, 422);
   assert.equal((await call('POST /api/notebook/linear-state', { id: 't1', state: 's1' })).code, 200);
   assert.deepEqual(sent, ['u1>s1']);
+});
+
+test('the day and the priority of an issue in the tasks', async () => {
+  const change = async (what: string, value: string, id = 't1') => (await call('POST /api/notebook/linear-change', { id, what, value })).code;
+  for (const [what, value] of [['due', '2027-01-08'], ['due', ''], ['priority', 'High'], ['priority', '']]) assert.equal(await change(what, value), 200);
+  assert.deepEqual(sent, ['u1 {"dueDate":"2027-01-08"}', 'u1 {"dueDate":null}', 'u1 {"priority":2}', 'u1 {"priority":0}']);
+  for (const bad of [['due', '2027-02-31'], ['priority', 'Huge'], ['title', 'x'], ['due', '', 't2']]) assert.equal(await change(bad[0], bad[1], bad[2]), 422);
+  assert.equal(sent.length, 4);
 });
 
 test('a new issue: where it can go, and making it with the ID the page chose', async () => {

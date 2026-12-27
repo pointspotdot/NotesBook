@@ -13,7 +13,8 @@ Linear quando a marcas. Funciona com ou sem conta Google.
   cancelada sai logo.
 
 O NotesBook cria as issues que lhe pedires. Nas outras só muda o estado, quando marcas uma, arrastas o cartão dela ou
-escolhes outro, e a pessoa a quem está atribuída, quando a dás a alguém. O título e o dia mudam-se no Linear.
+escolhes outro, a pessoa a quem está atribuída, quando a dás a alguém, e a data e a prioridade, quando as mudas. O título
+muda-se no Linear.
 
 ## Onde as vês
 
@@ -53,12 +54,23 @@ Linear estiver ligado.
 ## Mudar o estado de uma issue
 
 O visto só diz que uma issue está feita. Para os outros estados (In Progress, In Review e outros que a tua equipa tenha),
-escolhe **Mudar o estado** ao lado da issue em **Hoje** ou em **Tarefas**, no caderno. O Linear muda logo. No Obsidian, usa
+escolhe **Mudar** ao lado da issue em **Hoje** ou em **Tarefas**, no caderno, e depois **Mudar o estado**. O Linear muda logo. No Obsidian, usa
 o quadro aqui em baixo, ou o `state` na nota da issue.
+
+## Mudar a data e a prioridade
+
+- **No caderno:** em **Hoje** ou em **Tarefas**, escolhe **Mudar** ao lado da issue, e depois a prioridade, **Para quando** ou
+  **Sem data**. O Linear muda logo. Na página **Issues do Linear** (mais abaixo), estão as duas debaixo do título.
+- **No Obsidian:** na nota da issue (mais abaixo), muda `due` ou `priority`. A prioridade fica com a palavra do Linear
+  (`Urgent`, `High`, `Medium` ou `Low`), mas podes escrever `Urgente`, `Alta`, `Média` ou `Baixa`. Para a tirares, deixa a
+  propriedade vazia. Segue na atualização seguinte.
+
+Um dia ou uma prioridade que o Linear não tenha volta ao que era, e a linha de estado da agenda di-lo. Uma issue para
+depois de hoje sai da agenda de hoje, a não ser que esteja em curso. A app do telemóvel não as muda.
 
 ## Dar uma issue a outra pessoa
 
-- **No caderno:** ao lado da issue, em **Hoje** ou em **Tarefas**, escolhe **Atribuir a** e depois a pessoa. O Linear muda
+- **No caderno:** ao lado da issue, em **Hoje** ou em **Tarefas**, escolhe **Mudar**, **Atribuir a** e depois a pessoa. O Linear muda
   logo.
 - **No Obsidian:** escreve `@` e o nome no fim da linha da issue, na agenda. Segue na atualização seguinte:
 
@@ -78,7 +90,7 @@ Está desligado até o ligares: em **Definições → Google → Contas**, em **
 para cada issue**. Na atualização seguinte, uma pasta `Linear` no teu vault recebe:
 
 - **Uma nota para cada issue aberta** atribuída a ti, e para cada uma que criaste e deste a outra pessoa. As propriedades
-  dizem o título, o estado (`state`), a equipa, a quem está atribuída e para quando é.
+  dizem o título, o estado (`state`), a equipa, a quem está atribuída, para quando é e a prioridade.
 - **Um quadro kanban**, `Linear.base`, com uma coluna para cada estado das tuas equipas. Precisa do Obsidian 1.14 ou mais
   recente, com o plugin de base **Bases** ligado.
 
@@ -95,17 +107,18 @@ O separador com as notas abre numa página própria, **Issues do Linear**. Os tr
 - **Lista:** todas juntas, primeiro as que têm o dia mais próximo.
 - **Colunas:** uma coluna para cada estado, e arrastas as issues entre elas, como no Obsidian.
 
-Nas três, cada issue tem um menu com o estado: escolhe outro, e segue para o Linear. Sem internet, segue mais tarde. Esta
-página é para uma pasta no topo do vault, como a `Linear`, e não para uma dentro de outra.
+Em **Grupos** e **Lista**, cada issue tem também um menu com o estado. Nas três, podes mudar lá a prioridade e a data. O que
+mudas segue para o Linear, e sem internet segue mais tarde. Esta página é para uma pasta no topo do vault, como a `Linear`, e não para uma dentro de outra.
 
 ### Bom saber
 
-- **O que escreves numa nota é teu:** o NotesBook só atualiza as propriedades, e delas só o `state` e o `assignee` vão para
-  o Linear. A descrição e os comentários da issue ficam no Linear.
+- **O que escreves numa nota é teu:** o NotesBook só atualiza as propriedades, e delas só o `state`, o `assignee`, o
+  `due` e a `priority` vão para o Linear. A descrição e os comentários da issue ficam no Linear.
 - **As issues feitas ou canceladas** saem do quadro ao fim de 14 dias. As notas ficam.
 - **Muda o nome de uma nota, ou põe-na numa pasta lá dentro**, e ela continua a seguir a issue, pela propriedade `issue`.
   Uma nota que apagues não volta a ser criada.
-- **O quadro só é feito uma vez:** muda-o no Obsidian como quiseres. Um estado novo no Linear ganha uma coluna no fim.
+- **O quadro só é feito uma vez:** muda-o no Obsidian como quiseres. Um estado novo no Linear ganha uma coluna no fim. Um
+  quadro feito antes de as notas terem prioridade não a mostra: junta-a em **Propriedades**, no quadro.
 
 Para teres as notas noutra pasta, muda a **Pasta das issues do Linear** em **Definições → Avançado → Pastas e notas**.
 **Deixar de criar** deixa ficar as notas que lá estão.

@@ -272,6 +272,8 @@ export interface Texts {
   linearUnsent: (n: number) => string;
   /** A status typed in an issue's note that its team doesn't have. */
   linearNoState: (issue: string, state: string) => string;
+  linearNoDay: (issue: string, said: string) => string;
+  linearNoPriority: (issue: string, said: string, all: string) => string;
   /** Someone an issue was given to: no one in the team, or more than one, has that name. */
   linearNoPerson: (issue: string, name: string) => string;
   linearManyPeople: (issue: string, name: string, who: string) => string;
@@ -545,6 +547,8 @@ export const TEXTS: Record<Language, Texts> = {
     unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
     linearRefused: 'o Linear recusou a chave da API: põe uma nova no ecrã Contas',
     linearUnsent: (n) => `${n} ${n === 1 ? 'mudança' : 'mudanças'} por enviar ao Linear`,
+    linearNoDay: (issue, said) => `${issue}: "${said}" não é um dia; escreve-o como 2026-12-31`,
+    linearNoPriority: (issue, said, all) => `${issue}: "${said}" não é uma prioridade do Linear (${all}); ficou como estava`,
     linearNoState: (issue, state) => `${issue}: a equipa não tem o estado "${state}" no Linear; ficou como estava`,
     linearNoPerson: (issue, name) => `${issue}: não há ninguém chamado "${name}" na equipa do Linear; não foi atribuída`,
     linearManyPeople: (issue, name, who) => `${issue}: "${name}" pode ser ${who}; escreve o nome completo`,
@@ -812,6 +816,8 @@ export const TEXTS: Record<Language, Texts> = {
     unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,
     linearRefused: 'Linear refused the API key: enter a new one on the Accounts screen',
     linearUnsent: (n) => `${plural(n, 'change', 'changes')} not sent to Linear yet`,
+    linearNoDay: (issue, said) => `${issue}: "${said}" is not a day; write it as 2026-12-31`,
+    linearNoPriority: (issue, said, all) => `${issue}: "${said}" is not a priority in Linear (${all}); it stays as it was`,
     linearNoState: (issue, state) => `${issue}: its team has no "${state}" status in Linear; it stays as it was`,
     linearNoPerson: (issue, name) => `${issue}: no one in its Linear team is called "${name}"; it was not assigned`,
     linearManyPeople: (issue, name, who) => `${issue}: "${name}" could be ${who}; write the full name`,

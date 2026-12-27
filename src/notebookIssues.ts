@@ -4,10 +4,10 @@
 import { promises as fs } from 'node:fs';
 import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
-import { safeLinearUrl } from './linear.ts';
-import { DONE_SHOWN, said, tidy } from './linearNotes.ts';
+import { PRIORITIES, safeLinearUrl } from './linear.ts';
+import { DONE_SHOWN, priorityNamed, said, tidy } from './linearNotes.ts';
 import { yaml } from './mediaDetails.ts';
-import { type Chapter, chapters } from './notebook.ts';
+import { type Chapter, chapters, isDate } from './notebook.ts';
 import { loadState } from './state.ts';
 import { NoteError } from './noteEditor.ts';
 import { setOrAddProperties } from './vault/frontmatter.ts';
@@ -24,6 +24,8 @@ export interface IssueItem {
   states: string[];
   assignee?: string;
   due?: string;
+  /** Linear's word for it; none without one. */
+  priority?: string;
   closed?: string;
   url?: string;
 }
@@ -40,8 +42,6 @@ async function statesKept(c: Where): Promise<{ of: Map<string, string[]>; column
     columns: [...now].length === 0 ? kept.columns : Object.keys(teams).length === 1 ? [...now] : kept.columns.filter((s) => now.has(s)),
   };
 }
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The open issues and those done in the last days, as on the board; the folder's other notes come after. */
 export async function issuesPage(c: Where, folder: string, now: Date): Promise<{ columns: string[]; items: IssueItem[]; others: Chapter[] }> {
@@ -61,9 +61,10 @@ export async function issuesPage(c: Where, folder: string, now: Date): Promise<{
         continue;
       }
       const url = safeLinearUrl(get('url'));
+      const priority = PRIORITIES[priorityNamed(get('priority')) ?? 0];
       items.push({
         note: n.note, issue, title: get('title') || n.name, state: get('state'), states: of.get(issue) ?? columns,
-        ...(get('assignee') ? { assignee: get('assignee') } : {}), ...(DATE.test(get('due')) ? { due: get('due') } : {}), ...(closed ? { closed } : {}), ...(url ? { url } : {}),
+        ...(get('assignee') ? { assignee: get('assignee') } : {}), ...(isDate(get('due')) ? { due: get('due') } : {}), ...(priority ? { priority } : {}), ...(closed ? { closed } : {}), ...(url ? { url } : {}),
       });
     }
     if (rest.length) others.push({ ...ch, notes: rest });
@@ -73,14 +74,15 @@ export async function issuesPage(c: Where, folder: string, now: Date): Promise<{
   return { columns, items, others };
 }
 
-/** Writes another state in an issue's note, only one its team has. */
-export async function issueState(c: Where, note: string, state: string): Promise<(text: string) => string> {
+/** Writes another state (only one its team has), day or priority in an issue's note. */
+export async function issueChanged(c: Where, what: string, value: string): Promise<(text: string) => string> {
   const { of } = await statesKept(c);
   return (text) => {
     const issue = said(text, 'issue');
     if (!issue || !of.has(issue)) throw new NoteError('This note is not an issue any more.');
-    if (!of.get(issue)!.includes(state)) throw new NoteError('Its team in Linear has no such state.');
-    const next = setOrAddProperties(text, { state: yaml(state) });
+    if (what === 'state' ? !of.get(issue)!.includes(value) : what === 'due' ? value !== '' && !isDate(value) : what !== 'priority' || !PRIORITIES.includes(value)) throw new NoteError(what === 'state' ? 'Its team in Linear has no such state.' : 'Unknown day.');
+    if (said(text, what) === value) return text;
+    const next = setOrAddProperties(text, { [what]: value && yaml(value) });
     if (next === null) throw new NoteError('This note has no properties to write in.');
     return next;
   };
