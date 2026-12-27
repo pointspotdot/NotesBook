@@ -109,8 +109,9 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
   can be done safely (see below).
 - **Phone:** three cards, each with a pill saying how it is: the **phone app** (its last sync, whether its files are
   reaching this PC, its version; until it has synced once, the steps to set it up), **Obsidian on this PC** (the
-  service's notes reach the phone only while it's open), and **the app** (the latest release's QR code, and **Copy the
-  app**, which copies the one built on this PC to the APK folder).
+  service's notes reach the phone only while it's open, with a sync plugin; while it's closed, **Open Obsidian** opens
+  it), and **the app** (the latest release's QR code, and **Copy the app**, which copies the one built on this PC to
+  the APK folder).
 - **Log:** the end of NotesBook's log (its last 500 lines) as a table of time, level and message, newest at the
   bottom, read again every 10 seconds while the screen is open. An error's details (a stack trace) are in its message.
   Each day starts with its own line, and each time the service started is marked START. Warnings and errors are

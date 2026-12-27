@@ -11,6 +11,18 @@ const card = (title, status, ...body) => el('div', { class: 'card' }, el('h2', {
 const kv = (k, v) => [el('span', { class: 'muted', text: k }), el('span', { text: v })];
 const help = (section, text) => el('a', { href: '#/help/phone-app', title: section, text });
 
+let opening = 0;
+/** Obsidian takes a few seconds to open: the screen is read again until it is, for half a minute at most. */
+async function untilOpen() {
+  const mine = ++opening;
+  for (let i = 0; i < 15; i++) {
+    await new Promise((done) => setTimeout(done, 2000));
+    if (mine !== opening || $('#screen-phone').hidden) return;
+    const r = await api('GET', '/api/phone').catch(() => null);
+    if (r?.data?.obsidianRunning) return void loadPhone();
+  }
+}
+
 export async function loadPhone() {
   const box = $('#phone-info');
   const [{ data }, status] = await Promise.all([api('GET', '/api/phone'), api('GET', '/api/status')]);
@@ -52,7 +64,8 @@ export async function loadPhone() {
   const obsidianCard = card(tr`Obsidian on this PC`, data.obsidianRunning ? pill('ok', tr`running`) : pill('off', tr`not running`),
     el('p', { class: 'muted', text: data.obsidianRunning || !syncMethod?.plugin
       ? tr`Notes NotesBook writes reach the phone through ${syncName}.`
-      : tr`Notes NotesBook writes reach the phone once Obsidian is open here: sync plugins only sync while it is. Vault sync: ${syncName} (General).` }));
+      : tr`Notes NotesBook writes reach the phone once Obsidian is open here: sync plugins only sync while it is. Vault sync: ${syncName} (General).` }),
+    data.obsidianUri ? el('p', {}, el('a', { class: 'button', href: data.obsidianUri, text: tr`Open Obsidian`, on: { click: () => void untilOpen() } })) : null);
 
   // The app: the latest release (QR code) and the one built here (copied to the APK folder).
   const latest = status.data?.updates?.result === 'ok' ? status.data.updates.latest : null;

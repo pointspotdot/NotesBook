@@ -117,8 +117,8 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
 - **Telemóvel:** três cartões, cada um com uma marca a dizer como está: a **app do telemóvel** (a última
   sincronização, se os ficheiros dela estão a chegar a este PC, a versão; e, até ter sincronizado uma vez, os passos
   para a preparar), **o Obsidian neste PC** (com um plugin de sincronização, as notas do serviço só chegam ao
-  telemóvel enquanto ele está aberto), e **a app** (o código QR da última versão, e **Copiar a app**, que copia a que
-  foi feita neste PC para a pasta do APK).
+  telemóvel enquanto ele está aberto; quando está fechado, **Abrir o Obsidian** abre-o), e **a app** (o código QR da
+  última versão, e **Copiar a app**, que copia a que foi feita neste PC para a pasta do APK).
 - **Registo:** o fim do registo do NotesBook (as últimas 500 linhas) numa tabela com a hora, o nível e a mensagem, o
   mais recente em baixo, lido outra vez a cada 10 segundos enquanto o ecrã está aberto. Os pormenores de um erro estão
   na mensagem dele. Cada dia começa com a sua linha, e cada arranque do serviço tem a marca INÍCIO. Os avisos e os

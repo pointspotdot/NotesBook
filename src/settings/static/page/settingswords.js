@@ -550,6 +550,7 @@ export const PAGE = {
   'Obsidian on this PC': 'O Obsidian neste PC',
   'running': 'aberto',
   'not running': 'fechado',
+  'Open Obsidian': 'Abrir o Obsidian',
   'Notes NotesBook writes reach the phone through {0}.': 'As notas que o NotesBook escreve chegam ao telemóvel através de {0}.',
   'Notes NotesBook writes reach the phone once Obsidian is open here: sync plugins only sync while it is. Vault sync: {0} (General).': 'As notas que o NotesBook escreve só chegam ao telemóvel quando o Obsidian estiver aberto aqui: os plugins de sincronização só funcionam com ele aberto. Sincronização do vault: {0} (Geral).',
   'update: {0}': 'nova versão: {0}',
