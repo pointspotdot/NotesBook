@@ -35,7 +35,7 @@ const en = {
   about: 'About this screen',
   entries: { home: 'Start', look: 'Appearance', accounts: 'Accounts', obsidian: 'Obsidian', habits: 'Habits', review: 'Weekly review', notifications: 'Notifications', phone: 'Phone', advanced: 'Advanced', help: 'Help' },
   inTab: { accounts: 'Accounts' },
-  places: { templates: 'Templates', overview: 'Overview', welcome: 'Getting started', accounts: 'Google', calendars: 'Calendars', tasks: 'Tasks', linear: 'Linear', phone: 'The app', 'general/phone': 'How the vault gets there', structure: 'Folders and notes', 'structure/review': 'Weekly review', vault: 'Vault check', apps: 'Media apps', general: 'General', 'general/move': 'Move to another PC', log: 'Log' },
+  places: { obsidian: 'Connect to Obsidian', templates: 'Templates', overview: 'Overview', welcome: 'Getting started', accounts: 'Google', calendars: 'Calendars', tasks: 'Tasks', linear: 'Linear', phone: 'The app', 'general/phone': 'How the vault gets there', structure: 'Folders and notes', 'structure/review': 'Weekly review', vault: 'Vault check', apps: 'Media apps', general: 'General', 'general/move': 'Move to another PC', log: 'Log' },
   placeTexts: {
     settings: 'How things are, and what needs you.', look: 'The language, the theme, how NotesBook opens, and the sections you see.', templates: 'What new notes start with: yours, and new ones made from pieces.', overview: 'The accounts, the last update, the phone and the version.', welcome: 'What is left to set up, step by step.',
     accounts: 'The Google accounts, and signing in.', calendars: 'Which calendars show in your day, and which make notes.', tasks: 'Which of your Google Tasks lists show in NotesBook.', linear: 'Your key for Linear, and a note for each issue.',
@@ -195,7 +195,7 @@ const pt = {
   about: 'Sobre este ecrã',
   entries: { home: 'Início', look: 'Aspeto', accounts: 'Contas', obsidian: 'Obsidian', habits: 'Hábitos', review: 'Revisão da semana', notifications: 'Avisos', phone: 'Telemóvel', advanced: 'Avançado', help: 'Ajuda' },
   inTab: { accounts: 'Contas' },
-  places: { templates: 'Modelos', overview: 'Resumo', welcome: 'Primeiros passos', accounts: 'Google', calendars: 'Calendários', tasks: 'Tarefas', linear: 'Linear', phone: 'A app', 'general/phone': 'Como o vault lá chega', structure: 'Pastas e notas', 'structure/review': 'Revisão da semana', vault: 'Verificação do vault', apps: 'Apps de media', general: 'Geral', 'general/move': 'Mudar de PC', log: 'Registo' },
+  places: { obsidian: 'Ligar ao Obsidian', templates: 'Modelos', overview: 'Resumo', welcome: 'Primeiros passos', accounts: 'Google', calendars: 'Calendários', tasks: 'Tarefas', linear: 'Linear', phone: 'A app', 'general/phone': 'Como o vault lá chega', structure: 'Pastas e notas', 'structure/review': 'Revisão da semana', vault: 'Verificação do vault', apps: 'Apps de media', general: 'Geral', 'general/move': 'Mudar de PC', log: 'Registo' },
   placeTexts: {
     settings: 'Como estão as coisas, e o que precisa de ti.', look: 'A língua, o tema, como o NotesBook abre, e os separadores que vês.', templates: 'Aquilo com que as notas novas começam: os teus, e novos, feitos com peças.', overview: 'As contas, a última atualização, o telemóvel e a versão.', welcome: 'O que falta preparar, passo a passo.',
     accounts: 'As contas Google, e iniciar sessão.', calendars: 'Que calendários aparecem no teu dia, e quais criam notas.', tasks: 'Que listas do Google Tasks aparecem no NotesBook.', linear: 'A tua chave do Linear, e uma nota para cada issue.',

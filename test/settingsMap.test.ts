@@ -45,6 +45,12 @@ test("Accounts has Google and Linear, and Google's calendars and tasks are insid
   for (const w of Object.values<any>(WORDS)) assert.deepEqual(Object.keys(w.inTab), [...new Set(Object.values(INSIDE))]);
 });
 
+test('the Vault check is inside Obsidian, beside connecting to it', () => {
+  assert.deepEqual(tabsOf(entryOf('vault')), ['obsidian', 'vault']);
+  assert.equal(placeNamed('Settings → Obsidian → Vault check', WORDS.en), '#/vault');
+  assert.equal(placeNamed('Definições → Obsidian', WORDS.pt), '#/obsidian');
+});
+
 test('the parts of General are groups it has', () => {
   assert.match(file('page', 'general.js'), /GROUPS = \[[^\]]*'phone'/);
   assert.match(file('page', 'general.js'), /group\('phone', /);

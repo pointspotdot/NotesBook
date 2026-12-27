@@ -8,12 +8,12 @@ export const ENTRIES = [
   { id: 'home', at: 'settings', holds: ['settings', 'overview', 'welcome'] },
   { id: 'look', at: 'look', holds: ['look', 'templates'] },
   { id: 'accounts', at: 'accounts', holds: ['accounts', 'calendars', 'tasks', 'linear'], tabs: true },
-  { id: 'obsidian', at: 'obsidian', holds: ['obsidian'] },
+  { id: 'obsidian', at: 'obsidian', holds: ['obsidian', 'vault'], tabs: true },
   { id: 'habits', at: 'habits', holds: ['habits'] },
   { id: 'review', at: 'structure/review', holds: ['structure/review'] },
   { id: 'notifications', at: 'notifications', holds: ['notifications'] },
   { id: 'phone', at: 'phone', holds: ['phone', 'general/phone'], tabs: true },
-  { id: 'advanced', at: 'advanced', holds: ['advanced', 'structure', 'vault', 'apps', 'general', 'general/move', 'log'] },
+  { id: 'advanced', at: 'advanced', holds: ['advanced', 'structure', 'apps', 'general', 'general/move', 'log'] },
   { id: 'help', at: 'help', holds: ['help'] },
 ];
 

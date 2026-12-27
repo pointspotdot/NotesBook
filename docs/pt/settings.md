@@ -47,9 +47,9 @@ abaixo são os mesmos, nestes sítios:
 - **Definições → Aspeto**: a língua, o tema, como usas o NotesBook, os separadores e os modelos.
 - **Definições → Contas**: aquilo a que o NotesBook se liga: o **Google**, com as contas, os **Calendários** e as
   **Tarefas** lá dentro, e o **Linear**.
-- **Definições → Obsidian**: o que falta para o Obsidian abrir as mesmas notas.
+- **Definições → Obsidian**: o que falta para o Obsidian abrir as mesmas notas, e a **Verificação do vault**.
 - **Definições → Hábitos**, **Definições → Avisos** e **Definições → Telemóvel**.
-- **Definições → Avançado**: as pastas e notas, a verificação do vault, as apps de media, o Geral, mudar de PC e o registo.
+- **Definições → Avançado**: as pastas e notas, as apps de media, o Geral, mudar de PC e o registo.
 - **Definições → Ajuda**: as perguntas e estes guias.
 
 A caixa no topo procura uma definição pelo nome, ou por outra palavra para a mesma coisa, e também na ajuda. **Sobre este

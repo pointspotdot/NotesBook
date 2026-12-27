@@ -46,9 +46,9 @@ below are the same, in these places:
 - **Settings → Appearance**: the language, the theme, how you use NotesBook, the sections and the templates.
 - **Settings → Accounts**: what NotesBook connects to: **Google**, with its accounts, **Calendars** and
   **Tasks** inside, and **Linear**.
-- **Settings → Obsidian**: what is missing for Obsidian to open the same notes.
+- **Settings → Obsidian**: what is missing for Obsidian to open the same notes, and the **Vault check**.
 - **Settings → Habits**, **Settings → Notifications** and **Settings → Phone**.
-- **Settings → Advanced**: folders and notes, the vault check, the media apps, General, moving to another PC and the log.
+- **Settings → Advanced**: folders and notes, the media apps, General, moving to another PC and the log.
 - **Settings → Help**: the questions and these guides.
 
 The box at the top looks for a setting by its name, or by another word for it, and in the help too. **About this screen**, at

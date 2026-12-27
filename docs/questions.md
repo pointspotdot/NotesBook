@@ -193,7 +193,7 @@ vault gets there**. See that it is running on both, and that both are online.
 ### Something isn't working. Where do I start?
 
 In **Settings → Start**: if NotesBook knows what is wrong, it says so there. If it says that all is well, try
-**Settings → Advanced → Vault check**, which finds what is missing and can add most of it. After that,
+**Settings → Obsidian → Vault check**, which finds what is missing and can add most of it. After that,
 [Troubleshooting](troubleshooting.md) goes through each problem.
 
 ### Why does a note show two texts and ask me to choose?
