@@ -173,9 +173,11 @@ a.row[href]:hover { background: var(--hover); }
 .told p { max-width: 62ch; margin: 2px 0 0; font: 16px/1.5 var(--serif); }
 .told .plain { flex: none; align-self: flex-start; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; }
-.folding h2 { margin: 18px 0 2px; }
-.folding h2 button { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-left: -8px; padding: 0 12px 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; }
-.folding h2 button:hover { background: var(--hover); }
+.folding :is(h2, h3) { margin: 18px 0 2px; }
+.folding :is(h2, h3) button { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-left: -8px; padding: 0 12px 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; }
+.folding :is(h2, h3) button:hover { background: var(--hover); }
+.its-states { padding-left: 18px; }
+.its-states h3 { margin-top: 6px; font-size: 16px; }
 .fold-mark { flex: none; width: 8px; height: 8px; margin: 0 3px; border: solid currentcolor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 [aria-expanded="false"] > .fold-mark { transform: rotate(-45deg); }
 .how-many { min-width: 28px; padding: 2px 9px; border: 1px solid var(--edge); border-radius: 14px; font-size: 14px; text-align: center; }
@@ -890,6 +892,11 @@ li > .links { padding: 4px 4px 14px; }
   .plain-table { width: 100%; margin: 4px 0 12px; border-collapse: collapse; }
   .plain-table :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
   .plain-table th { color: var(--soft); font-size: 14px; }
+  /* On the lines of the paper, which are what divides the rows. */
+  .write .titles { font: 16px/32px "Segoe UI", system-ui, sans-serif; white-space: normal; }
+  .titles .plain-table { margin: 0; }
+  .titles :is(th, td) { padding: 0 12px 0 0; border: 0; }
+  .titles tbody th { color: inherit; font-size: 16px; }
   .adds { margin-top: 12px; }
   .seven-days, .plan, .went { margin: 0 0 10px; padding: 0; list-style: none; }
   .seven-days li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }

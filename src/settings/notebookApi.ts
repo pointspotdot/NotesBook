@@ -16,7 +16,7 @@ import { addDays, localDate } from '../dates.ts';
 import * as notebook from '../notebook.ts';
 import { addToArea, addToRole, readArea, sortInArea } from '../notebookArea.ts';
 import { habitChoices, habitGiven, linkChosen, withTyped } from '../notebookDay.ts';
-import { addMedia, dayMedia } from '../notebookMedia.ts';
+import { addMedia, dayMedia, newTitle } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
 import { sameTask } from '../habitTasks.ts';
 import { editSettings, tasksToFollow } from './save.ts';
@@ -37,6 +37,7 @@ import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
 import { addPerson, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
 import { dayLists } from '../notebookDays.ts';
+import { mediaLists } from '../notebookMediaLists.ts';
 import { addDivider, archiveDivider, archived, finishMove, orderInNames, orderNames, renameDivider, restoreDivider } from '../notebookFolders.ts';
 import type { World } from '../obsidian.ts';
 import { obsidianRunning } from './phone.ts';
@@ -253,7 +254,7 @@ export class NotebookApi {
           return json(200, { note: await sortInArea(c, body) });
         case 'GET /api/notebook/days': {
           const its = (await this.editorFor(c).open(asked('note'))) ?? '';
-          return json(200, [...(await dayLists(c, asked('note'), its)), ...(await heatmaps(c, its, now))]);
+          return json(200, [...(await dayLists(c, asked('note'), its)), ...(await mediaLists(c, its, now)), ...(await heatmaps(c, its, now))]);
         }
         case 'GET /api/notebook/misc':
           return json(200, await readMisc(c, asked('folder'), asked('q')));
@@ -493,6 +494,7 @@ export class NotebookApi {
         case 'POST /api/notebook/put-back':
           return json(200, { made: await this.editorFor(c).putBack(text('note'), text('mine')) });
         case 'POST /api/notebook/new':
+          if (body?.kind !== undefined) return json(200, { note: await newTitle(c, body?.folder, body?.title, body.kind, now) });
           return json(200, { note: await notebook.newNote(c, body?.folder, body?.title, await projectTextFor(c, body?.folder, now, body?.type)) });
         case 'GET /api/notebook/inboxes':
           return json(200, await readInbox(c));

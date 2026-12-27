@@ -152,6 +152,12 @@ test('the window remembers which parts of Today are folded', async () => {
   assert.deepEqual(await nb.foldedParts(dir), ['media']);
   await assert.rejects(nb.setFolded(dir, 'habits', true), /part/);
   await assert.rejects(nb.setFolded(dir, 'tasks', 'yes'), /part/);
+  await nb.setFolded(dir, 'shelf:book', true);
+  await nb.setFolded(dir, 'shelf:film:want', true);
+  assert.deepEqual(await nb.foldedParts(dir), ['media', 'shelf:book', 'shelf:film:want']);
+  await nb.setFolded(dir, 'shelf:book', false);
+  assert.deepEqual(await nb.foldedParts(dir), ['media', 'shelf:film:want']);
+  for (const part of ['shelf', 'shelf:hat', 'shelf:book:lost', 'shelf:book:want:x']) await assert.rejects(nb.setFolded(dir, part, true), /part/);
 });
 
 test("a divider's kind of page: a calendar for the daily notes, a list for the rest, or what was chosen", async () => {

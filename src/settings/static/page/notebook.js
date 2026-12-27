@@ -356,9 +356,23 @@ function heatmap(heat) {
   return el('div', { class: 'heatmap' }, el('div', { class: 'heat-top' }, before, title, after, count), room, el('div', { class: 'heat-foot soft' }, says, el('div', { class: 'heat-keys' }, key)));
 }
 
+/** A list of titles, in place of its code in the media hub: a table, in parts when it's by type. */
+function titlesDrawn({ columns, groups }) {
+  if (!groups.length) return el('span', { class: 'worked-days' }, el('span', { class: 'soft', text: w.emptyList }));
+  const part = (p) => {
+    const text = p.date ? shortDay(localDay(p.date)) : p.text;
+    return p.note ? el('a', { href: to.note(p.note), text }) : p.url ? el('a', { href: p.url, target: '_blank', rel: 'noreferrer', text }) : text;
+  };
+  return el('div', { class: 'wide-table titles' }, el('table', { class: 'plain-table' },
+    el('thead', {}, el('tr', {}, columns.map((c) => el('th', { scope: 'col', text: c })))),
+    groups.map((g) => el('tbody', {}, g.name ? el('tr', {}, el('th', { scope: 'rowgroup', colspan: columns.length, text: g.name })) : null,
+      g.rows.map((r) => el('tr', {}, r.map((parts) => el('td', {}, parts.flatMap((p, i) => [i ? ', ' : '', part(p)])))))))));
+}
+
 /** The days of a list, in place of its code in a note: a label for each, by month, with who was there. */
 function daysDrawn(list) {
   if (list.heat) return heatmap(list.heat);
+  if (list.table) return titlesDrawn(list.table);
   if (!list.days.length) return el('span', { class: 'worked-days' }, el('span', { class: 'soft', text: w.noDaysYet }));
   const months = Map.groupBy(list.days, (d) => d.date.slice(0, 7));
   return el('span', { class: 'worked-days' }, [...months.values()].map((days) => el('span', { class: 'worked-month' },
@@ -383,16 +397,17 @@ for (const type of ['dragover', 'drop']) addEventListener(type, (e) => {
 /** A divider's title, with a button that asks for a new note's name. */
 function folderTop(folder, ...tools) {
   const typed = divider(folder).kind === 'projects' && !book.readOnly ? typePick(folder) : null;
+  const titled = divider(folder).kind === 'shelf' && !book.readOnly ? titlePick() : null;
   const says = el('p', { class: 'status bad', role: 'status' });
   const name = el('input', { type: 'text', 'aria-label': w.noteName, placeholder: w.noteName, maxlength: 80 });
   const form = el('form', { class: 'inline', hidden: true, on: { submit: async (e) => {
     e.preventDefault();
     try {
-      location.hash = to.note((await ask('/api/notebook/new', { folder, title: name.value, ...(typed?.value ? { type: typed.value } : {}) })).note);
+      location.hash = to.note((await ask('/api/notebook/new', { folder, title: name.value, ...(typed?.value ? { type: typed.value } : {}), ...(titled && titled.value !== PLAIN ? { kind: titled.value } : {}) })).note);
     } catch (err) {
       says.textContent = err.message;
     }
-  } } }, name, typed, el('button', { class: 'button main', text: w.create }));
+  } } }, name, typed, titled, el('button', { class: 'button main', text: w.create }));
   const start = el('button', { type: 'button', class: 'button main', text: w.newNote, 'aria-expanded': 'false', on: { click: () => {
     form.hidden = !form.hidden;
     start.setAttribute('aria-expanded', String(!form.hidden));
@@ -400,6 +415,12 @@ function folderTop(folder, ...tools) {
   } } });
   return [el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), ...tools, book.readOnly ? null : start), ...(book.readOnly ? [] : [form]), says];
 }
+
+/** On a shelf, a new note that isn't a title: its hub, or a list. */
+const PLAIN = 'note';
+/** What a new title on a shelf is: it has to be said, as only a note with a type is among the covers. */
+const titlePick = () => el('select', { 'aria-label': w.titleKind, required: true }, el('option', { value: '', text: w.titleKind }),
+  Object.entries(w.oneMedia).map(([k, text]) => el('option', { value: k, text: `${ICONS[k]} ${text}` })), el('option', { value: PLAIN, text: w.justNote }));
 
 /** The kinds a new project can be, and the way to one more. */
 function typePick(folder) {
@@ -676,9 +697,12 @@ async function showShelf(folder, mine) {
   const body = el('div', { class: s.shelves.length ? 'cards-here' : null });
   const draw = () => {
     const only = shown.get(folder);
+    const alone = Boolean(only) || kinds.length < 2;
+    const many = (n) => el('span', { class: 'soft', text: ` ${n}` });
     let count = 0;
-    body.replaceChildren(...s.shelves.flatMap(({ shelf, items }) => {
-      const some = bar.see(only ? items.filter((i) => i.kind === only) : items);
+    // By type and, in each, by how it stands: only what there is. With one type alone, its name would say nothing.
+    const states = (kind) => s.shelves.flatMap(({ shelf, items }) => {
+      const some = bar.see(items.filter((i) => i.kind === kind));
       count += some.length;
       if (!some.length) return [];
       const ul = el('ul', { class: 'shelf' }, some.slice(0, ON_SHELF).map((i) => onShelf(i, shelf)));
@@ -687,7 +711,12 @@ async function showShelf(folder, mine) {
         all.remove();
         ul.children[ON_SHELF].querySelector('a').focus();
       } } }) : null;
-      return [el('section', {}, el('h2', {}, w.shelves[shelf], el('span', { class: 'soft', text: ` ${some.length}` })), ul, all)];
+      return [folding(`shelf:${kind}:${shelf}`, [w.shelves[shelf], many(some.length)], 0, [ul, all], null, alone ? 'h2' : 'h3').box];
+    });
+    body.replaceChildren(...(only ? [only] : kinds).flatMap((kind) => {
+      const before = count;
+      const its = states(kind);
+      return alone || !its.length ? its : [folding(`shelf:${kind}`, [`${ICONS[kind]} ${w.media[kind]}`, many(count - before)], 0, el('div', { class: 'its-states' }, its)).box];
     }));
     bar.count(count);
     for (const b of filter.children) b.setAttribute('aria-pressed', String((b.dataset.kind || undefined) === only));
@@ -3826,8 +3855,8 @@ function habitField(h, change, choices) {
 }
 /** The way to the note with the habits' heatmaps, when there is one. */
 const habitsLink = (tag) => (book.habits ? el(tag, { class: 'to-habits' }, el('a', { href: to.note(book.habits), text: `📊 ${w.allHabits}` })) : null);
-/** A part of Today whose title folds it, and stays so; folded, it says how many are `left`. */
-function folding(part, name, left, inside, beside = null) {
+/** A part of a page whose title folds it, and stays so; folded, it says how many are `left`. */
+function folding(part, name, left, inside, beside = null, heading = 'h2') {
   const count = el('span', { class: 'how-many' });
   const body = el('div', { id: `part-${part}` }, inside);
   const button = el('button', { type: 'button', 'data-key': `fold ${part}`, 'aria-controls': body.id, on: { click: () => {
@@ -3846,7 +3875,7 @@ function folding(part, name, left, inside, beside = null) {
     if (beside) beside.hidden = folded;
   };
   draw();
-  return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el('h2', {}, button), beside), body), draw };
+  return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el(heading, {}, button), beside), body), draw };
 }
 function dayTop(d, change, choices) {
   const fields = d.habits.filter((h) => h.input === 'text' && (h.typed || !book.readOnly));

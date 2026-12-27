@@ -14,8 +14,9 @@ import { dayMaking, MAKING_PROPERTY } from './making.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
 import { mediaNotes } from './mediaDetails.ts';
 import { ALBUM, ARTIST, folderFor, mediaNoteText } from './mediaLink.ts';
-import { type Cover, MEDIA_KINDS, PAUSED, pictures, PLAY_KEYS } from './notebook.ts';
+import { type Cover, createIn, MEDIA_KINDS, mustBeDivider, PAUSED, pictures, PLAY_KEYS } from './notebook.ts';
 import { NoteError } from './noteEditor.ts';
+import { textFor } from './notebookTemplates.ts';
 import { inProgress, vaultNotes } from './projects.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
@@ -117,6 +118,32 @@ function titleStates(text: string, k: typeof PLAY_KEYS, s: Texts['mediaStatus'],
   const start: Record<string, string> = get(k.start) ? {} : { [k.start]: today };
   if (finished) return { [k.status]: s.done[word], ...start, [k.end]: today, ...stars };
   return s.now.includes(status) ? start : { [k.status]: s.now[word], ...start };
+}
+
+/**
+ * A new title on a shelf, from its "New note": with its type, so that it's among the covers and not with the other notes.
+ * It starts from the section's own template, or from the Media one. In the media folder it goes where the others of its
+ * type are; on another shelf, in that section. Returns its path in the vault.
+ */
+export async function newTitle(c: Where & Pick<Config, 'stateDir'>, folder: unknown, title: unknown, kind: unknown, now: Date): Promise<string> {
+  const type = MEDIA_KINDS.indexOf(kind as (typeof MEDIA_KINDS)[number]);
+  if (type < 0) throw new NoteError('Unknown kind of media.');
+  const name = safeName(typeof title === 'string' ? title : '').replace(/^[\s.]+/, '');
+  if (!name) throw new NoteError('Give the note a name.');
+  const section = await mustBeDivider(c, folder);
+  const io = new VaultIO(true, () => {});
+  const t = texts(c.language);
+  const k = mediaKeys(t);
+  const own = type === ARTIST ? '' : (await textFor(c, section, now))(name);
+  const text = own || (await mediaNoteText(c, io, name, type, now));
+  // Wanted until it says otherwise, as a title shared from the phone. An artist has no status.
+  const wanted = type !== ARTIST && !(readProperty(text, k.status) ?? '').trim();
+  const values = { [k.type]: t.mediaTypes[type], ...(wanted ? { [k.status]: t.mediaStatus.want } : {}) };
+  // Null when they are there already, too: only a template without properties needs them on top.
+  const whole = setOrAddProperties(text, values) ?? (readProperty(text, k.type) !== undefined ? text : `---\n${Object.entries(values).map(([key, v]) => `${key}: ${v}`).join('\n')}\n---\n${text}`);
+  const media = c.vault.mediaFolder.split(/[\\/]/).filter(Boolean).join('/');
+  const dir = media && `${media}/`.startsWith(`${section}/`) ? await folderFor(c, io, type, await mediaNotes(c as Config), type === ARTIST ? name : undefined) : section;
+  return createIn(c, dir, name, () => whole);
 }
 
 /** `change` changes a note there already, joining what others changed meanwhile (noteEditor.ts). */
