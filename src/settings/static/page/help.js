@@ -116,6 +116,7 @@ const guideTexts = () => ({
   notebook: tr`What each page does, the sections, writing, pictures and PDFs.`,
   'getting-started': tr`From installing to the first day, step by step.`,
   'google-setup': tr`The Google project NotesBook signs in through.`,
+  'using-the-phone': tr`The everyday things in the Android app, and why it asks for each permission.`,
   'phone-app': tr`Installing the Android app, and how the vault reaches the phone.`,
   settings: tr`Every screen, one by one, and the icon next to the clock.`,
   linear: tr`Connecting it, your issues in the agenda and on a board, and changing them.`,

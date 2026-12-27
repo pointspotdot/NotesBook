@@ -30,9 +30,19 @@ For steps, workouts or sleep in your habits, also tap **Health Connect** in the 
 - **+** at the top adds a note, a task, something you read or watched, or someone you were with.
 - **The pencil** opens a note to write, and **✓** saves it.
 - **The gear** opens the settings.
+- **Help**, in **More**, answers most questions, also without internet.
 - **To write something down quickly**, share it from any app to **NotesBook inbox**, or put the widget on your home screen.
 
 Some things are only on the PC, such as reading a PDF beside a note or adding a type of project. When you update NotesBook on
 the PC, update the app too.
 
-More: [the phone app's guide](https://github.com/pointspotdot/NotesBook/blob/main/docs/phone-app.md)
+## What it asks for, and why
+
+- **The folder with your notes**, to show them and to write in them. It sees only the one you choose.
+- **Health Connect**, for steps, sleep and the like, only if your habits use them. It reads and never changes them.
+- **Notifications**, only if you turn on a notice.
+
+You can refuse the last two. The app has no internet permission, so it can't send your notes anywhere, and it doesn't ask for
+the camera, your photos or your location. [Each one, explained](https://github.com/pointspotdot/NotesBook/blob/main/docs/using-the-phone.md#the-permissions-and-why).
+
+More: [using NotesBook on your phone](https://github.com/pointspotdot/NotesBook/blob/main/docs/using-the-phone.md) · [the phone app's guide](https://github.com/pointspotdot/NotesBook/blob/main/docs/phone-app.md)

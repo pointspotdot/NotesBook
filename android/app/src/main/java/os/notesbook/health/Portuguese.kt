@@ -24,7 +24,7 @@ object Portuguese {
         "Allow the missing ones" to "Permitir os que faltam", "Open Health Connect" to "Abrir o Health Connect",
         "Allowed" to "Permitido", "Not allowed" to "Por permitir", "Not on this phone" to "Este telemóvel não tem",
         "Reading in the background" to "Leitura em segundo plano",
-        "Widget look" to "Aspeto do widget", "Notifications" to "Notificações", "About" to "Sobre a app",
+        "Widget look" to "Aspeto do widget", "Notifications" to "Notificações", "About" to "Sobre a app", "Help and permissions" to "Ajuda e permissões",
         "Remind me to send files to the PC" to "Lembrar-me de enviar os ficheiros para o PC",
         "After a background sync that changed them: a notification that opens Obsidian to send them. Not while the widget is on the home screen: its status line says it." to
             "Depois de uma sincronização em segundo plano que os mudou: uma notificação que abre o Obsidian para os enviar. Com o widget no ecrã principal não aparece: a linha de estado dele já o diz.",

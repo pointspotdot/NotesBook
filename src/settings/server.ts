@@ -77,7 +77,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css'
 
 /** The help pages, in this order: docs/<name>.md. */
 export const HELP_DOCS = [
-  'questions', 'notebook', 'getting-started', 'google-setup', 'phone-app', 'settings', 'linear', 'vault-roles-and-habits', 'how-it-works', 'obsidian', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
+  'questions', 'notebook', 'getting-started', 'google-setup', 'using-the-phone', 'phone-app', 'settings', 'linear', 'vault-roles-and-habits', 'how-it-works', 'obsidian', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
 ];
 /** Those about the notebook: only when it's turned on. */
 const NOTEBOOK_DOCS = ['questions', 'notebook'];

@@ -176,7 +176,12 @@ leva lá.
 ### Como ponho o NotesBook no telemóvel?
 
 Vai a **Definições → Telemóvel → A app**, que tem a app e o que falta fazer. É só para Android.
-[App do telemóvel](phone-app.md) tem os passos todos.
+[App do telemóvel](phone-app.md) tem os passos todos, e [Usar o NotesBook no telemóvel](using-the-phone.md) o que fazer a seguir.
+
+### Que permissões pede a app do telemóvel, e para quê?
+
+Para a pasta das tuas notas e, se os teus hábitos os usarem, para os passos, o sono e parecidos. Não tem acesso à internet,
+por isso não os consegue enviar para lado nenhum. [As permissões, e para que são](using-the-phone.md#as-permissões-e-para-que-são) explica uma a uma.
 
 ### Porque é que uma nota ainda não está no telemóvel?
 

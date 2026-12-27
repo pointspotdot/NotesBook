@@ -31,10 +31,20 @@ pede.
 - O **+**, no topo, junta uma nota, uma tarefa, alguma coisa que leste ou viste, ou alguém com quem estiveste.
 - O **lápis** abre uma nota para escreveres, e o **✓** guarda.
 - A **roda dentada** abre as definições.
+- A **Ajuda**, no **Mais**, responde a quase tudo, também sem internet.
 - **Para apontares alguma coisa depressa**, partilha-a de qualquer app com a **Inbox do NotesBook**, ou põe o widget no ecrã
   principal.
 
 Algumas coisas só existem no PC, como ler um PDF ao lado de uma nota ou adicionar um tipo de projeto. Quando
 atualizares o NotesBook no PC, atualiza também a app.
 
-Mais: [o guia da app do telemóvel](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/phone-app.md)
+## O que pede, e para quê
+
+- **A pasta das tuas notas**, para as mostrar e escrever nelas. Só vê a que escolheres.
+- **O Health Connect**, para os passos, o sono e parecidos, só se os teus hábitos os usarem. Lê-os e nunca os muda.
+- **Notificações**, só se ligares um aviso.
+
+Podes recusar as duas últimas. A app não tem permissão de internet, por isso não consegue enviar as tuas notas para lado
+nenhum, e não pede a câmara, as fotografias nem a localização. [Cada uma, explicada](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/using-the-phone.md#as-permissões-e-para-que-são).
+
+Mais: [usar o NotesBook no telemóvel](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/using-the-phone.md) · [o guia da app do telemóvel](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/phone-app.md)

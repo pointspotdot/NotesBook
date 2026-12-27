@@ -97,6 +97,7 @@ import os.notesbook.health.log.FoundNote
 import os.notesbook.health.log.HomeDay
 import os.notesbook.health.log.HomePage
 import os.notesbook.health.log.DayLayout
+import os.notesbook.health.log.Help
 import os.notesbook.health.log.Issue
 import os.notesbook.health.log.Issues
 import os.notesbook.health.log.LinearLayout as Linear
@@ -232,6 +233,8 @@ class MainActivity : ComponentActivity() {
     /** Every habit's days, and how long each has been kept up. */
     private data class Habits(val today: LocalDate, val marks: Map<LocalDate, DayMarks>, val records: List<HabitRecord>, val targets: Map<String, Double>, val layout: DayLayout) : Shown
     private data class Problem(val why: String) : Shown
+    /** The help the app carries; [linear]: whether its issues are used. */
+    private data class Helping(val linear: Boolean) : Shown
     /** What waits to be filed: in the vault's inbox (null without one), and in each area's. */
     private data class Inbox(val own: List<DayVault.Listed>?, val areas: List<DayVault.Waiting>) : Shown
     /** [makes]: whether the day's note can be made here. */
@@ -362,7 +365,7 @@ class MainActivity : ComponentActivity() {
         go(place.copy(writing = true))
     }
 
-    private fun back() = if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
+    private fun back() = if (place.folder == HELP.folder) go(place.from ?: Place(), backTo = place.from?.down ?: 0) else if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
 
     private fun go(to: Place, backTo: Int = 0) {
         if (to.note != null && place.note == null) listAt = paperScroll.scrollY
@@ -397,9 +400,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         words = Words.of(prefs.language)
         savedInstanceState?.getStringArray(STATE_PLACE)?.let { place = Place(it[0], it[1], it[2] == "writing", it[3] != null, cooking = it[2] == "cooking", from = when (val from = it.getOrNull(4)) { null -> null; "home" -> HOME; "inbox" -> INBOX; "find" -> FIND; "habits" -> HABITS; "today" -> Place(); else -> Place(from.substringBefore('/', ""), from) }); finding = it.getOrNull(5).orEmpty() }
+        // The screen turned, or went dark: what was open stays open.
+        savedInstanceState?.getStringArrayList(STATE_OPENED)?.let(opened::addAll)
         savedInstanceState?.getStringArray(STATE_PHOTO)?.let { photoFor = it[0]; photoGoes = Goes.valueOf(it[1] ?: "END"); writingAt = it[2]?.toInt() ?: -1 }
         // Closed while a note was being written: it goes on from there.
         if (savedInstanceState == null) Drafts.read(this)?.let { place = Place(it.folder, it.note, writing = true, text = it.day); say(words.draftBack) }
+        if (savedInstanceState == null && intent?.action == Help.SHOW && !place.writing) place = HELP
         goBack.isEnabled = place != Place()
         onBackPressedDispatcher.addCallback(this, goBack)
         build()
@@ -416,8 +422,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The help, asked for in the settings. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Help.SHOW && !place.writing) help()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putStringArrayList(STATE_OPENED, ArrayList(opened))
         outState.putStringArray(STATE_PHOTO, arrayOf(photoFor, photoGoes.name, "$writingAt"))
         outState.putStringArray(STATE_PLACE, arrayOf(place.folder, place.note, if (place.writing) "writing" else if (place.cooking) "cooking" else null, if (place.text) "text" else null, when (place.from) { null -> null; HOME -> "home"; INBOX -> "inbox"; FIND -> "find"; HABITS -> "habits"; else -> place.from?.note ?: "today" }, finding))
     }
@@ -604,7 +617,8 @@ class MainActivity : ComponentActivity() {
     private fun read(at: Place): Pair<Shown, List<Divider>?> = try {
         val vault = prefs.vaultUri?.let { DayVault(this, it) }
         val layout = vault?.layout
-        if (vault == null) NoVault to null
+        if (at.folder == HELP.folder && layout == null) Helping(false) to null
+        else if (vault == null) NoVault to null
         else if (layout == null) OldPc to null
         else {
             if (prefs.language != layout.language) prefs.language = layout.language
@@ -614,10 +628,10 @@ class MainActivity : ComponentActivity() {
             waits = vault.waiting()
             // The search finds notes that are in no divider too: the inbox's, or in one turned off.
             val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
-            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
+            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
         }
     } catch (e: Exception) {
-        Problem(e.message ?: e.javaClass.simpleName) to null
+        (if (at.folder == HELP.folder) Helping(false) else Problem(e.message ?: e.javaClass.simpleName)) to null
     }
 
     /** What is written in a day, to go on with; without its note, the day says so itself. */
@@ -887,12 +901,13 @@ class MainActivity : ComponentActivity() {
         // An older NotesBook on the PC says no dividers: only Today.
         val fixed = all.filter { it.to == HOME || it.to == Place() }
         val finding = place.folder == FIND.folder || place.from == FIND
-        val open = if (finding) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
+        val helping = place.folder == HELP.folder
+        val open = if (finding || helping) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
         // An empty Inbox stays there only while it's open.
         val empty = (waits ?: 0) == 0
         if (open != null && open !in fixed && !(empty && open.to == INBOX)) prefs.lastSection = open.to.folder
-        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
-        val here = if (finding) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
+        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else if (helping) Tab("❓ ${words.help.help}", ink(0xD8D3C8, 0x45434A), HELP) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
+        val here = if (finding || helping) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
         for ((i, t) in (fixed + listOfNotNull(third)).withIndex()) tabs.addView(tab(t.label, t.colour, ink(0x2B2B31, 0xFFFFFF), here = t === here) {
             // Tapped where it's open already, it goes back to the start of its own page.
             if (t !== here) go(t.to) else if (place.note != null) back() else paperScroll.smoothScrollTo(0, 0)
@@ -927,6 +942,7 @@ class MainActivity : ComponentActivity() {
                 taps(t.colour, 8, if (isSelected) C.text else null) { dialog.dismiss(); go(t.to) }
             }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (c > 0) marginStart = dp(8) })
         }, column(if (r > 0) 8 else 0))
+        whole.addView(row("❓  ${words.help.help}") { dialog.dismiss(); help() }, column().apply { marginStart = dp(18); marginEnd = dp(12); bottomMargin = dp(8) })
         dialog.window?.setGravity(Gravity.BOTTOM)
         dialog.window?.attributes = dialog.window?.attributes?.apply { y = dp(40) }
         dialog.asPaper()
@@ -982,16 +998,17 @@ class MainActivity : ComponentActivity() {
         if (v is Home) return homePage(v)
         if (v is Inbox) return inboxPage(v)
         if (v is Finding) return findPage()
+        if (v is Helping) return helpPage(v)
         if (v is Habits) return habitsPage(v)
         (v as? Day)?.from?.let(::backTo)
         dateHeading((v as? Day)?.date ?: LocalDate.now())
         when (v) {
-            NoVault -> message(words.chooseVault, words.chooseVaultButton) { settings() }
+            NoVault -> { message(words.chooseVault, words.chooseVaultButton) { settings() }; page.addView(row("❓  ${words.help.permissions}", C.accent) { help(Help.PERMISSIONS) }, column(12)) }
             OldPc -> message(words.updatePc, words.settings) { settings() }
             is Problem -> message("${words.cantRead}: ${v.why}", words.settings) { settings() }
             is NoNote -> if (v.makes) message(words.noNoteGit, words.makeDay) { change { it.createDay(v.date) } } else message(words.noNote, words.openObsidian) { openObsidian("obsidian://daily?vault=${ScreenText.encode(vaultName().orEmpty())}") }
             is Day -> day(v)
-            Finding, is Habits, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
+            Finding, is Habits, is Helping, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
         }
     }
 
@@ -1221,7 +1238,73 @@ class MainActivity : ComponentActivity() {
         setLineSpacing(0f, 1.15f)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         background = shape(Color.TRANSPARENT, 8, line)
-    }, column(14))
+    }, column(14)).also {
+        page.addView(row("❓  ${words.help.here}", C.accent) { help(when (d.kind) { "tasks" -> Help.HABITS; "issues" -> Help.LINEAR; "health" -> Help.MISSING; else -> Help.ADDING }) }, column(4))
+    }
+
+    // --- The help ---------------------------------------------------------------------------------------------------------------
+
+    /** Opens the help, at one of its subjects or at the start, to come back here from. */
+    private fun help(topic: Int? = null) {
+        go(HELP.copy(from = if (place.folder == HELP.folder) place.from else here()))
+        topic?.let { opened += "help $it"; helpAt = it }
+    }
+
+    /** The subject of the help to go down to, once. */
+    private var helpAt: Int? = null
+
+    /** The guide the app carries, in the notebook's language. */
+    private fun helpPage(v: Helping) {
+        val name = if (words === Words.PT) "pt" else "en"
+        val topics = Help.read(assets.open("help/$name.md").bufferedReader().use { it.readText() }, words === Words.PT)
+        title(words.help.help)
+        val box = field().apply {
+            hint = words.help.hint
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setText(lookFor)
+            setSelection(lookFor.length)
+            setOnEditorActionListener { _, _, _ -> getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); true }
+        }
+        page.addView(box, column(8))
+        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(all, column(8))
+        fun show() {
+            all.removeAllViews()
+            val asked = lookFor.trim()
+            if (asked.isEmpty()) said(all, topics[0].parts)
+            val its = Help.found(topics, asked).filter { v.linear || it != Help.LINEAR }
+            if (its.isEmpty()) all.addView(text(words.help.none(asked), 16f, soft), column(8))
+            for (i in its) {
+                val key = "help $i"
+                // The only one found is what was looked for.
+                val open = key in opened || asked.isNotEmpty() && its.size == 1
+                all.addView(row(topics[i].title) { if (!opened.remove(key)) opened += key; show() }.apply {
+                    typeface = Typeface.create("serif", Typeface.BOLD)
+                    textSize = 18f
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(if (open) R.drawable.ic_unfold else R.drawable.ic_fold)?.mutate()?.apply { setTint(C.text) }, null)
+                    ViewCompat.setAccessibilityHeading(this, true)
+                    ViewCompat.setStateDescription(this, if (open) words.unfolded else words.folded)
+                }, column(4))
+                if (i == helpAt) all.getChildAt(all.childCount - 1).let { row ->
+                    helpAt = null
+                    // After the page has gone to its top, as any that opens.
+                    paperScroll.post { paperScroll.post { paperScroll.scrollTo(0, android.graphics.Rect().also { paperScroll.offsetDescendantRectToMyCoords(row, it) }.top) } }
+                }
+                if (open) said(all, topics[i].parts)
+            }
+        }
+        box.doAfterTextChanged { if (lookFor != it.toString()) { lookFor = it.toString(); show() } }
+        show()
+    }
+
+    /** A subject's words, each paragraph apart. */
+    private fun said(to: LinearLayout, parts: List<Part>) {
+        for (p in parts) {
+            if (p.title.isNotEmpty()) to.addView(text(p.title, 16f, face = Typeface.DEFAULT_BOLD), column(16).apply { marginStart = dp(8) })
+            for (i in p.lines.indices) if (p.lines[i].isNotEmpty()) to.addView(text("", 16f).apply { setLineSpacing(dp(3).toFloat(), 1.1f); setTextIsSelectable(true); text = rich("", p.said(i)) }.withLinks(), column(if (i > 0 && p.lines[i - 1].isEmpty()) 14 else 6).apply { marginStart = dp(8); marginEnd = dp(8) })
+        }
+    }
 
     private fun dividerPage(v: Notes) {
         // A section with one area is that area.
@@ -4954,6 +5037,7 @@ class MainActivity : ComponentActivity() {
         const val UNDO_FOR = 15_000L
         const val STATE_PLACE = "place"
         const val STATE_PHOTO = "photo"
+        const val STATE_OPENED = "opened"
         /** The month's workouts shown before the rest is asked for. */
         const val WORKOUTS = 5
         /** How many of a folder's notes show before "Show all". */
@@ -4972,6 +5056,7 @@ class MainActivity : ComponentActivity() {
         private val FIND = Place("*find")
         private val INBOX = Place("*inbox")
         private val HABITS = Place("*habits")
+        private val HELP = Place("*help")
         /** How long after the last letter the search begins, in milliseconds. */
         const val TYPING = 300L
         val COLOURS = listOf(

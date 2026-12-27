@@ -37,6 +37,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import os.notesbook.health.log.Help
 import os.notesbook.health.log.DataType
 import java.time.Instant
 import java.time.ZoneId
@@ -172,6 +173,12 @@ class SyncActivity : ComponentActivity() {
             addView(pcRow())
         }, spaced(10))
         content.addView(heading("About"), spaced(28))
+        content.addView(card().apply {
+            setPadding(dp(16), dp(4), dp(8), dp(4))
+            infoRow(this, "Help and permissions", divider = false) {
+                startActivity(Intent(this@SyncActivity, MainActivity::class.java).setAction(Help.SHOW).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+        }, spaced(10))
         // What the app does: also the explanation Health Connect shows from its permission screens.
         content.addView(text(texts.getString(R.string.about), 13f, C.muted), spaced(8))
         content.addView(text(texts.getString(R.string.license, appVersion()), 12f, C.muted), spaced(8))

@@ -5,6 +5,9 @@ the Health Connect data your habits use (steps, workouts, sleep, water…) and w
 own, which the service on the PC reads to fill in your habits. The app is optional: without it, your habits are what you
 type in the daily note.
 
+For the everyday things, and why the app asks for each permission, see [Using NotesBook on your
+phone](using-the-phone.md). The app has the same guide inside, without internet: **More → Help**.
+
 ## Today on the phone
 
 **Today** is the day's note in the vault on your phone, the same one Obsidian opens there. What you write in Obsidian

@@ -176,7 +176,12 @@ to it.
 ### How do I put NotesBook on my phone?
 
 Go to **Settings → Phone → The app**, which has the app and what is left to do. It is for Android only.
-[Phone app](phone-app.md) has every step.
+[Phone app](phone-app.md) has every step, and [Using NotesBook on your phone](using-the-phone.md) what to do after.
+
+### What does the phone app ask permission for, and why?
+
+For the folder with your notes and, if your habits use them, for your steps, sleep and the like. It has no internet access,
+so it can't send them anywhere. [The permissions, and why](using-the-phone.md#the-permissions-and-why) goes one by one.
 
 ### Why isn't a note on my phone yet?
 

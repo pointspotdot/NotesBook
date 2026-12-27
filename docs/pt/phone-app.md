@@ -5,6 +5,9 @@ lê do Health Connect os dados que os teus hábitos usam (passos, treinos, sono,
 ficheiros próprios, que o serviço no PC lê para preencher os hábitos. A app é opcional: sem ela, os hábitos são o que
 escreves na nota diária.
 
+Para as coisas do dia a dia, e para que é cada permissão que a app pede, vê [Usar o NotesBook no
+telemóvel](using-the-phone.md). A app tem o mesmo guia lá dentro, sem internet: **Mais → Ajuda**.
+
 ## O Hoje no telemóvel
 
 O **Hoje** é a nota do dia do vault que está no teu telemóvel, a mesma que o Obsidian lá abre. O que escreves no Obsidian

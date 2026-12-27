@@ -111,6 +111,14 @@ data class RecipeWords(
     }
 }
 
+/** The help, and what opens it. */
+data class HelpWords(val help: String, val hint: String, val none: (String) -> String, val here: String, val permissions: String) {
+    companion object {
+        val EN = HelpWords("Help", "Search the help", { "Nothing in the help with “$it”." }, "How this works", "What the app asks for, and why")
+        val PT = HelpWords("Ajuda", "Procurar na ajuda", { "Nada na ajuda com “$it”." }, "Como funciona", "O que a app pede, e para quê")
+    }
+}
+
 /** Linear's issues: their page, what changes in them and making one. */
 data class IssueWords(
     val new: String, val what: String, val who: String, val mine: String, val team: String, val said: String, val sent: String,
@@ -213,6 +221,7 @@ data class Words(
     val course get() = if (this === PT) CourseWords.PT else CourseWords.EN
     val week get() = if (this === PT) WeekWords.PT else WeekWords.EN
     val issue get() = if (this === PT) IssueWords.PT else IssueWords.EN
+    val help get() = if (this === PT) HelpWords.PT else HelpWords.EN
     val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 
     companion object {

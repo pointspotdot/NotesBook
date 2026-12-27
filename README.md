@@ -41,7 +41,8 @@ The Android app opens the notebook in the vault on your phone, with the PC off t
 - **A widget and a share button**, to write something down without opening the app.
 
 It has no internet access: your own sync, such as Syncthing or Git, carries the vault between the two. See
-[Phone app](docs/phone-app.md).
+[Using NotesBook on your phone](docs/using-the-phone.md), with [why it asks for each
+permission](docs/using-the-phone.md#the-permissions-and-why), and [Phone app](docs/phone-app.md) to install it.
 
 ### In the background
 
@@ -116,6 +117,7 @@ English and Portuguese, see the [wiki](https://github.com/pointspotdot/NotesBook
 | [Using the notebook](docs/notebook.md) | The sections and their pages, Today, writing, images and PDFs |
 | [Google setup](docs/google-setup.md) | Your Google Cloud project and OAuth client, signing in, Workspace accounts |
 | [Linear](docs/linear.md) | Connecting it, your issues in the agenda and on a board, and changing them from here |
+| [Using NotesBook on your phone](docs/using-the-phone.md) | The everyday things in the app, and why it asks for each permission |
 | [Phone app](docs/phone-app.md) | The notebook on the phone, installing and setting up the app, and how the vault reaches it |
 | [Settings](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
