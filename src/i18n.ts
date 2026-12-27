@@ -271,6 +271,17 @@ export interface Texts {
   linearRefused: string;
   linearUnsent: (n: number) => string;
   /** A status typed in an issue's note that its team doesn't have. */
+  /** An issue's description and comments, in its note (linearTexts.ts); `linearSend` is read back there. */
+  linearDescription: string;
+  linearComments: string;
+  linearNewComment: string;
+  linearSend: string;
+  linearNoComments: string;
+  linearOlder: string;
+  linearResolved: string;
+  linearYours: string;
+  linearBoth: (issue: string) => string;
+  linearTextRefused: (issue: string) => string;
   linearNoState: (issue: string, state: string) => string;
   linearNoDay: (issue: string, said: string) => string;
   linearNoPriority: (issue: string, said: string, all: string) => string;
@@ -549,6 +560,16 @@ export const TEXTS: Record<Language, Texts> = {
     linearUnsent: (n) => `${n} ${n === 1 ? 'mudança' : 'mudanças'} por enviar ao Linear`,
     linearNoDay: (issue, said) => `${issue}: "${said}" não é um dia; escreve-o como 2026-12-31`,
     linearNoPriority: (issue, said, all) => `${issue}: "${said}" não é uma prioridade do Linear (${all}); ficou como estava`,
+    linearDescription: 'Descrição',
+    linearComments: 'Comentários',
+    linearNewComment: 'Novo comentário',
+    linearSend: 'Enviar para o Linear',
+    linearNoComments: 'Ainda sem comentários.',
+    linearOlder: 'Os mais antigos estão no Linear.',
+    linearResolved: 'resolvido',
+    linearYours: 'A tua versão: a descrição também mudou no Linear, e em cima está a de lá',
+    linearBoth: (issue) => `${issue}: a descrição mudou na nota e no Linear; ficou a do Linear, e a tua está por baixo, na nota`,
+    linearTextRefused: (issue) => `${issue}: o Linear não aceitou o que escreveste na nota`,
     linearNoState: (issue, state) => `${issue}: a equipa não tem o estado "${state}" no Linear; ficou como estava`,
     linearNoPerson: (issue, name) => `${issue}: não há ninguém chamado "${name}" na equipa do Linear; não foi atribuída`,
     linearManyPeople: (issue, name, who) => `${issue}: "${name}" pode ser ${who}; escreve o nome completo`,
@@ -818,6 +839,16 @@ export const TEXTS: Record<Language, Texts> = {
     linearUnsent: (n) => `${plural(n, 'change', 'changes')} not sent to Linear yet`,
     linearNoDay: (issue, said) => `${issue}: "${said}" is not a day; write it as 2026-12-31`,
     linearNoPriority: (issue, said, all) => `${issue}: "${said}" is not a priority in Linear (${all}); it stays as it was`,
+    linearDescription: 'Description',
+    linearComments: 'Comments',
+    linearNewComment: 'New comment',
+    linearSend: 'Send to Linear',
+    linearNoComments: 'No comments yet.',
+    linearOlder: 'The older ones are in Linear.',
+    linearResolved: 'resolved',
+    linearYours: 'Your version: the description also changed in Linear, and the one from there is above',
+    linearBoth: (issue) => `${issue}: the description changed in its note and in Linear; Linear's was kept, and yours is below it in the note`,
+    linearTextRefused: (issue) => `${issue}: Linear did not accept what you wrote in its note`,
     linearNoState: (issue, state) => `${issue}: its team has no "${state}" status in Linear; it stays as it was`,
     linearNoPerson: (issue, name) => `${issue}: no one in its Linear team is called "${name}"; it was not assigned`,
     linearManyPeople: (issue, name, who) => `${issue}: "${name}" could be ${who}; write the full name`,

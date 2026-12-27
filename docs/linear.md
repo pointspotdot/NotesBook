@@ -13,8 +13,8 @@ tick it. It works with or without a Google account.
   agenda. A canceled one leaves it at once.
 
 NotesBook makes the issues you ask for. In the others it only changes the status, when you tick one, drag its card or choose
-another, who it is assigned to, when you give it to someone, and its date and priority, when you change them. Its title is
-changed in Linear.
+another, who it is assigned to, when you give it to someone, and its date and priority, when you change them. It also
+sends the description and the comments you write in an issue's note. Its title is changed in Linear.
 
 ## Where you see them
 
@@ -111,7 +111,8 @@ it. What you change goes to Linear, and without internet it goes later. This pag
 ### Good to know
 
 - **What you write in a note is yours:** NotesBook only updates the properties, and of those only `state`, `assignee`,
-  `due` and `priority` go to Linear. The issue's description and comments stay in Linear.
+  `due` and `priority` go to Linear. The description and
+  the comments have their own parts (below).
 - **Done or canceled issues** leave the board after 14 days. Their notes stay.
 - **Rename a note, or put it in a folder inside**, and it still follows its issue, by its `issue` property. A note you delete
   isn't made again.
@@ -120,6 +121,29 @@ it. What you change goes to Linear, and without internet it goes later. This pag
 
 To have the notes in another folder, change **Linear issues folder** in **Settings → Advanced → Folders and notes**. **Stop
 making them** leaves the notes that are there.
+
+## The description and the comments
+
+Each issue's note also gets three parts at the end, below anything you wrote there. They are the same in Obsidian and on
+the note's page in the notebook:
+
+- **Description:** Linear's, and you can change it. It goes to Linear at a refresh, once you have left the note alone for
+  about a minute.
+- **Comments:** Linear's, only to read: the last 50, each with its answers. They follow Linear at each refresh.
+- **New comment:** in Obsidian, write it there and tick **Send to Linear**. Nothing goes before you tick it, since others
+  will read it. In the notebook there is a box for it at the end of the page, and it goes at once.
+
+What to know about them:
+
+- **If the description also changed in Linear** meanwhile, Linear's stays and yours is kept right below it, so that you can
+  put the two together. The agenda's status line says so.
+- **An emptied description is put back.** To take one off, do it in Linear.
+- **Take a part out of a note,** with its two `%%` lines, and it isn't put back.
+- **A finished issue's** parts stay as they were, but what you write in them still goes.
+- **Pictures** put in Linear don't show in the note: they need your sign-in there.
+- **Code that Obsidian plugins would run** (such as `dataviewjs`) is only shown, since others can write in your issues.
+
+The parts hold what your colleagues write in Linear, so it's also in your vault and wherever you sync it.
 
 ## Your projects and their issues
 

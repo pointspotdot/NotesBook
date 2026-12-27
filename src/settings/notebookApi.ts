@@ -7,7 +7,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { type Config, loadConfig } from '../config.ts';
 import { hasLinearKey, type LinearApi, linearApi, LinearAuthError, LinearError, PRIORITIES, readLinearKey, safeLinearUrl } from '../linear.ts';
-import { inOrder } from '../linearNotes.ts';
+import { inOrder, said } from '../linearNotes.ts';
 import { issueChanged, issuesPage } from '../notebookIssues.ts';
 import { loadState } from '../state.ts';
 import { setOrAddProperties } from '../vault/frontmatter.ts';
@@ -63,6 +63,8 @@ export const SENDS_FILE: Record<string, number> = { [SENDS_PDF]: MAX_PDF, [SENDS
 
 /** Runs a job while the service isn't refreshing, with the settings as they are then; it refreshes after. */
 export type Alone = <T>(job: () => Promise<T>) => Promise<T>;
+
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 
 export class NotebookApi {
   private editor: { vault: string; editor: NoteEditor } | null = null;
@@ -540,7 +542,7 @@ export class NotebookApi {
           const [id, teamId, assigneeId, dueDate] = [text('id'), text('team'), text('person'), text('due')];
           const title = text('title').replace(/\s+/g, ' ').trim();
           if (!title) throw new NoteError('Write what is to be done.');
-          if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id) || (dueDate && !notebook.isDate(dueDate))) throw new NoteError('Unknown day.');
+          if (!UUID.test(id) || (dueDate && !notebook.isDate(dueDate))) throw new NoteError('Unknown day.');
           const made = await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.create({ id, teamId, title: title.slice(0, 500), assigneeId, ...(dueDate ? { dueDate } : {}) })));
           return json(200, { issue: made.identifier, url: safeLinearUrl(made.url) ?? null });
         }
@@ -556,6 +558,16 @@ export class NotebookApi {
         }
         case 'GET /api/notebook/issues':
           return json(200, { ...(await issuesPage(c, asked('folder'), now)), board: await boardIn(c, asked('folder')) });
+        // A comment on the issue a note is about. The page chooses its ID, so sending it again makes no other.
+        case 'POST /api/notebook/linear-comment': {
+          const issue = said((await this.editorFor(c).open(text('note'))) ?? '', 'issue');
+          const issueId = Object.entries((await loadState(c.stateDir)).linear?.notes ?? {}).find(([, n]) => n.issue === issue)?.[0];
+          if (!issue || !issueId) throw new NoteError('This note is not an issue’s.');
+          const comment = text('text').trim();
+          if (!comment || !UUID.test(text('id'))) throw new NoteError('Write the comment first.');
+          await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.comment({ id: text('id'), issueId, body: comment })));
+          return json(200, { ok: true });
+        }
         // The day or the priority of an issue in the day's tasks.
         case 'POST /api/notebook/linear-change': {
           const ref = (await loadState(c.stateDir)).tasks[text('id')];

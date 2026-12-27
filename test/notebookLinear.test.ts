@@ -30,6 +30,7 @@ beforeEach(async () => {
     states: async (team: string) => (await answer(null)(), team === 'eng' ? [{ id: 's2', name: 'Done', type: 'completed', position: 0 }, { id: 's1', name: 'In Review', type: 'started', position: 1 }] : []),
     change: async (id: string, to: object) => { await answer(null)(); sent.push(`${id} ${JSON.stringify(to)}`); },
     setState: async (...of: string[]) => { await answer(null)(); sent.push(of.join('>')); },
+    comment: async (n: any) => { await answer(null)(); sent.push(JSON.stringify(n)); return {}; },
     me: answer({ id: 'me', teams: [{ id: 'eng', key: 'ENG', name: 'Engineering' }] }),
     create: async (n: any) => { await answer(null)(); sent.push(JSON.stringify(n)); return { identifier: 'ENG-9', url: 'https://linear.app/example/issue/ENG-9/x' }; },
     projects: answer([{ name: 'Site', url: LINK }, { name: 'Odd', url: 'javascript:alert(1)' }]),
@@ -67,6 +68,19 @@ test('the day and the priority of an issue in the tasks', async () => {
   assert.deepEqual(sent, ['u1 {"dueDate":"2027-01-08"}', 'u1 {"dueDate":null}', 'u1 {"priority":2}', 'u1 {"priority":0}']);
   for (const bad of [['due', '2027-02-31'], ['priority', 'Huge'], ['title', 'x'], ['due', '', 't2']]) assert.equal(await change(bad[0], bad[1], bad[2]), 422);
   assert.equal(sent.length, 4);
+});
+
+test('a comment goes to the issue its note is about', async () => {
+  await fs.writeFile(path.join(dir, '.state', 'state.json'), JSON.stringify({ nextId: 1, notes: {}, tasks: {}, linear: { folder: 'Linear', columns: [], notes: { u7: { issue: 'ENG-7', team: 'eng', state: '', assignee: '' } } } }));
+  await fs.mkdir(path.join(dir, 'Linear'));
+  await fs.writeFile(path.join(dir, 'Linear/A.md'), '---\nissue: ENG-7\n---\n');
+  await fs.writeFile(path.join(dir, 'Linear/B.md'), 'Mine\n');
+  const id = '0b0f1c6e-1111-4222-8333-444455556666';
+  const it = { note: 'Linear/A.md', id, text: ' Looks good \n' };
+  assert.equal((await call('POST /api/notebook/linear-comment', it)).code, 200);
+  assert.deepEqual(sent.map((s) => JSON.parse(s)), [{ id, issueId: 'u7', body: 'Looks good' }]);
+  for (const bad of [{ text: ' ' }, { id: 'x' }, { note: 'Linear/B.md' }]) assert.equal((await call('POST /api/notebook/linear-comment', { ...it, ...bad })).code, 422);
+  assert.equal(sent.length, 1);
 });
 
 test('a new issue: where it can go, and making it with the ID the page chose', async () => {

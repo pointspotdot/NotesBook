@@ -108,7 +108,7 @@ async function startPage(extra: Partial<ConstructorParameters<typeof SettingsPag
           return { name: 'Pat', email: 'pat@example.test', organization: 'Example' };
         },
         issues: async () => [], withOthers: async () => [], byId: async () => [], states: async () => [],
-        setDone: async () => {}, setState: async () => {}, change: async () => {}, people: async () => [], assign: async () => {}, projects: async () => [], project: async () => [], me: async () => ({ id: 'me', teams: [] }), create: async () => { throw new Error('not here'); },
+        setDone: async () => {}, setState: async () => {}, texts: async () => new Map(), describe: async () => '', comment: async () => { throw new Error('not here'); }, change: async () => {}, people: async () => [], assign: async () => {}, projects: async () => [], project: async () => [], me: async () => ({ id: 'me', teams: [] }), create: async () => { throw new Error('not here'); },
       }),
     },
     ...extra,

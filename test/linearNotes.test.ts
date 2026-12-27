@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
-import { type LinearApi, LinearAuthError, LinearError, type LinearIssue } from '../src/linear.ts';
+import { type LinearApi, type LinearComment, LinearAuthError, LinearError, type LinearIssue } from '../src/linear.ts';
 import { columnsOf, sendIssueMoves, updateIssueNotes, withColumns } from '../src/linearNotes.ts';
 import { emptyState, type State } from '../src/state.ts';
 import type { LinearRun } from '../src/sync.ts';
@@ -52,6 +52,15 @@ class Pretend implements LinearApi {
     this.put(id, STATES[this.all.find((i) => i.id === id)!.teamId].find((s) => s.id === stateId)!.name);
   }
   async setDone() {}
+  async texts() {
+    return new Map();
+  }
+  async describe() {
+    return '';
+  }
+  async comment(): Promise<LinearComment> {
+    throw new Error('not here');
+  }
   async change(id: string, to: { dueDate?: string | null; priority?: number }) {
     this.check();
     this.moves.push(`${id} ${JSON.stringify(to)}`);

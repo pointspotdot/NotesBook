@@ -147,3 +147,24 @@ test('the key is kept in its own file, read back only if it looks like a key, an
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('the texts of issues, a description as Linear writes it, and a comment looked for by its ID first', async () => {
+  const said = { id: 'c1', body: 'Hi', createdAt: '2026-12-27T09:00:00.000Z', resolvedAt: null, quotedText: null, user: null, botActor: { name: 'Bot' }, externalUser: null, parent: { id: 'c0' } };
+  const none = { body: { data: { comments: { nodes: [] } } } };
+  const { f, calls } = fakeLinear([
+    { body: { data: { issues: { nodes: [{ id: 'u1', description: null, comments: { nodes: [said], pageInfo: { hasNextPage: true } } }] } } } }, { body: { data: { issues: { nodes: [] } } } },
+    { body: { data: { issueUpdate: { success: true, issue: { description: '* a' } } } } },
+    none, { body: { data: { commentCreate: { success: true, comment: said } } } }, { body: { data: { comments: { nodes: [said] } } } }, none, { body: { data: { commentCreate: { success: false } } } },
+  ]);
+  const api = linearApi(KEY, f);
+  const comment = { id: 'c1', body: 'Hi', at: said.createdAt, who: 'Bot', quoted: '', reply: 'c0' };
+  assert.deepEqual([...(await api.texts(Array.from({ length: 11 }, (_, i) => `u${i}`)))], [['u1', { description: '', comments: [comment], more: true }]]);
+  assert.equal(calls.length, 2, 'ten at a time');
+  assert.equal(await api.describe('u1', '- a'), '* a');
+  const it = { id: 'c1', issueId: 'u1', body: 'Hi' };
+  assert.deepEqual(await api.comment(it), comment);
+  assert.deepEqual(calls[4].variables, { input: it });
+  assert.deepEqual(await api.comment(it), comment);
+  assert.equal(calls.length, 6, 'already made');
+  await assert.rejects(api.comment(it), LinearError);
+});

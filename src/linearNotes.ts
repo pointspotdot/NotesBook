@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A note for each open Linear issue, and their board in Obsidian: yours, and those you made for someone else. Only when
 // a folder is chosen for them (the Accounts screen). The properties are Linear's, written again at each refresh; the
-// text is the person's, and is never touched. A status changed in the note (a card dragged on the board) goes to Linear,
+// text is the person's, and is never touched, but for the description and the comments (linearTexts.ts). A status changed in the note (a card dragged on the board) goes to Linear,
 // and so do another person in `assignee`, and the day in `due` and the `priority`, which can also be emptied.
 //
 // The property is `state`, not `status`: a note with a status is a project (projects.ts), and an issue isn't one.
@@ -40,7 +40,7 @@ function remembered(state: State, folder: string): NonNullable<State['linear']> 
 }
 
 /** The folder's notes, by the issue each one says it is. */
-async function issueNotes(ctx: Ctx, folder: string): Promise<Map<string, { rel: string; text: string }>> {
+export async function issueNotes(ctx: Pick<Ctx, 'config' | 'io'>, folder: string): Promise<Map<string, { rel: string; text: string }>> {
   const found = new Map<string, { rel: string; text: string }>();
   for (const name of await vaultNotes(ctx.config, folder)) {
     const text = await ctx.io.read(vaultFile(ctx.config.vaultPath, `${name}.md`));
@@ -231,7 +231,7 @@ export async function updateIssueNotes(ctx: Ctx, linear: LinearRun): Promise<voi
       if (await io.create(vaultFile(config.vaultPath, rel), text)) log.info(`Created ${rel}, from Linear`);
       else log.warn(`${rel} is another note: the issue has none`);
     }
-    kept.notes[i.id] = { issue: i.identifier, team: i.teamId, ...says, ...(isClosed(i) && says.state === values.state ? { closed: true as const } : {}) };
+    kept.notes[i.id] = { issue: i.identifier, team: i.teamId, ...says, ...(before?.texts ? { texts: before.texts } : {}), ...(isClosed(i) && says.state === values.state ? { closed: true as const } : {}) };
   }
   // Deleted or archived in Linear: off the board, in a while.
   for (const id of gone) {

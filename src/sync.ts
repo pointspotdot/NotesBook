@@ -49,6 +49,7 @@ import { syncIssueLines } from './linearNew.ts';
 import { sendAssigned } from './linearPeople.ts';
 import { updateLinearProjects } from './linearProjects.ts';
 import { sendIssueMoves, updateIssueNotes } from './linearNotes.ts';
+import { syncIssueTexts } from './linearTexts.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { mergeReviewConflicts } from './reviewConflicts.ts';
 import { mergeDayConflicts, rememberDays } from './dayConflicts.ts';
@@ -189,6 +190,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`Linear's issue notes not read: ${(e as Error).stack ?? e}`);
   }
   try {
+    await syncIssueTexts(ctx, linear, warnings);
+  } catch (e) {
+    log.warn(`Linear's descriptions and comments not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
     await sendAssigned(ctx, daysBack(today, config.tickLookbackDays), linear, warnings);
   } catch (e) {
     log.warn(`Linear's issues given to someone not read: ${(e as Error).stack ?? e}`);
@@ -247,6 +253,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings, linear);
   try {
     await updateIssueNotes(ctx, linear);
+    await syncIssueTexts(ctx, linear, warnings, true);
   } catch (e) {
     log.warn(`Linear's issue notes not updated: ${(e as Error).stack ?? e}`);
   }

@@ -16,7 +16,7 @@ import { AuthError, GoogleError } from '../src/google/errors.ts';
 import type { Log } from '../src/log.ts';
 import { type State, emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
-import { type LinearApi, type LinearIssue, LinearAuthError, LinearError, type NewIssue } from '../src/linear.ts';
+import { type LinearApi, type LinearIssue, LinearAuthError, type LinearComment, LinearError, type NewIssue } from '../src/linear.ts';
 import type { DaySummary } from '../src/morning.ts';
 import { noteAgenda } from '../src/notebookDay.ts';
 import { VaultIO } from '../src/vault/io.ts';
@@ -114,6 +114,15 @@ class FakeLinear implements LinearApi {
     return [];
   }
   async setState() {}
+  async texts() {
+    return new Map();
+  }
+  async describe() {
+    return '';
+  }
+  async comment(): Promise<LinearComment> {
+    throw new Error('not here');
+  }
   async change() {}
   teams = [{ id: 'team1', key: 'ENG', name: 'Engineering' }];
   async me() {

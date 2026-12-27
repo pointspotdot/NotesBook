@@ -125,8 +125,9 @@ The same guides are in the app, under **Settings → Help**, in English and in
   Settings. You can remove NotesBook's access at any time in your Google account's permissions.
 - **Linear**, only if you connect it: NotesBook reads the issues assigned to you, those you made for someone else if you
   want notes for them, and the projects you link to yours. It makes the issues you ask for, from the notebook or from a
-  task with `#linear`, and changes the status, person, date or priority of the ones you change here. Its API key is kept
-  on this PC only, encrypted like the Google sign-ins.
+  task with `#linear`, and changes the status, person, date, priority or description of the ones you change here, and
+  sends the comments you write. If you want notes for them, their descriptions and comments are kept in your vault. Its API
+  key is kept on this PC only, encrypted like the Google sign-ins.
 - **Books, films, music and other media:** to find a cover and the details, NotesBook sends the title, and the author,
   artist or year when it helps, to public services such as Open Library, TMDB, MusicBrainz and Wikipedia. A link you
   add for one is opened to read its title. With the phone app, the covers are downloaded into your vault, so that the

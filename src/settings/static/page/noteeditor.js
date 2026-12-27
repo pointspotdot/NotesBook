@@ -422,8 +422,9 @@ export const signBefore = (heading, title) => {
  * starts. They are the title, when it's the page's own (`title`); the asides (%% … %%) that have lines of their own; and,
  * with `leftOff`, the row and what to remember, which the page shows in another place. `days` are the lists of days
  * ({ query }) and the heatmaps ({ query, heat }) drawn in place of their code. What the cursor (`at`) is in the middle of is always shown.
+ * `part`: a part of NotesBook's that the page has in another place, which goes with its heading.
  */
-export function untold(text, { title, leftOff = false, days = [] } = {}, at = -1) {
+export function untold(text, { title, leftOff = false, days = [], part = '' } = {}, at = -1) {
   const lines = text.split('\n');
   const starts = [0];
   for (const l of lines) starts.push(starts.at(-1) + l.length + 1);
@@ -432,6 +433,12 @@ export function untold(text, { title, leftOff = false, days = [] } = {}, at = -1
   const out = [];
   const first = lines.findIndex((l) => l.trim());
   if (title && first >= 0 && /^# /.test(lines[first]) && (plain(lines[first].slice(2)) === plain(title) || signBefore(lines[first].slice(2), title))) for (let i = 0; i <= first; i++) hide[i] = true;
+  const partFrom = part ? lines.indexOf(`%% vault-sync:start ${part} %%`) : -1;
+  const partTo = lines.indexOf(`%% vault-sync:end ${part} %%`);
+  if (partFrom >= 0 && partTo > partFrom) {
+    const above = lines.findLastIndex((l, i) => i < partFrom && l.trim());
+    for (let i = above >= 0 && /^#{1,6}\s/.test(lines[above]) ? above : partFrom; i <= partTo; i++) hide[i] = true;
+  }
   let section = null;
   const closes = () => {
     // Nothing else was written there: its heading goes too.

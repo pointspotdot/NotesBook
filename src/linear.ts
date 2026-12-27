@@ -75,6 +75,26 @@ export interface NewIssue {
   dueDate?: string;
 }
 
+export interface LinearComment {
+  id: string;
+  /** Markdown, as the description. */
+  body: string;
+  at: string;
+  who: string;
+  /** The comment it answers. */
+  reply?: string;
+  resolved?: true;
+  /** The words of the description it's about. */
+  quoted: string;
+}
+
+export interface LinearTexts {
+  description: string;
+  comments: LinearComment[];
+  /** There are older comments than these. */
+  more: boolean;
+}
+
 /** Someone an issue can be given to. */
 export interface LinearPerson {
   id: string;
@@ -120,6 +140,12 @@ export interface LinearApi {
   assign(issueId: string, personId: string): Promise<void>;
   /** Its due date (null: none) or its priority (a place in PRIORITIES). */
   change(issueId: string, to: { dueDate?: string | null; priority?: number }): Promise<void>;
+  /** The descriptions and the comments of these issues, by issue ID. */
+  texts(ids: string[]): Promise<Map<string, LinearTexts>>;
+  /** Changes the description, and gives it as Linear writes it. */
+  describe(issueId: string, description: string): Promise<string>;
+  /** Comments on the issue, or finds the comment already made with that ID (a UUID chosen here). */
+  comment(comment: { id: string; issueId: string; body: string }): Promise<LinearComment>;
   me(): Promise<LinearMe>;
   /** Makes the issue, or finds the one already made with that ID. */
   create(issue: NewIssue): Promise<LinearIssue>;
@@ -155,6 +181,16 @@ const BY_ID = `query ById($ids: [ID!]) { issues(first: ${PAGE}, filter: { id: { 
 
 const PROJECTS = `query Projects($after: String) { projects(first: 100, after: $after) { nodes { name url } pageInfo { hasNextPage endCursor } } }`;
 const PROJECT = `query Project($filter: ProjectFilter!) { projects(first: 2, filter: $filter) { nodes { name url issues(first: ${PAGE}, filter: { ${OPEN} }) { ${FIELDS} } } } }`;
+
+const COMMENT = 'id body createdAt resolvedAt quotedText user { name } botActor { name } externalUser { name } parent { id }';
+/** Few at a time: each may bring its 50 comments. */
+const TEXTS_AT_ONCE = 10;
+const TEXTS = `query Texts($ids: [ID!]) { issues(first: ${TEXTS_AT_ONCE}, filter: { id: { in: $ids } }) { nodes { id description comments(first: 50, orderBy: createdAt) { nodes { ${COMMENT} } pageInfo { hasNextPage } } } } }`;
+
+const readComment = (n: any): LinearComment => ({
+  id: String(n.id), body: String(n.body ?? ''), at: String(n.createdAt ?? ''), who: String(n.user?.name ?? n.externalUser?.name ?? n.botActor?.name ?? ''), quoted: String(n.quotedText ?? ''),
+  ...(n.parent?.id ? { reply: String(n.parent.id) } : {}), ...(n.resolvedAt ? { resolved: true as const } : {}),
+});
 
 function readIssues(conn: any): LinearIssue[] {
   const instant = (x: unknown) => (typeof x === 'string' ? x : null);
@@ -286,6 +322,26 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
       return made;
     },
     change: update,
+    async texts(ids) {
+      const out = new Map<string, LinearTexts>();
+      for (let i = 0; i < ids.length; i += TEXTS_AT_ONCE) {
+        const data = await call<any>(TEXTS, { ids: ids.slice(i, i + TEXTS_AT_ONCE) });
+        for (const n of data?.issues?.nodes ?? []) out.set(String(n.id), { description: String(n.description ?? ''), comments: (n.comments?.nodes ?? []).filter((c: any) => c?.id && c.createdAt).map(readComment), more: Boolean(n.comments?.pageInfo?.hasNextPage) });
+      }
+      return out;
+    },
+    async describe(issueId, description) {
+      const data = await call<any>('mutation Describe($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { description } } }', { id: issueId, input: { description } });
+      if (!data?.issueUpdate?.success) throw new LinearError('Linear did not change the description', 400);
+      return String(data.issueUpdate.issue?.description ?? description);
+    },
+    async comment(input) {
+      const found = (await call<any>(`query Said($id: ID!) { comments(first: 1, filter: { id: { eq: $id } }) { nodes { ${COMMENT} } } }`, { id: input.id }))?.comments?.nodes?.[0];
+      if (found) return readComment(found);
+      const data = await call<any>(`mutation Comment($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { ${COMMENT} } } }`, { input });
+      if (!data?.commentCreate?.success || !data.commentCreate.comment) throw new LinearError('Linear did not take the comment', 400);
+      return readComment(data.commentCreate.comment);
+    },
     assign: (issueId, personId) => update(issueId, { assigneeId: personId }),
     async setDone(issueId, teamId, done) {
       const all = await states(teamId);

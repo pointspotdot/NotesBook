@@ -749,6 +749,36 @@ async function showProjects(folder, mine) {
 }
 
 /** The way to the projects' board in Obsidian, or to make it. */
+/** Under an issue's note: a comment to send, in place of the part of the note that is for writing one in Obsidian. */
+const NEW_COMMENT = 'linear-new';
+function issueComment(note) {
+  const says = el('p', { class: 'status', role: 'status' });
+  const words = el('textarea', { rows: 3, 'aria-label': w.newComment, placeholder: w.newComment });
+  const send = el('button', { class: 'button main', text: w.sendComment });
+  let last = { said: '', id: '' };
+  const dom = el('form', { class: 'inline adding issue-comment', hidden: true, on: { submit: async (e) => {
+    e.preventDefault();
+    const text = words.value.trim();
+    if (send.disabled || !text) return void words.focus();
+    send.disabled = true;
+    says.className = 'status';
+    says.textContent = '';
+    // Sent again after an error, it's the same comment.
+    if (last.said !== text) last = { said: text, id: crypto.randomUUID() };
+    try {
+      await ask('/api/notebook/linear-comment', { note, text, id: last.id });
+      last = { said: '', id: '' };
+      words.value = '';
+      says.textContent = w.commentSent;
+    } catch (err) {
+      says.className = 'status bad';
+      says.textContent = err instanceof TypeError ? w.failed : err.message;
+    }
+    send.disabled = false;
+  } } }, words, send, says);
+  return { dom, show: (text) => { dom.hidden = book.readOnly || !book.linear || !text.includes(`%% vault-sync:start linear-comments %%`); } };
+}
+
 /** The button and the fields of a new issue, on the issues' page. */
 function issueForm(done) {
   const make = newIssue();
@@ -3073,7 +3103,7 @@ async function showNote(note, mine) {
     const now = JSON.stringify([everything, leftOffAbove, days]);
     if (tidyFor === now) return;
     tidyFor = now;
-    body.tidy(everything ? null : { title, leftOff: leftOffAbove, days, draw: daysDrawn });
+    body.tidy(everything ? null : { title, leftOff: leftOffAbove, days, draw: daysDrawn, part: book.linear && !book.readOnly ? NEW_COMMENT : '' });
   };
   const craft = noteCraft(note, mine, () => live?.sync(), (is) => {
     leftOffAbove = is;
@@ -3084,6 +3114,7 @@ async function showNote(note, mine) {
   });
   const person = aboutPerson(note, mine);
   const recipe = d?.kind === 'recipes' ? recipeTop(note) : null;
+  const comment = issueComment(note);
   const helps = () => Promise.all([pdf.refresh(), oracle.refresh(), craft.refresh(), person.refresh(), know()]);
   let readFor;
   let daysFor = null;
@@ -3123,12 +3154,13 @@ async function showNote(note, mine) {
   tidy();
   turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : 'c0'}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
-      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, person.dom, runeDays(note, mine), links);
+      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, runeDays(note, mine), links);
   live = new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
     changed: (whole, parts) => {
       if (parts.yaml === null) details.hidden = true;
       fields?.show(parts.yaml, parts.body);
       recipe?.show(whole);
+      comment.show(whole);
       contents.hidden = body.headings().length < 2;
       void findLinks(whole);
       const says = `${parts.yaml}\n${LEFT_OFF.exec(parts.body)?.[0] ?? ''}\n${/!\[.*/.exec(parts.body)?.[0] ?? ''}`;

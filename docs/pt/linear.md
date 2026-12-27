@@ -13,8 +13,8 @@ Linear quando a marcas. Funciona com ou sem conta Google.
   cancelada sai logo.
 
 O NotesBook cria as issues que lhe pedires. Nas outras só muda o estado, quando marcas uma, arrastas o cartão dela ou
-escolhes outro, a pessoa a quem está atribuída, quando a dás a alguém, e a data e a prioridade, quando as mudas. O título
-muda-se no Linear.
+escolhes outro, a pessoa a quem está atribuída, quando a dás a alguém, e a data e a prioridade, quando as mudas. Envia
+também a descrição e os comentários que escreveres na nota de uma issue. O título muda-se no Linear.
 
 ## Onde as vês
 
@@ -113,7 +113,8 @@ mudas segue para o Linear, e sem internet segue mais tarde. Esta página é para
 ### Bom saber
 
 - **O que escreves numa nota é teu:** o NotesBook só atualiza as propriedades, e delas só o `state`, o `assignee`, o
-  `due` e a `priority` vão para o Linear. A descrição e os comentários da issue ficam no Linear.
+  `due` e a `priority` vão para o Linear. A descrição e os comentários têm
+  partes próprias (mais abaixo).
 - **As issues feitas ou canceladas** saem do quadro ao fim de 14 dias. As notas ficam.
 - **Muda o nome de uma nota, ou põe-na numa pasta lá dentro**, e ela continua a seguir a issue, pela propriedade `issue`.
   Uma nota que apagues não volta a ser criada.
@@ -122,6 +123,31 @@ mudas segue para o Linear, e sem internet segue mais tarde. Esta página é para
 
 Para teres as notas noutra pasta, muda a **Pasta das issues do Linear** em **Definições → Avançado → Pastas e notas**.
 **Deixar de criar** deixa ficar as notas que lá estão.
+
+## A descrição e os comentários
+
+A nota de cada issue recebe também três partes no fim, por baixo do que lá tenhas escrito. São as mesmas no Obsidian e na
+página da nota, no caderno:
+
+- **Descrição:** a do Linear, e podes mudá-la. Segue para o Linear numa atualização, depois de a nota estar parada há cerca
+  de um minuto.
+- **Comentários:** os do Linear, só para ler: os últimos 50, cada um com as respostas. Acompanham o Linear em cada
+  atualização.
+- **Novo comentário:** no Obsidian, escreve-o aí e marca **Enviar para o Linear**. Nada segue antes de o marcares, porque
+  outras pessoas o vão ler. No caderno há uma caixa para isso no fim da página, e segue logo.
+
+O que convém saber:
+
+- **Se a descrição também tiver mudado no Linear** entretanto, fica a do Linear, e a tua fica logo por baixo, para as poderes
+  juntar. A linha de estado da agenda di-lo.
+- **Uma descrição esvaziada volta.** Para a tirares, fá-lo no Linear.
+- **Tira uma parte da nota,** com as duas linhas `%%` dela, e ela não volta.
+- **As partes de uma issue acabada** ficam como estavam, mas o que lá escreveres ainda segue.
+- **As imagens** postas no Linear não aparecem na nota: precisam da tua entrada lá.
+- **O código que os plugins do Obsidian correriam** (como `dataviewjs`) só é mostrado, porque outras pessoas podem escrever
+  nas tuas issues.
+
+As partes têm o que os teus colegas escrevem no Linear, que fica assim também no teu vault e onde o sincronizares.
 
 ## Os teus projetos e as issues deles
 
