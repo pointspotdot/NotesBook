@@ -278,7 +278,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`The training log's month not updated: ${(e as Error).stack ?? e}`);
   }
   try {
-    if (review) await fillReview(ctx, review, tasks, authFailed);
+    if (review) await fillReview(ctx, review, tasks, authFailed, linear);
   } catch (e) {
     log.warn(`Weekly review not updated: ${(e as Error).stack ?? e}`);
   }

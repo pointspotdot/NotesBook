@@ -30,7 +30,7 @@ class WeeksTest {
 
     private fun week(w: Map<*, *>) = Week(
         WeekDates(w.n("n"), LocalDate.parse(w.s("from")), LocalDate.parse(w.s("to"))), (w["numbers"] as List<*>).map { it as String },
-        all(w["days"]).map { WeekDay(LocalDate.parse(it.s("date")), it.has("note"), it.n("events"), it.n("tasks"), it["making"] == true) }, w["clears"] == true,
+        all(w["days"]).map { WeekDay(LocalDate.parse(it.s("date")), it.has("note"), it.n("events"), it.n("tasks"), it["making"] == true) }, all(w["issues"]).map { WeekIssue(it.s("issue"), it.s("url"), it.s("title"), it.s("day")) }, w["clears"] == true,
         all(w["inboxes"]).map { it.s("name") to it.n("count") }, all(w["overdue"]).map { WeekTask(it.s("title"), it.s("list"), it.s("due")) }, w.has("unread"),
         w["next"]?.let { n -> all(n).map { WeekNext(it.has("day"), said(it["says"])) } },
         all(w["stalled"]).map { p -> WeekProject(p.has("note"), p.s("name"), p.s("says"), all(p["about"]).map { it.s("name") to it.s("text") }, p.has("did"), p.has("asked")) },

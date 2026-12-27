@@ -24,6 +24,8 @@ export interface Week extends WeekDates {
   numbers: string[];
   /** `words`: the first ones written in the day's note. */
   days: { date: string; note?: string; events: number; tasks: number; making: boolean; words?: string }[];
+  /** The Linear issues finished in it. */
+  issues: { issue: string; url: string; title: string; day: string }[];
   /** Whether the review says what is to clear. */
   clears: boolean;
   inboxes: { name: string; count: number }[];

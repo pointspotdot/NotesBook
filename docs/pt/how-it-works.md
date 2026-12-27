@@ -245,6 +245,8 @@ escreve um resumo da semana, posto em dia até o domingo acabar, em caixas a que
   números da semana: tarefas feitas, eventos, e os dias cuja nota diária tem alguma coisa escrita por ti (o que
   estiver fora das propriedades, das secções do NotesBook e dos títulos), como "✅ 12 tarefas feitas · 📅 9 eventos · ✍️
   5/7 dias escritos". Quando não é possível ler a Google, só os dias escritos;
+- **☑️ Acabadas no Linear:** com o [Linear](linear.md) ligado, as tuas issues completadas na semana, cada uma com a ligação e
+  o dia. Só quando há alguma;
 - **🧹 Para arrumar:** a Inbox e a pasta de notas de cada calendário, com quantas notas esperam em cada uma, e as
   tarefas atrasadas de todas as contas sincronizadas;
 - **📅 Próxima semana:** uma linha por dia com os eventos (as horas, com ligação para as notas); um evento com o mesmo

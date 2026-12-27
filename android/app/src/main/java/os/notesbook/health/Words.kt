@@ -115,20 +115,20 @@ data class RecipeWords(
 data class WeekWords(
     val file: String, val delete: String, val own: String, val empty: String, val waits: (Int) -> String,
     val number: (Int) -> String, val ready: String, val left: (Int) -> String, val before: String, val after: String,
-    val days: String, val clear: String, val allClear: String, val stalled: String, val update: String, val pause: String, val finish: String, val asked: String, val sent: String,
+    val days: String, val clear: String, val allClear: String, val issues: String, val stalled: String, val update: String, val pause: String, val finish: String, val asked: String, val sent: String,
     val of: (Int, Int) -> String, val cards: String, val next: String, val noneNext: String, val mine: String, val all: String, val page: String,
 ) {
     companion object {
         val EN = WeekWords(
             "File", "Delete", "Written down", "Nothing waits in the Inbox.", { if (it == 1) "1 note in the Inbox" else "$it notes in the Inbox" },
             { "Week $it" }, "Your week is ready", { if (it == 1) "1 thing to clear" else "$it things to clear" }, "The week before", "The week after",
-            "The days", "To clear", "All clear.", "Stalled projects", "What did you do in it?", "Pause", "Finish", "Waiting for the PC, which changes the project.", "Kept in the review. The PC changes the project once it syncs.",
+            "The days", "To clear", "All clear.", "Finished in Linear", "Stalled projects", "What did you do in it?", "Pause", "Finish", "Waiting for the PC, which changes the project.", "Kept in the review. The PC changes the project once it syncs.",
             { n, of -> "$n of $of" }, "Read, watched and made", "Next week", "Nothing planned.", "My notes", "Show everything", "Show the week",
         )
         val PT = WeekWords(
             "Arrumar", "Eliminar", "Apontadas", "Não há nada na Inbox por arrumar.", { if (it == 1) "1 nota na Inbox" else "$it notas na Inbox" },
             { "Semana $it" }, "A tua semana está pronta", { if (it == 1) "1 coisa por arrumar" else "$it coisas por arrumar" }, "A semana anterior", "A semana seguinte",
-            "Os dias", "Para arrumar", "Está tudo arrumado.", "Projetos parados", "O que fizeste nele?", "Pausar", "Terminar", "À espera do PC, que muda o projeto.", "Ficou na revisão. O PC muda o projeto quando sincronizar.",
+            "Os dias", "Para arrumar", "Está tudo arrumado.", "Acabadas no Linear", "Projetos parados", "O que fizeste nele?", "Pausar", "Terminar", "À espera do PC, que muda o projeto.", "Ficou na revisão. O PC muda o projeto quando sincronizar.",
             { n, of -> "$n de $of" }, "Li, vi e fiz", "A próxima semana", "Nada marcado.", "As minhas notas", "Mostrar tudo", "Mostrar a semana",
         )
     }

@@ -70,8 +70,8 @@ associação ou trabalho. **Arrumar** manda uma nota para um separador, e para u
 existir, leva um número. **Eliminar** manda-a para o lixo do vault, e **Anular** trá-la de volta durante uns momentos. A app
 faz as duas coisas logo, sem esperar pelo PC.
 
-A **página da semana** é [a revisão semanal](how-it-works.md#a-revisão-semanal) que o PC faz: os dias, o que está por
-arrumar, os projetos parados, os hábitos, o que leste, viste e fizeste, a próxima semana, e as tuas notas. As setas vão para
+A **página da semana** é [a revisão semanal](how-it-works.md#a-revisão-semanal) que o PC faz: os dias, as issues do
+Linear que acabaste, o que está por arrumar, os projetos parados, os hábitos, o que leste, viste e fizeste, a próxima semana, e as tuas notas. As setas vão para
 as semanas ao lado, e **⋯** → **Mostrar tudo** mostra a nota como está escrita.
 
 **+ Atualização**, **Pausar** e **Terminar**, num projeto parado, ficam na revisão, e o PC muda o projeto quando o vault

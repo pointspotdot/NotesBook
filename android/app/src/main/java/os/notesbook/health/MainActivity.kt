@@ -2673,6 +2673,10 @@ class MainActivity : ComponentActivity() {
                 if (today || d.note != null) taps(Color.TRANSPARENT, 8, if (today) C.accent else null) { if (today) go(Place()) else openFrom("${d.note}.md") }
             }, column(2))
         }
+        if (its.issues.isNotEmpty()) {
+            heading("${w.issues} · ${its.issues.size}")
+            for (i in its.issues) page.addView(noteRow("${i.issue} · ${i.day}", "☑️ ${i.title}") { openWeb(i.url) }, column())
+        }
         if (its.clears) {
             val notes = v.now?.notes ?: its.inboxes.sumOf { it.second }
             val late = v.now?.late?.count { !it.checked } ?: its.overdue.size

@@ -2,7 +2,7 @@
   "weeks": [
     {
       "name": "2026-W51 Review",
-      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n> [!calendar] 📊 The week (14 Dec–20 Dec)\n> ✅ 4 tasks done · 📅 3 events · ✍️ 4/7 days written\n>\n> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |\n> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n> | [[Daily/2026-12-14\\|14 Dec]]<br>✅ | 15 Dec | [[Daily/2026-12-16\\|16 Dec]]<br>📅2 | 17 Dec | [[Daily/2026-12-18\\|18 Dec]]<br>🔨<br>📅<br>✅3 | 19 Dec | **[[Daily/2026-12-20\\|20 Dec]]** |\n>\n> *○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)*\n\n> [!todo|clear] 🧹 To clear · 14\n> - [05 📥 Inbox](obsidian://search?q=1) · 12 notes\n> - [📥 Inbox · Book \\[Club\\]](obsidian://search?q=2) · 1 note\n> - ⏰ Renew \\*the\\* domain · *House* · 1 Dec\n\n> [!calendar|next] 📅 Next week (21 Dec–22 Dec) · 2 events\n> - **Mon 21 Dec** · 18:00–19:00 [[Club/2026-12-21 Assembly|Assembly]]\n> - **Tue 22 Dec** · Holiday\n\n### 🧶 Stalled projects · 4\n*Write after Update and NotesBook adds it to the project; or tick Pause or Finish.*\n- [[Projects/Scarf|Scarf]] · 45 days without changes\n  - *Last update:* 4 Nov · Changed \\*needles\\*\n  - *Where I left off:* Second ball of wool · Row 40\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Hat|Hat]] · 31 days without changes\n  - *Updated · 19 Dec:* Found the [[Pattern]]\n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Shelf|Shelf]] · 33 days without changes\n  - Update: \n  - [x] Pause\n  - [ ] Finish\n- [[Projects/Quilt|Quilt]] · 40 days without changes\n  - Update: \n  - [x] Paused · 19 Dec\n  - [ ] Finish\n\n> [!tip|habits] 🎯 Habits\n> - Read `✓✓·✓✓✓-` 5/7 · 3 days in a row\n> - Water 4/7 · avg 1.5\n\n> [!quote|progress] 🎬 This week · 3\n> |  |  |  |\n> |:-:|:-:|:-:|\n> | ![\\|80](https://example.com/road.jpg)<br>**[[Media/A Quiet Road\\|A Quiet Road]]**<br>🏁 finished · 3 days | **Severance \\#2**<br>1 day | 🧶<br>**[[Projects/Lamp\\|Lamp]]**<br>2 days |\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n",
+      "text": "---\ntype: review\n---\n# Week\n\n%% vault-sync:start review %%\n> [!calendar] 📊 The week (14 Dec–20 Dec)\n> ✅ 4 tasks done · 📅 3 events · ✍️ 4/7 days written\n>\n> | Mon | Tue | Wed | Thu | Fri | Sat | Sun |\n> |:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n> | [[Daily/2026-12-14\\|14 Dec]]<br>✅ | 15 Dec | [[Daily/2026-12-16\\|16 Dec]]<br>📅2 | 17 Dec | [[Daily/2026-12-18\\|18 Dec]]<br>🔨<br>📅<br>✅3 | 19 Dec | **[[Daily/2026-12-20\\|20 Dec]]** |\n>\n> *○◔◑◕● habits done · 🔨 projects · 📅 events · ✅ tasks (done that day, or to do)*\n\n> [!success|issues] ☑️ Finished in Linear · 2\n> - [ENG-12](https://linear.app/example/issue/ENG-12/x) Fix the \\*menu\\* · now · 15 Dec\n> - [ENG-7](https://linear.app/example/issue/ENG-7/y) Draw it · 18 Dec\n\n> [!todo|clear] 🧹 To clear · 14\n> - [05 📥 Inbox](obsidian://search?q=1) · 12 notes\n> - [📥 Inbox · Book \\[Club\\]](obsidian://search?q=2) · 1 note\n> - ⏰ Renew \\*the\\* domain · *House* · 1 Dec\n\n> [!calendar|next] 📅 Next week (21 Dec–22 Dec) · 2 events\n> - **Mon 21 Dec** · 18:00–19:00 [[Club/2026-12-21 Assembly|Assembly]]\n> - **Tue 22 Dec** · Holiday\n\n### 🧶 Stalled projects · 4\n*Write after Update and NotesBook adds it to the project; or tick Pause or Finish.*\n- [[Projects/Scarf|Scarf]] · 45 days without changes\n  - *Last update:* 4 Nov · Changed \\*needles\\*\n  - *Where I left off:* Second ball of wool · Row 40\n  - Update: \n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Hat|Hat]] · 31 days without changes\n  - *Updated · 19 Dec:* Found the [[Pattern]]\n  - [ ] Pause\n  - [ ] Finish\n- [[Projects/Shelf|Shelf]] · 33 days without changes\n  - Update: \n  - [x] Pause\n  - [ ] Finish\n- [[Projects/Quilt|Quilt]] · 40 days without changes\n  - Update: \n  - [x] Paused · 19 Dec\n  - [ ] Finish\n\n> [!tip|habits] 🎯 Habits\n> - Read `✓✓·✓✓✓-` 5/7 · 3 days in a row\n> - Water 4/7 · avg 1.5\n\n> [!quote|progress] 🎬 This week · 3\n> |  |  |  |\n> |:-:|:-:|:-:|\n> | ![\\|80](https://example.com/road.jpg)<br>**[[Media/A Quiet Road\\|A Quiet Road]]**<br>🏁 finished · 3 days | **Severance \\#2**<br>1 day | 🧶<br>**[[Projects/Lamp\\|Lamp]]**<br>2 days |\n%% vault-sync:end review %%\n\n## Mine\nA good week.\n",
       "is": {
         "n": 51,
         "from": "2026-12-14",
@@ -58,6 +58,20 @@
             "events": 0,
             "tasks": 0,
             "making": false
+          }
+        ],
+        "issues": [
+          {
+            "issue": "ENG-12",
+            "url": "https://linear.app/example/issue/ENG-12/x",
+            "title": "Fix the *menu* · now",
+            "day": "15 Dec"
+          },
+          {
+            "issue": "ENG-7",
+            "url": "https://linear.app/example/issue/ENG-7/y",
+            "title": "Draw it",
+            "day": "18 Dec"
           }
         ],
         "clears": true,
@@ -182,6 +196,7 @@
         "to": "2026-12-20",
         "numbers": [],
         "days": [],
+        "issues": [],
         "clears": true,
         "inboxes": [
           {
@@ -248,6 +263,7 @@
         "to": "2027-01-10",
         "numbers": [],
         "days": [],
+        "issues": [],
         "clears": true,
         "inboxes": [],
         "overdue": [],

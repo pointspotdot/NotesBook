@@ -69,8 +69,8 @@ the inbox of each association or job. **File** sends a note to a section, and to
 taken there gets a number. **Delete** sends it to the vault's trash, and **Undo** brings it back for a moment. The app does
 both at once, without waiting for the PC.
 
-The **week's page** is [the weekly review](how-it-works.md#the-weekly-review) the PC makes: the days, what is to clear, the
-stalled projects, the habits, what you read, watched and made, next week, and your own notes. The arrows go to the weeks
+The **week's page** is [the weekly review](how-it-works.md#the-weekly-review) the PC makes: the days, the Linear issues you
+finished, what is to clear, the stalled projects, the habits, what you read, watched and made, next week, and your own notes. The arrows go to the weeks
 beside it, and **⋯** → **Show everything** shows the note as it is written.
 
 **+ Update**, **Pause** and **Finish**, on a stalled project, are kept in the review, and the PC changes the project once

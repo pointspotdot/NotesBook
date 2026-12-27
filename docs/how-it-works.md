@@ -228,6 +228,8 @@ styles like the Home's:
   numbers: tasks done, events, and the days whose daily note has something you wrote (anything outside its
   properties, NotesBook's sections and headings), like "✅ 12 tasks done · 📅 9 events · ✍️ 5/7 days written". When
   Google can't be read, only the days written;
+- **☑️ Finished in Linear:** with [Linear](linear.md) connected, your issues completed in the week, each with its link and
+  its day. Only when there are some;
 - **🧹 To clear:** the inbox and each calendar's notes folder, with how many notes wait in each, and the overdue tasks
   from every synced account;
 - **📅 Next week:** a line a day with its events (their times, linked to their notes); an event with the same title

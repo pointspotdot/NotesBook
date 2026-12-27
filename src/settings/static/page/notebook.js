@@ -3262,6 +3262,7 @@ function weekDrawn(p, note, again, wrong) {
   }))) : null;
   return [
     p.days.length ? part(w.weekDays, p.numbers.length ? el('p', { class: 'soft', text: p.numbers.join('  ·  ') }) : null, el('ul', { class: 'week-days' }, p.days.map(day))) : null,
+    p.issues.length ? part(`${w.weekIssues} · ${p.issues.length}`, p.issues.map((i) => el('div', { class: 'one task' }, el('div', { class: 'line' }, el('span', { 'aria-hidden': 'true', text: '☑️' }), el('span', { class: 'what' }, i.title, el('span', { class: 'soft small', text: ` ${i.issue}` }))), el('span', { class: 'day-tag', text: i.day }), itsLink({ url: i.url, title: `${i.issue} ${i.title}` })))) : null,
     p.clears ? clear() : null,
     p.stalled.length ? part(`${w.weekStalled} · ${p.stalled.length}`, el('ul', { class: 'week-projects' }, p.stalled.map(project))) : null,
     habits || cards ? el('div', { class: habits && cards ? 'two' : '' }, habits, cards) : null,

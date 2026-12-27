@@ -145,6 +145,12 @@ What to know about them:
 
 The parts hold what your colleagues write in Linear, so it's also in your vault and wherever you sync it.
 
+## In the weekly review
+
+[The weekly review](how-it-works.md#the-weekly-review) lists your issues completed in its week, under **Finished in
+Linear**: in the note, on the week's page in the notebook and in the phone app. Canceled ones and other people's aren't
+there. To leave the part out, untick it in **Settings → Weekly review**.
+
 ## Your projects and their issues
 
 A [project](projects.md) of yours can show the open issues of a project in Linear. On its card in the notebook, choose

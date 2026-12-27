@@ -132,6 +132,8 @@ export interface Texts {
   trainingStub: string;
   /** An event on many of next week's days, listed once: on how many. */
   repeatsOn: (n: number) => string;
+  /** The Linear issues finished in the week, in its review. */
+  issuesFinished: (n: number) => string;
   weekMediaTitle: string;
   finishedBadge: string;
   startedBadge: string;
@@ -433,6 +435,7 @@ export const TEXTS: Record<Language, Texts> = {
   trainingStub: 'Energia: /5 · Ciclo: dia ',
   monthsLong: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
   repeatsOn: (n) => (n >= 7 ? 'todos os dias' : `em ${n} dias`),
+  issuesFinished: (n) => `☑️ Acabadas no Linear · ${n}`,
   weekMediaTitle: '🎬 Esta semana',
   finishedBadge: '🏁 acabado',
   startedBadge: '▶️ começado',
@@ -712,6 +715,7 @@ export const TEXTS: Record<Language, Texts> = {
   trainingStub: 'Energy: /5 · Cycle: day ',
   monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   repeatsOn: (n) => (n >= 7 ? 'every day' : `on ${n} days`),
+  issuesFinished: (n) => `☑️ Finished in Linear · ${n}`,
   weekMediaTitle: '🎬 This week',
   finishedBadge: '🏁 finished',
   startedBadge: '▶️ started',

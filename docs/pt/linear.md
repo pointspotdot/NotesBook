@@ -149,6 +149,12 @@ O que convém saber:
 
 As partes têm o que os teus colegas escrevem no Linear, que fica assim também no teu vault e onde o sincronizares.
 
+## Na revisão semanal
+
+[A revisão semanal](how-it-works.md#a-revisão-semanal) lista as tuas issues completadas nessa semana, em **Acabadas no
+Linear**: na nota, na página da semana do caderno e na app do telemóvel. As canceladas e as de outras pessoas não estão lá.
+Para não ter esta parte, desmarca-a em **Definições → Revisão da semana**.
+
 ## Os teus projetos e as issues deles
 
 Um [projeto](projects.md) teu pode mostrar as issues abertas de um projeto do Linear. No cartão dele, no caderno, escolhe

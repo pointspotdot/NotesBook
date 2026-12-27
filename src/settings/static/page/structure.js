@@ -72,7 +72,7 @@ export function renderStructure() {
   const parts = el('div', { class: 'field two-col' },
     el('div', { class: 'field-label' }, el('strong', { id: 'review-parts', text: tr`What it has` }), el('div', { class: 'hint', text: tr`From the next review on. What you write in the note is always yours.` })),
     el('div', { class: 'field-input', role: 'group', 'aria-labelledby': 'review-parts', 'data-field': 'vault.review.leaveOut' },
-      [['week', tr`The days, with what each one had`], ['clear', tr`What is to clear: the inboxes and the overdue tasks`], ['next', tr`Next week's events`], ['projects', tr`Stalled projects`], ['habits', tr`The habits`], ['media', tr`What you read, watched and made`]].map(([id, name]) =>
+      [['week', tr`The days, with what each one had`], ['issues', tr`The Linear issues you finished, when Linear is connected`], ['clear', tr`What is to clear: the inboxes and the overdue tasks`], ['next', tr`Next week's events`], ['projects', tr`Stalled projects`], ['habits', tr`The habits`], ['media', tr`What you read, watched and made`]].map(([id, name]) =>
         el('label', { class: 'one-of' }, el('input', { type: 'checkbox', checked: !v.review.leaveOut.includes(id), on: { change: (e) => {
           v.review.leaveOut = v.review.leaveOut.filter((p) => p !== id).concat(e.target.checked ? [] : [id]);
           changed();

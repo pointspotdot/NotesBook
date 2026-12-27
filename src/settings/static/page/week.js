@@ -82,7 +82,7 @@ function projectLine(p, line) {
   else p.about.push({ name: said[1], text: words(said[2]) });
 }
 
-const PARTS = { calendar: 'week', 'todo|clear': 'clear', 'calendar|next': 'next', 'tip|habits': 'habits', 'quote|progress': 'cards' };
+const PARTS = { calendar: 'week', 'success|issues': 'issues', 'todo|clear': 'clear', 'calendar|next': 'next', 'tip|habits': 'habits', 'quote|progress': 'cards' };
 
 /**
  * The review's parts; null when there is no review as this page knows it: another note, or one of the first ones, which
@@ -92,7 +92,7 @@ export function weekIn(text, name) {
   const week = weekOf(name);
   const section = week && SECTION.exec(text.replace(/\r\n/g, '\n'))?.[1];
   if (!section?.trim() || /^### 📥/m.test(section)) return null;
-  const out = { ...week, numbers: [], days: [], clears: false, inboxes: [], overdue: [], next: null, stalled: [], habits: [], cards: [] };
+  const out = { ...week, numbers: [], days: [], issues: [], clears: false, inboxes: [], overdue: [], next: null, stalled: [], habits: [], cards: [] };
   const dates = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(`${week.from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10));
   let part = '';
   let rows = [];
@@ -126,7 +126,10 @@ export function weekIn(text, name) {
     }
     const item = line.startsWith('- ') ? line.slice(2) : null;
     if (part === 'week' && !line.startsWith('*')) out.numbers = line.split(' · ').map(words);
-    else if (part === 'clear' && item) {
+    else if (part === 'issues' && item) {
+      const issue = /^\[((?:\\.|[^\]\\])+)\]\((https:\/\/linear\.app\/[^)\s]+)\) (.*) · (.+)$/.exec(item);
+      if (issue) out.issues.push({ issue: plain(issue[1]), url: issue[2], title: words(issue[3]), day: issue[4].trim() });
+    } else if (part === 'clear' && item) {
       const box = /^\[((?:\\.|[^\]\\])*)\]\(([^)]*)\) · \D*(\d+)/.exec(item);
       const task = /^⏰ (.*) · \*(.*)\* · (.+)$/.exec(item);
       if (box) out.inboxes.push({ name: plain(box[1]), count: Number(box[3]) });

@@ -292,6 +292,7 @@ Uma vez por semana, o NotesBook faz uma nota com um resumo dela: [a revisão sem
 caderno mostra-a como uma página, que se abre a partir do Início:
 
 - **Os dias**, com as primeiras palavras que escreveste em cada um. Clica num para o abrires.
+- **Acabadas no Linear:** as tuas issues do [Linear](linear.md) completadas na semana, quando há alguma.
 - **Para arrumar:** quantas notas esperam na Inbox, com **Arrumar** para ires lá, e as tarefas atrasadas, para marcares
   aqui. A última revisão mostra o que ainda está por arrumar agora; uma mais antiga, o que havia nessa altura.
 - **Projetos parados:** escreve o que fizeste, ou escolhe **Pausar** ou **Terminar**. A nota do projeto muda logo.

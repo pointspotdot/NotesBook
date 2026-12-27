@@ -6,7 +6,7 @@
 // Create-only: a review that exists is never made again, and past weeks never get one (with the PC off all
 // that time, no review is made). Only the section between the markers is the service's; the rest of the note is the user's.
 //
-// The section sums up the week: the inboxes (the inbox folder and each calendar's notes folder) and how many notes
+// The section sums up the week: the Linear issues finished in it; the inboxes (the inbox folder and each calendar's notes folder) and how many notes
 // wait in each; overdue tasks; next week's events; the projects in progress that haven't moved for a while (where they
 // left off and their last update, a field to add one, and boxes to pause or finish them: applyReviewActions); each
 // habit's week at a glance (habitStats.ts: a strip of the 7 days, days done, average, streak); the media of the week's
@@ -24,7 +24,8 @@ import { type HabitDef, readThresholds } from './habits.ts';
 import { countedDays, formatAverage, habitAverage, type HabitDay, habitDays, habitStreak, habitStrip, habitWeeks, weekStreak } from './habitStats.ts';
 import { type CalendarDay, calendarLines, dayCards, folderSearch, readGoogleDays } from './home.ts';
 import { type PeriodInput, periodMedia } from './periodReview.ts';
-import type { RefreshContext } from './sync.ts';
+import { safeLinearUrl } from './linear.ts';
+import type { LinearRun, RefreshContext } from './sync.ts';
 import { dayMediaItems } from './dailyMedia.ts';
 import { lastMade, type Made, madeIn } from './making.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
@@ -75,6 +76,10 @@ export interface ReviewInput {
     /** The days whose daily note has something written outside NotesBook's sections. */
     written: number;
   };
+  /** Your Linear issues finished in the week, in order; without Linear or any, no part. */
+  issues?: { issue: string; title: string; url: string; date: string }[];
+  /** That part as the note has it, for when Linear can't be read. */
+  issuesBefore?: string[];
   inboxes: { label: string; search: string; count: number }[];
   /** Open tasks due before today; undefined when Google couldn't be read. */
   overdue?: { title: string; list: string; due: string }[];
@@ -108,7 +113,7 @@ const cell = (s: string) => s.replace(/(?<!\\)\|/g, '\\|');
  * habits; and the week's media and projects as cards.
  */
 export function renderReview(r: ReviewInput, language: Language = 'pt', leaveOut: ReviewChoices['leaveOut'] = []): string[] {
-  const its = { week: weekPart, clear: clearPart, next: nextPart, projects: projectsPart, habits: habitsPart, media: mediaPart };
+  const its = { week: weekPart, issues: issuesPart, clear: clearPart, next: nextPart, projects: projectsPart, habits: habitsPart, media: mediaPart };
   return REVIEW_PARTS.filter((p) => !leaveOut.includes(p)).map((p) => its[p](r, texts(language))).filter((lines) => lines.length)
     .flatMap((lines, i) => (i ? ['', ...lines] : lines));
 }
@@ -124,6 +129,34 @@ function weekPart(r: ReviewInput, t: Texts): string[] {
   ];
   const cards = calendarLines(w.days, w.today, t).slice(1);
   return [`> [!calendar] ${t.weekTitle(t.dayMonth(w.days[0].date), t.dayMonth(w.days.at(-1)!.date))}`, q(numbers.join(' · ')), '>', ...cards];
+}
+
+const ISSUES = '> [!success|issues] ';
+function issuesPart(r: ReviewInput, t: Texts): string[] {
+  if (!r.issues) return r.issuesBefore ?? [];
+  if (!r.issues.length) return [];
+  return [`${ISSUES}${t.issuesFinished(r.issues.length)}`, ...r.issues.map((i) => q(`- [${inlineText(i.issue)}](${i.url}) ${inlineText(i.title)} · ${t.dayMonth(i.date)}`))];
+}
+/** The part as it is in the review's lines. */
+export function issuesIn(lines: string[]): string[] {
+  const from = lines.findIndex((l) => l.startsWith(ISSUES));
+  if (from < 0) return [];
+  const to = lines.findIndex((l, i) => i > from && !l.startsWith('>'));
+  return lines.slice(from, to < 0 ? undefined : to);
+}
+
+/** Your issues completed on these days; undefined when Linear can't be read, or isn't connected. */
+async function issuesFinished(ctx: RefreshContext, dates: string[], run: LinearRun): Promise<ReviewInput['issues']> {
+  if (!ctx.linear || run.refused || run.unreadable) return undefined;
+  try {
+    return (await ctx.linear.issues(startOfLocalDay(dates[0])))
+      .filter((i) => i.stateType === 'completed' && i.completedAt && safeLinearUrl(i.url))
+      .map((i) => ({ issue: i.identifier, title: i.title, url: safeLinearUrl(i.url)!, date: localDate(new Date(i.completedAt!)), at: i.completedAt! }))
+      .filter((i) => dates.includes(i.date)).sort((a, b) => a.at.localeCompare(b.at)).map(({ at, ...i }) => i);
+  } catch (e) {
+    ctx.log.warn(`Could not read the week's Linear issues for the review: ${(e as Error).message}`);
+    return undefined;
+  }
 }
 
 function clearPart(r: ReviewInput, t: Texts): string[] {
@@ -403,7 +436,7 @@ export async function applyReviewActions(ctx: Pick<RefreshContext, 'config' | 'i
 }
 
 /** Fills the review's section (`rel`, from makeReview). `tasks`: those the agenda read (undefined: Google couldn't be read). */
-export async function fillReview(ctx: RefreshContext, rel: string, tasks: ReviewTask[] | undefined, authFailed: Set<string>): Promise<void> {
+export async function fillReview(ctx: RefreshContext, rel: string, tasks: ReviewTask[] | undefined, authFailed: Set<string>, linear: LinearRun): Promise<void> {
   const { config, io, log, google } = ctx;
   const today = localDate(ctx.now);
   const file = vaultFile(config.vaultPath, rel);
@@ -466,7 +499,12 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
   const past = await readGoogleDays(ctx, weekDates, authFailed, 'the review');
   const inWeek = new Set(weekDates);
   const weekCardsDays = await dayCards(config, io, weekDates, today, past.events, past.tasks, thresholds);
+  const text = await io.read(file);
+  const sec = text === null ? null : findSection(text, REVIEW);
+  if (text === null || !sec) return;
   const lines = renderReview({
+    issues: leaveOut.includes('issues') ? undefined : await issuesFinished(ctx, weekDates, linear),
+    issuesBefore: ctx.linear ? issuesIn(sec.lines) : [],
     week: {
       days: weekCardsDays,
       today,
@@ -486,9 +524,6 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
     started,
   }, config.language, leaveOut);
 
-  const text = await io.read(file);
-  const sec = text === null ? null : findSection(text, REVIEW);
-  if (text === null || !sec) return;
   if (lines.length === sec.lines.length && lines.every((l, i) => l === sec.lines[i])) return;
   const next = replaceSection(text, REVIEW, lines)!;
   if (await io.update(file, text, next, `review (${lines.length} lines)`)) log.info(`Updated ${rel}: the week's summary`);

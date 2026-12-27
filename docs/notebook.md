@@ -292,6 +292,7 @@ Once a week, NotesBook makes a note with a summary of it: [the weekly review](ho
 notebook shows it as a page, opened from Home:
 
 - **The days**, with the first words you wrote in each. Click one to open it.
+- **Finished in Linear:** your [Linear](linear.md) issues completed in the week, when there are some.
 - **To clear:** how many notes wait in the Inbox, with **File** to go there, and the overdue tasks, to tick here. The last
   review shows what is still to clear now; an older one, what there was then.
 - **Stalled projects:** write what you did, or choose **Pause** or **Finish**. The project's note changes at once.

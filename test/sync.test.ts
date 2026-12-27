@@ -939,6 +939,28 @@ test('on Sunday from 06:00 the review is made from its template and summarises t
   assert.ok(text.includes('> [!quote|progress] 🎬 Esta semana · 1\n> |  |\n> |:-:|\n> | **[[Dune]]**<br>1 dia |\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
 });
 
+test('the review lists the Linear issues finished in its week, and keeps them when Linear can’t be reached', async () => {
+  await withReview();
+  const l = withLinear();
+  const done = (id: string, title: string, at: Date, over = {}) => issue(id, `ENG-${id}`, title, { stateType: 'completed', completedAt: at.toISOString(), ...over });
+  l.issues_ = [
+    done('8', 'Second', new Date(2026, 10, 27, 9)), done('7', 'First', new Date(2026, 10, 23, 0, 5)), done('6', 'Last week', new Date(2026, 10, 22, 23, 50)),
+    issue('5', 'ENG-5', 'Open'), done('4', 'Dropped', new Date(2026, 10, 25), { stateType: 'canceled', completedAt: null, canceledAt: new Date(2026, 10, 25).toISOString() }),
+  ];
+  now = new Date(2026, 10, 29, 8);
+  await run();
+  const part = async () => /> \[!success\|issues\][^]*?\n(?!>)/.exec(await fs.readFile(reviewFile('2026-W48'), 'utf8'))?.[0] ?? '';
+  const was = await part();
+  assert.match(was, /^> \[!success\|issues\] ☑️ Acabadas no Linear · 2\n> - \[ENG-7\]\(\S+\) First · 23\/11\n> - \[ENG-8\]\(\S+\) Second · 27\/11\n$/);
+  l.offline = true;
+  await run();
+  assert.equal(await part(), was);
+  l.offline = false;
+  l.issues_ = [];
+  await run();
+  assert.equal(await part(), '');
+});
+
 test('the review lists the projects in progress whose note has not changed for more than 30 days', async () => {
   await withReview();
   await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });

@@ -477,7 +477,7 @@ function reviewRole(raw: unknown, err: (field: string, message: string) => void)
   if (Number.isInteger(r.hour) && r.hour >= 0 && r.hour <= 23) out.hour = r.hour;
   else if (r.hour !== undefined) err('vault.review.hour', '"vault.review.hour" must be a whole hour, from 0 to 23.');
   if (Array.isArray(r.leaveOut) && r.leaveOut.every((p: any) => REVIEW_PARTS.includes(p))) out.leaveOut = REVIEW_PARTS.filter((p) => r.leaveOut.includes(p));
-  else if (r.leaveOut !== undefined) err('vault.review.leaveOut', '"vault.review.leaveOut" must be a list of the review\'s parts: week, clear, next, projects, habits, media.');
+  else if (r.leaveOut !== undefined) err('vault.review.leaveOut', '"vault.review.leaveOut" must be a list of the review\'s parts: week, issues, clear, next, projects, habits, media.');
   return out;
 }
 

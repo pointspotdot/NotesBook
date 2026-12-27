@@ -28,7 +28,7 @@ export interface PhoneRoles {
 }
 
 /** The weekly review's parts, in the order they are in the note. */
-export const REVIEW_PARTS = ['week', 'clear', 'next', 'projects', 'habits', 'media'] as const;
+export const REVIEW_PARTS = ['week', 'issues', 'clear', 'next', 'projects', 'habits', 'media'] as const;
 export const REVIEW_DAYS = ['friday', 'saturday', 'sunday', 'monday', 'never'] as const;
 export interface ReviewChoices {
   day: (typeof REVIEW_DAYS)[number];
