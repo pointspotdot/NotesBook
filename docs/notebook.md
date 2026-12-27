@@ -115,7 +115,8 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 - **Projects:** each card has where you left off, the last update and the next task. Change its status there, or choose
   **Add an update** to say what you did. A project that has stood still says for how many days. A new project can have a
   type, such as a course or a piece of writing, and its note starts with what that type needs. See
-  [Projects](projects.md#types-of-project).
+  [Projects](projects.md#types-of-project). **Make a board in Obsidian** puts them on a
+  [kanban board](projects.md#a-board-in-obsidian) there.
 
 ## Tasks
 

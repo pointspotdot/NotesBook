@@ -49,6 +49,8 @@ export interface State {
   captures?: Record<string, string>;
   /** Each media note's start and end as last seen (mediaStatus.ts): a change makes its status follow. */
   mediaDates?: Record<string, { start?: string; end?: string }>;
+  /** Each project's state as last seen (projectDates.ts), by path: finishing it gives it the day. */
+  projectStates?: Record<string, 'now' | 'other' | 'paused' | 'finished'>;
   /** Each artist note's albums (discography.ts), by path: the name asked, and what came of it. */
   discographies?: Record<string, { name: string; at: string; result: 'found' | 'ambiguous' | 'none' | 'error'; albums: { title: string; year: string }[] }>;
   /** Each album note's tracks by disc (mediaDetails.ts), by path: the MusicBrainz id asked, and what came of it. */

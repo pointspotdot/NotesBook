@@ -153,6 +153,8 @@ export interface Texts {
   /** The status values Pause and Finish set, as the Project template says them. */
   statusPaused: string;
   statusFinished: string;
+  /** The projects' board in Obsidian: its view, and its file when the folder's name is taken. */
+  board: string;
   /** What a ticked box becomes once done, with the day. */
   projectPaused: (dayMonth: string) => string;
   projectFinished: (dayMonth: string) => string;
@@ -415,6 +417,7 @@ export const TEXTS: Record<Language, Texts> = {
     updated: (d) => `Atualizado · ${d}`,
     statusPaused: 'em pausa',
     statusFinished: 'acabado',
+    board: 'Quadro',
     pauseProject: 'Pausar',
     finishProject: 'Terminar',
     projectPaused: (d) => `Pausado · ${d}`,
@@ -669,6 +672,7 @@ export const TEXTS: Record<Language, Texts> = {
     updated: (d) => `Updated · ${d}`,
     statusPaused: 'paused',
     statusFinished: 'finished',
+    board: 'Board',
     pauseProject: 'Pause',
     finishProject: 'Finish',
     projectPaused: (d) => `Paused · ${d}`,

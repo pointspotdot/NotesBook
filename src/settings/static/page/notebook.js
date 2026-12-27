@@ -726,7 +726,7 @@ async function showProjects(folder, mine) {
   const draw = async () => {
     const p = await ask(`/api/notebook/projects?folder=${encodeURIComponent(folder)}`);
     if (mine !== turn) return false;
-    body.replaceChildren(...p.groups.map((g) => {
+    body.replaceChildren(...boardLink(folder, p), ...p.groups.map((g) => {
       const ul = el('ul', { class: 'projects' }, g.items.slice(0, SHOWN).map((i) => project(i, g.state, change)));
       const all = g.items.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(g.items.length), on: { click: () => {
         ul.append(...g.items.slice(SHOWN).map((i) => project(i, g.state, change)));
@@ -744,6 +744,27 @@ async function showProjects(folder, mine) {
     if (await draw()) [...body.querySelectorAll('.project')].find((x) => x.dataset.note === note)?.querySelector('a').focus();
   };
   if (await draw()) turnTo(`in:${folder}`, colour(folder), folderTop(folder), body);
+}
+
+/** The way to the projects' board in Obsidian, or to make it. */
+function boardLink(folder, p) {
+  if (!p.board && (book.readOnly || !p.groups.length)) return [];
+  const says = el('span', { class: 'soft', role: 'status' });
+  const open = (board) => el('a', { class: 'plain', href: obsidian(board), text: w.openBoard });
+  const make = () => el('button', { type: 'button', class: 'plain', text: w.makeBoard, title: w.boardText, on: { click: async (e) => {
+    e.target.disabled = true;
+    try {
+      const { base } = await ask('/api/notebook/base', { folder });
+      const link = open(base);
+      e.target.replaceWith(link);
+      link.focus();
+      says.textContent = w.boardMade(base.split('/').at(-1));
+    } catch (err) {
+      says.textContent = err instanceof TypeError ? w.failed : err.message;
+      e.target.disabled = false;
+    }
+  } } });
+  return [el('p', { class: 'board' }, p.board ? open(p.board) : make(), ' ', says)];
 }
 
 /** The status of a project, to change it. */

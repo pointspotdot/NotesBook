@@ -882,11 +882,20 @@ function projectTasks(text: string): ProjectItem['tasks'] {
   return { done: boxes.filter((b) => b[1] !== ' ').length, all: boxes.length, ...(next ? { next: plain(next[2]) } : {}) };
 }
 
+/** Where a project is, by its status. */
+export function projectState(text: string): ProjectState {
+  const status = (readProperty(text, 'status') ?? '').trim();
+  return inProgress(text) ? 'now' : PAUSED.test(status) ? 'paused' : FINISHED.test(status) ? 'finished' : 'other';
+}
+
+/** The word NotesBook writes for a project in progress. */
+export const nowWord = (language: Config['language']): string => (language === 'pt' ? 'em curso' : 'in progress');
+
 /** A project from its note's text; `made`: the days that say what was worked on. */
 export function projectItem(c: Where, n: NoteItem, text: string, made: ReturnType<typeof madeIn>, today: string): { state: ProjectState; item: ProjectItem & { moved: string } } {
   const get = (key: string) => (readProperty(text, key) ?? '').trim();
   const status = get('status');
-  const state = inProgress(text) ? 'now' : PAUSED.test(status) ? 'paused' : FINISHED.test(status) ? 'finished' : 'other';
+  const state = projectState(text);
   const update = lastUpdate(text);
   const worked = lastMade({ note: n.note.replace(/\.md$/i, ''), name: n.name }, made) ?? '';
   const last = update?.date ?? localDate(new Date(n.changed));
@@ -948,7 +957,7 @@ export function projectIn(text: string, state: unknown, today: string, language:
   const t = texts(language);
   switch (state) {
     case 'now':
-      return setProperties(text, { status: language === 'pt' ? 'em curso' : 'in progress', finished: '' }) ?? text;
+      return setProperties(text, { status: nowWord(language), finished: '' }) ?? text;
     case 'paused':
       return setProperties(text, { status: t.statusPaused, finished: '' }) ?? text;
     case 'finished':

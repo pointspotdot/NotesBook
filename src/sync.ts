@@ -44,6 +44,7 @@ import { importPhoneCaptures } from './capture.ts';
 import { updateTtrpgCards } from './ttrpg.ts';
 import { updateDiscographies } from './discography.ts';
 import { followMediaDates } from './mediaStatus.ts';
+import { followProjects } from './projectDates.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { mergeReviewConflicts } from './reviewConflicts.ts';
 import { mergeDayConflicts, rememberDays } from './dayConflicts.ts';
@@ -144,6 +145,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await followMediaDates(ctx);
   } catch (e) {
     log.warn(`Media statuses not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await followProjects(ctx);
+  } catch (e) {
+    log.warn(`Projects' finish days not updated: ${(e as Error).stack ?? e}`);
   }
   try {
     await updateMediaNotes(ctx);

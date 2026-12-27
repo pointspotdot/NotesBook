@@ -113,7 +113,8 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 - **Projetos:** cada cartão tem onde paraste, a última atualização e a próxima tarefa. Muda ali o estado, ou escolhe
   **Juntar atualização** para dizeres o que fizeste. Um projeto parado diz há quantos dias. Um projeto novo pode ter um
   tipo, como um curso ou um texto, e a nota já começa com o que esse tipo precisa. Vê
-  [Projetos](projects.md#tipos-de-projeto).
+  [Projetos](projects.md#tipos-de-projeto). **Fazer um quadro no Obsidian** põe-nos num
+  [quadro kanban](projects.md#um-quadro-no-obsidian), lá.
 
 ## Tarefas
 

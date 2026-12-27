@@ -23,7 +23,7 @@ import { heatmaps } from '../notebookHeat.ts';
 import { homeMonth, readHome } from '../notebookHome.ts';
 import { readInbox, waiting, withInboxes } from '../notebookInbox.ts';
 import { isWeek, readWeek, weekProject } from '../notebookWeek.ts';
-import { makeBase, readFilters } from '../notebookFilters.ts';
+import { boardIn, makeBase, readFilters } from '../notebookFilters.ts';
 import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
 import { deleteNote, linksTo, undoDelete } from '../notebookTrash.ts';
@@ -425,7 +425,7 @@ export class NotebookApi {
           return json(200, { book });
         }
         case 'GET /api/notebook/projects':
-          return json(200, await notebook.projects(c, asked('folder'), now));
+          return json(200, { ...(await notebook.projects(c, asked('folder'), now)), board: await boardIn(c, asked('folder')) });
         case 'POST /api/notebook/project':
           return await change(text('note'), (t) => notebook.projectIn(t, body.state, localDate(now), c.language));
         case 'POST /api/notebook/update':
