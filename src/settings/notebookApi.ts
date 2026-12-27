@@ -6,6 +6,7 @@ import { readProperty } from '../vault/frontmatter.ts';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { type Config, loadConfig } from '../config.ts';
+import { hasLinearKey } from '../linear.ts';
 import { NoteEditor, NoteError } from '../noteEditor.ts';
 import { addDays, localDate } from '../dates.ts';
 import * as notebook from '../notebook.ts';
@@ -64,6 +65,7 @@ export class NotebookApi {
   /** Overridable in tests. */
   openFile = openFile;
   readPage: ReadPage = readPage;
+  linearOn = () => hasLinearKey();
 
   /** At the start: a folder that was being moved when NotesBook ended. */
   finishMove(c: Config, configPath: string) {
@@ -120,7 +122,7 @@ export class NotebookApi {
       switch (route) {
         case 'GET /api/notebook': {
           const dividers = await notebook.dividerPages(c);
-          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers, inbox: notebook.inboxOf(c), waiting: await waiting(c, withInboxes(dividers)), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), apart: mode.apart, readOnly: mode.readOnly });
+          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, linear: this.linearOn(), taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers, inbox: notebook.inboxOf(c), waiting: await waiting(c, withInboxes(dividers)), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), apart: mode.apart, readOnly: mode.readOnly });
         }
         case 'POST /api/notebook/language':
           await notebook.setWindowLanguage(c.stateDir, body?.language);

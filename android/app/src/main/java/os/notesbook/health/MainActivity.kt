@@ -3512,7 +3512,7 @@ class MainActivity : ComponentActivity() {
         val below = listOfNotNull(
             t.from, t.older.size.takeIf { it > 0 }?.let(words.older), words.notSent.takeIf { t.id == null },
         )
-        page.addView(taskRow(t.title, t.list, t.listName, below, t.repeats, t.due?.takeIf { dated }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, late && !t.checked, t.checked, onEdit = { editTask(t) }.takeIf { t.changes }, onTick = t.id?.let { id -> { on ->
+        page.addView(taskRow(t.title, t.list, t.listName, below, t.repeats, t.due?.takeIf { dated }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, late && !t.checked, t.checked, onEdit = { editTask(t) }.takeIf { t.changes }, url = t.url, onTick = t.id?.let { id -> { on ->
             // It stays where it was, struck through, until the page is opened again.
             if (on) ticked += id
             change { it.tickTask(id, t.title, t.list, on) }
@@ -3551,7 +3551,7 @@ class MainActivity : ComponentActivity() {
      * A task: a circle to tick, its words with its list below, and its day at the edge. Only the circle ticks it: a tap on the
      * rest changes it. [below] is said after the list.
      */
-    private fun taskRow(title: String, list: String?, listName: String, below: List<String>, repeats: Boolean, due: LocalDate?, late: Boolean, checked: Boolean, onEdit: (() -> Unit)?, onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
+    private fun taskRow(title: String, list: String?, listName: String, below: List<String>, repeats: Boolean, due: LocalDate?, late: Boolean, checked: Boolean, onEdit: (() -> Unit)?, /** Its own page, opened from the arrow at the end. */ url: String? = null, onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(56)
         val near = due?.let { day ->
@@ -3597,6 +3597,7 @@ class MainActivity : ComponentActivity() {
             contentDescription = (listOf(if (onEdit != null) words.taskPen.change(title) else title) + said + listOfNotNull(near)).joinToString(", ")
             onEdit?.let { edit -> taps(Color.TRANSPARENT, 8, onTap = edit) }
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        url?.let { addView(barButton(R.drawable.ic_open_in_new, words.taskPen.inLinear(title)) { openWeb(it) }.apply { setColorFilter(soft); scaleX = 0.8f; scaleY = 0.8f }, LinearLayout.LayoutParams(dp(48), dp(48))) }
     }
 
     /** Buttons to show only one thing of a page, the first for all. */
@@ -4486,7 +4487,7 @@ class MainActivity : ComponentActivity() {
         val l = d.listed[t.id]
         val due = says.due?.let { l?.due?.let { day -> runCatching { LocalDate.parse(day) }.getOrNull() } ?: TaskPage.written(it, d.date) }?.takeIf { it < d.date }
         // On another day, how long ago it was due then says nothing now.
-        return taskRow(says.title, l?.list, t.list, emptyList(), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = l?.takeIf { it.changes && !t.checked }?.let { { editTask(it) } }) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
+        return taskRow(says.title, l?.list, t.list, emptyList(), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = l?.takeIf { it.changes && !t.checked }?.let { { editTask(it) } }, url = t.url) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
     }
 
     /** A box to tick, its words, and what's said below them. */

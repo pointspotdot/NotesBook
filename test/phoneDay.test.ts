@@ -48,6 +48,7 @@ const AGENDA = (language: 'en' | 'pt') => renderAgenda({
     { id: 't1', title: 'Renew [x] · *now*', list: 'Home', due: '2026-12-20', checked: false },
     { id: 't2', title: 'Water the plants', list: 'Home', due: TODAY, checked: true, recurring: true },
     { id: 't3', title: 'Water the plants', list: 'My · list', due: TODAY, checked: false },
+    { id: 't4', title: 'ENG-12 Fix [the] page · now', list: 'Linear ENG', due: '2026-12-21', checked: false, url: 'https://linear.app/example/issue/ENG-12/fix' },
   ],
 } as unknown as AgendaInput);
 
@@ -69,7 +70,7 @@ const each = (d: string, ...args: string[][]) => (note: string): Change[] => arg
 const habits = each('habit', ['read', 'true'], ['read', 'false'], ['water', '2'], ['water', ' 2,25 '], ['water', ''], ['water', 'much'], ['water', '-1'], ['steps', '9000'],
   ['workout', 'false'], ['workout', 'true'], ['sleep', '6'], ['sleep', '9'], ['sleep', ''], ['pages', '5'], ['rune', 'algiz'], ['rune', 'Isa'], ['rune', 'Algiz, reversed'],
   ['rune', 'a: b # c'], ['rune', 'true'], ['rune', 'say "so"'], ['rune', '1 [x]'], ['rune', ''], ['sugar', 'true'], ['sugar', 'false']);
-const tasks = each('task', ['t1', 'Renew [x] · *now*', 'true'], ['t2', 'Water the plants', 'false'], ['t2', 'Water the plants', 'true'], ['t1', 'Water the plants', 'true'], ['t9', 'Water the plants', 'true']);
+const tasks = each('task', ['t1', 'Renew [x] · *now*', 'true'], ['t2', 'Water the plants', 'false'], ['t2', 'Water the plants', 'true'], ['t1', 'Water the plants', 'true'], ['t9', 'Water the plants', 'true'], ['t4', 'ENG-12 Fix [the] page · now', 'true']);
 const items = each('item', ['reading', '[[A Made-up Book]]'], ['reading', 'a made-up book'], ['reading', '[[Another "Book"]]'], ['watching', '[[A Film, Part 2]]'], ['making', '[[A Scarf]]']);
 const people = each('with', ['Ana'], ['rita'], ['[[Marta]]'], ['Zé']);
 const gone = each('without', ['ana'], ['Rui, the tall one'], ['Rita'], ['Zé'], ['Nobody']);
@@ -102,7 +103,7 @@ function reads(text: string) {
       return { value: raw, done: isDone(h, value, TARGETS) };
     }),
     events: a && a.events.map((e) => ({ title: e.title, calendar: e.calendar, over: e.state === 'over' })),
-    tasks: a && a.tasks.map((t) => ({ id: t.id, title: t.title, list: t.list, checked: t.checked })),
+    tasks: a && a.tasks.map((t) => ({ id: t.id, title: t.title, list: t.list, checked: t.checked, url: t.url ?? null })),
     reading: readListProperty(text, 'reading'), watching: readListProperty(text, 'watching'),
     with: whoIn(text).map((w) => w.name),
   };

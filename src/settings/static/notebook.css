@@ -214,6 +214,7 @@ label.line { cursor: pointer; }
 .task .line input:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--paper); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
 @media (forced-colors: active) { .task .line input { appearance: auto; } .task .line input::after { display: none; } }
 .task-head { margin: 10px 0 0; }
+.task .its-page { flex: none; padding: 8px 10px; text-decoration: none; }
 .task .pencil { opacity: 0; }
 .task:hover .pencil, .task:focus-within .pencil { opacity: 1; }
 @media (hover: none) { .task .pencil { opacity: 1; } }

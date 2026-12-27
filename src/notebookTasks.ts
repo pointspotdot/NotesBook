@@ -32,6 +32,8 @@ export interface PageTask {
   older?: string[];
   /** Its words as the note has them, when links or signs make them other than the title: what is changed. */
   raw?: string;
+  /** Its own page, for a Linear issue. */
+  url?: string;
   /** It comes back by itself: only its tick is taken from the vault (tasks/merge.ts). */
   repeats?: true;
 }
@@ -85,7 +87,7 @@ export function taskPage(lists: { key: string; name: string }[], tasks: PageTask
   const inLists = new Set(tasks.map((t) => t.id));
   const all = [
     ...tasks.map((t): PageTask => ({ ...t, checked: t.checked || (t.id !== undefined && inDay.get(t.id) === true) })),
-    ...(agenda ?? []).filter((t) => !inLists.has(t.id)).map((t): PageTask => ({ id: t.id, title: t.title, list: '', listName: t.list, due: t.due, checked: t.checked })),
+    ...(agenda ?? []).filter((t) => !inLists.has(t.id)).map((t): PageTask => ({ id: t.id, title: t.title, list: '', listName: t.list, due: t.due, checked: t.checked, ...(t.url ? { url: t.url } : {}) })),
   ];
   const same = (t: PageTask) => JSON.stringify([t.list, t.listName, t.title]);
   const newest = new Map<string, string>();

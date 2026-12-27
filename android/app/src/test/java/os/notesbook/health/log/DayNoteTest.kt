@@ -113,7 +113,7 @@ class DayNoteTest {
             }
             val agenda = DayNote.agenda(text, "12:00")
             assertEquals(name, reads["events"], agenda?.events?.map { mapOf("title" to it.title, "calendar" to it.calendar, "over" to it.over) })
-            assertEquals(name, reads["tasks"], agenda?.tasks?.map { mapOf("id" to it.id, "title" to it.title, "list" to it.list, "checked" to it.checked) })
+            assertEquals(name, reads["tasks"], agenda?.tasks?.map { mapOf("id" to it.id, "title" to it.title, "list" to it.list, "checked" to it.checked, "url" to it.url) })
             for (list in listOf("reading", "watching")) assertEquals("$name: $list", reads[list], DayNote.list(text, list))
             assertEquals("$name: with", reads["with"], DayNote.with(text))
         }

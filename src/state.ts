@@ -7,6 +7,8 @@ import { type EventNoteState, pruneEventNotes } from './eventNotes.ts';
 import type { TaskSyncState } from './tasks/sync.ts';
 
 export interface TaskRef {
+  /** Left out: a Google task. 'linear': a Linear issue (account '', listId: its team, taskId: the issue). */
+  source?: 'linear';
   account: string;
   listId: string;
   taskId: string;

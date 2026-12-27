@@ -2999,7 +2999,7 @@ function weekDrawn(p, note, again, wrong) {
   const late = (t) => {
     const about = taskWords(t, t.listName, t.list, t.repeats);
     const row = (...inside) => el('div', { class: 'one task' }, inside, dayTag(t.due, true));
-    if (!t.id || book.readOnly) return row(el('div', { class: 'line' }, taskMark(t), about));
+    if (!t.id || book.readOnly) return row(el('div', { class: 'line' }, taskMark(t), about), itsPage(t));
     const box = el('input', { type: 'checkbox', on: { change: async () => {
       box.disabled = true;
       try {
@@ -3013,7 +3013,7 @@ function weekDrawn(p, note, again, wrong) {
       box.disabled = false;
     } } });
     const line = el('label', { class: 'line can' }, box, about);
-    return row(line, t.list && !t.from ? pencil({ ...t, title: t.raw ?? t.title }, t.title, again) : null);
+    return row(line, itsPage(t), t.list && !t.from ? pencil({ ...t, title: t.raw ?? t.title }, t.title, again) : null);
   };
   const clear = () => {
     const [notes, tasks] = p.now ? [p.now.notes, p.now.overdue] : [p.inboxes.reduce((n, i) => n + i.count, 0), p.overdue];
@@ -3122,6 +3122,11 @@ function agenda(g) {
       el('span', { class: 'what' }, e.uri ? el('a', { href: to.note(noteOf(e.uri)), text: title }) : el('span', { text: title })));
   });
 }
+
+/** Whether anything fills the day's agenda: Google, or Linear's issues. */
+const plans = () => book.google || book.linear;
+/** A task's own page, for a Linear issue: beside its line, so that a click there doesn't tick it. */
+const itsPage = (t) => (t.url ? el('a', { class: 'its-page', href: t.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': w.inLinear(t.title), title: w.inLinear(t.title), text: '↗' }) : null);
 
 /** A task's title. One that is only emojis isn't crossed out when done, which would hide it: it fades. */
 const titled = (title) => el('span', { class: /\p{L}|\p{N}/u.test(title) ? '' : 'signs', text: title });
@@ -3244,7 +3249,7 @@ async function showTasks(folder, mine) {
       t.older && opens(w.older(t.older.length), el('p', { class: 'extra soft', text: w.olderOf(t.older.map(day).join(' · ')) })),
       t.details && opens(w.details, el('p', { class: 'extra' }, t.details.split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? el('a', { href: x, target: '_blank', rel: 'noopener noreferrer', text: x }) : x)))),
     ].filter(Boolean);
-    return el('li', {}, el('div', { class: 'one task' }, top, t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
+    return el('li', {}, el('div', { class: 'one task' }, top, itsPage(t), t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
       t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null, dated && t.due ? dayTag(t.due, dated === 'late') : null), more.map((m) => m[1]));
   };
   const group = (at) => {
@@ -3323,16 +3328,16 @@ async function showTasks(folder, mine) {
 }
 
 function tasks(g, change, again, past = false) {
-  if (!book.google) return el('p', { class: 'soft', text: w.noGoogleTasks });
+  if (!plans()) return el('p', { class: 'soft', text: w.noGoogleTasks });
   if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
   const one = (late) => (t) => {
     const about = taskWords(t, t.list, t.key, t.recurring);
     const row = (...inside) => el('div', { class: 'one task' }, inside, late ? past ? el('span', { class: 'day-tag', text: shortDay(localDay(t.due)) }) : dayTag(t.due, true) : null);
-    if (!t.id || book.readOnly) return row(el('div', { class: `line${t.checked ? ' ticked' : ''}` }, taskMark(t), about));
+    if (!t.id || book.readOnly) return row(el('div', { class: `line${t.checked ? ' ticked' : ''}` }, taskMark(t), about), itsPage(t));
     const box = el('input', { type: 'checkbox', 'data-key': `task ${t.id}`, on: { change: () => change('task', { id: t.id, title: t.said ?? t.title, checked: box.checked }, box) } });
     box.checked = t.checked;
     const line = el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, about);
-    return row(line, t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null);
+    return row(line, itsPage(t), t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null);
   };
   if (!g.overdue.length && !g.dueToday.length) return el('p', { class: 'soft', text: w.noTasks });
   const head = (text, more = '') => el('p', { class: 'small task-head' }, el('strong', { text }), more && el('span', { class: 'soft', text: ` ${more}` }));
@@ -3475,8 +3480,8 @@ function dayTop(d, change, choices) {
 /** The day's events and tasks, side by side. */
 function dayPlans(d, change, again, past = false) {
   // Only today's agenda is written: another day without one has none coming.
-  if (past && !(book.google && d.google)) return [];
-  const g = book.google ? d.google : null;
+  if (past && !(plans() && d.google)) return [];
+  const g = plans() ? d.google : null;
   const open = g ? [...g.overdue, ...g.dueToday].filter((t) => !t.checked).length : 0;
   return [
     d.google?.says ? el('p', { class: 'soft', text: d.google.says }) : null,
@@ -3770,7 +3775,7 @@ async function showToday(mine, other = null) {
   let kept = '';
   live = new LiveNote({ note, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (other ? (location.hash = back.hash) : route(true)),
     changed: (whole, parts) => {
-      rest.hidden = !other || !(besides(whole) || (past && !(book.google && d.google) && agendaIn(whole)));
+      rest.hidden = !other || !(besides(whole) || (past && !(plans() && d.google) && agendaIn(whole)));
       // A habit or a task changed in the note: shown without waiting for the minute.
       const now = parts.before + (parts.after ?? '');
       if (kept && kept !== now) void again();
@@ -4108,7 +4113,7 @@ async function showGlance(mine) {
   book = now;
   const own = h.days.find((x) => x.date === h.today);
   const clock = new Date().toTimeString().slice(0, 5);
-  const g = book.google ? d?.google : null;
+  const g = plans() ? d?.google : null;
   const next = g?.events.filter((e) => e.state !== 'over' && e.start > clock).map((e) => e.start).sort()[0];
   const says = own ? [own.of && ['✅', w.habitsDone(own.done, own.of)], g && ['🗓️', next ? w.nextAt(next) : w.noMore],
     g && ['📋', w.tasksLeft([...g.overdue, ...g.dueToday].filter((t) => !t.checked).length)]].filter(Boolean) : [['', w.noDay]];

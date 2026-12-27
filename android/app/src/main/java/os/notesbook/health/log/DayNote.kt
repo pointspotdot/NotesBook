@@ -19,7 +19,7 @@ class Refused(val why: Refusal) : Exception(why.name)
 data class Event(val time: String, val title: String, val calendar: String, val over: Boolean)
 
 /** `due`: as the note writes it, for one that is overdue. */
-data class DayTask(val id: String, val title: String, val list: String, val due: String?, val checked: Boolean)
+data class DayTask(val id: String, val title: String, val list: String, val due: String?, val checked: Boolean, /** Its own page, for a Linear issue. */ val url: String? = null)
 
 data class Agenda(val events: List<Event>, val tasks: List<DayTask>)
 
@@ -295,6 +295,9 @@ object DayNote {
     private val TASK = Regex("""^- \[([ xX])\] (.*) · $ITALIC(?: · ([^·🔁]+?))?( 🔁)? %%(t\d+)%%\s*$""")
     private val LINK = Regex("""^\[\[([^|\]]+)\|(.*)\]\]$""")
     private val TIMES = Regex("""^(?:.+?–)?(\d\d:\d\d)$""")
+    /** A title that begins with a link to its page, as the PC writes a Linear issue (LINKED, in src/agenda.ts). */
+    private val LINKED = Regex("""^\[((?:\\.|[^\]\\])+)]\((https://linear\.app/[A-Za-z0-9\-._~/]+)\) """)
+    private fun titleText(s: String) = plainText(LINKED.replace(s) { "${it.groupValues[1]} " })
     private fun plainText(s: String) = ESCAPED.replace(s) { it.groupValues[1] }
 
     /** The events and tasks the PC last wrote in the day; null when it hasn't yet. `clock`: HH:MM. */
@@ -309,7 +312,7 @@ object DayNote {
             val t = TASK.find(line)
             if (t != null) {
                 val (box, title, list, due, _, id) = t.destructured
-                tasks += DayTask(id, plainText(title), plainText(list), due.ifEmpty { null }, box != " ")
+                tasks += DayTask(id, titleText(title), plainText(list), due.ifEmpty { null }, box != " ", LINKED.find(title)?.groupValues?.get(2))
                 continue
             }
             val e = EVENT.find(line) ?: continue
@@ -329,7 +332,7 @@ object DayNote {
             val raw = text.substring(pos, nl).removeSuffix("\r")
             val line = QUOTE.replaceFirst(raw, "")
             val m = TASK.find(line)
-            if (m != null && m.groupValues[6] == id && plainText(m.groupValues[2]).trim() == title.trim()) {
+            if (m != null && m.groupValues[6] == id && titleText(m.groupValues[2]).trim() == title.trim()) {
                 val box = pos + (raw.length - line.length) + "- [".length
                 return text.substring(0, box) + (if (checked) "x" else " ") + text.substring(box + 1)
             }

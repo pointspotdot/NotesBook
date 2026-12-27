@@ -20,6 +20,8 @@ data class ListTask(
     val raw: String = title,
     /** It comes back by itself: only its tick is taken from the vault (src/tasks/merge.ts). */
     val repeats: Boolean = false,
+    /** Its own page, for a Linear issue. */
+    val url: String? = null,
 ) {
     /** Whether it has a pencil. One Google doesn't have yet has no number to be found by. */
     val changes get() = id != null && !checked && list.isNotEmpty()
@@ -142,7 +144,7 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
             val inDay = agenda?.associate { it.id to it.checked }
             val inLists = tasks.mapNotNull { it.id }.toSet()
             val all = tasks.map { if (it.id != null && inDay?.get(it.id) == true) it.copy(checked = true) else it } +
-                agenda.orEmpty().filter { it.id !in inLists }.map { t -> ListTask(t.id, DayNote.plain(t.title), "", t.list, (t.due?.let { written(it, today) } ?: today).toString(), t.checked) }
+                agenda.orEmpty().filter { it.id !in inLists }.map { t -> ListTask(t.id, DayNote.plain(t.title), "", t.list, (t.due?.let { written(it, today) } ?: today).toString(), t.checked, url = t.url) }
             fun same(t: ListTask) = Triple(t.list, if (t.list.isEmpty()) t.listName else "", t.title)
             fun open(t: ListTask) = !t.checked || t.id in stay
             val newest = mutableMapOf<Any, String>()

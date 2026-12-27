@@ -42,6 +42,7 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
     label: 'Accounts',
     sections: [
       ['questions', 'How do I add a Google account?'],
+      ['linear', 'Connecting'],
       ['troubleshooting', 'Google refuses to sign in a new account ("Access blocked")'],
       ['troubleshooting', 'Every week an account must sign in again'],
       ['troubleshooting', 'Every account must sign in again after going back to an older version'],

@@ -51,6 +51,8 @@ Every few minutes while your PC is on:
   overdue. Ticking a task in the note completes it in Google Tasks.
 - **A note for each calendar event** in the next two weeks, in your inbox or a folder you choose, kept up to date
   when the event changes. Your own notes in it are never touched.
+- **Linear issues** assigned to you, in the agenda next to your tasks; ticking one completes it in Linear
+  ([Linear](docs/linear.md)).
 - **Two-way task sync** for the Google Tasks lists you choose: one note per list, plus tasks you tag anywhere in the
   vault (`#gtask/home`). Tick, edit, add or delete on either side.
 - **Habits** as properties of the daily note: typed by you, or filled from the phone (steps, workouts, sleep,
@@ -99,6 +101,7 @@ English and Portuguese, see the [wiki](https://github.com/pointspotdot/NotesBook
 | [Questions](docs/questions.md) | Short answers to what people ask most |
 | [Using the notebook](docs/notebook.md) | The sections and their pages, Today, writing, images and PDFs |
 | [Google setup](docs/google-setup.md) | Your Google Cloud project and OAuth client, signing in, Workspace accounts |
+| [Linear](docs/linear.md) | Your Linear issues in the agenda, and connecting it |
 | [Phone app](docs/phone-app.md) | The notebook on the phone, installing and setting up the app, and how the vault reaches it |
 | [Settings](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
@@ -120,6 +123,8 @@ The same guides are in the app, under **Settings → Help**, in English and in
   and edit them). Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`, encrypted by
   Windows for your user; the client secret stays in your settings file and is never shown in
   Settings. You can remove NotesBook's access at any time in your Google account's permissions.
+- **Linear**, only if you connect it: NotesBook reads the issues assigned to you and changes the status of those you
+  tick. Its API key is kept on this PC only, encrypted like the Google sign-ins.
 - **Books, films, music and other media:** to find a cover and the details, NotesBook sends the title, and the author,
   artist or year when it helps, to public services such as Open Library, TMDB, MusicBrainz and Wikipedia. A link you
   add for one is opened to read its title. With the phone app, the covers are downloaded into your vault, so that the
