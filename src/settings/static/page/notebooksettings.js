@@ -2,7 +2,7 @@
 // The notebook's Settings divider: the settings page's own screens, taken from page.html the first time, arranged by
 // subject (settingsmap.js) with the entries on the left. Its first page says whether all is well, or what to do.
 
-import { $, SCREENS, api, el, fmtTime, said, sayHtml, speak } from './core.js';
+import { $, SCREENS, api, el, fmtTime, said, sayHtml, showToast, speak, versionCompare } from './core.js';
 import { around, find } from './settingsfind.js';
 import { openReview } from './structure.js';
 import { ENTRIES, FOR_TODAY, INSIDE, OWN, PARTS, above, besideOf, entryOf, placeOf, placesToFind, tabsOf } from './settingsmap.js';
@@ -252,8 +252,29 @@ export async function showHome(w) {
     todo.length ? el('ul', { class: 'to-solve' }, todo.map((a) => el('li', {},
       el('span', { class: `dot dot-${a.level}` }), el('span', { class: 'what', text: said(a.text) }),
       el('a', { class: 'button', href: `#/${a.open.screen ?? 'overview'}`, text: w.solve[a.kind] ?? w.solve.other })))) : null,
+    versionLine(status, settings.settings.notifications?.updateChecks !== false, w),
     el('p', { class: 'more-ways' }, el('a', { href: '#/overview', text: w.places.overview }), el('a', { href: '#/welcome', text: w.places.welcome })),
   ].filter(Boolean));
+}
+
+/** The version on this PC, whether there's a newer one, and a button that asks now. */
+function versionLine({ version, updates }, asks, w) {
+  const v = w.version;
+  const { latest } = updates ?? {};
+  const newer = updates?.result === 'ok' && latest?.setupUrl && versionCompare(latest.version, version) > 0;
+  const how = newer ? el('a', { href: '#/overview', text: v.newer(latest.version) })
+    : el('span', { class: 'muted', text: !asks ? v.off : !updates ? v.never : updates.result === 'ok' ? v.latest(fmtTime(updates.checkedAt)) : said(updates.message) });
+  const button = asks ? el('button', { type: 'button', class: 'secondary small', text: v.check, on: { click: async () => {
+    button.disabled = true;
+    button.textContent = v.checking;
+    const r = await api('POST', '/api/updates/check').catch(() => null);
+    if (r?.status === 200) return line.replaceWith(versionLine({ version, updates: r.data.updates }, asks, w));
+    button.disabled = false;
+    button.textContent = v.check;
+    showToast(said(r?.data?.error) ?? w.failed, 'err');
+  } } }) : null;
+  const line = el('p', { class: 'its-version', role: 'status' }, el('strong', { text: `NotesBook ${version}` }), how, button);
+  return line;
 }
 
 /** What is rarely needed, each with a line that says what it's for. */

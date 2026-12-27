@@ -43,7 +43,7 @@ PC sem o Obsidian, abrem as Definições.
 Com o caderno ligado, como o instalador o deixa, as definições são o último separador, por assunto. Os ecrãs descritos
 abaixo são os mesmos, nestes sítios:
 
-- **Definições → Início**: como estão as coisas e o que precisa de ti, com o **Resumo** e os **Primeiros passos**.
+- **Definições → Início**: como estão as coisas, o que precisa de ti e a versão, com o **Resumo** e os **Primeiros passos**.
 - **Definições → Aspeto**: a língua, o tema, como usas o NotesBook, os separadores e os modelos.
 - **Definições → Contas**: aquilo a que o NotesBook se liga: o **Google**, com as contas, os **Calendários** e as
   **Tarefas** lá dentro, e o **Linear**.
@@ -258,8 +258,9 @@ agora**: guarda a versão que tens, instala a nova e reinicia, e volta a pôr a 
 de um minuto. Uma versão nova da app do telemóvel aparece na própria app: o NotesBook descarrega-a para a pasta do
 APK, verificada com o SHA-256 da versão, e a app diz que ficheiro abrir.
 
-Para verificar sem esperar pela procura do dia, clica em **Verificar agora** no cartão Versão do Resumo (fica
-escondido enquanto a procura de versões novas estiver desligada).
+A versão que tens está em **Definições → Início**, no caderno. Para verificar sem esperar pela procura do dia, clica lá em
+**Procurar atualizações**, ou em **Verificar agora** no cartão Versão do Resumo (ficam escondidos enquanto a procura de
+versões novas estiver desligada).
 
 Se corres o NotesBook a partir de um clone do repositório, **Atualizar agora** não aparece: atualiza com `git pull`. A
 cópia que está a correr mantém o seu código até reiniciar, por isso, em menos de um minuto, o ícone oferece **Restart

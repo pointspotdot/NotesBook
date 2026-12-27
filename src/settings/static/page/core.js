@@ -152,6 +152,14 @@ export const fmtTime = (iso) => new Date(iso).toLocaleString(locale(), { day: 'n
 /** Whether the phone app's last sync failed: its result starts with "OK: " when it went well, with "Failed: " when not. */
 export const syncFailed = (result) => Boolean(result) && !/^ok\b/i.test(result);
 /** "1 minute", "5 minutes": a count with its word, singular or plural. */
+/** Compares two versions (1.2.10 > 1.2.9), as updates.ts does. */
+export function versionCompare(a, b) {
+  const parts = (v) => String(v).replace(/^v/i, '').split(/[-+]/)[0].split('.').map((x) => Number.parseInt(x, 10) || 0);
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return Math.sign((x[i] ?? 0) - (y[i] ?? 0));
+  return 0;
+}
+
 export const count = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 export function ago(hours) {
   if (hours < 1) return tr`${Math.round(hours * 60)} min ago`;

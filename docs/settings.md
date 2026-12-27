@@ -42,7 +42,7 @@ Obsidian, the Settings open instead.
 With the notebook on, as the installer leaves it, the settings are its last section, by subject. The screens described
 below are the same, in these places:
 
-- **Settings → Start**: how things are and what needs you, with **Overview** and **Getting started**.
+- **Settings → Start**: how things are, what needs you and the version, with **Overview** and **Getting started**.
 - **Settings → Appearance**: the language, the theme, how you use NotesBook, the sections and the templates.
 - **Settings → Accounts**: what NotesBook connects to: **Google**, with its accounts, **Calendars** and
   **Tasks** inside, and **Linear**.
@@ -242,8 +242,8 @@ keeps the version you have, installs the new one and restarts, and puts the old 
 within a minute. A new phone app version shows in the app itself: NotesBook downloads it into the APK folder, checked
 against the release's SHA-256, and the app says which file to open.
 
-To check without waiting for the day's check, click **Check now** on the Overview's Version card (it's hidden while
-update checks are off).
+The version you have is in **Settings → Start**, in the notebook. To check without waiting for the day's check, click
+**Check for updates** there, or **Check now** on the Overview's Version card (both are hidden while update checks are off).
 
 Running NotesBook from a clone of the repository, **Update now** isn't offered: update with `git pull`. The running
 copy keeps its code until it restarts, so within a minute the tray icon offers **Restart NotesBook (updated)**.
