@@ -83,6 +83,7 @@ ecrãs.
 ## O que vem a seguir
 
 - [Usar o caderno](notebook.md): o que faz cada página.
+- [Linear](linear.md): se o usas, as tuas issues na agenda e num quadro.
 - [Pastas, notas e hábitos](vault-roles-and-habits.md): mudar onde ficam as coisas, e preparar os teus hábitos.
 - [Como funciona o NotesBook](how-it-works.md): o que faz cada atualização, a sincronização das tarefas, a revisão
   semanal.

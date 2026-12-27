@@ -4,7 +4,7 @@ The notebook opens on **Today**. From the top:
 
 - **Habits:** click one to tick it, or to write its number.
 - **Notes:** write about your day. It saves by itself.
-- **Agenda and Tasks:** your events and what's due, if you connected Google. Tick a task when it's done.
+- **Agenda and Tasks:** your events and what's due, if you connected Google or [Linear](Linear). Tick a task when it's done.
 - **Who with**, and what you **watched, read, played, listened to or made**: add a person or a title.
 - **Inbox:** for what comes to mind. It waits in [the Inbox](#the-inbox) until you file it.
 
@@ -83,4 +83,5 @@ notebook. Right-click it to write a quick note.
 ## Next
 
 - [On the phone](On-the-phone)
+- [Linear](Linear), if you use it
 - [Everything the notebook does](https://github.com/pointspotdot/NotesBook/blob/main/docs/notebook.md)

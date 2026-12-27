@@ -1,7 +1,11 @@
 # Linear
 
-O NotesBook pode mostrar as tuas issues do [Linear](https://linear.app/) com as tarefas do dia, e dar uma como feita no
-Linear quando a marcas. Funciona com ou sem conta Google.
+O NotesBook pode trazer as tuas issues do [Linear](https://linear.app/) para os teus dias: na agenda com as tarefas, num
+quadro, nos teus projetos e na revisão semanal. Também as podes criar e mudar a partir daqui. Funciona com ou sem conta
+Google.
+
+Para começar, [liga-o](#ligar). As issues passam a aparecer na agenda. As [notas e o
+quadro](#uma-nota-para-cada-issue-e-um-quadro) estão desligados até os ligares.
 
 ## O que faz
 
@@ -15,6 +19,18 @@ Linear quando a marcas. Funciona com ou sem conta Google.
 O NotesBook cria as issues que lhe pedires. Nas outras só muda o estado, quando marcas uma, arrastas o cartão dela ou
 escolhes outro, a pessoa a quem está atribuída, quando a dás a alguém, e a data e a prioridade, quando as mudas. Envia
 também a descrição e os comentários que escreveres na nota de uma issue. O título muda-se no Linear.
+
+## Ligar
+
+1. No Linear, abre **Settings → Account → Security & Access** e cria uma chave da API só tua. Precisa de permissão para
+   ler e para escrever, porque marcar uma issue muda-a. Se não consegues criar uma, os administradores do workspace
+   podem ter desligado isso para os membros: fala com eles.
+2. No NotesBook, abre **Definições → Google → Contas**. Em **Linear**, cola a chave e escolhe **Ligar**. O NotesBook
+   experimenta-a primeiro com o Linear, e só a guarda se o Linear a aceitar.
+
+As issues aparecem na próxima atualização, dentro de poucos minutos.
+
+**Remover a chave** tira o Linear da agenda. A chave continua válida até a revogares no Linear.
 
 ## Onde as vês
 
@@ -107,6 +123,8 @@ O separador com as notas abre numa página própria, **Issues do Linear**. Os tr
 - **Lista:** todas juntas, primeiro as que têm o dia mais próximo.
 - **Colunas:** uma coluna para cada estado, e arrastas as issues entre elas, como no Obsidian.
 
+![As issues em colunas, uma para cada estado](../images/linear.png)
+
 Em **Grupos** e **Lista**, cada issue tem também um menu com o estado. Nas três, podes mudar lá a prioridade e a data. O que
 mudas segue para o Linear, e sem internet segue mais tarde. Esta página é para uma pasta no topo do vault, como a `Linear`, e não para uma dentro de outra.
 
@@ -174,18 +192,6 @@ de sítio na nota. Se a apagares, não volta.
 - **Para o desligares,** apaga a propriedade: a parte fica vazia.
 - **Quando é que um projeto conta como parado:** sem uma secção de **Atualizações**, qualquer mudança na nota conta como
   movimento, e por isso uma mudança nas issues do Linear também.
-
-## Ligar
-
-1. No Linear, abre **Settings → Account → Security & Access** e cria uma chave da API só tua. Precisa de permissão para
-   ler e para escrever, porque marcar uma issue muda-a. Se não consegues criar uma, os administradores do workspace
-   podem ter desligado isso para os membros: fala com eles.
-2. No NotesBook, abre **Definições → Google → Contas**. Em **Linear**, cola a chave e escolhe **Ligar**. O NotesBook
-   experimenta-a primeiro com o Linear, e só a guarda se o Linear a aceitar.
-
-As issues aparecem na próxima atualização, dentro de poucos minutos.
-
-**Remover a chave** tira o Linear da agenda. A chave continua válida até a revogares no Linear.
 
 ## Privacidade
 

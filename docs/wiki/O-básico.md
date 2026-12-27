@@ -4,7 +4,7 @@ O caderno abre no **Hoje**. De cima para baixo:
 
 - **Hábitos:** clica num para o marcares, ou para escreveres o número.
 - **Notas:** escreve sobre o teu dia. Guarda-se sozinho.
-- **Agenda e Tarefas:** os teus eventos e o que há para fazer, se ligaste o Google. Marca uma tarefa quando estiver feita.
+- **Agenda e Tarefas:** os teus eventos e o que há para fazer, se ligaste o Google ou o [Linear](O-Linear). Marca uma tarefa quando estiver feita.
 - **Com quem**, e o que **viste, leste, jogaste, ouviste ou fizeste**: junta uma pessoa ou um título.
 - **Inbox:** para o que te vem à cabeça. Fica à espera na [Inbox](#a-inbox) até o arrumares.
 
@@ -84,4 +84,5 @@ caderno. Clica com o botão direito para escreveres uma nota rápida.
 ## A seguir
 
 - [No telemóvel](No-telemóvel)
+- [O Linear](O-Linear), se o usas
 - [Tudo o que o caderno faz](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/notebook.md)

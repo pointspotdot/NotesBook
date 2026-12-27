@@ -13,6 +13,7 @@ Your notes are plain text files in a folder of yours, called the vault. You can 
 1. **[Install](Install)**: about five minutes, with no account needed.
 2. **[The basics](The-basics)**: the day's page, the sections, writing and finding things.
 3. **[On the phone](On-the-phone)**: optional, for Android.
+4. **[Linear](Linear)**: optional, if you use it for your work.
 
 ## When you want to know more
 

@@ -71,7 +71,8 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
   - **Missing permission:** **Grant permission** signs in again to add it.
   - **Sign in needed** (expired or revoked): **Sign in**.
 
-  Below them, **Linear**: a personal API key, so your Linear issues are listed in the agenda (see [Linear](linear.md)).
+  Below them, **Linear**: a personal API key, so your Linear issues are listed in the agenda, and **A note for each issue**,
+  which makes their notes and board (see [Linear](linear.md)).
 
   **Add account** and **Remove account**: see [Google setup](google-setup.md), "Adding another Google account".
 - **Calendars:** every calendar, under its account's heading (its email and a summary; click it to fold the account):

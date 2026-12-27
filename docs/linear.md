@@ -1,7 +1,11 @@
 # Linear
 
-NotesBook can list your [Linear](https://linear.app/) issues with the day's tasks, and mark one done in Linear when you
-tick it. It works with or without a Google account.
+NotesBook can bring your [Linear](https://linear.app/) issues into your days: in the agenda with your tasks, on a board, in
+your projects and in the weekly review. You can also make and change them from here. It works with or without a Google
+account.
+
+To begin, [connect it](#connecting). The issues then show in the agenda. The [notes and the
+board](#a-note-for-each-issue-and-a-board) are off until you turn them on.
 
 ## What it does
 
@@ -15,6 +19,18 @@ tick it. It works with or without a Google account.
 NotesBook makes the issues you ask for. In the others it only changes the status, when you tick one, drag its card or choose
 another, who it is assigned to, when you give it to someone, and its date and priority, when you change them. It also
 sends the description and the comments you write in an issue's note. Its title is changed in Linear.
+
+## Connecting
+
+1. In Linear, open **Settings → Account → Security & Access** and make a personal API key. It needs permission to read
+   and to write, since a tick changes the issue. If you can't make one, your workspace's admins may have turned that
+   off for members: ask them.
+2. In NotesBook, open **Settings → Google → Accounts**. Under **Linear**, paste the key and choose **Connect**. NotesBook
+   tries it with Linear first, and keeps it only if Linear accepts it.
+
+Your issues show at the next refresh, within a few minutes.
+
+**Remove key** takes Linear out of the agenda. The key itself stays valid until you revoke it in Linear.
 
 ## Where you see them
 
@@ -105,6 +121,8 @@ The section with the notes opens on a page of its own, **Linear issues**. The th
 - **List:** all together, those due first at the top.
 - **Columns:** a column for each state, and you drag the issues between them, as in Obsidian.
 
+![The issues in columns, one for each state](images/linear.png)
+
 In **Groups** and **List**, each issue also has a menu with its state. In all three, its priority and date can be changed on
 it. What you change goes to Linear, and without internet it goes later. This page is for a folder at the top of the vault, as `Linear` is, not for one inside another.
 
@@ -170,18 +188,6 @@ If you delete it, it isn't put back.
 - **To unlink it,** delete the property: the part is emptied.
 - **When a project counts as stalled:** without an **Updates** section, any change to the note counts as moving, so a
   change in its Linear issues does too.
-
-## Connecting
-
-1. In Linear, open **Settings → Account → Security & Access** and make a personal API key. It needs permission to read
-   and to write, since a tick changes the issue. If you can't make one, your workspace's admins may have turned that
-   off for members: ask them.
-2. In NotesBook, open **Settings → Google → Accounts**. Under **Linear**, paste the key and choose **Connect**. NotesBook
-   tries it with Linear first, and keeps it only if Linear accepts it.
-
-Your issues show at the next refresh, within a few minutes.
-
-**Remove key** takes Linear out of the agenda. The key itself stays valid until you revoke it in Linear.
 
 ## Privacy
 

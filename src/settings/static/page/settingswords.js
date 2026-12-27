@@ -69,7 +69,7 @@ export const PAGE = {
   'Remove the Linear key?': 'Remover a chave do Linear?',
   'Linear\'s issues leave the agenda at the next refresh. The key itself stays valid in Linear: revoke it there if you no longer need it.': 'As issues do Linear saem da agenda na próxima atualização. A chave continua válida no Linear: revoga-a lá se já não precisares dela.',
   'The Linear key was removed from this PC.': 'A chave do Linear foi removida deste PC.',
-  'Your Linear issues in the agenda, and the key that brings them.': 'As tuas issues do Linear na agenda, e a chave que as traz.',
+  'Connecting it, your issues in the agenda and on a board, and changing them.': 'Ligá-lo, as tuas issues na agenda e num quadro, e mudá-las.',
   'Connect': 'Ligar',
   'Couldn\'t check with Google just now: {0}': 'Agora não foi possível confirmar com a Google: {0}',
   'Missing: {0}.': 'Falta: {0}.',

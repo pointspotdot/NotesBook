@@ -115,6 +115,32 @@ escolhe **Atualizar agora**.
 Na página **Tarefas**: escreve-a, escolhe a lista e, se quiseres, um dia. Vai para o Google na próxima atualização. O
 NotesBook não cria eventos no calendário: isso faz-se no Google Calendar.
 
+## Linear
+
+### Como ligo o Linear?
+
+Cria uma chave da API só tua no Linear, cola-a em **Definições → Google → Contas**, em **Linear**, e escolhe **Ligar**. Não
+precisas de uma conta Google. [Linear](linear.md) mostra onde se cria a chave.
+
+### Porque não vejo uma issue na agenda?
+
+A agenda tem as issues atribuídas a ti que estão em curso, ou que são para hoje ou para antes. Para veres todas as abertas,
+liga **Uma nota para cada issue** em **Definições → Google → Contas**: ficam com uma página e um quadro.
+
+### Como crio uma issue?
+
+Na página **Tarefas**, escolhe **Linear** como a lista. No Obsidian, escreve uma tarefa com `#linear`. O Linear recebe-a, e
+as duas são marcadas juntas.
+
+### Como mudo uma issue, ou a dou a alguém?
+
+Escolhe **Mudar** ao lado dela, em **Hoje** ou em **Tarefas**: o estado, a prioridade, o dia e para quem é. No Obsidian, muda
+as propriedades da nota dela, ou arrasta o cartão no quadro.
+
+### Os outros veem o que escrevo na nota de uma issue?
+
+Veem a descrição, e um comentário depois de o enviares. O que escreves no resto da nota fica no teu vault.
+
 ## Hábitos e avisos
 
 ### Como junto um hábito?

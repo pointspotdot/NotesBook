@@ -6,7 +6,7 @@ NotesBook is a notebook for your days, on your own Windows PC: today's page with
 coloured section for each part of your life. Your notes are plain Markdown files in a folder of yours, so
 [Obsidian](https://obsidian.md/) can open them too.
 
-It can bring in your Google Calendar and Google Tasks. An optional Android app opens the same notebook on your phone, and
+It can bring in your Google Calendar and Google Tasks, and your issues from [Linear](https://linear.app/). An optional Android app opens the same notebook on your phone, and
 adds the health data your habits use.
 
 ![The notebook open on Today, with habits, the day's notes, the agenda and tasks, and the sections at the side](docs/images/notebook.png)
@@ -51,18 +51,31 @@ Every few minutes while your PC is on:
   overdue. Ticking a task in the note completes it in Google Tasks.
 - **A note for each calendar event** in the next two weeks, in your inbox or a folder you choose, kept up to date
   when the event changes. Your own notes in it are never touched.
-- **Linear issues** assigned to you, in the agenda next to your tasks; ticking one completes it in Linear, and a task with `#linear` makes a new one.
-  If you like, a note for each one too, and a kanban board in Obsidian ([Linear](docs/linear.md)).
 - **Two-way task sync** for the Google Tasks lists you choose: one note per list, plus tasks you tag anywhere in the
   vault (`#gtask/home`). Tick, edit, add or delete on either side.
 - **Habits** as properties of the daily note: typed by you, or filled from the phone (steps, workouts, sleep,
   water…) through Health Connect, with targets and levels for heatmaps.
-- **A weekly review**, on Sunday or the day you choose: your inboxes, overdue tasks, next week's events, the week's habits and media. And
-  a **monthly and yearly review**: each habit's month or year, the tasks done, the projects started and finished, the
+- **A weekly review**, on Sunday or the day you choose: your inboxes, overdue tasks, next week's events, the week's
+  habits and media. And a **monthly and yearly review**: each habit's month or year, the tasks done, the projects started and finished, the
   media finished, the busiest days.
 - **Monthly notes** (health, training log) made at the start of each month.
 - **A tray icon** that opens the notebook, takes a quick note and shows when something needs you, and a **vault check**
   that sets up the templates and notes NotesBook needs, showing every change before it makes it.
+
+### With Linear
+
+If you use [Linear](https://linear.app/), your issues there can be part of the notebook:
+
+- **In the agenda**, next to your tasks: ticking one completes it in Linear.
+- **A board** with a column for each state, in the notebook and in Obsidian: drag an issue, and Linear follows.
+- **Changes from here:** make an issue, give it to someone, set its date and priority, write its description and comment.
+- **Your projects** can show the open issues of a project in Linear, and the weekly review those you finished.
+
+It's optional, and works without Google. See [Linear](docs/linear.md).
+
+![The Linear section of the notebook, with a column for each state](docs/images/linear.png)
+
+### What it leaves alone
 
 On its own, NotesBook only adds to your vault and keeps what you wrote; only you change, move or rename your notes. See
 [How NotesBook works](docs/how-it-works.md).
@@ -74,6 +87,7 @@ On its own, NotesBook only adds to your vault and keeps what you wrote; only you
   without it.
 - **Optional: a Google account**, for its events and tasks, and about fifteen minutes to create your own Google Cloud
   project for it (free; the setup walks you through it).
+- **Optional: a Linear account**, for your issues, with a personal API key you make there.
 - **Optional: an Android phone**, for the phone app (with Health Connect, for the health data). The vault then has to
   reach the phone: through Syncthing (on the PC and the phone: it syncs the folder directly between them, with no
   account), a Git repository (the Git plugin), or another sync. See [Phone app](docs/phone-app.md).
@@ -101,7 +115,7 @@ English and Portuguese, see the [wiki](https://github.com/pointspotdot/NotesBook
 | [Questions](docs/questions.md) | Short answers to what people ask most |
 | [Using the notebook](docs/notebook.md) | The sections and their pages, Today, writing, images and PDFs |
 | [Google setup](docs/google-setup.md) | Your Google Cloud project and OAuth client, signing in, Workspace accounts |
-| [Linear](docs/linear.md) | Your Linear issues in the agenda, and connecting it |
+| [Linear](docs/linear.md) | Connecting it, your issues in the agenda and on a board, and changing them from here |
 | [Phone app](docs/phone-app.md) | The notebook on the phone, installing and setting up the app, and how the vault reaches it |
 | [Settings](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |

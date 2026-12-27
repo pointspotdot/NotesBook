@@ -118,7 +118,7 @@ const guideTexts = () => ({
   'google-setup': tr`The Google project NotesBook signs in through.`,
   'phone-app': tr`Installing the Android app, and how the vault reaches the phone.`,
   settings: tr`Every screen, one by one, and the icon next to the clock.`,
-  linear: tr`Your Linear issues in the agenda, and the key that brings them.`,
+  linear: tr`Connecting it, your issues in the agenda and on a board, and changing them.`,
   'vault-roles-and-habits': tr`Where NotesBook keeps each thing, and how habits are counted.`,
   'how-it-works': tr`What NotesBook writes in your vault, and when.`,
   'obsidian-settings': tr`The plugins and settings Obsidian needs.`,

@@ -73,8 +73,8 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
   - **Falta uma permissão:** **Dar permissão** inicia sessão outra vez para a juntar.
   - **É preciso iniciar sessão** (expirou ou foi revogada): **Iniciar sessão**.
 
-  Por baixo, o **Linear**: uma chave da API só tua, para que as tuas issues do Linear apareçam na agenda (vê
-  [Linear](linear.md)).
+  Por baixo, o **Linear**: uma chave da API só tua, para que as tuas issues do Linear apareçam na agenda, e **Uma nota
+  para cada issue**, que cria as notas e o quadro delas (vê [Linear](linear.md)).
 
   **Adicionar conta** e **Remover conta**: vê [Preparar a Google](google-setup.md), "Adicionar outra conta Google".
 - **Calendários:** todos os calendários, por baixo do título da sua conta (o email e um resumo; clica nele para fechar
