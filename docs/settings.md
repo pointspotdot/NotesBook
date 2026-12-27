@@ -39,7 +39,7 @@ Obsidian, the Settings open instead.
 
 ## In the notebook
 
-With the notebook on, as the installer leaves it, the settings are its last section, by subject. The screens described
+With the notebook on, as the installer leaves it, the settings are in **More**, at the bottom of the sections, by subject. The screens described
 below are the same, in these places:
 
 - **Settings → Start**: how things are, what needs you and the version, with **Overview** and **Getting started**.

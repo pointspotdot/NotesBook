@@ -168,7 +168,7 @@ In **Settings → Notifications**, turn off the ones you don't want. The morning
 
 ### What does the dot on Settings mean?
 
-That something needs you, such as signing in again. **Settings → Start** says what it is, with a button that takes you
+That something needs you, such as signing in again. While **More** is closed, the dot is on it. **Settings → Start** says what it is, with a button that takes you
 to it.
 
 ## The phone

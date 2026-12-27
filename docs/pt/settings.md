@@ -40,7 +40,7 @@ PC sem o Obsidian, abrem as Definições.
 
 ## No caderno
 
-Com o caderno ligado, como o instalador o deixa, as definições são o último separador, por assunto. Os ecrãs descritos
+Com o caderno ligado, como o instalador o deixa, as definições estão em **Mais**, ao fundo dos separadores, por assunto. Os ecrãs descritos
 abaixo são os mesmos, nestes sítios:
 
 - **Definições → Início**: como estão as coisas, o que precisa de ti e a versão, com o **Resumo** e os **Primeiros passos**.

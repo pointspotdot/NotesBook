@@ -6,18 +6,17 @@ or moved. To keep Obsidian as the only place for your notes, see
 
 ## The sections
 
-On the side is a section for each folder at the top of your vault. **Home** and **Today** always come first;
-**Settings** stays at the bottom, with **📥 Inbox** and **More** just above it. **More** has the folders there is no room for,
-and the Inbox while it is empty.
-NotesBook opens on **Today**.
+On the side are **Home**, **Today** and a section for each folder at the top of your vault. **More**, at the bottom, has
+**Settings**, the folders there is no room for, and the **📥 Inbox** while it is empty. NotesBook opens on **Today**, or on
+**Home** when Today is turned off.
 
 A number at the start of a folder's name sets its place, and an emoji becomes its picture: `35 🎨 Crafts` shows as 🎨
 Crafts, after the folders numbered below 35.
 
 In **Settings → Appearance** you can also change the sections themselves:
 
-- **Another order**: drag a section by the dots on its left, or choose them and use the up and down arrow keys. The phone
-  app gets the same order. Your folders stay as they are, and in Obsidian they still go by their names. **Put this order
+- **Another order**: drag a section by the dots on its left, or choose them and use the up and down arrow keys. **Home**
+  and **Today** move too. The phone app gets the same order, but keeps Home and Today at the bottom of the screen. Your folders stay as they are, and in Obsidian they still go by their names. **Put this order
   in Obsidian too** changes the numbers in front of them, on as few folders as it can: it shows you which before it
   starts, and the links follow. **Go back to the order of the folders' names** forgets the order you chose here. The
   Archive always stays behind **More**.
@@ -43,8 +42,8 @@ In **Settings → Appearance** you can also change the sections themselves:
   **In the Archive**, below the sections, puts it back. A folder NotesBook writes in, like the one with your daily
   notes, can only be hidden.
 
-You don't have to see them all: turn off the ones you don't want in **Settings → Appearance**. Nothing happens to the
-folder or its notes, and searching still finds them.
+You don't have to see them all: turn off the ones you don't want in **Settings → Appearance**, Home and Today included.
+Nothing happens to the folder or its notes, and searching still finds them.
 
 ## The page of each section
 

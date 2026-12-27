@@ -313,7 +313,7 @@ const windowFile = (stateDir: string) => path.join(stateDir, 'notebook.json');
 export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc', 'recipes', 'issues'] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; columns?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; shopping?: unknown; origins?: unknown; order?: unknown; colours?: Record<string, unknown>; obsidianColours?: unknown }> {
+async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; columns?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; shopping?: unknown; origins?: unknown; order?: unknown; own?: Record<string, unknown>; colours?: Record<string, unknown>; obsidianColours?: unknown }> {
   const saved = await fs.readFile(windowFile(stateDir), 'utf8').then(JSON.parse).catch(() => null);
   return saved && typeof saved === 'object' ? saved : {};
 }
@@ -333,9 +333,35 @@ function saveWindow(stateDir: string, changed: object | ((now: WindowSettings) =
 
 const turnedOff = ({ hidden }: WindowSettings): string[] => (Array.isArray(hidden) ? hidden.filter((f) => typeof f === 'string') : []);
 
+/** The notebook's own pages at the side with the dividers. A "/" before their names keeps them apart from any folder. */
+const OWN_TABS = ['/home', '/today'] as const;
+export interface OwnTab {
+  folder: (typeof OWN_TABS)[number];
+  own: string;
+  hidden: boolean;
+  /** null: the one it came with. */
+  colour: number | null;
+  /** Its place in the settings' list, from 0. */
+  at: number;
+}
+const isOwnTab = (folder: unknown): folder is OwnTab['folder'] => OWN_TABS.includes(folder as OwnTab['folder']);
+const isColour = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= COLOURS;
+
+/** Home and Today: whether they show, their colours and their places. */
+export async function ownTabs(stateDir: string): Promise<OwnTab[]> {
+  const { own } = await windowSettings(stateDir);
+  return OWN_TABS.map((folder, i) => {
+    const its = (own?.[folder] ?? {}) as Partial<OwnTab>;
+    return { folder, own: folder.slice(1), hidden: its.hidden === true, colour: isColour(its.colour) ? its.colour : null, at: Number.isInteger(its.at) && its.at! >= 0 ? its.at! : i };
+  });
+}
+const saveOwn = (stateDir: string, changed: Record<string, Partial<OwnTab>>) =>
+  saveWindow(stateDir, ({ own }) => ({ own: { ...own, ...Object.fromEntries(Object.entries(changed).map(([f, its]) => [f, { ...(own?.[f] as object), ...its }])) } }));
+
 /** Shows a divider, or hides it: the folder and its notes stay as they are. */
 export async function showDivider(c: Where & Pick<Config, 'stateDir'>, folder: unknown, shown: unknown): Promise<void> {
   if (typeof shown !== 'boolean') throw new NoteError('Say whether the section shows.');
+  if (isOwnTab(folder)) return saveOwn(c.stateDir, { [folder]: { hidden: !shown } });
   const known = await mustBeDivider(c, folder);
   await saveWindow(c.stateDir, (now) => ({ hidden: [...turnedOff(now).filter((f) => f !== known), ...(shown ? [] : [known])] }));
 }
@@ -346,13 +372,18 @@ export async function dividerOrder(stateDir: string): Promise<string[]> {
 }
 const orderIn = ({ order }: WindowSettings): string[] => (Array.isArray(order) ? order.filter((f) => typeof f === 'string') : []);
 
-/** Puts the dividers in this order. The folders stay as they are; and each divider keeps the colour it had. */
+/** Puts the dividers in this order, Home and Today among them. The folders stay as they are; and each divider keeps the colour it had. */
 export async function orderDividers(c: Parameters<typeof dividerPages>[0], folders: unknown): Promise<void> {
   const pages = await dividerPages(c);
   const known = new Set(pages.map((d) => d.folder).filter(Boolean));
-  if (!Array.isArray(folders) || folders.some((f) => !known.has(f))) throw new NoteError('This folder is not in the vault any more.');
+  if (!Array.isArray(folders) || folders.some((f) => !known.has(f) && !isOwnTab(f))) throw new NoteError('This folder is not in the vault any more.');
+  const said = [...new Set(folders as string[])];
+  const own = said.filter(isOwnTab);
+  if (own.length) await saveOwn(c.stateDir, Object.fromEntries(own.map((f) => [f, { at: said.indexOf(f) }])));
   // The ones not said, new meanwhile, keep their places.
-  const order = [...new Set(folders as string[])];
+  const order = said.filter((f) => !isOwnTab(f));
+  // Only Home or Today moved: the folders still go by their names.
+  if (own.length && pages.map((d) => d.folder).filter((f) => order.includes(f)).every((f, i) => f === order[i])) return;
   await saveWindow(c.stateDir, ({ colours }) => ({ order, colours: { ...Object.fromEntries(pages.filter((d) => !d.more).map((d) => [d.folder, d.colour])), ...colours } }));
 }
 
@@ -362,7 +393,9 @@ export async function orderByNames(stateDir: string): Promise<void> {
 }
 
 export async function colourDivider(c: Where & Pick<Config, 'stateDir'>, folder: unknown, colour: unknown): Promise<void> {
-  if (!Number.isInteger(colour) || (colour as number) < 0 || (colour as number) > COLOURS) throw new NoteError('Unknown colour.');
+  if (isOwnTab(folder) && colour === null) return saveOwn(c.stateDir, { [folder]: { colour } });
+  if (!isColour(colour)) throw new NoteError('Unknown colour.');
+  if (isOwnTab(folder)) return saveOwn(c.stateDir, { [folder]: { colour } });
   const known = await mustBeDivider(c, folder);
   await saveWindow(c.stateDir, ({ colours }) => ({ colours: { ...colours, [known]: colour } }));
 }
@@ -492,7 +525,7 @@ export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLis
   return Promise.all((await dividers(c, turnedOff(saved), Object.keys(kinds), orderIn(saved))).map(async (d, i) => {
     const its = saved.colours && Object.hasOwn(saved.colours, d.folder) ? saved.colours[d.folder] : undefined;
     // Without one chosen, its place gives it; behind More, grey.
-    const colour = Number.isInteger(its) && (its as number) >= 0 && (its as number) <= COLOURS ? (its as number) : d.more ? 0 : (i % COLOURS) + 1;
+    const colour = isColour(its) ? its : d.more ? 0 : (i % COLOURS) + 1;
     const chosen = Object.hasOwn(kinds, d.folder) ? (kinds[d.folder] as PageKind) : undefined;
     const holds = (role: string | undefined) => d.folder !== '' && d.folder.toLowerCase() === top(role ?? '');
     const tasks = c.taskLists.length > 0 && holds(c.vault.tasksFolder);

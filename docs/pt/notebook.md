@@ -6,9 +6,9 @@ copiado nem mudado de sítio. Para as notas ficarem só no Obsidian, vê
 
 ## Os separadores
 
-Ao lado há um separador para cada pasta do primeiro nível do teu vault. **Início** e **Hoje** vêm sempre
-primeiro; **Definições** fica em baixo, com a **📥 Inbox** e **Mais** logo acima. Em **Mais** estão
-as pastas que não cabem, e a Inbox enquanto está vazia. O NotesBook abre no **Hoje**.
+Ao lado estão o **Início**, o **Hoje** e um separador para cada pasta do primeiro nível do teu vault. Em **Mais**, ao fundo,
+estão as **Definições**, as pastas que não cabem, e a **📥 Inbox** enquanto está vazia. O NotesBook abre no **Hoje**, ou no
+**Início** quando o Hoje está desligado.
 
 Um número no início do nome da pasta marca o seu lugar, e um emoji passa a ser a sua imagem: `35 🎨 Crafts` aparece como 🎨
 Crafts, depois das pastas com números abaixo de 35.
@@ -16,7 +16,8 @@ Crafts, depois das pastas com números abaixo de 35.
 Em **Definições → Aspeto** também podes mudar os próprios separadores:
 
 - **Outra ordem**: arrasta um separador pelos pontos à esquerda, ou escolhe os pontos e usa as setas para cima e para
-  baixo. A app do telemóvel fica com a mesma ordem. As tuas pastas ficam como estão, e no Obsidian continuam a seguir o
+  baixo. O **Início** e o **Hoje** também se movem. A app do telemóvel fica com a mesma ordem, mas mantém o Início e o
+  Hoje ao fundo do ecrã. As tuas pastas ficam como estão, e no Obsidian continuam a seguir o
   nome. **Pôr esta ordem também no Obsidian** muda os números no início dos nomes, em tão poucas pastas quanto possível:
   mostra-te quais antes de começar, e as ligações acompanham. **Voltar à ordem dos nomes das pastas** esquece a ordem
   que escolheste aqui. O Archive fica sempre atrás de **Mais**.
@@ -42,8 +43,8 @@ Em **Definições → Aspeto** também podes mudar os próprios separadores:
   **No Archive**, por baixo dos separadores, volta a pô-la. Uma pasta onde o NotesBook escreve, como a das notas do dia,
   só se pode esconder.
 
-Não precisas de os ver todos: desliga os que não queres em **Definições → Aspeto**. Nada acontece à pasta nem às notas, e
-a pesquisa continua a encontrá-las.
+Não precisas de os ver todos: desliga os que não queres em **Definições → Aspeto**, incluindo o Início e o Hoje. Nada
+acontece à pasta nem às notas, e a pesquisa continua a encontrá-las.
 
 ## A página de cada separador
 

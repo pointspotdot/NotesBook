@@ -17,6 +17,19 @@ export const ENTRIES = [
   { id: 'help', at: 'help', holds: ['help'] },
 ];
 
+/**
+ * Everything at the side in the order chosen: the dividers, with Home and Today at their places among them. The Archive and
+ * the loose notes come last. One of the two placed after the last divider in sight is behind More, as those around it are.
+ */
+export function withOwn(dividers, own) {
+  const last = (d) => d.archive || !d.folder;
+  const rows = dividers.filter((d) => !last(d));
+  for (const o of [...own].sort((a, b) => a.at - b.at)) rows.splice(o.at, 0, o);
+  const placed = rows.map((o, i) => (o.own ? { row: o, more: rows.slice(0, i).some((d) => d.more && !d.own) && rows.slice(i + 1).every((d) => d.more || d.own) } : null));
+  for (const p of placed) if (p) p.row.more = p.more;
+  return [...rows, ...dividers.filter(last)];
+}
+
 /** The notebook's own pages of the settings, which the settings page doesn't have. */
 export const OWN = ['settings', 'look', 'templates', 'obsidian', 'advanced'];
 

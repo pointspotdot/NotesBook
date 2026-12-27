@@ -168,7 +168,7 @@ Em **Definições → Avisos**, desliga os que não queres. O resumo da manhã t
 
 ### O que quer dizer o ponto nas Definições?
 
-Que alguma coisa precisa de ti, como iniciar sessão outra vez. **Definições → Início** diz o que é, com um botão que te
+Que alguma coisa precisa de ti, como iniciar sessão outra vez. Com **Mais** fechado, o ponto está nele. **Definições → Início** diz o que é, com um botão que te
 leva lá.
 
 ## O telemóvel
