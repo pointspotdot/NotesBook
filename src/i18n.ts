@@ -272,6 +272,15 @@ export interface Texts {
   linearUnsent: (n: number) => string;
   /** A status typed in an issue's note that its team doesn't have. */
   linearNoState: (issue: string, state: string) => string;
+  /** Someone an issue was given to: no one in the team, or more than one, has that name. */
+  linearNoPerson: (issue: string, name: string) => string;
+  linearManyPeople: (issue: string, name: string, who: string) => string;
+  linearNotGiven: (issue: string, name: string) => string;
+  linearNoProject: (note: string, said: string) => string;
+  linearManyProjects: (note: string, said: string) => string;
+  /** A project's open issues in Linear, at the top of its part (read back by linearIssuesIn). */
+  linearOpen: (n: string) => string;
+  linearMore: (n: string) => string;
   /** Google couldn't be reached (no internet, or Google failing) since this time: the agenda's events and tasks are older. */
   googleUnreachable: (since: string) => string;
   unsentTaskChanges: (n: number) => string;
@@ -532,6 +541,13 @@ export const TEXTS: Record<Language, Texts> = {
     linearRefused: 'o Linear recusou a chave da API: põe uma nova no ecrã Contas',
     linearUnsent: (n) => `${n} ${n === 1 ? 'mudança' : 'mudanças'} por enviar ao Linear`,
     linearNoState: (issue, state) => `${issue}: a equipa não tem o estado "${state}" no Linear; ficou como estava`,
+    linearNoPerson: (issue, name) => `${issue}: não há ninguém chamado "${name}" na equipa do Linear; não foi atribuída`,
+    linearManyPeople: (issue, name, who) => `${issue}: "${name}" pode ser ${who}; escreve o nome completo`,
+    linearNotGiven: (issue, name) => `${issue}: o Linear não deixou atribuí-la a ${name}`,
+    linearNoProject: (note, said) => `${note}: não há nenhum projeto "${said}" no Linear`,
+    linearManyProjects: (note, said) => `${note}: há mais do que um projeto "${said}" no Linear; usa o endereço dele`,
+    linearOpen: (n) => `${n} ${n === '1' ? 'issue aberta' : 'issues abertas'}`,
+    linearMore: (n) => `e mais ${n}`,
     googleUnreachable: (since) => `sem ligação ao Google desde ${since}: eventos e tarefas podem estar desatualizados`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
     folderMissingEvents: (f, c) => `pasta "${f}" não encontrada; não foram criadas notas do calendário "${c}"`,
@@ -788,6 +804,13 @@ export const TEXTS: Record<Language, Texts> = {
     linearRefused: 'Linear refused the API key: enter a new one on the Accounts screen',
     linearUnsent: (n) => `${plural(n, 'change', 'changes')} not sent to Linear yet`,
     linearNoState: (issue, state) => `${issue}: its team has no "${state}" status in Linear; it stays as it was`,
+    linearNoPerson: (issue, name) => `${issue}: no one in its Linear team is called "${name}"; it was not assigned`,
+    linearManyPeople: (issue, name, who) => `${issue}: "${name}" could be ${who}; write the full name`,
+    linearNotGiven: (issue, name) => `${issue}: Linear did not let it be assigned to ${name}`,
+    linearNoProject: (note, said) => `${note}: there is no project "${said}" in Linear`,
+    linearManyProjects: (note, said) => `${note}: more than one project in Linear is called "${said}"; use its address`,
+    linearOpen: (n) => `${n} open ${n === '1' ? 'issue' : 'issues'}`,
+    linearMore: (n) => `and ${n} more`,
     googleUnreachable: (since) => `no connection to Google since ${since}: events and tasks may be out of date`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
     folderMissingEvents: (f, c) => `folder "${f}" not found; no notes made for calendar "${c}"`,

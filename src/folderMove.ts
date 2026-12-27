@@ -112,7 +112,7 @@ export function moveInState(state: State, move: Move): State {
   const next = structuredClone(state);
   for (const e of Object.values(next.eventNotes)) e.path = movedPath(e.path, move);
   for (const t of Object.values(next.taskSync?.tasks ?? {})) t.home = t.home === 'mirror' ? t.home : movedPath(t.home, move);
-  for (const k of ['mediaDates', 'projectStates', 'discographies', 'tracklists', 'mediaLookups'] as const) if (next[k]) (next as any)[k] = keys(next[k] as Record<string, unknown>, move);
+  for (const k of ['mediaDates', 'projectStates', 'linearProjects', 'discographies', 'tracklists', 'mediaLookups'] as const) if (next[k]) (next as any)[k] = keys(next[k] as Record<string, unknown>, move);
   if (next.linear) next.linear.folder = movedPath(next.linear.folder, move);
   return next;
 }

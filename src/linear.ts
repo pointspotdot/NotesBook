@@ -9,7 +9,8 @@
 // - Read: the issues assigned to you that are open, plus those completed since yesterday (so a tick done in Linear
 //   shows as ticked rather than disappearing).
 // - Written: only an issue's status, when you tick or untick it in the daily note: the team's first "completed"
-//   status, or back to its first "unstarted" one (backlog when it has none); or to the one its note was given.
+//   status, or back to its first "unstarted" one (backlog when it has none); or to the one its note was given. And who
+//   it is assigned to, when you give it to someone (linearPeople.ts).
 //
 // Linear allows 2,500 requests an hour for an API key; a refresh makes a few (more only for over 50 open issues).
 
@@ -53,6 +54,20 @@ export interface LinearIssue {
   canceledAt: string | null;
 }
 
+/** Someone an issue can be given to. */
+export interface LinearPerson {
+  id: string;
+  name: string;
+  /** Linear's short name for them (the one after an @ there). */
+  displayName: string;
+}
+
+/** A project, with its open issues (the first ones, when there are many). */
+export interface LinearProject {
+  name: string;
+  url: string;
+}
+
 /** One of a team's statuses. */
 export interface LinearState {
   id: string;
@@ -79,6 +94,13 @@ export interface LinearApi {
   byId(ids: string[]): Promise<LinearIssue[]>;
   states(teamId: string): Promise<LinearState[]>;
   setState(issueId: string, stateId: string): Promise<void>;
+  /** The team's active members. */
+  people(teamId: string): Promise<LinearPerson[]>;
+  assign(issueId: string, personId: string): Promise<void>;
+  /** The workspace's projects, by name. */
+  projects(): Promise<LinearProject[]>;
+  /** Those with this address's ID, or this name (two can have the same one), with their open issues; `more`: not all. */
+  project(by: { slugId: string } | { name: string }): Promise<(LinearProject & { issues: LinearIssue[]; more: boolean })[]>;
 }
 
 /** A key as Linear makes them: lin_api_ and letters and digits. Anything else is refused before it's sent. */
@@ -104,6 +126,9 @@ const WITH_OTHERS = `query WithOthers($after: String) {
   }
 }`;
 const BY_ID = `query ById($ids: [ID!]) { issues(first: ${PAGE}, filter: { id: { in: $ids } }) { ${FIELDS} } }`;
+
+const PROJECTS = `query Projects($after: String) { projects(first: 100, after: $after) { nodes { name url } pageInfo { hasNextPage endCursor } } }`;
+const PROJECT = `query Project($filter: ProjectFilter!) { projects(first: 2, filter: $filter) { nodes { name url issues(first: ${PAGE}, filter: { ${OPEN} }) { ${FIELDS} } } } }`;
 
 function readIssues(conn: any): LinearIssue[] {
   const instant = (x: unknown) => (typeof x === 'string' ? x : null);
@@ -174,13 +199,13 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
     return out;
   }
 
-  async function setState(issueId: string, stateId: string): Promise<void> {
-    const data = await call<any>(
-      'mutation SetState($id: String!, $state: String!) { issueUpdate(id: $id, input: { stateId: $state }) { success } }',
-      { id: issueId, state: stateId },
-    );
+  async function update(issueId: string, input: { stateId?: string; assigneeId?: string }): Promise<void> {
+    const data = await call<any>('mutation Update($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }', { id: issueId, input });
     if (!data?.issueUpdate?.success) throw new LinearError('Linear did not change the issue');
   }
+
+  const setState = (issueId: string, stateId: string) => update(issueId, { stateId });
+  const members = new Map<string, LinearPerson[]>();
 
   return {
     async viewer() {
@@ -196,6 +221,30 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
     },
     states,
     setState,
+    async people(teamId) {
+      if (!members.has(teamId)) {
+        const data = await call<any>('query People($id: String!) { team(id: $id) { members(first: 250) { nodes { id name displayName active app } } } }', { id: teamId });
+        const all: any[] = data?.team?.members?.nodes ?? [];
+        members.set(teamId, all.filter((p) => p.active && !p.app).map((p) => ({ id: String(p.id), name: String(p.name ?? ''), displayName: String(p.displayName ?? '') })).sort((a, b) => a.name.localeCompare(b.name)));
+      }
+      return members.get(teamId)!;
+    },
+    async projects() {
+      const out: LinearProject[] = [];
+      let after: string | null = null;
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const conn: any = (await call<any>(PROJECTS, { after }))?.projects;
+        out.push(...(conn?.nodes ?? []).map((p: any) => ({ name: String(p.name ?? ''), url: String(p.url ?? '') })));
+        if (!conn?.pageInfo?.hasNextPage) break;
+        after = conn.pageInfo.endCursor;
+      }
+      return out.sort((a, b) => a.name.localeCompare(b.name));
+    },
+    async project(by) {
+      const filter = 'slugId' in by ? { slugId: { eq: by.slugId } } : { name: { eqIgnoreCase: by.name } };
+      return ((await call<any>(PROJECT, { filter }))?.projects?.nodes ?? []).map((p: any) => ({ name: String(p.name ?? ''), url: String(p.url ?? ''), issues: readIssues(p.issues), more: Boolean(p.issues?.pageInfo?.hasNextPage) }));
+    },
+    assign: (issueId, personId) => update(issueId, { assigneeId: personId }),
     async setDone(issueId, teamId, done) {
       const all = await states(teamId);
       const first = (type: string) => all.find((s) => s.type === type)?.id;

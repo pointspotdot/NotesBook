@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A note for each open Linear issue, and their board in Obsidian: yours, and those you made for someone else. Only when
 // a folder is chosen for them (the Accounts screen). The properties are Linear's, written again at each refresh; the
-// text is the person's, and is never touched. A status changed in the note (a card dragged on the board) goes to Linear.
+// text is the person's, and is never touched. A status changed in the note (a card dragged on the board) goes to Linear,
+// and so does another person in `assignee`.
 //
 // The property is `state`, not `status`: a note with a status is a project (projects.ts), and an issue isn't one.
 // A note is known by its `issue` property, so it can have another name or be in a folder inside. One that's deleted
@@ -12,6 +13,7 @@ import { safeName } from './capture.ts';
 import { addDays, localDate, startOfLocalDay } from './dates.ts';
 import { texts } from './i18n.ts';
 import { DONE_TYPES, LinearAuthError, type LinearIssue, type LinearState, safeLinearUrl } from './linear.ts';
+import { notFound, personNamed } from './linearPeople.ts';
 import { yaml } from './mediaDetails.ts';
 import { boardIn } from './notebookFilters.ts';
 import { vaultNotes } from './projects.ts';
@@ -23,12 +25,12 @@ import { vaultFile } from './vault/roles.ts';
 type Ctx = Pick<RefreshContext, 'config' | 'io' | 'log' | 'state' | 'now' | 'linear'>;
 
 /** For how many days the board shows an issue that's done. */
-const DONE_SHOWN = 14;
+export const DONE_SHOWN = 14;
 
-const tidy = (folder: string) => folder.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+export const tidy = (folder: string) => folder.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
 
 /** A property's value as it is said: Obsidian may write it with other quotes than ours. */
-const said = (text: string, key: string) => (readProperty(text, key) ?? '').trim().replace(/\\(["\\])/g, '$1').replaceAll("''", "'");
+export const said = (text: string, key: string) => (readProperty(text, key) ?? '').trim().replace(/\\(["\\])/g, '$1').replaceAll("''", "'");
 
 /** What is remembered of the notes, for the folder chosen now. */
 function remembered(state: State, folder: string): NonNullable<State['linear']> {
@@ -47,7 +49,7 @@ async function issueNotes(ctx: Ctx, folder: string): Promise<Map<string, { rel: 
   return found;
 }
 
-/** Sends the statuses changed in the notes, before Linear is read. */
+/** Sends the statuses and the people changed in the notes, before Linear is read. */
 export async function sendIssueMoves(ctx: Ctx, linear: LinearRun, warnings: string[]): Promise<void> {
   const { config, io, log } = ctx;
   const folder = tidy(config.vault.linearFolder);
@@ -57,32 +59,54 @@ export async function sendIssueMoves(ctx: Ctx, linear: LinearRun, warnings: stri
   const notes = await issueNotes(ctx, folder);
   const held = (linear.held = new Set<string>());
   const unknown = (linear.unknown = new Set<string>());
-  for (const [id, entry] of Object.entries(kept.notes)) {
-    const note = notes.get(entry.issue);
-    const wanted = note ? said(note.text, 'state') : '';
-    if (!wanted || wanted === entry.state) continue;
+  const t = texts(config.language);
+  /** One changed property: `send` gives false when Linear has nothing by that name. */
+  const changed = async (id: string, entry: { issue: string }, what: 'state' | 'assignee', to: string, send: () => Promise<boolean>) => {
+    const key = `${id} ${what}`;
     if (io.dryRun) {
-      held.add(id);
-      io.print(`[dry-run] would move in Linear: ${entry.issue} to ${wanted}`);
-      continue;
+      held.add(key);
+      return io.print(`[dry-run] would change in Linear: ${entry.issue}, ${what} ${to}`);
     }
     try {
       if (linear.refused) throw new LinearAuthError('refused');
-      const states = await ctx.linear.states(entry.team);
-      const to = states.find((s) => s.name === wanted) ?? states.find((s) => s.name.toLowerCase() === wanted.toLowerCase());
-      if (!to) {
-        unknown.add(id);
-        warnings.push(texts(config.language).linearNoState(entry.issue, wanted));
-        continue;
-      }
-      await ctx.linear.setState(id, to.id);
-      entry.state = wanted;
-      log.info(`Linear: moved ${entry.issue} to ${to.name}, from ${note!.rel}`);
+      if (await send()) log.info(`Linear: ${entry.issue}, ${what} changed from its note`);
+      else unknown.add(key);
     } catch (e) {
       if (e instanceof LinearAuthError) linear.refused = true;
-      else log.warn(`Could not move ${entry.issue} in Linear: ${(e as Error).message}`);
-      held.add(id);
+      else log.warn(`Could not change ${entry.issue} in Linear (${what}): ${(e as Error).message}`);
+      held.add(key);
       linear.unsent.push(entry.issue);
+    }
+  };
+  for (const [id, entry] of Object.entries(kept.notes)) {
+    const note = notes.get(entry.issue);
+    if (!note) continue;
+    const wanted = said(note.text, 'state');
+    if (wanted && wanted !== entry.state) {
+      await changed(id, entry, 'state', wanted, async () => {
+        const states = await ctx.linear!.states(entry.team);
+        const to = states.find((s) => s.name === wanted) ?? states.find((s) => s.name.toLowerCase() === wanted.toLowerCase());
+        if (!to) {
+          warnings.push(t.linearNoState(entry.issue, wanted));
+          return false;
+        }
+        await ctx.linear!.setState(id, to.id);
+        entry.state = wanted;
+        return true;
+      });
+    }
+    const who = said(note.text, 'assignee');
+    if (who && who !== entry.assignee) {
+      await changed(id, entry, 'assignee', who, async () => {
+        const to = personNamed(await ctx.linear!.people(entry.team), who);
+        if (!('person' in to)) {
+          warnings.push(notFound(t, entry.issue, who, to.many));
+          return false;
+        }
+        await ctx.linear!.assign(id, to.person.id);
+        entry.assignee = who;
+        return true;
+      });
     }
   }
 }
@@ -92,7 +116,7 @@ const isClosed = (i: LinearIssue) => DONE_TYPES.includes(i.stateType);
 function propertiesOf(i: LinearIssue, today: string): Record<string, string> {
   const at = i.completedAt ?? i.canceledAt;
   return {
-    issue: i.identifier, title: i.title.replace(/\s+/g, ' ').trim(), state: i.stateName, team: i.teamKey, assignee: i.assignee, due: i.dueDate ?? '',
+    issue: i.identifier, title: i.title.replace(/\s+/g, ' ').trim(), state: i.stateName, team: i.teamKey, assignee: i.assignee.replace(/\s+/g, ' ').trim(), due: i.dueDate ?? '',
     closed: isClosed(i) ? (at ? localDate(new Date(at)) : today) : '', url: safeLinearUrl(i.url) ?? '',
   };
 }
@@ -144,24 +168,27 @@ export async function updateIssueNotes(ctx: Ctx, linear: LinearRun): Promise<voi
     const note = notes.get(before?.issue ?? i.identifier) ?? notes.get(i.identifier);
     if (!before && !note && (isClosed(i) || !i.title.trim())) continue;
     const values = propertiesOf(i, today);
-    const now = note ? said(note.text, 'state') : '';
     // One waiting to be sent, or changed since this refresh looked, stays: the next refresh sends it.
-    const waits = before && note && (linear.held?.has(i.id) || (now !== '' && now !== before.state && !linear.unknown?.has(i.id)));
-    // What the note says is what's remembered: anything else would look like a card that was dragged.
-    let says = i.stateName;
+    const waits = (what: 'state' | 'assignee') => {
+      const now = before && note ? said(note.text, what) : '';
+      return now !== '' && now !== before![what] && !linear.unknown?.has(`${i.id} ${what}`);
+    };
+    // What the note says is what's remembered: anything else would look like a change made in it.
+    let says = { state: values.state, assignee: values.assignee };
     if (note) {
-      const { state, ...others } = values;
-      const done = await update(note, waits ? others : { ...others, state });
-      if (before && (waits || !done)) says = before.state;
+      const kept = { state: waits('state'), assignee: waits('assignee') };
+      const done = await update(note, Object.fromEntries(Object.entries(values).filter(([k]) => !kept[k as keyof typeof kept])));
+      if (before && !done) says = { state: before.state, assignee: before.assignee };
       else if (!done) continue;
-    } else if (before) says = before.state;
+      else if (before) says = { state: kept.state ? before.state : says.state, assignee: kept.assignee ? before.assignee : says.assignee };
+    } else if (before) says = { state: before.state, assignee: before.assignee };
     else {
       const rel = `${folder}/${`${i.identifier} ${safeName(i.title)}`.trim()}.md`;
       const text = ['---', ...Object.entries(values).map(([k, v]) => `${k}: ${written(v)}`.trimEnd()), '---', values.url ? `[${i.identifier}](${values.url})` : i.identifier, '', ''].join('\n');
       if (await io.create(vaultFile(config.vaultPath, rel), text)) log.info(`Created ${rel}, from Linear`);
       else log.warn(`${rel} is another note: the issue has none`);
     }
-    kept.notes[i.id] = { issue: i.identifier, team: i.teamId, state: says, ...(isClosed(i) && !waits ? { closed: true as const } : {}) };
+    kept.notes[i.id] = { issue: i.identifier, team: i.teamId, ...says, ...(isClosed(i) && says.state === values.state ? { closed: true as const } : {}) };
   }
   // Deleted or archived in Linear: off the board, in a while.
   for (const id of gone) {
@@ -178,9 +205,10 @@ const TYPES = ['triage', 'backlog', 'unstarted', 'started', 'completed', 'cancel
 /** The statuses that only have a column when an issue is there. */
 const SELDOM = ['triage', 'duplicate'];
 
-/** The teams' statuses in the order work goes through them, each name once. */
-export const columnsOf = (states: LinearState[]): string[] =>
-  [...new Set(states.toSorted((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || a.position - b.position).map((s) => s.name))];
+/** The statuses in the order work goes through them. */
+export const inOrder = (states: LinearState[]): LinearState[] => states.toSorted((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || a.position - b.position);
+/** Their names, each once. */
+export const columnsOf = (states: LinearState[]): string[] => [...new Set(inOrder(states).map((s) => s.name))];
 
 const y = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
@@ -206,19 +234,26 @@ export function withColumns(text: string, columns: string[]): string {
   });
 }
 
-/** Makes the board once. A status no issue had before (another team's, for example) gets its column. */
+/** Makes the board once. A status that wasn't there before (a new one, or another team's) gets its column. */
 async function keepBoard(ctx: Ctx, kept: NonNullable<State['linear']>, issues: LinearIssue[]): Promise<void> {
   const { config, io, log } = ctx;
-  const unseen = issues.filter((i) => kept.notes[i.id] && i.stateName && !kept.columns.includes(i.stateName));
-  if (!unseen.length) return;
+  const noted = issues.filter((i) => kept.notes[i.id] && i.stateName);
+  // Read each time: a status made in Linear since then gets its column too.
   const states: LinearState[] = [];
+  const own: Record<string, string[]> = {};
   try {
-    for (const team of new Set(unseen.map((i) => i.teamId))) states.push(...(await ctx.linear!.states(team)));
+    for (const team of new Set(noted.map((i) => i.teamId))) {
+      const its = (await ctx.linear!.states(team)).filter((s) => !SELDOM.includes(s.type) || noted.some((i) => i.teamId === team && i.stateName === s.name));
+      own[team] = columnsOf(its);
+      states.push(...its);
+    }
   } catch (e) {
     log.warn(`Could not read the Linear teams' statuses: ${(e as Error).message}`);
     return;
   }
-  const add = columnsOf(states.filter((s) => !SELDOM.includes(s.type) || unseen.some((i) => i.stateName === s.name))).filter((c) => !kept.columns.includes(c));
+  kept.states = { ...kept.states, ...own };
+  const add = columnsOf(states).filter((c) => !kept.columns.includes(c));
+  if (!add.length) return;
   const there = await boardIn(config, kept.folder);
   if (there) {
     const file = vaultFile(config.vaultPath, there);

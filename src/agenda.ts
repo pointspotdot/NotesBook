@@ -19,7 +19,8 @@ import type { Project } from './projects.ts';
 // so the baseline is the render that the note's section is closest to.
 // ---------------------------------------------------------------------------
 
-const TASK_LINE = /^(?:> ?)*- \[([ xX])\] .*%%(t\d+)%%\s*$/;
+/** After the ID there can be someone to give a Linear issue to, just typed: "… %%t7%% @Ana" (linearPeople.ts). */
+const TASK_LINE = /^(?:> ?)*- \[([ xX])\] .*%%(t\d+)%%\s*(?:@[^%]*)?$/;
 
 export interface Render {
   /** Hash of the section with all ticks cleared. */
@@ -53,7 +54,7 @@ export function taskLines(lines: string[]): Map<string, string> {
 }
 
 export function sectionKey(lines: string[]): string {
-  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX]\]/, '$1- [ ]') : l)).join('\n');
+  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX]\]/, '$1- [ ]').replace(/(%%t\d+%%)\s*@[^%]*$/, '$1') : l)).join('\n');
   return createHash('sha1').update(cleared).digest('hex');
 }
 

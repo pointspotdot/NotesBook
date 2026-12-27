@@ -12,8 +12,8 @@ Linear quando a marcas. Funciona com ou sem conta Google.
 - **Feita ou cancelada no Linear:** uma issue concluída lá aparece marcada até ao fim do dia, e depois sai da agenda. Uma
   cancelada sai logo.
 
-O NotesBook não muda nada no Linear além do estado de uma issue, quando a marcas ou arrastas o cartão dela. O título, o
-dia e a pessoa a quem está atribuída mudam-se no Linear.
+O NotesBook não muda nada no Linear além do estado de uma issue, quando a marcas ou arrastas o cartão dela, e da pessoa a
+quem está atribuída, quando a dás a alguém. O título e o dia mudam-se no Linear.
 
 ## Onde as vês
 
@@ -25,6 +25,28 @@ dia e a pessoa a quem está atribuída mudam-se no Linear.
   `- [ ] [ENG-12](https://linear.app/…) Corrigir a página de entrada · *Linear ENG* %%t42%%`
 
 Atualiza a app do telemóvel ao mesmo tempo que o PC: uma mais antiga mostra o endereço da ligação no título.
+
+## Mudar o estado de uma issue
+
+O visto só diz que uma issue está feita. Para os outros estados (In Progress, In Review e outros que a tua equipa tenha),
+escolhe **Mudar o estado** ao lado da issue em **Hoje** ou em **Tarefas**, no caderno. O Linear muda logo. No Obsidian, usa
+o quadro aqui em baixo, ou o `state` na nota da issue.
+
+## Dar uma issue a outra pessoa
+
+- **No caderno:** ao lado da issue, em **Hoje** ou em **Tarefas**, escolhe **Atribuir a** e depois a pessoa. O Linear muda
+  logo.
+- **No Obsidian:** escreve `@` e o nome no fim da linha da issue, na agenda. Segue na atualização seguinte:
+
+  `- [ ] [ENG-12](https://linear.app/…) Corrigir a página de entrada · *Linear ENG* %%t42%% @Ana`
+
+- **Na nota da issue** (mais abaixo): muda `assignee` para o nome da outra pessoa.
+
+O primeiro nome chega, quando só uma pessoa da equipa o tem. Se ninguém tiver esse nome, ou se houver mais do que uma
+pessoa com ele, nada muda, e a linha de estado da agenda di-lo até à atualização seguinte. A pessoa tem de ser membro da equipa da issue no Linear.
+
+Uma issue dada a outra pessoa sai da tua agenda. Se foste tu que a criaste, ou se tem uma nota, continua no quadro aqui em
+baixo. A app do telemóvel não tem a lista de pessoas: aí, escreve o nome no Obsidian.
 
 ## Uma nota para cada issue, e um quadro
 
@@ -41,15 +63,48 @@ espera e segue depois. Se o estado também tiver mudado no Linear entretanto, fi
 equipas no quadro, um cartão arrastado para um estado que a equipa dele não tem volta atrás, e a linha de estado da agenda
 di-lo.
 
-- **O que escreves numa nota é teu:** o NotesBook só atualiza as propriedades, e delas só o `state` vai para o Linear. A
-  descrição e os comentários da issue ficam no Linear.
+### No caderno
+
+O separador com as notas abre numa página própria, **Issues do Linear**. Os três botões em cima escolhem o aspeto dela:
+
+- **Grupos:** as issues debaixo de cada estado em que estão.
+- **Lista:** todas juntas, primeiro as que têm o dia mais próximo.
+- **Colunas:** uma coluna para cada estado, e arrastas as issues entre elas, como no Obsidian.
+
+Nas três, cada issue tem um menu com o estado: escolhe outro, e segue para o Linear. Sem internet, segue mais tarde. Esta
+página é para uma pasta no topo do vault, como a `Linear`, e não para uma dentro de outra.
+
+### Bom saber
+
+- **O que escreves numa nota é teu:** o NotesBook só atualiza as propriedades, e delas só o `state` e o `assignee` vão para
+  o Linear. A descrição e os comentários da issue ficam no Linear.
 - **As issues feitas ou canceladas** saem do quadro ao fim de 14 dias. As notas ficam.
 - **Muda o nome de uma nota, ou põe-na numa pasta lá dentro**, e ela continua a seguir a issue, pela propriedade `issue`.
   Uma nota que apagues não volta a ser criada.
-- **O quadro só é feito uma vez:** muda-o no Obsidian como quiseres. Quando aparece um estado novo, ganha uma coluna no fim.
+- **O quadro só é feito uma vez:** muda-o no Obsidian como quiseres. Um estado novo no Linear ganha uma coluna no fim.
 
 Para teres as notas noutra pasta, muda a **Pasta das issues do Linear** em **Definições → Avançado → Pastas e notas**.
 **Deixar de criar** deixa ficar as notas que lá estão.
+
+## Os teus projetos e as issues deles
+
+Um [projeto](projects.md) teu pode mostrar as issues abertas de um projeto do Linear. No cartão dele, no caderno, escolhe
+**Ligar ao Linear** e depois o projeto. No Obsidian, junta a propriedade `linear` à nota, com o endereço do projeto no
+Linear, ou o nome dele:
+
+```yaml
+status: em curso
+linear: https://linear.app/example/project/new-site-0a1b2c3d4e5f
+```
+
+Na atualização seguinte, a nota recebe no fim uma parte **Linear**, com as issues abertas desse projeto, de toda a gente:
+até 20, primeiro as que estão em curso. O cartão no caderno mostra quantas são e as três primeiras. Podes mudar essa parte
+de sítio na nota. Se a apagares, não volta.
+
+- **Só os projetos em curso e em pausa** são atualizados. Um acabado fica como estava.
+- **Para o desligares,** apaga a propriedade: a parte fica vazia.
+- **Quando é que um projeto conta como parado:** sem uma secção de **Atualizações**, qualquer mudança na nota conta como
+  movimento, e por isso uma mudança nas issues do Linear também.
 
 ## Ligar
 

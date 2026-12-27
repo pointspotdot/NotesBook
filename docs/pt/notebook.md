@@ -63,6 +63,7 @@ superior direito mostram-nos em lista, e cada página fica como a deixaste.
 | **Tarefas** | As tuas listas do Google Tasks juntas | A pasta com as notas das listas |
 | **Trabalhos manuais** | O que estás a fazer, com a fotografia e a carreira | Uma pasta com `Projetos` e `Receitas` ou `Materiais` lá dentro |
 | **Receitas** | As tuas receitas com fotografia, e uma vista para cozinhar | Uma pasta chamada `Receitas` ou `Culinária` |
+| **Issues do Linear** | As tuas [issues do Linear](linear.md#no-caderno) por estado, em grupos, numa lista ou em colunas | A pasta com as notas das issues, e só essa |
 | **RPG de mesa** | Cada sistema de jogo, com os seus jogos | Uma pasta com um sistema de jogo lá dentro |
 | **Saúde** | Passos, sono, treinos, medicação, consultas | A pasta com o registo de treinos ou os ficheiros do telemóvel |
 | **Pessoas** | Um cartão para cada pessoa, e os aniversários | A pasta das pessoas |

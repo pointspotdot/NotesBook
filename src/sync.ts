@@ -45,6 +45,8 @@ import { updateTtrpgCards } from './ttrpg.ts';
 import { updateDiscographies } from './discography.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { followProjects } from './projectDates.ts';
+import { sendAssigned } from './linearPeople.ts';
+import { updateLinearProjects } from './linearProjects.ts';
 import { sendIssueMoves, updateIssueNotes } from './linearNotes.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { mergeReviewConflicts } from './reviewConflicts.ts';
@@ -183,8 +185,18 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   } catch (e) {
     log.warn(`Linear's issue notes not read: ${(e as Error).stack ?? e}`);
   }
+  try {
+    await sendAssigned(ctx, daysBack(today, config.tickLookbackDays), linear, warnings);
+  } catch (e) {
+    log.warn(`Linear's issues given to someone not read: ${(e as Error).stack ?? e}`);
+  }
   for (const date of daysBack(today, config.tickLookbackDays)) {
     await sendTicks(ctx, date, authFailed, unsent, linear);
+  }
+  try {
+    await updateLinearProjects(ctx, linear, warnings);
+  } catch (e) {
+    log.warn(`The projects' Linear issues not updated: ${(e as Error).stack ?? e}`);
   }
 
   // Feature 3 after the agenda's ticks were sent, and before the agenda is filled, so all agree.
@@ -291,7 +303,7 @@ export interface LinearRun {
   unsent: string[];
   /** Your issues, once read for the agenda. */
   issues?: LinearIssue[];
-  /** The issues whose note's status waits to be sent, and those whose status in the note Linear doesn't have. */
+  /** What was changed in an issue's note ("<id> state", "<id> assignee") and waits to be sent, and what Linear doesn't have. */
   held?: Set<string>;
   unknown?: Set<string>;
 }
@@ -593,7 +605,7 @@ async function refreshAgenda(
 
   // Linear's issues: a failure only leaves its lines as they are (Google's part of the agenda is still refreshed).
   let issues: LinearIssue[] = [];
-  if (ctx.linear && !linear.refused) {
+  if (ctx.linear && !linear.refused && !linear.unreadable) {
     try {
       issues = linear.issues = await ctx.linear.issues(completedSince);
     } catch (e) {

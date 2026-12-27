@@ -114,6 +114,20 @@ class FakeLinear implements LinearApi {
     return [];
   }
   async setState() {}
+  async people() {
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    return [{ id: 'p1', name: 'Ana Silva', displayName: 'ana' }, { id: 'p2', name: 'Rui Costa', displayName: 'rui' }, { id: 'p3', name: 'Rui Pires', displayName: 'rpires' }];
+  }
+  async assign(id: string, person: string) {
+    this.sent.push(`${id}>${person}`);
+    this.issues_ = this.issues_.filter((i) => i.id !== id);
+  }
+  async projects() {
+    return [];
+  }
+  async project() {
+    return [];
+  }
   async setDone(issueId: string, _team: string, done: boolean) {
     if (this.refused) throw new LinearAuthError('refused');
     this.sent.push(`${issueId}:${done}`);
@@ -1228,4 +1242,54 @@ test("the refresh reports the day's events and tasks, for the Today screen; not 
   google.signedOut = false;
   google.events = async () => { throw new Error('no internet'); };
   assert.equal(await run(), undefined);
+});
+
+/** Someone's name typed at the end of an issue's line. */
+async function give(issueId: string, name: string, date = TODAY): Promise<void> {
+  const file = dailyNotePath(config, date);
+  const text = await fs.readFile(file, 'utf8');
+  const next = text.replace(new RegExp(`(\\[${issueId}\\].*%%t\\d+%%)`), `$1 ${name}`);
+  assert.notEqual(next, text);
+  await fs.writeFile(file, next);
+}
+
+test('Linear: @someone at the end of a line gives them the issue, and it leaves the agenda', async () => {
+  withLinear();
+  await run();
+  await give('ENG-1', '@Ana');
+  // The notebook still shows the task meanwhile.
+  assert.ok(noteAgenda(await read(), TODAY, '10:00')!.tasks.some((t) => t.title === 'ENG-1 Fix the login page'));
+  await run();
+  assert.deepEqual(linear!.sent, ['u1>p1']);
+  assert.ok(!(await read()).includes('ENG-1'));
+});
+
+test('Linear: a name no one has, or two have, changes nothing and says so', async () => {
+  withLinear();
+  await run();
+  await give('ENG-1', '@Zé');
+  await give('ENG-2', '@Rui');
+  await tick(`${linked('ENG-2')} Write the release notes`);
+  await run();
+  const text = await read();
+  assert.deepEqual(linear!.sent, ['u2:true'], 'the tick on the same line is still sent');
+  assert.match(text, /ENG-1: não há ninguém chamado "Zé"/);
+  assert.match(text, /\[ENG-1\].*%%t\d+%%$/m, 'the name is off the line');
+  await run();
+  assert.ok(!(await read()).includes('Zé'));
+});
+
+test('Linear: offline, the name waits in its line; a line of yesterday is not sent twice', async () => {
+  withLinear();
+  await run();
+  await give('ENG-1', '@Ana Silva');
+  linear!.offline = true;
+  await run();
+  assert.match(await read(), /\[ENG-1\].*%%t\d+%% @Ana Silva$/m);
+  linear!.offline = false;
+  now = new Date(now.getTime() + 86_400_000);
+  await run();
+  await run();
+  assert.deepEqual(linear!.sent, ['u1>p1']);
+  assert.ok(!(await fs.readFile(dailyNotePath(config, TODAY), 'utf8')).includes('@Ana'));
 });

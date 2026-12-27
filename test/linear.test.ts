@@ -61,8 +61,30 @@ test("ticking moves the issue to the team's first completed status, unticking to
   await api.setDone('u1', 'team1', true);
   await api.setDone('u1', 'team1', false);
   assert.equal(calls.length, 3, "the team's statuses are asked once");
-  assert.deepEqual(calls[1].variables, { id: 'u1', state: 's-done' });
-  assert.deepEqual(calls[2].variables, { id: 'u1', state: 's-todo' });
+  assert.deepEqual(calls[1].variables, { id: 'u1', input: { stateId: 's-done' } });
+  assert.deepEqual(calls[2].variables, { id: 'u1', input: { stateId: 's-todo' } });
+});
+
+test('people who left and apps are not offered; an issue is given by the person’s ID', async () => {
+  const p = (id: string, name: string, more = {}) => ({ id, name, displayName: name.toLowerCase(), active: true, app: false, ...more });
+  const { f, calls } = fakeLinear([
+    { body: { data: { team: { members: { nodes: [p('2', 'Rui'), p('3', 'Left', { active: false }), p('4', 'Robot', { app: true }), p('1', 'Ana')] } } } } },
+    { body: { data: { issueUpdate: { success: true } } } },
+  ]);
+  const api = linearApi(KEY, f);
+  assert.deepEqual((await api.people('team1')).map((x) => x.name), ['Ana', 'Rui']);
+  await api.assign('u1', '1');
+  assert.deepEqual(calls[1].variables, { id: 'u1', input: { assigneeId: '1' } });
+});
+
+test('a project is asked for by its address’s ID or its name, with its open issues', async () => {
+  const answer = { body: { data: { projects: { nodes: [{ name: 'Site', url: 'https://linear.app/example/project/site-0a1b', issues: { nodes: [node(1)], pageInfo: { hasNextPage: true } } }] } } } };
+  const { f, calls } = fakeLinear([answer, answer]);
+  const api = linearApi(KEY, f);
+  const [got] = await api.project({ slugId: '0a1b' });
+  assert.deepEqual([got.name, got.more, got.issues[0].identifier], ['Site', true, 'ENG-1']);
+  await api.project({ name: 'site' });
+  assert.deepEqual(calls.map((c) => c.variables.filter), [{ slugId: { eq: '0a1b' } }, { name: { eqIgnoreCase: 'site' } }]);
 });
 
 test('which issues the agenda shows', () => {

@@ -51,10 +51,14 @@ export interface State {
   mediaDates?: Record<string, { start?: string; end?: string }>;
   /** Each project's state as last seen (projectDates.ts), by path: finishing it gives it the day. */
   projectStates?: Record<string, 'now' | 'other' | 'paused' | 'finished'>;
+  /** The projects' notes that got the part with their Linear issues (linearProjects.ts): one taken out isn't put back. */
+  linearProjects?: Record<string, true>;
   /** Linear's issues with a note of their own (linearNotes.ts), by the issue's ID. */
   linear?: {
     folder: string;
-    notes: Record<string, { issue: string; team: string; state: string; closed?: true }>;
+    notes: Record<string, { issue: string; team: string; state: string; assignee: string; closed?: true }>;
+    /** Each team's statuses as Linear has them now, in the order work goes through them (notebookIssues.ts). */
+    states?: Record<string, string[]>;
     /** The statuses the board has had a column for: one taken off it isn't put back. */
     columns: string[];
     /** The board was made: never again, even if it's deleted. */

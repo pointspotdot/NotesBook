@@ -52,6 +52,21 @@ class Pretend implements LinearApi {
     this.put(id, STATES[this.all.find((i) => i.id === id)!.teamId].find((s) => s.id === stateId)!.name);
   }
   async setDone() {}
+  async people() {
+    this.check();
+    return [{ id: 'p1', name: 'Pat', displayName: 'pat' }, { id: 'p2', name: 'Ana', displayName: 'ana' }];
+  }
+  async assign(id: string, person: string) {
+    this.check();
+    this.moves.push(`${id} > ${person}`);
+    this.all.find((i) => i.id === id)!.assignee = person === 'p1' ? 'Pat' : 'Ana';
+  }
+  async projects() {
+    return [];
+  }
+  async project() {
+    return [];
+  }
   put(id: string, name: string) {
     const i = this.all.find((x) => x.id === id)!;
     i.stateName = name;
@@ -222,4 +237,41 @@ test('columns, in the order work goes and in the way Obsidian writes them', () =
   assert.deepEqual(columnsOf([...STATES.des, ...STATES.eng]), ['Triage', 'Backlog', 'Todo', 'Review', 'In Progress', 'Done', "Won't do"]);
   assert.equal(withColumns('    groupOrder:\n      - Todo\n      - "Won\'t do"\n', ['Todo', "Won't do", 'New']), '    groupOrder:\n      - Todo\n      - "Won\'t do"\n      - \'New\'\n');
   assert.equal(withColumns('views: []\n', ['New']), 'views: []\n');
+});
+
+test('another person in the note gives them the issue; a wrong name, or none, is put back', async () => {
+  await refresh();
+  const write = async (name: string) => fs.writeFile(file(PAGE), (await read(PAGE)).replace(/\nassignee:.*\n/, `\nassignee: ${name}\n`));
+  await write('"[[People/ana|Aninhas]]"');
+  await drag(PAGE, 'Todo', 'In Progress');
+  await refresh();
+  assert.deepEqual(linear.moves, ['u1 eng-In Progress', 'u1 > p2']);
+  assert.match(await read(PAGE), /state: In Progress\n[^]*assignee: Ana\n/);
+  await write('Nobody');
+  await refresh();
+  assert.match(warnings[0], /ENG-1: no one in its Linear team is called "Nobody"/);
+  assert.match(await read(PAGE), /assignee: Ana\n/);
+  await write('');
+  await refresh();
+  assert.match(await read(PAGE), /assignee: Ana\n/);
+  linear.fail = new LinearError("Linear can't be reached");
+  await write('Pat');
+  await refresh();
+  assert.match(await read(PAGE), /assignee: Pat\n/);
+  linear.fail = null;
+  await refresh();
+  assert.deepEqual(linear.moves, ['u1 eng-In Progress', 'u1 > p2', 'u1 > p1']);
+});
+
+test('a status made in Linear later gets its column, with no issue in it yet', async () => {
+  await refresh();
+  const had = STATES.eng;
+  try {
+    STATES.eng = [...had, { id: 'eng-In Review', name: 'In Review', type: 'started', position: 9 }];
+    await refresh();
+    assert.match(await read('Linear/Linear.base'), /- 'In Review'/);
+    assert.ok(state.linear!.states!.eng.includes('In Review'));
+  } finally {
+    STATES.eng = had;
+  }
 });

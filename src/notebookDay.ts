@@ -32,7 +32,7 @@ const plain = (s: string) => s.replace(/\\([\\`*_[\]<>#~=^$|])/g, '$1');
 /** Text in italics at the end of a line: the calendar's or the list's name. */
 const ITALIC = String.raw`\*((?:\\.|[^*\\])+)\*`;
 const EVENT = new RegExp(String.raw`^- (?:▶ )?(?:~~)?\*\*([^*]+)\*\* · (.*) · ${ITALIC}(?:~~)?$`);
-const TASK = new RegExp(String.raw`^- \[([ xX])\] (.*) · ${ITALIC}(?: · ([^·🔁]+?))?( 🔁)? %%(t\d+)%%\s*$`, 'u');
+const TASK = new RegExp(String.raw`^- \[([ xX])\] (.*) · ${ITALIC}(?: · ([^·🔁]+?))?( 🔁)? %%(t\d+)%%\s*(?:@[^%]*)?$`, 'u');
 /** A task's title as it reads, and its page when its line links to one. */
 function titleOf(said: string): Pick<AgendaTask, 'title' | 'url'> {
   const url = LINKED.exec(said)?.[2];

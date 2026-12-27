@@ -292,7 +292,7 @@ object DayNote {
     private val ESCAPED = Regex("""\\([\\`*_\[\]<>#~=^$|])""")
     private const val ITALIC = """\*((?:\\.|[^*\\])+)\*"""
     private val EVENT = Regex("""^- (?:▶ )?(?:~~)?\*\*([^*]+)\*\* · (.*) · $ITALIC(?:~~)?$""")
-    private val TASK = Regex("""^- \[([ xX])\] (.*) · $ITALIC(?: · ([^·🔁]+?))?( 🔁)? %%(t\d+)%%\s*$""")
+    private val TASK = Regex("""^- \[([ xX])\] (.*) · $ITALIC(?: · ([^·🔁]+?))?( 🔁)? %%(t\d+)%%\s*(?:@[^%]*)?$""")
     private val LINK = Regex("""^\[\[([^|\]]+)\|(.*)\]\]$""")
     private val TIMES = Regex("""^(?:.+?–)?(\d\d:\d\d)$""")
     /** A title that begins with a link to its page, as the PC writes a Linear issue (LINKED, in src/agenda.ts). */

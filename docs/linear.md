@@ -12,8 +12,8 @@ tick it. It works with or without a Google account.
 - **Done or canceled in Linear:** an issue completed there shows as ticked for the rest of the day, then leaves the
   agenda. A canceled one leaves it at once.
 
-NotesBook changes nothing in Linear but an issue's status, when you tick it or drag its card. Change its title, its day
-or who it is assigned to in Linear.
+NotesBook changes nothing in Linear but an issue's status, when you tick it or drag its card, and who it is assigned to,
+when you give it to someone. Change its title and its day in Linear.
 
 ## Where you see them
 
@@ -25,6 +25,28 @@ or who it is assigned to in Linear.
   `- [ ] [ENG-12](https://linear.app/…) Fix the login page · *Linear ENG* %%t42%%`
 
 Update the phone app together with the PC: an older one shows the link's address in the title.
+
+## Changing an issue's state
+
+A tick only says that an issue is done. For the other states (In Progress, In Review and any others your team has), choose
+**Change state** beside the issue in **Today** or **Tasks**, in the notebook. Linear is changed at once. In Obsidian, use the
+board below, or the `state` in the issue's note.
+
+## Giving an issue to someone else
+
+- **In the notebook:** beside the issue, in **Today** or **Tasks**, choose **Assign to** and then the person. Linear is
+  changed at once.
+- **In Obsidian:** type `@` and the name at the end of the issue's line in the agenda. It goes at the next refresh:
+
+  `- [ ] [ENG-12](https://linear.app/…) Fix the login page · *Linear ENG* %%t42%% @Ana`
+
+- **In the issue's note** (below): change `assignee` to the other person's name.
+
+The first name is enough when only one person in the team has it. If no one has that name, or more than one person does,
+nothing changes, and the agenda's status line says so until the next refresh. The person has to be a member of the issue's team in Linear.
+
+An issue given to someone else leaves your agenda. If you made it, or it has a note, it stays on the board below. The phone
+app doesn't have the list of people: there, write the name in Obsidian.
 
 ## A note for each issue, and a board
 
@@ -40,15 +62,48 @@ This is off until you turn it on: in **Settings → Google → Accounts**, under
 and goes later. If the status was also changed in Linear meanwhile, the card you dragged wins. With several teams on the
 board, a card dragged to a status its team doesn't have goes back, and the agenda's status line says so.
 
-- **What you write in a note is yours:** NotesBook only updates the properties, and of those only `state` goes to Linear.
-  The issue's description and comments stay in Linear.
+### In the notebook
+
+The section with the notes opens on a page of its own, **Linear issues**. The three buttons at the top choose how it looks:
+
+- **Groups:** the issues under each state they are in.
+- **List:** all together, those due first at the top.
+- **Columns:** a column for each state, and you drag the issues between them, as in Obsidian.
+
+In all three, each issue has a menu with its state: choose another, and it goes to Linear. Without internet, it goes later.
+This page is for a folder at the top of the vault, as `Linear` is, not for one inside another.
+
+### Good to know
+
+- **What you write in a note is yours:** NotesBook only updates the properties, and of those only `state` and `assignee` go
+  to Linear. The issue's description and comments stay in Linear.
 - **Done or canceled issues** leave the board after 14 days. Their notes stay.
 - **Rename a note, or put it in a folder inside**, and it still follows its issue, by its `issue` property. A note you delete
   isn't made again.
-- **The board is made once:** change it in Obsidian as you like. When a new status appears, it gets a column at the end.
+- **The board is made once:** change it in Obsidian as you like. A new status in Linear gets a column at the end.
 
 To have the notes in another folder, change **Linear issues folder** in **Settings → Advanced → Folders and notes**. **Stop
 making them** leaves the notes that are there.
+
+## Your projects and their issues
+
+A [project](projects.md) of yours can show the open issues of a project in Linear. On its card in the notebook, choose
+**Link to Linear** and then the project. In Obsidian, add the property `linear` to its note, with the project's address in
+Linear, or its name:
+
+```yaml
+status: in progress
+linear: https://linear.app/example/project/new-site-0a1b2c3d4e5f
+```
+
+At the next refresh the note gets a **Linear** part at the end, with everyone's open issues in that project: up to 20,
+those in progress first. The notebook's card shows how many there are and the first three. The part can be moved in the note.
+If you delete it, it isn't put back.
+
+- **Only paused projects and those in progress** are updated. A finished one stays as it was.
+- **To unlink it,** delete the property: the part is emptied.
+- **When a project counts as stalled:** without an **Updates** section, any change to the note counts as moving, so a
+  change in its Linear issues does too.
 
 ## Connecting
 

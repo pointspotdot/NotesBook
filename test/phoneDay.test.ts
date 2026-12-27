@@ -57,7 +57,9 @@ const NOTES: Record<string, string> = {
   full: ['---', 'date: 2026-12-23', 'read: false', 'water: 1.5', 'steps: 4210', 'workout: true', 'workout_manual: true', 'sleep: 7.5', 'sleep_manual: 7.5',
     'pages: 12', 'pages_manual: 2', 'rune:', 'sugar: false', 'reading:', '  - "[[A Made-up Book]]"', 'watching: []', 'with: [Ana, "Rui, the tall one"]', '---', '',
     ...agenda('en'), '', '## 📝 Notes', 'A **good** day with [[Ana]].', '- [ ] one thing', '', '## Who with', '- [[People/Rita|Rita]]', '', '## Later', 'Nothing.', ''].join('\n'),
-  windows: ['---', 'read: true', 'water:', 'sugar: true', 'sleep: 8', 'sleep_manual:', 'watching: "[[One Film]]"', '---', ...agenda('pt'), '%% a comment: ## Who with %%', 'Um dia.', ''].join('\r\n'),
+  windows: ['---', 'read: true', 'water:', 'sugar: true', 'sleep: 8', 'sleep_manual:', 'watching: "[[One Film]]"', '---',
+    // Someone to give the issue to, typed in Obsidian: the line is still a task.
+    ...agenda('pt').map((l) => l.replace(/%%t4%%$/, '%%t4%% @Ana Silva')), '%% a comment: ## Who with %%', 'Um dia.', ''].join('\r\n'),
   bare: ['---', 'title: x', '---', 'Only words.'].join('\n'),
   plain: 'No properties here.\n',
   people: '---\nwith:\n  - "[[Ana]]"\n  - Rita\nread: true\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n',

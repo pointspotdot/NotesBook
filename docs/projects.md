@@ -157,6 +157,11 @@ project and a column for each status. The link then opens it in Obsidian. It nee
 The board is a file in the projects' folder, such as `Projects.base`. It is made once: change it in Obsidian as you
 like. To start again, delete it and make another.
 
+## Issues in Linear
+
+With [Linear](linear.md#your-projects-and-their-issues) connected, a project can show the open issues of a project there: choose
+**Link to Linear** on its card, or add the property `linear` to its note.
+
 ## Lists of projects
 
 A hub note can list them with Dataview. Every project finished this year, newest first:

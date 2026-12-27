@@ -64,6 +64,7 @@ show them as a list instead, and each page stays as you left it.
 | **Tasks** | Your Google Tasks lists together | The folder with the lists' notes |
 | **Crafts** | What you are making, with its photo and its row | A folder with `Projects` and `Patterns` or `Materials` in it |
 | **Recipes** | Your recipes with their photos, and a view to cook from | A folder called `Recipes` or `Cooking` |
+| **Linear issues** | Your [Linear issues](linear.md#in-the-notebook) by state, in groups, a list or columns | The folder with the issues' notes, and only that one |
 | **Tabletop games** | Each game system, with its games | A folder with a game system in it |
 | **Health** | Steps, sleep, workouts, medication, appointments | The folder with the training log or the phone's files |
 | **People** | A card for each person, and birthdays | The people folder |

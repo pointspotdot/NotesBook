@@ -15,6 +15,7 @@ import { keptAsCrafts } from './notebookCrafts.ts';
 import { keptAsSpirit } from './notebookSpirit.ts';
 import { NoteError } from './noteEditor.ts';
 import { type Move, movedPath, usedBySettings } from './folderMove.ts';
+import { linearIssuesIn, type LinearPart } from './linearProjects.ts';
 import { addUpdate, inProgress, lastUpdate, leftOffLines } from './projects.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { VaultIO } from './vault/io.ts';
@@ -309,10 +310,10 @@ const windowFile = (stateDir: string) => path.join(stateDir, 'notebook.json');
 
 /** How a divider's page looks: its notes in a list, on a calendar, as covers on a shelf, as projects by their status,
  * as loose sheets with what each one says, or as an area: what's coming, its projects, roles, events (notebookArea.ts). `systems`: tabletop games by system (notebookSystems.ts). `crafts`: things made by hand (notebookCrafts.ts). `health`: the health notes (notebookHealth.ts). `people`: people's notes (notebookPeople.ts). `spirit`: runes, the wheel of the year, practices and study (notebookSpirit.ts). `misc`: short notes to look things up in (notebookMisc.ts). */
-export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc', 'recipes'] as const;
+export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc', 'recipes', 'issues'] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; shopping?: unknown; origins?: unknown; order?: unknown; colours?: Record<string, unknown>; obsidianColours?: unknown }> {
+async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; columns?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; shopping?: unknown; origins?: unknown; order?: unknown; colours?: Record<string, unknown>; obsidianColours?: unknown }> {
   const saved = await fs.readFile(windowFile(stateDir), 'utf8').then(JSON.parse).catch(() => null);
   return saved && typeof saved === 'object' ? saved : {};
 }
@@ -423,11 +424,15 @@ export async function pagesAsList(stateDir: string): Promise<string[]> {
 }
 
 export async function setPageAs(stateDir: string, page: unknown, as: unknown): Promise<void> {
-  if (typeof page !== 'string' || !page || page.length > 300 || !GOING.includes(as as Going)) throw new NoteError('Unknown way to show it.');
-  await saveWindow(stateDir, ({ lists }) => {
-    const others = (Array.isArray(lists) ? lists : []).filter((p) => p !== page);
-    return { lists: as === 'list' ? [...others, page] : others };
-  });
+  if (typeof page !== 'string' || !page || page.length > 300 || (as !== 'columns' && !GOING.includes(as as Going))) throw new NoteError('Unknown way to show it.');
+  const kept = (all: unknown, on: boolean) => [...(Array.isArray(all) ? all : []).filter((p) => p !== page), ...(on ? [page] : [])];
+  await saveWindow(stateDir, ({ lists, columns }) => ({ lists: kept(lists, as === 'list'), columns: kept(columns, as === 'columns') }));
+}
+
+/** The pages left as columns, by their folder: only the Linear issues' has them. */
+export async function pagesAsColumns(stateDir: string): Promise<string[]> {
+  const { columns } = await windowSettings(stateDir);
+  return Array.isArray(columns) ? columns.filter((p) => typeof p === 'string') : [];
 }
 
 /** What was chosen last to find a section's notes by, and their order (notebookFilters.ts). */
@@ -474,7 +479,7 @@ export async function bookOpened(stateDir: string, book: string, now: Date): Pro
 }
 
 /** The dividers with the page each one has: the one chosen, or the tasks for their folder (`tasks`, and no other), a calendar for the daily notes', a shelf for the media's, the health page for the training log's or the phone's files, the people's for theirs, projects and loose sheets for folders called Projects and Ideas, the systems for one with a tabletop game's folder, crafts for one with projects and their patterns or materials, an area for one kept in projects, roles, events or meetings, and a list for the rest. */
-export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLists'> & Partial<Pick<Config, 'accounts'>>): Promise<(Divider & { colour: number; kind: PageKind; tasks: boolean; used: boolean; archive: boolean; template: string })[]> {
+export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLists'> & Partial<Pick<Config, 'accounts'>>): Promise<(Divider & { colour: number; kind: PageKind; tasks: boolean; issues: boolean; used: boolean; archive: boolean; template: string })[]> {
   const saved = await windowSettings(c.stateDir);
   const kinds = saved.kinds ?? {};
   const templates = await templatesChosen(c.stateDir);
@@ -485,8 +490,10 @@ export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLis
     const chosen = Object.hasOwn(kinds, d.folder) ? (kinds[d.folder] as PageKind) : undefined;
     const holds = (role: string | undefined) => d.folder !== '' && d.folder.toLowerCase() === top(role ?? '');
     const tasks = c.taskLists.length > 0 && holds(c.vault.tasksFolder);
-    const usual = tasks ? 'tasks' : holds(c.vault.dailyFolder) ? 'calendar' : holds(c.vault.mediaFolder) ? 'shelf' : holds(c.vault.trainingLog.note) || holds(c.vault.phone.folder) ? 'health' : holds(c.vault.peopleFolder) ? 'people' : PROJECTS.test(d.name) ? 'projects' : IDEAS.test(d.name) ? 'sheets' : MISC.test(d.name) ? 'misc' : (await holdsSystems(c, d.folder)) ? 'systems' : (await holdsCrafts(c, d.folder)) ? 'crafts' : (await holdsSpirit(c, d.folder)) ? 'spirit' : (await keptAsArea(c, d.folder)) ? 'area' : RECIPES.test(d.name) ? 'recipes' : 'list';
-    return { ...d, colour, tasks, used: d.folder !== '' && usedBySettings(c, d.folder), archive: ARCHIVE.test(d.name), template: templates[d.folder] ?? '', kind: chosen && PAGE_KINDS.includes(chosen) && (chosen !== 'tasks' || tasks) ? chosen : usual };
+    // Only the folder itself: one inside another section leaves that section's page as it is.
+    const issues = d.folder !== '' && d.folder === (c.vault.linearFolder ?? '').replace(/^[\\/]+|[\\/]+$/g, '');
+    const usual = tasks ? 'tasks' : issues ? 'issues' : holds(c.vault.dailyFolder) ? 'calendar' : holds(c.vault.mediaFolder) ? 'shelf' : holds(c.vault.trainingLog.note) || holds(c.vault.phone.folder) ? 'health' : holds(c.vault.peopleFolder) ? 'people' : PROJECTS.test(d.name) ? 'projects' : IDEAS.test(d.name) ? 'sheets' : MISC.test(d.name) ? 'misc' : (await holdsSystems(c, d.folder)) ? 'systems' : (await holdsCrafts(c, d.folder)) ? 'crafts' : (await holdsSpirit(c, d.folder)) ? 'spirit' : (await keptAsArea(c, d.folder)) ? 'area' : RECIPES.test(d.name) ? 'recipes' : 'list';
+    return { ...d, colour, tasks, issues, used: d.folder !== '' && usedBySettings(c, d.folder), archive: ARCHIVE.test(d.name), template: templates[d.folder] ?? '', kind: chosen && PAGE_KINDS.includes(chosen) && (chosen !== 'tasks' || tasks) && (chosen !== 'issues' || issues) ? chosen : usual };
   }));
 }
 
@@ -871,6 +878,8 @@ export interface ProjectItem {
   update?: { date: string; text: string };
   /** Its own tasks: how many are done, how many there are, and the first one to do. */
   tasks?: { done: number; all: number; next?: string };
+  /** Its project in Linear, and the issues open there, as its note says them. */
+  linear?: LinearPart;
   /** In progress, and still for longer than the settings allow: for how many days. */
   still?: number;
 }
@@ -903,6 +912,7 @@ export function projectItem(c: Where, n: NoteItem, text: string, made: ReturnTyp
   const still = Math.round((Date.parse(today) - Date.parse(moved)) / 86_400_000);
   const [started, finished] = ['started', 'finished'].map((k) => get(k).slice(0, 10));
   const tasks = projectTasks(text);
+  const linear = linearIssuesIn(text);
   return {
     state,
     item: {
@@ -913,6 +923,7 @@ export function projectItem(c: Where, n: NoteItem, text: string, made: ReturnTyp
       leftOff: leftOffLines(text).map(plain).filter(Boolean),
       ...(update ? { update: { date: update.date, text: plain(update.text) } } : {}),
       ...(tasks ? { tasks } : {}),
+      ...(linear ? { linear } : {}),
       ...(state === 'now' && still > c.vault.staleProjectDays ? { still } : {}),
     },
   };

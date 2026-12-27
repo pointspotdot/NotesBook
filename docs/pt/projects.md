@@ -163,6 +163,11 @@ recente, com o plugin de base **Bases** ligado, e de mais nenhum plugin.
 O quadro é um ficheiro na pasta dos projetos, como `Projetos.base`. Só é feito uma vez: muda-o no Obsidian como quiseres.
 Para recomeçar, apaga-o e faz outro.
 
+## Issues no Linear
+
+Com o [Linear](linear.md#os-teus-projetos-e-as-issues-deles) ligado, um projeto pode mostrar as issues abertas de um projeto de lá:
+escolhe **Ligar ao Linear** no cartão dele, ou junta a propriedade `linear` à nota.
+
 ## Listas de projetos
 
 Uma nota principal pode listá-los com o Dataview. Todos os projetos acabados este ano, os mais recentes primeiro:
