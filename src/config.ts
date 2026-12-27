@@ -477,7 +477,7 @@ function reviewRole(raw: unknown, err: (field: string, message: string) => void)
   if (Number.isInteger(r.hour) && r.hour >= 0 && r.hour <= 23) out.hour = r.hour;
   else if (r.hour !== undefined) err('vault.review.hour', '"vault.review.hour" must be a whole hour, from 0 to 23.');
   if (Array.isArray(r.leaveOut) && r.leaveOut.every((p: any) => REVIEW_PARTS.includes(p))) out.leaveOut = REVIEW_PARTS.filter((p) => r.leaveOut.includes(p));
-  else if (r.leaveOut !== undefined) err('vault.review.leaveOut', '"vault.review.leaveOut" must be a list of the review\'s parts: week, clear, next, projects, habits, media.');
+  else if (r.leaveOut !== undefined) err('vault.review.leaveOut', '"vault.review.leaveOut" must be a list of the review\'s parts: week, issues, clear, next, projects, habits, media.');
   return out;
 }
 
@@ -527,7 +527,7 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     else err('vault.staleProjectDays', '"vault.staleProjectDays" must be a whole number of days, at least 1.');
   }
   // Media, the same way: off when left out; with a folder, the hub and the template are needed.
-  const optional = (key: 'mediaFolder' | 'peopleFolder') => (v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key], false));
+  const optional = (key: 'mediaFolder' | 'peopleFolder' | 'linearFolder') => (v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key] || 'Linear', false));
   const mediaFolder = optional('mediaFolder');
   const mediaNote = (key: 'mediaHub' | 'mediaTemplate') => {
     if (!mediaFolder) return '';
@@ -586,6 +586,7 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     mediaHub: mediaNote('mediaHub'),
     mediaTemplate: mediaNote('mediaTemplate'),
     peopleFolder: optional('peopleFolder'),
+    linearFolder: optional('linearFolder'),
     trainingLog: v.trainingLog === undefined ? structuredClone(D.trainingLog) : monthly(v.trainingLog, 'vault.trainingLog', D.trainingLog, true),
     monthlyNotes:
       v.monthlyNotes === undefined

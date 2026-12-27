@@ -147,6 +147,27 @@ partes, o NotesBook oferece-se para os juntar. O que escreveste fica como está.
 
 No telemóvel, escolhes entre os mesmos tipos. Os novos criam-se no PC.
 
+## Um quadro no Obsidian
+
+**Fazer um quadro no Obsidian**, no topo do separador dos projetos no caderno, cria um quadro kanban: um cartão para cada
+projeto e uma coluna para cada estado. A ligação passa depois a abri-lo no Obsidian. Precisa do Obsidian 1.14 ou mais
+recente, com o plugin de base **Bases** ligado, e de mais nenhum plugin.
+
+- **Arrasta um cartão** para outra coluna e o `status` da nota muda. O caderno também o mostra lá.
+- **Arrastado para acabado**, o projeto recebe o dia em `finished` na atualização seguinte, para a revisão do mês. Se o
+  arrastares de volta, perde-o. Também acontece quando escreves o estado à mão.
+- **As notas da pasta sem estado** ficam numa coluna própria.
+- **Um estado novo, teu,** precisa da sua coluna: o Obsidian só mostra as que estão na lista. Junta-a lá, no menu
+  **Group** (Agrupar) da vista.
+
+O quadro é um ficheiro na pasta dos projetos, como `Projetos.base`. Só é feito uma vez: muda-o no Obsidian como quiseres.
+Para recomeçar, apaga-o e faz outro.
+
+## Issues no Linear
+
+Com o [Linear](linear.md#os-teus-projetos-e-as-issues-deles) ligado, um projeto pode mostrar as issues abertas de um projeto de lá:
+escolhe **Ligar ao Linear** no cartão dele, ou junta a propriedade `linear` à nota.
+
 ## Listas de projetos
 
 Uma nota principal pode listá-los com o Dataview. Todos os projetos acabados este ano, os mais recentes primeiro:

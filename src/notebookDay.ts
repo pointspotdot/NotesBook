@@ -4,7 +4,7 @@
 // note, and a task ticked here is sent by its next refresh (agenda.ts).
 
 import { promises as fs } from 'node:fs';
-import type { AgendaTask, DayEvent } from './agenda.ts';
+import { type AgendaTask, type DayEvent, LINKED } from './agenda.ts';
 import type { Config } from './config.ts';
 import { dayLists, linkTarget } from './dailyMedia.ts';
 import { addDays, localDate } from './dates.ts';
@@ -32,7 +32,12 @@ const plain = (s: string) => s.replace(/\\([\\`*_[\]<>#~=^$|])/g, '$1');
 /** Text in italics at the end of a line: the calendar's or the list's name. */
 const ITALIC = String.raw`\*((?:\\.|[^*\\])+)\*`;
 const EVENT = new RegExp(String.raw`^- (?:▶ )?(?:~~)?\*\*([^*]+)\*\* · (.*) · ${ITALIC}(?:~~)?$`);
-const TASK = new RegExp(String.raw`^- \[([ xX])\] (.*) · ${ITALIC}(?: · ([^·🔁]+?))?( 🔁)? %%(t\d+)%%\s*$`, 'u');
+const TASK = new RegExp(String.raw`^- \[([ xX])\] (.*) · ${ITALIC}(?: · ([^·🔁]+?))?( 🔁)? %%(t\d+)%%\s*(?:@[^%]*)?$`, 'u');
+/** A task's title as it reads, and its page when its line links to one. */
+function titleOf(said: string): Pick<AgendaTask, 'title' | 'url'> {
+  const url = LINKED.exec(said)?.[2];
+  return { title: plain(said.replace(LINKED, '$1 ')), ...(url ? { url } : {}) };
+}
 const LINK = /^\[\[([^|\]]+)\|(.*)\]\]$/;
 
 /** The last day, from `today` back, that the note writes as `text` ("20 Dec", "20/12"); undefined for none. */
@@ -68,7 +73,7 @@ export function noteAgenda(note: string, today: string, clock: string): NoteAgen
     const task = TASK.exec(line);
     if (task) {
       const due = task[4] ? dayWritten(task[4], today) : today;
-      tasks.push({ id: task[6], title: plain(task[2]), list: plain(task[3]), due: due ?? today, checked: task[1] !== ' ', ...(task[5] ? { recurring: true } : {}) });
+      tasks.push({ id: task[6], ...titleOf(task[2]), list: plain(task[3]), due: due ?? today, checked: task[1] !== ' ', ...(task[5] ? { recurring: true } : {}) });
       continue;
     }
     const event = EVENT.exec(line);
@@ -91,7 +96,7 @@ export function taskTicked(note: string, id: unknown, title: unknown, checked: u
   const lines = findSection(note, 'agenda')?.lines ?? [];
   const at = lines.findIndex((l) => {
     const m = TASK.exec(unquoted(l));
-    return m && m[6] === id && plain(m[2]).trim() === String(title).replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
+    return m && m[6] === id && titleOf(m[2]).title.trim() === String(title).replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
   });
   if (at < 0 || typeof checked !== 'boolean') throw new NoteError('This task has just changed in the note. Try again.');
   lines[at] = lines[at].replace(/- \[[ xX]\]/, `- [${checked ? 'x' : ' '}]`);

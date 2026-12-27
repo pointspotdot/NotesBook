@@ -19,7 +19,8 @@ import type { Project } from './projects.ts';
 // so the baseline is the render that the note's section is closest to.
 // ---------------------------------------------------------------------------
 
-const TASK_LINE = /^(?:> ?)*- \[([ xX])\] .*%%(t\d+)%%\s*$/;
+/** After the ID there can be someone to give a Linear issue to, just typed: "… %%t7%% @Ana" (linearPeople.ts). */
+const TASK_LINE = /^(?:> ?)*- \[([ xX])\] .*%%(t\d+)%%\s*(?:@[^%]*)?$/;
 
 export interface Render {
   /** Hash of the section with all ticks cleared. */
@@ -53,7 +54,7 @@ export function taskLines(lines: string[]): Map<string, string> {
 }
 
 export function sectionKey(lines: string[]): string {
-  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX]\]/, '$1- [ ]') : l)).join('\n');
+  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX]\]/, '$1- [ ]').replace(/(%%t\d+%%)\s*@[^%]*$/, '$1') : l)).join('\n');
   return createHash('sha1').update(cleared).digest('hex');
 }
 
@@ -170,6 +171,8 @@ export interface AgendaTask {
   checked: boolean;
   /** From a task list synced as recurring (feature 3): shown with 🔁. */
   recurring?: boolean;
+  /** The task's own page (a Linear issue): the title's first word links to it. Only a checked link (safeLinearUrl). */
+  url?: string;
 }
 
 export interface AgendaInput {
@@ -211,6 +214,14 @@ export function inlineText(s: string): string {
     .replace(/%+/g, '%')
     .replace(MARKDOWN_SPECIAL, '\\$&');
 }
+
+/** A task's title in its line: "[ENG-12](https://linear.app/…) Fix the page" when it has a page of its own. */
+function taskTitle(t: Pick<AgendaTask, 'title' | 'url'>): string {
+  const [, id, rest] = (t.url && /^(\S+) (.+)$/s.exec(t.title)) || [];
+  return id ? `[${inlineText(id)}](${t.url}) ${inlineText(rest)}` : inlineText(t.title);
+}
+/** A title written like that. The phone app reads it the same way (DayNote.kt). */
+export const LINKED = /^\[((?:\\.|[^\]\\])+)\]\((https:\/\/linear\.app\/[A-Za-z0-9\-._~/]+)\) /;
 
 /** A note path that can't go in a wikilink as it is (Obsidian doesn't allow these in file names either). */
 const UNLINKABLE = /[[\]|#^]/;
@@ -313,6 +324,7 @@ const q = (line: string) => (line ? `> ${line}` : '>');
  *   >
  *   > **✅ Tarefas**
  *   > - [ ] Regar · *Casa* 🔁 %%t3%%
+ *   > - [ ] [ENG-12](https://linear.app/…) Corrigir a página · *Linear ENG* %%t4%%
  *
  *   and after a blank line what you're on, as small cards:
  *
@@ -350,7 +362,7 @@ export function renderAgenda(a: AgendaInput): string[] {
   }
 
   const taskLine = (k: AgendaTask) =>
-    q(`- [${k.checked ? 'x' : ' '}] ${inlineText(k.title)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''} %%${k.id}%%`);
+    q(`- [${k.checked ? 'x' : ' '}] ${taskTitle(k)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''} %%${k.id}%%`);
   const groups: [string, string[]][] = [
     [t.overdueGroup, overdue.map(taskLine)],
     // Lines kept as they were (ticks not sent yet), in the callout whatever layout they came from.

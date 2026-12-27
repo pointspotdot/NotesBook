@@ -21,6 +21,16 @@ passar de um para o outro quando quiseres.
 Em **Definições → Obsidian**. Mostra o que falta, acerta as definições do Obsidian por ti e leva-te a cada plugin a
 instalar. Abrir a pasta no Obsidian e instalar os plugins fica do teu lado.
 
+### Como uso o NotesBook a partir do Obsidian?
+
+Abre lá a nota do dia: marca os hábitos e as tarefas, e escreve por baixo da agenda. [Usar o NotesBook no
+Obsidian](obsidian.md) tem o que podes escrever, os quadros e no que não deves mexer.
+
+### Porque desapareceu uma coisa que escrevi no Obsidian?
+
+Estava provavelmente entre duas linhas que começam por `%% vault-sync`. O NotesBook escreve de novo o que está entre elas em
+cada atualização. Escreve por cima ou por baixo delas, e fica.
+
 ### Como guardo o que escrevo?
 
 Não precisas de o fazer: fica guardado um instante depois de parares de escrever, e o topo da nota di-lo. Se alguma
@@ -115,6 +125,32 @@ escolhe **Atualizar agora**.
 Na página **Tarefas**: escreve-a, escolhe a lista e, se quiseres, um dia. Vai para o Google na próxima atualização. O
 NotesBook não cria eventos no calendário: isso faz-se no Google Calendar.
 
+## Linear
+
+### Como ligo o Linear?
+
+Cria uma chave da API só tua no Linear, cola-a em **Definições → Google → Contas**, em **Linear**, e escolhe **Ligar**. Não
+precisas de uma conta Google. [Linear](linear.md) mostra onde se cria a chave.
+
+### Porque não vejo uma issue na agenda?
+
+A agenda tem as issues atribuídas a ti que estão em curso, ou que são para hoje ou para antes. Para veres todas as abertas,
+liga **Uma nota para cada issue** em **Definições → Google → Contas**: ficam com uma página e um quadro.
+
+### Como crio uma issue?
+
+Na página **Tarefas**, escolhe **Linear** como a lista. No Obsidian, escreve uma tarefa com `#linear`. O Linear recebe-a, e
+as duas são marcadas juntas.
+
+### Como mudo uma issue, ou a dou a alguém?
+
+Escolhe **Mudar** ao lado dela, em **Hoje** ou em **Tarefas**: o estado, a prioridade, o dia e para quem é. No Obsidian, muda
+as propriedades da nota dela, ou arrasta o cartão no quadro.
+
+### Os outros veem o que escrevo na nota de uma issue?
+
+Veem a descrição, e um comentário depois de o enviares. O que escreves no resto da nota fica no teu vault.
+
 ## Hábitos e avisos
 
 ### Como junto um hábito?
@@ -140,7 +176,12 @@ leva lá.
 ### Como ponho o NotesBook no telemóvel?
 
 Vai a **Definições → Telemóvel → A app**, que tem a app e o que falta fazer. É só para Android.
-[App do telemóvel](phone-app.md) tem os passos todos.
+[App do telemóvel](phone-app.md) tem os passos todos, e [Usar o NotesBook no telemóvel](using-the-phone.md) o que fazer a seguir.
+
+### Que permissões pede a app do telemóvel, e para quê?
+
+Para a pasta das tuas notas e, se os teus hábitos os usarem, para os passos, o sono e parecidos. Não tem acesso à internet,
+por isso não os consegue enviar para lado nenhum. [As permissões, e para que são](using-the-phone.md#as-permissões-e-para-que-são) explica uma a uma.
 
 ### Porque é que uma nota ainda não está no telemóvel?
 

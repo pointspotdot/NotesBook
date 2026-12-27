@@ -6,6 +6,8 @@ that are installed, and opens the others in Obsidian for you to install. **Vault
 only reads Obsidian's settings. The folder and template names here are the defaults; use
 yours from **Folders and notes**.
 
+For what to do there each day, see [Using NotesBook in Obsidian](obsidian.md).
+
 ## What the notebook does, and what you do
 
 In **Settings → Obsidian**:

@@ -25,6 +25,7 @@ Os caminhos são relativos à pasta do vault, com `/` entre pastas. Os normais, 
 | Projetos parados depois de (dias) | `30` | A revisão lista os projetos em curso cuja nota não muda há mais tempo do que isto. |
 | Pasta, nota principal e modelo dos media | `Media`, `Media/Media.md`, `Templates/Media.md` | As notas de filmes, livros, séries, jogos e do que ouves, e a nota que as lista. A nota de um artista musical pode ter o seu próprio modelo, `Artist.md`, na pasta dos modelos. |
 | Pasta das pessoas | `People` | Usada pelas notas de media, para mostrar com quem estavas. |
+| Pasta das issues do Linear | nenhuma | É para lá que vão uma nota para cada issue aberta do Linear e o quadro delas (vê [Linear](linear.md)). Vazio: não são criadas. |
 | Registo de treino | `Health/Training/YYYY-MM Training.md`, de `Templates/Training month.md` | Uma nota mensal dos teus treinos, lida para os hábitos; criada todos os meses quando tem modelo. Com os marcadores `training`, recebe as sessões do mês e uma entrada por cada dia que o telemóvel registou (vê [Como funciona](how-it-works.md#o-mês-do-registo-de-treino)). |
 | Notas mensais | `Health/YYYY-MM Health.md`, de `Templates/Health month.md` | Outras notas criadas no início de cada mês (junta-as ou tira-as). Com os marcadores `health`, a saúde do mês é escrita nelas (vê [Como funciona](how-it-works.md#a-saúde-do-mês)). |
 | Nota da medicação | nenhuma | Opcional: as linhas `### YYYY-MM-DD · …` dela são as mudanças de medicação que a saúde do mês lista. |

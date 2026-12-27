@@ -52,7 +52,7 @@ data class PenWords(val contents: String, val time: String, val byList: String, 
 
 /** Changing a task: its words and its day. */
 data class TaskWords(val change: (String) -> String, val title: String, val noDay: String, val repeats: String, val inNote: (String) -> String, val moved: (String) -> String, val dayless: String,
-    /** A day before today, by how many. */ val ago: (Long) -> String, val tomorrow: String, val nextWeek: String, val otherDay: String, val again: String, val doneOf: (Int, Int) -> String)
+    /** A day before today, by how many. */ val ago: (Long) -> String, val tomorrow: String, val nextWeek: String, val otherDay: String, val again: String, val doneOf: (Int, Int) -> String, val inLinear: (String) -> String)
 
 /** What files a note of the inbox. */
 data class InboxWords(val fileIn: String, val file: (String) -> String, val filed: (String) -> String)
@@ -111,24 +111,52 @@ data class RecipeWords(
     }
 }
 
+/** The help, and what opens it. */
+data class HelpWords(val help: String, val hint: String, val none: (String) -> String, val here: String, val permissions: String) {
+    companion object {
+        val EN = HelpWords("Help", "Search the help", { "Nothing in the help with “$it”." }, "How this works", "What the app asks for, and why")
+        val PT = HelpWords("Ajuda", "Procurar na ajuda", { "Nada na ajuda com “$it”." }, "Como funciona", "O que a app pede, e para quê")
+    }
+}
+
+/** Linear's issues: their page, what changes in them and making one. */
+data class IssueWords(
+    val new: String, val what: String, val who: String, val mine: String, val team: String, val said: String, val sent: String,
+    val coming: String, val none: String, val noState: String, val state: String, val priority: String, val due: String, val person: String, val personHint: String,
+    val priorities: Map<String, String>, val stateOf: (String, String) -> String, val moved: (String, String) -> String,
+) {
+    companion object {
+        val EN = IssueWords(
+            "Linear issue", "What is to be done?", "Who does it", "Left empty, it's yours.", "Team", "It's written in today's note, and the PC makes it in Linear once the vault has synced.", "Written in today's note. The PC makes it in Linear once the vault has synced.",
+            "On their way to Linear", "No issues here yet. The PC brings them from Linear.", "No state", "State", "Priority", "Due", "Person", "A name, as Linear has it",
+            mapOf("" to "No priority", "Urgent" to "Urgent", "High" to "High", "Medium" to "Medium", "Low" to "Low"), { title, state -> "State of $title: $state" }, { issue, now -> "$issue: $now. The PC tells Linear once the vault has synced." },
+        )
+        val PT = IssueWords(
+            "Issue do Linear", "O que há para fazer?", "Quem a faz", "Se ficar vazio, é tua.", "Equipa", "Fica escrita na nota de hoje, e o PC cria-a no Linear depois de o vault sincronizar.", "Ficou na nota de hoje. O PC cria-a no Linear depois de o vault sincronizar.",
+            "A caminho do Linear", "Ainda não há issues aqui. É o PC que as traz do Linear.", "Sem estado", "Estado", "Prioridade", "Para", "Pessoa", "Um nome, como está no Linear",
+            mapOf("" to "Sem prioridade", "Urgent" to "Urgente", "High" to "Alta", "Medium" to "Média", "Low" to "Baixa"), { title, state -> "Estado de $title: $state" }, { issue, now -> "$issue: $now. O PC diz ao Linear depois de o vault sincronizar." },
+        )
+    }
+}
+
 /** The Inbox's page, and a week's review. */
 data class WeekWords(
     val file: String, val delete: String, val own: String, val empty: String, val waits: (Int) -> String,
     val number: (Int) -> String, val ready: String, val left: (Int) -> String, val before: String, val after: String,
-    val days: String, val clear: String, val allClear: String, val stalled: String, val update: String, val pause: String, val finish: String, val asked: String, val sent: String,
+    val days: String, val clear: String, val allClear: String, val issues: String, val stalled: String, val update: String, val pause: String, val finish: String, val asked: String, val sent: String,
     val of: (Int, Int) -> String, val cards: String, val next: String, val noneNext: String, val mine: String, val all: String, val page: String,
 ) {
     companion object {
         val EN = WeekWords(
             "File", "Delete", "Written down", "Nothing waits in the Inbox.", { if (it == 1) "1 note in the Inbox" else "$it notes in the Inbox" },
             { "Week $it" }, "Your week is ready", { if (it == 1) "1 thing to clear" else "$it things to clear" }, "The week before", "The week after",
-            "The days", "To clear", "All clear.", "Stalled projects", "What did you do in it?", "Pause", "Finish", "Waiting for the PC, which changes the project.", "Kept in the review. The PC changes the project once it syncs.",
+            "The days", "To clear", "All clear.", "Finished in Linear", "Stalled projects", "What did you do in it?", "Pause", "Finish", "Waiting for the PC, which changes the project.", "Kept in the review. The PC changes the project once it syncs.",
             { n, of -> "$n of $of" }, "Read, watched and made", "Next week", "Nothing planned.", "My notes", "Show everything", "Show the week",
         )
         val PT = WeekWords(
             "Arrumar", "Eliminar", "Apontadas", "Não há nada na Inbox por arrumar.", { if (it == 1) "1 nota na Inbox" else "$it notas na Inbox" },
             { "Semana $it" }, "A tua semana está pronta", { if (it == 1) "1 coisa por arrumar" else "$it coisas por arrumar" }, "A semana anterior", "A semana seguinte",
-            "Os dias", "Para arrumar", "Está tudo arrumado.", "Projetos parados", "O que fizeste nele?", "Pausar", "Terminar", "À espera do PC, que muda o projeto.", "Ficou na revisão. O PC muda o projeto quando sincronizar.",
+            "Os dias", "Para arrumar", "Está tudo arrumado.", "Acabadas no Linear", "Projetos parados", "O que fizeste nele?", "Pausar", "Terminar", "À espera do PC, que muda o projeto.", "Ficou na revisão. O PC muda o projeto quando sincronizar.",
             { n, of -> "$n de $of" }, "Li, vi e fiz", "A próxima semana", "Nada marcado.", "As minhas notas", "Mostrar tudo", "Mostrar a semana",
         )
     }
@@ -192,6 +220,8 @@ data class Words(
 ) {
     val course get() = if (this === PT) CourseWords.PT else CourseWords.EN
     val week get() = if (this === PT) WeekWords.PT else WeekWords.EN
+    val issue get() = if (this === PT) IssueWords.PT else IssueWords.EN
+    val help get() = if (this === PT) HelpWords.PT else HelpWords.EN
     val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 
     companion object {
@@ -215,6 +245,7 @@ data class Words(
                 Refusal.NOT_BY_HAND to "The PC fills this one in.", Refusal.MOVING to "This note is waiting for the PC to change its name or place. Open it to cancel that.", Refusal.NOT_A_NUMBER to "This has to be a number.",
                 Refusal.NO_PROPERTIES to "Today's note has no properties to write this in.", Refusal.TASK_CHANGED to "The agenda has just changed. Look at it again.",
                 Refusal.NO_MARKERS to "This list's note has lost its markers. The vault check, on the PC, can put them back.",
+                Refusal.ISSUE_SIGNS to "An issue can't have 📅, #linear or #gtask in its words, or begin with a link to Linear.",
                 Refusal.TASK_SIGNS to "A task can't have 📅, 🔁 or #gtask in its text.", Refusal.EMPTY to "Write something first.", Refusal.NO_PROJECT to "There is no project in progress with this name.", Refusal.TWO_PROJECTS to "More than one project has this name.",
                 Refusal.NO_SYSTEM to "Choose the game it plays.", Refusal.TWO_PLAYS to "More than one actual play has this name. Write it in the day's note, on the PC.",
                 Refusal.FIELD_THERE to "This note has it already.", Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
@@ -232,6 +263,7 @@ data class Words(
             mapOf(
                 "calendar" to "These are the vault's notes, by day: the events of other days are in Google Calendar.", "shelf" to "The covers come from the PC, as this app has no access to the internet: a new one shows here once the PC has refreshed and the vault has synced.",
  
+                "issues" to "What you change here reaches Linear once the vault has synced and the PC has refreshed.",
                 "tasks" to "What you tick, add or change here reaches Google once the vault has synced and the PC has refreshed.",
                 "systems" to "Reading a PDF beside a note is done in the notebook on the PC.",
                 "people" to "Who you were with is written in a day: with + in Today.",
@@ -320,7 +352,7 @@ data class Words(
             LinkWords("Linked to", { "There is no other note called “$it” on this phone." }),
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
             TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day.",
-                { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }),
+                { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }, { "Open in Linear: $it" }),
             ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List"),
             FieldWords("Fields", { "Fill in: $it" }, "yes", "no", "+ Field", "A new field", "Another one…", "Name of the field", "Kind",
                 mapOf(FieldKind.TEXT to "Text or a number", FieldKind.DAY to "Date", FieldKind.CHECK to "Yes or no"), "Only letters, numbers, spaces and dashes, starting with a letter.",
@@ -346,6 +378,7 @@ data class Words(
                 Refusal.NOT_BY_HAND to "Este é o PC que preenche.", Refusal.MOVING to "Esta nota está à espera de que o PC lhe mude o nome ou o sítio. Abre-a para cancelares isso.", Refusal.NOT_A_NUMBER to "Isto tem de ser um número.",
                 Refusal.NO_PROPERTIES to "A nota de hoje não tem propriedades onde escrever isto.", Refusal.TASK_CHANGED to "A agenda acabou de mudar. Vê outra vez.",
                 Refusal.NO_MARKERS to "A nota desta lista perdeu as marcas. A verificação do vault, no PC, pode repô-las.",
+                Refusal.ISSUE_SIGNS to "Uma issue não pode ter 📅, #linear ou #gtask no texto, nem começar por uma ligação ao Linear.",
                 Refusal.TASK_SIGNS to "Uma tarefa não pode ter 📅, 🔁 ou #gtask no texto.", Refusal.EMPTY to "Escreve alguma coisa primeiro.", Refusal.NO_PROJECT to "Não há nenhum projeto em curso com este nome.", Refusal.TWO_PROJECTS to "Há mais do que um projeto com este nome.",
                 Refusal.NO_SYSTEM to "Escolhe que jogo é.", Refusal.TWO_PLAYS to "Há mais do que um actual play com este nome. Escreve-o na nota do dia, no PC.",
                 Refusal.FIELD_THERE to "Esta nota já o tem.", Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
@@ -363,6 +396,7 @@ data class Words(
             mapOf(
                 "calendar" to "Isto são as notas do vault, por dia: os eventos dos outros dias estão no Google Calendar.", "shelf" to "As capas vêm do PC, porque esta app não tem acesso à internet: uma nova aparece aqui depois de o PC atualizar e o vault sincronizar.",
  
+                "issues" to "O que mudas aqui chega ao Linear depois de o vault sincronizar e o PC atualizar.",
                 "tasks" to "O que marcas, juntas ou mudas aqui chega ao Google depois de o vault sincronizar e o PC atualizar.",
                 "systems" to "Ler um PDF ao lado de uma nota faz-se no caderno, no PC.",
                 "people" to "Com quem estiveste escreve-se num dia: com o + do Hoje.",
@@ -451,7 +485,7 @@ data class Words(
             LinkWords("Ligada a", { "Não há outra nota chamada “$it” neste telemóvel." }),
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
             TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia.",
-                { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }),
+                { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }, { "Abrir no Linear: $it" }),
             ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista"),
             FieldWords("Campos", { "Preencher: $it" }, "sim", "não", "+ Campo", "Um campo novo", "Outro…", "Nome do campo", "Tipo",
                 mapOf(FieldKind.TEXT to "Texto ou número", FieldKind.DAY to "Data", FieldKind.CHECK to "Sim ou não"), "Só letras, números, espaços e traços, a começar por uma letra.",

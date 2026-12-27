@@ -5,6 +5,9 @@ the Health Connect data your habits use (steps, workouts, sleep, water…) and w
 own, which the service on the PC reads to fill in your habits. The app is optional: without it, your habits are what you
 type in the daily note.
 
+For the everyday things, and why the app asks for each permission, see [Using NotesBook on your
+phone](using-the-phone.md). The app has the same guide inside, without internet: **More → Help**.
+
 ## Today on the phone
 
 **Today** is the day's note in the vault on your phone, the same one Obsidian opens there. What you write in Obsidian
@@ -69,8 +72,8 @@ the inbox of each association or job. **File** sends a note to a section, and to
 taken there gets a number. **Delete** sends it to the vault's trash, and **Undo** brings it back for a moment. The app does
 both at once, without waiting for the PC.
 
-The **week's page** is [the weekly review](how-it-works.md#the-weekly-review) the PC makes: the days, what is to clear, the
-stalled projects, the habits, what you read, watched and made, next week, and your own notes. The arrows go to the weeks
+The **week's page** is [the weekly review](how-it-works.md#the-weekly-review) the PC makes: the days, the Linear issues you
+finished, what is to clear, the stalled projects, the habits, what you read, watched and made, next week, and your own notes. The arrows go to the weeks
 beside it, and **⋯** → **Show everything** shows the note as it is written.
 
 **+ Update**, **Pause** and **Finish**, on a stalled project, are kept in the review, and the PC changes the project once
@@ -269,6 +272,9 @@ lately are folded at the end. Google has what you did once the vault has synced 
 Tap a task's words, here and in **Today**, to change them or its day: **Today**, **Tomorrow**, **Next week** (its Monday),
 **No date**, or **Another day…** from the calendar. A task that repeats is changed in Google Tasks, and one written in
 another note is changed in that note. If a task's words, or its day, changed in Google too before the PC refreshed, Google's stay.
+
+With [Linear](linear.md), **+** also makes an issue, and the section with the issues' notes shows them by state, to change
+their state, priority, date and person.
 
 **Nothing you write is lost.** When the note changed somewhere else while you were writing, on the PC or in Obsidian,
 the app joins the two; when both changed the same place, it shows both and asks which one stays. What you're writing is

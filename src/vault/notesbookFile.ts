@@ -9,6 +9,7 @@ import type { Config } from '../config.ts';
 import type { VaultIO } from './io.ts';
 import { phoneStatusPath } from './layout.ts';
 import { dividerPages, MEDIA_KINDS, windowLanguage } from '../notebook.ts';
+import { type PhoneLinear, phoneLinear } from '../notebookIssues.ts';
 import { type Make, makesOf } from '../notebookMakes.ts';
 import { type NewGames, newGames } from '../notebookGames.ts';
 import { type PhoneArea, phoneAreas } from '../notebookArea.ts';
@@ -52,9 +53,10 @@ export type NotesbookFileSettings = Pick<Config, 'vault' | 'habits'> & Partial<P
  * `apps`: the user's own pages on media apps, for the app's Home.
  * `inbox`: the inbox's folder, for the app to list its notes and file them in the sections.
  * `reviews`: the weekly reviews' folder, for the week's page.
+ * `linear`: with Linear, its teams and the states of their issues, and where the issues' notes are (notebookIssues.ts).
  * `moves`: what the app needs to ask for another name or place for a note, and how those went (phoneMoves.ts).
  */
-export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: string, attention?: PhoneAttention[], choices: HabitLinks = {}, language?: string, dividers?: PhoneDivider[], templates: ReturnType<typeof templateFormats> = {}, moves?: PhoneMoves): string {
+export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: string, attention?: PhoneAttention[], choices: HabitLinks = {}, language?: string, dividers?: PhoneDivider[], templates: ReturnType<typeof templateFormats> = {}, moves?: PhoneMoves, linear?: PhoneLinear): string {
   const { folder, logFile, statusFile, dataFile } = c.vault.phone;
   // The Health Connect data the habits use: the app asks permission for these only. Steps and exercise go in
   // the monthly log; each other type in its own monthly file, named here.
@@ -71,7 +73,7 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   const inbox = c.vault.inboxFolder.split(/[\\/]/).filter(Boolean).join('/');
   const reviews = c.vault.reviewsFolder.split(/[\\/]/).filter(Boolean).join('/');
   const apps = appsByType(c.apps, c.language ?? 'en');
-  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), ...(reviews ? { reviews } : {}), ...(apps.length ? { apps } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
+  return JSON.stringify({ version: 1, language: c.language ?? 'en', phone, home: c.vault.homeNote, ...(inbox ? { inbox } : {}), ...(reviews ? { reviews } : {}), ...(apps.length ? { apps } : {}), day: { ...(language ? { language } : {}), ...phoneDay(c, choices) }, ...(dividers ? { dividers, media: phoneMedia(c) } : {}), ...(dividers?.some((d) => d.kind === 'health') ? { health: phoneHealth(c) } : {}), ...(templates.dateFormat || templates.timeFormat ? { templates } : {}), ...(moves ? { moves } : {}), ...(linear ? { linear } : {}), sync, ...(attention?.length ? { attention } : {}) }, null, 2) + '\n';
 }
 
 /**
@@ -212,7 +214,7 @@ export async function writeNotesbookFile(c: NotesbookFileSettings & Pick<Config,
   const current = await io.read(file);
   const now = inFile(current);
   const next = notesbookFileContent(c, await receivedSync(c, io), attention ?? now.attention, choices ?? now.choices, c.stateDir && (await windowLanguage(c.stateDir)), c.stateDir ? await phoneDividers({ ...c, stateDir: c.stateDir }) : undefined,
-    templateFormats(await io.read(templatesJsonPath(c.vaultPath))), c.stateDir ? await phoneMoves(c as Config) : undefined);
+    templateFormats(await io.read(templatesJsonPath(c.vaultPath))), c.stateDir ? await phoneMoves(c as Config) : undefined, c.stateDir ? await phoneLinear({ ...c, stateDir: c.stateDir }) : undefined);
   if (current === next) return false;
   if (current === null) return io.create(file, next);
   return io.update(file, current, next, 'the phone app settings');

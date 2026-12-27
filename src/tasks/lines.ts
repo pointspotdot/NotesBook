@@ -122,7 +122,12 @@ export function mirrorSectionTasks(lines: string[]): TaskLine[] {
  * comments (`%% … %%`, also over several lines) and inside service-owned sections.
  */
 export function taggedLines(text: string): { index: number; task: TaskLine }[] {
-  const out: { index: number; task: TaskLine }[] = [];
+  return ownLines(text, parseTaskLine).filter((l) => l.task.tag);
+}
+
+/** The user's own lines that `read` takes, outside comments and the service's sections. */
+export function ownLines<T>(text: string, read: (line: string) => T | null): { index: number; task: T }[] {
+  const out: { index: number; task: T }[] = [];
   let inComment = false;
   let inOwned = false;
   const lines = text.split('\n');
@@ -134,8 +139,8 @@ export function taggedLines(text: string): { index: number; task: TaskLine }[] {
     const marks = (line.replace(ID, '').match(/%%/g) ?? []).length;
     if (marks % 2 === 1) inComment = !inComment;
     if (!inOwned && !wasInComment && !inComment && marks === 0) {
-      const t = parseTaskLine(line);
-      if (t?.tag) out.push({ index: i, task: t });
+      const t = read(line);
+      if (t) out.push({ index: i, task: t });
     }
     if (/%% vault-sync:end /.test(line)) inOwned = false;
   }

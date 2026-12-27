@@ -5,6 +5,9 @@ lê do Health Connect os dados que os teus hábitos usam (passos, treinos, sono,
 ficheiros próprios, que o serviço no PC lê para preencher os hábitos. A app é opcional: sem ela, os hábitos são o que
 escreves na nota diária.
 
+Para as coisas do dia a dia, e para que é cada permissão que a app pede, vê [Usar o NotesBook no
+telemóvel](using-the-phone.md). A app tem o mesmo guia lá dentro, sem internet: **Mais → Ajuda**.
+
 ## O Hoje no telemóvel
 
 O **Hoje** é a nota do dia do vault que está no teu telemóvel, a mesma que o Obsidian lá abre. O que escreves no Obsidian
@@ -70,8 +73,8 @@ associação ou trabalho. **Arrumar** manda uma nota para um separador, e para u
 existir, leva um número. **Eliminar** manda-a para o lixo do vault, e **Anular** trá-la de volta durante uns momentos. A app
 faz as duas coisas logo, sem esperar pelo PC.
 
-A **página da semana** é [a revisão semanal](how-it-works.md#a-revisão-semanal) que o PC faz: os dias, o que está por
-arrumar, os projetos parados, os hábitos, o que leste, viste e fizeste, a próxima semana, e as tuas notas. As setas vão para
+A **página da semana** é [a revisão semanal](how-it-works.md#a-revisão-semanal) que o PC faz: os dias, as issues do
+Linear que acabaste, o que está por arrumar, os projetos parados, os hábitos, o que leste, viste e fizeste, a próxima semana, e as tuas notas. As setas vão para
 as semanas ao lado, e **⋯** → **Mostrar tudo** mostra a nota como está escrita.
 
 **+ Atualização**, **Pausar** e **Terminar**, num projeto parado, ficam na revisão, e o PC muda o projeto quando o vault
@@ -272,6 +275,9 @@ Toca no texto de uma tarefa, aqui e no **Hoje**, para o mudares, ou ao dia dela:
 (a segunda-feira), **Sem data**, ou **Outro dia…** no calendário. Uma tarefa
 que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
 também tiver mudado no Google antes de o PC atualizar, fica o do Google.
+
+Com o [Linear](linear.md), o **+** também cria uma issue, e o separador com as notas das issues mostra-as por estado, para lhes
+mudares o estado, a prioridade, a data e a pessoa.
 
 **Nada do que escreves se perde.** Quando a nota mudou noutro sítio enquanto escrevias, no PC ou no Obsidian, a app
 junta as duas; quando ambas mudaram o mesmo sítio, mostra as duas e pergunta qual fica. O que estás a escrever fica

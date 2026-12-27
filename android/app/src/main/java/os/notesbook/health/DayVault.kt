@@ -70,6 +70,8 @@ import os.notesbook.health.log.PlanWorkout
 import os.notesbook.health.log.Cycle
 import os.notesbook.health.log.MoveRequest
 import os.notesbook.health.log.Moves
+import os.notesbook.health.log.Issue
+import os.notesbook.health.log.Issues
 import os.notesbook.health.log.Refusal
 import os.notesbook.health.log.Refused
 import os.notesbook.health.log.Shelf
@@ -545,6 +547,19 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val l = layout!!
         val all = notes.together { n -> once("project", n) { Projects.project(n.path, it) }?.let { n to it } }
         return Projects.sorted(moved(l, all, today))
+    }
+
+    /** The Linear issues of the issues' page, and the words of those the PC hasn't made yet. */
+    fun issues(notes: List<Listed>, today: LocalDate): Pair<List<Issue>, List<String>> =
+        notes.together { n -> once("issue", n) { Issues.read(n.path, it) } } to listOf(today, today.minusDays(1)).flatMap { d -> day(d)?.let(Issues::waiting).orEmpty() }
+
+    /** Those Linear's issues are given to, by their notes. */
+    fun assignees(): List<String> = layout?.linear?.folder?.let(::notes).orEmpty().together { n -> once("issue", n) { Issues.read(n.path, it) }?.assignee?.ifEmpty { null } }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+
+    /** Asks for a new issue in today's note, where the PC finds it. */
+    fun newIssue(date: LocalDate, line: String) {
+        if (day(date) == null) createDay(date)
+        changeDay(date) { Issues.withLine(it, layout!!.notesHeading, line) }
     }
 
     /** What a project's own note shows at its top; null for a note without a status. */

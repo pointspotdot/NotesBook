@@ -166,6 +166,12 @@ O interruptor **Tarefas** dela está desligado (definições → Tarefas). Com e
 tarefas marcadas não são enviadas; uma marca feita entretanto é enviada quando as tarefas voltarem a estar ligadas
 (dentro dos últimos 14 dias).
 
+## As minhas issues do Linear não estão na agenda
+
+A agenda só tem as que estão atribuídas a ti e em curso, ou para hoje ou para antes. Se essas também faltarem, vê
+**Definições → Google → Contas**, em **Linear**: quando o Linear recusou a chave, cria uma nova lá. Vê
+[Linear](linear.md#quando-alguma-coisa-corre-mal).
+
 ## Todas as contas têm de iniciar sessão outra vez depois de voltar a uma versão antiga
 
 As versões depois da 0.2.0 guardam as sessões cifradas pelo Windows para o teu utilizador. A versão 0.2.0 e as

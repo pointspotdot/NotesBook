@@ -4,9 +4,9 @@ The notebook opens on **Today**. From the top:
 
 - **Habits:** click one to tick it, or to write its number.
 - **Notes:** write about your day. It saves by itself.
-- **Agenda and Tasks:** your events and what's due, if you connected Google. Tick a task when it's done.
+- **Agenda and Tasks:** your events and what's due, if you connected Google or [Linear](Linear). Tick a task when it's done.
 - **Who with**, and what you **watched, read, played, listened to or made**: add a person or a title.
-- **Inbox:** for what comes to mind. **File in…** puts it in its place later.
+- **Inbox:** for what comes to mind. It waits in [the Inbox](#the-inbox) until you file it.
 
 ![Today](images/today-en.png)
 
@@ -21,6 +21,22 @@ what you wrote on this day in other years.
 
 ![Home](images/home-en.png)
 
+### The week
+
+Once a week, Home says that your week is ready. Its page has what you wrote each day, what is still to clear, the projects
+that stood still, your habits, and what comes next week.
+
+![The week's page](images/week-en.png)
+
+It is made on Sunday. To choose another day, or what it has, go to **Settings → Weekly review**.
+
+## The Inbox
+
+**Inbox**, near the bottom of the sections, has everything that waits for its place. **File** sends a note to a section, and
+**Delete** sends it to the trash. When nothing waits, the Inbox is inside **More**.
+
+![The Inbox](images/inbox-en.png)
+
 ## The sections
 
 On the side is a section for each folder of your vault, each with a page that suits it. **Media** is a shelf of covers:
@@ -31,9 +47,17 @@ On the side is a section for each folder of your vault, each with a page that su
 
 ![The projects](images/projects-en.png)
 
+A new project can have a type, such as a course or a piece of writing, and its note starts with what that type needs. To make
+a type, choose **New note**, and in the list of types **+ Add a type…**.
+
+![Adding a type of project](images/types-en.png)
+
+**Recipes** keeps your recipes, from a link or written by you, with a view to cook from:
+[how it works](https://github.com/pointspotdot/NotesBook/blob/main/docs/notebook.md#recipes).
+
 To make a note, open its section and choose the button at the top.
 
-To turn sections on and off, rename them or make new ones, go to **Settings → Appearance → Sections**.
+To turn sections on and off, rename them, change their order and colours, or make new ones, go to **Settings → Appearance → Sections**.
 
 ![Choosing the sections in Settings](images/sections-en.png)
 
@@ -59,4 +83,6 @@ notebook. Right-click it to write a quick note.
 ## Next
 
 - [On the phone](On-the-phone)
+- [In Obsidian](In-Obsidian), if you use it
+- [Linear](Linear), if you use it
 - [Everything the notebook does](https://github.com/pointspotdot/NotesBook/blob/main/docs/notebook.md)

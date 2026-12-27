@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
 
-import { journalWritten, renderReview, reviewNote, reviewSunday, weekFromNotes } from '../src/review.ts';
+import { issuesIn, journalWritten, renderReview, reviewNote, reviewSunday, weekFromNotes } from '../src/review.ts';
 import { addUpdate, lastUpdate, projectActions, projectAfter, staleProjects } from '../src/projects.ts';
 import { plannedInsertions, REVIEW_TEMPLATE } from '../src/settings/vaultRequirements.ts';
 import { readListProperty } from '../src/vault/frontmatter.ts';
@@ -152,6 +152,19 @@ test('stalled projects go before the habits, longest first, with where they left
   ]);
   assert.ok(at < lines.indexOf('> [!tip|habits] 🎯 Habits'));
   assert.ok(!renderReview({ ...base, stalled: [] }, 'en').some((l) => l.includes('Stalled')));
+});
+
+test('the Linear issues finished in the week come after its days; as the note had them when Linear can’t be read', () => {
+  const base = { inboxes: [], overdue: [], nextWeek: [], habits: [], media: [] };
+  const issues = [{ issue: 'ENG-1', title: 'Fix the *menu*', url: 'https://linear.app/example/issue/ENG-1/x', date: '2026-12-15' }];
+  const lines = renderReview({ ...base, issues }, 'en');
+  const part = ['> [!success|issues] ☑️ Finished in Linear · 1', '> - [ENG-1](https://linear.app/example/issue/ENG-1/x) Fix the \\*menu\\* · 15 Dec'];
+  assert.deepEqual(lines.slice(0, 4), [...part, '', '> [!todo|clear] 🧹 To clear · 0']);
+  assert.deepEqual(issuesIn(lines), part);
+  assert.deepEqual(issuesIn(part), part);
+  assert.deepEqual(renderReview({ ...base, issuesBefore: part }, 'en'), lines);
+  for (const none of [{ issues: [], issuesBefore: part }, {}]) assert.deepEqual(issuesIn(renderReview({ ...base, ...none }, 'en')), []);
+  assert.deepEqual(issuesIn(renderReview({ ...base, issues }, 'en', ['issues'])), []);
 });
 
 test('the parts left out are not in the note, and the choices are checked', () => {

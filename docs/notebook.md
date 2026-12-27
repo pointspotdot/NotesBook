@@ -64,6 +64,7 @@ show them as a list instead, and each page stays as you left it.
 | **Tasks** | Your Google Tasks lists together | The folder with the lists' notes |
 | **Crafts** | What you are making, with its photo and its row | A folder with `Projects` and `Patterns` or `Materials` in it |
 | **Recipes** | Your recipes with their photos, and a view to cook from | A folder called `Recipes` or `Cooking` |
+| **Linear issues** | Your [Linear issues](linear.md#in-the-notebook) by state, in groups, a list or columns | The folder with the issues' notes, and only that one |
 | **Tabletop games** | Each game system, with its games | A folder with a game system in it |
 | **Health** | Steps, sleep, workouts, medication, appointments | The folder with the training log or the phone's files |
 | **People** | A card for each person, and birthdays | The people folder |
@@ -115,7 +116,8 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 - **Projects:** each card has where you left off, the last update and the next task. Change its status there, or choose
   **Add an update** to say what you did. A project that has stood still says for how many days. A new project can have a
   type, such as a course or a piece of writing, and its note starts with what that type needs. See
-  [Projects](projects.md#types-of-project).
+  [Projects](projects.md#types-of-project). **Make a board in Obsidian** puts them on a
+  [kanban board](projects.md#a-board-in-obsidian) there.
 
 ## Tasks
 
@@ -290,6 +292,7 @@ Once a week, NotesBook makes a note with a summary of it: [the weekly review](ho
 notebook shows it as a page, opened from Home:
 
 - **The days**, with the first words you wrote in each. Click one to open it.
+- **Finished in Linear:** your [Linear](linear.md) issues completed in the week, when there are some.
 - **To clear:** how many notes wait in the Inbox, with **File** to go there, and the overdue tasks, to tick here. The last
   review shows what is still to clear now; an older one, what there was then.
 - **Stalled projects:** write what you did, or choose **Pause** or **Finish**. The project's note changes at once.
@@ -374,6 +377,8 @@ several words it finds the notes that have all of them.
 
 You can have both open. What you change in one shows in the other within moments. If the same part of a note was changed in
 both, the notebook shows you the two texts and asks which to keep.
+
+To do your day there, see [Using NotesBook in Obsidian](obsidian.md).
 
 Whatever your plugins do is only done in Obsidian. Encrypted notes and the files the phone app writes don't open in the
 notebook.

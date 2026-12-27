@@ -15,7 +15,7 @@ type Section = readonly [doc: string, heading: string];
  */
 export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[] }> = {
   settings: { sections: [['questions', 'What does the dot on Settings mean?'], ['questions', "Something isn't working. Where do I start?"], ['questions', 'What happens if I close the window?']] },
-  obsidian: { sections: [['questions', 'How do I connect the notebook to Obsidian?'], ['obsidian-settings', 'What the notebook does, and what you do'], ['obsidian-settings', 'Community plugins']] },
+  obsidian: { sections: [['questions', 'How do I connect the notebook to Obsidian?'], ['obsidian', 'Your day'], ['obsidian', 'What you can type'], ['obsidian', 'What to leave alone'], ['obsidian-settings', 'What the notebook does, and what you do'], ['obsidian-settings', 'Community plugins']] },
   look: { sections: [['questions', 'How do I hide a section?'], ['notebook', 'The page of each section'], ['notebook', 'The sections'], ['questions', 'What can I do on each page?'], ['questions', "Why can't I find a folder among the sections?"]] },
   templates: { sections: [['questions', 'How do I make a template of my own?'], ['questions', 'How do I make new notes start from a template?']] },
   advanced: { sections: [['questions', "Something isn't working. Where do I start?"], ['questions', 'How do I move to another PC?']] },
@@ -42,6 +42,9 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
     label: 'Accounts',
     sections: [
       ['questions', 'How do I add a Google account?'],
+      ['questions', 'How do I connect Linear?'],
+      ['linear', 'Connecting'],
+      ['linear', 'A note for each issue, and a board'],
       ['troubleshooting', 'Google refuses to sign in a new account ("Access blocked")'],
       ['troubleshooting', 'Every week an account must sign in again'],
       ['troubleshooting', 'Every account must sign in again after going back to an older version'],
@@ -61,8 +64,11 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
       ['questions', "Why don't I see my tasks?"],
       ['questions', 'When does a task I ticked reach Google?'],
       ['questions', 'How do I make a new task?'],
+      ['questions', 'How do I make an issue?'],
+      ['questions', "Why don't I see an issue in my agenda?"],
       ['how-it-works', 'Two-way task sync'],
       ['troubleshooting', "An account's tasks aren't in the agenda"],
+      ['troubleshooting', "My Linear issues aren't in the agenda"],
     ],
   },
   structure: {
@@ -72,6 +78,7 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
       ['how-it-works', 'The weekly review'],
       ['how-it-works', 'The monthly and yearly reviews'],
       ['how-it-works', 'Media'],
+      ['linear', 'A note for each issue, and a board'],
     ],
   },
   habits: { label: 'Habits', sections: [['questions', 'How do I add a habit?'], ['questions', 'Where do I see how a habit has been going?'], ['questions', 'How do I keep a rune or a tarot card each day?'], ['vault-roles-and-habits', 'Habits']] },
@@ -108,6 +115,7 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
       ['questions', 'How do I put NotesBook on my phone?'],
       ['phone-app', 'Installing the app'],
       ['phone-app', 'Setting up the app'],
+      ['using-the-phone', 'The permissions, and why'],
       ['troubleshooting', "The phone app's files haven't reached the PC"],
       ['troubleshooting', "The phone app doesn't sync in the background"],
       ['troubleshooting', 'Conflict copies'],

@@ -16,7 +16,9 @@ import { AuthError, GoogleError } from '../src/google/errors.ts';
 import type { Log } from '../src/log.ts';
 import { type State, emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
+import { type LinearApi, type LinearIssue, LinearAuthError, type LinearComment, LinearError, type NewIssue } from '../src/linear.ts';
 import type { DaySummary } from '../src/morning.ts';
+import { noteAgenda } from '../src/notebookDay.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { dailyNotePath, dailyTemplatePath, habitsNotePath, phoneDataPath, phoneLogPath, trainingLogPath } from '../src/vault/layout.ts';
 import { addDays } from '../src/dates.ts';
@@ -89,6 +91,92 @@ class FakeGoogle implements GoogleApi {
   async patchTask() {}
 }
 
+class FakeLinear implements LinearApi {
+  issues_: LinearIssue[] = [];
+  refused = false;
+  offline = false;
+  sent: string[] = [];
+  async viewer() {
+    return { name: 'Pat', email: 'pat@example.test', organization: 'Example' };
+  }
+  async issues() {
+    if (this.refused) throw new LinearAuthError('refused');
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    return structuredClone(this.issues_);
+  }
+  async withOthers(): Promise<LinearIssue[]> {
+    return [];
+  }
+  async byId(ids: string[] = []): Promise<LinearIssue[]> {
+    return structuredClone(this.issues_.filter((i) => ids.includes(i.id)));
+  }
+  async states() {
+    return [];
+  }
+  async setState() {}
+  async texts() {
+    return new Map();
+  }
+  async describe() {
+    return '';
+  }
+  async comment(): Promise<LinearComment> {
+    throw new Error('not here');
+  }
+  async change() {}
+  teams = [{ id: 'team1', key: 'ENG', name: 'Engineering' }];
+  async me() {
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    return { id: 'me', teams: this.teams };
+  }
+  made: NewIssue[] = [];
+  /** Its answer is lost, once. */
+  loses = false;
+  async create(n: NewIssue) {
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    if (n.title === 'Bad') throw new LinearError('no', 400);
+    let i = this.made.findIndex((x) => x.id === n.id);
+    if (i < 0) {
+      i = this.made.push(n) - 1;
+      this.issues_.push(issue(n.id, `ENG-${50 + i}`, n.title, { dueDate: n.dueDate ?? null, assignee: n.assigneeId === 'me' ? 'Pat' : n.assigneeId }));
+    }
+    if (this.loses) {
+      this.loses = false;
+      throw new LinearError('lost');
+    }
+    return this.issues_.find((x) => x.id === n.id)!;
+  }
+  async people() {
+    if (this.offline) throw new LinearError("Linear can't be reached");
+    return [{ id: 'p1', name: 'Ana Silva', displayName: 'ana' }, { id: 'p2', name: 'Rui Costa', displayName: 'rui' }, { id: 'p3', name: 'Rui Pires', displayName: 'rpires' }];
+  }
+  async assign(id: string, person: string) {
+    this.sent.push(`${id}>${person}`);
+    this.issues_ = this.issues_.filter((i) => i.id !== id);
+  }
+  async projects() {
+    return [];
+  }
+  async project() {
+    return [];
+  }
+  async setDone(issueId: string, _team: string, done: boolean) {
+    if (this.refused) throw new LinearAuthError('refused');
+    this.sent.push(`${issueId}:${done}`);
+    const i = this.issues_.find((x) => x.id === issueId)!;
+    i.stateType = done ? 'completed' : 'unstarted';
+    i.completedAt = done ? new Date(2026, 10, 30, 9).toISOString() : null;
+  }
+}
+
+const issue = (id: string, identifier: string, title: string, over: Partial<LinearIssue> = {}): LinearIssue => ({
+  id, identifier, title, url: `https://linear.app/example/issue/${identifier}/x`, dueDate: null, stateType: 'unstarted',
+  stateName: 'Todo', assignee: 'Pat', teamId: 'team1', teamKey: 'ENG', completedAt: null, canceledAt: null, priority: 0, ...over,
+});
+
+/** How an issue's line begins. */
+const linked = (id: string) => `[${id}](https://linear.app/example/issue/${id}/x)`;
+
 /** The month's training note (the default path). */
 const trainingLog = (month: string) => trainingLogPath(config, month);
 /** Where things are before `config` is made (in beforeEach). */
@@ -99,6 +187,7 @@ const TODAY = '2026-11-30';
 let vault: string;
 let config: Config;
 let google: FakeGoogle;
+let linear: FakeLinear | null;
 let state: State;
 let now: Date;
 
@@ -136,6 +225,7 @@ beforeEach(async () => {
     language: 'pt' as const,
   };
   google = new FakeGoogle();
+  linear = null;
   google.tasks_ = [
     { id: 'a', title: 'Comprar fio', status: 'needsAction', due: '2026-11-30T00:00:00.000Z' },
     { id: 'b', title: 'Renovar domínio', status: 'needsAction', due: '2026-11-27T00:00:00.000Z' },
@@ -152,7 +242,7 @@ afterEach(async () => {
 
 async function run(dryRun = false): Promise<VaultIO> {
   const io = new VaultIO(dryRun, () => {});
-  await refresh({ config, google, state, io, log: quietLog, now });
+  await refresh({ config, google, linear, state, io, log: quietLog, now });
   return io;
 }
 
@@ -849,6 +939,28 @@ test('on Sunday from 06:00 the review is made from its template and summarises t
   assert.ok(text.includes('> [!quote|progress] 🎬 Esta semana · 1\n> |  |\n> |:-:|\n> | **[[Dune]]**<br>1 dia |\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
 });
 
+test('the review lists the Linear issues finished in its week, and keeps them when Linear can’t be reached', async () => {
+  await withReview();
+  const l = withLinear();
+  const done = (id: string, title: string, at: Date, over = {}) => issue(id, `ENG-${id}`, title, { stateType: 'completed', completedAt: at.toISOString(), ...over });
+  l.issues_ = [
+    done('8', 'Second', new Date(2026, 10, 27, 9)), done('7', 'First', new Date(2026, 10, 23, 0, 5)), done('6', 'Last week', new Date(2026, 10, 22, 23, 50)),
+    issue('5', 'ENG-5', 'Open'), done('4', 'Dropped', new Date(2026, 10, 25), { stateType: 'canceled', completedAt: null, canceledAt: new Date(2026, 10, 25).toISOString() }),
+  ];
+  now = new Date(2026, 10, 29, 8);
+  await run();
+  const part = async () => /> \[!success\|issues\][^]*?\n(?!>)/.exec(await fs.readFile(reviewFile('2026-W48'), 'utf8'))?.[0] ?? '';
+  const was = await part();
+  assert.match(was, /^> \[!success\|issues\] ☑️ Acabadas no Linear · 2\n> - \[ENG-7\]\(\S+\) First · 23\/11\n> - \[ENG-8\]\(\S+\) Second · 27\/11\n$/);
+  l.offline = true;
+  await run();
+  assert.equal(await part(), was);
+  l.offline = false;
+  l.issues_ = [];
+  await run();
+  assert.equal(await part(), '');
+});
+
 test('the review lists the projects in progress whose note has not changed for more than 30 days', async () => {
   await withReview();
   await fs.mkdir(path.join(vault, 'Projects'), { recursive: true });
@@ -958,6 +1070,81 @@ test('a review template without the markers: the note is made, and the status li
   await run();
   assert.equal(await fs.readFile(reviewFile('2026-W48'), 'utf8'), '# Revisão 2026-W48 Revisão\n');
   assert.match(await read('2026-11-29'), /⚠️ NotesBook: .*não tem os marcadores review/);
+});
+
+// --- Linear ---------------------------------------------------------------------------------------------------------
+
+function withLinear(): FakeLinear {
+  linear = new FakeLinear();
+  linear.issues_ = [
+    issue('u1', 'ENG-1', 'Fix the login page', { stateType: 'started' }),
+    issue('u2', 'ENG-2', 'Write the release notes', { dueDate: '2026-11-28' }),
+    issue('u3', 'ENG-3', 'Later', { dueDate: '2026-12-03' }),
+    issue('u4', 'ENG-4', 'Someday'),
+  ];
+  return linear;
+}
+
+test('Linear: issues in progress or due by today join the agenda, with a link; later ones do not', async () => {
+  withLinear();
+  await run();
+  const text = await read();
+  assert.match(text, /- \[ \] \[ENG-1\]\(https:\/\/linear\.app\/example\/issue\/ENG-1\/x\) Fix the login page · \*Linear ENG\* %%t\d+%%/);
+  assert.match(text, /- \[ \] \[ENG-2\]\(\S+\) Write the release notes · \*Linear ENG\* · 28\/11 %%t\d+%%/, 'overdue, with its date');
+  // The notebook and the phone read these lines back.
+  assert.deepEqual(noteAgenda(text, TODAY, '10:00')!.tasks.filter((t) => t.url).map(({ id: _, ...t }) => t), [
+    { title: 'ENG-2 Write the release notes', url: 'https://linear.app/example/issue/ENG-2/x', list: 'Linear ENG', due: '2026-11-28', checked: false },
+    { title: 'ENG-1 Fix the login page', url: 'https://linear.app/example/issue/ENG-1/x', list: 'Linear ENG', due: TODAY, checked: false },
+  ]);
+  assert.ok(!text.includes('ENG-3') && !text.includes('ENG-4'));
+  assert.ok(text.includes('Comprar fio'), "Google's tasks are still there");
+});
+
+test('Linear: a tick completes the issue, an untick reopens it; nothing goes to Google', async () => {
+  withLinear();
+  await run();
+  await tick(`${linked('ENG-1')} Fix the login page`);
+  await run();
+  assert.deepEqual(linear!.sent, ['u1:true']);
+  assert.deepEqual(google.sent, []);
+  assert.ok((await read()).includes('- [x] [ENG-1]('), 'completed today: stays, ticked');
+  await tick(`${linked('ENG-1')} Fix the login page`, TODAY, false);
+  await run();
+  assert.deepEqual(linear!.sent, ['u1:true', 'u1:false']);
+});
+
+test('Linear: a refused key keeps its lines and ticks, says so, and sends the ticks once a key works', async () => {
+  withLinear();
+  await run();
+  await tick(`${linked('ENG-2')} Write the release notes`);
+  linear!.refused = true;
+  await run();
+  let text = await read();
+  assert.ok(text.includes('- [x] [ENG-2]('), 'tick kept');
+  assert.ok(text.includes('- [ ] [ENG-1]('), 'other issues kept');
+  assert.match(text, /o Linear recusou a chave da API/);
+  assert.match(text, /1 mudança por enviar ao Linear/);
+  assert.deepEqual(linear!.sent, []);
+
+  linear!.refused = false;
+  await run();
+  text = await read();
+  assert.deepEqual(linear!.sent, ['u2:true']);
+  assert.ok(!text.includes('⚠️'), 'status line gone');
+});
+
+test("Linear: offline leaves its lines as they were; without a key, Linear's lines go", async () => {
+  withLinear();
+  await run();
+  linear!.offline = true;
+  google.tasks_.push({ id: 'd', title: 'Nova', status: 'needsAction', due: '2026-11-30T00:00:00.000Z' });
+  await run();
+  let text = await read();
+  assert.ok(text.includes(') Fix the login page') && text.includes('Nova'), 'Google refreshed, Linear kept');
+  linear = null;
+  await run();
+  text = await read();
+  assert.ok(!text.includes('ENG-1'));
 });
 
 // --- The monthly and yearly reviews --------------------------------------------------------------------------
@@ -1109,4 +1296,143 @@ test("the refresh reports the day's events and tasks, for the Today screen; not 
   google.signedOut = false;
   google.events = async () => { throw new Error('no internet'); };
   assert.equal(await run(), undefined);
+});
+
+/** Someone's name typed at the end of an issue's line. */
+async function give(issueId: string, name: string, date = TODAY): Promise<void> {
+  const file = dailyNotePath(config, date);
+  const text = await fs.readFile(file, 'utf8');
+  const next = text.replace(new RegExp(`(\\[${issueId}\\].*%%t\\d+%%)`), `$1 ${name}`);
+  assert.notEqual(next, text);
+  await fs.writeFile(file, next);
+}
+
+test('Linear: @someone at the end of a line gives them the issue, and it leaves the agenda', async () => {
+  withLinear();
+  await run();
+  await give('ENG-1', '@Ana');
+  // The notebook still shows the task meanwhile.
+  assert.ok(noteAgenda(await read(), TODAY, '10:00')!.tasks.some((t) => t.title === 'ENG-1 Fix the login page'));
+  await run();
+  assert.deepEqual(linear!.sent, ['u1>p1']);
+  assert.ok(!(await read()).includes('ENG-1'));
+});
+
+test('Linear: a name no one has, or two have, changes nothing and says so', async () => {
+  withLinear();
+  await run();
+  await give('ENG-1', '@Zé');
+  await give('ENG-2', '@Rui');
+  await tick(`${linked('ENG-2')} Write the release notes`);
+  await run();
+  const text = await read();
+  assert.deepEqual(linear!.sent, ['u2:true'], 'the tick on the same line is still sent');
+  assert.match(text, /ENG-1: não há ninguém chamado "Zé"/);
+  assert.match(text, /\[ENG-1\].*%%t\d+%%$/m, 'the name is off the line');
+  await run();
+  assert.ok(!(await read()).includes('Zé'));
+});
+
+test('Linear: offline, the name waits in its line; a line of yesterday is not sent twice', async () => {
+  withLinear();
+  await run();
+  await give('ENG-1', '@Ana Silva');
+  linear!.offline = true;
+  await run();
+  assert.match(await read(), /\[ENG-1\].*%%t\d+%% @Ana Silva$/m);
+  linear!.offline = false;
+  now = new Date(now.getTime() + 86_400_000);
+  await run();
+  await run();
+  assert.deepEqual(linear!.sent, ['u1>p1']);
+  assert.ok(!(await fs.readFile(dailyNotePath(config, TODAY), 'utf8')).includes('@Ana'));
+});
+
+const PLAN = 'Projects/Plan.md';
+const plan = async (text?: string) => {
+  const file = path.join(vault, PLAN);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  if (text !== undefined) await fs.writeFile(file, text);
+  return fs.readFile(file, 'utf8');
+};
+
+test('Linear: its teams are kept for the phone, and gone without a key', async () => {
+  const l = withLinear();
+  await run();
+  assert.deepEqual(state.linearTeams, l.teams);
+  l.offline = true;
+  await run();
+  assert.deepEqual(state.linearTeams, l.teams, 'offline, they stay');
+  linear = null;
+  await run();
+  assert.equal(state.linearTeams, undefined);
+});
+
+test('Linear: a line with #linear becomes an issue, once, and shares its tick', async () => {
+  const l = withLinear();
+  l.issues_ = [];
+  await plan(`# Plan\n- [ ] Fix the [[Pages/Menu|menu]] #linear 📅 ${TODAY}\r\n- [ ] Not this one\n`);
+  await run();
+  assert.equal(l.made.length, 0, 'someone may still be writing it');
+  l.loses = true;
+  await run();
+  assert.equal(l.made.length, 1);
+  assert.deepEqual({ ...l.made[0], id: '' }, { id: '', teamId: 'team1', title: 'Fix the menu', assigneeId: 'me', dueDate: TODAY });
+  assert.ok(!(await plan()).includes('linear.app'), 'the answer was lost');
+  await run();
+  assert.equal(l.made.length, 1, 'found, not made again');
+  const line = `- [ ] ${linked('ENG-50')} Fix the [[Pages/Menu|menu]] #linear 📅 ${TODAY}\r\n`;
+  assert.equal(await plan(), `# Plan\n${line}- [ ] Not this one\n`);
+  assert.match(await read(), /ENG-50.*Fix the menu/);
+  await run();
+  assert.equal(l.made.length, 1);
+
+  await plan((await plan()).replace('- [ ] [', '- [x] ['));
+  await run();
+  assert.equal(l.sent.at(-1), `${l.made[0].id}:true`);
+  await plan((await plan()).replace('- [x] [', '- [ ] ['));
+  await run();
+  assert.equal(l.sent.at(-1), `${l.made[0].id}:false`);
+  const before = l.sent.length;
+  Object.assign(l.issues_[0], { stateType: 'completed', completedAt: now.toISOString() });
+  await run();
+  assert.match(await plan(), /^- \[x\] \[ENG-50\]/m, 'done in Linear');
+  await run();
+  assert.equal(l.sent.length, before);
+});
+
+test('Linear: a new line for someone, in a team; what is not clear makes nothing and says so', async () => {
+  const l = withLinear();
+  l.issues_ = [];
+  l.teams.push({ id: 'team2', key: 'DES', name: 'Design' });
+  await plan(['- [ ] One #linear/des @Ana Silva 📅 2026-12-04', '- [ ] Two #linear', '- [ ] Three #linear/eng @Zed', '- [ ] Four #linear/eng @Rui', '- [ ] Mail a@b.test to @Ana #linear/eng', '- [x] Done #linear/eng', '- [ ] Bad #linear/eng',
+    '- [ ] Other #linearity', '%% - [ ] Hidden #linear/eng %%', ''].join('\n'));
+  await run();
+  await run();
+  assert.deepEqual(l.made.map(({ id, ...x }) => x), [
+    { teamId: 'team2', title: 'One', assigneeId: 'p1', dueDate: '2026-12-04' }, { teamId: 'team1', title: 'Mail a@b.test to @Ana', assigneeId: 'me' },
+  ]);
+  const text = await plan();
+  assert.match(text, /^- \[ \] \[ENG-50\]\(\S+\) One #linear\/des 📅 2026-12-04$/m);
+  for (const same of ['- [ ] Two #linear', '- [ ] Three #linear/eng @Zed', '- [ ] Four #linear/eng @Rui']) assert.ok(text.includes(`${same}\n`), same);
+  const day = await read();
+  for (const says of [/"Two".*#linear\/eng, #linear\/des/, /"Three".*"Zed"/, /"Four".*Rui Costa, Rui Pires/, /"Bad"/]) assert.match(day, says);
+});
+
+test('Linear: offline, a new line and a tick wait', async () => {
+  const l = withLinear();
+  l.issues_ = [];
+  await plan('- [ ] One #linear\n');
+  await run();
+  await run();
+  await plan((await plan()).replace('- [ ]', '- [x]') + '- [ ] Two #linear\n');
+  l.offline = true;
+  await run();
+  await run();
+  assert.equal(l.made.length, 1);
+  assert.match(await plan(), /^- \[x\] \[ENG-50\][^]*- \[ \] Two #linear\n$/);
+  l.offline = false;
+  await run();
+  assert.equal(l.made.length, 2);
+  assert.deepEqual(l.sent.filter((s) => s.startsWith(l.made[0].id)), [`${l.made[0].id}:true`]);
 });

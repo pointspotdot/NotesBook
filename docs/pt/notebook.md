@@ -63,6 +63,7 @@ superior direito mostram-nos em lista, e cada página fica como a deixaste.
 | **Tarefas** | As tuas listas do Google Tasks juntas | A pasta com as notas das listas |
 | **Trabalhos manuais** | O que estás a fazer, com a fotografia e a carreira | Uma pasta com `Projetos` e `Receitas` ou `Materiais` lá dentro |
 | **Receitas** | As tuas receitas com fotografia, e uma vista para cozinhar | Uma pasta chamada `Receitas` ou `Culinária` |
+| **Issues do Linear** | As tuas [issues do Linear](linear.md#no-caderno) por estado, em grupos, numa lista ou em colunas | A pasta com as notas das issues, e só essa |
 | **RPG de mesa** | Cada sistema de jogo, com os seus jogos | Uma pasta com um sistema de jogo lá dentro |
 | **Saúde** | Passos, sono, treinos, medicação, consultas | A pasta com o registo de treinos ou os ficheiros do telemóvel |
 | **Pessoas** | Um cartão para cada pessoa, e os aniversários | A pasta das pessoas |
@@ -113,7 +114,8 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 - **Projetos:** cada cartão tem onde paraste, a última atualização e a próxima tarefa. Muda ali o estado, ou escolhe
   **Juntar atualização** para dizeres o que fizeste. Um projeto parado diz há quantos dias. Um projeto novo pode ter um
   tipo, como um curso ou um texto, e a nota já começa com o que esse tipo precisa. Vê
-  [Projetos](projects.md#tipos-de-projeto).
+  [Projetos](projects.md#tipos-de-projeto). **Fazer um quadro no Obsidian** põe-nos num
+  [quadro kanban](projects.md#um-quadro-no-obsidian), lá.
 
 ## Tarefas
 
@@ -290,6 +292,7 @@ Uma vez por semana, o NotesBook faz uma nota com um resumo dela: [a revisão sem
 caderno mostra-a como uma página, que se abre a partir do Início:
 
 - **Os dias**, com as primeiras palavras que escreveste em cada um. Clica num para o abrires.
+- **Acabadas no Linear:** as tuas issues do [Linear](linear.md) completadas na semana, quando há alguma.
 - **Para arrumar:** quantas notas esperam na Inbox, com **Arrumar** para ires lá, e as tarefas atrasadas, para marcares
   aqui. A última revisão mostra o que ainda está por arrumar agora; uma mais antiga, o que havia nessa altura.
 - **Projetos parados:** escreve o que fizeste, ou escolhe **Pausar** ou **Terminar**. A nota do projeto muda logo.
@@ -378,6 +381,8 @@ As **Definições** têm uma caixa só delas, que procura nas definições e na 
 
 Podes ter os dois abertos. O que mudas num aparece no outro em instantes. Se a mesma parte de uma nota foi mudada nos
 dois, o caderno mostra-te os dois textos e pergunta com qual queres ficar.
+
+Para fazeres lá o teu dia, vê [Usar o NotesBook no Obsidian](obsidian.md).
 
 O que os teus plugins fazem só se faz no Obsidian.
 As notas cifradas e os ficheiros que a app do telemóvel escreve não abrem no caderno.

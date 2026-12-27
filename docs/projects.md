@@ -141,6 +141,27 @@ parts, NotesBook offers to put them in. What you wrote stays as it is.
 
 On the phone, you choose among the same types. New ones are made on the PC.
 
+## A board in Obsidian
+
+**Make a board in Obsidian**, at the top of your projects' section in the notebook, makes a kanban board: a card for each
+project and a column for each status. The link then opens it in Obsidian. It needs Obsidian 1.14 or later, with the
+**Bases** core plugin on, and no other plugin.
+
+- **Drag a card** to another column and the note's `status` changes. The notebook shows it there too.
+- **Dragged to finished**, the project gets the day in `finished` at the next refresh, for the monthly review. Dragged
+  back, it loses it. This also happens when you type the status by hand.
+- **Notes in the folder without a status** are in a column of their own.
+- **A new status of your own** needs its column: Obsidian shows only the ones listed. Add it there, in the view's
+  **Group** menu.
+
+The board is a file in the projects' folder, such as `Projects.base`. It is made once: change it in Obsidian as you
+like. To start again, delete it and make another.
+
+## Issues in Linear
+
+With [Linear](linear.md#your-projects-and-their-issues) connected, a project can show the open issues of a project there: choose
+**Link to Linear** on its card, or add the property `linear` to its note.
+
 ## Lists of projects
 
 A hub note can list them with Dataview. Every project finished this year, newest first:

@@ -22,9 +22,12 @@ data class WeekNext(val day: String?, val says: Said)
 
 data class WeekTask(val title: String, val list: String, val due: String)
 
+/** A Linear issue finished in the week. */
+data class WeekIssue(val issue: String, val url: String, val title: String, val day: String)
+
 /** What a week's review says. [clears]: whether it says what is to clear; [next]: null when it was left out. */
 data class Week(
-    val dates: WeekDates, val numbers: List<String>, val days: List<WeekDay>, val clears: Boolean, val inboxes: List<Pair<String, Int>>, val overdue: List<WeekTask>, val unread: String?,
+    val dates: WeekDates, val numbers: List<String>, val days: List<WeekDay>, val issues: List<WeekIssue>, val clears: Boolean, val inboxes: List<Pair<String, Int>>, val overdue: List<WeekTask>, val unread: String?,
     val next: List<WeekNext>?, val stalled: List<WeekProject>, val habits: List<WeekHabit>, val cards: List<WeekCard>,
 )
 
@@ -35,7 +38,7 @@ data class Week(
 object Weeks {
     private val NAME = Regex("""^(\d{4})-W(\d{2})(?!\d)""")
     private val SECTION = Regex("""^%% vault-sync:start review %%[ \t]*\n([\s\S]*?)^%% vault-sync:end review %%[ \t]*(?:\n|\z)""", RegexOption.MULTILINE)
-    private val PARTS = mapOf("calendar" to "week", "todo|clear" to "clear", "calendar|next" to "next", "tip|habits" to "habits", "quote|progress" to "cards")
+    private val PARTS = mapOf("calendar" to "week", "success|issues" to "issues", "todo|clear" to "clear", "calendar|next" to "next", "tip|habits" to "habits", "quote|progress" to "cards")
     private val TOKEN = Regex("""\\(.)|!?\[\[([^\]|\\]+)(?:\\?\|([^\]]*))?\]\]|\[((?:\\.|[^\]\\])*)\]\([^)]*\)|\*\*|\*|==|~~|`|[^\\!\[*=~`]+|[\s\S]""")
     private val SIGN = Regex("""\*\*?|==|~~|`""")
 
@@ -114,6 +117,7 @@ object Weeks {
         if (Regex("^### 📥", RegexOption.MULTILINE).containsMatchIn(section)) return null
         var numbers = emptyList<String>()
         var days = emptyList<WeekDay>()
+        val issues = mutableListOf<WeekIssue>()
         var clears = false
         val inboxes = mutableListOf<Pair<String, Int>>()
         val overdue = mutableListOf<WeekTask>()
@@ -153,6 +157,7 @@ object Weeks {
             when {
                 part == "week" && !line.startsWith("*") -> numbers = line.split(" · ").map(::words)
                 item == null -> {}
+                part == "issues" -> Regex("""^\[((?:\\.|[^\]\\])+)\]\((https://linear\.app/[^)\s]+)\) (.*) · (.+)$""").find(item)?.destructured?.let { (issue, url, title, day) -> issues += WeekIssue(plain(issue), url, words(title), day.trim()) }
                 part == "clear" -> {
                     val box = Regex("""^\[((?:\\.|[^\]\\])*)\]\(([^)]*)\) · \D*(\d+)""").find(item)
                     val task = Regex("""^⏰ (.*) · \*(.*)\* · (.+)$""").find(item)
@@ -165,7 +170,7 @@ object Weeks {
             }
         }
         table()
-        return Week(week, numbers, days, clears, inboxes, overdue, unread, next, stalled, habits, cards)
+        return Week(week, numbers, days, issues, clears, inboxes, overdue, unread, next, stalled, habits, cards)
     }
 
     /** The note without its review, and with as many lines: the person's own words. */

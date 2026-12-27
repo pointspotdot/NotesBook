@@ -214,6 +214,14 @@ label.line { cursor: pointer; }
 .task .line input:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--paper); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
 @media (forced-colors: active) { .task .line input { appearance: auto; } .task .line input::after { display: none; } }
 .task-head { margin: 10px 0 0; }
+.linear-pick select { max-width: 14em; }
+.in-linear .changes { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-bottom: 6px; }
+.in-linear .changes[hidden] { display: none; }
+.linear-pick .priority { min-height: 32px; padding: 0 6px; font-size: 14px; }
+.issue-choices { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.issue-choices[hidden] { display: none; }
+.task .in-linear { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; }
+.task .its-page { flex: none; padding: 8px 10px; text-decoration: none; }
 .task .pencil { opacity: 0; }
 .task:hover .pencil, .task:focus-within .pencil { opacity: 1; }
 @media (hover: none) { .task .pencil { opacity: 1; } }
@@ -427,6 +435,29 @@ li > .links { padding: 4px 4px 14px; }
   .show-as .button::before { content: ""; width: 18px; height: 18px; background: currentcolor; mask: var(--icon) center / contain no-repeat; }
   .show-as [value="cards"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z'/%3E%3C/svg%3E"); }
   .show-as [value="list"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M1 2h16v2H1zM1 8h16v2H1zM1 14h16v2H1z'/%3E%3C/svg%3E"); }
+  .show-as [value="groups"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M1 1h9v2H1zM4 5h13v2H4zM1 10h9v2H1zM4 14h13v2H4z'/%3E%3C/svg%3E"); }
+  .show-as [value="columns"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M1 1h4v16H1zM7 1h4v10H7zM13 1h4v13h-4z'/%3E%3C/svg%3E"); }
+  .issues { margin: 8px 0 0; padding: 0; list-style: none; }
+  .issue { display: flex; align-items: center; gap: 4px 12px; min-height: 52px; padding: 6px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .issue .what { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .issue .title { color: inherit; font: 600 17px/1.35 var(--serif); text-decoration: none; }
+  .issue .title:hover { text-decoration: underline; }
+  .issue select { flex: none; max-width: 11em; }
+  .issue .its-page { flex: none; padding: 8px 6px; text-decoration: none; }
+  .columns { display: flex; align-items: stretch; gap: 12px; margin-top: 12px; padding-bottom: 12px; overflow-x: auto; }
+  .column { flex: 1 0 190px; min-height: 200px; padding: 0 10px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .column.over { background: var(--hover); border-color: var(--c); }
+  .column h2 { margin: 10px 0 0; font-size: 17px; }
+  .column .issue { align-items: flex-start; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 6px; cursor: grab; }
+  .issue .more { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; }
+  .issue .priority { field-sizing: content; min-height: 30px; padding: 0 4px; border-color: transparent; background: none; font-size: 14px; }
+  .issue .priority:is(:hover, :focus) { border-color: var(--line); }
+  .issue .priority.none, .issue .its-day { color: var(--soft); }
+  .issue .its-day { min-height: 30px; padding: 4px; font-size: 14px; }
+  .issue .its-day.late { color: var(--bad); }
+  .issue .more input { min-height: 30px; font-size: 14px; }
+  .column .issue .its-page { margin: -4px -6px 0 0; }
+  .column .issue.dragged { opacity: .5; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; }
   .cards :is(a, div) { display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; height: 100%; padding: 14px 12px; border: 1px solid var(--line); border-radius: 12px; color: inherit; font-size: 14px; text-align: center; text-decoration: none; }
   .cards a:hover { background: var(--hover); }

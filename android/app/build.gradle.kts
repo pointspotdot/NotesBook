@@ -23,8 +23,8 @@ android {
         applicationId = "os.notesbook.health"
         minSdk = 29
         targetSdk = 35
-        versionCode = 83
-        versionName = "1.1.0"
+        versionCode = 84
+        versionName = "1.2.0"
     }
 
     signingConfigs {
@@ -60,6 +60,24 @@ tasks.matching { it.name == "packageRelease" }.configureEach {
         if (!hasSigningKey) throw GradleException("No release signing key: $signingPath is missing. See docs/phone-app.md, \"The signing key\".")
     }
 }
+
+// The app's help is the guide in docs/, carried inside it: help/en.md and help/pt.md.
+abstract class HelpText : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val en: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val pt: RegularFileProperty
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    @TaskAction fun copy() {
+        val to = out.get().dir("help").asFile.apply { mkdirs() }
+        en.get().asFile.copyTo(File(to, "en.md"), overwrite = true)
+        pt.get().asFile.copyTo(File(to, "pt.md"), overwrite = true)
+    }
+}
+val helpText = tasks.register<HelpText>("helpText") {
+    en = rootProject.file("../docs/using-the-phone.md")
+    pt = rootProject.file("../docs/pt/using-the-phone.md")
+}
+androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(helpText, HelpText::out) } }
 
 dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")

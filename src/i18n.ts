@@ -132,6 +132,8 @@ export interface Texts {
   trainingStub: string;
   /** An event on many of next week's days, listed once: on how many. */
   repeatsOn: (n: number) => string;
+  /** The Linear issues finished in the week, in its review. */
+  issuesFinished: (n: number) => string;
   weekMediaTitle: string;
   finishedBadge: string;
   startedBadge: string;
@@ -153,6 +155,8 @@ export interface Texts {
   /** The status values Pause and Finish set, as the Project template says them. */
   statusPaused: string;
   statusFinished: string;
+  /** The projects' board in Obsidian: its view, and its file when the folder's name is taken. */
+  board: string;
   /** What a ticked box becomes once done, with the day. */
   projectPaused: (dayMonth: string) => string;
   projectFinished: (dayMonth: string) => string;
@@ -265,6 +269,38 @@ export interface Texts {
   gitConflict: (name: string) => string;
   needsSignIn: (account: string) => string;
   unsentTicks: (n: number) => string;
+  /** Linear refused the API key (linear.ts). */
+  linearRefused: string;
+  linearUnsent: (n: number) => string;
+  /** A status typed in an issue's note that its team doesn't have. */
+  /** An issue's description and comments, in its note (linearTexts.ts); `linearSend` is read back there. */
+  linearDescription: string;
+  linearComments: string;
+  linearNewComment: string;
+  linearSend: string;
+  linearNoComments: string;
+  linearOlder: string;
+  linearResolved: string;
+  linearYours: string;
+  linearBoth: (issue: string) => string;
+  linearTextRefused: (issue: string) => string;
+  linearNoState: (issue: string, state: string) => string;
+  linearNoDay: (issue: string, said: string) => string;
+  linearNoPriority: (issue: string, said: string, all: string) => string;
+  /** Someone an issue was given to: no one in the team, or more than one, has that name. */
+  linearNoPerson: (issue: string, name: string) => string;
+  linearManyPeople: (issue: string, name: string, who: string) => string;
+  linearNotGiven: (issue: string, name: string) => string;
+  linearNoProject: (note: string, said: string) => string;
+  /** A line with #linear that didn't become an issue: which team, no such person, or what Linear says. */
+  linearWhichTeam: (title: string, keys: string) => string;
+  linearNewNoPerson: (title: string, name: string) => string;
+  linearNewManyPeople: (title: string, name: string, who: string) => string;
+  linearNotMade: (title: string) => string;
+  linearManyProjects: (note: string, said: string) => string;
+  /** A project's open issues in Linear, at the top of its part (read back by linearIssuesIn). */
+  linearOpen: (n: string) => string;
+  linearMore: (n: string) => string;
   /** Google couldn't be reached (no internet, or Google failing) since this time: the agenda's events and tasks are older. */
   googleUnreachable: (since: string) => string;
   unsentTaskChanges: (n: number) => string;
@@ -399,6 +435,7 @@ export const TEXTS: Record<Language, Texts> = {
   trainingStub: 'Energia: /5 · Ciclo: dia ',
   monthsLong: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
   repeatsOn: (n) => (n >= 7 ? 'todos os dias' : `em ${n} dias`),
+  issuesFinished: (n) => `☑️ Acabadas no Linear · ${n}`,
   weekMediaTitle: '🎬 Esta semana',
   finishedBadge: '🏁 acabado',
   startedBadge: '▶️ começado',
@@ -412,6 +449,7 @@ export const TEXTS: Record<Language, Texts> = {
     updated: (d) => `Atualizado · ${d}`,
     statusPaused: 'em pausa',
     statusFinished: 'acabado',
+    board: 'Quadro',
     pauseProject: 'Pausar',
     finishProject: 'Terminar',
     projectPaused: (d) => `Pausado · ${d}`,
@@ -521,6 +559,32 @@ export const TEXTS: Record<Language, Texts> = {
     gitConflict: (name) => `conflito do Git por resolver em ${name}`,
     needsSignIn: (a) => `conta "${a}" precisa de iniciar sessão (npm run auth -- ${a})`,
     unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
+    linearRefused: 'o Linear recusou a chave da API: põe uma nova no ecrã Contas',
+    linearUnsent: (n) => `${n} ${n === 1 ? 'mudança' : 'mudanças'} por enviar ao Linear`,
+    linearNoDay: (issue, said) => `${issue}: "${said}" não é um dia; escreve-o como 2026-12-31`,
+    linearNoPriority: (issue, said, all) => `${issue}: "${said}" não é uma prioridade do Linear (${all}); ficou como estava`,
+    linearDescription: 'Descrição',
+    linearComments: 'Comentários',
+    linearNewComment: 'Novo comentário',
+    linearSend: 'Enviar para o Linear',
+    linearNoComments: 'Ainda sem comentários.',
+    linearOlder: 'Os mais antigos estão no Linear.',
+    linearResolved: 'resolvido',
+    linearYours: 'A tua versão: a descrição também mudou no Linear, e em cima está a de lá',
+    linearBoth: (issue) => `${issue}: a descrição mudou na nota e no Linear; ficou a do Linear, e a tua está por baixo, na nota`,
+    linearTextRefused: (issue) => `${issue}: o Linear não aceitou o que escreveste na nota`,
+    linearNoState: (issue, state) => `${issue}: a equipa não tem o estado "${state}" no Linear; ficou como estava`,
+    linearNoPerson: (issue, name) => `${issue}: não há ninguém chamado "${name}" na equipa do Linear; não foi atribuída`,
+    linearManyPeople: (issue, name, who) => `${issue}: "${name}" pode ser ${who}; escreve o nome completo`,
+    linearNotGiven: (issue, name) => `${issue}: o Linear não deixou atribuí-la a ${name}`,
+    linearWhichTeam: (title, keys) => `"${title}" não foi para o Linear: escreve a equipa na etiqueta (${keys})`,
+    linearNewNoPerson: (title, name) => `"${title}" não foi para o Linear: não há ninguém chamado "${name}" na equipa`,
+    linearNewManyPeople: (title, name, who) => `"${title}" não foi para o Linear: "${name}" pode ser ${who}`,
+    linearNotMade: (title) => `"${title}": o Linear não aceitou esta issue`,
+    linearNoProject: (note, said) => `${note}: não há nenhum projeto "${said}" no Linear`,
+    linearManyProjects: (note, said) => `${note}: há mais do que um projeto "${said}" no Linear; usa o endereço dele`,
+    linearOpen: (n) => `${n} ${n === '1' ? 'issue aberta' : 'issues abertas'}`,
+    linearMore: (n) => `e mais ${n}`,
     googleUnreachable: (since) => `sem ligação ao Google desde ${since}: eventos e tarefas podem estar desatualizados`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
     folderMissingEvents: (f, c) => `pasta "${f}" não encontrada; não foram criadas notas do calendário "${c}"`,
@@ -651,6 +715,7 @@ export const TEXTS: Record<Language, Texts> = {
   trainingStub: 'Energy: /5 · Cycle: day ',
   monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   repeatsOn: (n) => (n >= 7 ? 'every day' : `on ${n} days`),
+  issuesFinished: (n) => `☑️ Finished in Linear · ${n}`,
   weekMediaTitle: '🎬 This week',
   finishedBadge: '🏁 finished',
   startedBadge: '▶️ started',
@@ -664,6 +729,7 @@ export const TEXTS: Record<Language, Texts> = {
     updated: (d) => `Updated · ${d}`,
     statusPaused: 'paused',
     statusFinished: 'finished',
+    board: 'Board',
     pauseProject: 'Pause',
     finishProject: 'Finish',
     projectPaused: (d) => `Paused · ${d}`,
@@ -773,6 +839,32 @@ export const TEXTS: Record<Language, Texts> = {
     gitConflict: (name) => `unresolved Git conflict in ${name}`,
     needsSignIn: (a) => `account "${a}" needs to sign in (npm run auth -- ${a})`,
     unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,
+    linearRefused: 'Linear refused the API key: enter a new one on the Accounts screen',
+    linearUnsent: (n) => `${plural(n, 'change', 'changes')} not sent to Linear yet`,
+    linearNoDay: (issue, said) => `${issue}: "${said}" is not a day; write it as 2026-12-31`,
+    linearNoPriority: (issue, said, all) => `${issue}: "${said}" is not a priority in Linear (${all}); it stays as it was`,
+    linearDescription: 'Description',
+    linearComments: 'Comments',
+    linearNewComment: 'New comment',
+    linearSend: 'Send to Linear',
+    linearNoComments: 'No comments yet.',
+    linearOlder: 'The older ones are in Linear.',
+    linearResolved: 'resolved',
+    linearYours: 'Your version: the description also changed in Linear, and the one from there is above',
+    linearBoth: (issue) => `${issue}: the description changed in its note and in Linear; Linear's was kept, and yours is below it in the note`,
+    linearTextRefused: (issue) => `${issue}: Linear did not accept what you wrote in its note`,
+    linearNoState: (issue, state) => `${issue}: its team has no "${state}" status in Linear; it stays as it was`,
+    linearNoPerson: (issue, name) => `${issue}: no one in its Linear team is called "${name}"; it was not assigned`,
+    linearManyPeople: (issue, name, who) => `${issue}: "${name}" could be ${who}; write the full name`,
+    linearNotGiven: (issue, name) => `${issue}: Linear did not let it be assigned to ${name}`,
+    linearWhichTeam: (title, keys) => `"${title}" is not in Linear yet: write the team in the tag (${keys})`,
+    linearNewNoPerson: (title, name) => `"${title}" is not in Linear yet: no one in the team is called "${name}"`,
+    linearNewManyPeople: (title, name, who) => `"${title}" is not in Linear yet: "${name}" could be ${who}`,
+    linearNotMade: (title) => `"${title}": Linear did not accept this issue`,
+    linearNoProject: (note, said) => `${note}: there is no project "${said}" in Linear`,
+    linearManyProjects: (note, said) => `${note}: more than one project in Linear is called "${said}"; use its address`,
+    linearOpen: (n) => `${n} open ${n === '1' ? 'issue' : 'issues'}`,
+    linearMore: (n) => `and ${n} more`,
     googleUnreachable: (since) => `no connection to Google since ${since}: events and tasks may be out of date`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
     folderMissingEvents: (f, c) => `folder "${f}" not found; no notes made for calendar "${c}"`,

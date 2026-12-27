@@ -83,6 +83,7 @@ you go. You can come back to it at any time from the sidebar.
 ## What next
 
 - [Using the notebook](notebook.md): what each page does.
+- [Linear](linear.md): if you use it, your issues in the agenda and on a board.
 - [Vault roles and habits](vault-roles-and-habits.md): change where things go, and set up your own habits.
 - [How NotesBook works](how-it-works.md): what each refresh does, task sync, the weekly review.
 - [The settings page](settings.md): every screen, and the tray icon.

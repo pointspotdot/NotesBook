@@ -97,6 +97,10 @@ import os.notesbook.health.log.FoundNote
 import os.notesbook.health.log.HomeDay
 import os.notesbook.health.log.HomePage
 import os.notesbook.health.log.DayLayout
+import os.notesbook.health.log.Help
+import os.notesbook.health.log.Issue
+import os.notesbook.health.log.Issues
+import os.notesbook.health.log.LinearLayout as Linear
 import os.notesbook.health.log.DayMarks
 import os.notesbook.health.log.HabitRecord
 import os.notesbook.health.log.AreaFolders
@@ -229,6 +233,8 @@ class MainActivity : ComponentActivity() {
     /** Every habit's days, and how long each has been kept up. */
     private data class Habits(val today: LocalDate, val marks: Map<LocalDate, DayMarks>, val records: List<HabitRecord>, val targets: Map<String, Double>, val layout: DayLayout) : Shown
     private data class Problem(val why: String) : Shown
+    /** The help the app carries; [linear]: whether its issues are used. */
+    private data class Helping(val linear: Boolean) : Shown
     /** What waits to be filed: in the vault's inbox (null without one), and in each area's. */
     private data class Inbox(val own: List<DayVault.Listed>?, val areas: List<DayVault.Waiting>) : Shown
     /** [makes]: whether the day's note can be made here. */
@@ -258,6 +264,8 @@ class MainActivity : ComponentActivity() {
         val projects: List<Project>? = null,
         /** On the games' page. */
         val games: GamesPage? = null,
+        /** On the Linear issues' page, with the words of those on their way there. */
+        val issues: List<Issue>? = null, val coming: List<String> = emptyList(),
         /** On the page of an association or a job. */
         val area: AreaPage? = null,
         /** On the loose sheets' page, and on the one to look things up in. */
@@ -272,7 +280,7 @@ class MainActivity : ComponentActivity() {
     private data class Reading(val divider: Divider, val path: String, val facts: List<Pair<String, Said>>, val parts: List<Part>?, val closed: Closed? = null, val odd: Boolean = false, /** What a craft project is, and its photo. */ val craft: Pair<Craft, Uri?>? = null, val photos: List<Uri> = emptyList(), val project: Project? = null,
         /** What the PC was asked to do with its name or its place, and how that went; [movedTo]: where it is here by now. */
         /** What its note says as a game's, in a section of games. */ val game: GameNote? = null, val asked: Pair<MoveRequest, MoveDone?>? = null, val movedTo: String? = null, /** It can be asked for. */ val moves: MoveLayout? = null, /** It waits in the vault's inbox. */ val inbox: Boolean = false,
-        /** What can be filled in at its top. */ val fields: List<NoteField> = emptyList(), /** What else could be; null when it isn't written in. */ val offers: List<NoteField>? = null, val recipe: RecipeNote? = null, /** It's a week's review. */ val week: DayVault.WeekNote? = null) : Shown {
+        /** What its note says as a Linear issue's. */ val issue: Issue? = null, /** What can be filled in at its top. */ val fields: List<NoteField> = emptyList(), /** What else could be; null when it isn't written in. */ val offers: List<NoteField>? = null, val recipe: RecipeNote? = null, /** It's a week's review. */ val week: DayVault.WeekNote? = null) : Shown {
         /** Between two names or places: nothing is written in it. */
         val moving get() = asked != null && asked.second?.why == null
         /** A day's go in where it's written, beside its words. */
@@ -292,6 +300,8 @@ class MainActivity : ComponentActivity() {
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
     @Volatile private var waits: Int? = null
     private var waitsSaid: Int? = null
+    /** Linear's teams and states, as the PC says them; null without it. */
+    @Volatile private var linear: Linear? = null
 
     /** Where the notebook is open: a divider's folder (null: Today), and the note of it being read, or written (a day's: filled in, as in Today; [text]: what is written in it). */
     private data class Place(val folder: String? = null, val note: String? = null, val writing: Boolean = false, val text: Boolean = false, /** Opened from Today, from Home or from another note, which is where it goes back to. */ val from: Place? = null,
@@ -355,7 +365,7 @@ class MainActivity : ComponentActivity() {
         go(place.copy(writing = true))
     }
 
-    private fun back() = if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
+    private fun back() = if (place.folder == HELP.folder) go(place.from ?: Place(), backTo = place.from?.down ?: 0) else if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
 
     private fun go(to: Place, backTo: Int = 0) {
         if (to.note != null && place.note == null) listAt = paperScroll.scrollY
@@ -390,9 +400,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         words = Words.of(prefs.language)
         savedInstanceState?.getStringArray(STATE_PLACE)?.let { place = Place(it[0], it[1], it[2] == "writing", it[3] != null, cooking = it[2] == "cooking", from = when (val from = it.getOrNull(4)) { null -> null; "home" -> HOME; "inbox" -> INBOX; "find" -> FIND; "habits" -> HABITS; "today" -> Place(); else -> Place(from.substringBefore('/', ""), from) }); finding = it.getOrNull(5).orEmpty() }
+        // The screen turned, or went dark: what was open stays open.
+        savedInstanceState?.getStringArrayList(STATE_OPENED)?.let(opened::addAll)
         savedInstanceState?.getStringArray(STATE_PHOTO)?.let { photoFor = it[0]; photoGoes = Goes.valueOf(it[1] ?: "END"); writingAt = it[2]?.toInt() ?: -1 }
         // Closed while a note was being written: it goes on from there.
         if (savedInstanceState == null) Drafts.read(this)?.let { place = Place(it.folder, it.note, writing = true, text = it.day); say(words.draftBack) }
+        if (savedInstanceState == null && intent?.action == Help.SHOW && !place.writing) place = HELP
         goBack.isEnabled = place != Place()
         onBackPressedDispatcher.addCallback(this, goBack)
         build()
@@ -409,8 +422,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The help, asked for in the settings. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Help.SHOW && !place.writing) help()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putStringArrayList(STATE_OPENED, ArrayList(opened))
         outState.putStringArray(STATE_PHOTO, arrayOf(photoFor, photoGoes.name, "$writingAt"))
         outState.putStringArray(STATE_PLACE, arrayOf(place.folder, place.note, if (place.writing) "writing" else if (place.cooking) "cooking" else null, if (place.text) "text" else null, when (place.from) { null -> null; HOME -> "home"; INBOX -> "inbox"; FIND -> "find"; HABITS -> "habits"; else -> place.from?.note ?: "today" }, finding))
     }
@@ -597,19 +617,21 @@ class MainActivity : ComponentActivity() {
     private fun read(at: Place): Pair<Shown, List<Divider>?> = try {
         val vault = prefs.vaultUri?.let { DayVault(this, it) }
         val layout = vault?.layout
-        if (vault == null) NoVault to null
+        if (at.folder == HELP.folder && layout == null) Helping(false) to null
+        else if (vault == null) NoVault to null
         else if (layout == null) OldPc to null
         else {
             if (prefs.language != layout.language) prefs.language = layout.language
             if (prefs.written != layout.written) prefs.written = layout.written
             syncedLists = layout.lists
+            linear = layout.linear
             waits = vault.waiting()
             // The search finds notes that are in no divider too: the inbox's, or in one turned off.
             val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
-            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
+            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
         }
     } catch (e: Exception) {
-        Problem(e.message ?: e.javaClass.simpleName) to null
+        (if (at.folder == HELP.folder) Helping(false) else Problem(e.message ?: e.javaClass.simpleName)) to null
     }
 
     /** What is written in a day, to go on with; without its note, the day says so itself. */
@@ -631,6 +653,7 @@ class MainActivity : ComponentActivity() {
                     vault.recipes(all, divider, captures).let { (recipes, pictures) -> Notes(divider, all, recipes = recipes, pictures = pictures, facts = vault.facts(all, divider)) }
                 }
                 divider.kind == "projects" -> LocalDate.now().let { today -> Notes(divider, all, projects = vault.projects(all, today), today = today) }
+                divider.kind == "issues" && layout.linear != null -> LocalDate.now().let { today -> vault.issues(all, today).let { (issues, coming) -> Notes(divider, all, issues = Issues.shown(issues, today), coming = coming, today = today) } }
                 divider.kind == "systems" -> LocalDate.now().let { today -> Notes(divider, all, games = vault.games(all, divider.folder, today), today = today) }
                 divider.kind == "health" && layout.health != null -> LocalDate.now().let { today -> Notes(divider, all, health = vault.health(all, monthOf(divider), today), day = today(vault, layout) as? Day, today = today) }
                 divider.kind == "area" && divider.areas.isNotEmpty() -> LocalDate.now().let { today -> Notes(divider, all, area = vault.area(all, divider, today), today = today) }
@@ -670,6 +693,7 @@ class MainActivity : ComponentActivity() {
         return Reading(divider, note, DayNote.saidFacts(text), DayNote.page(text), closed, odd = toEdit == null, craft = craft, photos = if (craft == null) emptyList() else vault.photos(note, text), project = project,
             asked = asked, moves = layout.moves?.takeIf { asked == null && closed == null && layout.dailyOf(note) == null && !it.stays(note) }, inbox = asked == null && layout.inInbox(note),
             game = if (mine && divider.kind == "systems") Games.read(note, text, layout.event) else null,
+            issue = if (mine && layout.linear?.folder?.let { note.startsWith("$it/") } == true) Issues.read(note, text) else null,
             fields = if (mine) NoteFields.of(note, text, shelf, layout.event, template, types) else emptyList(),
             offers = if (mine) NoteFields.offers(note, text, shelf, layout.event, template, layout.media?.keys?.get("rating"), types) else null,
             recipe = if (divider.kind == "recipes" && mine) RecipeNote(Recipes.facts(text), Recipes.read(text), Recipes.of(note, text).cover?.let { vault.picture(note, it) }) else null,
@@ -877,12 +901,13 @@ class MainActivity : ComponentActivity() {
         // An older NotesBook on the PC says no dividers: only Today.
         val fixed = all.filter { it.to == HOME || it.to == Place() }
         val finding = place.folder == FIND.folder || place.from == FIND
-        val open = if (finding) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
+        val helping = place.folder == HELP.folder
+        val open = if (finding || helping) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
         // An empty Inbox stays there only while it's open.
         val empty = (waits ?: 0) == 0
         if (open != null && open !in fixed && !(empty && open.to == INBOX)) prefs.lastSection = open.to.folder
-        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
-        val here = if (finding) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
+        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else if (helping) Tab("❓ ${words.help.help}", ink(0xD8D3C8, 0x45434A), HELP) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
+        val here = if (finding || helping) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
         for ((i, t) in (fixed + listOfNotNull(third)).withIndex()) tabs.addView(tab(t.label, t.colour, ink(0x2B2B31, 0xFFFFFF), here = t === here) {
             // Tapped where it's open already, it goes back to the start of its own page.
             if (t !== here) go(t.to) else if (place.note != null) back() else paperScroll.smoothScrollTo(0, 0)
@@ -917,6 +942,7 @@ class MainActivity : ComponentActivity() {
                 taps(t.colour, 8, if (isSelected) C.text else null) { dialog.dismiss(); go(t.to) }
             }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (c > 0) marginStart = dp(8) })
         }, column(if (r > 0) 8 else 0))
+        whole.addView(row("❓  ${words.help.help}") { dialog.dismiss(); help() }, column().apply { marginStart = dp(18); marginEnd = dp(12); bottomMargin = dp(8) })
         dialog.window?.setGravity(Gravity.BOTTOM)
         dialog.window?.attributes = dialog.window?.attributes?.apply { y = dp(40) }
         dialog.asPaper()
@@ -950,7 +976,7 @@ class MainActivity : ComponentActivity() {
         titles.clear()
         contents.visibility = View.GONE
         fun View.showIf(on: Boolean) { visibility = if (on) View.VISIBLE else View.GONE }
-        plus.showIf(v is Day || v is Home && v.day != null || v is Inbox && v.own != null || v is Notes && (takesNotes(v.divider) || !v.tasks?.lists.isNullOrEmpty()))
+        plus.showIf(v is Day || v is Home && v.day != null || v is Inbox && v.own != null || v is Notes && (takesNotes(v.divider) || !v.tasks?.lists.isNullOrEmpty() || v.tasks != null && linear != null))
         val cooking = place.cooking && v is Reading && v.recipe != null
         page.keepScreenOn = cooking
         pencil.showIf(v is Day || !cooking && v is Reading && v.parts != null && v.closed == null && !v.odd && !v.moving)
@@ -972,16 +998,17 @@ class MainActivity : ComponentActivity() {
         if (v is Home) return homePage(v)
         if (v is Inbox) return inboxPage(v)
         if (v is Finding) return findPage()
+        if (v is Helping) return helpPage(v)
         if (v is Habits) return habitsPage(v)
         (v as? Day)?.from?.let(::backTo)
         dateHeading((v as? Day)?.date ?: LocalDate.now())
         when (v) {
-            NoVault -> message(words.chooseVault, words.chooseVaultButton) { settings() }
+            NoVault -> { message(words.chooseVault, words.chooseVaultButton) { settings() }; page.addView(row("❓  ${words.help.permissions}", C.accent) { help(Help.PERMISSIONS) }, column(12)) }
             OldPc -> message(words.updatePc, words.settings) { settings() }
             is Problem -> message("${words.cantRead}: ${v.why}", words.settings) { settings() }
             is NoNote -> if (v.makes) message(words.noNoteGit, words.makeDay) { change { it.createDay(v.date) } } else message(words.noNote, words.openObsidian) { openObsidian("obsidian://daily?vault=${ScreenText.encode(vaultName().orEmpty())}") }
             is Day -> day(v)
-            Finding, is Habits, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
+            Finding, is Habits, is Helping, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
         }
     }
 
@@ -1211,7 +1238,73 @@ class MainActivity : ComponentActivity() {
         setLineSpacing(0f, 1.15f)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         background = shape(Color.TRANSPARENT, 8, line)
-    }, column(14))
+    }, column(14)).also {
+        page.addView(row("❓  ${words.help.here}", C.accent) { help(when (d.kind) { "tasks" -> Help.HABITS; "issues" -> Help.LINEAR; "health" -> Help.MISSING; else -> Help.ADDING }) }, column(4))
+    }
+
+    // --- The help ---------------------------------------------------------------------------------------------------------------
+
+    /** Opens the help, at one of its subjects or at the start, to come back here from. */
+    private fun help(topic: Int? = null) {
+        go(HELP.copy(from = if (place.folder == HELP.folder) place.from else here()))
+        topic?.let { opened += "help $it"; helpAt = it }
+    }
+
+    /** The subject of the help to go down to, once. */
+    private var helpAt: Int? = null
+
+    /** The guide the app carries, in the notebook's language. */
+    private fun helpPage(v: Helping) {
+        val name = if (words === Words.PT) "pt" else "en"
+        val topics = Help.read(assets.open("help/$name.md").bufferedReader().use { it.readText() }, words === Words.PT)
+        title(words.help.help)
+        val box = field().apply {
+            hint = words.help.hint
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setText(lookFor)
+            setSelection(lookFor.length)
+            setOnEditorActionListener { _, _, _ -> getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); true }
+        }
+        page.addView(box, column(8))
+        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(all, column(8))
+        fun show() {
+            all.removeAllViews()
+            val asked = lookFor.trim()
+            if (asked.isEmpty()) said(all, topics[0].parts)
+            val its = Help.found(topics, asked).filter { v.linear || it != Help.LINEAR }
+            if (its.isEmpty()) all.addView(text(words.help.none(asked), 16f, soft), column(8))
+            for (i in its) {
+                val key = "help $i"
+                // The only one found is what was looked for.
+                val open = key in opened || asked.isNotEmpty() && its.size == 1
+                all.addView(row(topics[i].title) { if (!opened.remove(key)) opened += key; show() }.apply {
+                    typeface = Typeface.create("serif", Typeface.BOLD)
+                    textSize = 18f
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(if (open) R.drawable.ic_unfold else R.drawable.ic_fold)?.mutate()?.apply { setTint(C.text) }, null)
+                    ViewCompat.setAccessibilityHeading(this, true)
+                    ViewCompat.setStateDescription(this, if (open) words.unfolded else words.folded)
+                }, column(4))
+                if (i == helpAt) all.getChildAt(all.childCount - 1).let { row ->
+                    helpAt = null
+                    // After the page has gone to its top, as any that opens.
+                    paperScroll.post { paperScroll.post { paperScroll.scrollTo(0, android.graphics.Rect().also { paperScroll.offsetDescendantRectToMyCoords(row, it) }.top) } }
+                }
+                if (open) said(all, topics[i].parts)
+            }
+        }
+        box.doAfterTextChanged { if (lookFor != it.toString()) { lookFor = it.toString(); show() } }
+        show()
+    }
+
+    /** A subject's words, each paragraph apart. */
+    private fun said(to: LinearLayout, parts: List<Part>) {
+        for (p in parts) {
+            if (p.title.isNotEmpty()) to.addView(text(p.title, 16f, face = Typeface.DEFAULT_BOLD), column(16).apply { marginStart = dp(8) })
+            for (i in p.lines.indices) if (p.lines[i].isNotEmpty()) to.addView(text("", 16f).apply { setLineSpacing(dp(3).toFloat(), 1.1f); setTextIsSelectable(true); text = rich("", p.said(i)) }.withLinks(), column(if (i > 0 && p.lines[i - 1].isEmpty()) 14 else 6).apply { marginStart = dp(8); marginEnd = dp(8) })
+        }
+    }
 
     private fun dividerPage(v: Notes) {
         // A section with one area is that area.
@@ -1229,6 +1322,7 @@ class MainActivity : ComponentActivity() {
         val special = v.titles?.map { it.path } ?: v.people?.map { it.path } ?: v.tasks?.lists?.takeIf { it.isNotEmpty() }?.map { it.note }
             ?: v.crafts?.let { c -> c.projects.map { it.path } + c.patterns.map { it.path } }
             ?: v.projects?.map { it.path }
+            ?: v.issues?.map { it.path }
             ?: v.recipes?.all?.map { it.path }
             ?: v.games?.placed?.toList()
             ?: v.spirit?.placed
@@ -1237,13 +1331,14 @@ class MainActivity : ComponentActivity() {
             ?: v.health?.placed
             ?: v.month?.let { m -> m.undated.toSet().let { none -> v.notes.map { it.path }.filter { it !in none } } }
         if (special == null) limits(v.divider)
-        if (v.notes.isEmpty() && v.sheets?.groups.isNullOrEmpty()) quiet(if (v.people != null) words.noPeople else if (v.recipes != null) words.recipe.empty else words.empty)
+        if (v.notes.isEmpty() && v.issues == null && v.sheets?.groups.isNullOrEmpty()) quiet(if (v.people != null) words.noPeople else if (v.recipes != null) words.recipe.empty else words.empty)
         v.titles?.let { shelf(v, it) }
         v.people?.let { people(v, it) }
         v.month?.let { calendar(v, it) }
         v.crafts?.let { crafts(v, it) }
         v.recipes?.let { recipes(v, it) }
         v.projects?.let { projects(v, it) }
+        v.issues?.let { issues(v, it) }
         v.games?.let { games(v, it) }
         v.spirit?.let { spirit(v, it) }
         v.area?.let { areas(v, it) }
@@ -2219,6 +2314,108 @@ class MainActivity : ComponentActivity() {
         }, column())
     }
 
+    // --- Linear's issues ------------------------------------------------------------------------------------------------------
+
+    /** By state, in the order Linear has them: those done start folded. */
+    private fun issues(v: Notes, all: List<Issue>) {
+        val l = linear ?: return
+        val w = words.issue
+        if (v.coming.isNotEmpty()) {
+            heading(w.coming)
+            for (s in v.coming) page.addView(text(s, 16f, soft).apply { setPadding(dp(8), dp(6), dp(8), dp(6)) }, column())
+        }
+        if (all.isEmpty()) quiet(w.none)
+        for ((state, some) in Issues.groups(l, all)) {
+            if (!folding("issues $state", state.ifEmpty { w.noState }, some.size, folds = some.all { it.closed != null })) continue
+            for (i in some) page.addView(issueRow(v, l, i), column())
+        }
+    }
+
+    private fun issueRow(v: Notes, l: Linear, i: Issue) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        val w = words.issue
+        val late = i.closed == null && i.due != null && i.due < v.today
+        val says = listOf(i.issue, i.assignee, i.due?.let(::shortDay).orEmpty(), i.priority.takeIf(String::isNotEmpty)?.let(w.priorities::getValue).orEmpty()).filter(String::isNotEmpty).joinToString(" · ")
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            addView(text(i.title, 16f, if (i.closed != null) soft else C.text))
+            addView(text(says, 13f, if (late) ink(0x8F2F1B, 0xFFB5A3) else soft))
+            contentDescription = "${i.title}, $says"
+            taps(Color.TRANSPARENT, 8) { openToRead(v.divider, DayVault.Listed(i.path, 0)) }
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(statePill(l, i))
+    }
+
+    private fun statePill(l: Linear, i: Issue): TextView {
+        val now = i.state.ifEmpty { words.issue.noState }
+        return pill("$now ▾", words.issue.stateOf(i.title, now)) { pickOne(words.issue.state, (Issues.states(l, i) + i.state).filter(String::isNotEmpty).distinct().map { it to it }, i.state) { changeIssue(i, "state", it, it) } }
+            .apply { maxWidth = dp(150); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+    }
+
+    private fun pickOne(title: String, all: List<Pair<String, String>>, now: String, onPick: (String) -> Unit) =
+        AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(all.map { it.second }.toTypedArray(), all.indexOfFirst { it.first == now }) { dialog, at -> dialog.dismiss(); onPick(all[at].first) }
+            .setNegativeButton(words.cancel, null).create().asPaper()
+
+    /** Writes it in the issue's note: the PC sends it to Linear. */
+    private fun changeIssue(i: Issue, what: String, to: String, says: String) = change({ say(words.issue.moved(i.issue, says)) }) { it.changeNote(i.path) { t -> Issues.with(t, i.issue, what, to) } }
+
+    /** At the top of an issue's note: its state, its priority, its day and its person, each changed with a tap. */
+    private fun issueTop(l: Linear, i: Issue) {
+        val w = words.issue
+        page.addView(Flow(this, dp(8)).apply {
+            addView(statePill(l, i))
+            val priority = w.priorities.getValue(i.priority)
+            addView(pill("$priority ▾", "${w.priority}: $priority") { pickOne(w.priority, Issues.PRIORITIES.map { it to w.priorities.getValue(it) }, i.priority) { changeIssue(i, "priority", it, w.priorities.getValue(it)) } })
+            val day = i.due?.let(::longDay)
+            addView(pill(i.due?.let { "${w.due}: ${shortDay(it)}" } ?: "+ ${w.due}", "${w.due}: ${day ?: words.taskGroups.getValue("noDate")}") {
+                var due = i.due
+                AlertDialog.Builder(this@MainActivity).setTitle(w.due).setView(LinearLayout(this@MainActivity).apply { setPadding(dp(22), dp(8), dp(22), 0); addView(dueOn(due) { due = it }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) })
+                    .setPositiveButton(words.save) { _, _ -> if (due != i.due) changeIssue(i, "due", due?.toString().orEmpty(), due?.let(::longDay) ?: words.taskGroups.getValue("noDate")) }
+                    .setNegativeButton(words.cancel, null).create().asPaper()
+            })
+            addView(pill(if (i.assignee.isEmpty()) "+ ${w.person}" else "${w.person}: ${i.assignee}", "${w.person}: ${i.assignee.ifEmpty { "—" }}") {
+                val who = field().apply { hint = i.assignee }
+                ask(w.person, w.personHint, who, assigneesFor(who)) { who.text.toString().trim().let { if (it.isNotEmpty() && it != i.assignee) changeIssue(i, "assignee", it, it) } }
+            })
+            i.url?.let { addView(pill("Linear ↗", words.taskPen.inLinear(i.title)) { openWeb(it) }) }
+        }, column(10))
+    }
+
+    /** The names other issues are given to, to tap. */
+    private fun assigneesFor(who: EditText): View {
+        var known = emptyList<Offer>()
+        val (offers, again) = offered(who, atOnce = true) { known }
+        prefs.vaultUri?.let { uri -> lifecycleScope.launch {
+            known = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).assignees() }.getOrDefault(emptyList()) }.map { Offer(it) }
+            again()
+        } }
+        return offers
+    }
+
+    private fun newIssue(l: Linear) {
+        val w = words.issue
+        val title = field().apply { hint = w.what }
+        var due: LocalDate? = null
+        val team = choice(l.teams.map { it.name })
+        val who = field().apply { hint = w.who }
+        val below = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(dueOn(null) { due = it }, column())
+            if (l.teams.size > 1) { addView(text(w.team, 13f, soft), column(12)); addView(team, column()) }
+            addView(who, column(8))
+            addView(text(w.mine, 13f, soft))
+            addView(assigneesFor(who), column(4))
+            addView(text(w.said, 13f, soft), column(12))
+        }
+        ask(w.new, null, title, below) {
+            val key = if (l.teams.size > 1) l.teams[team.checkedRadioButtonId - 1].key else null
+            change({ say(w.sent) }) { it.newIssue(LocalDate.now(), Issues.line(title.text.toString(), key, who.text.toString(), due)) }
+        }
+    }
+
     // --- Tabletop games -------------------------------------------------------------------------------------------------------
 
     /** What is coming, and the systems, the last used first: it's the one open; the others open with a tap. */
@@ -2672,6 +2869,10 @@ class MainActivity : ComponentActivity() {
                 val today = d.date == LocalDate.now()
                 if (today || d.note != null) taps(Color.TRANSPARENT, 8, if (today) C.accent else null) { if (today) go(Place()) else openFrom("${d.note}.md") }
             }, column(2))
+        }
+        if (its.issues.isNotEmpty()) {
+            heading("${w.issues} · ${its.issues.size}")
+            for (i in its.issues) page.addView(noteRow("${i.issue} · ${i.day}", "☑️ ${i.title}") { openWeb(i.url) }, column())
         }
         if (its.clears) {
             val notes = v.now?.notes ?: its.inboxes.sumOf { it.second }
@@ -3512,7 +3713,7 @@ class MainActivity : ComponentActivity() {
         val below = listOfNotNull(
             t.from, t.older.size.takeIf { it > 0 }?.let(words.older), words.notSent.takeIf { t.id == null },
         )
-        page.addView(taskRow(t.title, t.list, t.listName, below, t.repeats, t.due?.takeIf { dated }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, late && !t.checked, t.checked, onEdit = { editTask(t) }.takeIf { t.changes }, onTick = t.id?.let { id -> { on ->
+        page.addView(taskRow(t.title, t.list, t.listName, below, t.repeats, t.due?.takeIf { dated }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, late && !t.checked, t.checked, onEdit = { editTask(t) }.takeIf { t.changes }, url = t.url, onTick = t.id?.let { id -> { on ->
             // It stays where it was, struck through, until the page is opened again.
             if (on) ticked += id
             change { it.tickTask(id, t.title, t.list, on) }
@@ -3551,7 +3752,7 @@ class MainActivity : ComponentActivity() {
      * A task: a circle to tick, its words with its list below, and its day at the edge. Only the circle ticks it: a tap on the
      * rest changes it. [below] is said after the list.
      */
-    private fun taskRow(title: String, list: String?, listName: String, below: List<String>, repeats: Boolean, due: LocalDate?, late: Boolean, checked: Boolean, onEdit: (() -> Unit)?, onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
+    private fun taskRow(title: String, list: String?, listName: String, below: List<String>, repeats: Boolean, due: LocalDate?, late: Boolean, checked: Boolean, onEdit: (() -> Unit)?, /** Its own page, opened from the arrow at the end. */ url: String? = null, onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(56)
         val near = due?.let { day ->
@@ -3597,6 +3798,7 @@ class MainActivity : ComponentActivity() {
             contentDescription = (listOf(if (onEdit != null) words.taskPen.change(title) else title) + said + listOfNotNull(near)).joinToString(", ")
             onEdit?.let { edit -> taps(Color.TRANSPARENT, 8, onTap = edit) }
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        url?.let { addView(barButton(R.drawable.ic_open_in_new, words.taskPen.inLinear(title)) { openWeb(it) }.apply { setColorFilter(soft); scaleX = 0.8f; scaleY = 0.8f }, LinearLayout.LayoutParams(dp(48), dp(48))) }
     }
 
     /** Buttons to show only one thing of a page, the first for all. */
@@ -3663,9 +3865,10 @@ class MainActivity : ComponentActivity() {
         if (craft != null) page.addView(craftCard(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
         v.project?.let { page.addView(projectCard(it, onOpen = null), column(10)) }
         v.recipe?.let { recipeTop(it, name) }
+        linear?.let { l -> v.issue?.let { issueTop(l, it) } }
         if (v.photos.isNotEmpty() && v.recipe == null) page.addView(photoStrip(v.photos), column(12))
         // What a card says isn't said again.
-        val said = if (v.project != null) listOf("status", "category", "started", "finished") else if (craft != null) CRAFT_SAYS else v.recipe?.let { r ->
+        val said = if (v.issue != null) Issues.KEYS.toList() else if (v.project != null) listOf("status", "category", "started", "finished") else if (craft != null) CRAFT_SAYS else v.recipe?.let { r ->
             (if (r.photo != null) Recipes.KEYS.getValue("cover") else emptyList()) + if (Recipes.address(r.facts["source"].orEmpty()) != null) Recipes.KEYS.getValue("source") else emptyList()
         }.orEmpty()
         val own = v.fields.map { it.name }
@@ -3717,7 +3920,8 @@ class MainActivity : ComponentActivity() {
     private fun fields(v: Reading, said: List<String>) {
         val key = "fields ${v.path}"
         // The card's own button changes the status.
-        val all = if ("status" in said) v.fields.filter { it.name.lowercase() != "status" } else v.fields
+        // An issue's are the PC's, but for the ones with a button above.
+        val all = if (v.issue != null) v.fields.filter { it.name !in Issues.KEYS } else if ("status" in said) v.fields.filter { it.name.lowercase() != "status" } else v.fields
         val some = if (key in opened) all else all.filter { it.name.lowercase() !in said }
         // A project's own fields have a name in the app's language.
         val names = if (v.divider.kind == "projects" && v.fields.any { it.name == "status" }) words.fields.project else emptyMap()
@@ -4486,7 +4690,7 @@ class MainActivity : ComponentActivity() {
         val l = d.listed[t.id]
         val due = says.due?.let { l?.due?.let { day -> runCatching { LocalDate.parse(day) }.getOrNull() } ?: TaskPage.written(it, d.date) }?.takeIf { it < d.date }
         // On another day, how long ago it was due then says nothing now.
-        return taskRow(says.title, l?.list, t.list, emptyList(), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = l?.takeIf { it.changes && !t.checked }?.let { { editTask(it) } }) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
+        return taskRow(says.title, l?.list, t.list, emptyList(), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = l?.takeIf { it.changes && !t.checked }?.let { { editTask(it) } }, url = t.url) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
     }
 
     /** A box to tick, its words, and what's said below them. */
@@ -4573,15 +4777,17 @@ class MainActivity : ComponentActivity() {
     private fun quickNote() = startActivity(Intent(this, ShareActivity::class.java).setAction(ShareActivity.ACTION_CAPTURE))
 
     private fun add() {
-        (shown as? Notes)?.let { n -> return if (n.tasks != null) addTask(n.tasks.lists, n.tasks.lists.indexOfFirst { it.note == onlyList }.coerceAtLeast(0)) else if (n.recipes != null) newRecipe(n.divider, n.recipes) else newNote(n.divider) }
+        val l = linear
+        (shown as? Notes)?.let { n -> return if (n.issues != null && l != null) newIssue(l) else if (n.tasks != null) taskOrIssue(n.tasks.lists, l) else if (n.recipes != null) newRecipe(n.divider, n.recipes) else newNote(n.divider) }
         if (shown is Inbox) return quickNote()
         val d = shown as? Day ?: (shown as? Home)?.day ?: return
-        val what = arrayOf(words.quickNote, words.task, words.mediaAdd, words.withAdd)
+        val what = (listOf(words.quickNote, words.task, words.mediaAdd, words.withAdd) + listOfNotNull(words.issue.new.takeIf { l != null })).toTypedArray()
         AlertDialog.Builder(this).setTitle(words.add).setItems(what) { _, i ->
             when (i) {
                 0 -> quickNote()
                 1 -> addTask(d.layout.lists)
                 2 -> addMedia(d)
+                4 -> l?.let(::newIssue)
                 else -> lifecycleScope.launch {
                     val uri = prefs.vaultUri ?: return@launch
                     val people = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).people() }.getOrDefault(emptyList()) }
@@ -4589,6 +4795,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }.create().asPaper()
+    }
+
+    /** On the tasks' page. */
+    private fun taskOrIssue(lists: List<DayTaskList>, l: Linear?) {
+        fun task() = addTask(lists, lists.indexOfFirst { it.note == onlyList }.coerceAtLeast(0))
+        if (l == null) return task()
+        if (lists.isEmpty()) return newIssue(l)
+        AlertDialog.Builder(this).setTitle(words.add).setItems(arrayOf(words.task, words.issue.new)) { _, i -> if (i == 0) task() else newIssue(l) }.create().asPaper()
     }
 
     private fun choice(all: List<String>, picked: Int = 0) = RadioGroup(this).apply {
@@ -4823,6 +5037,7 @@ class MainActivity : ComponentActivity() {
         const val UNDO_FOR = 15_000L
         const val STATE_PLACE = "place"
         const val STATE_PHOTO = "photo"
+        const val STATE_OPENED = "opened"
         /** The month's workouts shown before the rest is asked for. */
         const val WORKOUTS = 5
         /** How many of a folder's notes show before "Show all". */
@@ -4841,6 +5056,7 @@ class MainActivity : ComponentActivity() {
         private val FIND = Place("*find")
         private val INBOX = Place("*inbox")
         private val HABITS = Place("*habits")
+        private val HELP = Place("*help")
         /** How long after the last letter the search begins, in milliseconds. */
         const val TYPING = 300L
         val COLOURS = listOf(

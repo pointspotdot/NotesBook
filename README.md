@@ -6,7 +6,7 @@ NotesBook is a notebook for your days, on your own Windows PC: today's page with
 coloured section for each part of your life. Your notes are plain Markdown files in a folder of yours, so
 [Obsidian](https://obsidian.md/) can open them too.
 
-It can bring in your Google Calendar and Google Tasks. An optional Android app opens the same notebook on your phone, and
+It can bring in your Google Calendar and Google Tasks, and your issues from [Linear](https://linear.app/). An optional Android app opens the same notebook on your phone, and
 adds the health data your habits use.
 
 ![The notebook open on Today, with habits, the day's notes, the agenda and tasks, and the sections at the side](docs/images/notebook.png)
@@ -28,7 +28,7 @@ adds the health data your habits use.
 - **Light and dark**, in English or Portuguese.
 
 The notebook and Obsidian work on the same files: use one, the other, or both. See
-[Using the notebook](docs/notebook.md). If you prefer to stay in Obsidian, NotesBook can also be
+[Using the notebook](docs/notebook.md) and [Using NotesBook in Obsidian](docs/obsidian.md). If you prefer to stay there, NotesBook can also be
 [only the service behind it](docs/settings.md#only-as-a-service-with-obsidian).
 
 ### On the phone
@@ -41,7 +41,8 @@ The Android app opens the notebook in the vault on your phone, with the PC off t
 - **A widget and a share button**, to write something down without opening the app.
 
 It has no internet access: your own sync, such as Syncthing or Git, carries the vault between the two. See
-[Phone app](docs/phone-app.md).
+[Using NotesBook on your phone](docs/using-the-phone.md), with [why it asks for each
+permission](docs/using-the-phone.md#the-permissions-and-why), and [Phone app](docs/phone-app.md) to install it.
 
 ### In the background
 
@@ -55,12 +56,27 @@ Every few minutes while your PC is on:
   vault (`#gtask/home`). Tick, edit, add or delete on either side.
 - **Habits** as properties of the daily note: typed by you, or filled from the phone (steps, workouts, sleep,
   water…) through Health Connect, with targets and levels for heatmaps.
-- **A weekly review**, on Sunday or the day you choose: your inboxes, overdue tasks, next week's events, the week's habits and media. And
-  a **monthly and yearly review**: each habit's month or year, the tasks done, the projects started and finished, the
+- **A weekly review**, on Sunday or the day you choose: your inboxes, overdue tasks, next week's events, the week's
+  habits and media. And a **monthly and yearly review**: each habit's month or year, the tasks done, the projects started and finished, the
   media finished, the busiest days.
 - **Monthly notes** (health, training log) made at the start of each month.
 - **A tray icon** that opens the notebook, takes a quick note and shows when something needs you, and a **vault check**
   that sets up the templates and notes NotesBook needs, showing every change before it makes it.
+
+### With Linear
+
+If you use [Linear](https://linear.app/), your issues there can be part of the notebook:
+
+- **In the agenda**, next to your tasks: ticking one completes it in Linear.
+- **A board** with a column for each state, in the notebook and in Obsidian: drag an issue, and Linear follows.
+- **Changes from here:** make an issue, give it to someone, set its date and priority, write its description and comment.
+- **Your projects** can show the open issues of a project in Linear, and the weekly review those you finished.
+
+It's optional, and works without Google. See [Linear](docs/linear.md).
+
+![The Linear section of the notebook, with a column for each state](docs/images/linear.png)
+
+### What it leaves alone
 
 On its own, NotesBook only adds to your vault and keeps what you wrote; only you change, move or rename your notes. See
 [How NotesBook works](docs/how-it-works.md).
@@ -72,6 +88,7 @@ On its own, NotesBook only adds to your vault and keeps what you wrote; only you
   without it.
 - **Optional: a Google account**, for its events and tasks, and about fifteen minutes to create your own Google Cloud
   project for it (free; the setup walks you through it).
+- **Optional: a Linear account**, for your issues, with a personal API key you make there.
 - **Optional: an Android phone**, for the phone app (with Health Connect, for the health data). The vault then has to
   reach the phone: through Syncthing (on the PC and the phone: it syncs the folder directly between them, with no
   account), a Git repository (the Git plugin), or another sync. See [Phone app](docs/phone-app.md).
@@ -99,10 +116,13 @@ English and Portuguese, see the [wiki](https://github.com/pointspotdot/NotesBook
 | [Questions](docs/questions.md) | Short answers to what people ask most |
 | [Using the notebook](docs/notebook.md) | The sections and their pages, Today, writing, images and PDFs |
 | [Google setup](docs/google-setup.md) | Your Google Cloud project and OAuth client, signing in, Workspace accounts |
+| [Linear](docs/linear.md) | Connecting it, your issues in the agenda and on a board, and changing them from here |
+| [Using NotesBook on your phone](docs/using-the-phone.md) | The everyday things in the app, and why it asks for each permission |
 | [Phone app](docs/phone-app.md) | The notebook on the phone, installing and setting up the app, and how the vault reaches it |
 | [Settings](docs/settings.md) | Every screen, the tray icon, starting at login, updates |
 | [Vault roles and habits](docs/vault-roles-and-habits.md) | Where NotesBook finds things in your vault, and how habits work |
 | [How NotesBook works](docs/how-it-works.md) | The agenda, event notes, task sync, the reviews, media |
+| [Using NotesBook in Obsidian](docs/obsidian.md) | Your day there, what you can type, the boards, and what to leave alone |
 | [Obsidian settings](docs/obsidian-settings.md) | The plugins and settings NotesBook expects |
 | [Projects](docs/projects.md) | Notes you come back to, in today's agenda with where you left off |
 | [Kits](docs/kits.md) | A convention for games, courses and manuals that come with a PDF |
@@ -120,6 +140,11 @@ The same guides are in the app, under **Settings → Help**, in English and in
   and edit them). Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`, encrypted by
   Windows for your user; the client secret stays in your settings file and is never shown in
   Settings. You can remove NotesBook's access at any time in your Google account's permissions.
+- **Linear**, only if you connect it: NotesBook reads the issues assigned to you, those you made for someone else if you
+  want notes for them, and the projects you link to yours. It makes the issues you ask for, from the notebook or from a
+  task with `#linear`, and changes the status, person, date, priority or description of the ones you change here, and
+  sends the comments you write. If you want notes for them, their descriptions and comments are kept in your vault. Its API
+  key is kept on this PC only, encrypted like the Google sign-ins.
 - **Books, films, music and other media:** to find a cover and the details, NotesBook sends the title, and the author,
   artist or year when it helps, to public services such as Open Library, TMDB, MusicBrainz and Wikipedia. A link you
   add for one is opened to read its title. With the phone app, the covers are downloaded into your vault, so that the

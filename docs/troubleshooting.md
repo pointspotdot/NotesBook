@@ -157,6 +157,12 @@ account").
 Its **Tasks** switch is off (settings page → Tasks). With it off, its lists aren't read and ticks of its tasks
 aren't sent; a tick made meanwhile is sent once Tasks are on again (within the last 14 days).
 
+## My Linear issues aren't in the agenda
+
+The agenda only has those assigned to you that are in progress, or due today or earlier. If those are missing too, look at
+**Settings → Google → Accounts**, under **Linear**: when Linear refused the key, make a new one there. See
+[Linear](linear.md#when-something-goes-wrong).
+
 ## Every account must sign in again after going back to an older version
 
 Versions after 0.2.0 keep the sign-ins encrypted by Windows for your user. Version 0.2.0 and older can't read

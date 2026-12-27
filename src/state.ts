@@ -7,6 +7,8 @@ import { type EventNoteState, pruneEventNotes } from './eventNotes.ts';
 import type { TaskSyncState } from './tasks/sync.ts';
 
 export interface TaskRef {
+  /** Left out: a Google task. 'linear': a Linear issue (account '', listId: its team, taskId: the issue). */
+  source?: 'linear';
   account: string;
   listId: string;
   taskId: string;
@@ -47,6 +49,31 @@ export interface State {
   captures?: Record<string, string>;
   /** Each media note's start and end as last seen (mediaStatus.ts): a change makes its status follow. */
   mediaDates?: Record<string, { start?: string; end?: string }>;
+  /** Each project's state as last seen (projectDates.ts), by path: finishing it gives it the day. */
+  projectStates?: Record<string, 'now' | 'other' | 'paused' | 'finished'>;
+  /** Lines with #linear (linearNew.ts): the issues made from them, by "ENG-12", with the tick last known; and those still to be made. */
+  linearLines?: {
+    made: Record<string, { id: string; team: string; done: boolean }>;
+    /** By the note and the line's text: the ID its issue will have. */
+    next: Record<string, string>;
+  };
+  /** Your teams in Linear, as last read, for the phone to offer (notebookIssues.ts); left out without Linear. */
+  linearTeams?: { id: string; key: string; name: string }[];
+  /** The projects' notes that got the part with their Linear issues (linearProjects.ts): one taken out isn't put back. */
+  linearProjects?: Record<string, true>;
+  /** Linear's issues with a note of their own (linearNotes.ts), by the issue's ID. */
+  linear?: {
+    folder: string;
+    notes: Record<string, { issue: string; team: string; state: string; assignee: string; due?: string; priority?: string; closed?: true;
+      /** Its description when the note and Linear last agreed, as each says it (hashes); `seen`: one still being written; the comment on its way. */
+      texts?: { mine: string; theirs: string; seen?: string; comment?: { id: string; said: string; sent?: true } } }>;
+    /** Each team's statuses as Linear has them now, in the order work goes through them (notebookIssues.ts). */
+    states?: Record<string, string[]>;
+    /** The statuses the board has had a column for: one taken off it isn't put back. */
+    columns: string[];
+    /** The board was made: never again, even if it's deleted. */
+    board?: true;
+  };
   /** Each artist note's albums (discography.ts), by path: the name asked, and what came of it. */
   discographies?: Record<string, { name: string; at: string; result: 'found' | 'ambiguous' | 'none' | 'error'; albums: { title: string; year: string }[] }>;
   /** Each album note's tracks by disc (mediaDetails.ts), by path: the MusicBrainz id asked, and what came of it. */

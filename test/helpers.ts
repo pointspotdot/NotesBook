@@ -32,6 +32,7 @@ export const PT_LAYOUT: VaultRoles = {
   mediaHub: '',
   mediaTemplate: '',
   peopleFolder: '',
+  linearFolder: '',
   trainingLog: { note: `${TREINO}/YYYY-MM Treinos.md`, template: `${TEMPLATES}/Treinos do mês.md` },
   monthlyNotes: [{ note: '40 \u{1F4AA} Saúde/Mensal/YYYY-MM Saúde.md', template: `${TEMPLATES}/Saúde mensal.md` }],
   medicationNote: '',

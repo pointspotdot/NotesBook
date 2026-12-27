@@ -21,6 +21,16 @@ to the other at any time.
 In **Settings → Obsidian**. It shows what is missing, sets Obsidian's settings for you, and takes you to each plugin to
 install. You open the folder in Obsidian and install the plugins yourself.
 
+### How do I use NotesBook from Obsidian?
+
+Open the day's note there: tick your habits and tasks, and write below the agenda. [Using NotesBook in
+Obsidian](obsidian.md) has what you can type, the boards, and what to leave alone.
+
+### Why did something I wrote in Obsidian disappear?
+
+It was probably between two lines that begin with `%% vault-sync`. NotesBook writes what is between them again at each
+refresh. Write above or below them, and it stays.
+
 ### How do I save what I write?
 
 You don't have to: it is saved a moment after you stop typing, and the top of the note says so. If something could not
@@ -116,6 +126,32 @@ At the next update, a few minutes later. To send it at once, right-click the ico
 On the page **Tasks**: write it, choose its list and, if you like, a day. It goes to Google at the next update. NotesBook
 doesn't make calendar events: do that in Google Calendar.
 
+## Linear
+
+### How do I connect Linear?
+
+Make a personal API key in Linear, paste it in **Settings → Google → Accounts**, under **Linear**, and choose **Connect**.
+You don't need a Google account. [Linear](linear.md) shows where the key is made.
+
+### Why don't I see an issue in my agenda?
+
+The agenda has the issues assigned to you that are in progress, or due today or earlier. To see all the open ones, turn on
+**A note for each issue** in **Settings → Google → Accounts**: they get a page with a board.
+
+### How do I make an issue?
+
+On the page **Tasks**, choose **Linear** as the list. In Obsidian, write a task with `#linear`. Linear gets it, and the two
+are ticked together.
+
+### How do I change an issue, or give it to someone?
+
+Choose **Change** beside it, in **Today** or **Tasks**: its state, its priority, its day and who it is for. In Obsidian, change
+the properties of its note, or drag its card on the board.
+
+### Can others see what I write in an issue's note?
+
+They see the description, and a comment once you send it. What you write in the rest of the note stays in your vault.
+
 ## Habits and reminders
 
 ### How do I add a habit?
@@ -140,7 +176,12 @@ to it.
 ### How do I put NotesBook on my phone?
 
 Go to **Settings → Phone → The app**, which has the app and what is left to do. It is for Android only.
-[Phone app](phone-app.md) has every step.
+[Phone app](phone-app.md) has every step, and [Using NotesBook on your phone](using-the-phone.md) what to do after.
+
+### What does the phone app ask permission for, and why?
+
+For the folder with your notes and, if your habits use them, for your steps, sleep and the like. It has no internet access,
+so it can't send them anywhere. [The permissions, and why](using-the-phone.md#the-permissions-and-why) goes one by one.
 
 ### Why isn't a note on my phone yet?
 

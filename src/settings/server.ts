@@ -5,6 +5,7 @@
 // session cookie from a page token is needed; requests that change something must come from the page
 // itself (Origin http://127.0.0.1:<port>). Responses are never cached and the page can't be framed.
 
+import { LINEAR_KEY, LINEAR_KEYS_PAGE, type LinearApi, LinearAuthError, linearApi, readLinearKey, removeLinearKey, saveLinearKey } from '../linear.ts';
 import { compareVersions, PC_VERSION, type ReleaseInfo } from '../updates.ts';
 import type { UpdateResult } from '../updater.ts';
 import type { ServiceStatus } from '../control.ts';
@@ -33,7 +34,8 @@ import { isDate } from '../notebook.ts';
 import { type Alone, MAX_NOTE_REQUEST, NotebookApi, SENDS_FILE } from './notebookApi.ts';
 import { screenGuides } from './screenGuides.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
-import { editSettings, readSettings, saveSettings } from './save.ts';
+import { editSettings, readSettings, rolesOf, saveSettings } from './save.ts';
+import { boardIn } from '../notebookFilters.ts';
 import type { HabitDef } from '../habits.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { VaultIO } from '../vault/io.ts';
@@ -75,7 +77,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css'
 
 /** The help pages, in this order: docs/<name>.md. */
 export const HELP_DOCS = [
-  'questions', 'notebook', 'getting-started', 'google-setup', 'phone-app', 'settings', 'vault-roles-and-habits', 'how-it-works', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
+  'questions', 'notebook', 'getting-started', 'google-setup', 'using-the-phone', 'phone-app', 'settings', 'linear', 'vault-roles-and-habits', 'how-it-works', 'obsidian', 'obsidian-settings', 'projects', 'kits', 'troubleshooting',
 ];
 /** Those about the notebook: only when it's turned on. */
 const NOTEBOOK_DOCS = ['questions', 'notebook'];
@@ -87,7 +89,7 @@ const NOTEBOOK_DOCS = ['questions', 'notebook'];
 const READS = new Set(['/api/notebook/links', '/api/notebook/language', '/api/notebook/kind', '/api/notebook/show', '/api/notebook/going', '/api/notebook/folded']);
 const ONLY_READS = 'This notebook only reads for now: nothing was changed.';
 /** What writes notes, and nothing else. */
-const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'week-project', 'media', 'habit', 'task', 'tick', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-file', 'add-craft', 'left-off', 'photo', 'training', 'plan', 'plan-done', 'period', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc', 'add-recipe', 'shop'].map((r) => `/api/notebook/${r}`));
+const NOTES = new Set(['project', 'update', 'day', 'sync', 'put-back', 'new', 'inbox', 'file', 'week-project', 'media', 'habit', 'task', 'tick', 'linear-assign', 'linear-project', 'linear-create', 'linear-comment', 'linear-state', 'issue-change', 'linear-change', 'add-task', 'add-note', 'sort', 'add-play', 'sort-play', 'game', 'add-game', 'oracle', 'source', 'page', 'attach', 'add-image', 'add-file', 'add-craft', 'left-off', 'photo', 'training', 'plan', 'plan-done', 'period', 'medication', 'month-note', 'add-appointment', 'with', 'without', 'person', 'add-person', 'studying', 'celebration', 'add-practice', 'add-study', 'add-drawn', 'add-misc', 'add-recipe', 'shop'].map((r) => `/api/notebook/${r}`));
 const ONLY_NOTES = 'This notebook only writes notes for now: the settings were not changed.';
 
 /** What the page shows of the running service. */
@@ -140,6 +142,8 @@ export interface PageDeps {
   now?: () => Date;
   /** Setup mode (setup.ts): there are no settings yet, and only the setup steps are served. */
   setup?: SetupDeps;
+  /** Linear (linear.ts): where its key is kept, and its API; overridable in tests. */
+  linear?: { dir?: string; api?: (apiKey: string) => LinearApi };
   /** Update now (updater.ts); left out by tests that don't need it. */
   update?: {
     installed(): boolean;
@@ -451,6 +455,52 @@ export class SettingsPage {
           this.updating = false;
           return json(500, { error: (e as Error).message });
         }
+      }
+      // Linear: its API key, kept on this PC only (never in the settings, so never in an export or the vault).
+      case route === 'GET /api/linear': {
+        const key = await readLinearKey(deps.linear?.dir);
+        const c = config();
+        const folder = c.vault.linearFolder;
+        const board = folder ? await boardIn(c, folder) : null;
+        const notes = { folder, board: board && { vault: path.basename(c.vaultPath), file: board } };
+        if (!key) return json(200, { connected: false, keysPage: LINEAR_KEYS_PAGE, notes });
+        try {
+          const viewer = await (deps.linear?.api ?? linearApi)(key).viewer();
+          return json(200, { connected: true, state: 'connected', viewer, keysPage: LINEAR_KEYS_PAGE, notes });
+        } catch (e) {
+          return json(200, { connected: true, state: e instanceof LinearAuthError ? 'refused' : 'unknown', error: (e as Error).message, keysPage: LINEAR_KEYS_PAGE, notes });
+        }
+      }
+      case route === 'POST /api/linear': {
+        const key = String(body?.apiKey ?? '').trim();
+        if (!LINEAR_KEY.test(key)) {
+          return json(400, { ok: false, errors: [{ field: 'linearKey', message: 'A Linear API key starts with lin_api_, followed by letters and digits.' }] });
+        }
+        // Tried first: a key Linear refuses is never saved.
+        let viewer;
+        try {
+          viewer = await (deps.linear?.api ?? linearApi)(key).viewer();
+        } catch (e) {
+          const message = e instanceof LinearAuthError ? 'Linear refused this key: check it, or make a new one.' : (e as Error).message;
+          return json(400, { ok: false, errors: [{ field: 'linearKey', message }] });
+        }
+        await saveLinearKey(key, deps.linear?.dir);
+        deps.refresh();
+        return json(200, { ok: true, viewer });
+      }
+      // A note for each issue, in this folder of the vault; none: no more are made, and the ones there stay.
+      case route === 'POST /api/linear/notes': {
+        const r = await editSettings(deps.configPath, (raw) => {
+          // With the defaults: a `vault` block turns off what it leaves out.
+          raw.vault = { ...rolesOf(raw), linearFolder: body?.on === true ? 'Linear' : '' };
+        });
+        if (r.ok) deps.refresh();
+        return json(r.ok ? 200 : 400, r.ok ? { ok: true } : r);
+      }
+      case route === 'POST /api/linear/remove': {
+        await removeLinearKey(deps.linear?.dir);
+        deps.refresh();
+        return json(200, { ok: true });
       }
       case route === 'GET /api/accounts': {
         const c = config();

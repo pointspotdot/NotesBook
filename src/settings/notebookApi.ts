@@ -6,6 +6,11 @@ import { readProperty } from '../vault/frontmatter.ts';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { type Config, loadConfig } from '../config.ts';
+import { hasLinearKey, type LinearApi, linearApi, LinearAuthError, LinearError, PRIORITIES, readLinearKey, safeLinearUrl } from '../linear.ts';
+import { inOrder, said } from '../linearNotes.ts';
+import { issueChanged, issuesPage } from '../notebookIssues.ts';
+import { loadState } from '../state.ts';
+import { setOrAddProperties } from '../vault/frontmatter.ts';
 import { NoteEditor, NoteError } from '../noteEditor.ts';
 import { addDays, localDate } from '../dates.ts';
 import * as notebook from '../notebook.ts';
@@ -22,7 +27,7 @@ import { heatmaps } from '../notebookHeat.ts';
 import { homeMonth, readHome } from '../notebookHome.ts';
 import { readInbox, waiting, withInboxes } from '../notebookInbox.ts';
 import { isWeek, readWeek, weekProject } from '../notebookWeek.ts';
-import { makeBase, readFilters } from '../notebookFilters.ts';
+import { boardIn, makeBase, readFilters } from '../notebookFilters.ts';
 import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
 import { deleteNote, linksTo, undoDelete } from '../notebookTrash.ts';
@@ -59,11 +64,31 @@ export const SENDS_FILE: Record<string, number> = { [SENDS_PDF]: MAX_PDF, [SENDS
 /** Runs a job while the service isn't refreshing, with the settings as they are then; it refreshes after. */
 export type Alone = <T>(job: () => Promise<T>) => Promise<T>;
 
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
+
 export class NotebookApi {
   private editor: { vault: string; editor: NoteEditor } | null = null;
   /** Overridable in tests. */
   openFile = openFile;
   readPage: ReadPage = readPage;
+  linearOn = () => hasLinearKey();
+  linearWith = async (): Promise<LinearApi | null> => {
+    const key = await readLinearKey();
+    return key ? linearApi(key) : null;
+  };
+
+  /** Something asked of Linear now, with what went wrong in words the page knows. */
+  private async inLinear<T>(ask: (linear: LinearApi) => Promise<T>): Promise<T> {
+    const linear = await this.linearWith();
+    if (!linear) throw new NoteError('Linear is not connected.');
+    try {
+      return await ask(linear);
+    } catch (e) {
+      if (e instanceof LinearAuthError) throw new NoteError('Linear refused the API key: enter a new one in Settings → Google → Accounts.');
+      if (e instanceof LinearError) throw new NoteError(e.status === undefined ? 'Linear can’t be reached now. Try again later.' : 'Linear did not accept it. Try it there.');
+      throw e;
+    }
+  }
 
   /** At the start: a folder that was being moved when NotesBook ended. */
   finishMove(c: Config, configPath: string) {
@@ -120,7 +145,7 @@ export class NotebookApi {
       switch (route) {
         case 'GET /api/notebook': {
           const dividers = await notebook.dividerPages(c);
-          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers, inbox: notebook.inboxOf(c), waiting: await waiting(c, withInboxes(dividers)), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), apart: mode.apart, readOnly: mode.readOnly });
+          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, linear: this.linearOn(), taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers, inbox: notebook.inboxOf(c), waiting: await waiting(c, withInboxes(dividers)), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), columns: await notebook.pagesAsColumns(c.stateDir), folded: await notebook.foldedParts(c.stateDir), apart: mode.apart, readOnly: mode.readOnly });
         }
         case 'POST /api/notebook/language':
           await notebook.setWindowLanguage(c.stateDir, body?.language);
@@ -423,7 +448,7 @@ export class NotebookApi {
           return json(200, { book });
         }
         case 'GET /api/notebook/projects':
-          return json(200, await notebook.projects(c, asked('folder'), now));
+          return json(200, { ...(await notebook.projects(c, asked('folder'), now)), board: await boardIn(c, asked('folder')) });
         case 'POST /api/notebook/project':
           return await change(text('note'), (t) => notebook.projectIn(t, body.state, localDate(now), c.language));
         case 'POST /api/notebook/update':
@@ -497,6 +522,80 @@ export class NotebookApi {
         case 'POST /api/notebook/task':
           await tickInDay(c, body, sameDay(), edit, body.other === true && body.date !== localDate(now));
           return json(200, { ok: true });
+        // Who a Linear issue in the day's tasks can be given to, and giving it: straight to Linear, then a refresh.
+        case 'GET /api/notebook/linear-people':
+        case 'POST /api/notebook/linear-assign': {
+          const ref = (await loadState(c.stateDir)).tasks[route.startsWith('GET') ? asked('id') : text('id')];
+          if (ref?.source !== 'linear') throw new NoteError('This task has just changed in the note. Try again.');
+          if (route.startsWith('GET')) return json(200, { people: (await this.inLinear((l) => l.people(ref.listId))).map(({ id, name }) => ({ id, name })) });
+          const person = text('person');
+          await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.assign(ref.taskId, person)));
+          return json(200, { ok: true });
+        }
+        // Where a new issue can go and to whom, and making it. The page chooses its ID, so sending it again makes no other.
+        case 'GET /api/notebook/linear-teams':
+          return json(200, await this.inLinear(async (l) => {
+            const { id: me, teams } = await l.me();
+            return { me, teams: await Promise.all(teams.map(async (t) => ({ id: t.id, name: t.name, people: (await l.people(t.id)).map(({ id, name }) => ({ id, name })) }))) };
+          }));
+        case 'POST /api/notebook/linear-create': {
+          const [id, teamId, assigneeId, dueDate] = [text('id'), text('team'), text('person'), text('due')];
+          const title = text('title').replace(/\s+/g, ' ').trim();
+          if (!title) throw new NoteError('Write what is to be done.');
+          if (!UUID.test(id) || (dueDate && !notebook.isDate(dueDate))) throw new NoteError('Unknown day.');
+          const made = await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.create({ id, teamId, title: title.slice(0, 500), assigneeId, ...(dueDate ? { dueDate } : {}) })));
+          return json(200, { issue: made.identifier, url: safeLinearUrl(made.url) ?? null });
+        }
+        // The state of an issue in the day's tasks, straight to Linear too.
+        case 'GET /api/notebook/linear-states':
+        case 'POST /api/notebook/linear-state': {
+          const ref = (await loadState(c.stateDir)).tasks[route.startsWith('GET') ? asked('id') : text('id')];
+          if (ref?.source !== 'linear') throw new NoteError('This task has just changed in the note. Try again.');
+          if (route.startsWith('GET')) return json(200, { states: inOrder(await this.inLinear((l) => l.states(ref.listId))).map(({ id, name }) => ({ id, name })) });
+          const to = text('state');
+          await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.setState(ref.taskId, to)));
+          return json(200, { ok: true });
+        }
+        case 'GET /api/notebook/issues':
+          return json(200, { ...(await issuesPage(c, asked('folder'), now)), board: await boardIn(c, asked('folder')) });
+        // A comment on the issue a note is about. The page chooses its ID, so sending it again makes no other.
+        case 'POST /api/notebook/linear-comment': {
+          const issue = said((await this.editorFor(c).open(text('note'))) ?? '', 'issue');
+          const issueId = Object.entries((await loadState(c.stateDir)).linear?.notes ?? {}).find(([, n]) => n.issue === issue)?.[0];
+          if (!issue || !issueId) throw new NoteError('This note is not an issue’s.');
+          const comment = text('text').trim();
+          if (!comment || !UUID.test(text('id'))) throw new NoteError('Write the comment first.');
+          await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.comment({ id: text('id'), issueId, body: comment })));
+          return json(200, { ok: true });
+        }
+        // The day or the priority of an issue in the day's tasks.
+        case 'POST /api/notebook/linear-change': {
+          const ref = (await loadState(c.stateDir)).tasks[text('id')];
+          if (ref?.source !== 'linear') throw new NoteError('This task has just changed in the note. Try again.');
+          const value = text('value');
+          const priority = PRIORITIES.indexOf(value);
+          if (body.what === 'due' ? value && !notebook.isDate(value) : body.what !== 'priority' || priority < 0) throw new NoteError('Unknown day.');
+          await (mode.alone ?? ((run) => run()))(() => this.inLinear((l) => l.change(ref.taskId, body.what === 'due' ? { dueDate: value || null } : { priority })));
+          return json(200, { ok: true });
+        }
+        // In its note, as a card dragged in Obsidian: the refresh that follows sends it, or a later one when Linear can't be reached.
+        case 'POST /api/notebook/issue-change': {
+          const to = await issueChanged(c, text('what'), text('value'));
+          await (mode.alone ?? ((run) => run()))(() => edit(text('note'), to));
+          return json(200, { ok: true });
+        }
+        case 'GET /api/notebook/linear-projects':
+          return json(200, { projects: (await this.inLinear((l) => l.projects())).filter((p) => safeLinearUrl(p.url)) });
+        case 'POST /api/notebook/linear-project': {
+          const link = safeLinearUrl(text('url'));
+          if (!link) throw new NoteError('This is not a Linear project.');
+          await (mode.alone ?? ((run) => run()))(() => edit(text('note'), (t) => {
+            const next = setOrAddProperties(t, { linear: link });
+            if (next === null && readProperty(t, 'linear') === undefined) throw new NoteError('This note has no properties to write in.');
+            return next ?? t;
+          }));
+          return json(200, { ok: true });
+        }
         case 'GET /api/notebook/tasks':
           return json(200, await readTaskPage(c, now));
         case 'POST /api/notebook/tick':

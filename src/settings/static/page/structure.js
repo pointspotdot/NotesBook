@@ -14,7 +14,7 @@ export function openReview() {
 }
 
 /** The folder paths that suggest the vault's folders as you type. */
-const FOLDER_FIELDS = new Set(['dailyFolder', 'templatesFolder', 'inboxFolder', 'tasksFolder', 'reviewsFolder', 'mediaFolder', 'peopleFolder', 'phone.folder']);
+const FOLDER_FIELDS = new Set(['dailyFolder', 'templatesFolder', 'inboxFolder', 'tasksFolder', 'reviewsFolder', 'mediaFolder', 'peopleFolder', 'linearFolder', 'phone.folder']);
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -72,7 +72,7 @@ export function renderStructure() {
   const parts = el('div', { class: 'field two-col' },
     el('div', { class: 'field-label' }, el('strong', { id: 'review-parts', text: tr`What it has` }), el('div', { class: 'hint', text: tr`From the next review on. What you write in the note is always yours.` })),
     el('div', { class: 'field-input', role: 'group', 'aria-labelledby': 'review-parts', 'data-field': 'vault.review.leaveOut' },
-      [['week', tr`The days, with what each one had`], ['clear', tr`What is to clear: the inboxes and the overdue tasks`], ['next', tr`Next week's events`], ['projects', tr`Stalled projects`], ['habits', tr`The habits`], ['media', tr`What you read, watched and made`]].map(([id, name]) =>
+      [['week', tr`The days, with what each one had`], ['issues', tr`The Linear issues you finished, when Linear is connected`], ['clear', tr`What is to clear: the inboxes and the overdue tasks`], ['next', tr`Next week's events`], ['projects', tr`Stalled projects`], ['habits', tr`The habits`], ['media', tr`What you read, watched and made`]].map(([id, name]) =>
         el('label', { class: 'one-of' }, el('input', { type: 'checkbox', checked: !v.review.leaveOut.includes(id), on: { change: (e) => {
           v.review.leaveOut = v.review.leaveOut.filter((p) => p !== id).concat(e.target.checked ? [] : [id]);
           changed();
@@ -111,6 +111,7 @@ export function renderStructure() {
       field(tr`Templates folder`, 'templatesFolder', text(v, 'templatesFolder'), tr`As set in Obsidian's Templates plugin. Tagged tasks in it are never synced.`),
       field(tr`Inbox`, 'inboxFolder', text(v, 'inboxFolder'), tr`Where Obsidian puts new notes, and calendar event notes by default.`),
       field(tr`Tasks folder`, 'tasksFolder', text(v, 'tasksFolder'), tr`Where the synced task lists' mirror notes are.`),
+      field(tr`Linear issues folder`, 'linearFolder', text(v, 'linearFolder', 'Linear'), tr`Optional: a note for each open Linear issue, and their board, go there (see Accounts). Empty: none.`),
     ),
     group(tr`Notes`, () => tr`Home: ${v.homeNote} · Habits: ${v.habitsNote}`,
       field(tr`Calendar event template`, 'eventTemplate', text(v, 'eventTemplate'), tr`Notes for calendar events are made from it.`),
