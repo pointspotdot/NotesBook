@@ -31,11 +31,13 @@ export function tokensDir(): string {
 
 /** Whether a folder is in the temp folder, as the example vault is. Short names (PERSON~1) are the same folder. */
 export function inTemp(dir: string): boolean {
-  const real = (p: string) => {
+  // What isn't there yet is taken from the nearest folder that is: its short name counts too.
+  const real = (p: string): string => {
+    const full = path.resolve(p);
     try {
-      return realpathSync.native(p);
+      return realpathSync.native(full);
     } catch {
-      return path.resolve(p);
+      return path.dirname(full) === full ? full : path.join(real(path.dirname(full)), path.basename(full));
     }
   };
   const rel = path.relative(real(os.tmpdir()), real(dir));
