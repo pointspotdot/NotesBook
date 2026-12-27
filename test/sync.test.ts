@@ -104,6 +104,16 @@ class FakeLinear implements LinearApi {
     if (this.offline) throw new LinearError("Linear can't be reached");
     return structuredClone(this.issues_);
   }
+  async withOthers(): Promise<LinearIssue[]> {
+    return [];
+  }
+  async byId(): Promise<LinearIssue[]> {
+    return [];
+  }
+  async states() {
+    return [];
+  }
+  async setState() {}
   async setDone(issueId: string, _team: string, done: boolean) {
     if (this.refused) throw new LinearAuthError('refused');
     this.sent.push(`${issueId}:${done}`);
@@ -115,7 +125,7 @@ class FakeLinear implements LinearApi {
 
 const issue = (id: string, identifier: string, title: string, over: Partial<LinearIssue> = {}): LinearIssue => ({
   id, identifier, title, url: `https://linear.app/example/issue/${identifier}/x`, dueDate: null, stateType: 'unstarted',
-  teamId: 'team1', teamKey: 'ENG', completedAt: null, ...over,
+  stateName: 'Todo', assignee: 'Pat', teamId: 'team1', teamKey: 'ENG', completedAt: null, canceledAt: null, ...over,
 });
 
 /** How an issue's line begins. */
@@ -1045,7 +1055,7 @@ test('Linear: a refused key keeps its lines and ticks, says so, and sends the ti
   assert.ok(text.includes('- [x] [ENG-2]('), 'tick kept');
   assert.ok(text.includes('- [ ] [ENG-1]('), 'other issues kept');
   assert.match(text, /o Linear recusou a chave da API/);
-  assert.match(text, /1 marcação por enviar ao Linear/);
+  assert.match(text, /1 mudança por enviar ao Linear/);
   assert.deepEqual(linear!.sent, []);
 
   linear!.refused = false;

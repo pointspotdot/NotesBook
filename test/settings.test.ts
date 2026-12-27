@@ -107,8 +107,8 @@ async function startPage(extra: Partial<ConstructorParameters<typeof SettingsPag
           if (key !== GOOD_LINEAR_KEY) throw new LinearAuthError('refused');
           return { name: 'Pat', email: 'pat@example.test', organization: 'Example' };
         },
-        issues: async () => [],
-        setDone: async () => {},
+        issues: async () => [], withOthers: async () => [], byId: async () => [], states: async () => [],
+        setDone: async () => {}, setState: async () => {},
       }),
     },
     ...extra,
@@ -586,6 +586,15 @@ test('Linear: a key is tried before it is kept, never goes into the settings, an
     assert.equal(await fs.readFile(configPath, 'utf8'), settingsBefore, 'not in the settings');
     assert.ok(!JSON.stringify((await call('POST', '/api/settings/export', {})).data).includes(GOOD_LINEAR_KEY), 'not in an export');
 
+    assert.deepEqual(got.notes, { folder: '', board: null });
+    const review = JSON.parse(readFileSync(path.join(dir, 'config.json'), 'utf8')).vault?.reviewsFolder;
+    assert.equal((await call('POST', '/api/linear/notes', { on: true })).status, 200);
+    const vault = JSON.parse(readFileSync(path.join(dir, 'config.json'), 'utf8')).vault;
+    assert.equal(vault.linearFolder, 'Linear');
+    if (review !== undefined) assert.equal(vault.reviewsFolder, review);
+    assert.equal((await call('GET', '/api/linear')).data.notes.folder, 'Linear');
+    assert.equal((await call('POST', '/api/linear/notes', { on: false })).status, 200);
+    assert.equal((await call('GET', '/api/linear')).data.notes.folder, '');
     assert.equal((await call('POST', '/api/linear/remove')).status, 200);
     assert.equal((await call('GET', '/api/linear')).data.connected, false);
   });

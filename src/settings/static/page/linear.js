@@ -19,7 +19,7 @@ export async function loadLinear() {
     return box.replaceChildren(about, el('div', { class: 'row' },
       el('div', { class: 'grow' }, el('strong', { text: 'Linear' }), who ? el('span', { class: 'muted', text: `  ${who}` }) : null,
         el('div', { class: 'hint', text: tr`Connected with your personal API key, kept on this PC only.` })),
-      pill('connected'), remove()));
+      pill('connected'), remove()), notesRow(d.notes));
   }
   const input = el('input', { type: 'password', id: 'linear-key', 'data-field': 'linearKey', placeholder: 'lin_api_…', autocomplete: 'off', spellcheck: 'false' });
   const problem = d.connected
@@ -35,6 +35,28 @@ export async function loadLinear() {
     el('div', { class: 'actions' },
       el('button', { type: 'button', text: tr`Connect`, on: { click: () => connectLinear(input) } }),
       d.connected ? remove() : ''));
+}
+
+/** A note for each issue, and their board in Obsidian: on or off. */
+function notesRow({ folder, board }) {
+  const turn = (on) => async (e) => {
+    e.target.disabled = true;
+    const r = await api('POST', '/api/linear/notes', { on });
+    if (!r.data?.ok) {
+      e.target.disabled = false;
+      return showToast(said(r.data?.errors?.[0]?.message ?? r.data?.error) || tr`Could not change it.`, 'err');
+    }
+    showToast(on ? tr`The issues' notes are made at the next refresh.` : tr`No more notes are made. The ones there stay in the vault.`);
+    loadLinear();
+  };
+  const open = board ? el('a', { href: `obsidian://open?vault=${encodeURIComponent(board.vault)}&file=${encodeURIComponent(board.file)}`, text: tr`Open the board in Obsidian` }) : null;
+  return el('div', { class: 'row', id: 'linear-notes' },
+    el('div', { class: 'grow' }, el('strong', { text: tr`A note for each issue` }),
+      el('div', { class: 'hint' }, folder
+        ? tr`In the folder ${folder}: your open issues, and those you made for someone else. Drag a card on the board, and its status changes in Linear.`
+        : tr`Your open issues, and those you made for someone else, as notes in a Linear folder of the vault, with a kanban board in Obsidian (1.14 or later). Their titles and people are then in your vault, and go where it syncs.`,
+      ...(open ? [' ', open] : []))),
+    folder ? el('button', { type: 'button', text: tr`Stop making them`, on: { click: turn(false) } }) : el('button', { type: 'button', text: tr`Make them`, on: { click: turn(true) } }));
 }
 
 async function connectLinear(input) {

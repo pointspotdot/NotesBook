@@ -51,6 +51,15 @@ export interface State {
   mediaDates?: Record<string, { start?: string; end?: string }>;
   /** Each project's state as last seen (projectDates.ts), by path: finishing it gives it the day. */
   projectStates?: Record<string, 'now' | 'other' | 'paused' | 'finished'>;
+  /** Linear's issues with a note of their own (linearNotes.ts), by the issue's ID. */
+  linear?: {
+    folder: string;
+    notes: Record<string, { issue: string; team: string; state: string; closed?: true }>;
+    /** The statuses the board has had a column for: one taken off it isn't put back. */
+    columns: string[];
+    /** The board was made: never again, even if it's deleted. */
+    board?: true;
+  };
   /** Each artist note's albums (discography.ts), by path: the name asked, and what came of it. */
   discographies?: Record<string, { name: string; at: string; result: 'found' | 'ambiguous' | 'none' | 'error'; albums: { title: string; year: string }[] }>;
   /** Each album note's tracks by disc (mediaDetails.ts), by path: the MusicBrainz id asked, and what came of it. */

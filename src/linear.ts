@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // linear.ts
-// Linear (linear.app) issues in today's agenda: the few GraphQL calls that needs, with plain fetch.
+// Linear (linear.app) issues in today's agenda, and in notes of their own (linearNotes.ts): the few GraphQL calls that
+// needs, with plain fetch.
 //
 // - Connected with a personal API key (Linear: Settings → Account → Security & Access), saved on this PC only, next to
 //   the Google sign-ins and encrypted like them (linear\key.json in %LOCALAPPDATA%\notesbook-os). Never in the settings, the vault, the
@@ -8,9 +9,9 @@
 // - Read: the issues assigned to you that are open, plus those completed since yesterday (so a tick done in Linear
 //   shows as ticked rather than disappearing).
 // - Written: only an issue's status, when you tick or untick it in the daily note: the team's first "completed"
-//   status, or back to its first "unstarted" one (backlog when it has none).
+//   status, or back to its first "unstarted" one (backlog when it has none); or to the one its note was given.
 //
-// Linear allows 2,500 requests an hour for an API key; a refresh makes one or two (more only for over 50 open issues).
+// Linear allows 2,500 requests an hour for an API key; a refresh makes a few (more only for over 50 open issues).
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -41,10 +42,23 @@ export interface LinearIssue {
   dueDate: string | null;
   /** triage, backlog, unstarted, started, completed, canceled or duplicate. */
   stateType: string;
+  /** The status, by the team's own name for it. */
+  stateName: string;
+  /** Who it is assigned to; '' for no one. */
+  assignee: string;
   teamId: string;
   teamKey: string;
   /** ISO instant, or null. */
   completedAt: string | null;
+  canceledAt: string | null;
+}
+
+/** One of a team's statuses. */
+export interface LinearState {
+  id: string;
+  name: string;
+  type: string;
+  position: number;
 }
 
 export interface LinearViewer {
@@ -59,6 +73,12 @@ export interface LinearApi {
   issues(completedSince: Date): Promise<LinearIssue[]>;
   /** Completes the issue (done) or reopens it. */
   setDone(issueId: string, teamId: string, done: boolean): Promise<void>;
+  /** Open, made by you and assigned to someone else. */
+  withOthers(): Promise<LinearIssue[]>;
+  /** These ones, whatever their status; one that's gone (deleted, archived) is left out. */
+  byId(ids: string[]): Promise<LinearIssue[]>;
+  states(teamId: string): Promise<LinearState[]>;
+  setState(issueId: string, stateId: string): Promise<void>;
 }
 
 /** A key as Linear makes them: lin_api_ and letters and digits. Anything else is refused before it's sent. */
@@ -66,19 +86,42 @@ export const LINEAR_KEY = /^lin_api_[A-Za-z0-9]{20,100}$/;
 
 const PAGE = 50;
 const MAX_PAGES = 4;
-const DONE_TYPES = ['completed', 'canceled', 'duplicate'];
+export const DONE_TYPES = ['completed', 'canceled', 'duplicate'];
+const FIELDS = 'nodes { id identifier title url dueDate completedAt canceledAt state { type name } team { id key } assignee { name } } pageInfo { hasNextPage endCursor }';
+const OPEN = `state: { type: { nin: ${JSON.stringify(DONE_TYPES)} } }`;
 
 const ISSUES = `query Issues($after: String, $since: DateTimeOrDuration!) {
   viewer {
     assignedIssues(first: ${PAGE}, after: $after, filter: { or: [
-      { state: { type: { nin: ${JSON.stringify(DONE_TYPES)} } } },
+      { ${OPEN} },
       { completedAt: { gte: $since } }
-    ] }) {
-      nodes { id identifier title url dueDate completedAt state { type } team { id key } }
-      pageInfo { hasNextPage endCursor }
-    }
+    ] }) { ${FIELDS} }
   }
 }`;
+const WITH_OTHERS = `query WithOthers($after: String) {
+  viewer {
+    createdIssues(first: ${PAGE}, after: $after, filter: { ${OPEN}, assignee: { null: false, isMe: { eq: false } } }) { ${FIELDS} }
+  }
+}`;
+const BY_ID = `query ById($ids: [ID!]) { issues(first: ${PAGE}, filter: { id: { in: $ids } }) { ${FIELDS} } }`;
+
+function readIssues(conn: any): LinearIssue[] {
+  const instant = (x: unknown) => (typeof x === 'string' ? x : null);
+  return (conn?.nodes ?? []).filter((n: any) => n?.id && n.identifier && n.team?.id).map((n: any) => ({
+    id: String(n.id),
+    identifier: String(n.identifier),
+    title: String(n.title ?? ''),
+    url: String(n.url ?? ''),
+    dueDate: typeof n.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(n.dueDate) ? n.dueDate : null,
+    stateType: String(n.state?.type ?? ''),
+    stateName: String(n.state?.name ?? ''),
+    assignee: String(n.assignee?.name ?? ''),
+    teamId: String(n.team.id),
+    teamKey: String(n.team.key ?? ''),
+    completedAt: instant(n.completedAt),
+    canceledAt: instant(n.canceledAt),
+  }));
+}
 
 export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpoint = LINEAR_API): LinearApi {
   async function call<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
@@ -108,20 +151,35 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
     return body.data as T;
   }
 
-  // A team's statuses for ticking: looked up once per team.
-  const statuses = new Map<string, { completed?: string; reopen?: string }>();
-  async function teamStatuses(teamId: string) {
-    const known = statuses.get(teamId);
-    if (known) return known;
+  // A team's statuses: looked up once per team.
+  const known = new Map<string, LinearState[]>();
+  async function states(teamId: string): Promise<LinearState[]> {
+    if (!known.has(teamId)) {
+      const data = await call<any>('query States($id: String!) { team(id: $id) { states(first: 100) { nodes { id name type position } } } }', { id: teamId });
+      known.set(teamId, [...(data?.team?.states?.nodes ?? [])].sort((x, y) => x.position - y.position));
+    }
+    return known.get(teamId)!;
+  }
+
+  async function pages(query: string, variables: Record<string, unknown>, connection: string): Promise<LinearIssue[]> {
+    const out: LinearIssue[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const data: any = await call<any>(query, { ...variables, after });
+      const conn = data?.viewer?.[connection];
+      out.push(...readIssues(conn));
+      if (!conn?.pageInfo?.hasNextPage) break;
+      after = conn.pageInfo.endCursor;
+    }
+    return out;
+  }
+
+  async function setState(issueId: string, stateId: string): Promise<void> {
     const data = await call<any>(
-      `query States($id: String!) { team(id: $id) { states(first: 100, filter: { type: { in: ["completed", "unstarted", "backlog"] } }) { nodes { id type position } } } }`,
-      { id: teamId },
+      'mutation SetState($id: String!, $state: String!) { issueUpdate(id: $id, input: { stateId: $state }) { success } }',
+      { id: issueId, state: stateId },
     );
-    const nodes: { id: string; type: string; position: number }[] = data?.team?.states?.nodes ?? [];
-    const first = (type: string) => nodes.filter((n) => n.type === type).sort((a, b) => a.position - b.position)[0]?.id;
-    const found = { completed: first('completed'), reopen: first('unstarted') ?? first('backlog') };
-    statuses.set(teamId, found);
-    return found;
+    if (!data?.issueUpdate?.success) throw new LinearError('Linear did not change the issue');
   }
 
   return {
@@ -129,40 +187,21 @@ export function linearApi(apiKey: string, fetchImpl: typeof fetch = fetch, endpo
       const data = await call<any>('query { viewer { name email organization { name } } }');
       return { name: String(data.viewer?.name ?? ''), email: String(data.viewer?.email ?? ''), organization: String(data.viewer?.organization?.name ?? '') };
     },
-    async issues(completedSince) {
+    issues: (completedSince) => pages(ISSUES, { since: completedSince.toISOString() }, 'assignedIssues'),
+    withOthers: () => pages(WITH_OTHERS, {}, 'createdIssues'),
+    async byId(ids) {
       const out: LinearIssue[] = [];
-      let after: string | null = null;
-      for (let page = 0; page < MAX_PAGES; page++) {
-        const data: any = await call<any>(ISSUES, { after, since: completedSince.toISOString() });
-        const conn = data?.viewer?.assignedIssues;
-        for (const n of conn?.nodes ?? []) {
-          if (!n?.id || !n.identifier || !n.team?.id) continue;
-          out.push({
-            id: String(n.id),
-            identifier: String(n.identifier),
-            title: String(n.title ?? ''),
-            url: String(n.url ?? ''),
-            dueDate: typeof n.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(n.dueDate) ? n.dueDate : null,
-            stateType: String(n.state?.type ?? ''),
-            teamId: String(n.team.id),
-            teamKey: String(n.team.key ?? ''),
-            completedAt: typeof n.completedAt === 'string' ? n.completedAt : null,
-          });
-        }
-        if (!conn?.pageInfo?.hasNextPage) break;
-        after = conn.pageInfo.endCursor;
-      }
+      for (let i = 0; i < ids.length; i += PAGE) out.push(...readIssues((await call<any>(BY_ID, { ids: ids.slice(i, i + PAGE) }))?.issues));
       return out;
     },
+    states,
+    setState,
     async setDone(issueId, teamId, done) {
-      const s = await teamStatuses(teamId);
-      const stateId = done ? s.completed : s.reopen;
+      const all = await states(teamId);
+      const first = (type: string) => all.find((s) => s.type === type)?.id;
+      const stateId = done ? first('completed') : (first('unstarted') ?? first('backlog'));
       if (!stateId) throw new LinearError(`Linear: the team has no ${done ? 'completed' : 'open'} status to move the issue to`);
-      const data = await call<any>(
-        'mutation Done($id: String!, $state: String!) { issueUpdate(id: $id, input: { stateId: $state }) { success } }',
-        { id: issueId, state: stateId },
-      );
-      if (!data?.issueUpdate?.success) throw new LinearError('Linear did not change the issue');
+      await setState(issueId, stateId);
     },
   };
 }

@@ -527,7 +527,7 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     else err('vault.staleProjectDays', '"vault.staleProjectDays" must be a whole number of days, at least 1.');
   }
   // Media, the same way: off when left out; with a folder, the hub and the template are needed.
-  const optional = (key: 'mediaFolder' | 'peopleFolder') => (v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key], false));
+  const optional = (key: 'mediaFolder' | 'peopleFolder' | 'linearFolder') => (v[key] === undefined || v[key] === '' ? '' : inVault(v[key], `vault.${key}`, D[key] || 'Linear', false));
   const mediaFolder = optional('mediaFolder');
   const mediaNote = (key: 'mediaHub' | 'mediaTemplate') => {
     if (!mediaFolder) return '';
@@ -586,6 +586,7 @@ function parseRoles(raw: any, inVault: InVault, err: (field: string, message: st
     mediaHub: mediaNote('mediaHub'),
     mediaTemplate: mediaNote('mediaTemplate'),
     peopleFolder: optional('peopleFolder'),
+    linearFolder: optional('linearFolder'),
     trainingLog: v.trainingLog === undefined ? structuredClone(D.trainingLog) : monthly(v.trainingLog, 'vault.trainingLog', D.trainingLog, true),
     monthlyNotes:
       v.monthlyNotes === undefined

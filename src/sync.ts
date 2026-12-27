@@ -45,6 +45,7 @@ import { updateTtrpgCards } from './ttrpg.ts';
 import { updateDiscographies } from './discography.ts';
 import { followMediaDates } from './mediaStatus.ts';
 import { followProjects } from './projectDates.ts';
+import { sendIssueMoves, updateIssueNotes } from './linearNotes.ts';
 import { applyReviewActions, fillReview, makeReview } from './review.ts';
 import { mergeReviewConflicts } from './reviewConflicts.ts';
 import { mergeDayConflicts, rememberDays } from './dayConflicts.ts';
@@ -177,6 +178,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   const authFailed = new Set<string>();
   const unsent: string[] = [];
   const linear: LinearRun = { refused: false, unsent: [] };
+  try {
+    await sendIssueMoves(ctx, linear, warnings);
+  } catch (e) {
+    log.warn(`Linear's issue notes not read: ${(e as Error).stack ?? e}`);
+  }
   for (const date of daysBack(today, config.tickLookbackDays)) {
     await sendTicks(ctx, date, authFailed, unsent, linear);
   }
@@ -218,6 +224,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
 
   const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings, linear);
+  try {
+    await updateIssueNotes(ctx, linear);
+  } catch (e) {
+    log.warn(`Linear's issue notes not updated: ${(e as Error).stack ?? e}`);
+  }
   try {
     await updateHomeDays(ctx, today, authFailed, () => readHabitRecords(config, io, today));
   } catch (e) {
@@ -272,12 +283,17 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
 }
 
-/** Linear in this refresh: whether it refused the key, and the ticks not sent to it. */
-interface LinearRun {
+/** Linear in this refresh: whether it refused the key, and the changes not sent to it. */
+export interface LinearRun {
   refused: boolean;
   /** Read failed for another reason (offline): its lines stay as they are. */
   unreadable?: boolean;
   unsent: string[];
+  /** Your issues, once read for the agenda. */
+  issues?: LinearIssue[];
+  /** The issues whose note's status waits to be sent, and those whose status in the note Linear doesn't have. */
+  held?: Set<string>;
+  unknown?: Set<string>;
 }
 
 function attentionWarnings(authFailed: Set<string>, unsent: string[], t: Texts, linear?: LinearRun): string[] {
@@ -579,7 +595,7 @@ async function refreshAgenda(
   let issues: LinearIssue[] = [];
   if (ctx.linear && !linear.refused) {
     try {
-      issues = await ctx.linear.issues(completedSince);
+      issues = linear.issues = await ctx.linear.issues(completedSince);
     } catch (e) {
       if (e instanceof LinearAuthError) linear.refused = true;
       else {

@@ -34,7 +34,8 @@ import { isDate } from '../notebook.ts';
 import { type Alone, MAX_NOTE_REQUEST, NotebookApi, SENDS_FILE } from './notebookApi.ts';
 import { screenGuides } from './screenGuides.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
-import { editSettings, readSettings, saveSettings } from './save.ts';
+import { editSettings, readSettings, rolesOf, saveSettings } from './save.ts';
+import { boardIn } from '../notebookFilters.ts';
 import type { HabitDef } from '../habits.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { VaultIO } from '../vault/io.ts';
@@ -458,12 +459,16 @@ export class SettingsPage {
       // Linear: its API key, kept on this PC only (never in the settings, so never in an export or the vault).
       case route === 'GET /api/linear': {
         const key = await readLinearKey(deps.linear?.dir);
-        if (!key) return json(200, { connected: false, keysPage: LINEAR_KEYS_PAGE });
+        const c = config();
+        const folder = c.vault.linearFolder;
+        const board = folder ? await boardIn(c, folder) : null;
+        const notes = { folder, board: board && { vault: path.basename(c.vaultPath), file: board } };
+        if (!key) return json(200, { connected: false, keysPage: LINEAR_KEYS_PAGE, notes });
         try {
           const viewer = await (deps.linear?.api ?? linearApi)(key).viewer();
-          return json(200, { connected: true, state: 'connected', viewer, keysPage: LINEAR_KEYS_PAGE });
+          return json(200, { connected: true, state: 'connected', viewer, keysPage: LINEAR_KEYS_PAGE, notes });
         } catch (e) {
-          return json(200, { connected: true, state: e instanceof LinearAuthError ? 'refused' : 'unknown', error: (e as Error).message, keysPage: LINEAR_KEYS_PAGE });
+          return json(200, { connected: true, state: e instanceof LinearAuthError ? 'refused' : 'unknown', error: (e as Error).message, keysPage: LINEAR_KEYS_PAGE, notes });
         }
       }
       case route === 'POST /api/linear': {
@@ -482,6 +487,15 @@ export class SettingsPage {
         await saveLinearKey(key, deps.linear?.dir);
         deps.refresh();
         return json(200, { ok: true, viewer });
+      }
+      // A note for each issue, in this folder of the vault; none: no more are made, and the ones there stay.
+      case route === 'POST /api/linear/notes': {
+        const r = await editSettings(deps.configPath, (raw) => {
+          // With the defaults: a `vault` block turns off what it leaves out.
+          raw.vault = { ...rolesOf(raw), linearFolder: body?.on === true ? 'Linear' : '' };
+        });
+        if (r.ok) deps.refresh();
+        return json(r.ok ? 200 : 400, r.ok ? { ok: true } : r);
       }
       case route === 'POST /api/linear/remove': {
         await removeLinearKey(deps.linear?.dir);

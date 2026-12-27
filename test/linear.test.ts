@@ -23,7 +23,7 @@ function fakeLinear(answers: { status?: number; body: unknown }[]) {
 
 const node = (n: number, more = {}) => ({
   id: `u${n}`, identifier: `ENG-${n}`, title: `Issue ${n}`, url: `https://linear.app/example/issue/ENG-${n}/x`,
-  dueDate: null, completedAt: null, state: { type: 'started' }, team: { id: 'team1', key: 'ENG' }, ...more,
+  dueDate: null, completedAt: null, state: { type: 'started', name: 'In Progress' }, team: { id: 'team1', key: 'ENG' }, assignee: { name: 'Pat' }, ...more,
 });
 
 test('the key goes as it is (no Bearer); issues are read page by page', async () => {
@@ -66,7 +66,7 @@ test("ticking moves the issue to the team's first completed status, unticking to
 });
 
 test('which issues the agenda shows', () => {
-  const i = (over: Partial<LinearIssue>): LinearIssue => ({ id: 'u', identifier: 'ENG-1', title: 'T', url: '', dueDate: null, stateType: 'unstarted', teamId: 't', teamKey: 'ENG', completedAt: null, ...over });
+  const i = (over: Partial<LinearIssue>): LinearIssue => ({ id: 'u', identifier: 'ENG-1', title: 'T', url: '', dueDate: null, stateType: 'unstarted', teamId: 't', teamKey: 'ENG', completedAt: null, canceledAt: null, stateName: 'Todo', assignee: 'Pat', ...over });
   const today = '2026-11-30';
   assert.equal(showIssue(i({ stateType: 'started' }), today, false, localDate), true, 'in progress, no date');
   assert.equal(showIssue(i({ dueDate: '2026-11-30' }), today, false, localDate), true, 'due today');

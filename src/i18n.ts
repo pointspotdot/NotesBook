@@ -270,6 +270,8 @@ export interface Texts {
   /** Linear refused the API key (linear.ts). */
   linearRefused: string;
   linearUnsent: (n: number) => string;
+  /** A status typed in an issue's note that its team doesn't have. */
+  linearNoState: (issue: string, state: string) => string;
   /** Google couldn't be reached (no internet, or Google failing) since this time: the agenda's events and tasks are older. */
   googleUnreachable: (since: string) => string;
   unsentTaskChanges: (n: number) => string;
@@ -528,7 +530,8 @@ export const TEXTS: Record<Language, Texts> = {
     needsSignIn: (a) => `conta "${a}" precisa de iniciar sessão (npm run auth -- ${a})`,
     unsentTicks: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Google`,
     linearRefused: 'o Linear recusou a chave da API: põe uma nova no ecrã Contas',
-    linearUnsent: (n) => `${n} ${n === 1 ? 'marcação' : 'marcações'} por enviar ao Linear`,
+    linearUnsent: (n) => `${n} ${n === 1 ? 'mudança' : 'mudanças'} por enviar ao Linear`,
+    linearNoState: (issue, state) => `${issue}: a equipa não tem o estado "${state}" no Linear; ficou como estava`,
     googleUnreachable: (since) => `sem ligação ao Google desde ${since}: eventos e tarefas podem estar desatualizados`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
     folderMissingEvents: (f, c) => `pasta "${f}" não encontrada; não foram criadas notas do calendário "${c}"`,
@@ -783,7 +786,8 @@ export const TEXTS: Record<Language, Texts> = {
     needsSignIn: (a) => `account "${a}" needs to sign in (npm run auth -- ${a})`,
     unsentTicks: (n) => `${plural(n, 'tick', 'ticks')} not sent to Google yet`,
     linearRefused: 'Linear refused the API key: enter a new one on the Accounts screen',
-    linearUnsent: (n) => `${plural(n, 'tick', 'ticks')} not sent to Linear yet`,
+    linearUnsent: (n) => `${plural(n, 'change', 'changes')} not sent to Linear yet`,
+    linearNoState: (issue, state) => `${issue}: its team has no "${state}" status in Linear; it stays as it was`,
     googleUnreachable: (since) => `no connection to Google since ${since}: events and tasks may be out of date`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
     folderMissingEvents: (f, c) => `folder "${f}" not found; no notes made for calendar "${c}"`,

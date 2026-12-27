@@ -79,6 +79,8 @@ export interface VaultRoles {
   mediaTemplate: string;
   /** People's notes (optional): a media note lists the people linked on the days it appears. */
   peopleFolder: string;
+  /** The notes of Linear's issues, one each (linearNotes.ts). Empty: none are made. */
+  linearFolder: string;
   /** The training log: one note per month, where the habits read the workouts. */
   trainingLog: MonthlyNoteRole;
   /** Other notes made each month. */
@@ -121,6 +123,7 @@ export const DEFAULT_ROLES: VaultRoles = {
   mediaHub: 'Media/Media.md',
   mediaTemplate: 'Templates/Media.md',
   peopleFolder: 'People',
+  linearFolder: '',
   trainingLog: { note: 'Health/Training/YYYY-MM Training.md', template: 'Templates/Training month.md' },
   monthlyNotes: [{ note: 'Health/YYYY-MM Health.md', template: 'Templates/Health month.md' }],
   medicationNote: '',
