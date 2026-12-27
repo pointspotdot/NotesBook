@@ -201,6 +201,26 @@ test('a divider turned off leaves its place, keeps its notes, and comes back as 
   await assert.rejects(nb.showDivider(c, '10 F10', 'no'), /whether/);
 });
 
+test('Home and Today can be hidden, coloured and moved, and the folders still go by their names', async () => {
+  c.stateDir = path.join(vault, '.state');
+  await write('10 A/a.md', 'x');
+  await write('20 B/b.md', 'x');
+  const own = async () => (await nb.ownTabs(c.stateDir)).map((o) => [o.own, o.hidden, o.colour, o.at]);
+  assert.deepEqual(await own(), [['home', false, null, 0], ['today', false, null, 1]]);
+  await Promise.all([nb.showDivider(c, '/today', false), nb.colourDivider(c, '/home', 3)]);
+  const folders = (await nb.dividerPages(c)).map((d) => d.folder).filter(Boolean);
+  await nb.orderDividers(c, ['/today', folders[0], '/home', ...folders.slice(1)]);
+  assert.deepEqual(await own(), [['home', false, 3, 2], ['today', true, null, 0]]);
+  assert.deepEqual(await nb.dividerOrder(c.stateDir), [], 'no folder moved');
+  await nb.orderDividers(c, ['/home', '/today', ...folders.toReversed()]);
+  assert.deepEqual(await nb.dividerOrder(c.stateDir), folders.toReversed());
+  await nb.colourDivider(c, '/home', null);
+  await nb.showDivider(c, '/today', true);
+  assert.deepEqual(await own(), [['home', false, null, 0], ['today', false, null, 1]]);
+  await assert.rejects(nb.colourDivider(c, folders[0], null), /colour/, 'only those two have one of their own');
+  await assert.rejects(nb.orderDividers(c, ['/settings', ...folders]), /not in the vault/);
+});
+
 test('a month has its days, the other notes of each, and the notes of no day', async () => {
   await write('Daily/2026-12-19.md', '---\nread: true\n---\n%% vault-sync:start agenda %%\n- Dentist\n%% vault-sync:end agenda %%\n\n## What I did\nSaw **Dune** with [[People/Sam|Sam]].\n- [ ] \n- walked\n');
   await write('Daily/2026-12-20.md', '## What I did\n');

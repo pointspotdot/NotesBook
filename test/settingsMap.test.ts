@@ -13,7 +13,7 @@ import { toDo } from '../src/settings/static/page/notebooksettings.js';
 // @ts-expect-error: the same.
 import { WORDS } from '../src/settings/static/page/notebookwords.js';
 // @ts-expect-error: the same.
-import { ENTRIES, INSIDE, OWN, PARTS, above, besideOf, entryOf, placeNamed, placeOf, tabsOf } from '../src/settings/static/page/settingsmap.js';
+import { ENTRIES, INSIDE, OWN, PARTS, above, besideOf, entryOf, placeNamed, placeOf, tabsOf, withOwn } from '../src/settings/static/page/settingsmap.js';
 
 const held: string[] = ENTRIES.flatMap((e: any) => e.holds);
 const file = (...p: string[]) => readFileSync(path.join(import.meta.dirname, '..', 'src', 'settings', 'static', ...p), 'utf8');
@@ -43,6 +43,25 @@ test("Accounts has Google and Linear, and Google's calendars and tasks are insid
   assert.deepEqual(besideOf('linear'), []);
   for (const [p, top] of Object.entries<any>(INSIDE)) assert.equal(entryOf(p), entryOf(top), p);
   for (const w of Object.values<any>(WORDS)) assert.deepEqual(Object.keys(w.inTab), [...new Set(Object.values(INSIDE))]);
+});
+
+test('the Vault check is inside Obsidian, beside connecting to it', () => {
+  assert.deepEqual(tabsOf(entryOf('vault')), ['obsidian', 'vault']);
+  assert.equal(placeNamed('Settings → Obsidian → Vault check', WORDS.en), '#/vault');
+  assert.equal(placeNamed('Definições → Obsidian', WORDS.pt), '#/obsidian');
+});
+
+test('Home and Today go where they were put among the sections, and behind More only at its end', () => {
+  const d = (folder: string, more = false, archive = false) => ({ folder, more, archive });
+  const side = (home: number, today: number, all = [d('A'), d('Archive', true, true), d('B'), d('C', true), d('', true)]) =>
+    withOwn(all, [{ folder: '/home', own: 'home', at: home }, { folder: '/today', own: 'today', at: today }]).map((x: any) => x.folder + (x.more ? '+' : '')).join(' ');
+  assert.equal(side(0, 1), '/home /today A B C+ Archive+ +');
+  assert.equal(side(2, 0), '/today A /home B C+ Archive+ +');
+  assert.equal(side(0, 4), '/home A B C+ /today+ Archive+ +');
+  assert.equal(side(50, 40), 'A B C+ /today+ /home+ Archive+ +', 'folders that are gone');
+  assert.equal(side(0, 1, []), '/home /today');
+  assert.equal(side(1, 2, [d('Empty', true), d('B')]), 'Empty+ /home /today B', 'after an empty folder, still in sight');
+  for (const w of Object.values<any>(WORDS)) for (const own of ['home', 'today']) assert.ok(w[own] && w.ownTexts[own] && w.ownHidden[own]);
 });
 
 test('the parts of General are groups it has', () => {

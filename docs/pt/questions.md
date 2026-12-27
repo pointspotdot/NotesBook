@@ -168,7 +168,7 @@ Em **Definições → Avisos**, desliga os que não queres. O resumo da manhã t
 
 ### O que quer dizer o ponto nas Definições?
 
-Que alguma coisa precisa de ti, como iniciar sessão outra vez. **Definições → Início** diz o que é, com um botão que te
+Que alguma coisa precisa de ti, como iniciar sessão outra vez. Com **Mais** fechado, o ponto está nele. **Definições → Início** diz o que é, com um botão que te
 leva lá.
 
 ## O telemóvel
@@ -193,7 +193,7 @@ Telemóvel → Como o vault lá chega**. Vê se está a correr nos dois, e se am
 ### Alguma coisa não funciona. Por onde começo?
 
 Por **Definições → Início**: se o NotesBook souber o que se passa, di-lo aí. Se disser que está tudo bem, experimenta
-**Definições → Avançado → Verificação do vault**, que encontra o que falta e pode juntar quase tudo. Depois disso,
+**Definições → Obsidian → Verificação do vault**, que encontra o que falta e pode juntar quase tudo. Depois disso,
 [Resolução de problemas](troubleshooting.md) passa por cada problema.
 
 ### Porque é que uma nota mostra dois textos e me pede para escolher?

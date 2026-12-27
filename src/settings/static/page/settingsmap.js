@@ -8,14 +8,27 @@ export const ENTRIES = [
   { id: 'home', at: 'settings', holds: ['settings', 'overview', 'welcome'] },
   { id: 'look', at: 'look', holds: ['look', 'templates'] },
   { id: 'accounts', at: 'accounts', holds: ['accounts', 'calendars', 'tasks', 'linear'], tabs: true },
-  { id: 'obsidian', at: 'obsidian', holds: ['obsidian'] },
+  { id: 'obsidian', at: 'obsidian', holds: ['obsidian', 'vault'], tabs: true },
   { id: 'habits', at: 'habits', holds: ['habits'] },
   { id: 'review', at: 'structure/review', holds: ['structure/review'] },
   { id: 'notifications', at: 'notifications', holds: ['notifications'] },
   { id: 'phone', at: 'phone', holds: ['phone', 'general/phone'], tabs: true },
-  { id: 'advanced', at: 'advanced', holds: ['advanced', 'structure', 'vault', 'apps', 'general', 'general/move', 'log'] },
+  { id: 'advanced', at: 'advanced', holds: ['advanced', 'structure', 'apps', 'general', 'general/move', 'log'] },
   { id: 'help', at: 'help', holds: ['help'] },
 ];
+
+/**
+ * Everything at the side in the order chosen: the dividers, with Home and Today at their places among them. The Archive and
+ * the loose notes come last. One of the two placed after the last divider in sight is behind More, as those around it are.
+ */
+export function withOwn(dividers, own) {
+  const last = (d) => d.archive || !d.folder;
+  const rows = dividers.filter((d) => !last(d));
+  for (const o of [...own].sort((a, b) => a.at - b.at)) rows.splice(o.at, 0, o);
+  const placed = rows.map((o, i) => (o.own ? { row: o, more: rows.slice(0, i).some((d) => d.more && !d.own) && rows.slice(i + 1).every((d) => d.more || d.own) } : null));
+  for (const p of placed) if (p) p.row.more = p.more;
+  return [...rows, ...dividers.filter(last)];
+}
 
 /** The notebook's own pages of the settings, which the settings page doesn't have. */
 export const OWN = ['settings', 'look', 'templates', 'obsidian', 'advanced'];

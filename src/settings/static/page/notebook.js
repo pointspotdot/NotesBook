@@ -4,7 +4,7 @@
 
 import { $, SCREENS, anyDirty, api, applyTheme, chooseTheme, confirmDialog, el, showToast, state, toTop } from './core.js';
 import { closeScreens, leaveScreen, openScreens, showAdvanced, showHome, showScreen, toDo } from './notebooksettings.js';
-import { OWN } from './settingsmap.js';
+import { OWN, withOwn } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
@@ -68,11 +68,20 @@ const to = {
   book: (book, at = '') => `#/book/${encodeURIComponent(book)}${at ? `/${encodeURIComponent(at)}` : ''}`,
 };
 const topOf = (note) => (note.includes('/') ? note.split('/')[0] : '');
-const divider = (folder) => book.dividers.find((d) => d.folder === folder);
-const nameOf = (d) => (d.folder === '' ? w.loose : d.name);
+/** One of the vault's folders, or Home and Today ('/home', '/today'), which are at the side with them. */
+const divider = (folder) => [...book.dividers, ...book.own].find((d) => d.folder === folder);
+const nameOf = (d) => (d.own ? w[d.own] : d.folder === '' ? w.loose : d.name);
 /** A divider's colour, the same one everywhere. */
 const colourClass = (n) => (n ? `c${n}` : 'grey');
-const colour = (folder) => colourClass(divider(folder)?.colour);
+/** The one Home and Today come with. */
+const OWN_COLOURS = { home: 'at-home', today: 'c0' };
+const colour = (folder) => {
+  const d = divider(folder);
+  return d?.own && d.colour === null ? OWN_COLOURS[d.own] : colourClass(d?.colour);
+};
+const OWN_ICONS = { home: '🏠', today: '📖' };
+/** Where NotesBook opens: Today; with it turned off, Home. */
+const firstPage = () => (divider('/today').hidden && !divider('/home').hidden ? '#/home' : '#/today');
 const obsidian = (note) => `obsidian://open?vault=${encodeURIComponent(book.vaultName)}&file=${encodeURIComponent(note.replace(/\.md$/i, ''))}`;
 /** The note an obsidian:// link opens. */
 const noteOf = (uri) => `${new URL(uri).searchParams.get('file')}.md`;
@@ -81,29 +90,34 @@ const inObsidian = () => book.notesIn === 'obsidian';
 function tabs(on) {
   const tab = (cls, icon, label, attrs) => el(attrs.href ? 'a' : 'button', { class: `tab ${cls}`, ...(attrs.href ? {} : { type: 'button' }), ...attrs },
     icon ? el('span', { class: 'icon', 'aria-hidden': 'true', text: icon }) : null, el('span', { class: 'label', text: label }));
-  const folder = (d) => tab(colour(d.folder), d.icon, nameOf(d), { href: to.folder(d.folder), 'aria-current': on === `in:${d.folder}` ? 'page' : null });
-  const shown = book.dividers.filter((d) => !d.hidden);
+  const isOn = (d) => on === (d.own ?? `in:${d.folder}`);
+  const folder = (d) => tab(colour(d.folder), d.own ? OWN_ICONS[d.own] : d.icon, nameOf(d), { href: d.own ? `#/${d.own}` : to.folder(d.folder), 'aria-current': isOn(d) ? 'page' : null });
+  const shown = withOwn(book.dividers, book.own).filter((d) => !d.hidden);
   const behind = shown.filter((d) => d.more);
   // With nothing waiting, the Inbox is out of the way, with the folders behind "More".
   const tucked = Boolean(book.inbox) && !book.waiting;
-  const open = more || behind.some((d) => on === `in:${d.folder}`) || (tucked && on === 'inbox');
+  // The Settings are always behind "More", which is open while one of its pages is.
+  const inside = behind.some(isOn) || (tucked && on === 'inbox') || on === 'settings';
+  const open = more || inside;
+  const settings = tab('settings', '⚙️', w.settings, { href: '#/settings', 'aria-current': on === 'settings' ? 'page' : null });
+  const all = tab('more', '⋯', open ? w.less : w.more, { 'aria-expanded': String(open), on: { click: () => {
+    more = !open;
+    tabs(more || !inside ? on : '');
+  } } });
+  if (attention) (open || inObsidian() ? settings : all).append(el('span', { class: 'dot', role: 'img', 'aria-label': w.attention }));
   const inbox = tab('inbox', '📥', w.inbox, { href: '#/inbox', 'aria-current': on === 'inbox' ? 'page' : null });
   if (book.waiting) inbox.append(el('span', { class: 'how-many-wait', text: String(book.waiting) }));
   const low = [
     ...(open ? behind.map(folder) : []),
     book.waiting || (tucked && open) ? inbox : null,
-    behind.length || tucked ? tab('more', '⋯', open ? w.less : w.more, { 'aria-expanded': String(open), on: { click: () => {
-      more = !open;
-      tabs(more || !(on.startsWith('in:') || on === 'inbox') ? on : '');
-    } } }) : null,
-    tab('settings', '⚙️', w.settings, { href: '#/settings', 'aria-current': on === 'settings' ? 'page' : null }),
+    open ? settings : null,
+    all,
   ].filter(Boolean);
   low[0].classList.add('low');
-  if (attention) low.at(-1).append(el('span', { class: 'dot', role: 'img', 'aria-label': w.attention }));
   $('#dividers').setAttribute('aria-label', w.dividers);
   // The notes are read and written in Obsidian: only the Settings are here.
-  if (inObsidian()) return $('#dividers').replaceChildren(low.at(-1));
-  $('#dividers').replaceChildren(tab('at-home', '🏠', w.home, { href: '#/home', 'aria-current': on === 'home' ? 'page' : null }), tab('c0', '📖', w.today, { href: '#/today', 'aria-current': on === 'today' ? 'page' : null }), ...shown.filter((d) => !d.more).map(folder), ...low);
+  if (inObsidian()) return $('#dividers').replaceChildren(settings);
+  $('#dividers').replaceChildren(...shown.filter((d) => !d.more).map(folder), ...low);
 }
 
 /** Puts a page in place: its colour, its divider, its content. */
@@ -1216,7 +1230,7 @@ async function showCook(note, mine) {
   });
   draw();
   const d = divider(topOf(note));
-  turnTo(d ? `in:${d.folder}` : '', `cook ${d ? colour(d.folder) : 'c0'}`,
+  turnTo(d ? `in:${d.folder}` : '', `cook ${d ? colour(d.folder) : colour('/today')}`,
     el('div', { class: 'top' }, el('a', { class: 'plain', href: to.note(note), text: `← ${w.toRecipe}` })),
     el('h1', { text: note.split('/').at(-1).replace(/\.md$/i, '') }),
     facts.time ? el('p', { class: 'soft', text: `${w.takes} ${facts.time}` }) : null,
@@ -2648,7 +2662,7 @@ function placeBeside() {
   const on = here.length > 0 && roomBeside.matches;
   beside.hidden = between.hidden = !on;
   if (!on) return;
-  beside.className = `paper ${divider(kept.folder) ? colour(kept.folder) : 'c0'}`;
+  beside.className = `paper ${divider(kept.folder) ? colour(kept.folder) : colour('/today')}`;
   beside.setAttribute('aria-label', kept.title);
   for (const x of Object.values(held)) if (x) x.dom.hidden = x !== kept;
   beside.querySelector('.bar')?.remove();
@@ -2722,7 +2736,7 @@ function showBook(what) {
   const d = divider(folder);
   const from = beforeBook.startsWith('#/note/') ? beforeBook : d ? to.folder(folder) : '#/today';
   const name = from.startsWith('#/note/') ? decodeURIComponent(from.slice(7)).split('/').at(-1).replace(/\.md$/i, '') : d ? nameOf(d) : w.today;
-  turnTo(d ? `in:${folder}` : 'today', `book ${d ? colour(folder) : 'c0'}`,
+  turnTo(d ? `in:${folder}` : 'today', `book ${d ? colour(folder) : colour('/today')}`,
     el('div', { class: 'top' }, el('a', { class: 'plain', href: from, text: `← ${name}` }), el('span', { class: 'inline' },
       d && roomBeside.matches ? el('button', { class: 'button small', type: 'button', text: w.besideNotes, on: { click: () => {
         openBeside(at[1], at[2], folder);
@@ -3181,7 +3195,7 @@ async function showNote(note, mine) {
     ...(book.readOnly ? [] : placeItems(note, place, back)),
   ]);
   tidy();
-  turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : 'c0'}`,
+  turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : colour('/today')}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
       el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, runeDays(note, mine), links);
   live = new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
@@ -3328,7 +3342,7 @@ async function showWeek(note, mine, text, place) {
     ...(book.readOnly ? [] : placeItems(note, place, back))]);
   const arrow = (its, sign, name) => (its ? el('a', { class: 'plain heat-arrow', href: to.note(its), 'aria-label': name, title: name, text: sign }) : el('span', { class: 'heat-arrow' }));
   const rest = el('p', { class: 'soft', hidden: true }, `${w.weekAbove} `, el('button', { type: 'button', class: 'plain', text: w.showEverything, on: { click: showAll } }));
-  turnTo(divider(folder) ? `in:${folder}` : 'today', `note ${divider(folder) ? colour(folder) : 'c0'}`,
+  turnTo(divider(folder) ? `in:${folder}` : 'today', `note ${divider(folder) ? colour(folder) : colour('/today')}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, el('div', { class: 'tools' }, more)),
       el('div', { class: 'named week-named' }, arrow(p.before, '‹', w.weekBefore), el('div', {}, el('h1', { text: w.weekNumber(p.n) }), el('span', { class: 'soft', text: weekDates(p) })), arrow(p.after, '›', w.weekAfter))), question, rest, says, top,
     el('div', { class: 'top day-top' }, el('h2', { text: w.weekOwn }), status), el('div', { class: 'day-text' }, body.dom));
@@ -4155,7 +4169,7 @@ async function showToday(mine, other = null) {
     if (open.length) links.replaceChildren(el('h2', { text: w.linked }), el('div', { class: 'links' }, open.map((l) => el('a', { class: colour(topOf(l.note)), href: to.note(l.note), text: l.name }))));
   }, () => {});
   const name = other ? longDay(d.date) : localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
-  turnTo(other ? `in:${folder}` : 'today', other ? `note ${colour(folder)}` : 'c0',
+  turnTo(other ? `in:${folder}` : 'today', other ? `note ${colour(folder)}` : colour('/today'),
     other ? el('div', { class: 'head' }, el('div', { class: 'top' }, back, el('div', { class: 'tools' }, more)), el('div', { class: 'named' }, el('h1', { text: name }))) : el('h1', { text: name }), top, topSays,
     el('div', { class: 'top day-top' }, el('h2', { text: w.theDay }), text === null ? null : el('span', { class: 'inline' }, ...(book.readOnly ? [] : [el('button', { type: 'button', class: 'plain small', text: w.addTime, title: 'Ctrl+;', on: { click: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) } }),
       el('button', { type: 'button', class: 'plain small', text: w.addImage, on: { click: () => askImages(body) } })]), status)), question,
@@ -4193,8 +4207,9 @@ async function showToday(mine, other = null) {
 
 /** The dividers as they are now, after a change that can bring one out from behind More, or send it there. */
 async function dividersAgain() {
-  const { dividers } = await ask('/api/notebook');
-  book.dividers = dividers.map((now) => Object.assign(divider(now.folder) ?? {}, now));
+  const { dividers, own } = await ask('/api/notebook');
+  const again = (all) => all.map((now) => Object.assign(divider(now.folder) ?? {}, now));
+  [book.dividers, book.own] = [again(dividers), again(own)];
   if (!screens.hidden) tabs('settings');
 }
 
@@ -4297,22 +4312,22 @@ function placesBox(first) {
 
 /** The colours to choose from, under the divider's row. */
 function colourPick(d, row, button) {
-  const pick = el('div', { class: 'colours', role: 'group', 'aria-label': w.colourOf(nameOf(d)) }, [...w.colourNames.keys()].sort((a, b) => (a || 99) - (b || 99)).map((n) =>
-    el('button', { type: 'button', class: colourClass(n), title: w.colourNames[n], 'aria-label': w.colourNames[n], 'aria-pressed': String(d.colour === n), on: { click: async () => {
+  const pick = el('div', { class: 'colours', role: 'group', 'aria-label': w.colourOf(nameOf(d)) }, [...(d.own ? [null] : []), ...[...w.colourNames.keys()].sort((a, b) => (a || 99) - (b || 99))].map((n) =>
+    el('button', { type: 'button', class: n === null ? OWN_COLOURS[d.own] : colourClass(n), title: n === null ? w.usualColour : w.colourNames[n], 'aria-label': n === null ? w.usualColour : w.colourNames[n], 'aria-pressed': String(d.colour === n), on: { click: async () => {
       try {
         await ask('/api/notebook/colour', { folder: d.folder, colour: n });
         await dividersAgain();
         button.className = `swatch ${colour(d.folder)}`;
-        for (const b of pick.children) b.setAttribute('aria-pressed', String(b.className === colourClass(n)));
+        for (const b of pick.children) b.setAttribute('aria-pressed', String(b.className === colour(d.folder)));
       } catch (err) { showToast(err instanceof TypeError ? w.failed : err.message, 'err'); }
     } } })));
   row.append(pick);
 }
 
-/** A divider in the settings: its place, its colour, whether it shows, and the page it opens on. The loose notes only have the third. */
+/** A divider in the settings: its place, its colour, whether it shows, and the page it opens on. Home and Today have the first three, and the loose notes only whether they show. */
 function dividerRow(d, choices) {
   const says = el('span', { class: 'muted' });
-  const tell = () => { says.textContent = d.hidden ? w.hiddenText : d.folder ? w.kindTexts[d.kind] : w.looseText; };
+  const tell = () => { says.textContent = d.own ? (d.hidden ? w.ownHidden : w.ownTexts)[d.own] : d.hidden ? w.hiddenText : d.folder ? w.kindTexts[d.kind] : w.looseText; };
   const saved = async (box, change, back) => {
     box.disabled = true;
     try {
@@ -4324,7 +4339,7 @@ function dividerRow(d, choices) {
     box.disabled = false;
     tell();
   };
-  const kind = d.folder ? el('select', { 'aria-label': w.pageOf(nameOf(d)), hidden: d.hidden, on: { change: () => saved(kind, async () => {
+  const kind = d.folder && !d.own ? el('select', { 'aria-label': w.pageOf(nameOf(d)), hidden: d.hidden, on: { change: () => saved(kind, async () => {
     await ask('/api/notebook/kind', { folder: d.folder, kind: kind.value });
     d.kind = kind.value;
     // The form follows the page; and it shows when the page counts on folders and there are none.
@@ -4352,7 +4367,7 @@ function dividerRow(d, choices) {
   const line = el('div', { class: 'kind-line' }, !choices ? null : changes && !d.archive ? gripOf(d, row, () => keepOrder(row.parentNode)) : el('span', { class: 'grip' }), swatch,
     el('label', { class: 'switch' }, show, el('span', { class: 'named' }, el('span', { text: nameOf(d) }), says)), ...(kind ? [kind] : []));
   row.append(line);
-  if (d.folder && choices) {
+  if (d.folder && !d.own && choices) {
     const edit = el('button', { type: 'button', class: 'plain small', text: w.changeIt, 'aria-label': w.changeDivider(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
       if (row.querySelector('form')) return close();
       openForm();
@@ -4539,7 +4554,7 @@ async function showGlance(mine) {
   const going = folding('home-now', w.goingOn, h.going.length, inside, h.going.length ? cardsOrList('home-now', inside) : null).box;
   const run = (r) => el('li', {}, el('span', { text: r.name }), el('span', { class: 'run' }, r.current ? `🔥 ${w.runOf(r.current, r.weeks)}` : el('span', { class: 'soft', text: w.noStreak }),
     r.best > r.current ? el('span', { class: 'soft', text: w.bestRun(w.runOf(r.best, r.weeks)) }) : null));
-  turnTo('home', 'at-home', el('h1', { text: longDay(h.today) }),
+  turnTo('home', colour('/home'), el('h1', { text: longDay(h.today) }),
     el('a', { class: 'glance', href: '#/today' }, says.map(([icon, text]) => el('span', {}, icon && el('span', { 'aria-hidden': 'true', text: `${icon} ` }), numbers(text))), el('span', { class: 'glance-go', text: `${w.openToday} →` })),
     h.week ? el('a', { class: `week-line${h.week.ready ? ' ready' : ''}`, href: to.note(h.week.note) }, el('span', { 'aria-hidden': 'true', text: '🗓️' }),
       h.week.ready ? el('span', { class: 'about' }, el('strong', { text: w.weekReady }), el('span', { class: 'soft small', text: [w.weekNumber(h.week.n), h.week.left ? w.weekLeft(h.week.left) : ''].filter(Boolean).join(' · ') }))
@@ -4648,7 +4663,7 @@ async function showSettings(kind, sub, mine) {
       choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => opens({ openIn })),
       el('p', { class: 'muted', text: w.opens.openInText })]),
     el('h2', { text: w.pages }), el('p', { class: 'muted', text: w.pagesText }),
-    el('div', { class: 'kinds' }, book.dividers.slice().sort((a, b) => Number(a.archive || !a.folder) - Number(b.archive || !b.folder)).map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
+    el('div', { class: 'kinds' }, withOwn(book.dividers, book.own).map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
     choices && placesBox(choices),
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
   page.hidden = true;
@@ -4693,7 +4708,7 @@ async function mayLeave() {
 }
 
 async function route(again = false) {
-  if (location.hash === '#/open') history.replaceState(null, '', '#/today');
+  if (!location.hash || location.hash === '#/open') history.replaceState(null, '', firstPage());
   if (inObsidian() && !inSettings(kindOf(location.hash || '#/today'))) {
     // A link to a note, or to the day: Obsidian opens it, and the Settings stay as they are.
     const [, kind, ...rest] = location.hash.split('/');
@@ -4808,7 +4823,7 @@ window.notesbookOpen = (link) => {
     await fetch(url.pathname + url.search).catch(() => {});
     // From the tray's icon: the window comes forward as it was left.
     if (url.hash === '#/open') return;
-    const next = url.hash || '#/today';
+    const next = url.hash || firstPage();
     if (next !== shownHash) location.hash = next;
     else if (!live && !inSettings(kindOf(next))) await route(true);
   })();

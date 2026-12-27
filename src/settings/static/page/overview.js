@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: the Overview screen.
 
-import { $, ago, api, count, el, fmtTime, showToast, state, said, tr } from './core.js';
+import { $, ago, api, count, el, fmtTime, showToast, state, said, tr, versionCompare } from './core.js';
 import { updateNow } from './welcome.js';
 import { updateVaultCount } from './vault.js';
 
@@ -11,14 +11,6 @@ export const STATE_PILL = {
   signin: ['err', tr`Sign in needed`],
 };
 export const pill = (s) => el('span', { class: `pill ${STATE_PILL[s]?.[0] ?? ''}`, text: STATE_PILL[s]?.[1] ?? s });
-
-/** Compares two versions (1.2.10 > 1.2.9), as updates.ts does. */
-export function versionCompare(a, b) {
-  const parts = (v) => String(v).replace(/^v/i, '').split(/[-+]/)[0].split('.').map((x) => Number.parseInt(x, 10) || 0);
-  const [x, y] = [parts(a), parts(b)];
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return Math.sign((x[i] ?? 0) - (y[i] ?? 0));
-  return 0;
-}
 
 /** The Overview's Check now: asks GitHub for the latest release, then shows the Overview again. */
 export async function checkUpdatesNow(button) {
