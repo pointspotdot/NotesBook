@@ -3,7 +3,7 @@
 // sync), Obsidian on this PC, and the app to install (from GitHub by QR code, or copied to the APK folder). Until the
 // phone app has synced once, the steps to set it up.
 
-import { $, ago, api, count, el, fmtTime, showToast, state, said, tr } from './core.js';
+import { $, ago, api, count, el, fmtTime, showToast, state, said, syncFailed, tr } from './core.js';
 import { qrImage } from './welcome.js';
 
 const pill = (kind, text) => el('span', { class: `pill ${kind}`, text });
@@ -22,7 +22,7 @@ export async function loadPhone() {
   // The phone app: when it last synced, and whether its files reach this PC.
   const appPill = !s.found ? pill('off', tr`not seen yet`)
     : f?.stuck ? pill('warn', tr`files not reaching this PC`)
-    : s.result && s.result !== 'ok' ? pill('err', tr`last sync failed`)
+    : syncFailed(s.result) ? pill('err', tr`last sync failed`)
     : s.stale ? pill('warn', tr`no sync for ${ago(s.hoursAgo)?.replace(tr` ago`, '')}`)
     : pill('ok', tr`synced ${ago(s.hoursAgo)}`);
   const notice = f?.stuck

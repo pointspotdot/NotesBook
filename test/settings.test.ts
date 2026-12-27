@@ -932,6 +932,13 @@ test('the phone status file in English reads the same as in Portuguese', () => {
   assert.equal(en.background, true);
 });
 
+test("the phone app's last sync failed only when its result says so", async () => {
+  const { syncFailed } = await import(new URL('../src/settings/static/page/core.js', import.meta.url).href);
+  assert.equal(syncFailed('OK: 3 workouts in 7 days, 5000 steps today. Nothing changed.'), false);
+  assert.equal(syncFailed('Failed: the vault folder is gone'), true);
+  assert.equal(syncFailed(undefined), false, 'no result yet');
+});
+
 test("the phone app's files: stuck when none changed on this PC for longer than the threshold, unless background sync is off", () => {
   const now = new Date('2026-12-01T22:00:00Z');
   const sevenHoursAgo = new Date('2026-12-01T15:00:00Z');
