@@ -182,7 +182,7 @@ a.row[href]:hover { background: var(--hover); }
 .how-many:empty { display: none; }
 /* The day's own text says its headings: this one is for those who listen to the page. */
 .day-top h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.day-top { justify-content: flex-end; margin-top: 10px; }
+.day-top { position: relative; justify-content: flex-end; margin-top: 10px; }
 .paper .day-text .write .cm-content { min-height: 128px; }
 .line { display: flex; gap: 12px; padding: 9px 0; }
 .line .time { flex: none; width: 104px; color: var(--soft); }
