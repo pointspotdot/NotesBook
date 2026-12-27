@@ -11,10 +11,19 @@ On the side is a section for each folder at the top of your vault. **Home** and 
 **Today**.
 
 A number at the start of a folder's name sets its place, and an emoji becomes its picture: `35 🎨 Crafts` shows as 🎨
-Crafts, after the folders numbered below 35. To change the order, change the numbers in Obsidian.
+Crafts, after the folders numbered below 35.
 
 In **Settings → Appearance** you can also change the sections themselves:
 
+- **Another order**: drag a section by the dots on its left, or choose them and use the up and down arrow keys. The phone
+  app gets the same order. Your folders stay as they are, and in Obsidian they still go by their names. **Put this order
+  in Obsidian too** changes the numbers in front of them, on as few folders as it can: it shows you which before it
+  starts, and the links follow. **Go back to the order of the folders' names** forgets the order you chose here. The
+  Archive always stays behind **More**.
+- **Another colour**: click a section's colour and choose one. Each section keeps its colour when you move it, on the
+  phone too. **Show these colours in Obsidian too** puts them beside the folders in Obsidian's list of files. It's a
+  CSS snippet called `notesbook-sections`: if Obsidian is open, close it, and the colours are there when you open it
+  again a few minutes later.
 - **Another name or emoji**: choose **Change** beside the section. Its folder in your vault gets the new name too, and
   the links to its notes, NotesBook's settings and Obsidian's own follow. If Obsidian is open, close it and open it
   again afterwards. The settings of Obsidian's community plugins aren't changed: if one names the folder, change it
@@ -149,8 +158,11 @@ in Obsidian. The one used last comes first.
 
 - **The last 7 days:** steps and sleep, and the health habits to tick. The numbers come from the phone app.
 - **Health habits:** each with its last 7 days and how many times this month. Any habit can be here: tick **On the Health
-  page** in its settings. One can also follow a task, such as a daily "Vitamins" in Google Tasks
-  ([Habits](vault-roles-and-habits.md#habits)).
+  page** in its settings ([Habits](vault-roles-and-habits.md#habits)).
+- **+ Follow a task** counts a task here, such as a daily "Vitamins", without making a habit of it: no heatmap, no
+  streaks and nothing new in your notes. Tick the task as usual, in Google Tasks, here or in Obsidian. The days already
+  ticked in their notes count at once. **×** stops following it; the task stays. The month's health note has its count
+  too. It is found by its title: after renaming the task, choose it again.
 - **Cycle:** when the settings read it (**Folders and notes**, **Cycle**), the day you are on, when the next period is
   likely and the last ones. **+ Period** writes the days in their daily notes, in the property you chose. With enough
   days written, it shows your sleep and your workouts' energy during the period and on the other days.

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { DEFAULT_HABITS } from '../src/habits.ts';
 import { heatmaps } from '../src/notebookHeat.ts';
+import { heatmapBlocks, heatmapProperties, withHeatmapsOf } from '../src/settings/vaultRequirements.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 // @ts-expect-error: a page's module, plain JavaScript.
 import { untold } from '../src/settings/static/page/noteeditor.js';
@@ -70,4 +71,22 @@ test('only the daily notes’ folder is answered, and the code is found again in
   assert.equal(lf.slice(drawn.from, drawn.end), map('read', 'intensityConfig:\n  scaleStart: 1'));
   assert.equal(drawn.days.heat.property, 'read');
   assert.deepEqual(untold(lf.replace('heatmap-tracker', 'dataview').replace('%% Needs a plugin. %%\n', ''), { days: found }), [], 'never in place of other code');
+});
+
+test('a habit set to go without a heatmap loses its own in the habits note, and gets it back at the end', () => {
+  const [read, water] = ['read', 'water'].map((n) => DEFAULT_HABITS.find((h) => h.property === n)!);
+  const off = (h: typeof read) => ({ ...h, heatmap: false });
+  const body = (text: string) => text.split('\n').filter(Boolean);
+  assert.deepEqual(heatmapBlocks([off(read), water], 'Daily').map((b) => b.property), ['water']);
+  const own = `# Habits\n\nMine.\n\n## Read\n${map('read')}\n\n## Water\nKeep this.\n${map('water')}\n\n%% end %%\n`;
+  const without = withHeatmapsOf(own, [read, water], [off(read), off(water)], 'Daily');
+  assert.deepEqual(body(without), ['# Habits', 'Mine.', '## Water', 'Keep this.', '%% end %%'], 'a heading with something else under it stays');
+  assert.equal(withHeatmapsOf(own.replaceAll('\n', '\r\n'), [read, water], [off(read), off(water)], 'Daily'), without.replaceAll('\n', '\r\n'));
+  assert.equal(withHeatmapsOf(own, [off(read), water], [off(read), water], 'Daily'), own, 'only what was just changed');
+  assert.equal(withHeatmapsOf(own, [], [off(read)], 'Daily'), own, 'a new habit had none');
+  const again = withHeatmapsOf(without, [off(read), off(water)], [read, off(water)], 'Daily');
+  assert.ok(again.startsWith(without.trimEnd()) && heatmapProperties(again).has('read') && !heatmapProperties(again).has('water'));
+  assert.equal(withHeatmapsOf(again, [off(read)], [read], 'Daily'), again, 'never twice');
+  const steps = DEFAULT_HABITS.find((h) => h.property === 'steps')!;
+  assert.deepEqual(body(withHeatmapsOf(`## Steps\n${map('steps_level')}\n`, [steps], [off(steps)], 'Daily')), [], 'the one of its levels too');
 });

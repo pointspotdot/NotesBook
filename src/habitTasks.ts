@@ -26,6 +26,9 @@ export const repeatingIn = (note: string): string[] => note.split(/\r?\n/).flatM
   return m && m[2].includes('🔁') ? [m[2].replace(/\s*🔁.*$/u, '').replace(/ · \*[^*]*\*(?: · .*)?$/, '').replace(/\\([\\`*_[\]<>#~=^$|])/g, '$1').trim()].filter(Boolean) : [];
 });
 
+/** Whether two titles are the same task's. */
+export const sameTask = (a: string, b: string) => words(a) === words(b);
+
 /** The tasks a habit follows. */
 export const tasksOf = (h: Pick<HabitDef, 'sources'>) => h.sources.flatMap((s) => (s.kind === 'task' ? [s.title] : []));
 

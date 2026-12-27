@@ -101,6 +101,9 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
   doesn't count against it: the reviews show it as `-` and count the days out of the others ("Run 5/5"). Done anyway,
   it counts. A daily note with `rest: true` is a rest day for every habit (a day ill, a trip): add the property to the
   note when you need it.
+- **Heatmap:** whether the habit has one, in the habits note and in the phone app's history. Turned off, its block comes
+  out of the habits note when you save; turned on again, it goes back at the end of the note. The habit still counts in
+  the reviews, the streaks and everywhere else.
 - **On the Health page:** shows the habit there with its last 7 days, and in the month's health note. Numbers, and habits
   from the phone or the training log, start with it on.
 - **Levels** (optional): named levels, each reached at or above (or below) a threshold. The level reached is written

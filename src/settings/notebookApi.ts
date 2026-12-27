@@ -13,6 +13,8 @@ import { addToArea, readArea, sortInArea } from '../notebookArea.ts';
 import { habitChoices, habitGiven, linkChosen, withTyped } from '../notebookDay.ts';
 import { addMedia, dayMedia } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
+import { sameTask } from '../habitTasks.ts';
+import { editSettings, tasksToFollow } from './save.ts';
 import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
 import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
@@ -27,7 +29,10 @@ import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
 import { addPerson, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
 import { dayLists } from '../notebookDays.ts';
-import { addDivider, archiveDivider, archived, finishMove, renameDivider, restoreDivider } from '../notebookFolders.ts';
+import { addDivider, archiveDivider, archived, finishMove, orderInNames, orderNames, renameDivider, restoreDivider } from '../notebookFolders.ts';
+import type { World } from '../obsidian.ts';
+import { obsidianRunning } from './phone.ts';
+import { sectionColours, showSectionColours, writeSectionColours } from '../sectionColours.ts';
 import { addGame, chooseOracle, oracleFor, oracles } from '../notebookGames.ts';
 import { MAX_FILE, addFile, fileIn, openFile } from '../notebookFiles.ts';
 import { MAX_IMAGE, addImage, imageIn } from '../notebookImages.ts';
@@ -73,7 +78,7 @@ export class NotebookApi {
     return this.editor.editor;
   }
 
-  async handle(route: string, url: URL, body: any, c: Config, now: Date, json: (code: number, body: unknown) => void, send: (type: string, bytes: Buffer) => void, mode: { apart: boolean; readOnly: boolean; configPath?: string; alone?: Alone } = { apart: false, readOnly: false }): Promise<void> {
+  async handle(route: string, url: URL, body: any, c: Config, now: Date, json: (code: number, body: unknown) => void, send: (type: string, bytes: Buffer) => void, mode: { apart: boolean; readOnly: boolean; configPath?: string; obsidian?: World; alone?: Alone } = { apart: false, readOnly: false }): Promise<void> {
     const text = (key: string): string => {
       if (typeof body?.[key] !== 'string') throw new NoteError(`${key} is missing.`);
       return body[key];
@@ -95,6 +100,11 @@ export class NotebookApi {
       return notebook.todayNote(c, now);
     };
     const asked = (key: string) => url.searchParams.get(key) ?? '';
+    const obsidian = mode.obsidian ?? { running: obsidianRunning };
+    /** Obsidian's copy of the colours. When it can't be written now, the next update does it. */
+    const recolour = (its = c) => writeSectionColours(its, obsidian).catch(() => {});
+    /** The order chosen here, what it would change in the folders' names, and the colours in Obsidian. */
+    const places = async () => ({ ordered: (await notebook.dividerOrder(c.stateDir)).length > 0, renames: await orderNames(c), colours: await sectionColours(c) });
     /** Now, or the middle of another day asked for. */
     const onDay = (date: unknown) => {
       if (!date) return now;
@@ -104,7 +114,7 @@ export class NotebookApi {
     try {
       switch (route) {
         case 'GET /api/notebook':
-          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), ...mode });
+          return json(200, { language: await notebook.windowLanguage(c.stateDir), google: c.accounts.length > 0, taskLists: c.taskLists.map((l) => l.key), theme: c.theme, notesIn: c.notesIn, openIn: c.openIn, vaultName: path.basename(c.vaultPath), dividers: await notebook.dividerPages(c), today: notebook.todayNote(c, now), templatesFolder: c.vault.templatesFolder.split(/[\\/]/).filter(Boolean).join('/'), habits: (await fs.stat(habitsNotePath(c)).catch(() => null))?.isFile() ? c.vault.habitsNote.replace(/\\/g, '/') : null, closed: phoneFiles(c.vault).map((p) => p.source), going: await notebook.goingAs(c.stateDir), lists: await notebook.pagesAsList(c.stateDir), folded: await notebook.foldedParts(c.stateDir), apart: mode.apart, readOnly: mode.readOnly });
         case 'POST /api/notebook/language':
           await notebook.setWindowLanguage(c.stateDir, body?.language);
           return json(200, { ok: true });
@@ -121,8 +131,22 @@ export class NotebookApi {
         case 'POST /api/notebook/show':
           await notebook.showDivider(c, body?.folder, body?.shown);
           return json(200, { ok: true });
+        case 'POST /api/notebook/order':
+          // null: the one the folders' names say.
+          await (body?.folders === null ? notebook.orderByNames(c.stateDir) : notebook.orderDividers(c, body?.folders));
+          await recolour();
+          return json(200, { ok: true });
+        case 'POST /api/notebook/colour':
+          await notebook.colourDivider(c, body?.folder, body?.colour);
+          await recolour();
+          return json(200, { ok: true });
+        case 'POST /api/notebook/obsidian-colours':
+          await showSectionColours(c, body?.on, obsidian);
+          return json(200, { colours: await sectionColours(c) });
         case 'GET /api/notebook/divider-choices':
-          return json(200, await dividerChoices(c, (await notebook.dividers(c)).map((d) => d.folder)));
+          return json(200, { ...(await dividerChoices(c, (await notebook.dividers(c)).map((d) => d.folder))), ...(await places()) });
+        case 'GET /api/notebook/places':
+          return json(200, await places());
         case 'GET /api/notebook/templates':
           return json(200, { templates: await ownTemplates(c), habits: heatHabits(c), withTemplate: WITH_TEMPLATE });
         case 'POST /api/notebook/make-template':
@@ -163,14 +187,17 @@ export class NotebookApi {
         case 'POST /api/notebook/add-divider':
         case 'POST /api/notebook/rename-divider':
         case 'POST /api/notebook/archive-divider':
-        case 'POST /api/notebook/restore-divider': {
+        case 'POST /api/notebook/restore-divider':
+        case 'POST /api/notebook/number-divider': {
           const { configPath } = mode;
           if (!configPath) throw new NoteError('The sections can’t be changed here.');
-          const changes: Record<string, (c: Config, body: any, tools: { configPath: string; editor: NoteEditor }) => Promise<unknown>> = { add: addDivider, rename: renameDivider, archive: archiveDivider, restore: restoreDivider };
+          const changes: Record<string, (c: Config, body: any, tools: { configPath: string; editor: NoteEditor }) => Promise<unknown>> = { add: addDivider, rename: renameDivider, archive: archiveDivider, restore: restoreDivider, number: orderInNames };
           const change = changes[route.slice('POST /api/notebook/'.length, -'-divider'.length)];
           const job = async () => {
             const now = loadConfig(configPath);
-            return change(now, body, { configPath, editor: this.editorFor(now) });
+            const done = await change(now, body, { configPath, editor: this.editorFor(now) });
+            await recolour(loadConfig(configPath));
+            return done;
           };
           return json(200, await (mode.alone ?? ((run) => run()))(job));
         }
@@ -248,6 +275,21 @@ export class NotebookApi {
         case 'POST /api/notebook/plan': {
           const { note, change: how } = await planChange(c, body);
           return await change(note, how);
+        }
+        case 'GET /api/notebook/follow':
+          return json(200, (await tasksToFollow(c, c.vault)).filter((t) => !c.healthTasks?.some((x) => sameTask(x, t.title))));
+        case 'POST /api/notebook/follow': {
+          const { configPath } = mode;
+          if (!configPath) throw new NoteError('The settings can’t be changed here.');
+          const title = text('title').trim();
+          if (!title) throw new NoteError('Choose the task to follow.');
+          const r = await editSettings(configPath, (raw) => {
+            const rest = (Array.isArray(raw.healthTasks) ? raw.healthTasks : []).filter((t: unknown) => typeof t === 'string' && !sameTask(t, title));
+            raw.healthTasks = body?.off === true ? rest : [...rest, title];
+            if (!raw.healthTasks.length) delete raw.healthTasks;
+          });
+          if (!r.ok) throw new NoteError('errors' in r ? r.errors[0].message : 'The settings have just changed. Try again.');
+          return json(200, { ok: true });
         }
         case 'POST /api/notebook/plan-done': {
           const { note, change: how } = await planDone(c, body, now);

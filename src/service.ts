@@ -21,6 +21,8 @@ import { checkVault } from './settings/vaultCheck.ts';
 import { VaultIO } from './vault/io.ts';
 import { createCaptureNote } from './capture.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
+import { writeSectionColours } from './sectionColours.ts';
+import { obsidianRunning } from './settings/phone.ts';
 import { dailyNotePath } from './vault/layout.ts';
 import { obsidianUri, vaultUri } from './vault/obsidianUri.ts';
 import { vaultFile } from './vault/roles.ts';
@@ -249,6 +251,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       await writeNotesbookFile(config, new VaultIO(false, (m) => o.log.info(m)), phoneAttention(noticesIn(items, await windowLanguage(dir).catch(() => 'en' as const)))).catch((e) =>
         o.log.warn(`Could not write NotesBook.json: ${(e as Error).message}`),
       );
+      await writeSectionColours(config, o.page?.obsidian ?? { running: obsidianRunning }).catch((e) => o.log.warn(`Could not write the sections' colours for Obsidian: ${(e as Error).message}`));
     }
   };
 

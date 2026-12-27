@@ -176,6 +176,10 @@ export function renderHabits() {
     } } }), ` ${label} `);
     box.append(field(tr`Rest days`, `${path}.restDays`, el('div', { class: 'source-row' }, ...WEEKDAYS.map(([d, label]) => restBox(d, label))),
       tr`Not done on one of these, a streak isn't broken. A daily note with rest: true is a rest day for every habit.`));
+    if (h.type !== 'text') box.append(field(tr`Heatmap`, `${path}.heatmap`, el('input', { type: 'checkbox', checked: h.heatmap !== false, on: { change: (e) => {
+      if (e.target.checked) delete h.heatmap; else h.heatmap = false;
+      changed();
+    } } }), tr`In the habits note, and in the phone app's history. Without it, the habit still counts everywhere else.`));
     const auto = h.type === 'number' || h.sources.some((s) => s.kind === 'phone' || s.kind === 'vault');
     box.append(field(tr`On the Health page`, `${path}.health`, el('input', { type: 'checkbox', checked: h.health ?? auto, on: { change: (e) => {
       if (e.target.checked === auto) delete h.health; else h.health = e.target.checked;
@@ -240,6 +244,7 @@ export function habitsToSave() {
     if (h.perWeek) out.perWeek = h.perWeek;
     if (h.restDays?.length) out.restDays = h.restDays;
     if (typeof h.health === 'boolean') out.health = h.health;
+    if (h.heatmap === false && h.type !== 'text') out.heatmap = false;
     return out;
   });
 }

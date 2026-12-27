@@ -34,6 +34,10 @@ import { type Alone, MAX_NOTE_REQUEST, NotebookApi, SENDS_FILE } from './noteboo
 import { screenGuides } from './screenGuides.ts';
 import { apkInfo, copyApk, obsidianRunning, phoneFilesLastChange, phoneFilesStuck, readPhoneStatus } from './phone.ts';
 import { editSettings, readSettings, saveSettings } from './save.ts';
+import type { HabitDef } from '../habits.ts';
+import { habitsNotePath } from '../vault/layout.ts';
+import { VaultIO } from '../vault/io.ts';
+import { withHeatmapsOf } from './vaultRequirements.ts';
 import { applyFixes, previewFixes } from './fixes.ts';
 import { readLogTail } from './logTail.ts';
 import { logPath } from '../log.ts';
@@ -250,6 +254,18 @@ export class SettingsPage {
     };
   }
 
+  /** Puts in the habits note what was just chosen about each habit's heatmap. The settings are saved even if it can't be. */
+  private async heatmapsOf(before: HabitDef[], c: Config): Promise<void> {
+    const file = c.vault.habitsNote ? habitsNotePath(c) : '';
+    const io = new VaultIO(false, () => {});
+    // Read again when something else writes in it meanwhile.
+    for (let i = 0; file && i < 3; i++) {
+      const text = await io.read(file).catch(() => null);
+      const next = text === null ? null : withHeatmapsOf(text, before, c.habits, c.vault.dailyFolder);
+      if (next === null || next === text || (await io.update(file, text!, next, "the habits' heatmaps").catch(() => true))) return;
+    }
+  }
+
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const origin = `http://127.0.0.1:${this.port}`;
     const headers = {
@@ -367,12 +383,14 @@ export class SettingsPage {
     const accounts = deps.accounts ?? realAccounts;
     const now = (deps.now ?? (() => new Date()))();
 
-    if (deps.notebook && /^\/api\/notebook(\/|$)/.test(url.pathname)) return this.notebook.handle(route, url, body, config(), now, json, send, { apart: Boolean(deps.readOnly), readOnly: Boolean(deps.readOnly && !deps.writeNotes), configPath: deps.configPath, alone: deps.alone });
+    if (deps.notebook && /^\/api\/notebook(\/|$)/.test(url.pathname)) return this.notebook.handle(route, url, body, config(), now, json, send, { apart: Boolean(deps.readOnly), readOnly: Boolean(deps.readOnly && !deps.writeNotes), configPath: deps.configPath, obsidian: deps.obsidian, alone: deps.alone });
     switch (true) {
       case route === 'GET /api/settings':
         return json(200, await readSettings(deps.configPath));
       case route === 'POST /api/settings': {
+        const before = body?.part === 'habits' ? (await readSettings(deps.configPath)).habits : [];
         const r = await saveSettings(deps.configPath, body ?? {});
+        if (r.ok && body?.part === 'habits') await this.heatmapsOf(before, config());
         return json(r.ok ? 200 : (r as any).conflict ? 409 : 400, r);
       }
       case route === 'POST /api/settings/export':

@@ -44,6 +44,9 @@ export interface Divider {
   hidden: boolean;
 }
 
+/** The dividers' colours are numbered from 1 (notebook.css has them, and the phone app); 0 is grey. */
+export const COLOURS = 10;
+
 export interface NoteItem {
   /** Its path in the vault, with "/". */
   note: string;
@@ -113,18 +116,28 @@ export const newestFirst = (a: NoteItem, b: NoteItem) => b.changed.localeCompare
 export const present = <T>(x: T | null): x is T => x !== null;
 
 /** By the number first, as in Obsidian; then by the name, so an emoji given to a folder doesn't move it. */
-const byPlace = (a: string, b: string) => {
+export const byPlace = (a: string, b: string) => {
   const at = (f: string) => Number(/^\s*(\d+)[\s._-]/.exec(f)?.[1] ?? Infinity);
   const [x, y] = [at(a), at(b)];
   return x !== y ? (x < y ? -1 : 1) : byName(folderLabel(a).name, folderLabel(b).name) || byName(a, b);
 };
 
-/** The top folders in order. The templates and the inbox aren't dividers: one is a tool, the other is in Today. `off`: the folders turned off, which leave their place to others. `chosen`: those with a page chosen, shown also when empty. */
-export async function dividers(c: Where, off: readonly string[] = [], chosen: readonly string[] = []): Promise<Divider[]> {
+/** In the order chosen. A folder that isn't in it, as one made in Obsidian, comes after the one its name puts it after. */
+function inOrder(folders: string[], order: readonly string[]): string[] {
+  const out = order.filter((f) => folders.includes(f));
+  if (!out.length) return folders;
+  folders.forEach((f, i) => {
+    if (!out.includes(f)) out.splice(i ? out.indexOf(folders[i - 1]) + 1 : 0, 0, f);
+  });
+  return out;
+}
+
+/** The top folders in order (`order`: the one chosen; else their names'). The templates and the inbox aren't dividers: one is a tool, the other is in Today. `off`: the folders turned off, which leave their place to others. `chosen`: those with a page chosen, shown also when empty. */
+export async function dividers(c: Where, off: readonly string[] = [], chosen: readonly string[] = [], order: readonly string[] = []): Promise<Divider[]> {
   const all = await entries(c.vaultPath);
   const out: Divider[] = [];
   let shown = 0;
-  for (const folder of all.filter((e) => e.isDirectory()).map((e) => e.name).sort(byPlace)) {
+  for (const folder of inOrder(all.filter((e) => e.isDirectory()).map((e) => e.name).sort(byPlace), order)) {
     const key = folder.toLowerCase();
     // Only when the whole top folder has that use: "Notes/Inbox" doesn't hide "Notes".
     if ([c.vault.templatesFolder, c.vault.inboxFolder, c.vault.phone.folder].some((r) => top(r) === key && !/[\\/]./.test(r.replace(/^[\\/]+/, '')))) continue;
@@ -294,7 +307,7 @@ const windowFile = (stateDir: string) => path.join(stateDir, 'notebook.json');
 export const PAGE_KINDS = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'tasks', 'area', 'systems', 'crafts', 'health', 'people', 'spirit', 'misc'] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; origins?: unknown }> {
+async function windowSettings(stateDir: string): Promise<{ language?: unknown; going?: unknown; lists?: unknown; folded?: unknown; books?: unknown; hidden?: unknown; kinds?: Record<string, unknown>; templates?: Record<string, unknown>; filters?: Record<string, unknown>; origins?: unknown; order?: unknown; colours?: Record<string, unknown>; obsidianColours?: unknown }> {
   const saved = await fs.readFile(windowFile(stateDir), 'utf8').then(JSON.parse).catch(() => null);
   return saved && typeof saved === 'object' ? saved : {};
 }
@@ -320,6 +333,40 @@ export async function showDivider(c: Where & Pick<Config, 'stateDir'>, folder: u
   const known = await mustBeDivider(c, folder);
   await saveWindow(c.stateDir, (now) => ({ hidden: [...turnedOff(now).filter((f) => f !== known), ...(shown ? [] : [known])] }));
 }
+
+/** The dividers' order, when it was chosen here; [] when it's their folders' names that say it. */
+export async function dividerOrder(stateDir: string): Promise<string[]> {
+  return orderIn(await windowSettings(stateDir));
+}
+const orderIn = ({ order }: WindowSettings): string[] => (Array.isArray(order) ? order.filter((f) => typeof f === 'string') : []);
+
+/** Puts the dividers in this order. The folders stay as they are; and each divider keeps the colour it had. */
+export async function orderDividers(c: Parameters<typeof dividerPages>[0], folders: unknown): Promise<void> {
+  const pages = await dividerPages(c);
+  const known = new Set(pages.map((d) => d.folder).filter(Boolean));
+  if (!Array.isArray(folders) || folders.some((f) => !known.has(f))) throw new NoteError('This folder is not in the vault any more.');
+  // The ones not said, new meanwhile, keep their places.
+  const order = [...new Set(folders as string[])];
+  await saveWindow(c.stateDir, ({ colours }) => ({ order, colours: { ...Object.fromEntries(pages.filter((d) => !d.more).map((d) => [d.folder, d.colour])), ...colours } }));
+}
+
+/** Back to the order the folders' names say. */
+export async function orderByNames(stateDir: string): Promise<void> {
+  await saveWindow(stateDir, { order: undefined });
+}
+
+export async function colourDivider(c: Where & Pick<Config, 'stateDir'>, folder: unknown, colour: unknown): Promise<void> {
+  if (!Number.isInteger(colour) || (colour as number) < 0 || (colour as number) > COLOURS) throw new NoteError('Unknown colour.');
+  const known = await mustBeDivider(c, folder);
+  await saveWindow(c.stateDir, ({ colours }) => ({ colours: { ...colours, [known]: colour } }));
+}
+
+/** Whether Obsidian shows the dividers' colours too (sectionColours.ts); `waiting`: still to be turned on there. */
+export async function coloursInObsidian(stateDir: string): Promise<'on' | 'waiting' | null> {
+  const { obsidianColours: is } = await windowSettings(stateDir);
+  return is === 'on' || is === 'waiting' ? is : null;
+}
+export const setColoursInObsidian = (stateDir: string, is: 'on' | 'waiting' | null) => saveWindow(stateDir, { obsidianColours: is ?? undefined });
 
 /** The template of each divider's new notes, for those with one (notebookTemplates.ts). */
 export async function templatesChosen(stateDir: string): Promise<Record<string, string>> {
@@ -415,16 +462,19 @@ export async function bookOpened(stateDir: string, book: string, now: Date): Pro
 }
 
 /** The dividers with the page each one has: the one chosen, or the tasks for their folder (`tasks`, and no other), a calendar for the daily notes', a shelf for the media's, the health page for the training log's or the phone's files, the people's for theirs, projects and loose sheets for folders called Projects and Ideas, the systems for one with a tabletop game's folder, crafts for one with projects and their patterns or materials, an area for one kept in projects, roles, events or meetings, and a list for the rest. */
-export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLists'> & Partial<Pick<Config, 'accounts'>>): Promise<(Divider & { kind: PageKind; tasks: boolean; used: boolean; archive: boolean; template: string })[]> {
+export async function dividerPages(c: Where & Pick<Config, 'stateDir' | 'taskLists'> & Partial<Pick<Config, 'accounts'>>): Promise<(Divider & { colour: number; kind: PageKind; tasks: boolean; used: boolean; archive: boolean; template: string })[]> {
   const saved = await windowSettings(c.stateDir);
   const kinds = saved.kinds ?? {};
   const templates = await templatesChosen(c.stateDir);
-  return Promise.all((await dividers(c, turnedOff(saved), Object.keys(kinds))).map(async (d) => {
+  return Promise.all((await dividers(c, turnedOff(saved), Object.keys(kinds), orderIn(saved))).map(async (d, i) => {
+    const its = saved.colours && Object.hasOwn(saved.colours, d.folder) ? saved.colours[d.folder] : undefined;
+    // Without one chosen, its place gives it; behind More, grey.
+    const colour = Number.isInteger(its) && (its as number) >= 0 && (its as number) <= COLOURS ? (its as number) : d.more ? 0 : (i % COLOURS) + 1;
     const chosen = Object.hasOwn(kinds, d.folder) ? (kinds[d.folder] as PageKind) : undefined;
     const holds = (role: string | undefined) => d.folder !== '' && d.folder.toLowerCase() === top(role ?? '');
     const tasks = c.taskLists.length > 0 && holds(c.vault.tasksFolder);
     const usual = tasks ? 'tasks' : holds(c.vault.dailyFolder) ? 'calendar' : holds(c.vault.mediaFolder) ? 'shelf' : holds(c.vault.trainingLog.note) || holds(c.vault.phone.folder) ? 'health' : holds(c.vault.peopleFolder) ? 'people' : PROJECTS.test(d.name) ? 'projects' : IDEAS.test(d.name) ? 'sheets' : MISC.test(d.name) ? 'misc' : (await holdsSystems(c, d.folder)) ? 'systems' : (await holdsCrafts(c, d.folder)) ? 'crafts' : (await holdsSpirit(c, d.folder)) ? 'spirit' : (await keptAsArea(c, d.folder)) ? 'area' : 'list';
-    return { ...d, tasks, used: d.folder !== '' && usedBySettings(c, d.folder), archive: ARCHIVE.test(d.name), template: templates[d.folder] ?? '', kind: chosen && PAGE_KINDS.includes(chosen) && (chosen !== 'tasks' || tasks) ? chosen : usual };
+    return { ...d, colour, tasks, used: d.folder !== '' && usedBySettings(c, d.folder), archive: ARCHIVE.test(d.name), template: templates[d.folder] ?? '', kind: chosen && PAGE_KINDS.includes(chosen) && (chosen !== 'tasks' || tasks) ? chosen : usual };
   }));
 }
 
@@ -502,6 +552,8 @@ export async function windowMoved(c: Where & Pick<Config, 'stateDir' | 'taskList
     ...(now.templates ? { templates: Object.fromEntries(Object.entries(its(now.templates)).map(([k, t]) => [k, typeof t === 'string' ? movedPath(t, move) : t])) } : {}),
     ...(now.books && typeof now.books === 'object' ? { books: its(now.books as Record<string, unknown>) } : {}),
     ...(now.filters ? { filters: its(now.filters) } : {}),
+    ...(now.colours ? { colours: its(now.colours) } : {}),
+    ...(now.order ? { order: orderIn(now).map((f) => movedPath(f, move)).filter((f) => !f.includes('/')) } : {}),
     // In the Archive it is no divider: back from there, it shows.
     hidden: turnedOff(now).map((f) => movedPath(f, move)).filter((f) => !f.includes('/')),
     origins: originsAfter(originsIn(now), move),

@@ -91,7 +91,7 @@ export function partOf(raw: any, part: Part): unknown {
 const versionsOf = (raw: any) => Object.fromEntries(PARTS.map((p) => [p, hash(partOf(raw, p))])) as Record<Part, string>;
 
 /** The tasks of the synced lists, and those that repeat in the last week's notes, each title once. */
-async function tasksToFollow(raw: any, vault: VaultRoles): Promise<{ title: string; repeats: boolean }[]> {
+export async function tasksToFollow(raw: any, vault: VaultRoles): Promise<{ title: string; repeats: boolean }[]> {
   if (typeof raw.vaultPath !== 'string' || !Array.isArray(raw.taskLists)) return [];
   const all = await listedTasks({ vaultPath: raw.vaultPath, vault, taskLists: raw.taskLists.filter((l: any) => typeof l?.note === 'string') }).catch(() => new Map<string, PageTask>());
   const byTitle = new Map<string, boolean>();

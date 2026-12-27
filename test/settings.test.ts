@@ -1236,3 +1236,34 @@ test("the Today screen's data needs the page's session", async () => {
     await x.control.close();
   }
 });
+
+test('a task is followed on the health page and let go, each kept once in the settings', async () => {
+  await fs.mkdir(path.join(vault, 'Daily'), { recursive: true });
+  await withPage(async (call) => {
+    const follow = (body: object) => call('POST', '/api/notebook/follow', body);
+    assert.equal((await follow({ title: ' Vitamins ' })).status, 200);
+    await follow({ title: 'vitamins' });
+    await follow({ title: 'Stretch' });
+    assert.deepEqual((await file()).healthTasks, ['vitamins', 'Stretch']);
+    assert.notEqual((await follow({ title: ' ' })).status, 200);
+    assert.equal((await call('GET', '/api/notebook/follow')).status, 200);
+    await follow({ title: 'Vitamins', off: true });
+    await follow({ title: 'Stretch', off: true });
+    assert.equal((await file()).healthTasks, undefined);
+  }, { notebook: true });
+});
+
+test("turning a habit's heatmap off takes it out of the habits note", async () => {
+  await withPage(async (call) => {
+    const { roles, habits } = (await call('GET', '/api/settings')).data;
+    const note = path.join(vault, roles.habitsNote);
+    await fs.mkdir(path.dirname(note), { recursive: true });
+    const habit = habits.find((h: any) => h.type === 'checkbox');
+    await fs.writeFile(note, `# H\n\n## ${habit.name}\n\`\`\`heatmap-tracker\nproperty: ${habit.property}\n\`\`\`\n`);
+    const set = (off: boolean) => savePart(call, 'habits', (v) => { const h = v.find((x: any) => x.property === habit.property); if (off) h.heatmap = false; else delete h.heatmap; });
+    assert.equal((await set(true)).status, 200);
+    assert.equal((await fs.readFile(note, 'utf8')).trim(), '# H');
+    assert.equal((await set(false)).status, 200);
+    assert.ok((await fs.readFile(note, 'utf8')).includes(`property: ${habit.property}`));
+  });
+});

@@ -237,6 +237,8 @@ export const PAGE = {
   'Only once': 'Só uma vez',
   'the task\'s title, as in Google Tasks': 'o título da tarefa, como no Google Tasks',
   'the task {0}': 'a tarefa {0}',
+  'Heatmap': 'Mapa de calor',
+  'In the habits note, and in the phone app\'s history. Without it, the habit still counts everywhere else.': 'Na nota dos hábitos, e no histórico da app do telemóvel. Sem ele, o hábito continua a contar em todo o lado.',
   'On the Health page': 'Na página da Saúde',
   'With its last 7 days, and in the month\'s health note.': 'Com os últimos 7 dias, e na nota de saúde do mês.',
   'a book': 'um livro',

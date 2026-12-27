@@ -173,6 +173,11 @@ export interface World {
   running: () => Promise<boolean>;
 }
 
+/** Whether Obsidian has this vault open now, so it could write its old settings over new ones. */
+export async function openInObsidian(vault: string, world: World): Promise<boolean> {
+  return (await inObsidian(vault, world.env ?? process.env))?.open === true && (await world.running());
+}
+
 /** Obsidian's list of vaults on this PC: null when it was never here. `open`: this folder's is one of the open ones. */
 async function inObsidian(vault: string, env: NodeJS.ProcessEnv): Promise<{ known: boolean; open: boolean } | null> {
   const file = path.join(env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'obsidian', 'obsidian.json');
@@ -219,8 +224,7 @@ export type Connected = { ok: true; backupDir: string | null } | { ok: false; wh
 
 /** Writes the settings chosen (their ids), if nothing changed since they were shown. What was there is copied first. */
 export async function connect(config: Config, ids: string[], version: unknown, world: World, backupRoot: string, now = new Date()): Promise<Connected> {
-  const its = await inObsidian(config.vaultPath, world.env ?? process.env);
-  if (its?.open && (await world.running())) return { ok: false, why: 'open' };
+  if (await openInObsidian(config.vaultPath, world)) return { ok: false, why: 'open' };
   const { held, texts, damaged } = await readAll(config.vaultPath);
   if (version !== versionOf(texts)) return { ok: false, why: 'changed' };
   const plugins = await pluginsFor(config, held['community-plugins.json']);

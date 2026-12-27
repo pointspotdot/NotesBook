@@ -142,6 +142,9 @@ import os.notesbook.health.log.HealthMonth
 import os.notesbook.health.log.Appointment
 import os.notesbook.health.log.HealthNotes
 import os.notesbook.health.log.HealthPage
+import os.notesbook.health.log.PlanWorkout
+import os.notesbook.health.log.Course
+import os.notesbook.health.log.HowItWent
 import os.notesbook.health.log.Medication
 import os.notesbook.health.log.MonthNote
 import os.notesbook.health.log.CraftPattern
@@ -833,7 +836,9 @@ class MainActivity : ComponentActivity() {
     private class Tab(val label: String, val colour: Int, val to: Place)
 
     private fun allTabs() = listOfNotNull(if (dividers.isEmpty()) null else Tab("🏠 ${words.home.home}", ink(0xD9A78F, 0x7A4B36), HOME), Tab(words.today, ink(0xE88D74, 0x97503D), Place())) + dividers.mapIndexed { i, d ->
-        val (light, dark) = if (d.archive || d.folder.isEmpty()) 0xB3ACA6L to 0x4F4A47L else COLOURS[i % COLOURS.size]
+        // An older NotesBook on the PC doesn't say the colour: then its place gives it.
+        val n = d.colour ?: if (d.archive || d.folder.isEmpty()) 0 else i % COLOURS.size + 1
+        val (light, dark) = COLOURS.getOrNull(n - 1) ?: (0xB3ACA6L to 0x4F4A47L)
         Tab(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" "), ink(light, dark), Place(d.folder))
     }
 
@@ -1041,10 +1046,11 @@ class MainActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         title("📊 ${words.habits}")
         val habits = v.layout.habits
-        if (habits.isEmpty()) return quiet(words.view.noHabits)
+        if (habits.none { it.heatmap }) return quiet(words.view.noHabits)
         page.addView(text(words.view.meaning, 14f, soft), column(6))
         val w = words.home
         for ((i, h) in habits.withIndex()) {
+            if (!h.heatmap) continue
             heading(h.name)
             val target = v.targets[h.targetProperty] ?: h.targetDefault
             val levels = v.marks.mapValues { (_, m) -> HomePage.level(h, m.values[i], target) }
@@ -1485,6 +1491,10 @@ class MainActivity : ComponentActivity() {
         }
         if (h.week.any { it.workouts.isNotEmpty() }) page.addView(text("● ${words.aWorkout}", 13f, soft), column(4))
 
+        healthHabits(h)
+        h.course?.let(::cycle)
+        plan(v, h)
+
         val m = h.month
         page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(10)))
         monthTop(m.month, YearMonth.now()) { goToMonth(v.divider, it) }
@@ -1500,12 +1510,6 @@ class MainActivity : ComponentActivity() {
         val some = if (key in opened || m.workouts.size <= WORKOUTS + 1) m.workouts else m.workouts.take(WORKOUTS)
         for (w in some) page.addView(workoutCard(w, m.log), column(10))
         if (some.size < m.workouts.size) page.addView(row("${words.showAll} (${m.workouts.size})", C.accent) { opened += key; redraw(v) }, column())
-        h.routine?.let { r ->
-            heading(words.routine)
-            if (r.words.isEmpty()) quiet(words.nothingWritten)
-            for (l in r.words) page.addView(text("•  ${DayNote.plain(l)}", 16f), column(6))
-            page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(r.note, 0)) }, column(2))
-        }
         h.goals?.let { g ->
             heading(words.goals)
             noteTable(g.table)
@@ -1514,6 +1518,163 @@ class MainActivity : ComponentActivity() {
         h.own?.let { monthNote(v, m.month, it) }
         h.medication?.let { medication(v, it) }
         appointments(v, h)
+    }
+
+    /** The health habits that are ticked or not, each with its last seven days. */
+    private fun healthHabits(h: HealthPage) {
+        if (h.ticks.isEmpty()) return
+        heading(words.course.habits)
+        for (t in h.ticks) page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(52)
+            val said = words.course.counts(t.days.count { it == true }, t.month)
+            contentDescription = "${t.name}: $said. " + t.days.withIndex().filter { it.value == true }.joinToString(", ") { longDay(h.week[it.index].date) }
+            isFocusable = true
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(t.name, 16f, face = Typeface.DEFAULT_BOLD))
+                addView(text(said, 13f, soft))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+            for ((i, done) in t.days.withIndex()) addView(text(h.week[i].date.format(DateTimeFormatter.ofPattern("EEEEE", words.locale)).uppercase(words.locale), 12f, if (done == true) C.text else soft, if (done == true) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply {
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                background = shape(if (done == true) doneFill else Color.TRANSPARENT, 12, if (done == true) C.ok else if (done == null) line else edge)
+            }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginStart = dp(3) })
+        }, column(4))
+    }
+
+    /** Where the cycle is, and the last periods: only what is written. */
+    private fun cycle(c: Course) {
+        val w = words.course
+        heading(w.cycle)
+        if (c.day != null) {
+            page.addView(text(c.periodDay?.let(w.periodDay) ?: w.cycleDay(c.day), 17f, face = Typeface.DEFAULT_BOLD), column(6))
+            c.next?.let { next ->
+                val late = java.time.temporal.ChronoUnit.DAYS.between(next, LocalDate.now()).toInt()
+                page.addView(text(capital(w.next(shortDay(next))) + if (late > 0) " (${w.late(late)})" else "", 15f, soft), column(1))
+            }
+            if (c.length != null) page.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                for (i in 1..maxOf(c.length, c.day)) addView(View(this@MainActivity).apply {
+                    background = shape(if (i <= c.bleeding) ink(0xC2456F, 0xDC6B91) else ink(0xE5DDCD, 0x3C3C45), 3, if (i == c.day) C.text else null)
+                }, LinearLayout.LayoutParams(0, dp(18), 1f).apply { marginEnd = dp(1) })
+            }, column(10))
+        }
+        if (c.periods.isEmpty()) quiet(w.none)
+        else page.addView(text("${w.lastOnes}: " + (c.periods.map { if (it.start == it.end) shortDay(it.start) else "${shortDay(it.start)} – ${shortDay(it.end)}" } + listOfNotNull(c.length?.let(w.about))).joinToString(" · "), 14f, soft), column(8))
+        if (c.length == null) page.addView(text(w.needTwo, 14f, soft), column(4))
+        fun went(x: HowItWent?) = listOfNotNull(x?.sleep?.let { w.sleepIs(tenths(it)) }, x?.energy?.let { w.energyIs(java.text.NumberFormat.getInstance(words.locale).format(it)) }).joinToString(" · ")
+        // Only with both to look at: one alone says nothing.
+        if (went(c.during).isNotEmpty() && went(c.others).isNotEmpty()) for ((name, x) in listOf(w.during to c.during, w.others to c.others)) {
+            page.addView(text(name, 14f, soft), column(8))
+            page.addView(text(capital(went(x)), 15f), column(1))
+        }
+        if (c.writes) page.addView(Flow(this, dp(8)).apply { addView(pill(w.addPeriod, w.addPeriod, ::askPeriod)) }, column(10))
+        else page.addView(text(w.chooseProperty, 14f, soft), column(6))
+    }
+
+    private fun askPeriod() {
+        val w = words.course
+        val today = LocalDate.now()
+        var from = today
+        var to = today
+        val what = choice(w.hadIt)
+        val dialog = AlertDialog.Builder(this).setTitle(w.cycle).setView(ScrollView(this).apply {
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(22), dp(8), dp(22), 0)
+                addView(what, column())
+                addView(text(w.firstDay, 13f, soft), column(8))
+                addView(dayPicker(from, today) { from = it }, column(2))
+                addView(text(w.lastDay, 13f, soft), column(10))
+                addView(dayPicker(to, today) { to = it }, column(2))
+            })
+        }).setPositiveButton(words.save) { _, _ -> change { it.period(from, to, what.checkedRadioButtonId == 1, LocalDate.now()) } }.setNegativeButton(words.cancel, null).create()
+        dialog.asPaper()
+    }
+
+    /** The training plan: today's workout open, the others with a tap. What was written there without being one shows as it is. */
+    private fun plan(v: Notes, h: HealthPage) {
+        val w = words.course
+        val today = LocalDate.now()
+        heading(w.plan)
+        if (h.plan.isEmpty()) for (l in h.routine?.words.orEmpty()) page.addView(text("•  ${DayNote.plain(l)}", 16f), column(6))
+        else page.addView(text(w.doneOf(h.plan.count { it.done != null }, h.plan.size), 14f, soft), column(4))
+        for ((i, p) in h.plan.withIndex()) {
+            val x = p.workout
+            val now = today.dayOfWeek.value % 7 in x.days && p.done == null
+            // Turned by hand, it's the other way round.
+            val key = "plan-$i ${x.name} $now"
+            val open = now != (key in opened)
+            page.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = shape(Color.TRANSPARENT, 10, line)
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(56)
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
+                    val days = x.days.joinToString(", ") { weekday(it) }.ifEmpty { w.anyDay }
+                    val done = p.done?.let { d -> listOfNotNull(w.doneOn(weekday(d.dayOfWeek.value % 7)), p.energy?.let { "${words.energy.lowercase(words.locale)} $it/5" }).joinToString(" · ") }
+                    contentDescription = listOfNotNull(x.name, days, done, if (open) words.unfolded else words.folded).joinToString(", ")
+                    taps(Color.TRANSPARENT, 10) { if (!opened.remove(key)) opened += key; redraw(v) }
+                    addView(text(if (p.done != null) "✓" else "○", 18f, if (p.done != null) C.ok else soft, Typeface.DEFAULT_BOLD), LinearLayout.LayoutParams(dp(28), WRAP_CONTENT))
+                    addView(LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(text(x.name, 16f, face = Typeface.DEFAULT_BOLD))
+                        addView(text(listOfNotNull(capital(days), done).joinToString(" · "), 13f, soft))
+                    }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                    addView(text(if (open) "▾" else "▸", 16f, soft))
+                }, column())
+                if (open) addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(40), 0, dp(12), dp(12))
+                    if (x.exercises.isEmpty()) addView(text(w.noExercises, 15f, soft))
+                    for (e in x.exercises) addView(text(DayNote.plain(e), 16f), column(4))
+                    addView(Flow(this@MainActivity, dp(8)).apply {
+                        val note = h.routine!!.note
+                        if (p.done != today) addView(pill(w.didIt, "${w.didIt}: ${x.name}") { change { it.planDone(note, x.name, LocalDate.now()) } }.apply {
+                            if (now) { setTextColor(C.onAccent); typeface = Typeface.DEFAULT_BOLD; background = shape(C.accent, 22) }
+                        })
+                        addView(pill(w.change, "${w.change}: ${x.name}") { askWorkout(v.divider, note, x, i) })
+                        addView(pill(w.takeOut, "${w.takeOut}: ${x.name}") {
+                            AlertDialog.Builder(this@MainActivity).setMessage(w.takeOutAsk(x.name)).setPositiveButton(w.takeOut) { _, _ -> change { it.changePlan(v.divider, note, null, i, x.name) } }.setNegativeButton(words.cancel, null).create().asPaper()
+                        })
+                    }, column(12))
+                }, column())
+            }, column(8))
+        }
+        page.addView(Flow(this, dp(8)).apply { addView(pill(w.addWorkout, w.addWorkout) { askWorkout(v.divider, h.routine?.note, null, null) }) }, column(12))
+        h.routine?.let { r -> page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(r.note, 0)) }, column(2)) }
+    }
+
+    /** A day of the week by its number, 0 Sunday: "segunda", without its "-feira". */
+    private fun weekday(n: Int) = java.time.DayOfWeek.of(if (n == 0) 7 else n).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, words.locale).removeSuffix("-feira")
+
+    private fun askWorkout(d: Divider, note: String?, old: PlanWorkout?, at: Int?) {
+        val w = words.course
+        val name = field().apply { hint = w.name; setText(old?.name.orEmpty()); setSelection(text.length) }
+        val boxes = listOf(1, 2, 3, 4, 5, 6, 0).map { n -> n to CheckBox(this).apply { text = weekday(n).take(3); contentDescription = weekday(n); textSize = 15f; minHeight = dp(44); isChecked = old?.days.orEmpty().contains(n) } }
+        val exercises = field().apply {
+            isSingleLine = false
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 4
+            hint = w.exercises
+            setText(old?.exercises.orEmpty().joinToString("\n"))
+        }
+        val below = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(w.planDays, 13f, soft), column(4))
+            addView(Flow(this@MainActivity, dp(8)).apply { for ((_, b) in boxes) addView(b) }, column(2))
+            addView(exercises, column(8))
+        }
+        ask(w.plan, null, name, below, { name.text.isNotBlank().also { if (!it) name.error = w.name } }) {
+            val to = PlanWorkout(boxes.filter { it.second.isChecked }.map { it.first }, name.text.toString(), exercises.text.toString().lines())
+            change { it.changePlan(d, note, to, at, old?.name.orEmpty()) }
+        }
     }
 
     /** The month's days, each with its workouts as dots, its steps and its sleep. A tap says one in full, and leads to its note. */
@@ -3619,10 +3780,13 @@ class MainActivity : ComponentActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(48)
                 addView(text(words.habits, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(text("${words.view.history} ›", 15f, C.accent))
                 ViewCompat.setAccessibilityHeading(this, true)
-                contentDescription = "${words.habits}, ${words.view.history}"
-                taps(Color.TRANSPARENT, 8) { go(HABITS) }
+                // With no habit to show there, there is no way to it.
+                if (d.layout.habits.any { it.heatmap }) {
+                    addView(text("${words.view.history} ›", 15f, C.accent))
+                    contentDescription = "${words.habits}, ${words.view.history}"
+                    taps(Color.TRANSPARENT, 8) { go(HABITS) }
+                }
             }, column(14))
             page.addView(chips, column(6))
         }

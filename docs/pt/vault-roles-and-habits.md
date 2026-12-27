@@ -106,6 +106,9 @@ Muda-os, tira-os ou junta os teus no ecrã **Hábitos**. Cada hábito tem:
   não interrompe uma sequência nem conta contra: as revisões mostram-no como `-` e contam os dias dentro dos outros
   ("Run 5/5"). Se o fizeres na mesma, conta. Uma nota diária com `rest: true` é um dia de descanso para todos os
   hábitos (um dia de doença, uma viagem): junta a propriedade à nota quando precisares.
+- **Mapa de calor:** se o hábito tem um, na nota dos hábitos e no histórico da app do telemóvel. Desligado, o bloco dele
+  sai da nota dos hábitos quando guardas; ligado outra vez, volta para o fim da nota. O hábito continua a contar nas
+  revisões, nos dias seguidos e em todo o lado.
 - **Na página da Saúde:** mostra lá o hábito com os últimos 7 dias, e na nota de saúde do mês. Os números, e os hábitos
   que vêm do telemóvel ou do registo de treino, começam com isto ligado.
 - **Níveis** (opcional): níveis com nome, cada um atingido a partir de um limite (ou abaixo dele). O nível atingido

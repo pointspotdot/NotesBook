@@ -15,6 +15,11 @@ class DayNoteTest {
     private val layout = DayLayout.parse(written(shared["settings"]))!!
     private val notes = maps(shared["notes"]).associate { it["name"] as String to it["text"] as String }
     private fun maps(list: Any?) = (list as List<*>).map { it as Map<*, *> }
+    @Test fun `a divider's colour comes from the PC, and an older one says none`() {
+        val json = """{"day":{"folder":"Journal","format":"YYYY-MM-DD"},"dividers":[{"folder":"A","colour":7},{"folder":"B","colour":0},{"folder":"C"},{"folder":"D","colour":-1}]}"""
+        assertEquals(listOf(7, 0, null, null), DayLayout.parse(json)!!.dividers.map { it.colour })
+    }
+
     @Test fun `the dividers come from the PC, and a folder outside the vault isn't one`() {
         val json = """{"day":{"folder":"Journal","format":"YYYY-MM-DD"},"dividers":[{"folder":"10 🎨 Crafts","name":"Crafts","icon":"🎨","kind":"crafts"},{"folder":"","name":"","icon":"","kind":"list"},{"folder":"../Out","name":"Out"},{"folder":"90 Archive","name":"Archive","kind":"list","archive":true}]}"""
         assertEquals(

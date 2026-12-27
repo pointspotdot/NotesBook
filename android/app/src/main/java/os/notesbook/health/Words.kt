@@ -81,6 +81,29 @@ data class FileWords(
 /** What the sheets of short notes say. */
 data class SheetWords(val empty: String, val look: String, val none: (String) -> String, val locked: String)
 
+/** The health habits, the cycle and the training plan. */
+data class CourseWords(
+    val habits: String, val counts: (Int, Int) -> String,
+    val cycle: String, val addPeriod: String, val hadIt: List<String>, val firstDay: String, val lastDay: String, val none: String, val cycleDay: (Int) -> String, val periodDay: (Int) -> String,
+    val next: (String) -> String, val late: (Int) -> String, val lastOnes: String, val about: (Int) -> String, val needTwo: String, val during: String, val others: String, val energyIs: (String) -> String, val sleepIs: (String) -> String, val chooseProperty: String,
+    val plan: String, val addWorkout: String, val change: String, val takeOut: String, val takeOutAsk: (String) -> String, val didIt: String, val name: String, val exercises: String, val doneOf: (Int, Int) -> String, val doneOn: (String) -> String, val anyDay: String, val planDays: String, val noExercises: String,
+) {
+    companion object {
+        val EN = CourseWords(
+            "Health habits", { n, month -> "$n of 7 · $month this month" },
+            "Cycle", "+ Period", listOf("I had my period", "Take these days out"), "First day", "Last day", "No period written down yet.", { "Day $it of the cycle" }, { "Day $it of the period" },
+            { "next period around $it" }, { "$it ${if (it == 1) "day" else "days"} late" }, "The last ones", { "cycles of about $it days" }, "The next one is worked out from two periods on.", "During the period", "On the other days", { "workout energy $it" }, { "sleep $it" }, "To write it here, choose the property for the period on the PC, in Folders and notes.",
+            "Training plan", "+ Workout", "Change", "Take out", { "Take $it out of the plan? What is in the training log stays." }, "I did this workout", "Name of the workout", "One exercise on each line, like: Squats · 3 × 10 · 20 kg", { n, of -> "$n of $of done this week" }, { "done on $it" }, "Any day", "Days of the week", "No exercises written yet.",
+        )
+        val PT = CourseWords(
+            "Hábitos de saúde", { n, month -> "$n de 7 · $month este mês" },
+            "Ciclo", "+ Período", listOf("Tive o período", "Tirar estes dias"), "Primeiro dia", "Último dia", "Ainda não há nenhum período registado.", { "Dia $it do ciclo" }, { "Dia $it do período" },
+            { "próximo período por volta de $it" }, { "$it ${if (it == 1) "dia" else "dias"} de atraso" }, "Os últimos", { "ciclos de cerca de $it dias" }, "O próximo calcula-se a partir de dois períodos.", "Durante o período", "Nos outros dias", { "energia nos treinos $it" }, { "sono $it" }, "Para registar aqui, escolhe a propriedade do período no PC, em Pastas e notas.",
+            "Plano de treinos", "+ Treino", "Mudar", "Tirar", { "Tirar $it do plano? O que está no registo de treinos fica." }, "Fiz este treino", "Nome do treino", "Um exercício em cada linha, como: Agachamento · 3 × 10 · 20 kg", { n, of -> "$n de $of ${if (n == 1) "feito" else "feitos"} esta semana" }, { "feito $it" }, "Qualquer dia", "Dias da semana", "Ainda sem exercícios.",
+        )
+    }
+}
+
 /** What the notebook's screens say, in its language on the PC; before the vault is read, the phone's. */
 data class Words(
     val locale: Locale, val today: String, val dividers: String, val refresh: String, val settings: String, val openObsidian: String, val habits: String, val agenda: String, val allDay: List<String>,
@@ -99,7 +122,7 @@ data class Words(
     val closed: Map<Closed, String>, val oddNote: String, val unfolded: String, val folded: String,
     val shelves: Map<String, String>, val titles: Map<String, String>, val allKinds: String, val stars: (Int) -> String, val otherNotes: String,
     val birthdays: String, val inDays: (Long) -> String, val turns: (Int) -> String, val lastTogether: String, val together: String, val speaksOf: String, val noPeople: String, val reading: String,
-    val takeOut: (String) -> String, val personFacts: String, val birthdayField: String, val howMet: String, val routine: String, val goals: String,
+    val takeOut: (String) -> String, val personFacts: String, val birthdayField: String, val howMet: String, val goals: String,
     val taskGroups: Map<String, String>, val allLists: String, val older: (Int) -> String, val notSent: String, val oldTasks: String, val noTasksHere: String, val dueOn: String,
     val noNoteYet: String, val makeDay: String, val thisMonth: String, val monthBefore: String, val monthAfter: String, val written: String, val dotMeans: String,
     val states: Map<String, String>, val waiting: String, val nothingOn: String, val row: String, val rowBack: String, val rowOn: String, val remember: String, val rememberWhat: String,
@@ -114,6 +137,8 @@ data class Words(
     val spirit: SpiritWords,
     val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords, val fields: FieldWords,
 ) {
+    val course get() = if (this === PT) CourseWords.PT else CourseWords.EN
+
     companion object {
         fun of(language: String?): Words = if ((language ?: Locale.getDefault().language) == "pt") PT else EN
 
@@ -140,6 +165,7 @@ data class Words(
                 Refusal.FIELD_THERE to "This note has it already.", Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
                 Refusal.NO_ENDING to "This file has no ending in its name (.docx, .mp3…), and a link needs one.", Refusal.IS_A_NOTE to "This file is a note: copy it to one of the folders of your vault.",
                 Refusal.NOTE_CHANGED to "The note has just changed. Look at it again.",
+                Refusal.BAD_DAYS to "Choose up to 15 days, none after today.", Refusal.LOGGED to "This workout is already in today's log.", Refusal.NO_LOG to "This month's training log isn't here yet: the PC makes it at its next refresh.",
                 Refusal.HALF_SECTION to "One of the %% vault-sync %% lines was changed or taken out. NotesBook finds its part of the note by them: put it back as it was, or take the whole part out.",
                 Refusal.OLD_TASK to "The PC no longer reads this day's tasks. Tick it in its list.",
                 Refusal.LINE_SAYS_MORE to "Take this name out in the day's text: its line says more.", Refusal.NOT_A_BIRTHDAY to "Write the birthday as 17/11 or 17/11/1990.",
@@ -176,7 +202,7 @@ data class Words(
             mapOf("book" to "Books", "film" to "Films", "series" to "Series", "game" to "Games", "ttrpg" to "TTRPGs", "liveplay" to "Actual plays", "music" to "Music", "podcast" to "Podcasts", "artist" to "Artists", "other" to "Other"),
             "All", { "$it out of 5" }, "Other notes",
             "Next birthdays", { if (it == 0L) "today" else if (it == 1L) "tomorrow" else "in $it days" }, { "turns $it" }, "Last together", "Days together", "In these notes", "No one here yet.", "Reading the notes…",
-            { "Take $it out of this day" }, "Birthday and how you met", "Birthday (17/11 or 17/11/1990)", "How you met", "Routine", "Goals",
+            { "Take $it out of this day" }, "Birthday and how you met", "Birthday (17/11 or 17/11/1990)", "How you met", "Goals",
             mapOf("overdue" to "Overdue", "today" to "Today", "next" to "Next", "noDate" to "No date", "old" to "Old ones, still open", "done" to "Done lately"),
             "All lists", { "$it older" }, "goes to Google at the PC's next refresh", "From before today, and no longer in Google's lists.", "No tasks here.", "Day (optional)",
             "no note yet", "Make this day's note", "This month", "The month before", "The month after", "Written this month", "A filled day has a note. The dot: you wrote in it, or it has other notes.",
@@ -268,6 +294,7 @@ data class Words(
                 Refusal.FIELD_THERE to "Esta nota já o tem.", Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
                 Refusal.NO_ENDING to "Este ficheiro não tem terminação no nome (.docx, .mp3…), e uma ligação precisa dela.", Refusal.IS_A_NOTE to "Este ficheiro é uma nota: copia-o para uma das pastas do teu vault.",
                 Refusal.NOTE_CHANGED to "A nota acabou de mudar. Vê outra vez.",
+                Refusal.BAD_DAYS to "Escolhe até 15 dias, nenhum depois de hoje.", Refusal.LOGGED to "Este treino já está no registo de hoje.", Refusal.NO_LOG to "O registo de treinos deste mês ainda não está aqui: o PC cria-o na próxima atualização.",
                 Refusal.HALF_SECTION to "Uma das linhas %% vault-sync %% foi mudada ou apagada. É por elas que o NotesBook encontra a sua parte da nota: põe-na como estava, ou apaga a parte toda.",
                 Refusal.OLD_TASK to "O PC já não lê as tarefas deste dia. Marca-a na lista dela.",
                 Refusal.LINE_SAYS_MORE to "Tira este nome no texto do dia: a linha dele diz mais.", Refusal.NOT_A_BIRTHDAY to "Escreve o aniversário como 17/11 ou 17/11/1990.",
@@ -304,7 +331,7 @@ data class Words(
             mapOf("book" to "Livros", "film" to "Filmes", "series" to "Séries", "game" to "Jogos", "ttrpg" to "RPGs", "liveplay" to "Actual plays", "music" to "Música", "podcast" to "Podcasts", "artist" to "Artistas", "other" to "Outros"),
             "Tudo", { "$it em 5" }, "Outras notas",
             "Próximos aniversários", { if (it == 0L) "hoje" else if (it == 1L) "amanhã" else "daqui a $it dias" }, { "faz $it" }, "Última vez juntos", "Dias em comum", "Nestas notas", "Ainda não há ninguém aqui.", "A ler as notas…",
-            { "Tirar $it deste dia" }, "Aniversário e como se conheceram", "Aniversário (17/11 ou 17/11/1990)", "Como se conheceram", "Rotina", "Objetivos",
+            { "Tirar $it deste dia" }, "Aniversário e como se conheceram", "Aniversário (17/11 ou 17/11/1990)", "Como se conheceram", "Objetivos",
             mapOf("overdue" to "Atrasadas", "today" to "Hoje", "next" to "A seguir", "noDate" to "Sem data", "old" to "Antigas, ainda por marcar", "done" to "Feitas há pouco"),
             "Todas as listas", { if (it == 1) "1 antiga" else "$it antigas" }, "vai para o Google na próxima atualização do PC", "De antes de hoje, e já fora das listas do Google.", "Sem tarefas aqui.", "Dia (opcional)",
             "ainda sem nota", "Criar a nota deste dia", "Este mês", "O mês anterior", "O mês seguinte", "Escrito neste mês", "Um dia preenchido tem nota. O ponto: escreveste nela, ou há outras notas desse dia.",

@@ -66,7 +66,7 @@ próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para bai
 ## Os separadores no telemóvel
 
 Em baixo estão o **Início**, o **Hoje**, o último separador que abriste e **Mais**, que os mostra todos, os mesmos do PC,
-pela mesma ordem e sem os que desligaste. Um separador mostra as suas notas por pasta, primeiro as que mudaram há menos tempo; **Mostrar
+pela mesma ordem, com as mesmas cores, e sem os que desligaste. Um separador mostra as suas notas por pasta, primeiro as que mudaram há menos tempo; **Mostrar
 todas** abre uma pasta comprida. Toca numa nota para a leres; o quadrado com uma seta, em
 cima, abre-a no Obsidian.
 
@@ -182,8 +182,19 @@ a nota dele. Depois vem cada treino com a **Energia**, de 1 a 5, e **Como correu
 mês sem registo só mostra os treinos. A página mostra o que está escrito e não diz o que isso significa para a tua
 saúde.
 
-**Rotina** mostra o que a nota da rotina tem em **Atual**, e **Objetivos** a tabela da nota dos objetivos, quando o
-separador tem notas com esses nomes.
+Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
+
+- **Hábitos de saúde** mostra os últimos 7 dias de cada hábito que marcas, e quantos este mês. Um hábito que segue uma
+  tarefa conta aqui, e no **Hoje**, quando a tarefa está marcada na nota do dia. As tarefas que segues na página da Saúde
+  do PC também aparecem, sem serem hábitos; escolhem-se lá.
+- **Ciclo** mostra o dia em que estás, quando deve vir o próximo período e os últimos, quando as definições no PC leem o
+  ciclo. **+ Período** escreve os dias nas notas diárias, ou tira-os. Usa-o quando a app que tem o teu período não o
+  escreve no Health Connect.
+- **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**. Toca
+  num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**, **Mudar** e **Tirar**
+  escrevem na nota, que também podes editar no Obsidian.
+
+**Objetivos** mostra a tabela da nota dos objetivos, quando o separador tem uma.
 
 Mais abaixo está o que és tu a escrever. **Notas do mês** tem as medidas e como te sentiste, quando a nota do mês tem
 essas partes: toca numa caixa para escreveres nela. **Medicação** mostra o que a nota tem em **Atual**, e **+ Mudança**
@@ -458,7 +469,7 @@ deixares mostrar notificações. Com o Syncthing os ficheiros vão sozinhos, por
 mostra a notificação. Com o widget no ecrã principal também não há notificação: a linha de estado do widget diz o
 mesmo, com o seu ↗.
 
-**O ícone da app** é o caderno sem fundo, escuro no modo claro e claro no modo escuro. Muda quando abres a app, ou
+**O ícone da app** é o caderno sem fundo e de capa escura, com um rebordo claro no modo escuro. Muda quando abres a app, ou
 quando ela voltar a sincronizar. Alguns ecrãs principais põem um círculo deles por trás.
 
 **O widget** (4×2, ou de 4×1 até mais alto): no ecrã principal, toca e mantém → Widgets → NotesBook. Mostra, claro ou

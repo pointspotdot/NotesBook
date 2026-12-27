@@ -103,6 +103,8 @@ export interface HabitDef {
   restDays?: number[];
   /** Whether the health page and the month's health note show it. Left out: a number, or one from the phone or the training log. */
   health?: boolean;
+  /** false: no heatmap, in the habits note or in the phone app. Left out: it has one. */
+  heatmap?: boolean;
 }
 
 const manual = { kind: 'manual' } as const;
@@ -231,6 +233,7 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
       else if (h.restDays.length) def.restDays = [...new Set<number>(h.restDays)].sort();
     }
     if (typeof h.health === 'boolean') def.health = h.health;
+    if (h.heatmap === false) def.heatmap = false;
     if (levelProperty) {
       def.levelProperty = levelProperty;
       claim(levelProperty, `${f}.levelProperty`, name || f);

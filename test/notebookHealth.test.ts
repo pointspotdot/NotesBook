@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { healthInput, renderHealth } from '../src/healthMonth.ts';
 import { afterEach, beforeEach, test } from 'node:test';
 import { type Config, validateConfig } from '../src/config.ts';
 import { dividerPages, search } from '../src/notebook.ts';
@@ -244,6 +245,22 @@ test('the health habits by day: a tick in the day\'s tasks counts before the hab
   await day('2027-03-02', '- [x] Vitamins · *Health* %%t1%%\n');
   const its = (await readHealth(c, H, '', NOW)).ticks.find((t) => t.property === 'vitamins');
   assert.deepEqual(its, { name: 'Vitamins', property: 'vitamins', days: [null, null, null, null, false, true, true], month: 3 });
+});
+
+test('a task followed without a habit: its days, and only its count in the note of the month', async () => {
+  c.healthTasks = ['Vitamins'];
+  c.vault.dailyFormat = 'YYYY-MM-DD';
+  c.vault.dailyFolder = 'Daily';
+  await write('Daily/2027-03-10.md', '- [ ] Vitamins · *Health* %%t1%%\n');
+  await write('Daily/2027-03-09.md', '- [x] Vitamins · *Health* %%t1%%\n');
+  await write('Daily/2027-03-02.md', '- [x] Vitamins · *Health* %%t1%%\n');
+  const page = await readHealth(c, H, '', NOW);
+  assert.deepEqual(page.ticks.at(-1), { name: 'Vitamins', property: '', task: true, days: [null, null, null, null, null, true, false], month: 2 });
+  assert.ok(!page.habits.includes(''));
+  const its = (await healthInput(c, { read: (f: string) => fs.readFile(f, 'utf8').catch(() => null) }, '2027-03', '2027-03-10')).habits.at(-1)!;
+  assert.deepEqual(its, { name: 'Vitamins', done: 2, days: 3, strip: '', best: 0 });
+  assert.ok(renderHealth('2027-03', { days: [], habits: [its] }, 'en').includes('> - Vitamins 2/3'));
+  assert.deepEqual(JSON.parse(notesbookFileContent(c, undefined, undefined, {}, undefined, [{ folder: H, name: 'Health', icon: '', kind: 'health' }])).health.tasks, ['Vitamins']);
 });
 
 test('the cycle in full, from the days written by hand', async () => {

@@ -57,6 +57,9 @@ import os.notesbook.health.log.Drawn
 import os.notesbook.health.log.Health
 import os.notesbook.health.log.HealthNotes
 import os.notesbook.health.log.HealthPage
+import os.notesbook.health.log.HealthPlan
+import os.notesbook.health.log.PlanWorkout
+import os.notesbook.health.log.Cycle
 import os.notesbook.health.log.MoveRequest
 import os.notesbook.health.log.Moves
 import os.notesbook.health.log.Refusal
@@ -556,6 +559,20 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val paths = notes.map { it.path }.sorted()
         val medication = HealthNotes.medicationNote(paths, h.medication)
         val (coming, past) = HealthNotes.sorted(notes.filter { it.path != medication && HealthNotes.isAppointment(it.path) }.together { n -> once("appointment", n) { HealthNotes.appointment(n.path, it) } }, today)
+        val routine = HealthNotes.routineNote(paths)?.let { n -> read(n)?.let { n to it } }
+        val ticked = l.habits.withIndex().filter { (_, x) -> x.property in h.habits && x.type == "checkbox" }
+        val since = minOf(today.minusDays(6), today.withDayOfMonth(1))
+        val near = if (ticked.isEmpty() && h.tasks.isEmpty()) emptyList() else notes(l.folder).filter { n -> l.dailyOf(n.path)?.let { it in since..today } == true }
+        val marks = if (ticked.isEmpty()) emptyMap() else near.together { n -> once("marks ${l.habits.hashCode()}", n) { HomePage.marks(it, l.habits) }?.let { l.dailyOf(n.path)!! to it } }.toMap()
+        // A task that is followed is counted as a habit with nothing of its own in the days.
+        val followed = h.tasks.map { DayHabit(it, "", null, "checkbox", "any", "ticked", tasks = listOf(it)) }
+        val ticks = if (followed.isEmpty()) emptyMap() else near.together { n -> once("followed ${h.tasks.hashCode()}", n) { t -> followed.map { DayNote.listed(t, it).toString() } }?.let { l.dailyOf(n.path)!! to it } }.toMap()
+        val course = if (h.cycleProperty == null && h.cycleFile == null) null else {
+            val days = periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today)
+            val months = generateSequence(YearMonth.from(days.minOrNull() ?: today)) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(today) }.toList()
+            val went = if (days.isEmpty()) null else Cycle.compared(days, months.map { Health.sleep(text(h.sleep)(it)) }.fold(emptyMap()) { a, b -> a + b }, months.flatMap { Health.logged(text(h.training)(it)) }.mapNotNull { e -> e.energy?.let { e.date to it } }, today)
+            Cycle.course(days, today).copy(during = went?.first, others = went?.second, writes = h.cycleProperty != null)
+        }
         return HealthPage(
             Health.days((6L downTo 0L).map(today::minusDays), text(h.log), text(h.sleep), text(h.training)),
             Health.marks(h.steps, goals), Health.marks(h.sleepMarks, goals), Health.month(
@@ -564,8 +581,46 @@ class DayVault(private val context: Context, private val tree: Uri) {
             ),
             h.months.firstNotNullOfOrNull { p -> said(p)(month)?.let { HealthNotes.month(Health.file(p, month), it) } },
             medication?.let { m -> read(m)?.let { HealthNotes.medication(m, it) } }, coming, past,
-            HealthNotes.routineNote(paths)?.let { n -> read(n)?.let { HealthNotes.routine(n, it) } }, HealthNotes.goalsNote(paths)?.let { n -> read(n)?.let { HealthNotes.goals(n, it) } },
+            routine?.let { (n, t) -> HealthNotes.routine(n, t) }, HealthNotes.goalsNote(paths)?.let { n -> read(n)?.let { HealthNotes.goals(n, it) } },
+            Health.ticks(ticked.map { it.value }, today) { d, x -> marks[d]?.values?.get(l.habits.indexOf(x)) } + Health.ticks(followed, today) { d, x -> ticks[d]?.get(followed.indexOf(x)) }, course,
+            routine?.let { (_, t) -> HealthPlan.week(HealthPlan.read(t), listOf(HealthPlan.monday(today), today).map(YearMonth::from).distinct().map(text(h.training)), today) }.orEmpty(),
         )
+    }
+
+    /** Writes the days of a period in their notes, or takes them out. A day without a note gets it, as on the PC. */
+    fun period(from: LocalDate, to: LocalDate, on: Boolean, today: LocalDate) {
+        val l = layout!!
+        val key = l.health!!.cycleProperty!!
+        val days = Cycle.daysOf(from, to, today)
+        // With Git, a note made on both sides doesn't join by itself: every day has to be here before any is written.
+        if (on && l.git && days.any { day(it) == null }) throw NoSuchNote()
+        for (d in days) {
+            if (day(d) == null) { if (on) createDay(d) else continue }
+            change(l.note(d)!!) { if (!on && DayNote.property(it, key) == null) it else DayNote.withProperties(it, mapOf(key to "$on")) }
+        }
+    }
+
+    /** Adds a workout to the plan, changes the one at [at] called [was], or takes it out. Its note is made when there is none. */
+    fun changePlan(divider: Divider, note: String?, to: PlanWorkout?, at: Int? = null, was: String = "") = synchronized(LOCK) {
+        val l = layout!!
+        val pt = l.written == "pt"
+        if (note != null) return@synchronized change(note) { HealthPlan.with(it, to, at, was, pt) }
+        val name = if (pt) "Rotinas" else "Routines"
+        val text = HealthPlan.with("# $name\n\n## ${if (pt) "Atual" else "Current"}\n", to, at, was, pt)
+        val training = l.health!!.training.substringBeforeLast('/', "")
+        val dir = folder(if (training == divider.folder || training.startsWith("${divider.folder}/")) training else divider.folder)
+        writeNew(dir, free(dir, name), text)
+    }
+
+    /** A workout of the plan, done today: it goes in the training log. */
+    fun planDone(note: String, name: String, today: LocalDate) {
+        val l = layout!!
+        val h = l.health!!
+        val workout = read(note)?.let(HealthPlan::read)?.find { it.name == name } ?: throw Refused(Refusal.NOTE_CHANGED)
+        val log = Health.file(h.training, YearMonth.from(today))
+        if (read(log) == null) throw Refused(Refusal.NO_LOG)
+        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), today)
+        change(log) { Health.withPlanned(it, today, workout, l.written == "pt", cycle) }
     }
 
     /** Writes the energy or the words of a workout in the training log. A day only this app has gets its entry there first. */

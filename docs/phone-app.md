@@ -65,7 +65,7 @@ Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 ## The sections on the phone
 
 At the bottom are the tabs: **Home**, **Today**, the last section you opened, and **More**, which lists them all, the same as
-on the PC, in the same order and without the ones you turned off. A section lists its notes by folder, the last changed
+on the PC, in the same order and colours, and without the ones you turned off. A section lists its notes by folder, the last changed
 first; **Show all** opens a long folder. Tap a note to read it; the square
 with an arrow, at the top, opens it in Obsidian.
 
@@ -179,8 +179,19 @@ note. Then comes each workout with its **Energy**, from 1 to 5, and **How it wen
 a month without a log only shows the workouts. The page shows what is written and doesn't say what it means for your
 health.
 
-**Routine** shows what the routine's note has under **Current**, and **Goals** the table of the goals' note, when the
-section has notes with those names.
+Between the last 7 days and the month are three parts that work as on the PC:
+
+- **Health habits** shows the last 7 days of each habit you tick, and how many this month. A habit that follows a task
+  counts here, and in **Today**, when the task is ticked in the day's note. The tasks you follow on the PC's health page
+  show here too, without being habits; choose them there.
+- **Cycle** shows the day you are on, when the next period is likely and the last ones, when the settings on the PC read
+  the cycle. **+ Period** writes the days in their daily notes, or takes them out. Use it when the app that has your
+  period doesn't write it to Health Connect.
+- **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**. Tap one to
+  see its exercises. **I did this workout** puts it in the training log. **+ Workout**, **Change** and **Take out** write
+  in the note, which you can also edit in Obsidian.
+
+**Goals** shows the table of the goals' note, when the section has one.
 
 Further down is what you write yourself. **Notes for the month** has the measurements and how you felt, when the month's
 note has those parts: tap a box to write in it. **Medication** shows what the note has under **Current**, and **+
@@ -440,8 +451,8 @@ tap it, when you use Open Home, or once the PC has the files. Turning it on asks
 Syncthing the files go by themselves, so the app hides this setting and never shows the notification. With the
 widget on the home screen there's no notification either: the widget's status line says the same, with its ↗.
 
-**The app's icon** is the notebook with no background, dark in the light mode and light in the dark one. It changes when
-you open the app, or when it next syncs. Some home screens put a circle of their own behind it.
+**The app's icon** is the notebook with no background and a dark cover, with a light edge in the dark mode. It changes when you
+open the app, or when it next syncs. Some home screens put a circle of their own behind it.
 
 **The widget** (4×2, or resized from 4×1 to taller): on the home screen, long-press → Widgets → NotesBook. It shows,
 light or dark as the phone is:

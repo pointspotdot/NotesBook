@@ -11,10 +11,19 @@ primeiro; **Definições** fica em baixo, com **Mais** logo acima quando há pas
 **Hoje**.
 
 Um número no início do nome da pasta marca o seu lugar, e um emoji passa a ser a sua imagem: `35 🎨 Crafts` aparece como 🎨
-Crafts, depois das pastas com números abaixo de 35. Para mudares a ordem, muda os números no Obsidian.
+Crafts, depois das pastas com números abaixo de 35.
 
 Em **Definições → Aspeto** também podes mudar os próprios separadores:
 
+- **Outra ordem**: arrasta um separador pelos pontos à esquerda, ou escolhe os pontos e usa as setas para cima e para
+  baixo. A app do telemóvel fica com a mesma ordem. As tuas pastas ficam como estão, e no Obsidian continuam a seguir o
+  nome. **Pôr esta ordem também no Obsidian** muda os números no início dos nomes, em tão poucas pastas quanto possível:
+  mostra-te quais antes de começar, e as ligações acompanham. **Voltar à ordem dos nomes das pastas** esquece a ordem
+  que escolheste aqui. O Archive fica sempre atrás de **Mais**.
+- **Outra cor**: carrega na cor de um separador e escolhe outra. Cada separador fica com a sua cor quando o mudas de
+  lugar, no telemóvel também. **Mostrar estas cores também no Obsidian** põe-nas ao lado das pastas, na lista de
+  ficheiros do Obsidian. É um CSS snippet chamado `notesbook-sections`: se tiveres o Obsidian aberto, fecha-o, e as
+  cores aparecem quando o voltares a abrir, uns minutos depois.
 - **Outro nome ou emoji**: escolhe **Mudar** ao lado do separador. A pasta no teu vault também muda de nome, e as ligações
   para as notas, as definições do NotesBook e as do Obsidian acompanham. Se tiveres o Obsidian aberto, fecha-o e volta a
   abri-lo a seguir. As definições dos plugins da comunidade do Obsidian não mudam: se algum usar a pasta, muda-a lá.
@@ -149,8 +158,11 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
 
 - **Os últimos 7 dias:** os passos e o sono, e os hábitos de saúde para marcar. Os números vêm da app do telemóvel.
 - **Hábitos de saúde:** cada um com os últimos 7 dias e quantas vezes este mês. Qualquer hábito pode estar aqui: marca
-  **Na página da Saúde** nas definições dele. Também pode seguir uma tarefa, como "Vitaminas" todos os dias no Google
-  Tasks ([Hábitos](vault-roles-and-habits.md#hábitos)).
+  **Na página da Saúde** nas definições dele ([Hábitos](vault-roles-and-habits.md#hábitos)).
+- **+ Seguir uma tarefa** conta aqui uma tarefa, como "Vitaminas" todos os dias, sem fazer dela um hábito: não há mapa de
+  calor, nem dias seguidos, nem nada de novo nas tuas notas. Marca a tarefa como sempre, no Google Tasks, aqui ou no
+  Obsidian. Os dias já marcados nas notas contam logo. **×** deixa de a seguir; a tarefa fica. A nota de saúde do mês
+  também tem a contagem. É encontrada pelo título: se mudares o nome da tarefa, volta a escolhê-la.
 - **Ciclo:** quando as definições o leem (**Pastas e notas**, **Ciclo**), o dia em que estás, quando deve vir o próximo
   período e os últimos. **+ Período** escreve os dias nas notas diárias, na propriedade que escolheste. Com dias
   suficientes, mostra o sono e a energia dos treinos durante o período e nos outros dias.

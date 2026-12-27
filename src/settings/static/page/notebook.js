@@ -17,7 +17,6 @@ import { WORDS } from './notebookwords.js';
 const SHOWN = 12;
 /** Of each part of an area. */
 const FEW = 6;
-const COLOURS = 10;
 const page = $('#page');
 const screens = $('#screens');
 const find = $('#find');
@@ -65,12 +64,9 @@ const to = {
 const topOf = (note) => (note.includes('/') ? note.split('/')[0] : '');
 const divider = (folder) => book.dividers.find((d) => d.folder === folder);
 const nameOf = (d) => (d.folder === '' ? w.loose : d.name);
-/** Its place among the dividers gives the colour: the same one everywhere. */
-function colour(folder) {
-  const i = book.dividers.findIndex((d) => d.folder === folder);
-  const d = book.dividers[i];
-  return !d || d.more ? 'grey' : `c${(i % COLOURS) + 1}`;
-}
+/** A divider's colour, the same one everywhere. */
+const colourClass = (n) => (n ? `c${n}` : 'grey');
+const colour = (folder) => colourClass(divider(folder)?.colour);
 const obsidian = (note) => `obsidian://open?vault=${encodeURIComponent(book.vaultName)}&file=${encodeURIComponent(note.replace(/\.md$/i, ''))}`;
 /** The note an obsidian:// link opens. */
 const noteOf = (uri) => `${new URL(uri).searchParams.get('file')}.md`;
@@ -1568,11 +1564,33 @@ async function showHealth(folder, mine) {
   const again = async () => { if (await typed.settle()) await route(true); };
   const shortWeekday = (d) => localDay(d).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 3);
   const lastDays = p.week.map((d) => d.date);
+  const task = el('select', { 'aria-label': w.whichTask });
+  const following = asking(w.followTask, async () => {
+    await ask('/api/notebook/follow', { title: task.value });
+    await again();
+  }, task);
+  following.button?.addEventListener('click', async () => {
+    if (following.form.hidden || task.options.length) return;
+    try {
+      const all = await ask('/api/notebook/follow');
+      const group = (label, repeats) => { const its = all.filter((t) => t.repeats === repeats); return its.length ? el('optgroup', { label }, its.map((t) => el('option', { value: t.title, text: t.title }))) : null; };
+      task.append(...[el('option', { value: '', text: all.length ? w.whichTask : w.noTaskToFollow }), group(w.repeating, true), group(w.onlyOnce, false)].filter(Boolean));
+      task.focus();
+    } catch (err) {
+      following.wrong.textContent = err instanceof TypeError ? w.failed : err.message;
+    }
+  });
+  const unfollow = (t) => el('button', { type: 'button', class: 'take-out', 'aria-label': w.unfollow(t.name), title: w.unfollow(t.name), text: '×', on: { click: async (e) => {
+    e.currentTarget.disabled = true;
+    try { await ask('/api/notebook/follow', { title: t.name, off: true }); await again(); } catch (err) { following.wrong.textContent = err instanceof TypeError ? w.failed : err.message; }
+  } } });
   const ticked = !p.ticks.length && book.readOnly ? null : el('section', {}, el('h2', { text: w.theHabits }),
     p.ticks.length ? el('ul', { class: 'seven-days' }, p.ticks.map((t) => el('li', {},
       el('span', { class: 'seven-name' }, el('strong', { text: t.name }), el('span', { class: 'soft small', text: `${w.ofSeven(t.days.filter(Boolean).length)} · ${w.thisMonthToo(t.month)}` })),
       el('span', { class: 'seven', role: 'img', 'aria-label': lastDays.map((d, i) => `${longDay(d)}: ${t.days[i] === null ? w.notRecorded : t.days[i] ? w.done : w.notYet}`).join(', ') },
-        t.days.map((x, i) => el('span', { class: x ? 'yes' : x === null ? 'none' : '', title: longDay(lastDays[i]), text: shortWeekday(lastDays[i]).slice(0, 1).toUpperCase() })))))) : null,
+        t.days.map((x, i) => el('span', { class: x ? 'yes' : x === null ? 'none' : '', title: longDay(lastDays[i]), text: shortWeekday(lastDays[i]).slice(0, 1).toUpperCase() }))),
+      t.task && !book.readOnly ? unfollow(t) : null))) : null,
+    following.button, following.form, following.wrong,
     book.readOnly ? null : el('p', { class: 'small' }, el('a', { href: '#/habits', text: w.linkHabit })));
 
   const c = p.course;
@@ -3215,7 +3233,125 @@ async function showToday(mine, other = null) {
     } });
 }
 
-/** A divider in the settings: whether it shows, and the page it opens on. The loose notes only have the first. */
+/** The dividers as they are now, after a change that can bring one out from behind More, or send it there. */
+async function dividersAgain() {
+  const { dividers } = await ask('/api/notebook');
+  book.dividers = dividers.map((now) => Object.assign(divider(now.folder) ?? {}, now));
+  if (!screens.hidden) tabs('settings');
+}
+
+/** What moves a divider's row: drawn up and down, or with the arrow keys. The others go around it, so it's never let go. */
+function gripOf(d, row, moved) {
+  const by = (up) => {
+    const other = up ? row.previousElementSibling : row.nextElementSibling;
+    return other?.dataset.moves ? other : null;
+  };
+  const step = (up) => {
+    const other = by(up);
+    if (other) row[up ? 'after' : 'before'](other);
+    return Boolean(other);
+  };
+  const middle = (x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
+  let was = null;
+  const order = () => [...row.parentNode.querySelectorAll('[data-moves]')].map((x) => x.dataset.moves).join('\n');
+  const end = () => {
+    if (was === null) return;
+    row.classList.remove('moving');
+    if (order() !== was) moved();
+    was = null;
+  };
+  return el('button', { type: 'button', class: 'grip', title: w.moveHow, 'aria-label': w.moveDivider(nameOf(d)), on: {
+    pointerdown: (e) => {
+      if (e.button) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      was = order();
+      row.classList.add('moving');
+    },
+    pointermove: (e) => {
+      if (was === null) return;
+      // Near the edge, the page goes along.
+      const box = screens.getBoundingClientRect();
+      if (e.clientY < box.top + 50) screens.scrollBy(0, -12);
+      else if (e.clientY > box.bottom - 50) screens.scrollBy(0, 12);
+      while (by(true) && e.clientY < middle(by(true))) step(true);
+      while (by(false) && e.clientY > middle(by(false))) step(false);
+    },
+    pointerup: end, pointercancel: end,
+    keydown: (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      if (step(e.key === 'ArrowUp')) { moved(); row.scrollIntoView({ block: 'nearest' }); }
+    },
+  } }, el('span', { 'aria-hidden': 'true', text: '⠿' }));
+}
+
+/** The order the rows have now, kept one change after the other. */
+let ordering = Promise.resolve();
+function keepOrder(list) {
+  const folders = [...list.querySelectorAll('[data-moves]')].map((x) => x.dataset.moves);
+  ordering = ordering.then(async () => {
+    try {
+      await ask('/api/notebook/order', { folders });
+      await dividersAgain();
+      await placesAgain();
+    } catch (err) {
+      showToast(err instanceof TypeError ? w.failed : err.message, 'err');
+    }
+  });
+}
+
+/** Under the dividers: their order and their colours, for Obsidian too. */
+let placesAgain = async () => {};
+function placesBox(first) {
+  const box = el('div', { class: 'its-places' });
+  const draw = (p) => {
+    const says = el('p', { class: 'muted', role: 'status', text: p.colours === 'waiting' ? w.coloursWait : w.coloursText });
+    const colours = el('input', { type: 'checkbox', checked: p.colours !== 'off', on: { change: async () => {
+      colours.disabled = true;
+      try {
+        draw({ ...p, ...(await ask('/api/notebook/obsidian-colours', { on: colours.checked })) });
+      } catch (err) {
+        colours.checked = !colours.checked;
+        colours.disabled = false;
+        showToast(err instanceof TypeError ? w.failed : err.message, 'err');
+      }
+    } } });
+    box.replaceChildren(...[
+      p.ordered ? el('p', { class: 'muted', text: p.renames.length ? w.orderHere : w.orderSame }) : null,
+      p.ordered ? el('div', { class: 'actions' },
+        p.renames.length ? el('button', { type: 'button', class: 'secondary', text: w.orderThere, on: { click: async () => {
+          const names = el('ul', {}, p.renames.map((m) => el('li', { text: `${m.from} → ${m.to}` })));
+          if (await confirmDialog(w.orderAsk, [w.orderAskText, names, w.orderAskAfter], w.orderDo)) await changeDividers([['number-divider', {}]], box, w.orderDone);
+        } } }) : null,
+        el('button', { type: 'button', class: 'plain small', text: w.orderByNames, on: { click: async () => {
+          try {
+            await ask('/api/notebook/order', { folders: null });
+            location.reload();
+          } catch (err) { showToast(err instanceof TypeError ? w.failed : err.message, 'err'); }
+        } } })) : null,
+      p.colours ? el('label', { class: 'switch' }, colours, w.coloursThere) : null, p.colours ? says : null,
+    ].filter(Boolean));
+  };
+  draw(first);
+  placesAgain = async () => { if (box.isConnected) draw(await ask('/api/notebook/places')); };
+  return box;
+}
+
+/** The colours to choose from, under the divider's row. */
+function colourPick(d, row, button) {
+  const pick = el('div', { class: 'colours', role: 'group', 'aria-label': w.colourOf(nameOf(d)) }, [...w.colourNames.keys()].sort((a, b) => (a || 99) - (b || 99)).map((n) =>
+    el('button', { type: 'button', class: colourClass(n), title: w.colourNames[n], 'aria-label': w.colourNames[n], 'aria-pressed': String(d.colour === n), on: { click: async () => {
+      try {
+        await ask('/api/notebook/colour', { folder: d.folder, colour: n });
+        await dividersAgain();
+        button.className = `swatch ${colour(d.folder)}`;
+        for (const b of pick.children) b.setAttribute('aria-pressed', String(b.className === colourClass(n)));
+      } catch (err) { showToast(err instanceof TypeError ? w.failed : err.message, 'err'); }
+    } } })));
+  row.append(pick);
+}
+
+/** A divider in the settings: its place, its colour, whether it shows, and the page it opens on. The loose notes only have the third. */
 function dividerRow(d, choices) {
   const says = el('span', { class: 'muted' });
   const tell = () => { says.textContent = d.hidden ? w.hiddenText : d.folder ? w.kindTexts[d.kind] : w.looseText; };
@@ -3243,13 +3379,20 @@ function dividerRow(d, choices) {
     d.hidden = !show.checked;
     row.classList.toggle('off', d.hidden);
     if (kind) kind.hidden = d.hidden;
-    // Another one may come out from behind More, or go there.
-    const { dividers } = await ask('/api/notebook');
-    for (const now of dividers) Object.assign(divider(now.folder) ?? {}, { more: now.more, hidden: now.hidden });
-    if (!screens.hidden) tabs('settings');
+    await dividersAgain();
   }, () => { show.checked = !d.hidden; }) } });
   tell();
-  const line = el('div', { class: 'kind-line' }, el('label', { class: 'switch' }, show, el('span', { class: `swatch ${colour(d.folder)}` }), el('span', { class: 'named' }, el('span', { text: nameOf(d) }), says)), ...(kind ? [kind] : []));
+  const changes = d.folder && choices;
+  // The Archive is always behind More.
+  if (changes && !d.archive) row.dataset.moves = d.folder;
+  const swatch = changes ? el('button', { type: 'button', class: `swatch ${colour(d.folder)}`, title: w.colourOf(nameOf(d)), 'aria-label': w.colourOf(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
+    const open = row.querySelector('.colours');
+    if (open) open.remove();
+    else colourPick(d, row, swatch);
+    swatch.setAttribute('aria-expanded', String(!open));
+  } } }) : el('span', { class: `swatch ${colour(d.folder)}` });
+  const line = el('div', { class: 'kind-line' }, !choices ? null : changes && !d.archive ? gripOf(d, row, () => keepOrder(row.parentNode)) : el('span', { class: 'grip' }), swatch,
+    el('label', { class: 'switch' }, show, el('span', { class: 'named' }, el('span', { text: nameOf(d) }), says)), ...(kind ? [kind] : []));
   row.append(line);
   if (d.folder && choices) {
     const edit = el('button', { type: 'button', class: 'plain small', text: w.changeIt, 'aria-label': w.changeDivider(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
@@ -3542,7 +3685,8 @@ async function showSettings(kind, sub, mine) {
       choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => opens({ openIn })),
       el('p', { class: 'muted', text: w.opens.openInText })]),
     el('h2', { text: w.pages }), el('p', { class: 'muted', text: w.pagesText }),
-    el('div', { class: 'kinds' }, book.dividers.map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
+    el('div', { class: 'kinds' }, book.dividers.slice().sort((a, b) => Number(a.archive || !a.folder) - Number(b.archive || !b.folder)).map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
+    choices && placesBox(choices),
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
   page.hidden = true;
   screens.hidden = false;
