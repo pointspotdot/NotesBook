@@ -42,7 +42,7 @@ data class HomePage(
         }
 
         fun marks(text: String, habits: List<DayHabit>) =
-            DayMarks(habits.map { DayNote.value(text, it) }, DayNote.property(text, "rest")?.trim()?.lowercase() in listOf("true", "yes"), signs(text))
+            DayMarks(habits.map { DayNote.value(text, it) }, DayNote.dayOff(text), signs(text))
 
         /** How a day of a habit is drawn: 2 done, 1 with something but short of it, 0 nothing. */
         fun level(h: DayHabit, value: String, target: Double?): Int = when {
@@ -51,7 +51,7 @@ data class HomePage(
             else -> 0
         }
 
-        private fun rests(h: DayHabit, date: LocalDate, m: DayMarks?) = m?.rest == true || date.dayOfWeek.value % 7 in h.restDays
+        fun rests(h: DayHabit, date: LocalDate, m: DayMarks?) = m?.rest == true || date.dayOfWeek.value % 7 in h.restDays
 
         fun day(date: LocalDate, m: DayMarks, habits: List<DayHabit>, targets: Map<String, Double>): HabitDay {
             val done = habits.indices.map { DayNote.done(habits[it], m.values[it], targets[habits[it].targetProperty] ?: habits[it].targetDefault) }

@@ -42,6 +42,7 @@ and [on the phone](phone-app.md#home-everything-at-a-glance).
 | To do this | On the PC | On the phone | In Obsidian |
 |---|---|---|---|
 | Tick a habit, or write its number | Click it | Tap it | The properties at the top of the note |
+| Say it's a rest day | **Rest day**, after the habits | The same | `rest: true`, in the properties |
 | Write about the day | In the text; it saves by itself | The box or the pencil, then **✓** | Below the agenda |
 | Write the time | **+ Time**, or **Ctrl+;** | The clock, while writing | The **Templates** plugin |
 | Add a picture | **+ Image**, or paste it | The paper clip, while writing | Paste it |

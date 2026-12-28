@@ -251,6 +251,11 @@ object DayNote {
         return set(text, values)
     }
 
+    /** Whether the day is a rest day for every habit, as the PC reads it (REST_PROPERTY, in src/habitStats.ts). */
+    fun dayOff(text: String) = property(text, "rest")?.trim()?.lowercase() in listOf("true", "yes")
+
+    fun withDayOff(text: String, on: Boolean) = if (dayOff(text) == on) text else withProperties(text, mapOf("rest" to on.toString())).also { if (dayOff(it) != on) throw Refused(Refusal.NO_PROPERTIES) }
+
     // --- The agenda and the tasks ------------------------------------------------------------------------------------
 
     private class Section(val start: Int, val end: Int, val eol: String)

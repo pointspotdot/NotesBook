@@ -84,7 +84,7 @@ data class LinkWords(val linked: String, val here: String, val none: (String) ->
 /** What the bar below, the habits' page and the ways to show a page say. */
 data class ViewWords(
     val more: String, val history: String, val meaning: String, val thisYear: (Int) -> String, val noHabits: String,
-    val cards: String, val list: String,
+    val cards: String, val list: String, /** A day off, for every habit. */ val rest: String,
 )
 
 /** The fields at the top of a note. */
@@ -398,7 +398,7 @@ data class Words(
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
             TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day.",
                 { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }, { "Open in Linear: $it" }),
-            ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List"),
+            ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List", "Rest day"),
             FieldWords("Fields", { "Fill in: $it" }, "yes", "no", "+ Field", "A new field", "Another one…", "Name of the field", "Kind",
                 mapOf(FieldKind.TEXT to "Text or a number", FieldKind.DAY to "Date", FieldKind.CHECK to "Yes or no"), "Only letters, numbers, spaces and dashes, starting with a letter.",
                 FilterWords("Any", "Last changed", "As usual", "Name", { f, stars -> if (stars) "$f, most first" else "$f, latest first" }, "Order", { "★".repeat(it) + if (it < 5) " or more" else "" }, "More filters", "No notes like that."),
@@ -532,7 +532,7 @@ data class Words(
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
             TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia.",
                 { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }, { "Abrir no Linear: $it" }),
-            ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista"),
+            ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista", "Dia de descanso"),
             FieldWords("Campos", { "Preencher: $it" }, "sim", "não", "+ Campo", "Um campo novo", "Outro…", "Nome do campo", "Tipo",
                 mapOf(FieldKind.TEXT to "Texto ou número", FieldKind.DAY to "Data", FieldKind.CHECK to "Sim ou não"), "Só letras, números, espaços e traços, a começar por uma letra.",
                 FilterWords("Qualquer", "Últimas mudadas", "A de sempre", "Nome", { f, stars -> if (stars) "$f, mais primeiro" else "$f, recentes primeiro" }, "Ordem", { "★".repeat(it) + if (it < 5) " ou mais" else "" }, "Mais filtros", "Nenhuma nota assim."),

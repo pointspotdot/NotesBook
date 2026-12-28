@@ -14,6 +14,7 @@ import { habitInput, noteAgenda, withTyped } from './notebookDay.ts';
 import { type DayTask, listedTasks, type PageTask, tasksNow } from './notebookTasks.ts';
 import { type Named, namesIn } from './notebookPeople.ts';
 import { loadState } from './state.ts';
+import { isDayOff, REST_PROPERTY } from './habitStats.ts';
 import { countNotes, monthLinks, type TodayHabit, todayHabits } from './home.ts';
 import type { Log } from './log.ts';
 import { type Project, projectsInProgress } from './projects.ts';
@@ -47,6 +48,8 @@ export interface TodayView {
   /** `value` and `target`: a number habit's, as the note writes them. `input`: one that can be filled in by hand, with what was `typed`.
    * `card`: what the note a text links to says of itself, as at the top of the day's note (dayNote.ts). */
   habits: (TodayHabit & { value?: string; target?: string; input?: HabitType; property?: string; typed?: string; ticked?: boolean; card?: { title: string; summary: string; uri: string } })[];
+  /** The day's note says it's a rest day for every habit; left out when there's no habit, or no note to say it in. */
+  rest?: boolean;
   projects: { name: string; uri: string; lastUpdate?: Project['lastUpdate']; leftOff: string[] }[];
   /** `total`: how many are in progress; `shown`: the most recently started. */
   media: { total: number; shown: { name: string; status: string; start?: string; uri: string }[] };
@@ -116,6 +119,7 @@ export async function readToday(
       const target = def.done.target && thresholds.get(def.done.target.property);
       return { ...h, ...by, ...(value === undefined ? {} : { value: formatValue(value) }), ...(target === undefined ? {} : { target: formatValue(target) }) };
     }),
+    ...(note === null || !config.habits.length || config.habits.some((h) => h.property === REST_PROPERTY) ? {} : { rest: isDayOff(note) }),
     projects: projects.map((p) => ({ name: p.name, uri: uri(p.note), ...(p.lastUpdate ? { lastUpdate: p.lastUpdate } : {}), leftOff: p.leftOff })),
     media: {
       total: media?.total ?? 0,

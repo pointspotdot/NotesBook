@@ -20,6 +20,7 @@ ser atualizada pelo PC, ao ritmo dele.
   título, mostra um quadrado para cada dia, desde as tuas primeiras notas (três anos no máximo); toca num para abrires o dia. Um que siga os teus media ou os trabalhos manuais, como a leitura, fica marcado assim que
   juntas um livro ao dia, e assim continua enquanto o livro lá estiver. Numa palavra, os nomes que servem, com o sinal, aparecem à medida que escreves. Quando a palavra é uma nota tua, como a runa que tiraste, um cartão por baixo mostra o sinal
   ou a imagem, o nome e o que a nota diz dela: toca no cartão para leres a nota, ou no hábito para a mudares.
+  **Dia de descanso**, a seguir a eles, é para um dia de doença ou uma viagem: um hábito por fazer nesse dia não interrompe a sequência.
 - **Notas:** o que escreveste sobre o dia, tal como o escreveste, à parte e com letra de livro. O lápis no topo abre-as para escreveres, com os mesmos botões de qualquer nota; os hábitos e a
   agenda ficam de fora.
 - **Agenda e tarefas:** como o PC as escreveu na nota da última vez. Risca uma tarefa e a caixa dela fica riscada na

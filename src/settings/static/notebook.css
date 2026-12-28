@@ -159,6 +159,8 @@ a.row[href]:hover { background: var(--hover); }
 .chips li > button:hover { background: var(--hover); }
 .chips form input { width: 110px; height: 28px; padding: 0 8px; }
 .chips form button { padding: 2px 8px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; }
+.chips li.rest-day { border-style: dashed; }
+.chips li.rest-day.on { border-style: solid; background: var(--hover); }
 .chips li.done { border-color: var(--done); background: var(--done-bg); }
 .said { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 8px; }
 .said input { width: 220px; }

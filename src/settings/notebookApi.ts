@@ -16,7 +16,7 @@ import { NoteEditor, NoteError } from '../noteEditor.ts';
 import { addDays, localDate } from '../dates.ts';
 import * as notebook from '../notebook.ts';
 import { addToArea, addToRole, readArea, sortInArea } from '../notebookArea.ts';
-import { habitChoices, habitGiven, linkChosen, withTyped } from '../notebookDay.ts';
+import { habitChoices, habitGiven, linkChosen, restGiven, withTyped } from '../notebookDay.ts';
 import { addMedia, dayMedia, newTitle } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
 import { sameTask } from '../habitTasks.ts';
@@ -561,6 +561,8 @@ export class NotebookApi {
           const given = (t: string) => habitGiven(t, c.habits, body.property, value);
           return await change(sameDay(), (t) => (old ? withTyped(c.habits.filter((h) => h.property === body.property), given(t)) : given(t)));
         }
+        case 'POST /api/notebook/rest':
+          return await change(sameDay(), (t) => restGiven(t, body?.rest));
         case 'POST /api/notebook/task':
           await tickInDay(c, body, sameDay(), edit, body.other === true && body.date !== localDate(now));
           return json(200, { ok: true });

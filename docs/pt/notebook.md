@@ -341,7 +341,8 @@ O Hoje tem os hábitos, o texto da nota do dia, os eventos e as tarefas do dia, 
 escreves aqui vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atualização.
 
 - **Hábitos:** clica num para o marcares, ou para escreveres o número. O que tiras ou escreves em cada dia tem um campo só
-  dele.
+  dele. **Dia de descanso**, a seguir a eles, é para um dia de doença ou uma viagem: um hábito por fazer nesse dia não
+  interrompe a sequência. Clica outra vez para voltares atrás.
 - **O texto do dia:** as tuas notas sobre o dia, guardadas à medida que escreves.
 - **Agenda e Tarefas:** clica no título para fechares uma parte, e outra vez para a abrires. Fechada, diz quantos eventos
   ainda decorrem ou estão para vir, ou quantas tarefas faltam. O que viste, leste e jogaste também fecha. O NotesBook

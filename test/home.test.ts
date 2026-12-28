@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { validateConfig } from '../src/config.ts';
-import { areaActivity, areaLines, calendarDates, calendarLines, habitCircle, homeNoteText, homeProgressLines, isoWeek, monthLinks, todayCounts, todayLines, updateHome, updateHomeDays } from '../src/home.ts';
+import { areaActivity, areaLines, calendarDates, calendarLines, habitCircle, homeNoteText, homeProgressLines, isoWeek, monthLinks, todayCounts, todayHabits, todayLines, updateHome, updateHomeDays } from '../src/home.ts';
+import type { HabitDef } from '../src/habits.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { VaultIO } from '../src/vault/io.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -246,6 +247,14 @@ test("today's counts: the day's events and the next to start, tasks done today a
   assert.deepEqual(counts, { events: 4, next: new Date(2026, 11, 21, 15), done: 1, toDo: 2 });
   // None left to start.
   assert.equal(todayCounts(events as any, [], '2026-12-21', new Date(2026, 11, 21, 20)).next, undefined);
+});
+
+test('a day off in the note is one for every habit, and one done on it is still done', () => {
+  const habit = (name: string, restDays?: number[]) => ({ name, property: name, type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'any', done: { when: 'ticked' }, ...(restDays ? { restDays } : {}) }) as unknown as HabitDef;
+  const rests = (note: string | null) => todayHabits([habit('a'), habit('b', [1])], note, '2026-12-21', new Map(), []).map((h) => [h.done, h.rest]);
+  assert.deepEqual(rests('---\nrest: true\na: true\n---\n'), [[true, true], [false, true]]);
+  assert.deepEqual(rests('---\nrest: false\n---\n'), [[false, false], [false, true]]);
+  assert.deepEqual(rests(null), [[false, false], [false, true]]);
 });
 
 test("the today section: the date and week, today's note and the inbox, events and tasks counted, each habit with its streak", () => {

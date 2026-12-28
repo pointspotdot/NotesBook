@@ -27,7 +27,7 @@ import { duration, monthSessions } from './trainingMonth.ts';
 import { addDays } from './dates.ts';
 import { type Cycle, cycleDay, cycleLine, type PeriodSpan, periodRanges, periodsIn, readCycle } from './cycle.ts';
 import { readProperty } from './vault/frontmatter.ts';
-import { formatAverage } from './habitStats.ts';
+import { formatAverage, isRestDay } from './habitStats.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
 import { monthPeriod, periodHabits, type PeriodInput, REVIEW_DAYS } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
@@ -280,11 +280,10 @@ async function todayHabits(config: Config, io: Pick<RefreshContext['io'], 'read'
   const note = (await io.read(dailyNotePath(config, today))) ?? '';
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   const records = new Map((await readHabitRecords(config, io, today)).map((r) => [r.name, r]));
-  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
   return [...habits.map((h) => ({
     name: h.name,
     done: isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
-    rest: h.restDays?.includes(weekday) ?? false,
+    rest: isRestDay(h, note, today),
     streak: records.get(h.name)?.current ?? 0,
     weeks: records.get(h.name)?.weeks ?? false,
   })), ...followed.map((title) => ({ name: title, done: taskTickedIn(note, title) === true, rest: false, streak: 0, weeks: false }))];

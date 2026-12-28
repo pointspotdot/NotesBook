@@ -18,9 +18,12 @@ export interface HabitDay {
 /** The daily note's checkbox for a day off: ticked, no habit counts that day unless it's done. */
 export const REST_PROPERTY = 'rest';
 
+/** Whether the day's note says it's a rest day, for every habit. */
+export const isDayOff = (note: string): boolean => /^(true|yes)$/i.test(readProperty(note, REST_PROPERTY)?.trim() ?? '');
+
 /** Whether a day is a rest day for the habit: its note says so, or it's one of the habit's rest days of the week. */
 export function isRestDay(h: Pick<HabitDef, 'restDays'>, note: string | null, date?: string): boolean {
-  if (note !== null && /^(true|yes)$/i.test(readProperty(note, REST_PROPERTY)?.trim() ?? '')) return true;
+  if (note !== null && isDayOff(note)) return true;
   if (!date || !h.restDays?.length) return false;
   const [y, m, d] = date.split('-').map(Number);
   return h.restDays.includes(new Date(y, m - 1, d).getDay());

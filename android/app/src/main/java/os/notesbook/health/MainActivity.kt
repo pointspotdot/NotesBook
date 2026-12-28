@@ -4750,6 +4750,7 @@ class MainActivity : ComponentActivity() {
     private fun day(d: Day) {
         val chips = Flow(this, dp(8))
         for (h in d.layout.habits) chips.addView(chip(d, h))
+        if (chips.childCount > 0 && d.layout.habits.none { it.property == "rest" }) chips.addView(restChip(d))
         if (chips.childCount > 0) {
             page.addView(LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -4886,11 +4887,12 @@ class MainActivity : ComponentActivity() {
         // Its card says which one.
         // A ring to tick; what only the PC fills in has none, nor a border.
         val mine = h.input != null
-        return text((if (done) "✓ " else if (mine) "○ " else "") + h.name + (if (drawn(d, h).isEmpty()) shown else ""), 15f, if (done) C.ok else if (mine) C.text else soft).apply {
+        val rests = !done && HomePage.rests(h, d.date, HomePage.marks(d.note, emptyList()))
+        return text((if (done) "✓ " else if (rests) "💤 " else if (mine) "○ " else "") + h.name + (if (drawn(d, h).isEmpty()) shown else ""), 15f, if (done) C.ok else if (mine) C.text else soft).apply {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(44)
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            contentDescription = "${h.name}$shown, ${if (done) words.done else words.notDone}"
+            contentDescription = "${h.name}$shown, ${if (done) words.done else if (rests) words.view.rest else words.notDone}"
             taps(if (done) doneFill else if (mine) Color.TRANSPARENT else ink(0xF1ECE0, 0x33333B), 22, if (!mine) null else if (done) C.ok else edge) {
                 when {
                     h.input == null -> say(words.filledByPc)
@@ -4899,6 +4901,18 @@ class MainActivity : ComponentActivity() {
                     else -> askValue(d, h, target)
                 }
             }
+        }
+    }
+
+    /** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
+    private fun restChip(d: Day): View {
+        val on = DayNote.dayOff(d.note)
+        return text((if (on) "💤 " else "○ ") + words.view.rest, 15f, if (on) C.text else soft).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(44)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            contentDescription = "${words.view.rest}, ${if (on) words.fields.yes else words.fields.no}"
+            taps(if (on) ink(0xF1ECE0, 0x33333B) else Color.TRANSPARENT, 22, edge) { change { it.changeDay(d.date) { t -> DayNote.withDayOff(t, !on) } } }
         }
     }
 

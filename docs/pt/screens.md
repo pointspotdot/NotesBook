@@ -42,6 +42,7 @@ e [no telemóvel](phone-app.md#início-tudo-de-relance).
 | Para isto | No PC | No telemóvel | No Obsidian |
 |---|---|---|---|
 | Marcar um hábito, ou escrever o número | Clica nele | Toca nele | As propriedades no topo da nota |
+| Dizer que é um dia de descanso | **Dia de descanso**, a seguir aos hábitos | O mesmo | `rest: true`, nas propriedades |
 | Escrever sobre o dia | No texto; guarda-se sozinho | A caixa ou o lápis, e depois **✓** | Por baixo da agenda |
 | Escrever a hora | **+ Hora**, ou **Ctrl+;** | O relógio, ao escrever | O plugin **Templates** |
 | Juntar uma imagem | **+ Imagem**, ou cola-a | O clipe, ao escrever | Cola-a |

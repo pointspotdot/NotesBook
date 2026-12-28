@@ -339,6 +339,8 @@ Today has the habits, the text of the day's note, the day's events and tasks, an
 write here goes to the day's note, and ticked tasks go to Google at the next update.
 
 - **Habits:** click one to tick it, or to write its number. What you draw or write each day has a field of its own.
+  **Rest day**, after them, is for a day ill or a trip: a habit not done on it doesn't break its streak. Click it again to take
+  it back.
 - **The day's text:** your notes on the day, saved as you write.
 - **Agenda and Tasks:** click the title to fold a part, and again to open it. Folded, it says how many events are still on
   or to come, or how many tasks are left to do. What you watched, read and played folds too. NotesBook keeps them as you

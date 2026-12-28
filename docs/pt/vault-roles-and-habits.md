@@ -109,7 +109,8 @@ Muda-os, tira-os ou junta os teus no ecrã **Hábitos**. Cada hábito tem:
 - **Dias de descanso:** dias da semana em que o hábito descansa (o fim de semana, por exemplo). Num deles, não o fazer
   não interrompe uma sequência nem conta contra: as revisões mostram-no como `-` e contam os dias dentro dos outros
   ("Run 5/5"). Se o fizeres na mesma, conta. Uma nota diária com `rest: true` é um dia de descanso para todos os
-  hábitos (um dia de doença, uma viagem): junta a propriedade à nota quando precisares.
+  hábitos (um dia de doença, uma viagem): **Dia de descanso**, a seguir aos hábitos no **Hoje**, no PC e no telemóvel,
+  escreve-a por ti. No Obsidian, junta a propriedade à nota quando precisares.
 - **Mapa de calor:** se o hábito tem um, na nota dos hábitos e no histórico da app do telemóvel. Desligado, o bloco dele
   sai da nota dos hábitos quando guardas; ligado outra vez, volta para o fim da nota. O hábito continua a contar nas
   revisões, nos dias seguidos e em todo o lado.

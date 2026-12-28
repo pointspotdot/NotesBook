@@ -20,6 +20,7 @@ refreshes the agenda at its own pace.
   a square for each day, back to your first notes (three years at most); tap a square to open its day. One that follows your media or your crafts, such as reading, is ticked as soon as you add a book to the
   day, and stays so while the book is there. For a word, the names that fit, with their signs, come as you write. When the word is a note of yours, like the rune you drew, a card below shows its sign or picture, its name
   and what the note says of it: tap the card to read the note, or the habit to change it.
+  **Rest day**, after them, is for a day ill or a trip: a habit not done on it doesn't break its streak.
 - **Notes:** what you wrote about the day, as you wrote it, set apart in a book's letters. The pencil at the top opens it to write, with the same buttons as any note; the habits and the
   agenda stay out of the way.
 - **Agenda and tasks:** as the PC last wrote them in the note. Tick a task and its box is ticked in the note: Google has

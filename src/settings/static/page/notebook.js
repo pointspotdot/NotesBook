@@ -4152,11 +4152,19 @@ function folding(part, name, left, inside, beside = null, heading = 'h2') {
   draw();
   return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el(heading, {}, button), beside), body), draw };
 }
+/** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
+function restDay(d, change) {
+  if (d.rest === undefined || (book.readOnly && !d.rest)) return null;
+  const inside = [el('span', { 'aria-hidden': 'true', text: d.rest ? '💤' : '○' }), w.rest];
+  if (book.readOnly) return el('li', { class: 'rest-day' }, inside);
+  const button = el('button', { type: 'button', 'data-key': 'rest', title: w.restSays, 'aria-pressed': String(d.rest), on: { click: () => change('rest', { rest: !d.rest }, button) } }, inside);
+  return el('li', { class: d.rest ? 'rest-day on' : 'rest-day' }, button);
+}
 function dayTop(d, change, choices) {
   const fields = d.habits.filter((h) => h.input === 'text' && (h.typed || !book.readOnly));
   const chips = d.habits.filter((h) => !fields.includes(h));
   return [
-    chips.length ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, change)), habitsLink('li')) : null,
+    chips.length ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, change)), restDay(d, change), habitsLink('li')) : restDay(d, change) && el('ul', { class: 'chips', 'aria-label': w.habits }, restDay(d, change)),
     ...fields.map((h) => habitField(h, change, choices)),
   ].filter(Boolean);
 }
