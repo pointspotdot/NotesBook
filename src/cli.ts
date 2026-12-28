@@ -24,7 +24,7 @@ import { type Config, type TaskListConfig, loadConfig } from './config.ts';
 import { runSetup } from './setup.ts';
 import { googleApi } from './google/api.ts';
 import { linearApi, readLinearKey } from './linear.ts';
-import { signIn } from './google/oauth.ts';
+import { scopesFor, signIn } from './google/oauth.ts';
 import { type Release, lockHolder, tryLock } from './lock.ts';
 import { type Log, fileLog, sendConsoleToLog } from './log.ts';
 import { type RefreshResult, isRunningInstance, startService } from './service.ts';
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
       const key = args.positional[0];
       const account = config.accounts.find((a) => a.key === key);
       if (!account) throw new Error(`Usage: auth <account>. Accounts: ${config.accounts.map((a) => a.key).join(', ')}`);
-      await signIn(config.oauth, account.key, account.email, config.language);
+      await signIn(config.oauth, account.key, account.email, config.language, scopesFor(account));
       return;
     }
     case 'once': {
@@ -223,7 +223,10 @@ async function main(): Promise<void> {
           rescans.request();
           return r;
         },
-        signIn: (c, account) => signIn(c.oauth, account, c.accounts.find((a) => a.key === account)?.email, c.language),
+        signIn: (c, key) => {
+          const account = c.accounts.find((a) => a.key === key);
+          return signIn(c.oauth, key, account?.email, c.language, scopesFor(account));
+        },
         startTray,
         exit: () => process.exit(0),
         restart: () => spawn(wscript, restartArgs(), { cwd: appDir, detached: true, stdio: 'ignore', windowsHide: true }).unref(),

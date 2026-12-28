@@ -82,6 +82,9 @@ const google: GoogleApi = {
   async upcomingEvents() {
     return [];
   },
+  async insertEvent(): Promise<never> {
+    throw new Error('not used');
+  },
   async getEvent() {
     return null;
   },

@@ -26,6 +26,9 @@ export interface GoogleApi {
   /** A series' occurrences between two instants and its next one; null if the series was deleted. */
   series(account: string, calendarId: string, seriesId: string, from: Date, to: Date): Promise<SeriesInfo | null>;
 
+  /** Adds an event with an ID of ours (0-9, a-v), so asking twice never makes two; one already there is returned. */
+  insertEvent(account: string, calendarId: string, event: { id: string; title: string; when: When; location: string }): Promise<EventInfo>;
+
   // Feature 3: two-way task sync.
   /** One task; null if it no longer exists (e.g. a past occurrence of a recurring task). */
   getTask(account: string, listId: string, taskId: string): Promise<GoogleTask | null>;
@@ -141,6 +144,17 @@ export function googleApi(client: OAuthClient): GoogleApi {
     async getEvent(account, calendarId, eventId) {
       const e = await orGone(call(account, `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`));
       return e ? toEvent(e) : null;
+    },
+
+    async insertEvent(account, calendarId, { id, title, when, location }) {
+      const at = (d: string | undefined, i: Date | undefined) => (when.allDay ? { date: d } : { dateTime: i!.toISOString() });
+      const body = { id, summary: title, ...(location ? { location } : {}), start: at(when.date, when.start), end: at(when.endDate, when.end) };
+      try {
+        return toEvent(await call(account, eventsUrl(calendarId), { method: 'POST', body: JSON.stringify(body) }));
+      } catch (e) {
+        if (!(e instanceof GoogleError && e.status === 409)) throw e;
+        return toEvent(await call(account, `${eventsUrl(calendarId)}/${id}`));
+      }
     },
 
     async series(account, calendarId, seriesId, from, to) {

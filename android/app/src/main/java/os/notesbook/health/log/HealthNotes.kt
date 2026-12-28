@@ -14,7 +14,7 @@ data class MonthNote(val note: String, val fields: List<Pair<String, String>>, v
 data class Routine(val note: String, val words: List<String>)
 /** The goals' note and its table. */
 data class Goals(val note: String, val table: NoteTable?)
-data class Appointment(val path: String, val name: String, val date: LocalDate?, val specialty: String, val questions: List<String>, val next: List<String>)
+data class Appointment(val path: String, val name: String, val date: LocalDate?, val specialty: String, val questions: List<String>, val next: List<String>, val time: String = "", val place: String = "", val cancelled: Boolean = false)
 
 /**
  * What the health page shows of the user's own notes, and how it writes in them: as src/notebookHealth.ts on the PC.
@@ -187,16 +187,18 @@ object HealthNotes {
 
     fun isAppointment(path: String) = path.split('/').dropLast(1).any { APPOINTMENTS.matches(label(it)) }
 
-    fun appointment(path: String, text: String): Appointment {
+    fun appointment(path: String, text: String, says: EventWords? = null): Appointment {
+        fun its(key: String?) = key?.let { DayNote.property(text, it) }.orEmpty().trim()
         val name = name(path)
         return Appointment(
             path, name.replace(Regex("""^\d{4}-\d{2}-\d{2}[\s._-]*"""), "").ifEmpty { name },
             Crafts.date(DayNote.property(text, "date").orEmpty().trim()) ?: Crafts.date(name), DayNote.property(text, "specialty").orEmpty().trim(),
             words(under(text, QUESTIONS)).take(5), words(under(text, NEXT)).take(5),
+            its(says?.time), its(says?.place), its(says?.status).let { it.isNotEmpty() && it == says?.cancelled },
         )
     }
 
     /** The ones still to come, the nearest first, and the ones gone by, the last first. */
     fun sorted(all: List<Appointment>, today: LocalDate): Pair<List<Appointment>, List<Appointment>> = all.partition { it.date != null && it.date >= today }
-        .let { (coming, past) -> coming.sortedBy { it.date } to past.sortedByDescending { it.date ?: LocalDate.MIN } }
+        .let { (coming, past) -> coming.sortedWith(compareBy({ it.date }, { it.time })) to past.sortedByDescending { it.date ?: LocalDate.MIN } }
 }

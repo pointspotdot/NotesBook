@@ -44,6 +44,8 @@ export interface Make {
   fill?: Record<string, string>;
   /** The one for its day's moon, and the names of the phases, from the new moon. */
   moon?: { key: string; names: string[] };
+  /** An appointment: the properties of its hour and its place, and what keeps it out of the calendar they go to. */
+  visit?: { time: string; place: string; calendar?: { name: string; key: string; no: string } };
 }
 
 /** A title of each type, where most of that type are. An artist has a folder of their own, which is the PC's to make. */

@@ -21,6 +21,7 @@ import {
   whenDate,
   whenStart,
 } from './events.ts';
+import { withoutPrefix } from './appointments.ts';
 import { AuthError } from './google/errors.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty, setProperties } from './vault/frontmatter.ts';
@@ -46,6 +47,10 @@ export interface EventNoteState {
   deleted?: boolean;
   /** The series ended or was deleted: the note is no longer updated. */
   ended?: boolean;
+  /** An appointment's note (appointments.ts), which keeps it up to date. */
+  appointment?: true;
+  /** Its event was asked for, and Google hasn't answered yet. */
+  pending?: true;
 }
 
 export const eventKey = (account: string, calendarId: string, eventId: string) => `${account}/${calendarId}/${eventId}`;
@@ -162,6 +167,8 @@ export async function updateEventNotes(ctx: RefreshContext, warnings: string[]):
       const wanted = new Map<string, { eventId: string; series: boolean; place: NotePlace; instances: EventInfo[] }>();
       for (const ev of upcoming) {
         if (ev.declined) continue;
+        // An appointment's note is made in the health section (appointments.ts).
+        if (withoutPrefix(cal.appointments, ev.title ?? '') !== null && ![ev.id, ev.seriesId].some((id) => id && state.eventNotes[eventKey(account, cal.id, id)])) continue;
         const place = notePlace(cal, ev.title ?? '', config.vault.eventTemplate);
         if (!place) continue;
         const series = !!ev.seriesId && place.perSeries;
@@ -229,7 +236,7 @@ export async function updateEventNotes(ctx: RefreshContext, warnings: string[]):
 
       // 2. Keep the owned parts of existing notes up to date (not after the event has passed).
       for (const entry of Object.values(state.eventNotes)) {
-        if (entry.account !== account || entry.calendarId !== cal.id || entry.deleted || entry.ended) continue;
+        if (entry.account !== account || entry.calendarId !== cal.id || entry.deleted || entry.ended || entry.appointment) continue;
         if (!entry.series && entry.lastDate < today) continue;
 
         const found = await locate(entry);
@@ -287,7 +294,7 @@ export function noteFor(
   e: { id?: string; seriesId?: string },
 ): EventNoteState | undefined {
   const own = e.id ? notes[eventKey(account, calendarId, e.id)] : undefined;
-  if (own && !own.series) return own.deleted ? undefined : own;
+  if (own && !own.series) return own.deleted || own.pending ? undefined : own;
   const series = e.seriesId ? notes[eventKey(account, calendarId, e.seriesId)] : undefined;
   return series?.series && !series.deleted ? series : undefined;
 }
@@ -309,7 +316,7 @@ export async function eventNotePath(
 }
 
 /** `folder/base.md`, or `folder/base (2).md`, … if that name is taken. */
-async function freeName(read: (f: string) => Promise<string | null>, vault: string, folder: string, base: string): Promise<string> {
+export async function freeName(read: (f: string) => Promise<string | null>, vault: string, folder: string, base: string): Promise<string> {
   const dir = folder.replace(/\\/g, '/');
   for (let n = 1; ; n++) {
     const rel = `${dir}/${n === 1 ? base : `${base} (${n})`}.md`;

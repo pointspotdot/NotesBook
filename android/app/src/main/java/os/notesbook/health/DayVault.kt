@@ -601,7 +601,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val goals = l.habitsNote.takeIf(String::isNotEmpty)?.let(::read).orEmpty()
         val paths = notes.map { it.path }.sorted()
         val medication = HealthNotes.medicationNote(paths, h.medication)
-        val (coming, past) = HealthNotes.sorted(notes.filter { it.path != medication && HealthNotes.isAppointment(it.path) }.together { n -> once("appointment", n) { HealthNotes.appointment(n.path, it) } }, today)
+        val (coming, past) = HealthNotes.sorted(notes.filter { it.path != medication && HealthNotes.isAppointment(it.path) }.together { n -> once("appointment ${l.event.hashCode()}", n) { HealthNotes.appointment(n.path, it, l.event) } }, today)
         val routine = HealthNotes.routineNote(paths)?.let { n -> read(n)?.let { n to it } }
         val ticked = l.habits.withIndex().filter { (_, x) -> x.property in h.habits && x.type == "checkbox" }
         val since = minOf(today.minusDays(6), today.withDayOfMonth(1))

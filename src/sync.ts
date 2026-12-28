@@ -36,6 +36,7 @@ import type { VaultIO } from './vault/io.ts';
 import { eventKeys, keepWho, taskKeys, type WhoKeys, whoOf } from './whoWith.ts';
 import { updateWhoAhead } from './whoAhead.ts';
 import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, MEDIA_SOURCE_TYPES, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
+import { syncAppointments } from './appointments.ts';
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createListedMedia } from './listedMedia.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
@@ -195,6 +196,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await updateEventNotes(ctx, warnings);
   } catch (e) {
     log.warn(`Event notes not updated: ${(e as Error).message}`);
+  }
+  try {
+    await syncAppointments(ctx, warnings);
+  } catch (e) {
+    log.warn(`Appointments not synced: ${(e as Error).stack ?? e}`);
   }
 
   const authFailed = new Set<string>();

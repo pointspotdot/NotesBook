@@ -2391,7 +2391,7 @@ class MainActivity : ComponentActivity() {
         heading(words.appointments)
         if (h.coming.isEmpty()) quiet(words.noAppointments)
         fun line(a: Appointment, name: String, said: List<String>) {
-            page.addView(noteRow(listOfNotNull(a.date?.let(::shortDay), a.specialty.takeIf(String::isNotEmpty)).joinToString(" · "), a.name) { openToRead(v.divider, DayVault.Listed(a.path, 0)) }, column(6))
+            page.addView(noteRow(listOfNotNull(words.cancelled.takeIf { a.cancelled }, a.date?.let(::shortDay), a.time.takeIf(String::isNotEmpty), a.place.takeIf(String::isNotEmpty), a.specialty.takeIf(String::isNotEmpty)).joinToString(" · "), a.name) { openToRead(v.divider, DayVault.Listed(a.path, 0)) }, column(6))
             if (said.isNotEmpty()) page.addView(text("$name:\n" + said.joinToString("\n") { "•  $it" }, 15f, soft).apply { setPadding(dp(8), 0, dp(8), 0) }, column())
         }
         for (a in h.coming) line(a, words.toAsk, a.questions)
@@ -4498,6 +4498,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** An hour to choose, on a button that says it; none is the whole day, and so is taking it out again. */
+    private fun hourPicker(onPick: (LocalTime?) -> Unit): View {
+        var hour: LocalTime? = null
+        fun said() = "${words.visits.hour}: ${hour?.let { "%02d:%02d".format(java.util.Locale.ROOT, it.hour, it.minute) } ?: words.visits.allDay}"
+        return text(said(), 16f).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            fun pick(at: LocalTime?) { hour = at; onPick(at); text = said() }
+            taps(Color.TRANSPARENT, 8, edge) {
+                val at = hour ?: LocalTime.of(9, 0)
+                android.app.TimePickerDialog(this@MainActivity, { _, h, min -> pick(LocalTime.of(h, min)) }, at.hour, at.minute, true).apply {
+                    setButton(AlertDialog.BUTTON_NEUTRAL, words.visits.allDay) { _, _ -> pick(null) }
+                }.show()
+            }
+        }
+    }
+
     /** Asks a new note's name, and its day when it has one, and opens it to write. */
     private fun make(d: Divider, m: Make) {
         val uri = prefs.vaultUri ?: return
@@ -4510,11 +4528,23 @@ class MainActivity : ComponentActivity() {
         val more = mapOf("appointment" to ("specialty" to words.specialty), "practice" to ("type" to words.spirit.practiceKind))[m.kind]
         val specialty = more?.let { (_, says) -> field().apply { hint = says } }
         val about = if (m.kind == "practice") field().apply { hint = words.spirit.whatItIs } else null
+        // An appointment's hour, how long it takes, where, and whether it goes to the calendar.
+        var hour: LocalTime? = null
+        var minutes = 60
+        val where = m.visit?.let { field().apply { hint = words.visits.place } }
+        val goes = m.visit?.calendar?.let { CheckBox(this).apply { text = words.visits.inCalendar(it); textSize = 16f; minHeight = dp(48); isChecked = true } }
+        val long = m.visit?.let { val all = listOf(15, 30, 45, 60, 90, 120, 180); picker(words.visits.howLong, all.map(words.visits.minutes), all.indexOf(60)) { minutes = all[it] }.apply { visibility = View.GONE } }
         val below = if (specialty == null) day.takeIf { m.dated } else LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(specialty, column())
             about?.let { addView(it, column(10)) }
             addView(day, column(10))
+            if (m.visit != null) {
+                addView(hourPicker { hour = it; long?.visibility = if (it == null) View.GONE else View.VISIBLE }, column(10))
+                addView(long, column(10))
+                addView(where, column(10))
+                goes?.let { addView(it, column(6)) }
+            }
             phase?.let { addView(it, column(6)) }
         }
         val from = m.template?.let { "${words.fromTemplate}: ${it.substringAfterLast('/').removeSuffix(".md")}" }
@@ -4522,7 +4552,8 @@ class MainActivity : ComponentActivity() {
             val title = DayNote.noteName(name.text.toString())
             if (title.isEmpty()) return@ask say(words.refused.getValue(Refusal.EMPTY))
             val its = specialty?.text?.toString()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
-            val what = if (its.isEmpty()) m else m.copy(set = m.set + (more!!.first to DayNote.yaml(its)))
+            val visit = m.visit?.values(hour, minutes, where?.text?.toString().orEmpty(), goes?.isChecked != false).orEmpty()
+            val what = m.copy(set = m.set + visit + if (its.isEmpty()) emptyMap() else mapOf(more!!.first to DayNote.yaml(its)))
             lifecycleScope.launch {
                 withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(what, title, date, about?.text?.toString().orEmpty()) } }
                     .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it, writing = true)) }

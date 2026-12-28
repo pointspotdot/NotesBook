@@ -307,6 +307,10 @@ export interface Texts {
   googleUnreachable: (since: string) => string;
   unsentTaskChanges: (n: number) => string;
   folderMissingEvents: (folder: string, calendar: string) => string;
+  appointmentName: string;
+  appointmentsNoSection: string;
+  appointmentsPermission: (account: string, calendar: string) => string;
+  appointmentHour: (note: string) => string;
   eventTemplateMissing: (template: string) => string;
   eventTemplateNoMarkers: (template: string, marker: string) => string;
   eventTemplateNoId: (template: string, property: string) => string;
@@ -592,6 +596,10 @@ export const TEXTS: Record<Language, Texts> = {
     linearMore: (n) => `e mais ${n}`,
     googleUnreachable: (since) => `sem ligação ao Google desde ${since}: eventos e tarefas podem estar desatualizados`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
+    appointmentName: 'Consulta',
+    appointmentsNoSection: 'não há um separador de saúde no caderno; as consultas não são ligadas ao calendário',
+    appointmentsPermission: (a, c) => `a conta "${a}" ainda não deixa criar eventos no calendário "${c}": dá a permissão em Contas`,
+    appointmentHour: (n) => `a hora da consulta "${n}" não se percebe; escreve-a como 10:30 ou 10:30–11:30`,
     folderMissingEvents: (f, c) => `pasta "${f}" não encontrada; não foram criadas notas do calendário "${c}"`,
     eventTemplateMissing: (t) => `modelo "${t}" não encontrado; não foram criadas notas de eventos`,
     eventTemplateNoMarkers: (t, m) => `o modelo "${t}" não tem os marcadores ${m}; não foram criadas notas de eventos`,
@@ -875,6 +883,10 @@ export const TEXTS: Record<Language, Texts> = {
     linearMore: (n) => `and ${n} more`,
     googleUnreachable: (since) => `no connection to Google since ${since}: events and tasks may be out of date`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
+    appointmentName: 'Appointment',
+    appointmentsNoSection: 'the notebook has no health section; appointments are not linked to the calendar',
+    appointmentsPermission: (a, c) => `account "${a}" does not allow adding events to the calendar "${c}" yet: grant the permission in Accounts`,
+    appointmentHour: (n) => `the hour of the appointment "${n}" can't be read; write it like 10:30 or 10:30–11:30`,
     folderMissingEvents: (f, c) => `folder "${f}" not found; no notes made for calendar "${c}"`,
     eventTemplateMissing: (t) => `template "${t}" not found; no event notes made`,
     eventTemplateNoMarkers: (t, m) => `template "${t}" has no ${m} markers; no event notes made`,
