@@ -6,14 +6,14 @@
 
 const WORDS = {
   en: {
-    title: 'Set up NotesBook', step: (n, of) => `Step ${n} of ${of}`, next: 'Next', back: 'Back', today: 'Today', settings: 'Settings',
+    title: 'Set up NotesBook', step: (n, of) => `Step ${n} of ${of}`, next: 'Next', back: 'Back', home: 'Home', today: 'Today', more: 'More',
     welcome: 'Your notebook', welcomeSays: 'Choose its language: for the window, the folders and the habits.',
     place: 'Where do your notes go?', placeSays: 'Your notes are plain files in a folder of yours. You can open the same folder in Obsidian too, if you use it. You don’t need it.',
     folder: 'Folder', yours: 'Notes you already have in Obsidian:', aNew: 'A new notebook',
     willMake: 'A new notebook: NotesBook makes this folder.', emptyThere: 'The folder is there, with no notes yet: the notebook starts in it.',
     hasNotes: (n) => `There ${n === 1 ? 'is 1 note' : `are ${n >= 1000 ? 'over 1000' : n} notes`} here. They stay as they are: your folders become the sections, and NotesBook asks before adding what it needs.`,
     what: 'What do you want in your notebook?', whatSays: 'Turn on only what you want: each one is a section, with a folder of its own. You can turn them on and off later, change their names and add others.',
-    always: 'Today and the journal are always there.', game: 'A game you play', gameSays: 'This section is kept by game: you can add others later.',
+    always: 'Home, Today and the journal are always there.', game: 'A game you play', gameSays: 'This section is kept by game: you can add others later.',
     uses: 'Which of these do you use?', usesSays: 'Each one is a folder in this section. None is fine too.',
     parts: {
       projects: 'What you are doing, with where you left off.', ideas: 'Loose sheets, to write down before you forget.', media: 'What you read, watch, play and listen to, on a shelf.',
@@ -34,14 +34,14 @@ const WORDS = {
     errors: {},
   },
   pt: {
-    title: 'Preparar o NotesBook', step: (n, of) => `Passo ${n} de ${of}`, next: 'Seguinte', back: 'Voltar', today: 'Hoje', settings: 'Definições',
+    title: 'Preparar o NotesBook', step: (n, of) => `Passo ${n} de ${of}`, next: 'Seguinte', back: 'Voltar', home: 'Início', today: 'Hoje', more: 'Mais',
     welcome: 'O teu caderno', welcomeSays: 'Escolhe a língua: para a janela, as pastas e os hábitos.',
     place: 'Onde ficam as tuas notas?', placeSays: 'As notas são ficheiros simples, numa pasta tua. Também podes abrir a mesma pasta no Obsidian, se o usares. Não precisas dele.',
     folder: 'Pasta', yours: 'Notas que já tens no Obsidian:', aNew: 'Um caderno novo',
     willMake: 'Um caderno novo: o NotesBook cria esta pasta.', emptyThere: 'A pasta já existe e ainda não tem notas: o caderno começa nela.',
     hasNotes: (n) => `Já há ${n === 1 ? '1 nota' : `${n >= 1000 ? 'mais de 1000' : n} notas`} aqui. Ficam como estão: as tuas pastas passam a ser os separadores, e o NotesBook pergunta antes de juntar o que lhe faz falta.`,
     what: 'O que queres no teu caderno?', whatSays: 'Liga só o que quiseres: cada um é um separador, com a sua pasta. Mais tarde podes ligá-los e desligá-los, mudar-lhes o nome e juntar outros.',
-    always: 'O Hoje e o diário estão sempre lá.', game: 'Um jogo que jogues', gameSays: 'Este separador organiza-se por jogo: podes juntar outros depois.',
+    always: 'O Início, o Hoje e o diário estão sempre lá.', game: 'Um jogo que jogues', gameSays: 'Este separador organiza-se por jogo: podes juntar outros depois.',
     uses: 'Quais destas usas?', usesSays: 'Cada uma é uma pasta neste separador. Nenhuma também está bem.',
     parts: {
       projects: 'O que andas a fazer, e onde paraste.', ideas: 'Folhas soltas, para escrever antes que te esqueças.', media: 'O que lês, vês, jogas e ouves, numa estante.',
@@ -109,11 +109,11 @@ async function api(method, url, body) {
 function drawDividers() {
   const tab = (cls, icon, text) => el('span', { class: `tab ${cls}` }, el('span', { class: 'icon', text: icon }), el('span', { class: 'label', text }));
   const journal = pick.language === 'pt' ? 'Diário' : 'Journal';
-  // By name, as the notebook has them.
+  // By name, as the notebook has them; the Settings are behind More there.
   const chosen = isNew() ? [['📅', journal], ...given.parts.filter((p) => pick.parts.has(p.id)).map((p) => [p.icon, p.name[pick.language]])] : [];
   chosen.sort((a, b) => a[1].localeCompare(b[1]));
-  document.querySelector('#dividers').replaceChildren(tab('c0', '📖', w.today), ...chosen.map(([icon, name], i) => tab(`c${(i % 10) + 1}`, icon, name)),
-    el('div', { class: 'low' }, tab('settings', '⚙️', w.settings)));
+  document.querySelector('#dividers').replaceChildren(tab('at-home', '🏠', w.home), tab('c0', '📖', w.today), ...chosen.map(([icon, name], i) => tab(`c${(i % 10) + 1}`, icon, name)),
+    tab('more low', '⋯', w.more));
 }
 
 /** One step: its question, what it asks, and the way on and back. `on` runs before going on; it throws to stay. */

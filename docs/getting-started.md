@@ -27,7 +27,7 @@ One question at a time. **Back** goes to the one before, and nothing is made unt
 2. **Where your notes go.** Choose a folder, and NotesBook makes it. If you have notes in Obsidian already, choose their
    folder: they stay as they are, your folders become the sections, and the next two questions are skipped.
 3. **What you want in your notebook.** Each choice is a section with a folder of its own: projects, ideas, media,
-   people, health, crafts and others. Turn on only what you want. Today and the journal are always there. You can change
+   people, health, crafts and others. Turn on only what you want. Home, Today and the journal are always there. You can change
    all of it later, under **Settings → Appearance → Sections**.
 4. **What you want to keep up each day.** The habits to tick or fill in, and any of your own.
 5. **Google**, if you use Google Calendar or Google Tasks. **Leave it for later** and everything else works; you connect it

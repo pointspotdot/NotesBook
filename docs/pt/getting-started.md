@@ -27,7 +27,7 @@ Uma pergunta de cada vez. **Voltar** leva à anterior, e nada é criado até à 
 2. **Onde ficam as tuas notas.** Escolhe uma pasta, e o NotesBook cria-a. Se já tens notas no Obsidian, escolhe a pasta
    delas: ficam como estão, as tuas pastas passam a ser os separadores, e as duas perguntas seguintes não aparecem.
 3. **O que queres no teu caderno.** Cada escolha é um separador com a sua pasta: projetos, ideias, media, pessoas,
-   saúde, trabalhos manuais e outros. Liga só o que quiseres. O Hoje e o diário estão sempre lá. Podes mudar tudo
+   saúde, trabalhos manuais e outros. Liga só o que quiseres. O Início, o Hoje e o diário estão sempre lá. Podes mudar tudo
    depois, em **Definições → Aspeto → Separadores**.
 4. **O que queres acompanhar todos os dias.** Os hábitos para marcar ou preencher, e outros teus.
 5. **O Google**, se usas o Google Calendar ou o Google Tasks. Escolhe **Deixar para depois** e tudo o resto funciona; ligas
