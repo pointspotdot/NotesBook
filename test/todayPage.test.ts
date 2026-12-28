@@ -195,6 +195,20 @@ test('a value being typed isn’t drawn over; what is saved is', async () => {
   assert.ok(body.querySelector('.told')!.textContent.includes('Elk'));
 });
 
+test('a task done while a number is being filled in says so, and the number stays', async () => {
+  await draw({ habits: [{ name: 'Water', input: 'number', property: 'water', typed: '', streak: 0 }], ...plans({ dueToday: [task('a'), task('b')] }) });
+  await click(key('habit water'));
+  const field = body.querySelector('.chips input')!;
+  field.value = '5';
+  key('task a').focus();
+  key('task a').checked = true;
+  answers['/api/today'].google.dueToday = [task('b'), task('a', { checked: true })];
+  await key('task a').happens('change');
+  await settled();
+  assert.deepEqual(body.all('.task').map((r) => r.querySelector('.line')!.classList.contains('ticked')), [false, true]);
+  assert.deepEqual([body.querySelector('.chips input'), field.value, document.activeElement], [field, '5', key('task a')]);
+});
+
 test('the look of every minute waits for a change that is being saved', async () => {
   await draw({ habits: [read] });
   const was = key('habit read');
@@ -220,13 +234,12 @@ test('nothing is drawn under a click that is still being made', async () => {
   let up = () => {};
   (globalThis as any).addEventListener = (_: string, fn: () => void) => { up = fn; };
   await was.parent!.parent!.parent!.happens('pointerdown');
-  const look = minute();
+  void minute();
   await settled();
   assert.equal(key('habit read'), was);
   up();
-  await look;
-  await new Promise((r) => setTimeout(r, 120));
-  assert.notEqual(key('habit read'), was);
+  for (let i = 0; key('habit read') === was && i < 100; i++) await settled();
+  assert.ok(key('habit read') !== was, 'drawn once it is let go');
 });
 
 test('the events: their time, their note and who they are with', async () => {

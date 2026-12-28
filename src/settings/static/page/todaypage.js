@@ -222,8 +222,8 @@ export async function showToday(mine, shell, other = null) {
       if (!next || mine !== turn) return;
       if (next.date !== d.date || (text === null && next.note)) return shell.reload();
       await letGo();
-      // Not while a value is being typed or saved, unless it's what was saved.
-      if (!typing(from) && (from || !changing)) draw(next);
+      // Not while a value is being saved, unless it's what was saved.
+      if (from || !changing) draw(next, typing(from));
       void media?.show();
       void people?.show();
     },
@@ -234,11 +234,11 @@ export async function showToday(mine, shell, other = null) {
     const on = /** @type {(HTMLInputElement & { defaultSaid?: string }) | null} */ (document.activeElement);
     return [...top.querySelectorAll('.chips form, form.open')].some((f) => !f.contains(from)) || (on !== null && on !== from && top.contains(on) && on.matches('.said input') && on.value !== on.defaultSaid);
   };
-  /** Draws the day as it is now; the keyboard stays where it was. @param {TodayView} next */
-  const draw = (next) => {
+  /** Draws the day as it is now, but the habits when a value is being typed in them; the keyboard stays where it was. @param {TodayView} next */
+  const draw = (next, typed = false) => {
     const on = /** @type {HTMLElement | null} */ (document.activeElement);
     const key = on && (top.contains(on) || planned.contains(on)) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.getAttribute('aria-label'))?.property}`);
-    top.replaceChildren(...habitsPart(page, next, choices));
+    if (!typed) top.replaceChildren(...habitsPart(page, next, choices));
     planned.replaceChildren(...plansPart(page, next));
     if (key) /** @type {HTMLElement[]} */ ([top, planned].flatMap((part) => [...part.querySelectorAll('[data-key]')])).find((x) => x.dataset.key === key)?.focus();
   };
