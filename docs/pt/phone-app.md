@@ -131,8 +131,9 @@ cima, abre-a no Obsidian.
   já existir, a nota nova leva um número, ou a app avisa: nunca é escrita por cima de outra.
 
 **A estante**, no separador dos media, tem os teus livros, filmes e outros títulos pelas capas, nas mesmas prateleiras do
-PC: **Agora**, **Quero**, **Terminados**, **Desisti** e, quando não têm estado, **Na estante**. Os botões em cima mostram
-só um tipo. Toca no nome de uma prateleira para a dobrares; a dos terminados e a do que desististe começam dobradas. Toca
+PC: **Agora**, **Quero**, **Terminados**, **Desisti** e, quando não têm estado, **Na estante**. Como
+no PC, a tab **Recentes** tem o que usaste nos últimos 7 dias, e cada tipo tem a sua; quando não cabem, deslizam para o lado.
+A pesquisa procura em todos os títulos em **Recentes**, e só num tipo na tab dele. Toca no nome de uma prateleira para a dobrares; a dos terminados e a do que desististe começam dobradas. Toca
 numa capa para leres a nota, e toca lá no estado, nas estrelas ou nos dias para os mudares. Um álbum tem o artista por
 baixo do título.
 
@@ -234,13 +235,13 @@ aponta o que começaste, paraste ou mudaste, com o dia. **Consultas** tem as que
 **+ Consulta** cria a nota de uma nova; as passadas estão dobradas por baixo. Se alguma coisa não ficar guardada,
 continua na caixa, para tentares outra vez.
 
-**O separador da espiritualidade** tem o que tiras, cada coisa com o seu nome, que a abre e fecha. Primeiro vem a do
+**O separador da espiritualidade** tem as mesmas tabs que no PC, uma para cada coisa que tiras. Nela, primeiro vem a do
 dia, para preencheres como no **Hoje**, depois as dos últimos dias e, a seguir, todas pela sua ordem, cada uma com o
 número de dias em que saiu. Num baralho grande, como um tarot inteiro, cada naipe abre com um toque. A nota de uma runa
-ou de uma carta tem a lista dos dias em que saiu. **+ Runa** ou **+ Carta** cria a nota de uma que falte. Por baixo estão:
+ou de uma carta tem a lista dos dias em que saiu. **+ Runa** ou **+ Carta** cria a nota de uma que falte. As outras tabs são:
 
-- a **roda do ano**, com o próximo sabbat primeiro; **+ Celebração** escreve na nota dele o que fizeste, por ano;
-- as tuas **práticas**, e **+ Prática**, que aponta a fase da lua desse dia;
+- as tuas **celebrações**, a próxima primeiro, cada uma com o que se celebra; **+ Celebração** escreve na nota dele o que fizeste, por ano;
+- as tuas **práticas**, cada uma com o que é, e **+ Prática**, que aponta a fase da lua desse dia;
 - o teu **estudo**: toca na caixa para mudares o que andas a estudar, ou cria uma nota com **+ Nota de estudo**.
 
 A app só conta e põe por ordem: não diz o que significa uma runa ou uma carta. Vê [O caderno](notebook.md).

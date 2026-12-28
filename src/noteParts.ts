@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A note's parts: what is under one of its headings, to read it or to write in it with everything else left as it is.
 
-import { folderLabel } from './notebook.ts';
+import { folderLabel, plain } from './notebook.ts';
 import { setOrAddProperties } from './vault/frontmatter.ts';
 
 /** The text with its asides blank, sign by sign: an example in one isn't an entry, and the places stay the same. */
@@ -23,6 +23,38 @@ export const inPart = (text: string, is: RegExp) => {
   return p ? p.lines.slice(p.from, p.to) : [];
 };
 export const eolOf = (text: string) => (text.includes('\r\n') ? '\r\n' : '\n');
+/** Where a note's own text starts: after its properties and its title. */
+function bodyFrom(lines: string[]): number {
+  const end = lines[0]?.trim() === '---' ? lines.findIndex((l, i) => i > 0 && l.trim() === '---') : -1;
+  const first = lines.findIndex((l, i) => i > end && l.trim());
+  return first >= 0 && /^#\s/.test(lines[first]) ? first + 1 : end + 1;
+}
+const MOST = 300;
+/** What a note says it is about: its first paragraph, when it comes before any other heading. */
+export function aboutOf(text: string): string {
+  const lines = withoutAsides(text).split(/\r?\n/);
+  const said: string[] = [];
+  for (const l of lines.slice(bodyFrom(lines))) {
+    if (/^\s*(#{1,6}\s|```|~~~)/.test(l)) break;
+    // A list, a quote, a table, a picture or a field isn't a paragraph.
+    if (l.trim() && !/^\s*([-*+]\s|\d+[.)]\s|>|\||!\[|<|-{3,}\s*$|[\p{L}\w -]+::)/u.test(l)) said.push(l.trim());
+    else if (said.length) break;
+  }
+  const whole = plain(said.join(' '));
+  return whole.length > MOST ? `${whole.slice(0, MOST - 1).trimEnd()}…` : whole;
+}
+/** The note with this as its first paragraph; all it had stays below. */
+export function withAbout(text: string, about: unknown): string {
+  // What would make it a heading, a list or a quote goes.
+  const says = oneLine(about, 1000).replaceAll('%%', '%').replace(/^(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|[>|<]+\s*|!(?=\[))+/, '');
+  if (!says) return text;
+  const eol = eolOf(text);
+  const lines = text.split(/\r?\n/);
+  const at = bodyFrom(lines);
+  const rest = lines.slice(at);
+  while (rest.length && !rest[0].trim()) rest.shift();
+  return [...lines.slice(0, at), ...(at && /^#\s/.test(lines[at - 1]) ? [''] : []), says, ...(rest.length ? ['', ...rest] : [''])].join(eol);
+}
 /** What was typed, on one line. */
 export const oneLine = (v: unknown, most = 200) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '');
 /** What was typed, as lines of a part: a line that would start another part is only words. */

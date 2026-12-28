@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
     private var listAt = 0
     /** The folders whose notes are all shown. */
     private val opened = mutableSetOf<String>()
-    /** The only kind of title the shelf shows, or null for all. */
+    /** The tab the shelf is on: a kind of title, or null for what was used lately. */
     private var onlyKind: String? = null
     /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which keeps its place. */
     private var onlyList: String? = null
@@ -1364,20 +1364,123 @@ class MainActivity : ComponentActivity() {
 
     private fun redraw(v: Shown) { val at = paperScroll.scrollY; draw(v); if (at > 0) paperScroll.post { paperScroll.scrollTo(0, at); stayAt(at) } }
 
-    /** The titles by shelf, with their covers, as on the PC; what's finished or dropped starts folded. */
+    /**
+     * The titles, in tabs as on the PC: the ones used lately, and each kind by shelf, where what's finished or dropped
+     * starts folded. What is looked for on the first tab is found in all of them, and on a kind's only there.
+     */
     private fun shelf(v: Notes, titles: List<Title>) {
         val kinds = Shelf.KINDS.filter { k -> titles.any { it.kind == k } }
+        if (kinds.isEmpty()) return
         val only = onlyKind?.takeIf { it in kinds }
-        if (kinds.size > 1) choices(listOf(null to words.allKinds) + kinds.map { it to words.titles.getValue(it) }, only) { onlyKind = it; redraw(v) }
+        tabs(listOf(null to words.tabs.recent) + kinds.map { it to words.titles.getValue(it) }, only) { onlyKind = it; redraw(v) }
         val rated = titles.filter { it.rating != null }
-        val rating = rated.size > 1
-        val facts = Facts(if (rating) listOf(FilterField(words.seen.rating, FieldKind.STARS)) else emptyList(), rated.associate { it.path to mapOf(words.seen.rating to "${it.rating}") })
-        val chosen = filters(v, facts, words.fields.filter.shelf) { c -> NoteFilters.left(titles.filter { only == null || it.kind == only }, facts, c, { it.path }, { it.name }).size }
-        for (s in Shelf.SHELVES) {
-            val all = NoteFilters.left(Shelf.sorted(s, titles.filter { it.shelf == s && (only == null || it.kind == only) }), facts, chosen, { it.path }, { it.name })
-            if (all.isEmpty() || !folding("shelf-$s", words.shelves.getValue(s), all.size, folds = s == "done" || s == "dropped")) continue
-            covers(v, v.pictures, "shelf-$s", all) { openToRead(v.divider, it) }
+        val facts = Facts(if (rated.size > 1) listOf(FilterField(words.seen.rating, FieldKind.STARS)) else emptyList(), rated.associate { it.path to mapOf(words.seen.rating to "${it.rating}") })
+        val inside = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val find = field().apply {
+            hint = only?.let { words.tabs.findIn(words.titles.getValue(it)) } ?: words.tabs.find
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setText(lookFor)
+            setSelection(lookFor.length)
         }
+        val chosen = oneLine(v, facts, find)
+        fun draw() = within(inside) {
+            val looking = lookFor.isNotBlank() || NoteFilters.on(facts, chosen).isNotEmpty()
+            var count = 0
+            fun left(some: List<Title>) = NoteFilters.left(Shelf.found(some, lookFor), facts, chosen, { it.path }, { it.name }).also { count += it.size }
+            fun part(key: String, name: String, some: List<Title>, says: ((Title) -> String?)? = null) {
+                if (some.isEmpty()) return
+                heading(name)
+                covers(v, v.pictures, key, some, says = says) { openToRead(v.divider, it) }
+            }
+            val said = text("", 14f, soft).apply { ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE) }
+            if (looking) page.addView(said, column(8))
+            if (only != null) for (s in Shelf.SHELVES) {
+                val all = left(Shelf.sorted(s, titles.filter { it.shelf == s && it.kind == only }))
+                if (looking) part("found-$s", words.shelves.getValue(s), all)
+                else if (all.isNotEmpty() && folding("shelf-$s", words.shelves.getValue(s), all.size, folds = s == "done" || s == "dropped")) covers(v, v.pictures, "shelf-$s", all) { openToRead(v.divider, it) }
+            } else if (looking) for (k in kinds) part("found-$k", words.titles.getValue(k), left(Shelf.SHELVES.flatMap { s -> Shelf.sorted(s, titles.filter { it.shelf == s && it.kind == k }) }))
+            else left(Shelf.lately(titles)).let { all -> if (all.isEmpty()) quiet(words.tabs.none) else part("recent", words.tabs.lastDays, all, ::usedOn) }
+            said.text = if (count == 0) words.fields.filter.none else words.find.found(count)
+        }
+        find.doAfterTextChanged { if (lookFor != it.toString()) { lookFor = it.toString(); draw() } }
+        draw()
+        page.addView(inside, column())
+    }
+
+    /** What [draw] puts on the page goes in [box] instead, in place of what it had. */
+    private fun within(box: LinearLayout, draw: () -> Unit) {
+        val whole = page
+        box.removeAllViews()
+        page = box
+        try { draw() } finally { page = whole }
+    }
+
+    /** The day a title was last used, and whether it was finished then. */
+    private fun usedOn(t: Title): String? = t.used?.let { d ->
+        val done = t.shelf == "done" && t.day == d
+        val day = when (d) {
+            LocalDate.now() -> words.today
+            LocalDate.now().minusDays(1) -> words.tabs.yesterday
+            // A long day's name doesn't fit beside "Finished" under a cover.
+            else -> d.format(DateTimeFormatter.ofPattern(if (done) "EEE" else "EEEE", words.locale))
+        }
+        if (done) words.tabs.finished(day) else capital(day)
+    }
+
+    /** One of these shows at a time: their names on a line, the one it is underlined. They scroll sideways when they don't fit. */
+    private fun tabs(all: List<Pair<String?, String>>, now: String?, onPick: (String?) -> Unit) {
+        val line = LinearLayout(this)
+        var on: View? = null
+        for ((key, name) in all) line.addView(text(name, 16f, if (key == now) C.text else soft, if (key == now) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply {
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            taps(Color.TRANSPARENT, 4) { if (key != now) onPick(key) }
+            isSelected = key == now
+            if (key == now) { on = this; foreground = under(C.accent) }
+            ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.roleDescription = words.tabs.tab
+                }
+            })
+        })
+        page.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(line)
+            on?.let { chosen -> post { scrollTo((chosen.left - (width - chosen.width) / 2).coerceAtLeast(0), 0) } }
+        }, column(12))
+    }
+
+    /** A line of colour along the bottom. */
+    private fun under(colour: Int) = android.graphics.drawable.InsetDrawable(object : android.graphics.drawable.ColorDrawable(colour) {
+        override fun setBounds(left: Int, top: Int, right: Int, bottom: Int) = super.setBounds(left, bottom - dp(3), right, bottom)
+    }, 0)
+
+    /** The search, the stars and the order on one line, however narrow the phone is. What is chosen is given back. */
+    private fun oneLine(v: Notes, facts: Facts, find: EditText): Chosen {
+        val chosen = prefs.chosenIn(v.divider.folder)
+        val w = words.fields.filter
+        fun choose(c: Chosen) { prefs.choose(v.divider.folder, c); redraw(v) }
+        fun one(name: String, answers: List<Pair<String, String>>, onPick: (String) -> Unit) = AlertDialog.Builder(this).setTitle(name)
+            .setItems(answers.map { it.second }.toTypedArray()) { _, i -> onPick(answers[i].first) }.setNegativeButton(words.cancel, null).create().asPaper()
+        val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        line.addView(find, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        fun add(s: String, says: String, isOn: Boolean, onTap: () -> Unit) = line.addView(pill(s, says, onTap).apply {
+            isSelected = isOn
+            if (isOn) { setTextColor(paper); taps(C.text, 22, null, onTap) }
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
+        for (f in facts.fields) {
+            val now = chosen.by[f.name]?.takeIf { it in f.asks }
+            add("★ ${now?.let { if (it == "5") it else "$it+" } ?: "▾"}", "${f.name}: ${now?.let { w.stars(it.toInt()) } ?: w.any}", now != null) {
+                one(f.name, listOf("" to w.any) + f.asks.map { it to w.stars(it.toInt()) }) { a -> choose(chosen.copy(by = if (a.isEmpty()) chosen.by - f.name else chosen.by + (f.name to a))) }
+            }
+        }
+        val orders = listOf("" to w.shelf, "name" to w.byName) + facts.fields.map { "by:${it.name}" to w.by(it.name, true) }
+        val order = orders.find { it.first == chosen.sort } ?: orders[0]
+        add("↕", "${w.order}: ${order.second}", order != orders[0]) { one(w.order, orders) { choose(chosen.copy(sort = it)) } }
+        page.addView(line, column(12))
+        return chosen
     }
 
     /** Above a list: its fields to choose by, and the order, as on the PC. What is chosen stays for the next time; it's given back. */
@@ -1415,10 +1518,10 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Covers side by side; past a few rows, the rest only when asked for. */
-    private fun covers(v: Shown, pictures: Map<String, Uri>, key: String, all: List<Title>, rows: Int = SHELF_ROWS, open: (DayVault.Listed) -> Unit) {
+    private fun covers(v: Shown, pictures: Map<String, Uri>, key: String, all: List<Title>, rows: Int = SHELF_ROWS, /** Said below each, in place of its stars or whose it is. */ says: ((Title) -> String?)? = null, open: (DayVault.Listed) -> Unit) {
         if (asList((v as? Notes)?.divider?.folder ?: key)) {
             val few = if (key in opened || all.size <= LIST_FEW) all else all.take(LIST_FEW)
-            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], under(t)?.replace("\n", " · ")).joinToString(" · "), signOf(t), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
+            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], (if (says != null) listOfNotNull(t.creator?.takeIf { _ -> t.kind == "music" }, says(t)).joinToString(" · ") else under(t)?.replace("\n", " · "))).joinToString(" · "), signOf(t), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
             if (few.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
             return
         }
@@ -1426,7 +1529,7 @@ class MainActivity : ComponentActivity() {
         val across = (wide / 125).coerceIn(3, 6)
         val some = if (key in opened || all.size <= across * rows) all else all.take(across * rows)
         for (line in some.chunked(across)) page.addView(LinearLayout(this).apply {
-            for (i in 0 until across) addView(line.getOrNull(i)?.let { cover(pictures, it, wide / across, open) } ?: View(this@MainActivity), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(10) })
+            for (i in 0 until across) addView(line.getOrNull(i)?.let { cover(pictures, it, wide / across, says, open) } ?: View(this@MainActivity), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(10) })
         }, column(10))
         if (some.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
     }
@@ -1449,9 +1552,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** A title: its cover, or one drawn with its name until there's one, and what it's called. */
-    private fun cover(pictures: Map<String, Uri>, t: Title, wide: Int, open: (DayVault.Listed) -> Unit) = LinearLayout(this).apply {
+    private fun cover(pictures: Map<String, Uri>, t: Title, wide: Int, says: ((Title) -> String?)?, open: (DayVault.Listed) -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        val below = under(t)
+        val below = if (says != null) listOfNotNull(t.creator?.takeIf { _ -> t.kind == "music" }, says(t)).joinToString("\n") else under(t)
         contentDescription = listOfNotNull(t.name, words.makes[t.kind], if (below?.endsWith("★") == true) listOfNotNull(t.creator?.takeIf { below.startsWith(it) }, words.stars(t.rating!!)).joinToString(", ") else below).joinToString(", ")
         taps(Color.TRANSPARENT, 6) { open(DayVault.Listed(t.path, 0)) }
         addView(object : FrameLayout(this@MainActivity) {
@@ -3017,29 +3120,35 @@ class MainActivity : ComponentActivity() {
     private fun spirit(v: Notes, s: SpiritPage) {
         fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
         val w = words.spirit
-        for (d in s.decks) if (folding("deck ${d.folder}", if (d.kind == "runes") w.runes else d.name, 0)) deck(v, s, d, ::open)
-        s.wheel?.let { all ->
-            heading(w.wheel)
+        val parts = s.decks.map { (it.folder as String?) to (if (it.kind == "runes") w.runes else it.name) } + listOfNotNull(
+            ("wheel" to w.celebrations).takeIf { s.wheel != null }, ("practices" to w.practices).takeIf { s.practices != null }, ("study" to w.study).takeIf { s.study != null || s.studying != null },
+        )
+        if (parts.isEmpty()) return
+        val now = onlyKind?.takeIf { k -> parts.any { it.first == k } } ?: parts[0].first
+        tabs(parts, now) { onlyKind = it; redraw(v) }
+        // What is celebrated or done, and what it is; all of it opens the note.
+        fun told(says: String, name: String, about: String, last: String?, path: String, first: Boolean = false) = page.addView(noteRow(says, name) { open(path) }.apply {
+            (getChildAt(1) as TextView).setTypeface(null, Typeface.BOLD)
+            if (first) (getChildAt(0) as TextView).setTextColor(C.accent)
+            if (about.isNotEmpty()) addView(text(about, 15f).apply { setLineSpacing(0f, 1.15f) }, column(2))
+            last?.let { addView(text(it, 13f, soft), column(2)) }
+        }, column(4))
+        s.decks.find { it.folder == now }?.let { deck(v, s, it, ::open) }
+        if (now == "wheel") s.wheel?.let { all ->
             for ((i, x) in all.withIndex()) {
                 val first = i == 0 && x.next != null
                 val day = x.next?.let { n -> (if (x.around) "${w.around} " else "") + shortDay(n) }
-                val says = if (first) "${w.next} · $day · ${words.inDays(java.time.temporal.ChronoUnit.DAYS.between(v.today, x.next))}" else day ?: x.said
-                page.addView(noteRow(says, x.name) { open(x.path) }.apply {
-                    if (first) { (getChildAt(0) as TextView).setTextColor(C.accent); (getChildAt(1) as TextView).setTypeface(null, Typeface.BOLD) }
-                    x.last?.let { addView(text(it, 13f, soft)) }
-                }, column())
+                told(if (first) "${w.next} · $day · ${words.inDays(java.time.temporal.ChronoUnit.DAYS.between(v.today, x.next))}" else day ?: x.said, x.name, x.about, x.last, x.path, first)
             }
             s.near(v.today)?.let { near -> page.addView(Flow(this, dp(8)).apply { addView(pill(w.addCelebration, w.addCelebration) { askCelebration(all, near) }) }, column(8)) }
         }
-        s.practices?.let { all ->
-            heading(w.practices)
+        if (now == "practices") s.practices?.let { all ->
             some("practices ${v.divider.folder}", all, 6, v) { few ->
-                for (p in few) page.addView(noteRow(listOf(p.date?.let(::shortDay).orEmpty(), p.type, if (p.moon.isEmpty()) "" else "🌙 ${p.moon}").filter(String::isNotEmpty).joinToString(" · "), p.name) { open(p.path) }, column())
+                for (p in few) told(listOf(p.date?.let(::shortDay).orEmpty(), p.type, if (p.moon.isEmpty()) "" else "🌙 ${p.moon}").filter(String::isNotEmpty).joinToString(" · "), p.name, p.about, null, p.path)
             }
             v.divider.makes.find { it.kind == "practice" }?.let { m -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, m, w.practices)) }, column(8)) }
         }
-        if (s.study != null || s.studying != null) {
-            heading(w.study)
+        if (now == "study") {
             s.studying?.let { (note, now) ->
                 page.addView(text(w.studying, 14f, soft), column(8))
                 page.addView(typedBox("studying $note", w.studying, now, many = false) { vault, says -> vault.changeNote(note) { Spirit.withStudying(it, says, now) } }, column(4))
@@ -4400,9 +4509,11 @@ class MainActivity : ComponentActivity() {
         // What else is asked, and the property it goes in.
         val more = mapOf("appointment" to ("specialty" to words.specialty), "practice" to ("type" to words.spirit.practiceKind))[m.kind]
         val specialty = more?.let { (_, says) -> field().apply { hint = says } }
+        val about = if (m.kind == "practice") field().apply { hint = words.spirit.whatItIs } else null
         val below = if (specialty == null) day.takeIf { m.dated } else LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(specialty, column())
+            about?.let { addView(it, column(10)) }
             addView(day, column(10))
             phase?.let { addView(it, column(6)) }
         }
@@ -4413,7 +4524,7 @@ class MainActivity : ComponentActivity() {
             val its = specialty?.text?.toString()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
             val what = if (its.isEmpty()) m else m.copy(set = m.set + (more!!.first to DayNote.yaml(its)))
             lifecycleScope.launch {
-                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(what, title, date) } }
+                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(what, title, date, about?.text?.toString().orEmpty()) } }
                     .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it, writing = true)) }
             }
         }

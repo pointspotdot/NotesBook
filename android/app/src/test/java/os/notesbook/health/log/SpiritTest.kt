@@ -33,8 +33,8 @@ class SpiritTest {
 
     @Test fun `the wheel, the practices and the study are the PC's`() {
         val p = page()
-        assertEquals(said["wheel"], p.wheel!!.map { listOf(it.path, it.name, it.next?.toString(), it.around, it.year.toDouble(), it.last) })
-        assertEquals(said["practices"], p.practices!!.map { listOf(it.path, it.name, it.date?.toString(), it.type, it.moon) })
+        assertEquals(said["wheel"], p.wheel!!.map { listOf(it.path, it.name, it.next?.toString(), it.around, it.year.toDouble(), it.last, it.about) })
+        assertEquals(said["practices"], p.practices!!.map { listOf(it.path, it.name, it.date?.toString(), it.type, it.moon, it.about) })
         assertEquals(said["study"], p.study)
         assertEquals((said["studying"] as Map<*, *>).let { it["note"] to it["text"] }, p.studying)
         assertEquals("Yule", p.near(today)!!.name)
@@ -47,6 +47,10 @@ class SpiritTest {
 
     @Test fun `what is written is the PC's`() {
         for (c in maps(said["celebrations"])) assertEquals("$c", c["after"], tried { Spirit.withCelebration(c["text"] as String, c["year"] as String, c["did"] as String, c["how"] as String, pt = true) })
+        for (c in maps(said["abouts"])) {
+            assertEquals("$c", c["has"], HealthNotes.about(c["text"] as String))
+            assertEquals("$c", c["after"], HealthNotes.withAbout(c["text"] as String, c["about"] as String))
+        }
         for (c in maps(said["written"])) assertEquals("$c", c["after"], tried { Spirit.withStudying(c["text"] as String, c["value"] as String, c["was"] as String) })
     }
     private fun tried(what: () -> String) = try { what() } catch (e: Refused) { null }

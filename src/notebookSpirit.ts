@@ -19,7 +19,8 @@ import { type DeckKind, type Suit, deckKind, deckNamed, deckNotes, deckOf, habit
 import { birthdayIn, nextBirthday } from './notebookPeople.ts';
 import { templatesOf } from './notebookSystems.ts';
 import { NoteError } from './noteEditor.ts';
-import { eolOf, oneLine, partOf, typed, withoutAsides, withProperties } from './noteParts.ts';
+import { aboutOf, eolOf, oneLine, partOf, typed, withAbout, withoutAsides, withProperties } from './noteParts.ts';
+import { sabbatAbout } from './sabbats.ts';
 import { readProperty } from './vault/frontmatter.ts';
 import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
@@ -96,12 +97,15 @@ export interface Sabbat {
   /** The year a celebration written today is most likely of. */
   year: number;
   last?: string;
+  /** What is celebrated: the note's first paragraph or, `offered`, what is known of it by its name. */
+  about: string;
+  offered?: true;
 }
 export interface SpiritPage {
   notes: NoteItem[];
   decks: Deck[];
   wheel: Sabbat[] | null;
-  practices: (DatedNote & { type: string; moon: string })[] | null;
+  practices: (DatedNote & { type: string; moon: string; about: string })[] | null;
   study: NoteItem[] | null;
   /** What's being studied, in the note that has the line for it. */
   studying: { note: string; text: string } | null;
@@ -136,7 +140,7 @@ export async function drawnDays(c: C, note: string, now: Date): Promise<{ date: 
   return days.length || deck.kind === 'runes' || deck.kind === 'tarot' ? days : null;
 }
 
-function sabbat(note: string, text: string, today: string): Sabbat {
+function sabbat(note: string, text: string, today: string, language: Config['language']): Sabbat {
   const when = said(text, 'when') || said(text, 'quando');
   const day = [...when.matchAll(/\d{1,2}(?:[/.-]\d{1,2}|(?: de)? \p{L}{3,})/gu)].map((m) => birthdayIn(m[0])).find(Boolean);
   const next = day ? nextBirthday(day, today).date : undefined;
@@ -144,13 +148,18 @@ function sabbat(note: string, text: string, today: string): Sabbat {
   const p = partOf(text, CELEBRATIONS);
   const seen = withoutAsides(text).split(/\r?\n/);
   const last = p && seen.slice(p.from, p.to).map((l) => /^###\s+(\d{4}.*)$/.exec(l)?.[1]).find(Boolean);
-  return { note, name: label(nameOf(note)), when, ...(next ? { next } : {}), around: /around|about|cerca|solst|equin|~/i.test(when), year, ...(last ? { last: plain(last) } : {}) };
+  const name = label(nameOf(note));
+  const own = aboutOf(text);
+  const about = own || sabbatAbout(name, language);
+  return { note, name, when, about, ...(about && !own ? { offered: true as const } : {}), ...(next ? { next } : {}), around: /around|about|cerca|volta de|solst|equin|~/i.test(when), year, ...(last ? { last: plain(last) } : {}) };
 }
 
 /** What the phone app needs for the same page: the decks, with each note's place, the days' properties and the other folders. */
 export interface PhoneSpirit {
   decks: { folder: string; name: string; kind: DeckKind; habit?: string; notes: { note: string; group?: string; suit?: Suit }[] }[];
   keys: [string, string][];
+  /** What is celebrated, for the notes that don't say it. */
+  about?: Record<string, string>;
   wheel?: string;
   practices?: string;
   study?: string;
@@ -167,7 +176,11 @@ export async function phoneSpirit(c: C, divider: string): Promise<PhoneSpirit> {
   }));
   const at = (k: Folder) => folders.find((f) => kindOf(f) === k);
   const [wheel, practices, study] = [at('wheel'), at('practices'), at('study')];
-  return { decks: runesFirst(decks), keys: [...drawKeys(c)], ...(wheel ? { wheel } : {}), ...(practices ? { practices } : {}), ...(study ? { study } : {}) };
+  const offered = wheel ? (await Promise.all((await inside(c.vaultPath, wheel)).notes.map(async (note) => {
+    const text = await read(c, note);
+    return isGuide(text) || aboutOf(text) ? [] : [[note, sabbatAbout(label(nameOf(note)), c.language)] as const];
+  }))).flat().filter(([, says]) => says) : [];
+  return { decks: runesFirst(decks), keys: [...drawKeys(c)], ...(offered.length ? { about: Object.fromEntries(offered) } : {}), ...(wheel ? { wheel } : {}), ...(practices ? { practices } : {}), ...(study ? { study } : {}) };
 }
 const runesFirst = <T extends { kind: DeckKind }>(decks: T[]): T[] => [...decks.filter((d) => d.kind === 'runes'), ...decks.filter((d) => d.kind !== 'runes')];
 
@@ -210,8 +223,8 @@ export async function readSpirit(c: C, divider: unknown, now: Date): Promise<Spi
   return {
     notes: await itemsOf(c.vaultPath, own.notes),
     decks,
-    wheel: wheel ? (await texts(wheel, false)).filter((n) => !isGuide(n.text)).map((n) => sabbat(n.note, n.text, today)).sort((a, b) => (a.next ?? '9').localeCompare(b.next ?? '9') || byName(a.name, b.name)) : null,
-    practices: practices ? (await datedNotes(c, practised.map((n) => n.note))).sort(latest).map((n) => ({ ...n, type: said(about.get(n.note)!, 'type'), moon: MOON_KEYS.map((k) => said(about.get(n.note)!, k)).find(Boolean) ?? '' })) : null,
+    wheel: wheel ? (await texts(wheel, false)).filter((n) => !isGuide(n.text)).map((n) => sabbat(n.note, n.text, today, c.language)).sort((a, b) => (a.next ?? '9').localeCompare(b.next ?? '9') || byName(a.name, b.name)) : null,
+    practices: practices ? (await datedNotes(c, practised.map((n) => n.note))).sort(latest).map((n) => ({ ...n, type: said(about.get(n.note)!, 'type'), moon: MOON_KEYS.map((k) => said(about.get(n.note)!, k)).find(Boolean) ?? '', about: aboutOf(about.get(n.note)!) })) : null,
     study: study ? (await itemsOf(c.vaultPath, (await under(c.vaultPath, study)).notes)).sort(newestFirst) : null,
     studying: holder ? { note: holder.note, text: STUDYING.exec(holder.text)![2].trim() } : null,
     others: (await itemsOf(c.vaultPath, [...readings, ...rest.flatMap((r) => r.notes)])).sort(newestFirst),
@@ -256,6 +269,23 @@ export function celebrationIn(text: string, body: any, language: Config['languag
   return lines.join(eol) + (lines.at(-1) ? eol : '');
 }
 
+/** A celebration's note with what is celebrated under its title, and a place for one's own notes when it has none. */
+export function explained(text: string, note: string, language: Config['language']): string {
+  const about = sabbatAbout(label(nameOf(note)), language);
+  if (!about || aboutOf(text)) throw new NoteError('This was changed in the meantime. Open the page again.');
+  const eol = eolOf(text);
+  const own = withoutAsides(text).split(/\r?\n/).some((l) => /^##\s/.test(l) && !CELEBRATIONS.test(folderLabel(l.replace(/^##\s+/, '').trim()).name));
+  if (!own) {
+    const heading = `## ${language === 'pt' ? 'As minhas notas' : 'My notes'}`;
+    const p = partOf(text, CELEBRATIONS);
+    if (p) {
+      p.lines.splice(p.from - 1, 0, heading, '');
+      text = p.lines.join(eol);
+    } else text = `${text.trimEnd()}${text.trim() ? eol + eol : ''}${heading}${eol}`;
+  }
+  return withAbout(text, about);
+}
+
 const inFolder = async (c: Where, divider: unknown, kind: Folder): Promise<string> => {
   const at = (await inside(c.vaultPath, await mustBeDivider(c, divider))).folders.find((f) => kindOf(f) === kind);
   if (!at) throw new NoteError('This folder is not in the vault any more.');
@@ -297,7 +327,7 @@ export async function addPractice(c: C, body: any, now: Date): Promise<string> {
   const type = oneLine(body?.type, 60);
   return createIn(c, dir, `${date} ${name}`, (title) => {
     const text = fillTemplate(template, { title, date, now, ...formats });
-    return withProperties(text, { date, ...(type ? { type: yaml(type) } : {}), [moonKey(text)]: moon });
+    return withProperties(withAbout(text, body?.about), { date, ...(type ? { type: yaml(type) } : {}), [moonKey(text)]: moon });
   });
 }
 

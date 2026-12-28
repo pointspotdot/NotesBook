@@ -6,6 +6,7 @@ import type { Config } from './config.ts';
 import { systemOf, systemsAndLiveplays } from './liveplay.ts';
 import { dividerPages, type Play, shelves } from './notebook.ts';
 import { vaultNotes } from './projects.ts';
+import { latelyIn } from './recentMedia.ts';
 import { VaultIO } from './vault/io.ts';
 
 type C = Pick<Config, 'vaultPath' | 'vault' | 'language' | 'stateDir' | 'taskLists'>;
@@ -19,8 +20,8 @@ async function plays(c: C, systemsPages: string[]): Promise<Play[]> {
 }
 
 /** A shelf's page. */
-export async function shelfPage(c: C, folder: string): ReturnType<typeof shelves> {
+export async function shelfPage(c: C, folder: string, now = new Date()): ReturnType<typeof shelves> {
   const pages = (await dividerPages(c)).filter((d) => d.folder && !d.archive && !d.hidden);
   const first = pages.find((d) => d.kind === 'shelf')?.folder === folder;
-  return shelves(c, folder, first ? await plays(c, pages.filter((d) => d.kind === 'systems').map((d) => d.folder)) : []);
+  return shelves(c, folder, first ? await plays(c, pages.filter((d) => d.kind === 'systems').map((d) => d.folder)) : [], await latelyIn(c, now));
 }

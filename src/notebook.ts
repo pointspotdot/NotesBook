@@ -759,6 +759,8 @@ export interface ShelfItem {
   rating?: number;
   /** YYYY-MM-DD: since when it's going on, or when it was finished. */
   day?: string;
+  /** YYYY-MM-DD: the last day it was used, when that's lately (recentMedia.ts). */
+  used?: string;
 }
 
 const IMAGES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif' };
@@ -823,8 +825,8 @@ export interface Play {
   system: string;
 }
 
-/** A divider's notes about books, films and the like (those with a type or a cover), by shelf; and the others, by chapter. `plays` join them. */
-export async function shelves(c: Where & Pick<Config, 'language'>, folder: string, plays: Play[] = []): Promise<{ shelves: { shelf: Shelf; items: ShelfItem[] }[]; others: Chapter[] }> {
+/** A divider's notes about books, films and the like (those with a type or a cover), by shelf; and the others, by chapter. `plays` join them; `lately` says when a title was used, by its note and its days. */
+export async function shelves(c: Where & Pick<Config, 'language'>, folder: string, plays: Play[] = [], lately: (note: string, own: string[]) => string | undefined = () => undefined): Promise<{ shelves: { shelf: Shelf; items: ShelfItem[] }[]; others: Chapter[] }> {
   const t = texts(c.language);
   const k = { ...mediaKeys(t), ...detailKeys(t) };
   const status = (text: string, key: string): Shelf => {
@@ -841,12 +843,14 @@ export async function shelves(c: Where & Pick<Config, 'language'>, folder: strin
     const cover = await coverSaid(get(k.cover), inVault);
     const rating = Math.round(Number(get(keys.rating).replace(',', '.')));
     const day = get(shelf === 'done' || shelf === 'dropped' ? keys.end : keys.start).slice(0, 10);
+    const used = lately(note, [keys.start, keys.end].map((key) => get(key).slice(0, 10)).filter(isDate));
     by.get(shelf)!.push({
       note, name, kind,
       ...(cover ? { cover } : {}),
       ...(creator && !/^[[{]/.test(creator) ? { creator } : {}),
       ...(rating >= 1 && rating <= 5 ? { rating } : {}),
       ...(isDate(day) ? { day } : {}),
+      ...(used ? { used } : {}),
     });
   };
   const isPlay = new Set(plays.map((p) => p.note));

@@ -42,11 +42,37 @@ data class Title(
     val rating: Int? = null,
     /** Since when it's going on, or when it was finished. */
     val day: LocalDate? = null,
+    /** When it was started and finished, as far as it says. */
+    val own: List<LocalDate> = emptyList(),
+    /** The last day it was used, when that's lately (Recent). */
+    val used: LocalDate? = null,
 ) {
     /** Its note's name: what a link to it says. */
     val file get() = path.substringAfterLast('/').dropLast(3)
     /** What it's called: an album is said without its artist, as on the PC (shownTitle in src/mediaDetails.ts). */
     val name get() = creator?.takeIf { kind == "music" }?.let { Shelf.albumBy(file, it) ?: Shelf.albumBy(file, it.substringBefore(',')) } ?: file
+}
+
+/**
+ * The titles used lately: in the last days' lists, or started or finished in those days. As on the PC
+ * (src/recentMedia.ts); both are tested on test/fixtures/media-recent.json.
+ */
+class Recent(private val today: LocalDate, day: (LocalDate) -> String?) {
+    private val from = today.minusDays(DAYS - 1)
+    /** By a note's name, the last day it is listed. */
+    private val listed = HashMap<String, LocalDate>().also { all ->
+        for (back in DAYS - 1 downTo 0) today.minusDays(back).let { date ->
+            val text = day(date) ?: return@let
+            for (item in LISTS.flatMap { DayNote.list(text, it) }) if ("[[" in item) all[DayNote.key(item)] = date
+        }
+    }
+
+    fun used(path: String, own: List<LocalDate>): LocalDate? = (own.filter { it in from..today } + listOfNotNull(listed[DayNote.key(path.substringAfterLast('/').dropLast(3))])).maxOrNull()
+
+    companion object {
+        const val DAYS = 7L
+        private val LISTS = listOf("media", "reading", "watching", "playing", "listening")
+    }
 }
 
 /** The shelf of the notebook on the PC (shelves in src/notebook.ts), from the same notes. */
@@ -93,10 +119,11 @@ object Shelf {
     private fun made(path: String, kind: String, creator: String, w: MediaWords, get: (String) -> String): Title {
         val status = get("status").lowercase()
         val shelf = SHELVES.dropLast(1).find { status in w.shelves[it].orEmpty() } ?: "none"
+        fun day(key: String) = runCatching { LocalDate.parse(get(key).take(10)) }.getOrNull()
         return Title(
             path, kind, shelf, get("cover").takeIf(String::isNotEmpty), creator.takeIf { it.isNotEmpty() && it[0] !in "[{" },
             get("rating").replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt()?.takeIf { it in 1..5 },
-            get(if (shelf == "done" || shelf == "dropped") "end" else "start").take(10).let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            day(if (shelf == "done" || shelf == "dropped") "end" else "start"), listOfNotNull(day("start"), day("end")),
         )
     }
 
@@ -104,6 +131,17 @@ object Shelf {
     fun sorted(shelf: String, titles: List<Title>): List<Title> {
         val names = Collator.getInstance().let { c -> Comparator<Title> { a, b -> c.compare(a.name, b.name) } }
         return titles.sortedWith(if (shelf == "want") names else compareByDescending<Title> { it.day ?: LocalDate.MIN }.then(names))
+    }
+
+    /** The ones used lately, the last used first. */
+    fun lately(titles: List<Title>): List<Title> = sorted("want", titles.filter { it.used != null }).sortedByDescending { it.used }
+
+    private fun flat(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("[\u0300-\u036f]"), "").lowercase()
+
+    /** The ones whose name or whose maker has every word of [asked]. */
+    fun found(titles: List<Title>, asked: String): List<Title> {
+        val words = flat(asked).split(Regex("\\s+")).filter(String::isNotEmpty)
+        return titles.filter { t -> flat("${t.name} ${t.creator.orEmpty()}").let { its -> words.all { it in its } } }
     }
 
     fun isWeb(cover: String) = Regex("^https://[^\\s\"<>]+$", RegexOption.IGNORE_CASE).matches(cover)

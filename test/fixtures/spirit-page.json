@@ -12,7 +12,7 @@
   "65 🌙 Inner life/Guide.md": "---\ntype: guide\n---\n- Studying: no\n",
   "65 🌙 Inner life/Hub.md": "## Now\n- Studying: The futhark\n- Next sabbat: \n",
   "65 🌙 Inner life/Wheel of the Year/Imbolc.md": "---\nwhen: 1 February\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n### 2026 · Candles\n",
-  "65 🌙 Inner life/Wheel of the Year/Lughnasadh.md": "---\nwhen: 1 de agosto\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
+  "65 🌙 Inner life/Wheel of the Year/Lughnasadh.md": "---\nwhen: por volta de 1 de agosto\n---\n# X\n\nMy own words.\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
   "65 🌙 Inner life/Wheel of the Year/Mine.md": "",
   "65 🌙 Inner life/Wheel of the Year/Yule.md": "---\nwhen: winter solstice (around 21 December)\n---\n# X\n\n## What it means to me\n\n## Celebrations\n%% One entry per year, newest at the top:\n### 2020 · an example\n%%\n",
   "65 🌙 Inner life/Tarot/My card.md": "",
@@ -25,7 +25,7 @@
   "65 🌙 Inner life/Runes/Blank.md": "",
   "65 🌙 Inner life/Runes/Fehu.md": "---\nrune: ᚠ\naett: Freyr\n---\n",
   "65 🌙 Inner life/Runes/Guide.md": "---\ntype: guide\n---\n",
-  "65 🌙 Inner life/Practices/2026-12-01 Quiet.md": "---\ndate: 2026-12-01\ntype: Meditation\nmoon_phase: Last quarter\n---\n",
+  "65 🌙 Inner life/Practices/2026-12-01 Quiet.md": "---\ndate: 2026-12-01\ntype: Meditation\nmoon_phase: Last quarter\n---\n# Quiet\n\nSitting **still**,\nwith [[Fehu|a rune]].\n\nMore.\n",
   "65 🌙 Inner life/Practices/2026-12-09 Dark.md": "---\ndate: 2026-12-09\n---\n",
   "65 🌙 Inner life/Oracle cards/Owl.md": "---\nnumber: 2\ngroup: Birds\n---\n",
   "65 🌙 Inner life/Oracle cards/Wolf.md": "---\nnumber: 1\nsign: abcdef\n---\n",
@@ -109,6 +109,10 @@
     "card"
    ]
   ],
+  "about": {
+   "65 🌙 Inner life/Wheel of the Year/Imbolc.md": "The first signs of spring: the light coming back, and the year’s first lambs and milk. It is linked to Brigid.",
+   "65 🌙 Inner life/Wheel of the Year/Yule.md": "The winter solstice: the longest night of the year, and the return of the sun."
+  },
   "wheel": "65 🌙 Inner life/Wheel of the Year",
   "practices": "65 🌙 Inner life/Practices",
   "study": "65 🌙 Inner life/Study"
@@ -243,15 +247,17 @@
    "2027-02-01",
    false,
    2026,
-   "2026 · Candles"
+   "2026 · Candles",
+   "The first signs of spring: the light coming back, and the year’s first lambs and milk. It is linked to Brigid."
   ],
   [
    "65 🌙 Inner life/Wheel of the Year/Lughnasadh.md",
    "Lughnasadh",
    "2027-08-01",
-   false,
+   true,
    2026,
-   null
+   null,
+   "My own words."
   ],
   [
    "65 🌙 Inner life/Wheel of the Year/Yule.md",
@@ -259,7 +265,8 @@
    "2027-12-21",
    true,
    2026,
-   null
+   null,
+   "The winter solstice: the longest night of the year, and the return of the sun."
   ],
   [
    "65 🌙 Inner life/Wheel of the Year/Mine.md",
@@ -267,7 +274,8 @@
    null,
    false,
    2026,
-   null
+   null,
+   ""
   ]
  ],
  "practices": [
@@ -276,6 +284,7 @@
    "Dark",
    "2026-12-09",
    "",
+   "",
    ""
   ],
   [
@@ -283,7 +292,8 @@
    "Quiet",
    "2026-12-01",
    "Meditation",
-   "Last quarter"
+   "Last quarter",
+   "Sitting still, with a rune."
   ]
  ],
  "study": [
@@ -458,6 +468,170 @@
    "did": " ",
    "how": " ",
    "after": null
+  }
+ ],
+ "abouts": [
+  {
+   "text": "",
+   "about": "Light  comes\nback",
+   "has": "",
+   "after": "Light comes back\n"
+  },
+  {
+   "text": "",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "",
+   "after": "Marked %x%\n"
+  },
+  {
+   "text": "",
+   "about": " ",
+   "has": "",
+   "after": ""
+  },
+  {
+   "text": "# X\n",
+   "about": "Light  comes\nback",
+   "has": "",
+   "after": "# X\n\nLight comes back\n"
+  },
+  {
+   "text": "# X\n",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "",
+   "after": "# X\n\nMarked %x%\n"
+  },
+  {
+   "text": "# X\n",
+   "about": " ",
+   "has": "",
+   "after": "# X\n"
+  },
+  {
+   "text": "# X\r\n\r\nOne\r\ntwo.\r\n\r\nThree",
+   "about": "Light  comes\nback",
+   "has": "One two.",
+   "after": "# X\r\n\r\nLight comes back\r\n\r\nOne\r\ntwo.\r\n\r\nThree"
+  },
+  {
+   "text": "# X\r\n\r\nOne\r\ntwo.\r\n\r\nThree",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "One two.",
+   "after": "# X\r\n\r\nMarked %x%\r\n\r\nOne\r\ntwo.\r\n\r\nThree"
+  },
+  {
+   "text": "# X\r\n\r\nOne\r\ntwo.\r\n\r\nThree",
+   "about": " ",
+   "has": "One two.",
+   "after": "# X\r\n\r\nOne\r\ntwo.\r\n\r\nThree"
+  },
+  {
+   "text": "---\na: 1\n---\nPlain",
+   "about": "Light  comes\nback",
+   "has": "Plain",
+   "after": "---\na: 1\n---\nLight comes back\n\nPlain"
+  },
+  {
+   "text": "---\na: 1\n---\nPlain",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "Plain",
+   "after": "---\na: 1\n---\nMarked %x%\n\nPlain"
+  },
+  {
+   "text": "---\na: 1\n---\nPlain",
+   "about": " ",
+   "has": "Plain",
+   "after": "---\na: 1\n---\nPlain"
+  },
+  {
+   "text": "Before\n# X\nAfter",
+   "about": "Light  comes\nback",
+   "has": "Before",
+   "after": "Light comes back\n\nBefore\n# X\nAfter"
+  },
+  {
+   "text": "Before\n# X\nAfter",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "Before",
+   "after": "Marked %x%\n\nBefore\n# X\nAfter"
+  },
+  {
+   "text": "Before\n# X\nAfter",
+   "about": " ",
+   "has": "Before",
+   "after": "Before\n# X\nAfter"
+  },
+  {
+   "text": "---\na: 1\n---\n\n# X\n> quote\n- list\nkey:: value\n%% aside %%\nWords\n## Y\nNot this",
+   "about": "Light  comes\nback",
+   "has": "Words",
+   "after": "---\na: 1\n---\n\n# X\n\nLight comes back\n\n> quote\n- list\nkey:: value\n%% aside %%\nWords\n## Y\nNot this"
+  },
+  {
+   "text": "---\na: 1\n---\n\n# X\n> quote\n- list\nkey:: value\n%% aside %%\nWords\n## Y\nNot this",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "Words",
+   "after": "---\na: 1\n---\n\n# X\n\nMarked %x%\n\n> quote\n- list\nkey:: value\n%% aside %%\nWords\n## Y\nNot this"
+  },
+  {
+   "text": "---\na: 1\n---\n\n# X\n> quote\n- list\nkey:: value\n%% aside %%\nWords\n## Y\nNot this",
+   "about": " ",
+   "has": "Words",
+   "after": "---\na: 1\n---\n\n# X\n> quote\n- list\nkey:: value\n%% aside %%\nWords\n## Y\nNot this"
+  },
+  {
+   "text": "# X\n## Y\nNot this",
+   "about": "Light  comes\nback",
+   "has": "",
+   "after": "# X\n\nLight comes back\n\n## Y\nNot this"
+  },
+  {
+   "text": "# X\n## Y\nNot this",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "",
+   "after": "# X\n\nMarked %x%\n\n## Y\nNot this"
+  },
+  {
+   "text": "# X\n## Y\nNot this",
+   "about": " ",
+   "has": "",
+   "after": "# X\n## Y\nNot this"
+  },
+  {
+   "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "about": "Light  comes\nback",
+   "has": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…",
+   "after": "Light comes back\n\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+  },
+  {
+   "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…",
+   "after": "Marked %x%\n\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+  },
+  {
+   "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "about": " ",
+   "has": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…",
+   "after": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+  },
+  {
+   "text": "# X\n```\ncode\n```\nNot this",
+   "about": "Light  comes\nback",
+   "has": "",
+   "after": "# X\n\nLight comes back\n\n```\ncode\n```\nNot this"
+  },
+  {
+   "text": "# X\n```\ncode\n```\nNot this",
+   "about": "## - > 1. Marked %%x%%",
+   "has": "",
+   "after": "# X\n\nMarked %x%\n\n```\ncode\n```\nNot this"
+  },
+  {
+   "text": "# X\n```\ncode\n```\nNot this",
+   "about": " ",
+   "has": "",
+   "after": "# X\n```\ncode\n```\nNot this"
   }
  ],
  "written": [

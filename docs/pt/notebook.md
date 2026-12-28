@@ -112,9 +112,11 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 - **Um dia que já passou** abre como o Hoje, a partir do calendário, do Início ou de um link: os hábitos, o que escreveste,
   a agenda e as tarefas, com quem estiveste e o que leste ou viste. O que mudas vai para a nota desse dia. **⋯** →
   **Mostrar tudo** mostra a nota como está escrita, e outra vez volta atrás.
-- **Estante:** os títulos estão por tipo (livros, filmes e assim por diante) e, em cada um, em **Agora**, **Quero**,
-  **Terminados** e **Desisti**, pelo estado que está em cada nota. Só aparecem os que têm alguma coisa. Clica no nome de
-  um para o fechares; fica assim. Com mais do que um tipo, os botões no topo mostram só um. Um álbum tem o artista por baixo do título. Os
+- **Estante:** a primeira tab, **Recentes**, tem o que leste, viste, jogaste ou ouviste nos últimos 7 dias: o que está nas
+  listas desses dias, e o que começaste ou terminaste neles. Cada tipo (livros, filmes e assim por diante) tem a sua tab, em
+  **Agora**, **Quero**, **Terminados** e **Desisti**, pelo estado que está em cada nota. Clica no nome de um estado para o
+  fechares; fica assim. A pesquisa é pelo título ou por quem o fez: em **Recentes** procura em todos os títulos, e noutra
+  tab só nesse tipo. As estrelas, ao lado, fazem o mesmo; a seguir está a ordem. Um álbum tem o artista por baixo do título. Os
   actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam. **Nova nota** pergunta o que é
   o título (um livro, um filme e assim por diante) e põe-no em **Quero**, menos um artista, que não tem estado; **Só uma nota** cria uma simples, que fica em
   **Outras notas**. Na nota principal da pasta de media, as listas que o NotesBook escreve (agora, quero, esta semana e
@@ -257,8 +259,9 @@ Um separador pode ter várias áreas, cada uma na sua pasta.
 
 ## Runas, tarot e outras coisas que tiras
 
-A página **Espiritualidade** mostra o que tiras, a roda do ano, as tuas práticas e o teu estudo. Só tem as partes cujas
-pastas existem no separador, por isso não há nada para desligar.
+A página **Espiritualidade** tem uma tab para cada coisa que tiras, como **Runas** e **Tarot**, e depois **Celebrações** (a
+roda do ano), **Práticas** e **Estudo**. Só tem aquelas cujas pastas existem no separador, por isso não há nada para
+desligar.
 
 - **A pasta:** `Runas`, `Tarot`, `Oráculos`, `Lenormand`, `Ogham` ou `I Ching`, com uma nota para cada runa ou carta. Podes
   ter mais do que uma. As tiragens com várias cartas ficam numa pasta lá dentro chamada `Tiragens`.
@@ -268,6 +271,11 @@ pastas existem no separador, por isso não há nada para desligar.
 - **Ordem e grupos:** as cartas de tarot vão por arcanos e naipes, pelos nomes (`O Louco`, `Ás de Copas`), e as runas pela
   ordem habitual. Nas outras, escreve `numero` e `grupo` nas propriedades da nota, ou põe cada grupo numa pasta.
 - **O que cada uma mostra:** o sinal que tem na propriedade `simbolo` ou, sem ele, a primeira imagem da nota.
+- **Celebrações e práticas:** cada uma diz o que é, e abre a sua nota, onde escreves o que quiseres. A explicação é o
+  primeiro parágrafo da nota, por baixo do título. Numa prática nova, há uma caixa para a escreveres.
+- **As oito da roda do ano** (Samhain, Yule, Imbolc, Ostara, Beltane, Litha, Lughnasadh e Mabon) têm uma explicação mesmo
+  quando a nota não a tem. O botão por baixo delas escreve estas explicações nas notas, para as mudares e as veres no
+  Obsidian. Nada do que escreveste muda.
 
 ## Notas curtas para consultar
 

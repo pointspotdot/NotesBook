@@ -74,6 +74,7 @@ import os.notesbook.health.log.Issue
 import os.notesbook.health.log.Issues
 import os.notesbook.health.log.Refusal
 import os.notesbook.health.log.Refused
+import os.notesbook.health.log.Recent
 import os.notesbook.health.log.Shelf
 import os.notesbook.health.log.Spirit
 import os.notesbook.health.log.SpiritPage
@@ -214,7 +215,8 @@ class DayVault(private val context: Context, private val tree: Uri) {
         // The games' own, each in one place: on the first shelf there is.
         val plays = if (divider.folder == layout?.dividers?.find { it.kind == "shelf" && !it.archive }?.folder) plays() else emptyList()
         val apart = plays.map { it.path }.toSet()
-        val titles = plays + notes.filter { it.path !in apart }.together { n -> once("title ${words.hashCode()}", n) { Shelf.title(n.path, it, words) } }
+        val recent = Recent(LocalDate.now(), ::day)
+        val titles = (plays + notes.filter { it.path !in apart }.together { n -> once("title ${words.hashCode()}", n) { Shelf.title(n.path, it, words) } }).map { it.copy(used = recent.used(it.path, it.own)) }
         return titles to pictures(titles.mapNotNull { t -> t.cover?.let { t.path to it } })
     }
 
@@ -1066,13 +1068,13 @@ class DayVault(private val context: Context, private val tree: Uri) {
     }
 
     /** Makes a note of one of the kinds the divider's page makes, in its folder. Returns its path. */
-    fun create(make: Make, title: String, date: LocalDate): String = synchronized(LOCK) {
+    fun create(make: Make, title: String, date: LocalDate, about: String = ""): String = synchronized(LOCK) {
         val template = make.templateText ?: make.template?.let { read(it) ?: throw NoTemplate() }.orEmpty()
         val dir = folder(make.folder)
         val now = LocalTime.now()
         val name = free(dir, make.name(title, date))
         if (make.once && name != title) throw NameTaken()
-        writeNew(dir, name, make.text(template, name, date, now, layout?.dateFormat, layout?.timeFormat))
+        writeNew(dir, name, HealthNotes.withAbout(make.text(template, name, date, now, layout?.dateFormat, layout?.timeFormat), about))
         return "${make.folder}/$name.md"
     }
 

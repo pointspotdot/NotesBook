@@ -11,7 +11,8 @@ import { dayLines, linkedCards } from '../src/dayNote.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { habitChoices } from '../src/notebookDay.ts';
 import { deckKind, tarotCard } from '../src/notebookDecks.ts';
-import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, keptAsSpirit, moonNames, moonOn, phoneSpirit, readSpirit, studyingSet } from '../src/notebookSpirit.ts';
+import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, explained, keptAsSpirit, moonNames, moonOn, phoneSpirit, readSpirit, studyingSet } from '../src/notebookSpirit.ts';
+import { aboutOf, withAbout } from '../src/noteParts.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 let vault: string;
@@ -35,7 +36,7 @@ beforeEach(async () => {
   await write(`${D}/Runes/Blank.md`);
   await write(`${D}/Wheel of the Year/Yule.md`, SABBAT('winter solstice (around 21 December)'));
   await write(`${D}/Wheel of the Year/Imbolc.md`, SABBAT('1 February') + '### 2026 · Candles\n');
-  await write(`${D}/Practices/2026-12-01 Quiet.md`, '---\ndate: 2026-12-01\ntype: Meditation\nmoon_phase: Last quarter\n---\n');
+  await write(`${D}/Practices/2026-12-01 Quiet.md`, '---\ndate: 2026-12-01\ntype: Meditation\nmoon_phase: Last quarter\n---\n# Quiet\n\nSitting **still**,\nwith [[Fehu|a rune]].\n\nMore.\n');
   await write(`${D}/Practices/2026-12-09 Dark.md`, '---\ndate: 2026-12-09\n---\n');
   await write(`${D}/Study/Leaves.md`);
   await write(`${D}/Old/Letter.md`);
@@ -130,7 +131,7 @@ test('the phone app shows the same page, and writes the same', async () => {
   await write(`${D}/Oracle cards/Owl.md`, '---\nnumber: 2\ngroup: Birds\n---\n');
   await write(`${D}/Oracle cards/Wolf.md`, '---\nnumber: 1\nsign: abcdef\n---\n');
   await write(`${D}/Runes/Guide.md`, '---\ntype: guide\n---\n');
-  await write(`${D}/Wheel of the Year/Lughnasadh.md`, SABBAT('1 de agosto'));
+  await write(`${D}/Wheel of the Year/Lughnasadh.md`, SABBAT('por volta de 1 de agosto').replace('# X\n', '# X\n\nMy own words.\n'));
   await write(`${D}/Wheel of the Year/Mine.md`, '');
   await write('Daily/2026-12-19.md', '---\ncard: "[[The Star]]"\nrune: "[[Fehu]]"\n---\n');
   await write('Daily/2026-12-18.md', '---\ncard: "[[Nobody]]"\nrune: \n---\n');
@@ -152,11 +153,14 @@ test('the phone app shows the same page, and writes the same', async () => {
     try { after = studyingSet(text, value, was); } catch { /* refused */ }
     return { text, value, was, after };
   });
+  const long = 'word '.repeat(80);
+  const abouts = ['', '# X\n', '# X\r\n\r\nOne\r\ntwo.\r\n\r\nThree', '---\na: 1\n---\nPlain', 'Before\n# X\nAfter', '---\na: 1\n---\n\n# X\n> quote\n- list\nkey:: value\n%% aside %%\nWords\n## Y\nNot this', '# X\n## Y\nNot this', long, '# X\n```\ncode\n```\nNot this']
+    .flatMap((text) => ['Light  comes\nback', '## - > 1. Marked %%x%%', ' '].map((about) => ({ text, about, has: aboutOf(text), after: withAbout(text, about) })));
   const said = {
     divider: D, today: '2026-12-23', files, spirit: await phoneSpirit(c, D),
     decks: p.decks.map((d) => ({ folder: d.folder, name: d.name, kind: d.kind, habit: d.habit ?? null, all: d.all.map((x) => [x.note, x.name, x.sign, x.group, x.suit ?? null, x.days]), drawn: d.drawn.map((x) => [x.date, x.note]) })),
-    wheel: p.wheel!.map((s) => [s.note, s.name, s.next ?? null, s.around, s.year, s.last ?? null]), practices: p.practices!.map((n) => [n.note, n.name, n.date ?? null, n.type, n.moon]),
-    study: p.study!.map((n) => n.note), studying: p.studying, drawn, celebrations, written: studying,
+    wheel: p.wheel!.map((s) => [s.note, s.name, s.next ?? null, s.around, s.year, s.last ?? null, s.about]), practices: p.practices!.map((n) => [n.note, n.name, n.date ?? null, n.type, n.moon, n.about]),
+    study: p.study!.map((n) => n.note), studying: p.studying, drawn, celebrations, abouts, written: studying,
   };
   const file = new URL('./fixtures/spirit-page.json', import.meta.url);
   const json = `${JSON.stringify(said, null, 1)}\n`;
@@ -176,6 +180,25 @@ test('a celebration goes in by its year, the newest first, and the hint stays', 
   assert.equal(celebrationIn('# X\n', { year: '2026', did: 'Fogo' }, 'pt'), '# X\n\n## Celebrações\n### 2026 · Fogo\n');
   assert.throws(() => add(head, '26', 'x'), /four numbers/);
   assert.throws(() => add(head, '2026', ' ', ' '), /something/);
+});
+
+test('what is celebrated: the note’s first words or, for one of the eight, what is offered; written in the note only when asked', async () => {
+  await write(`${D}/Wheel of the Year/Beltane.md`, SABBAT('1 May').replace('# X\n', '# X\n\nMy fires.\n'));
+  await write(`${D}/Wheel of the Year/Harvest supper.md`, SABBAT('3 October'));
+  const its = Object.fromEntries((await readSpirit(c, D, NOW)).wheel!.map((s) => [s.name, [s.about, s.offered]]));
+  assert.deepEqual([its.Beltane, its['Harvest supper']], [['My fires.', undefined], ['', undefined]]);
+  assert.match(its.Imbolc[0] as string, /first signs of spring/);
+  assert.equal(its.Imbolc[1], true);
+  const yule = `${D}/Wheel of the Year/Yule.md`;
+  const text = await read(yule);
+  const after = explained(text, yule, 'pt');
+  assert.match(after, /^---\nwhen: .*\n---\n# X\n\nO solstício de inverno.*\n\n## What it means to me\n\n## Celebrations\n/, 'its own part is there already');
+  assert.equal(after.replace(/\nO solstício.*\n/, ''), text, 'the rest stays');
+  assert.throws(() => explained(after, yule, 'pt'), /meantime/, 'never twice');
+  assert.throws(() => explained('', `${D}/Wheel of the Year/Harvest supper.md`, 'en'), /meantime/);
+  assert.match(explained('# Yule\n\n## Celebrations\n### 2025\n', yule, 'en'), /^# Yule\n\nThe winter solstice.*\n\n## My notes\n\n## Celebrations\n### 2025\n$/);
+  assert.match(explained('', yule, 'en'), /^The winter solstice.*\n\n## My notes\n$/);
+  assert.match(await read(await addPractice(c, { divider: D, title: 'Walk', about: 'A slow walk.' }, NOW)), /# 2026-12-23 Walk\n\nA slow walk\.\n\n## Intention/);
 });
 
 test('what’s being studied changes in its line, never over a change made elsewhere', () => {

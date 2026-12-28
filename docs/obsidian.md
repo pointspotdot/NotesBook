@@ -69,7 +69,7 @@ These open as notes and need no community plugin, only Obsidian's own **Bases**:
   status changes. See [A board in Obsidian](projects.md#a-board-in-obsidian).
 - **Your Linear issues:** `Linear.base`, once the notes for the issues are on. Drag a card, and Linear follows. See [A note for
   each issue, and a board](linear.md#a-note-for-each-issue-and-a-board).
-- **Your books, films and games:** `Media.base`, with the covers. The **Vault check** offers to make it.
+- **Your books, films and games:** `Media.base`, with the covers, a view for each type and one for what is recent. The **Vault check** offers to make it.
 
 The two boards need Obsidian 1.14 or later, and the covers 1.9 or later. The lists in **Home**, in the media notes and in
 the projects use the **Dataview** plugin, and the habits' heatmaps use **Heatmap Tracker**.

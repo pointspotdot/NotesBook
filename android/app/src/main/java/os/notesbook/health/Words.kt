@@ -12,7 +12,7 @@ data class SpiritWords(
     val runes: String, val lately: String, val aett: (String) -> String, val cameUp: (Int) -> String, val count: String, val daysDrawn: String, val notDrawn: String,
     val suits: Map<String, String>, val none: Map<String, String>, val keep: (String) -> String,
     val wheel: String, val next: String, val around: String, val addCelebration: String, val sabbat: String, val year: String, val whatDid: String,
-    val practices: String, val practiceKind: String, val study: String, val studying: String,
+    val practices: String, val practiceKind: String, val study: String, val studying: String, val celebrations: String, val whatItIs: String,
 )
 
 /** What the page of an association or a job says. */
@@ -43,6 +43,14 @@ data class MoveWords(
 
 /** What the search in all the notes says. */
 data class FindWords(val find: String, val clear: String, val hint: String, val found: (Int) -> String, val first: (Int) -> String, val none: (String) -> String)
+
+/** What a shelf's tabs say, and the search beside them. */
+data class TabWords(val recent: String, val lastDays: String, val yesterday: String, val finished: (String) -> String, val find: String, val findIn: (String) -> String, val none: String, val tab: String) {
+    companion object {
+        val EN = TabWords("Recent", "Last 7 days", "Yesterday", { "Finished · $it" }, "Search all titles", { "Search in $it" }, "Nothing in the last 7 days. Every title is in the other tabs.", "tab")
+        val PT = TabWords("Recentes", "Últimos 7 dias", "Ontem", { "Terminado · $it" }, "Procurar em todos", { "Procurar em $it" }, "Nada nos últimos 7 dias. Os títulos todos estão nas outras tabs.", "tab")
+    }
+}
 
 /** What is asked to start a project from a pattern. */
 data class StartWords(val start: String, val craft: String, val forWhom: String, val from: (String) -> String)
@@ -204,7 +212,7 @@ data class Words(
     val takenOut: String, val joined: String, val draftBack: String, val newNote: String, val noteName: String, val fromTemplate: String, val plainNote: String, val noTemplate: String,
     val makes: Map<String, String>, val emptyNew: String, val day: String, val nameTaken: String,
     val closed: Map<Closed, String>, val oddNote: String, val unfolded: String, val folded: String,
-    val shelves: Map<String, String>, val titles: Map<String, String>, val allKinds: String, val stars: (Int) -> String, val otherNotes: String,
+    val shelves: Map<String, String>, val titles: Map<String, String>, val stars: (Int) -> String, val otherNotes: String,
     val birthdays: String, val inDays: (Long) -> String, val turns: (Int) -> String, val lastTogether: String, val together: String, val speaksOf: String, val noPeople: String, val reading: String,
     val takeOut: (String) -> String, val personFacts: String, val birthdayField: String, val howMet: String, val goals: String,
     val taskGroups: Map<String, String>, val allLists: String, val older: (Int) -> String, val notSent: String, val oldTasks: String, val noTasksHere: String, val dueOn: String,
@@ -224,6 +232,7 @@ data class Words(
     val course get() = if (this === PT) CourseWords.PT else CourseWords.EN
     val week get() = if (this === PT) WeekWords.PT else WeekWords.EN
     val issue get() = if (this === PT) IssueWords.PT else IssueWords.EN
+    val tabs get() = if (this === PT) TabWords.PT else TabWords.EN
     val help get() = if (this === PT) HelpWords.PT else HelpWords.EN
     val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 
@@ -290,7 +299,7 @@ data class Words(
             "This note has line ends this app would change, so it's written in Obsidian.", "Open", "Closed",
             mapOf("now" to "Now", "want" to "Want", "done" to "Finished", "dropped" to "Dropped", "none" to "On the shelf"),
             mapOf("book" to "Books", "film" to "Films", "series" to "Series", "game" to "Games", "ttrpg" to "TTRPGs", "liveplay" to "Actual plays", "music" to "Music", "podcast" to "Podcasts", "artist" to "Artists", "other" to "Other"),
-            "All", { "$it out of 5" }, "Other notes",
+            { "$it out of 5" }, "Other notes",
             "Next birthdays", { if (it == 0L) "today" else if (it == 1L) "tomorrow" else "in $it days" }, { "turns $it" }, "Last together", "Days together", "In these notes", "No one here yet.", "Reading the notes…",
             { "Take $it out of this day" }, "Birthday and how you met", "Birthday (17/11 or 17/11/1990)", "How you met", "Goals",
             mapOf("overdue" to "Overdue", "today" to "Today", "next" to "Next", "noDate" to "No date", "old" to "Old ones, still open", "done" to "Done lately"),
@@ -312,7 +321,7 @@ data class Words(
                 mapOf("major" to "Major arcana", "wands" to "Wands", "cups" to "Cups", "swords" to "Swords", "pentacles" to "Pentacles"),
                 mapOf("runes" to "No runes yet: each one is a note here.", "other" to "Nothing here yet: each one is a note.", "cards" to "No cards yet: each one is a note here."),
                 { "To keep what you draw each day, make a habit of the text type called “$it” on the PC." },
-                "Wheel of the year", "Next", "around", "+ Celebration", "Which sabbat", "Year", "What I did", "Practices", "Type (optional)", "Study", "Studying",
+                "Wheel of the year", "Next", "around", "+ Celebration", "Which sabbat", "Year", "What I did", "Practices", "Type (optional)", "Study", "Studying", "Celebrations", "What it is, in a line or two (optional)",
             ),
             AreaWords(
                 "Nothing with a day ahead.", "Inbox", "Projects", "Roles", mapOf("events" to "Past events", "meetings" to "Meetings", "writing" to "Writing", "ideas" to "Ideas"),
@@ -424,7 +433,7 @@ data class Words(
             "Esta nota tem fins de linha que esta app mudaria, por isso escreve-se no Obsidian.", "Aberto", "Fechado",
             mapOf("now" to "Agora", "want" to "Quero", "done" to "Terminados", "dropped" to "Desisti", "none" to "Na estante"),
             mapOf("book" to "Livros", "film" to "Filmes", "series" to "Séries", "game" to "Jogos", "ttrpg" to "RPGs", "liveplay" to "Actual plays", "music" to "Música", "podcast" to "Podcasts", "artist" to "Artistas", "other" to "Outros"),
-            "Tudo", { "$it em 5" }, "Outras notas",
+            { "$it em 5" }, "Outras notas",
             "Próximos aniversários", { if (it == 0L) "hoje" else if (it == 1L) "amanhã" else "daqui a $it dias" }, { "faz $it" }, "Última vez juntos", "Dias em comum", "Nestas notas", "Ainda não há ninguém aqui.", "A ler as notas…",
             { "Tirar $it deste dia" }, "Aniversário e como se conheceram", "Aniversário (17/11 ou 17/11/1990)", "Como se conheceram", "Objetivos",
             mapOf("overdue" to "Atrasadas", "today" to "Hoje", "next" to "A seguir", "noDate" to "Sem data", "old" to "Antigas, ainda por marcar", "done" to "Feitas há pouco"),
@@ -446,7 +455,7 @@ data class Words(
                 mapOf("major" to "Arcanos maiores", "wands" to "Paus", "cups" to "Copas", "swords" to "Espadas", "pentacles" to "Ouros"),
                 mapOf("runes" to "Ainda sem runas: cada uma é uma nota aqui.", "other" to "Ainda sem nada: cada coisa é uma nota aqui.", "cards" to "Ainda sem cartas: cada uma é uma nota aqui."),
                 { "Para guardar o que tiras em cada dia, cria no PC um hábito do tipo texto chamado “$it”." },
-                "Roda do ano", "A seguir", "por volta de", "+ Celebração", "Que sabbat", "Ano", "O que fiz", "Práticas", "Tipo (opcional)", "Estudo", "A estudar",
+                "Roda do ano", "A seguir", "por volta de", "+ Celebração", "Que sabbat", "Ano", "O que fiz", "Práticas", "Tipo (opcional)", "Estudo", "A estudar", "Celebrações", "O que é, numa linha ou duas (opcional)",
             ),
             AreaWords(
                 "Nada com data pela frente.", "Inbox", "Projetos", "Papéis", mapOf("events" to "Eventos passados", "meetings" to "Reuniões", "writing" to "Escrita", "ideas" to "Ideias"),
