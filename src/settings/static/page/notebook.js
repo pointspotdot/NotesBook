@@ -18,7 +18,7 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, sayHere, sureTo } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, boardLink, sayHere, sureTo } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { linearPick, issueChoices, newIssue, priorityPick, dayPick, itsLink, itsPage } from './linearparts.js';
@@ -93,20 +93,6 @@ function turnTo(on, cls, ...content) {
   if (top) top.parentNode.after(el('div', { class: 'view-as' }, cardsOrList(on.slice(3), page)));
 }
 
-/** The two icons: as cards or as a list. `chosen` is told which; `now()` says how it is. */
-function chooseAs(now, chosen, ways = ['cards', 'list']) {
-  const names = { cards: w.cards, list: w.kinds.list, groups: w.groups, columns: w.columns };
-  const draw = () => {
-    for (const b of choose.children) b.setAttribute('aria-pressed', String(b.value === now()));
-  };
-  const choose = el('div', { class: 'choices show-as', role: 'group', 'aria-label': w.showAs }, ways.map((as) =>
-    el('button', { type: 'button', class: 'button', value: as, title: names[as], 'aria-label': names[as], on: { click: () => {
-      chosen(as);
-      draw();
-    } } })));
-  draw();
-  return choose;
-}
 /** For a page, or a part of one, whose covers and cards the style turns into lines. */
 function cardsOrList(name, box) {
   const now = () => (book.lists.includes(name) ? 'list' : 'cards');
@@ -934,26 +920,6 @@ async function showIssues(folder, mine) {
   draw();
   turnTo(`in:${folder}`, colour(folder), form ? [el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), form.start), form.box] : folderTop(folder), el('div', { class: 'view-as' }, as), says, body);
 }
-function boardLink(folder, p) {
-  if (!p.board && (book.readOnly || !p.groups.length)) return [];
-  const says = el('span', { class: 'soft', role: 'status' });
-  const open = (board) => el('a', { class: 'plain', href: obsidian(board), text: w.openBoard });
-  const make = () => el('button', { type: 'button', class: 'plain', text: w.makeBoard, title: w.boardText, on: { click: async (e) => {
-    e.target.disabled = true;
-    try {
-      const { base } = await ask('/api/notebook/base', { folder });
-      const link = open(base);
-      e.target.replaceWith(link);
-      link.focus();
-      says.textContent = w.boardMade(base.split('/').at(-1));
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-      e.target.disabled = false;
-    }
-  } } });
-  return [el('p', { class: 'board' }, p.board ? open(p.board) : make(), ' ', says)];
-}
-
 /** The status of a project, to change it. */
 function statePick(p, state, change, wrong) {
   const pick = el('select', { 'aria-label': w.statusOf(p.name), on: { change: () => change(pick.value).catch((e) => { pick.value = state; wrong(e); }) } },

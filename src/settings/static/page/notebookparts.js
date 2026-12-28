@@ -6,7 +6,7 @@
 import { $, el } from './core.js';
 import { ask, book, problem, w } from './notebookapp.js';
 import { dayOf, locale, longDay, when } from './notebookdates.js';
-import { colour, to } from './notebooklinks.js';
+import { colour, obsidian, to } from './notebooklinks.js';
 
 /** The page being shown, where the notebook's own look is. */
 export const page = $('#page');
@@ -34,6 +34,42 @@ export function chapter(ch) {
     all?.remove();
   } } }) : null;
   return el('section', {}, ch.name ? el('h2', { text: ch.name }) : el('div', { class: 'inline' }), ul, all);
+}
+
+/** The two icons: as cards or as a list. `chosen` is told which; `now()` says how it is. */
+export function chooseAs(now, chosen, ways = ['cards', 'list']) {
+  const names = { cards: w.cards, list: w.kinds.list, groups: w.groups, columns: w.columns };
+  const draw = () => {
+    for (const b of choose.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === now()));
+  };
+  const choose = el('div', { class: 'choices show-as', role: 'group', 'aria-label': w.showAs }, ways.map((as) =>
+    el('button', { type: 'button', class: 'button', value: as, title: names[as], 'aria-label': names[as], on: { click: () => {
+      chosen(as);
+      draw();
+    } } })));
+  draw();
+  return choose;
+}
+
+/** The way to the folder's board in Obsidian, or a button that makes it. */
+export function boardLink(folder, p) {
+  if (!p.board && (book.readOnly || !p.groups.length)) return [];
+  const says = el('span', { class: 'soft', role: 'status' });
+  const open = (board) => el('a', { class: 'plain', href: obsidian(board), text: w.openBoard });
+  const make = () => el('button', { type: 'button', class: 'plain', text: w.makeBoard, title: w.boardText, on: { click: async (e) => {
+    e.target.disabled = true;
+    try {
+      const { base } = await ask('/api/notebook/base', { folder });
+      const link = open(base);
+      e.target.replaceWith(link);
+      link.focus();
+      says.textContent = w.boardMade(base.split('/').at(-1));
+    } catch (err) {
+      says.textContent = problem(err);
+      e.target.disabled = false;
+    }
+  } } });
+  return [el('p', { class: 'board' }, p.board ? open(p.board) : make(), ' ', says)];
 }
 
 /** What was just done, at the foot of the page (Settings has its own way). It goes by itself, or with `stay` on another page.
