@@ -85,8 +85,8 @@ any of them has a new version. Read what changed before merging it.
   `cookpage.js`, `shelfpage.js`, `peoplepage.js`), with a function for each part. What pages share is in
   `notebookapp.js` (the notebook, its words, the page shown, the requests), `notebookdates.js`, `notebooklinks.js` and
   `notebookparts.js` (the pieces they are made of; `taskparts.js`, `linearparts.js`, `projectparts.js`,
-  `craftparts.js`, `recipeparts.js`, `titleparts.js` and `personparts.js` for theirs, `filterbar.js` above a list).
-  These have `// @ts-check` and their types in comments: `test/pageTypes.test.ts` checks those in
+  `craftparts.js`, `recipeparts.js`, `titleparts.js`, `personparts.js` and `habitparts.js` for theirs, `filterbar.js`
+  above a list). These have `// @ts-check` and their types in comments: `test/pageTypes.test.ts` checks those in
   `tsconfig.page.json`, and `test/fakePage.ts` lets a test draw a page and click in it.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module

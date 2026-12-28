@@ -16,7 +16,7 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, lastTab, tabLine, folding, workedDays } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, lastTab, tabLine, folding, workedDays } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -30,6 +30,7 @@ import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf, onShelf } from './titleparts.js';
 import { aboutPerson } from './personparts.js';
+import { habitField } from './habitparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -2025,61 +2026,6 @@ function tasks(g, change, again, past = false) {
   ];
 }
 
-/**
- * A habit that is a text. Empty, a field with the notes it usually links to suggested: Enter or leaving it saves. Filled
- * in, a card with what the note says of itself, as at the top of the day's note in Obsidian.
- */
-function habitField(h, change, choices) {
-  const typed = linkName(h.typed);
-  const known = choices[h.property] ?? [];
-  const streak = () => (h.streak > 0 ? el('span', { class: 'soft', title: w.inARow(h.streak, h.weeks), text: `🔥 ${h.streak}` }) : null);
-  const key = `habit ${h.property}`;
-  const form = (close) => {
-    const list = `choices-${h.property}`;
-    const field = el('input', { type: 'text', 'aria-label': h.name, 'data-key': key, value: typed, list: known.length ? list : null, autocomplete: 'off', on: { input: () => {
-      save.hidden = !close && !field.value.trim();
-    } } });
-    const save = el('button', { class: 'button', text: w.save, hidden: !close });
-    field.defaultSaid = typed;
-    field.addEventListener('change', () => field.value.trim() !== typed && change('habit', { property: h.property, value: field.value }, field));
-    return el('form', { class: `said${close ? ' open' : ''}`, on: { submit: (e) => {
-      e.preventDefault();
-      // Enter and the button have the field say it changed already, or nothing did.
-      if (field.value.trim() === typed) close?.();
-    }, keydown: (e) => {
-      if (e.key !== 'Escape' || !close) return;
-      e.stopPropagation();
-      field.value = typed;
-      close();
-    } } }, el('span', { class: 'name', text: h.name }), field, known.length ? el('datalist', { id: list }, known.map((k) => el('option', { value: k.name, label: k.mark ?? null }))) : null, save,
-    close ? el('button', { type: 'button', class: 'plain', text: w.cancel, on: { click: () => {
-      field.value = typed;
-      close();
-    } } }) : null, streak());
-  };
-  if (!typed) return form(null);
-  const its = known.find((k) => k.name === typed);
-  const note = h.card ? noteOf(h.card.uri) : its?.note;
-  // The note's title nearly always starts with its sign, which has a place of its own here.
-  const title = h.card?.title ?? typed;
-  const mark = its?.mark;
-  const name = mark && title.startsWith(mark) ? title.slice(mark.length).trim() || title : title;
-  const again = el('button', { type: 'button', class: 'plain', 'data-key': key, text: w.changeIt, 'aria-label': `${w.changeIt}: ${h.name}`, on: { click: () => {
-    const open = form(() => {
-      open.replaceWith(card);
-      again.focus();
-    });
-    card.replaceWith(open);
-    open.querySelector('input').focus();
-    open.querySelector('input').select();
-  } } });
-  const card = el('section', { class: `told ${note ? colour(note.split('/')[0]) : 'grey'}`, 'aria-label': h.name },
-    mark ? el('span', { class: 'sign', 'aria-hidden': 'true', text: mark }) : picture(its?.cover, 'card-face', () => ''),
-    el('div', { class: 'says' }, el('div', { class: 'soft small' }, h.name, streak()),
-      note ? el('a', { class: 'title', href: to.note(note), text: name }) : el('span', { class: 'title', text: name }), h.card?.summary ? el('p', { text: h.card.summary }) : null),
-    book.readOnly ? null : again);
-  return card;
-}
 /** The way to the note with the habits' heatmaps, when there is one. */
 const habitsLink = (tag) => (book.habits ? el(tag, { class: 'to-habits' }, el('a', { href: to.note(book.habits), text: `📊 ${w.allHabits}` })) : null);
 /** A day off for every habit, an illness or a trip: a streak isn't broken by it. */

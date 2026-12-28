@@ -98,8 +98,8 @@ export class FakeElement {
   querySelector(selector: string): FakeElement | null { return this.all(selector)[0] ?? null; }
 
   /** What a click, a change or a submit does, until it's all done. */
-  async happens(name: string): Promise<void> {
-    const e: any = { target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} };
+  async happens(name: string, more: object = {}): Promise<void> {
+    const e: any = { target: this, currentTarget: this, preventDefault() {}, stopPropagation() {}, ...more };
     const did = (this.listeners.get(name) ?? []).map((fn) => fn(e));
     e.currentTarget = null; // as in a browser, once the event is over
     await Promise.all(did);
