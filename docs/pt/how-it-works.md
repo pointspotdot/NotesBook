@@ -529,7 +529,8 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
     O cartão também tem as **faixas** com as durações, da edição mais parecida com as outras (não uma de luxo); mais
     de 20 começam fechadas. Um álbum anotado antes também as recebe, pelo seu `link`. Quando o MusicBrainz está
     ocupado, a atualização seguinte volta a pedir;
-  - os podcasts no [gpodder.net](https://gpodder.net); sem chave;
+  - os podcasts no diretório da Apple, com o que o próprio podcast diz de si, ou no [gpodder.net](https://gpodder.net);
+    sem chave. Um que tenha o nome da rádio antes do título encontra-se só pelo título;
   - os artistas musicais no [Deezer](https://www.deezer.com), com a fotografia, e o que a
     [Wikipedia](https://www.wikipedia.org) diz deles (primeiro na língua do vault, depois em inglês); sem chave. De
     vários com o mesmo nome, o que tem muito mais seguidores do que os outros.

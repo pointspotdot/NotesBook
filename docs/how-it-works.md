@@ -499,7 +499,8 @@ from, and under them what it's about.
     The card also has the **tracks** with their lengths, from the release most like the others (not a deluxe one); more
     than 20 start folded. An album noted before gets them too, by its `link`. When MusicBrainz is busy, the next refresh
     asks again;
-  - podcasts on [gpodder.net](https://gpodder.net); no key;
+  - podcasts on Apple's directory, with what the podcast's own feed says of it, or on [gpodder.net](https://gpodder.net);
+    no key. One with a station's name before its title is found by the title alone;
   - musical artists on [Deezer](https://www.deezer.com), with their photo, and what
     [Wikipedia](https://www.wikipedia.org) says of them (in the vault's language first, then English); no key. Of several
     with the name, the one followed far more than the others.

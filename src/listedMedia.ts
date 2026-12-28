@@ -175,7 +175,7 @@ export async function createListedMedia(
       if (screen === 'film') type = FILM;
     } else if (field === 'listening' && known === undefined) {
       let failed = '';
-      let heard: Heard | null = await listenKind(name, http).catch((e) => ((failed = (e as Error).message), null));
+      let heard: Heard | null = await listenKind(name, http, config.language).catch((e) => ((failed = (e as Error).message), null));
       // Not known yet (no internet, say): a later refresh asks again, that day; from the next, it's what it looks like.
       // With a dash, which side is the artist can't be told by looking: asked for as long as the day is read.
       const both = artistAndAlbum(name);

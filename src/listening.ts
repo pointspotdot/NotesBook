@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What you listen to, looked up by name: musical artists on Deezer, with what Wikipedia says of them; albums on
-// MusicBrainz, with their cover from the Cover Art Archive or, without one there, from Deezer; and podcasts on gpodder.net. None needs a key. All go in
+// MusicBrainz, with their cover from the Cover Art Archive or, without one there, from Deezer; and podcasts on Apple's directory, or gpodder.net. None needs a key. All go in
 // the day's `listening` list, so a link there is looked up to tell which it is (listenKind).
 
 import type { Language } from './config.ts';
-import { type Http, type Lookup, type MediaQuery, getJson, norm, pick, synopsis } from './mediaDetails.ts';
+import { type Http, type Lookup, type MediaQuery, getJson, getText, norm, pick, synopsis } from './mediaDetails.ts';
+import { plainWords } from './notebookRecipes.ts';
 
 /** An artist with at least this many followers is a known one; an album, with this many releases; a podcast, subscribers. */
 const KNOWN_ARTIST = 10_000;
@@ -155,6 +156,39 @@ const https = (url: unknown): string | undefined => {
 };
 const subscribers = (show: any[]): number => show.reduce((n, feed) => n + (Number(feed.subscribers) || 0), 0);
 
+/**
+ * The podcasts with this title on Apple's directory, which has far more of them in Portuguese than gpodder.net; each
+ * with its entries, the one with the most episodes first. A station often puts its name before the title ("Rádio Tal -
+ * O Programa"): that is the podcast too.
+ */
+async function appleShows(q: Pick<MediaQuery, 'title' | 'creator'>, language: Language, http: Http): Promise<any[][]> {
+  const params = new URLSearchParams({ media: 'podcast', country: language === 'pt' ? 'PT' : 'US', limit: '50', term: q.title });
+  const data = await getJson(http, `https://itunes.apple.com/search?${params}`);
+  const by = norm(q.creator ?? '');
+  const title = (p: any) => String(p.collectionName ?? '').normalize('NFC');
+  const called = (p: any) => [title(p), title(p).replace(/^.{1,40}? [-–|] /, '')].some((t) => norm(t) === norm(q.title));
+  let all: any[] = (Array.isArray(data?.results) ? data.results : []).filter((p: any) => called(p) && (!by || norm(`${p.artistName} ${title(p)}`).includes(by)));
+  // Written just like it, before one with other signs or accents.
+  const same = all.filter((p) => title(p).toLowerCase().endsWith(q.title.normalize('NFC').toLowerCase()));
+  if (same.length) all = same;
+  const shows = new Map<string, any[]>();
+  for (const p of all.sort((a, b) => episodes(b) - episodes(a))) {
+    // A show that changed feed has two entries: with a station's name in both, they are one.
+    const key = norm(title(p)) === norm(q.title) ? norm(p.artistName ?? '') : norm(title(p));
+    shows.set(key, [...(shows.get(key) ?? []), p]);
+  }
+  return [...shows.values()];
+}
+const episodes = (p: any): number => Number(p.trackCount) || 0;
+
+/** What a podcast's own feed says of it, and its site. Nothing when it can't be read. */
+async function feedSays(url: string | undefined, http: Http): Promise<{ about?: string; site?: string }> {
+  const text = url ? await getText(http, url).catch(() => '') : '';
+  const top = text.split(/<item[\s>]/i)[0];
+  const said = (tag: string) => plainWords(new RegExp(`<${tag}(?:\\s[^>]*)?>\\s*(?:<!\\[CDATA\\[([^]*?)\\]\\]>|([^<]*))\\s*</${tag}>`, 'i').exec(top)?.slice(1).find(Boolean) ?? '');
+  return { about: synopsis(said('itunes:summary')) ?? synopsis(said('description')), site: https(said('link')) };
+}
+
 /** The podcasts with exactly this title. gpodder.net lists feeds, some of them the same show's: grouped by its site. */
 async function podcasts(q: Pick<MediaQuery, 'title' | 'creator'>, http: Http): Promise<any[][]> {
   const data = await getJson(http, `https://gpodder.net/search.json?${new URLSearchParams({ q: q.title })}`);
@@ -171,8 +205,40 @@ async function podcasts(q: Pick<MediaQuery, 'title' | 'creator'>, http: Http): P
     .map((show) => show.sort((a, b) => (Number(b.subscribers) || 0) - (Number(a.subscribers) || 0)));
 }
 
-/** A podcast on gpodder.net: artwork, who makes it, what it's about, and its site. */
-export async function lookUpPodcast(q: MediaQuery, http: Http): Promise<Lookup> {
+/**
+ * A podcast: artwork, who makes it, what it's about, its genre and its site. On Apple's directory, or on gpodder.net
+ * when Apple's has none, has several alike, or can't be reached. Fails when nothing was found and one wasn't reached.
+ */
+export async function lookUpPodcast(q: MediaQuery, http: Http, language: Language = 'en'): Promise<Lookup> {
+  let failed: unknown;
+  const without = (e: unknown): Lookup => ((failed = e), { none: true });
+  const apple = await onApple(q, language, http).catch(without);
+  if ('found' in apple) return apple;
+  const gpodder = await onGpodder(q, http).catch(without);
+  if ('found' in gpodder) return gpodder;
+  if (failed) throw failed;
+  return 'ambiguous' in apple ? apple : gpodder;
+}
+
+async function onApple(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
+  const found = await appleShows(q, language, http);
+  if (!found.length) return { none: true };
+  const show = pick(found, (s) => episodes(s[0]));
+  if (!show) return { ambiguous: true };
+  const [p] = show;
+  const { about, site } = await feedSays(https(p.feedUrl), http);
+  return {
+    found: {
+      cover: https(p.artworkUrl600) ?? https(p.artworkUrl100),
+      creator: String(p.artistName ?? '').trim() || undefined,
+      genre: String(p.primaryGenreName ?? '').toLowerCase() || undefined,
+      synopsis: about,
+      link: site ?? https(p.collectionViewUrl),
+    },
+  };
+}
+
+async function onGpodder(q: MediaQuery, http: Http): Promise<Lookup> {
   const found = await podcasts(q, http);
   if (!found.length) return { none: true };
   const show = pick(found, subscribers);
@@ -278,7 +344,7 @@ export interface Heard {
  * of the name has more followers; then an album or a podcast as it's found; and found nowhere, an artist. Fails when
  * a site it needs can't be reached.
  */
-export async function listenKind(name: string, http: Http): Promise<Heard> {
+export async function listenKind(name: string, http: Http, language: Language = 'en'): Promise<Heard> {
   const both = artistAndAlbum(name);
   const creator = both && (await albumArtist(both, http));
   if (creator) return { kind: 'music', creator };
@@ -295,5 +361,6 @@ export async function listenKind(name: string, http: Http): Promise<Heard> {
   if (listeners >= KNOWN_PODCAST) return { kind: 'podcast' };
   if (fans > 0 && fans >= listeners) return { kind: 'artist' };
   if (found.length) return music;
-  return { kind: shows.length ? 'podcast' : 'artist' };
+  // gpodder.net doesn't have many of the podcasts that aren't in English.
+  return { kind: shows.length || (await appleShows({ title: name }, language, http)).length ? 'podcast' : 'artist' };
 }

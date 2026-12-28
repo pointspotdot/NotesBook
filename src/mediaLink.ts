@@ -99,9 +99,12 @@ export function cleanTitle(raw: string, kind: Kind): { title: string; year?: str
   return { title: s, year, creator };
 }
 
+const ACCENTS: Record<string, string> = { acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', uml: '\u0308', cedil: '\u0327', ring: '\u030a' };
 export const decodeEntities = (s: string) => s
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
   .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&([a-z])(acute|grave|circ|tilde|uml|cedil|ring);/gi, (_, letter, mark) => (letter + ACCENTS[mark.toLowerCase()]).normalize('NFC'))
+  .replace(/&([lr])squo;/g, (_, side) => (side === 'l' ? '‘' : '’')).replace(/&([lr])dquo;/g, (_, side) => (side === 'l' ? '“' : '”')).replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&hellip;/g, '…')
   .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 
 /** A page's title: its og:title, or its <title>; null when it can't be read. */
