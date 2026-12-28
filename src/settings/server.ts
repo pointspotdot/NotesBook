@@ -32,6 +32,7 @@ import { docTitle, renderMarkdown } from './markdown.ts';
 import { makeForGoogle } from '../newVault.ts';
 import { connect, obsidianState, type World } from '../obsidian.ts';
 import { vaultFile } from '../vault/roles.ts';
+import { issuesFolder } from '../linearNotes.ts';
 import { isDate } from '../notebook.ts';
 import { type Alone, MAX_NOTE_REQUEST, NotebookApi, SENDS_FILE } from './notebookApi.ts';
 import { screenGuides } from './screenGuides.ts';
@@ -494,9 +495,10 @@ export class SettingsPage {
       }
       // A note for each issue, in this folder of the vault; none: no more are made, and the ones there stay.
       case route === 'POST /api/linear/notes': {
+        const folder = body?.on === true ? await issuesFolder(config().vaultPath) : '';
         const r = await editSettings(deps.configPath, (raw) => {
           // With the defaults: a `vault` block turns off what it leaves out.
-          raw.vault = { ...rolesOf(raw), linearFolder: body?.on === true ? 'Linear' : '' };
+          raw.vault = { ...rolesOf(raw), linearFolder: folder };
         });
         if (r.ok) deps.refresh();
         return json(r.ok ? 200 : 400, r.ok ? { ok: true } : r);

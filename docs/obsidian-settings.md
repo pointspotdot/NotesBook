@@ -79,7 +79,7 @@ only add; they never change or remove what's there.
 - **The habits note** (`Habits.md`), with the habits' targets and level thresholds as properties, and a Heatmap
   Tracker block for each checkbox or number habit.
 - **The Home note** (`Home.md`), the weekly review and media templates, and the media hub.
-- **The tasks folder** (`Tasks`), for the task lists' notes. NotesBook creates a missing list note itself.
+- **The tasks folder** (`Tasks`, or `✅ Tasks` in a notebook made here), for the task lists' notes. NotesBook creates a missing list note itself.
 - **Each folder a calendar's rule uses.** NotesBook never creates folders: create them in Obsidian.
 - **The monthly notes' templates** (`Templates/Health month.md`, `Templates/Training month.md`): write them yourself;
   any note works.

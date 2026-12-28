@@ -595,6 +595,15 @@ test('Linear: a key is tried before it is kept, never goes into the settings, an
     assert.equal((await call('GET', '/api/linear')).data.notes.folder, 'Linear');
     assert.equal((await call('POST', '/api/linear/notes', { on: false })).status, 200);
     assert.equal((await call('GET', '/api/linear')).data.notes.folder, '');
+    // Where the other folders have icons a new one has its own, and one that is there already is always kept.
+    const on = async () => {
+      await call('POST', '/api/linear/notes', { on: true });
+      return (await call('GET', '/api/linear')).data.notes.folder;
+    };
+    await fs.mkdir(path.join(dir, 'NotesBook/✅ Tasks'));
+    assert.equal(await on(), '📋 Linear');
+    await fs.mkdir(path.join(dir, 'NotesBook/35 linear'));
+    assert.equal(await on(), '35 linear');
     assert.equal((await call('POST', '/api/linear/remove')).status, 200);
     assert.equal((await call('GET', '/api/linear')).data.connected, false);
   });

@@ -129,7 +129,7 @@ export function rolesFor(chosen: Chosen, language: Language): VaultRoles {
     dailyTemplate: `${t}/${pt ? 'Dia' : 'Day'}.md`,
     templatesFolder: t,
     inboxFolder: 'Inbox',
-    tasksFolder: pt ? 'Tarefas' : 'Tasks',
+    tasksFolder: pt ? '✅ Tarefas' : '✅ Tasks',
     eventTemplate: `${t}/${pt ? 'Evento do calendário' : 'Calendar event'}.md`,
     habitsNote: pt ? 'Hábitos.md' : 'Habits.md',
     homeNote: pt ? 'Início.md' : 'Home.md',
