@@ -172,8 +172,9 @@ function reviewParts(page, p) {
  * @typedef {object} Shell
  * @property {Function} turnTo puts the page in place
  * @property {(note: string) => HTMLAnchorElement} wayBack
- * @property {(name: string, note: string, says: HTMLElement, mine: number) => { dom: HTMLElement }} writing the box to write a note's text in
- * @property {(body: { dom: HTMLElement }) => object[]} adds the ways to add an image or a file to that text
+ * @property {(name: string, note: string, says: HTMLElement, mine: number) => EventTarget & { dom: HTMLElement }} writing the box to write a note's text in
+ * @property {(body: { dom: HTMLElement }) => void} askImages asks for images to put in that text
+ * @property {(body: { dom: HTMLElement }) => void} askFiles the same, for any file
  * @property {(note: string, back: HTMLAnchorElement) => object[]} places the ways to rename, move or delete the note
  * @property {(items: () => object[]) => HTMLElement} more the menu of the page
  * @property {(note: string) => void} whole shows the note as any other, with everything in it
@@ -213,7 +214,7 @@ export async function showWeek(note, mine, text, shell) {
   };
   top.replaceChildren(...reviewParts(page, p));
 
-  const more = shell.more(() => [...(book.readOnly ? [] : shell.adds(body)), { text: w.showEverything, run: () => shell.whole(note) }, { text: w.openObsidian, href: obsidian(note) }, { text: w.weekSettings, href: '#/structure/review' },
+  const more = shell.more(() => [...(book.readOnly ? [] : [{ text: w.addImage, run: () => shell.askImages(body) }, { text: w.addFile, run: () => shell.askFiles(body) }]), { text: w.showEverything, run: () => shell.whole(note) }, { text: w.openObsidian, href: obsidian(note) }, { text: w.weekSettings, href: '#/structure/review' },
     ...(book.readOnly ? [] : shell.places(note, back))]);
   /** @param {string | undefined} its */
   const arrow = (its, sign, name) => (its ? el('a', { class: 'plain heat-arrow', href: to.note(its), 'aria-label': name, title: name, text: sign }) : el('span', { class: 'heat-arrow' }));

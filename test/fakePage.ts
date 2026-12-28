@@ -2,10 +2,12 @@
 // As much of a browser's page as the notebook's own pages need to be drawn and clicked in a test: elements with their
 // attributes, text, classes and listeners. No layout and no styles. Import it before the page's modules.
 
-/** What a selector of the pages can say: a tag, classes, [name="value"], :not([name="value"]), and several with commas. */
+/** What a selector of the pages can say: a tag, classes, [name="value"], :not([name="value"]), one inside another, and several with commas. */
 function fits(e: FakeElement, selector: string): boolean {
   return selector.split(',').some((one) => {
-    let rest = one.trim();
+    const inside = one.trim().split(/\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+    let rest = inside.pop()!;
+    if (inside.length && !e.parent?.closest(inside.join(' '))) return false;
     const without: string[] = [];
     rest = rest.replace(/:not\((\[[^\]]+\])\)/g, (_, not) => (without.push(not), ''));
     const has = (part: string) => {
@@ -38,11 +40,15 @@ export class FakeElement {
   get options(): FakeElement[] { return this.all('option'); }
   /** A select's is its chosen option's: the first, until another is. */
   get value(): string { return this.#value ?? (this.tagName === 'SELECT' ? (this.options.find((o) => o.attributes.has('selected')) ?? this.options[0])?.value : undefined) ?? ''; }
-  set value(text: string) { this.#value = String(text); }
+  set value(text: string) {
+    this.#value = String(text);
+    if (this.tagName === 'OPTION') this.attributes.set('value', this.#value);
+  }
   get selectedIndex(): number { return this.options.findIndex((o) => o.value === this.value); }
   set selectedIndex(at: number) { this.value = this.options[at]?.value ?? ''; }
   get textContent(): string { return this.childNodes.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
   set textContent(text: string) { this.replaceChildren(...(text === '' ? [] : [String(text)])); }
+  get type(): string { return this.attributes.get('type') ?? ''; }
   get id(): string { return this.attributes.get('id') ?? ''; }
   set id(name: string) { this.attributes.set('id', name); }
   get hidden(): boolean { return this.attributes.has('hidden'); }
@@ -76,13 +82,15 @@ export class FakeElement {
     this.childNodes = [];
     this.append(...nodes);
   }
-  after(node: FakeElement) {
-    node.remove();
-    node.parent = this.parent;
-    this.parent!.childNodes.splice(this.parent!.childNodes.indexOf(this) + 1, 0, node);
+  after(...nodes: FakeElement[]) {
+    for (const node of [...nodes].reverse()) {
+      node.remove();
+      node.parent = this.parent;
+      this.parent!.childNodes.splice(this.parent!.childNodes.indexOf(this) + 1, 0, node);
+    }
   }
   replaceWith(...nodes: FakeElement[]) {
-    for (const node of nodes.reverse()) this.after(node);
+    this.after(...nodes);
     this.remove();
   }
   /** A window of its own, for a dialog. */
@@ -99,6 +107,7 @@ export class FakeElement {
   setCustomValidity() {}
   reportValidity() { return true; }
   closest(selector: string): FakeElement | null { return fits(this, selector) ? this : this.parent?.closest(selector) ?? null; }
+  contains(other: FakeElement | null): boolean { return other !== null && (other === this || this.contains(other.parent)); }
   matches(selector: string) { return fits(this, selector); }
   all(selector: string): FakeElement[] { return this.children.flatMap((c) => [...(fits(c, selector) ? [c] : []), ...c.all(selector)]); }
   querySelectorAll(selector: string) { return this.all(selector); }

@@ -9,13 +9,12 @@ import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
 import { showTrash } from './trashpage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
-import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
-import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage, plans } from './notebookapp.js';
-import { locale, localDay, shortDay, when, two, dayOf, longDay } from './notebookdates.js';
-import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
+import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
+import { locale, localDay, shortDay, when, two, dayOf } from './notebookdates.js';
+import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian } from './notebooklinks.js';
+import { failed, row, asking, page, SHOWN, chapter, sayHere, sheet, ON_SHELF, plainly, workedDays, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -32,18 +31,16 @@ import { showInbox } from './inboxpage.js';
 import { showGlance } from './homepage.js';
 import { showCalendar } from './calendarpage.js';
 import { showWeek } from './weekpage.js';
+import { showToday } from './todaypage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
-import { ICONS, iconOf } from './titleparts.js';
+import { ICONS } from './titleparts.js';
 import { aboutPerson } from './personparts.js';
-import { habitField, habitsLink } from './habitparts.js';
 import { daysCameUp } from './deckparts.js';
 import { noteOracle } from './gameparts.js';
-import { inboxPart } from './inboxparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
-import { itsPage } from './linearparts.js';
-import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
+import { titled } from './taskparts.js';
 
 const screens = $('#screens');
 const find = $('#find');
@@ -576,61 +573,6 @@ async function showMisc(folder, mine) {
 }
 const lockedSheet = (l) => el('li', { class: 'sheet locked-sheet' }, el('a', { class: 'title', href: obsidian(l.file), text: l.name }), el('div', { class: 'says' }, el('p', { class: 'soft', text: `🔒 ${w.lockedNote}` })), el('span', { class: 'soft small', text: w.openObsidian }));
 
-/** Who was there today: the day's names, and a line to add one. */
-function withPart(date, mine, other = false) {
-  const box = el('section', { hidden: true });
-  const says = el('p', { class: 'soft', role: 'status' });
-  const here = el('ul', { class: 'chips with-today', 'aria-label': w.withWhom });
-  const planned = el('p', { class: 'soft small planned', hidden: true });
-  const names = el('datalist', { id: 'people-names' });
-  const name = el('input', { type: 'text', 'aria-label': w.personName, placeholder: w.personName, list: 'people-names', maxlength: 80, autocomplete: 'off' });
-  let shown = '';
-  const show = async () => {
-    const d = await ask(`/api/notebook/with?date=${other ? date : ''}`).catch(() => null);
-    if (!d || mine !== turn) return;
-    box.hidden = !d.there || (book.readOnly && !d.today.length);
-    makes = d.makes;
-    if (shown === (shown = JSON.stringify(d))) return;
-    const inDay = new Set(d.today.map((x) => x.name.toLowerCase()));
-    names.replaceChildren(...d.known.filter((n) => !inDay.has(n.toLowerCase())).map((n) => el('option', { value: n })));
-    here.hidden = !d.today.length;
-    planned.hidden = book.readOnly || !d.planned?.length;
-    planned.replaceChildren(`${w.fromEvents} `, ...(d.planned ?? []).flatMap((n, i) => [i ? ', ' : '', el('button', { type: 'button', class: 'plain', text: `+ ${n}`, on: { click: () => void send('with', { name: n, how: 'name' }) } })]));
-    here.replaceChildren(...d.today.map((x) => el('li', {}, x.note ? el('a', { href: to.note(x.note), text: x.name }) : x.name,
-      book.readOnly ? null : el('button', { type: 'button', class: 'take-out', 'aria-label': w.takeOutOfDay(x.name), title: w.takeOutOfDay(x.name), text: '×', on: { click: () => void send('without', { name: x.name }) } }))));
-  };
-  let makes = false;
-  let sending = false;
-  const send = async (what, sent) => {
-    if (sending) return;
-    sending = true;
-    try {
-      const { unknown } = await ask(`/api/notebook/${what}`, { date, other, ...sent });
-      says.className = 'soft';
-      if (unknown) {
-        const as = (text, how) => el('button', { type: 'button', class: 'button small', text, on: { click: () => void send('with', { ...sent, how }) } });
-        says.replaceChildren(el('span', { text: `${w.noPerson(sent.name.trim())} ` }), el('span', { class: 'choices' }, makes ? as(w.makePerson, 'make') : null, as(w.onlyName, 'name')));
-      } else {
-        says.replaceChildren();
-        if (what === 'with') name.value = '';
-        await show();
-        void live?.sync();
-        name.focus();
-      }
-    } catch (e) {
-      says.className = 'status bad';
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-    }
-    sending = false;
-  };
-  box.append(...[el('h2', { text: w.withWhom }), here, planned, book.readOnly ? null : el('form', { class: 'inline', on: { submit: (e) => {
-    e.preventDefault();
-    void send('with', { name: name.value });
-  } } }, name, names, el('button', { class: 'button', text: w.add })), says].filter(Boolean));
-  void show();
-  return { box, show };
-}
-
 const reader = (file, at) => el('iframe', { title: file.split('/').at(-1).replace(/\.pdf$/i, ''), src: `/api/notebook/book?book=${encodeURIComponent(file)}#${at ? `page=${at}&` : ''}view=FitH` });
 
 // --- A book beside the notes ---------------------------------------------------------------------------------
@@ -1015,17 +957,18 @@ function newField(offers, add) {
 
 /** The day's note shown as any other, with all that is in it. */
 let wholeDay = '';
-/** What a week's page needs of a note's. */
-const weekShell = (place) => ({
-  turnTo, wayBack,
+/** What a day's or a week's page needs of a note's; `place`: where the note is, when it's one opened as that. */
+const noteShell = (place = null) => ({
+  turnTo, wayBack, tabs, askImages, askFiles,
   writing: (name, note, says, mine) => timed(writing(name, note, says, mine), note, says),
-  adds: (body) => [{ text: w.addImage, run: () => askImages(body) }, { text: w.addFile, run: () => askFiles(body) }],
   places: (note, back) => placeItems(note, place, back),
   more: (items) => dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, items),
   whole: (note) => {
     wholeDay = note;
     void route(true);
   },
+  reload: () => void route(true),
+  everyMinute: (run) => { todayTimer = setInterval(run, 60_000); },
   keep: (its) => setLive(new LiveNote({ ...its, words: () => w, readOnly: book.readOnly })),
 });
 
@@ -1035,8 +978,8 @@ async function showNote(note, mine) {
   const [{ text, place }, found] = await Promise.all([ask(`/api/notebook/note?place&note=${encodeURIComponent(note)}`), daysIn()]);
   if (text === null) throw new Error(w.notThere);
   if (mine !== turn) return;
-  if (place.date && wholeDay !== note) return showToday(mine, { note, date: place.date, place });
-  if (place.week && wholeDay !== note) return showWeek(note, mine, text, weekShell(place));
+  if (place.date && wholeDay !== note) return showToday(mine, noteShell(place), { note, date: place.date });
+  if (place.week && wholeDay !== note) return showWeek(note, mine, text, noteShell(place));
   const folder = topOf(note);
   const d = divider(folder);
   const title = note.split('/').at(-1).replace(/\.md$/i, '');
@@ -1214,265 +1157,6 @@ async function showFound(query, mine) {
   turnTo('find', 'settings', el('h1', { text: w.searchTitle }),
     el('p', { class: 'soft', role: 'status', text: !list.length ? w.none(query) : list.length >= 60 ? w.foundMany(list.length) : w.found(list.length) }),
     el('ul', { class: 'list' }, list.map((n) => row(n, { swatch: true }))));
-}
-
-function agenda(g, date, again, other = false) {
-  if (!book.google) return el('p', { class: 'soft' }, w.noGoogle, ' ', el('a', { href: '#/accounts', text: w.connectGoogle }));
-  if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
-  if (!g.events.length) return el('p', { class: 'soft', text: w.noEvents });
-  return g.events.map((e) => {
-    const from = e.since ? w.since(shortDay(localDay(e.since))) : e.start;
-    const time = e.state === 'allDay' ? w.allDay : e.end ? `${from}–${e.end}` : from;
-    const title = e.title.trim() || w.noTitle;
-    return el('div', { class: `line event ${e.state}` }, el('span', { class: 'time', text: time }),
-      el('span', { class: 'what' }, e.uri ? el('a', { href: to.note(noteOf(e.uri)), text: title }) : el('span', { text: title }), e.with?.who.length ? el('span', { class: 'soft small of-whom' }, whoNames(e.with)) : null),
-      e.key && !book.readOnly ? whoWith({ date, other, event: e.key }, title, e.with, e.repeats, again) : null);
-  });
-}
-
-
-function tasks(g, change, again, past = false) {
-  if (!plans()) return el('p', { class: 'soft', text: w.noGoogleTasks });
-  if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
-  const one = (late) => (t) => {
-    const about = taskWords(t, t.list, t.key, t.recurring);
-    const row = (...inside) => el('div', { class: 'one task' }, inside, late ? past ? el('span', { class: 'day-tag', text: shortDay(localDay(t.due)) }) : dayTag(t.due, true) : null);
-    if (!t.id || book.readOnly) return row(el('div', { class: `line${t.checked ? ' ticked' : ''}` }, taskMark(t), about), itsPage(t));
-    const box = el('input', { type: 'checkbox', 'data-key': `task ${t.id}`, on: { change: () => change('task', { id: t.id, title: t.said ?? t.title, checked: box.checked }, box) } });
-    box.checked = t.checked;
-    const line = el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, about);
-    return row(line, itsPage(t), past || t.url || t.checked ? null : whoWith({ date: g.date, id: t.id, title: t.said ?? t.title }, t.title, t.with, t.recurring || t.pen?.repeats, () => again()), t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null,
-      past || t.recurring || t.pen?.repeats || t.url ? null : bin({ id: t.id, title: t.title, said: t.said }, () => again()));
-  };
-  if (!g.overdue.length && !g.dueToday.length) return el('p', { class: 'soft', text: w.noTasks });
-  const head = (text, more = '') => el('p', { class: 'small task-head' }, el('strong', { text }), more && el('span', { class: 'soft', text: ` ${more}` }));
-  const done = g.dueToday.filter((t) => t.checked).length;
-  return [
-    ...(g.overdue.length ? [head(w.overdue), ...g.overdue.map(one(true))] : []),
-    ...(g.dueToday.length ? [g.overdue.length || done ? head(past ? w.dueThen : w.dueToday, done ? w.doneOf(done, g.dueToday.length) : '') : null, ...g.dueToday.map(one(false))] : []),
-  ];
-}
-
-/** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
-function restDay(d, change) {
-  if (d.rest === undefined || (book.readOnly && !d.rest)) return null;
-  const inside = [el('span', { 'aria-hidden': 'true', text: d.rest ? '💤' : '○' }), w.rest];
-  if (book.readOnly) return el('li', { class: 'rest-day' }, inside);
-  const button = el('button', { type: 'button', 'data-key': 'rest', title: w.restSays, 'aria-pressed': String(d.rest), on: { click: () => change('rest', { rest: !d.rest }, button) } }, inside);
-  return el('li', { class: d.rest ? 'rest-day on' : 'rest-day' }, button);
-}
-function dayTop(d, change, choices) {
-  const fields = d.habits.filter((h) => h.input === 'text' && (h.typed || !book.readOnly));
-  const chips = d.habits.filter((h) => !fields.includes(h));
-  return [
-    chips.length ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, change)), restDay(d, change), habitsLink('li')) : restDay(d, change) && el('ul', { class: 'chips', 'aria-label': w.habits }, restDay(d, change)),
-    ...fields.map((h) => habitField(h, change, choices)),
-  ].filter(Boolean);
-}
-/** The day's events and tasks, side by side. */
-function dayPlans(d, change, again, past = false) {
-  // Only today's agenda is written: another day without one has none coming.
-  if (past && !(plans() && d.google)) return [];
-  const g = plans() ? d.google : null;
-  const open = g ? [...g.overdue, ...g.dueToday].filter((t) => !t.checked).length : 0;
-  return [
-    d.google?.says ? el('p', { class: 'soft', text: d.google.says }) : null,
-    d.google?.missing.length ? el('p', { class: 'soft' }, `${w.missing(d.google.missing.join(', '))} `, el('a', { href: '#/accounts', text: w.accounts })) : null,
-    el('div', { class: 'two' }, folding('agenda', w.agenda, g && !past ? g.events.filter((e) => e.state !== 'over').length : 0, past && !g.events.length ? el('p', { class: 'soft', text: w.noEventsThen }) : agenda(d.google, d.date, again, past)).box, folding('tasks', w.tasks, open, past && !g.overdue.length && !g.dueToday.length ? el('p', { class: 'soft', text: w.noTasksThen }) : tasks(d.google && { ...d.google, date: d.date }, change, again, past)).box),
-  ].filter(Boolean);
-}
-
-/** The day's titles, as cards with their covers or as a list: { choose, body, draw }. */
-function titlesAs() {
-  let titles = [];
-  // An artist's note has no status, and a project worked on today is being made whatever its note says.
-  const how = (m) => m.status || w.doing[m.kind] || '';
-  const image = (m) => picture(m.cover, 'thumb', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: iconOf(m) }));
-  const stars = (m) => m.rating && el('span', { class: 'soft by', role: 'img', 'aria-label': w.stars(m.rating), text: '★'.repeat(m.rating) });
-  const inside = (m) => [el('span', { class: 'photo' }, image(m)), el('span', { class: 'title', text: m.name }), m.creator ? el('span', { class: 'soft', text: m.creator }) : null, how(m) ? el('span', { class: 'soft', text: how(m) }) : null, stars(m) || null];
-  const card = (m) => el('li', {}, m.note ? el('a', { href: to.note(m.note) }, inside(m)) : el('div', {}, inside(m)));
-  const line = (m) => (m.note ? row(m, { when: how(m), under: [m.creator, m.rating && '★'.repeat(m.rating)].filter(Boolean).join(' · '), before: image(m) })
-    : el('li', {}, el('div', { class: 'row' }, image(m), el('span', { class: 'name', text: m.name }))));
-  const body = el('div', {});
-  const draw = (all = titles) => {
-    titles = all;
-    choose.hidden = !all.length;
-    body.replaceChildren(...(!all.length ? [] : [book.going === 'list' ? el('ul', { class: 'list' }, all.map(line)) : el('ul', { class: 'cards' }, all.map(card))]));
-  };
-  const choose = chooseAs(() => book.going, (going) => {
-    book.going = going;
-    draw();
-    // When it can't be kept, it's still as chosen until the window closes.
-    ask('/api/notebook/going', { going }).catch(() => {});
-  });
-  return { choose, body, draw };
-}
-
-/** What was watched, read, played or listened to today, or on another `date`: what the day's note has, and a line to add to it. */
-function mediaPart(mine, date = '') {
-  const has = titlesAs();
-  let shown = '';
-  const says = el('p', { class: 'soft', role: 'status' });
-  const inside = el('div', {});
-  const part = folding('media', w.dayMedia, 0, inside, has.choose);
-  let known = [];
-  const show = async () => {
-    const all = await ask(`/api/notebook/media?date=${date}`).catch(() => null);
-    if (!all || mine !== turn) return;
-    known = all.known;
-    // Only where there are games to have been played.
-    if (all.systems.length && plays[0].parentNode !== kind) kind.querySelector('[value="ttrpg"]').after(...plays);
-    if (all.systems.length !== system.length - 1) system.replaceChildren(el('option', { value: '', text: w.whichSystem }), ...all.systems.map((s) => el('option', { value: s, text: s })));
-    const names = [...new Set(known.map((k) => k.name))];
-    if (names.length !== titles.children.length) titles.replaceChildren(...names.map((name) => el('option', { value: name })));
-    // Drawn again only when something changed, so that the covers don't blink.
-    if (shown !== (shown = JSON.stringify(all.today))) has.draw(all.today);
-    part.draw(all.today.length);
-  };
-  const titles = el('datalist', { id: 'media-titles' });
-  const kind = el('select', { 'aria-label': w.whichKind, on: { change: () => fits(true) } }, Object.entries(w.did).map(([k, text]) => el('option', { value: k, text })));
-  const plays = Object.entries(w.didPlay).map(([k, text]) => el('option', { value: k, text }));
-  const isPlay = () => Object.hasOwn(w.didPlay, kind.value);
-  const system = el('select', { 'aria-label': w.whichSystem }, el('option', { value: '', text: w.whichSystem }));
-  const title = el('input', { type: 'text', 'aria-label': w.mediaTitle, placeholder: w.mediaTitle, list: 'media-titles', autocomplete: 'off', on: { input: () => {
-    const same = known.filter((k) => k.name.toLowerCase() === title.value.trim().toLowerCase());
-    if (same.length !== 1) return;
-    if (same[0].kind === 'liveplay') system.value = same[0].system ?? '';
-    if (same[0].kind === (isPlay() ? 'liveplay' : kind.value) || !(w.did[same[0].kind] ?? w.didPlay[same[0].kind])) return;
-    kind.value = same[0].kind;
-    fits(true);
-  } } });
-  const finished = el('input', { type: 'checkbox', on: { change: () => fits() } });
-  const stars = el('select', { 'aria-label': w.rating }, el('option', { value: '', text: w.noStars }), [5, 4, 3, 2, 1].map((n) => el('option', { value: n, text: '★'.repeat(n) })));
-  const ended = el('label', { class: 'tick' }, finished, w.finished);
-  /** An album is heard in a day, an artist is never finished, and a project's end is said in its note: nothing to tick. A film is nearly always seen whole. */
-  const fits = (chosen) => {
-    if (chosen) finished.checked = kind.value === 'film';
-    system.hidden = !isPlay();
-    ended.hidden = ['music', 'artist', 'project'].includes(kind.value);
-    stars.hidden = kind.value !== 'music' && (ended.hidden || !finished.checked);
-  };
-  const add = el('button', { class: 'button', text: w.add });
-  const form = el('form', { class: 'inline', on: { submit: async (e) => {
-    e.preventDefault();
-    add.disabled = true;
-    try {
-      const { note, made } = await ask('/api/notebook/media', { date, kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value, ...(isPlay() ? { system: system.value } : {}) });
-      says.className = 'soft';
-      says.replaceChildren(!made ? w.mediaThere : isPlay() ? w.playMade : w.mediaMade, ' ', el('a', { href: to.note(note), text: note.split('/').at(-1).replace(/\.md$/i, '') }));
-      title.value = stars.value = system.value = '';
-      await show();
-    } catch (err) {
-      says.className = 'status bad';
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    add.disabled = false;
-  } } }, kind, title, titles, system, ended, stars, add);
-  fits(true);
-  has.draw();
-  void show();
-  inside.append(...(book.readOnly ? [] : [form]), says, has.body);
-  return { box: part.box, show };
-}
-
-/** Today; or `other`, a day's note opened as one: { note, date, place }. */
-async function showToday(mine, other = null) {
-  const address = `/api/today${other ? `?date=${other.date}` : ''}`;
-  // The notebook's own answer has the day's note: after midnight it is another one.
-  const [d, now, choices] = await Promise.all([ask(address), ask('/api/notebook'), ask('/api/notebook/choices')]);
-  setBook(now);
-  const note = other?.note ?? book.today;
-  const past = other !== null && other.date !== dayOf(new Date());
-  const { text } = await ask(`/api/notebook/note?note=${encodeURIComponent(note)}`);
-  if (other && text === null) throw new Error(w.notThere);
-  if (mine !== turn) return;
-  let changing = 0;
-  let before = Promise.resolve();
-  const topSays = el('p', { class: 'status bad', role: 'status' });
-  /** One change after the other: a tick or a value goes to the day's note, and the day is read again from it. */
-  const change = (what, sent, from) => {
-    changing++;
-    before = before.then(async () => {
-      try {
-        await ask(`/api/notebook/${what}`, { date: d.date, other: other !== null, ...sent });
-        topSays.textContent = '';
-        await again(from);
-      } catch (e) {
-        if (from.type === 'checkbox') from.checked = !from.checked;
-        topSays.textContent = e instanceof TypeError ? w.failed : e.message;
-      }
-      changing--;
-    });
-    return before;
-  };
-  const top = el('div', {}, dayTop(d, change, choices));
-  const planned = el('div', {}, dayPlans(d, change, (from) => again(from), past));
-  // Leaving a field saves it: the day isn't drawn again under a click that is still being made.
-  let held = false;
-  for (const part of [top, planned]) {
-    part.addEventListener('pointerdown', () => {
-      held = true;
-      addEventListener('pointerup', () => setTimeout(() => { held = false; }, 50), { once: true });
-    });
-  }
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const body = timed(writing(w.dayText, note, says, mine), note, says);
-  const status = el('span', { class: 'status', role: 'status' });
-  const question = el('section', { class: 'ask', hidden: true });
-  const media = text === null ? null : mediaPart(mine, other?.date);
-  const people = text === null ? null : withPart(d.date, mine, other !== null);
-  const folder = topOf(note);
-  const back = other && wayBack(note);
-  const showAll = () => {
-    wholeDay = note;
-    void route(true);
-  };
-  const more = other && dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
-    ...(book.readOnly ? [] : [{ text: w.addFile, run: () => askFiles(body) }]), { text: w.showEverything, run: showAll }, { text: w.openObsidian, href: obsidian(note) },
-    ...(book.readOnly ? [] : placeItems(note, other.place, back))]);
-  const rest = el('p', { class: 'soft', hidden: true }, `${w.moreInDay} `, el('button', { type: 'button', class: 'plain', text: w.showEverything, on: { click: showAll } }));
-  const links = el('div', {});
-  // The days beside it, its week and its month: the card at the top of the note links them.
-  const near = other && /^%% vault-sync:start day %%[^]*?^(.*\[\[.*)$[^]*?^%% vault-sync:end day %%/m.exec(text)?.[1];
-  if (near) void ask('/api/notebook/links', { note, text: near }).then((found) => {
-    const open = found.filter((l) => !l.locked && !closed(l.note));
-    if (open.length) links.replaceChildren(el('h2', { text: w.linked }), el('div', { class: 'links' }, open.map((l) => el('a', { class: colour(topOf(l.note)), href: to.note(l.note), text: l.name }))));
-  }, () => {});
-  const name = other ? longDay(d.date) : localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
-  turnTo(other ? `in:${folder}` : 'today', other ? `note ${colour(folder)}` : colour('/today'),
-    other ? el('div', { class: 'head' }, el('div', { class: 'top' }, back, el('div', { class: 'tools' }, more)), el('div', { class: 'named' }, el('h1', { text: name }))) : el('h1', { text: name }), top, topSays,
-    el('div', { class: 'top day-top' }, el('h2', { text: w.theDay }), text === null ? null : el('span', { class: 'inline' }, ...(book.readOnly ? [] : [el('button', { type: 'button', class: 'plain small', text: w.addTime, title: 'Ctrl+;', on: { click: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) } }),
-      el('button', { type: 'button', class: 'plain small', text: w.addImage, on: { click: () => askImages(body) } })]), status)), question,
-    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, rest, planned, people?.box, media?.box, other || !(book.inbox || book.waiting) ? null : inboxPart(mine, () => tabs('today')), links);
-  /** `from`: what was just changed here; none for the look every minute. */
-  const again = async (from = null) => {
-    const next = await ask(address).catch(() => null);
-    if (!next || mine !== turn) return;
-    if (next.date !== d.date || (text === null && next.note)) return void route(true);
-    for (let i = 0; held && i < 40; i++) await new Promise((done) => setTimeout(done, 50));
-    const on = document.activeElement;
-    const typing = [...top.querySelectorAll('.chips form, form.open')].some((f) => !f.contains(from)) || (on !== from && top.contains(on) && on.matches('.said input') && on.value !== on.defaultSaid);
-    // Not while a value is being typed or saved, unless it's what was saved; and the keyboard stays where it was.
-    if (!typing && (from || !changing)) {
-      const key = (top.contains(on) || planned.contains(on)) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.ariaLabel)?.property}`);
-      top.replaceChildren(...dayTop(next, change, choices));
-      planned.replaceChildren(...dayPlans(next, change, again, past));
-      if (key) [top, planned].flatMap((part) => [...part.querySelectorAll('[data-key]')]).find((x) => x.dataset.key === key)?.focus();
-    }
-    void media?.show();
-    void people?.show();
-  };
-  todayTimer = setInterval(() => document.hidden || void again(), 60_000);
-  if (text === null) return;
-  let kept = '';
-  setLive(new LiveNote({ note, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (other ? (location.hash = back.hash) : route(true)),
-    changed: (whole, parts) => {
-      rest.hidden = !other || !(besides(whole) || (past && !(plans() && d.google) && agendaIn(whole)));
-      // A habit or a task changed in the note: shown without waiting for the minute.
-      const now = parts.before + (parts.after ?? '');
-      if (kept && kept !== now) void again();
-      kept = now;
-    } }));
 }
 
 /** The dividers as they are now, after a change that can bring one out from behind More, or send it there. */
@@ -1915,7 +1599,7 @@ async function route(again = false) {
     else if (inSettings(kind)) await showSettings(kind, what, mine);
     else if (kind === 'home') await showGlance(mine, { turnTo });
     else if (kind === 'inbox') await showInbox(mine, { turnTo, tabs });
-    else await showToday(mine);
+    else await showToday(mine, noteShell());
   } catch (e) {
     if (mine !== turn) return;
     // A note that doesn't open still has its way back.

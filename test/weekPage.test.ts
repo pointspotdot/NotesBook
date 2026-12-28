@@ -43,7 +43,8 @@ async function draw(p: WeekPage, more: object = {}): Promise<FakeElement> {
     turnTo: (at: string, _colour: string, ...content: any[]) => { on = at; body.replaceChildren(...content.flat().filter(Boolean)); },
     wayBack: () => Object.assign(new FakeElement('a'), { hash: '#/in/Reviews' }),
     writing: () => ({ dom: new FakeElement('textarea') }),
-    adds: () => [{ text: 'image' }],
+    askImages: () => {},
+    askFiles: () => {},
     places: () => [{ text: 'rename' }],
     more: (its: typeof items) => { items = its; return new FakeElement('div'); },
     whole: (note: string) => whole.push(note),
@@ -65,8 +66,8 @@ test('its top: the number, the days, the weeks beside it and the menu', async ()
   assert.equal(page.querySelector('h1')!.textContent, w.weekNumber(51));
   assert.match(page.querySelector('.named')!.textContent, /14.+20 December 2026/);
   assert.deepEqual(page.all('.heat-arrow').map((a) => a.getAttribute('href')), [`#/note/${encodeURIComponent('Reviews/2026-W50 Review.md')}`, null]);
-  assert.deepEqual(items().map((x) => x.text), ['image', w.showEverything, w.openObsidian, w.weekSettings, 'rename']);
-  items()[1].run!();
+  assert.deepEqual(items().map((x) => x.text), [w.addImage, w.addFile, w.showEverything, w.openObsidian, w.weekSettings, 'rename']);
+  items()[2].run!();
   assert.deepEqual([whole, on, headings()], [[NOTE], 'in:Reviews', []]);
   page = await draw(week(), { readOnly: true, dividers: [] });
   assert.deepEqual([items().map((x) => x.text), on], [[w.showEverything, w.openObsidian, w.weekSettings], 'today']);

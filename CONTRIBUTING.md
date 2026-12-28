@@ -83,13 +83,14 @@ any of them has a new version. Read what changed before merging it.
 - **The notebook's page** (`notebook.js`) is being taken apart, a page at a time: each goes to a module of its own
   (`healthpage.js`, `taskspage.js`, `issuespage.js`, `projectspage.js`, `craftspage.js`, `recipespage.js`,
   `cookpage.js`, `shelfpage.js`, `peoplepage.js`, `spiritpage.js`, `gamespage.js`, `areaspage.js`, `inboxpage.js`,
-  `homepage.js`, `calendarpage.js`, `weekpage.js`), with a function for each part. What pages share is in
-  `notebookapp.js` (the notebook, its words, the page shown, the requests), `notebookdates.js`, `notebooklinks.js` and
-  `notebookparts.js` (the pieces they are made of; `taskparts.js`, `linearparts.js`, `projectparts.js`,
-  `craftparts.js`, `recipeparts.js`, `titleparts.js`, `personparts.js`, `habitparts.js`, `deckparts.js` and
-  `gameparts.js` for theirs, `filterbar.js` above a list, `filedialog.js` to file notes, `inboxparts.js` to write one
-  down). These have `// @ts-check` and their types in comments: `test/pageTypes.test.ts` checks those in
-  `tsconfig.page.json`, and `test/fakePage.ts` lets a test draw a page and click in it.
+  `homepage.js`, `calendarpage.js`, `weekpage.js`, `todaypage.js` with `todaypeople.js` and `todaymedia.js`), with a
+  function for each part. What pages share is in `notebookapp.js` (the notebook, its words, the page shown, the
+  requests), `notebookdates.js`, `notebooklinks.js` and `notebookparts.js` (the pieces they are made of;
+  `taskparts.js`, `linearparts.js`, `projectparts.js`, `craftparts.js`, `recipeparts.js`, `titleparts.js`,
+  `personparts.js`, `habitparts.js`, `deckparts.js` and `gameparts.js` for theirs, `filterbar.js` above a list,
+  `filedialog.js` to file notes, `inboxparts.js` to write one down). These have `// @ts-check` and their types in
+  comments: `test/pageTypes.test.ts` checks those in `tsconfig.page.json`, and `test/fakePage.ts` lets a test draw a
+  page and click in it.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
   uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).
