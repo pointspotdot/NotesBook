@@ -38,6 +38,7 @@ import { showNotePage } from './notepage.js';
 import { typeDialog } from './typedialog.js';
 import { bookBeside } from './bookbeside.js';
 import { showBook } from './bookpage.js';
+import { changeForm, changeSections, moreSections, sayAfter, startIn } from './sectionforms.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { ICONS } from './titleparts.js';
 import { project } from './projectparts.js';
@@ -404,7 +405,7 @@ function placesBox(first) {
       p.ordered ? el('div', { class: 'actions' },
         p.renames.length ? el('button', { type: 'button', class: 'secondary', text: w.orderThere, on: { click: async () => {
           const names = el('ul', {}, p.renames.map((m) => el('li', { text: `${m.from} → ${m.to}` })));
-          if (await confirmDialog(w.orderAsk, [w.orderAskText, names, w.orderAskAfter], w.orderDo)) await changeDividers([['number-divider', {}]], box, w.orderDone);
+          if (await confirmDialog(w.orderAsk, [w.orderAskText, names, w.orderAskAfter], w.orderDo)) await changeSections([['number-divider', {}]], box, w.orderDone);
         } } }) : null,
         el('button', { type: 'button', class: 'plain small', text: w.orderByNames, on: { click: async () => {
           try {
@@ -481,7 +482,7 @@ function dividerRow(d, choices) {
     const edit = el('button', { type: 'button', class: 'plain small', text: w.changeIt, 'aria-label': w.changeDivider(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
       if (row.querySelector('form')) return close();
       openForm();
-      row.querySelector('form').elements.name.focus();
+      startIn(row.querySelector('form'));
     } } });
     openForm = () => {
       row.querySelector('form')?.remove();
@@ -492,143 +493,6 @@ function dividerRow(d, choices) {
     line.append(edit);
   }
   return row;
-}
-
-/** Changes to a divider, one after the other. The page starts again after them: the settings and the notes can have other paths. */
-async function changeDividers(steps, box, done) {
-  const controls = [...box.querySelectorAll('button, input, select')];
-  for (const x of controls) x.disabled = true;
-  const wait = el('p', { class: 'muted', role: 'status', text: w.changingFolders });
-  box.append(wait);
-  try {
-    let left = [];
-    for (const [what, sent] of steps) left = (await ask(`/api/notebook/${what}`, sent)).left ?? left;
-    sessionStorage.setItem('said', JSON.stringify({ text: done, left }));
-    location.reload();
-  } catch (err) {
-    wait.remove();
-    for (const x of controls) x.disabled = false;
-    showToast(err instanceof TypeError ? w.failed : err.message, 'err');
-  }
-}
-
-/** NotesBook's own templates, and the page each one is for. */
-const OWN_TEMPLATES = { project: 'projects', recipe: 'recipes' };
-/** The template of the new notes. `value()`: what was chosen; undefined on a page that has its own for each kind of note. */
-function templatePick(choices, kind, chosen) {
-  const gone = chosen && !OWN_TEMPLATES[chosen] && !choices.templates.some((t) => t.template === chosen);
-  const pick = el('select', { name: 'template' },
-    el('option', { value: '', text: w.blankNote }), el('option', { value: 'project', text: w.simpleProject }), el('option', { value: 'recipe', text: w.simpleRecipe }), choices.templates.map((t) => el('option', { value: t.template, text: t.name })),
-    gone ? el('option', { value: chosen, text: w.templateGone, disabled: true }) : null);
-  pick.value = chosen;
-  const box = el('label', {}, w.newNotesFrom, pick);
-  let touched = Boolean(chosen);
-  pick.addEventListener('change', () => { touched = true; });
-  const own = el('p', { class: 'muted', text: w.ownTemplates });
-  const forKind = (k) => {
-    box.hidden = !choices.withTemplate.includes(k);
-    own.hidden = !box.hidden;
-    // A project needs a status to show among the projects, and a recipe its two parts.
-    if (!touched) pick.value = Object.keys(OWN_TEMPLATES).find((t) => OWN_TEMPLATES[t] === k) ?? '';
-  };
-  if (kind) { box.hidden = !choices.withTemplate.includes(kind); own.hidden = !box.hidden; }
-  return { nodes: [box, own], forKind, value: () => (box.hidden ? undefined : pick.value) };
-}
-
-/** The folders a page counts on, to make in the divider. */
-function folderPick(choices, ticked) {
-  const box = el('fieldset', { class: 'its-folders' });
-  const forKind = (k) => {
-    const names = choices.folders[k] ?? [];
-    box.hidden = !names.length;
-    box.replaceChildren(el('legend', { text: w.itsFolders }), ...names.map((n) => el('label', { class: 'switch' }, el('input', { type: 'checkbox', value: n, checked: ticked && !choices.asked[k].includes(n) }), n)));
-  };
-  return { box, forKind, value: () => [...box.querySelectorAll('input:checked')].map((x) => x.value) };
-}
-
-/** The form of a divider, new or not. `send`: the requests that do what was chosen; none, when nothing changed. */
-function dividerForm({ name = '', icon = '', text, ok, close, send }, inside, ...more) {
-  const form = el('form', { class: 'divider-form', on: {
-    submit: (e) => {
-      e.preventDefault();
-      const said = { name: form.elements.name.value.trim(), icon: form.elements.icon.value.trim() };
-      if (!said.name) return form.elements.name.focus();
-      const { steps, done } = send(said);
-      if (!steps.length) return close();
-      void changeDividers(steps, form, done);
-    },
-    keydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } },
-  } },
-  el('div', { class: 'fields' },
-    el('label', { class: 'emoji' }, w.dividerIcon, el('input', { name: 'icon', value: icon, maxlength: 16, autocomplete: 'off' })),
-    el('label', {}, w.dividerName, el('input', { name: 'name', value: name, maxlength: 60, required: true, autocomplete: 'off' }))),
-  el('p', { class: 'muted', text }), ...inside,
-  el('div', { class: 'actions' }, el('button', { type: 'submit', text: ok }), el('button', { type: 'button', class: 'secondary', text: w.cancel, on: { click: close } })), ...more);
-  return form;
-}
-
-function newDividerForm(choices, close) {
-  const template = templatePick(choices, '', '');
-  const folders = folderPick(choices, true);
-  const about = el('p', { class: 'muted' });
-  const kind = el('select', { name: 'kind', on: { change: () => show() } }, choices.kinds.map((k) => el('option', { value: k, text: w.kinds[k] })));
-  const show = () => {
-    about.textContent = w.kindTexts[kind.value];
-    folders.forKind(kind.value);
-    template.forKind(kind.value);
-  };
-  show();
-  return dividerForm({ text: w.newDividerText, ok: w.addDivider, close,
-    send: (said) => ({ steps: [['add-divider', { ...said, kind: kind.value, folders: folders.value(), template: template.value() }]], done: w.dividerAdded(said.name) }) },
-  [el('label', {}, w.itsPage, kind), about, folders.box, ...template.nodes]);
-}
-
-function changeForm(d, choices, close) {
-  const template = templatePick(choices, d.kind, d.template);
-  const folders = folderPick(choices, false);
-  // Only where there are none yet: any others are the person's own way of keeping them.
-  folders.forKind(choices.bare.includes(d.folder) ? d.kind : '');
-  const form = dividerForm({ name: d.name, icon: d.icon, text: w.renameText, ok: w.save, close, send: (said) => {
-    const steps = [];
-    if (template.value() !== undefined && template.value() !== d.template) steps.push(['template', { folder: d.folder, template: template.value() }]);
-    if (folders.value().length) steps.push(['divider-folders', { folder: d.folder, kind: d.kind, folders: folders.value() }]);
-    const renamed = said.name !== d.name || said.icon !== d.icon;
-    if (renamed) steps.push(['rename-divider', { folder: d.folder, ...said }]);
-    return { steps, done: renamed ? w.dividerRenamed(said.name) : w.dividerSaved(said.name) };
-  } }, [folders.box, ...(d.archive ? [] : template.nodes)],
-  d.used || d.archive ? el('p', { class: 'muted', text: d.archive ? w.archiveStays : w.usedText })
-    : el('button', { type: 'button', class: 'danger', text: w.removeDivider, on: { click: () => removeDivider(d, form) } }));
-  return form;
-}
-
-async function removeDivider(d, form) {
-  if (await confirmDialog(w.removeAsk(nameOf(d)), w.removeText, w.removeDivider)) await changeDividers([['archive-divider', { folder: d.folder }]], form, w.dividerRemoved(nameOf(d)));
-}
-
-/** Under the dividers: a new one, and the ones in the Archive, to have back. */
-function moreDividers(old, choices) {
-  const box = el('div', { class: 'more-dividers' });
-  const add = el('button', { type: 'button', class: 'secondary', text: w.newDivider, on: { click: () => {
-    const close = () => { form.replaceWith(add); add.focus(); };
-    const form = newDividerForm(choices, close);
-    add.replaceWith(form);
-    form.elements.name.focus();
-  } } });
-  box.append(add);
-  if (old.length) box.append(el('details', { class: 'removed' }, el('summary', { text: w.inArchive(old.length) }), el('p', { class: 'muted', text: w.inArchiveText }), old.map((d) => {
-    const row = el('div', { class: 'kind-row' });
-    row.append(el('div', { class: 'kind-line' }, el('span', { class: 'named', text: [d.icon, d.name].filter(Boolean).join(' ') }),
-      el('button', { type: 'button', class: 'plain small', text: w.backAsDivider, 'aria-label': `${w.backAsDivider}: ${d.name}`, on: { click: () => void changeDividers([['restore-divider', { folder: d.folder }]], row, w.dividerBack(d.name)) } })));
-    return row;
-  })));
-  return box;
-}
-
-/** What was done before the page started again. */
-function sayAfter() {
-  const said = JSON.parse(sessionStorage.getItem('said') ?? 'null');
-  sessionStorage.removeItem('said');
-  if (said) showToast(said.left.length ? `${said.text} ${w.linksLeft(said.left)}` : said.text, 'ok', { stay: said.left.length > 0 });
 }
 
 /** Keeps where the notes are read, or what NotesBook opens in; the page follows the first at once. */
@@ -665,7 +529,7 @@ async function showSettings(kind, sub, mine) {
       choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => opens({ openIn })),
       el('p', { class: 'muted', text: w.opens.openInText })]),
     el('h2', { text: w.pages }), el('p', { class: 'muted', text: w.pagesText }),
-    el('div', { class: 'kinds' }, withOwn(book.dividers, book.own).map((d) => dividerRow(d, choices)), choices && moreDividers(old, choices)),
+    el('div', { class: 'kinds' }, withOwn(book.dividers, book.own).map((d) => dividerRow(d, choices)), choices && moreSections(old, choices)),
     choices && placesBox(choices),
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
   page.hidden = true;
