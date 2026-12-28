@@ -17,12 +17,13 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
 import { showProjects } from './projectspage.js';
 import { showCrafts } from './craftspage.js';
+import { showRecipes } from './recipespage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { project } from './projectparts.js';
@@ -453,7 +454,7 @@ async function showFolder(folder, mine) {
   if (kind === 'people') return showPeople(folder, mine);
   if (kind === 'spirit') return showSpirit(folder, mine);
   if (kind === 'misc') return showMisc(folder, mine);
-  if (kind === 'recipes') return showRecipes(folder, mine);
+  if (kind === 'recipes') return showRecipes(folder, mine, { turnTo });
   const [list, got] = await Promise.all([ask(`/api/notebook/divider?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
   if (mine !== turn) return;
   const body = el('div', {});
@@ -498,7 +499,6 @@ async function showCalendar(folder, mine) {
 const ICONS = { book: '📖', film: '🎬', series: '📺', game: '🎮', ttrpg: '🎲', liveplay: '🎭', music: '🎵', podcast: '🎙️', artist: '🎤', project: '🧶', other: '✨' };
 /** The sign of a title or, for a project, of the section it's in. */
 const iconOf = (i) => (i.kind === 'project' && i.note && divider(topOf(i.note))?.icon) || ICONS[i.kind];
-const ON_SHELF = 24;
 /** The tab each shelf was left on: a kind, or none for what was used lately. */
 const shown = new Map();
 /** A word to look for, whatever its accents and capitals. */
@@ -661,68 +661,6 @@ async function showSheets(folder, mine) {
   const bar = filterBar(folder, got, draw);
   draw();
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
-}
-
-/** The recipes, by their status, and a new one from a link or by its name. */
-async function showRecipes(folder, mine) {
-  const [{ groups }, got] = await Promise.all([ask(`/api/notebook/recipes?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
-  if (mine !== turn) return;
-  const says = el('p', { class: 'status', role: 'status' });
-  const said = el('input', { type: 'text', 'aria-label': w.recipeSaid, placeholder: w.recipeSaid, maxlength: 2000 });
-  const go = el('button', { class: 'button main', text: w.create });
-  const form = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    if (go.disabled) return;
-    if (!said.value.trim()) return said.focus();
-    go.disabled = said.disabled = true;
-    says.className = 'status';
-    says.textContent = /[./]/.test(said.value) ? w.readingRecipe : '';
-    try {
-      const made = await ask('/api/notebook/add-recipe', { folder, said: said.value });
-      if (mine !== turn) return;
-      if (made.read !== false && !made.there) return void (location.hash = to.note(made.note));
-      const name = made.note.split('/').at(-1).replace(/\.md$/i, '');
-      says.replaceChildren(made.there ? w.recipeThere : w.recipeNotRead, ' ', el('a', { href: to.note(made.note), text: name }));
-      said.value = '';
-    } catch (err) {
-      says.className = 'status bad';
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    go.disabled = said.disabled = false;
-    said.focus();
-  } } }, said, go);
-  const start = el('button', { type: 'button', class: 'button main', text: w.newRecipe, 'aria-expanded': 'false', on: { click: () => {
-    form.hidden = !form.hidden;
-    start.setAttribute('aria-expanded', String(!form.hidden));
-    if (!form.hidden) said.focus();
-  } } });
-  const body = el('div', { class: 'cards-here' });
-  const draw = () => {
-    const some = groups.map((g) => ({ ...g, items: bar.see(g.items) })).filter((g) => g.items.length);
-    bar.count(some.reduce((n, g) => n + g.items.length, 0));
-    body.replaceChildren(...some.map((g) => {
-      const ul = el('ul', { class: 'cards made recipes' }, g.items.slice(0, ON_SHELF).map(recipeCard));
-      const all = g.items.length > ON_SHELF ? el('button', { type: 'button', class: 'plain', text: w.showAll(g.items.length), on: { click: () => {
-        ul.append(...g.items.slice(ON_SHELF).map(recipeCard));
-        all.remove();
-        ul.children[ON_SHELF].querySelector('a').focus();
-      } } }) : null;
-      return el('section', {}, g.name || some.length > 1 ? el('h2', { class: 'its-status' }, g.name || w.noStatus, el('span', { class: 'soft', text: ` ${g.items.length}` })) : null, ul, all);
-    }));
-  };
-  const bar = filterBar(folder, got, draw);
-  draw();
-  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), book.readOnly ? null : start), book.readOnly ? null : [form, says],
-    bar.dom, groups.length ? body : el('p', { class: 'soft', text: w.emptyRecipes }));
-}
-
-function recipeCard(r) {
-  const under = [r.dish, r.time].filter(Boolean).join(' · ');
-  return el('li', {}, el('a', { href: to.note(r.note) },
-    el('span', { class: 'photo' }, picture(r.cover, '', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: divider(topOf(r.note))?.icon || '🍲' }))),
-    el('span', { class: 'title', text: r.name }),
-    under ? el('span', { class: 'soft small by', text: under }) : null,
-    r.rating ? el('span', { class: 'soft by', text: '★'.repeat(r.rating), role: 'img', 'aria-label': w.stars(r.rating) }) : null));
 }
 
 /** A recipe to cook from: large letters, for as many as are eating, and what is missing for the shopping. The note stays as it is. */

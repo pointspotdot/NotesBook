@@ -12,6 +12,8 @@ import { colour, obsidian, to } from './notebooklinks.js';
 export const page = $('#page');
 /** How many of a long list show at first. */
 export const SHOWN = 12;
+/** And of one with pictures: a shelf, the recipes. */
+export const ON_SHELF = 24;
 
 export const failed = (e) => {
   console.error(e); // a mistake in the page says the same as no answer: this tells them apart
@@ -42,13 +44,13 @@ export function picture(cover, cls, instead) {
 }
 
 /** The first ones of a long list, in `ul`, and the button that shows the rest and goes to the first of them. */
-export function firstOnes(ul, items, draw) {
-  ul.append(...items.slice(0, SHOWN).map((i) => draw(i)));
-  if (items.length <= SHOWN) return [ul];
+export function firstOnes(ul, items, draw, many = SHOWN) {
+  ul.append(...items.slice(0, many).map((i) => draw(i)));
+  if (items.length <= many) return [ul];
   const all = el('button', { type: 'button', class: 'plain', text: w.showAll(items.length), on: { click: () => {
-    ul.append(...items.slice(SHOWN).map((i) => draw(i)));
+    ul.append(...items.slice(many).map((i) => draw(i)));
     all.remove();
-    ul.children[SHOWN].querySelector('a')?.focus();
+    ul.children[many].querySelector('a')?.focus();
   } } });
   return [ul, all];
 }
