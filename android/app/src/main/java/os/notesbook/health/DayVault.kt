@@ -626,7 +626,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
             val days = periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today)
             val months = generateSequence(YearMonth.from(days.minOrNull() ?: today)) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(today) }.toList()
             val went = if (days.isEmpty()) null else Cycle.compared(days, months.map { Health.sleep(text(h.sleep)(it)) }.fold(emptyMap()) { a, b -> a + b }, months.flatMap { Health.logged(text(h.training)(it)) }.mapNotNull { e -> e.energy?.let { e.date to it } }, today)
-            Cycle.course(days, today).copy(during = went?.first, others = went?.second, writes = h.cycleProperty != null)
+            Cycle.course(days, today).copy(during = went?.first, others = went?.second, writes = h.cycleProperty != null, phoneHasNone = days.isEmpty() && h.cycleFile != null)
         }
         return HealthPage(
             Health.days((6L downTo 0L).map(today::minusDays), text(h.log), text(h.sleep), text(h.training)),
@@ -678,7 +678,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val workout = read(note)?.let(HealthPlan::read)?.find { it.name == name } ?: throw Refused(Refusal.NOTE_CHANGED)
         val log = Health.file(h.training, YearMonth.from(today))
         if (read(log) == null) throw Refused(Refusal.NO_LOG)
-        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), today)
+        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), today)?.toString().orEmpty()
         change(log) { Health.withPlanned(it, today, workout, l.written == "pt", cycle) }
     }
 
@@ -691,7 +691,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         if (read(log) == null) throw Refused(Refusal.NO_LOG)
         val plan = read(note)?.let(HealthPlan::read).orEmpty()
         val sessions = Health.sessionsOf(Health.phoneLog(read(Health.file(h.log, month)).orEmpty())[w.date])
-        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), w.date)
+        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), w.date)?.toString().orEmpty()
         change(log) { Health.joined(it, w.date, w.n ?: 0, name, w.words, plan, sessions, l.written == "pt", cycle) }
     }
 
@@ -701,7 +701,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val h = l.health!!
         val month = YearMonth.from(date)
         val title = Health.title(Health.phoneLog(read(Health.file(h.log, month)).orEmpty())[date])
-        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), date)
+        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), date)?.toString().orEmpty()
         change(Health.file(h.training, month)) { Health.written(it, date, n, energy, words, was, title, l.written == "pt", cycle) }
     }
 

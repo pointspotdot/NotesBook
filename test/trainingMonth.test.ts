@@ -45,7 +45,7 @@ test('the section: the month by type (most first) and by week up to the last ses
 test("entries go in the log's order, newest first; the template's example isn't an entry", () => {
   const log = '# 2026-12 Training\n\n%% One entry per workout:\n### 2026-01-01 · Example\n%%\n\n### 2026-12-05 · Routine B\nGood.\n';
   const out = addStubs(log, [{ date: '2026-12-02', title: 'Walking 20 min' }, { date: '2026-12-09', title: 'Walking 60 min' }], texts('en'));
-  assert.equal(out, '# 2026-12 Training\n\n%% One entry per workout:\n### 2026-01-01 · Example\n%%\n\n### 2026-12-09 · Walking 60 min\nEnergy: /5 · Cycle: day \n\n### 2026-12-05 · Routine B\nGood.\n\n### 2026-12-02 · Walking 20 min\nEnergy: /5 · Cycle: day \n');
+  assert.equal(out, '# 2026-12 Training\n\n%% One entry per workout:\n### 2026-01-01 · Example\n%%\n\n### 2026-12-09 · Walking 60 min\nEnergy: /5\n\n### 2026-12-05 · Routine B\nGood.\n\n### 2026-12-02 · Walking 20 min\nEnergy: /5\n');
 });
 
 test('a refresh fills the section and adds each past day the phone recorded once; one deleted stays deleted', async () => {
@@ -65,12 +65,12 @@ test('a refresh fills the section and adds each past day the phone recorded once
     await updateTrainingLogs(ctx as any, '2026-12-10');
     let text = await fs.readFile(file, 'utf8');
     assert.ok(text.startsWith('# 2026-12 Training\n\n%% vault-sync:start training %%\n> [!example|training] 🏋️ December 2026 · 5 sessions · 2 h 35 min\n'), text);
-    assert.ok(text.endsWith('%% vault-sync:end training %%\n\n### 2026-12-09 · Walking 60 min\nEnergy: /5 · Cycle: day \n\n### 2026-12-05 · Routine B\n\n### 2026-12-02 · Walking 20 min · Strength 45 min\nEnergy: /5 · Cycle: day \n'), text);
+    assert.ok(text.endsWith('%% vault-sync:end training %%\n\n### 2026-12-09 · Walking 60 min\nEnergy: /5\n\n### 2026-12-05 · Routine B\n\n### 2026-12-02 · Walking 20 min · Strength 45 min\nEnergy: /5\n'), text);
     assert.ok(!text.includes('2026-12-10 ·'), "today's isn't made until the day is over");
     assert.deepEqual(state.trainingStubs, ['2026-12-02', '2026-12-09']);
 
     // Deleted: not made again. Nothing else changed: nothing written.
-    await fs.writeFile(file, text.replace('### 2026-12-09 · Walking 60 min\nEnergy: /5 · Cycle: day \n\n', ''));
+    await fs.writeFile(file, text.replace('### 2026-12-09 · Walking 60 min\nEnergy: /5\n\n', ''));
     const before = logs.length;
     await updateTrainingLogs(ctx as any, '2026-12-10');
     text = await fs.readFile(file, 'utf8');

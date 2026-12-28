@@ -24,7 +24,7 @@ import { detailKeys } from '../mediaDetails.ts';
 import { type ProjectType, projectTypes } from '../projectTypes.ts';
 import { templateFormats, templatesJsonPath } from './templates.ts';
 import { join, mirrorNote, MONTH_TOKEN, phoneCoversFolder, phoneDataNote, phoneLogNote, trainingLogNote, TYPE_TOKEN, vaultFile } from './roles.ts';
-import { PERIOD_LABEL } from '../cycle.ts';
+import { PERIOD_LABEL, cycleOn } from '../cycle.ts';
 import { healthHabits } from '../healthMonth.ts';
 import { monthlyNotes } from '../monthlyNotes.ts';
 import { type HabitDef, LOG_TYPES, PHONE_TYPES, phoneTypesInUse, usersProperty } from '../habits.ts';
@@ -65,7 +65,7 @@ export function notesbookFileContent(c: NotesbookFileSettings, receivedSync?: st
   // The Health Connect data the habits use: the app asks permission for these only. Steps and exercise go in
   // the monthly log; each other type in its own monthly file, named here.
   // And the period's days, when the cycle is read from the phone (cycle.ts).
-  const dataTypes = [...phoneTypesInUse(c.habits), ...(c.vault.cycle?.phone ? (['period'] as const) : [])];
+  const dataTypes = [...phoneTypesInUse(c.habits), ...(cycleOn(c) && c.vault.cycle.phone ? (['period'] as const) : [])];
   const dataFiles = Object.fromEntries(
     dataTypes.filter((t) => !LOG_TYPES.includes(t)).map((t) => [t, dataFile.replaceAll(TYPE_TOKEN, PHONE_TYPES[t].label)]),
   );
@@ -106,7 +106,7 @@ function phoneHealth(c: NotesbookFileSettings): object {
     const levels = (h?.levels ?? []).flatMap((l) => (l.min ? [of(l.name, l.min, true)] : l.max ? [of(l.name, l.max)] : []));
     return levels.length ? levels : h?.done.target ? [of(h.name, h.done.target)] : [];
   };
-  const { property, phone } = c.vault.cycle ?? {};
+  const { property, phone } = cycleOn(c) ? c.vault.cycle : {};
   return {
     training: trainingLogNote(c.vault, MONTH_TOKEN), log: phoneLogNote(c.vault, MONTH_TOKEN), sleep: phoneDataNote(c.vault, PHONE_TYPES.sleep.label, MONTH_TOKEN),
     months: monthlyNotes(c, MONTH_TOKEN).map((m) => m.note), ...(c.vault.medicationNote ? { medication: c.vault.medicationNote.replace(/\\/g, '/') } : {}),

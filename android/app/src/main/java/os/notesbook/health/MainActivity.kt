@@ -2106,7 +2106,10 @@ class MainActivity : ComponentActivity() {
                 }, LinearLayout.LayoutParams(0, dp(18), 1f).apply { marginEnd = dp(1) })
             }, column(10))
         }
-        if (c.periods.isEmpty()) quiet(w.none)
+        if (c.periods.isEmpty()) {
+            quiet(w.none)
+            if (c.phoneHasNone) page.addView(text(w.phoneHasNone, 14f, soft), column(4))
+        }
         else page.addView(text("${w.lastOnes}: " + (c.periods.map { if (it.start == it.end) shortDay(it.start) else "${shortDay(it.start)} – ${shortDay(it.end)}" } + listOfNotNull(c.length?.let(w.about))).joinToString(" · "), 14f, soft), column(8))
         if (c.length == null) page.addView(text(w.needTwo, 14f, soft), column(4))
         fun went(x: HowItWent?) = listOfNotNull(x?.sleep?.let { w.sleepIs(tenths(it)) }, x?.energy?.let { w.energyIs(java.text.NumberFormat.getInstance(words.locale).format(it)) }).joinToString(" · ")

@@ -101,7 +101,7 @@ export const readEntries = (text: string): TrainingEntry[] => entriesAt(text).ma
  * The log with the energy or the words of a day's entry, the `n`th of that day. A day the phone recorded and the log
  * hasn't gets its entry first, called `title`.
  */
-export function trainingSet(text: string, body: any, title: string | undefined, language: Config['language'], cycle?: number): string {
+export function trainingSet(text: string, body: any, title: string | undefined, language: Config['language'], cycle?: number | ''): string {
   const n = Number(body?.n ?? 0);
   let e = entriesAt(text).filter((x) => x.date === body?.date)[n];
   if (!e && n === 0 && title && isDate(body?.date)) {
@@ -378,6 +378,8 @@ export interface Course {
   periods: PeriodSpan[];
   during?: HowItWent;
   others?: HowItWent;
+  /** The phone is asked for the period, and there is none anywhere: the app that has it may not share it. */
+  phoneHasNone?: true;
 }
 
 const LEAST = 3;
@@ -390,7 +392,7 @@ export function courseAt(cycle: Cycle, today: string): Course {
 async function courseOf(c: Config, files: VaultIO, cycle: Cycle, today: string): Promise<Course> {
   const property = c.vault.cycle.property?.trim();
   const out: Course = { ...(property ? { property } : {}), ...courseAt(cycle, today) };
-  if (!cycle.periods.length) return out;
+  if (!cycle.periods.length) return { ...out, ...(c.vault.cycle.phone ? { phoneHasNone: true as const } : {}) };
   // From the first period on: before it, a day without one may only be a day nobody wrote down.
   const dates = Array.from({ length: CYCLE_DAYS }, (_, i) => addDays(today, i - CYCLE_DAYS + 1)).filter((d) => d >= cycle.periods[0].start);
   const days = await healthDays(c, files, dates, dates.map(() => null), cycle);
@@ -479,11 +481,11 @@ export async function planDone(c: Config, body: any, now: Date): Promise<{ note:
   const log = trainingLogNote(c.vault, body.date.slice(0, 7));
   if ((await read(c, log)) === null) throw new NoteError("This month's training log isn't there yet: it is made at the next refresh.");
   const cycle = await readCycle(c, io(), today);
-  return { note: log, change: (text) => planLogged(text, body.date, workout, cycle && cycleDay(cycle, body.date).day, c.language) };
+  return { note: log, change: (text) => planLogged(text, body.date, workout, cycle && (cycleDay(cycle, body.date).day ?? ''), c.language) };
 }
 
 /** The log with a workout of the plan in it; once a day. */
-export function planLogged(text: string, date: string, workout: { name: string; exercises: string[] }, day: number | undefined, language: Config['language']): string {
+export function planLogged(text: string, date: string, workout: { name: string; exercises: string[] }, day: number | '' | undefined, language: Config['language']): string {
   if (readEntries(text).some((e) => e.date === date && workoutOf([workout], e.routine))) throw new NoteError('This workout is already in the log for this day.');
   const next = addStubs(text, [{ date, title: workout.name, cycleDay: day }], texts(language));
   const n = readEntries(next).filter((e) => e.date === date).findIndex((e) => e.routine === workout.name);
@@ -505,11 +507,11 @@ export async function planJoin(c: Config, body: any, now: Date): Promise<{ note:
   if ((await read(c, log)) === null) throw new NoteError("This month's training log isn't there yet: it is made at the next refresh.");
   const sessions = pieces((await phoneMonth(c, month)).get(body.date)?.sessions ?? []);
   const cycle = await readCycle(c, io(), today);
-  return { note: log, change: (text) => planJoined(text, body, plan, sessions, cycle && cycleDay(cycle, body.date).day, c.language) };
+  return { note: log, change: (text) => planJoined(text, body, plan, sessions, cycle && (cycleDay(cycle, body.date).day ?? ''), c.language) };
 }
 
 /** The log with the `n`th entry of a day joined to the plan's workout `name`, or to none. `was`: its words, as the page showed them. */
-export function planJoined(text: string, body: any, plan: Pick<PlanWorkout, 'name' | 'exercises'>[], sessions: string[], day: number | undefined, language: Config['language']): string {
+export function planJoined(text: string, body: any, plan: Pick<PlanWorkout, 'name' | 'exercises'>[], sessions: string[], day: number | '' | undefined, language: Config['language']): string {
   const n = Number(body?.n ?? 0);
   const workout = body?.name ? plan.find((w) => w.name === body.name) : undefined;
   if (!sessions.length || (body?.name && !workout)) throw new NoteError(CHANGED);
@@ -618,5 +620,5 @@ export async function trainingChange(c: Config, body: any, now: Date): Promise<{
   const month = body.date.slice(0, 7);
   const sessions = monthSessions(month, today, await phoneMonth(c, month), []).filter((s) => s.date === body.date);
   const cycle = await readCycle(c, io(), today);
-  return { note: trainingLogNote(c.vault, month), change: (text) => trainingSet(text, body, sessions.length ? stubTitle(sessions) : undefined, c.language, cycle && cycleDay(cycle, body.date).day) };
+  return { note: trainingLogNote(c.vault, month), change: (text) => trainingSet(text, body, sessions.length ? stubTitle(sessions) : undefined, c.language, cycle && (cycleDay(cycle, body.date).day ?? '')) };
 }

@@ -378,16 +378,19 @@ none, in the log's order (the newest at the top), ready for your notes:
 
 ```markdown
 ### 2026-12-09 · Walking 60 min
-Energy: /5 · Cycle: day 
+Energy: /5
 ```
 
 Each day's entry is made once: delete it and it stays deleted, and NotesBook never changes what you write. As an
 entry of the log, it ticks a habit that follows the training log, as the phone's workout already does. With the cycle
-read (below), the entry comes with the cycle's day filled in: `Cycle: day 12`.
+read (below), the entry also has the cycle's day: `Energy: /5 · Cycle: day 12`.
 
 ### The menstrual cycle
 
-Off until you turn it on (Folders and notes, Cycle). The days of the period come from:
+Off until you turn it on (Folders and notes, Cycle). To take it away again, choose **Hide** beside **Cycle** on the health
+page, or **Hide the cycle** in the same settings: nothing about it shows on the PC, on the phone or in the notes NotesBook
+writes from then on. The days in your notes stay, and so do your choices, for when you show it again. The days
+of the period come from:
 
 - **the daily notes:** a property you name (like `period`), any value in it (`true`, `light`, `heavy`…) but empty,
   `false`, `no` or `0` making the day one of the period;
@@ -395,6 +398,8 @@ Off until you turn it on (Folders and notes, Cycle). The days of the period come
   the cycle must write them there) into `YYYY-MM Period (phone).md`, a line a day like
   `- 2026-12-03 · period 1 · flow 2`. It needs one more Health Connect access (menstruation): open the app and allow it
   in Settings, as for a new habit's data; until then the rest still syncs, and the result says the period wasn't read.
+  **Samsung Health doesn't share the period** with Health Connect: write its days with **+ Period** on the health page, or
+  in the daily notes. Each sync reads the last 7 days, so write older ones that way too.
 
 A day counts if either has it. A period is a run of those days (up to two days missing in it is still the same one);
 the cycle is the days from one period's start to the next, on average over the last six (only those of 15 to 60

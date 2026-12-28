@@ -204,7 +204,9 @@ in Obsidian. The one used last comes first.
   too. It is found by its title: after renaming the task, choose it again.
 - **Cycle:** when the settings read it (**Folders and notes**, **Cycle**), the day you are on, when the next period is
   likely and the last ones. **+ Period** writes the days in their daily notes, in the property you chose. With enough
-  days written, it shows your sleep and your workouts' energy during the period and on the other days.
+  days written, it shows your sleep and your workouts' energy during the period and on the other days. Samsung Health
+  doesn't share the period with other apps, so it doesn't come from there: write it here. **Hide** takes the cycle away from
+  everywhere, and keeps the days in your notes.
 - **Training plan:** **+ Workout** gives a workout its days of the week and its exercises. **I did this workout** puts it
   in the training log, with the exercises to correct there. The plan is in the routines' note, so you can also write it
   in Obsidian: under **Current**, a heading like `### Monday, Thursday · Legs` and an exercise on each line. For a plan

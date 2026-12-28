@@ -21,6 +21,7 @@ import { addMedia, dayMedia, newTitle } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
 import { sameTask } from '../habitTasks.ts';
 import { editSettings, tasksToFollow } from './save.ts';
+import { cycleOn } from '../cycle.ts';
 import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, planJoin, planStart, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
 import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
@@ -362,6 +363,17 @@ export class NotebookApi {
           if (!r.ok) throw new NoteError('errors' in r ? r.errors[0].message : 'The settings have just changed. Try again.');
           return json(200, { ok: true });
         }
+        case 'POST /api/notebook/cycle': {
+          const { configPath } = mode;
+          if (!configPath) throw new NoteError('The settings can’t be changed here.');
+          // Only whether it shows: the days in the notes stay, and so do the settings that say where they are.
+          const r = await editSettings(configPath, (raw) => {
+            const { hidden: _, ...cycle } = raw.vault?.cycle ?? {};
+            raw.vault = { ...raw.vault, cycle: { ...cycle, ...(body?.hidden === true ? { hidden: true } : {}) } };
+          });
+          if (!r.ok) throw new NoteError('errors' in r ? r.errors[0].message : 'The settings have just changed. Try again.');
+          return json(200, { ok: true });
+        }
         case 'POST /api/notebook/plan-done': {
           const { note, change: how } = await planDone(c, body, now);
           return await change(note, how);
@@ -375,7 +387,7 @@ export class NotebookApi {
           return await change(note, how);
         }
         case 'POST /api/notebook/period': {
-          const property = c.vault.cycle.property?.trim();
+          const property = cycleOn(c) && c.vault.cycle.property?.trim();
           if (!property) throw new NoteError('Choose the property for the period first, in Settings.');
           for (const date of periodDays(body, localDate(now))) {
             const day = notebook.dailyNoteOf(c, date);

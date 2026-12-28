@@ -29,7 +29,7 @@ class HealthPlanTest {
         }
         for (c in list(said["logged"])) {
             val w = c["workout"] as Map<*, *>
-            assertEquals("$c", c["after"], tried(listOf(Refusal.LOGGED)) { Health.withPlanned(c["text"] as String, LocalDate.parse("2027-03-10"), PlanWorkout(emptyList(), w["name"] as String, strings(w["exercises"])), c["language"] == "pt", (c["day"] as Number?)?.toInt()) })
+            assertEquals("$c", c["after"], tried(listOf(Refusal.LOGGED)) { Health.withPlanned(c["text"] as String, LocalDate.parse("2027-03-10"), PlanWorkout(emptyList(), w["name"] as String, strings(w["exercises"])), c["language"] == "pt", (c["day"] as Number?)?.toInt()?.toString()) })
         }
     }
 

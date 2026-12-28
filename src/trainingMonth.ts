@@ -3,7 +3,7 @@
 //
 // - between the markers, the month's sessions and time, by type and by week, and last month's to compare;
 // - below them, an entry ready to fill in for each day gone by that the phone recorded a workout and the log has none:
-//   "### 2026-12-20 · Walking 17 min" and "Energy: /5 · Cycle: day ", in the log's order (newest at the top).
+//   "### 2026-12-20 · Walking 17 min" and "Energy: /5", in the log's order (newest at the top).
 //
 // The entries are only ever added, each once (the state remembers them): one deleted stays deleted, and nothing the
 // user wrote is changed. Kept current through the month and its first days after, like the health note.
@@ -113,12 +113,12 @@ export const previousMonth = (month: string) => {
  * The log with an entry for each of `stubs` (newest first), each before the first entry of an earlier day, or at the
  * end. Entries in comments (the template's example) aren't entries.
  */
-export function addStubs(text: string, stubs: { date: string; title: string; cycleDay?: number }[], t: Texts): string {
+export function addStubs(text: string, stubs: { date: string; title: string; cycleDay?: number | '' }[], t: Texts): string {
   const nl = text.includes('\r\n') ? '\r\n' : '\n';
   let lines = text.split(/\r?\n/);
   for (const s of [...stubs].sort((a, b) => b.date.localeCompare(a.date))) {
-    // The cycle's day, when the vault reads the cycle (cycle.ts), after the stub's "Cycle: day".
-    const entry = [`### ${s.date} · ${s.title}`, `${t.trainingStub}${s.cycleDay ?? ''}`, ''];
+    // The cycle's day, only when the vault reads the cycle (cycle.ts); '' when the day can't be told.
+    const entry = [`### ${s.date} · ${s.title}`, `${t.trainingStub}${s.cycleDay === undefined ? '' : `${t.trainingCycle}${s.cycleDay}`}`, ''];
     let inComment = false;
     let at = -1;
     for (let i = 0; i < lines.length; i++) {
@@ -166,7 +166,7 @@ export async function updateTrainingLogs(ctx: Pick<RefreshContext, 'config' | 'i
       .filter((d) => d < today && !logged.has(d) && !made.has(d))
       .map((date) => ({ date, sessions: phoneSessions(date, phone.get(date)) }))
       .filter((s) => s.sessions.length)
-      .map((s) => ({ date: s.date, title: stubTitle(s.sessions), ...(cycle ? { cycleDay: cycleDay(cycle, s.date).day } : {}) }));
+      .map((s) => ({ date: s.date, title: stubTitle(s.sessions), ...(cycle ? { cycleDay: cycleDay(cycle, s.date).day ?? ('' as const) } : {}) }));
     if (stubs.length) text = addStubs(text, stubs, t);
 
     const prev = await read(previousMonth(month));

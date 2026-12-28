@@ -518,7 +518,8 @@ function cycleRole(raw: unknown, err: (field: string, message: string) => void):
     else property = c.property.trim();
   }
   if (c.phone !== undefined && typeof c.phone !== 'boolean') err('vault.cycle.phone', '"vault.cycle.phone" must be true or false.');
-  return { property, phone: c.phone === true };
+  if (c.hidden !== undefined && typeof c.hidden !== 'boolean') err('vault.cycle.hidden', '"vault.cycle.hidden" must be true or false.');
+  return { property, phone: c.phone === true, ...(c.hidden === true ? { hidden: true as const } : {}) };
 }
 
 function parseRoles(raw: any, inVault: InVault, err: (field: string, message: string) => void, language: Language): VaultRoles {

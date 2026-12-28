@@ -184,6 +184,7 @@ What is **For the GM** stays closed until you open it. More: [Tabletop games](no
 | Change the plan | **+ Workout**, **Change** and **Take out** | The same | Under **Current**, in the routines' note |
 | Start the plan's next block | **Start the next block**, then **Start it** | The same | Move the block from **Next blocks** to **Current**, in the routines' note |
 | Say how a workout went | Its energy, from 1 to 5, and the words; the same number again takes it out | The same | In the training log |
+| Hide the cycle | **Hide**, beside **Cycle** | On the PC | — |
 | Write down the period | **+ Period**, with the first and last day; **Take these days out** | The same | The property of the cycle, in each day |
 | Write down medication | **+ Change** | The same | In the medication note |
 | Keep an appointment | **+ Appointment**, and what **To ask** | The same | A note among the appointments |

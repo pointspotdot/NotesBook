@@ -898,7 +898,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-07 · Walking 20 min\nEnergy: 5/5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
+   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-07 · Walking 20 min\nEnergy: 5/5\n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
   },
   {
    "text": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n",
@@ -907,7 +907,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-07 · Walking 20 min\nEnergia: 5/5 · Ciclo: dia \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
+   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-07 · Walking 20 min\nEnergia: 5/5\n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
   },
   {
    "text": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n",
@@ -934,11 +934,31 @@
   {
    "text": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n",
    "language": "en",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-10 · Run\nEnergy: 2/5 · Cycle: day \n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
+  },
+  {
+   "text": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n",
+   "language": "pt",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-10 · Run\nEnergia: 2/5 · Ciclo: dia \n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
+  },
+  {
+   "text": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n",
+   "language": "en",
    "date": "2027-02-01",
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n\n### 2027-02-01 · Run\nEnergy: 1/5 · Cycle: day \n"
+   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n\n### 2027-02-01 · Run\nEnergy: 1/5\n"
   },
   {
    "text": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n",
@@ -947,7 +967,7 @@
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n\n### 2027-02-01 · Run\nEnergia: 1/5 · Ciclo: dia \n"
+   "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n\n### 2027-02-01 · Run\nEnergia: 1/5\n"
   },
   {
    "text": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n",
@@ -1074,7 +1094,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-07 · Walking 20 min\r\nEnergy: 5/5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
+   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-07 · Walking 20 min\r\nEnergy: 5/5\r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
   },
   {
    "text": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n",
@@ -1083,7 +1103,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-07 · Walking 20 min\r\nEnergia: 5/5 · Ciclo: dia \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
+   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-07 · Walking 20 min\r\nEnergia: 5/5\r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
   },
   {
    "text": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n",
@@ -1110,11 +1130,31 @@
   {
    "text": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n",
    "language": "en",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-10 · Run\r\nEnergy: 2/5 · Cycle: day \r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
+  },
+  {
+   "text": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n",
+   "language": "pt",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-10 · Run\r\nEnergia: 2/5 · Ciclo: dia \r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
+  },
+  {
+   "text": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n",
+   "language": "en",
    "date": "2027-02-01",
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n\r\n### 2027-02-01 · Run\r\nEnergy: 1/5 · Cycle: day \r\n"
+   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n\r\n### 2027-02-01 · Run\r\nEnergy: 1/5\r\n"
   },
   {
    "text": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n",
@@ -1123,7 +1163,7 @@
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n\r\n### 2027-02-01 · Run\r\nEnergia: 1/5 · Ciclo: dia \r\n"
+   "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n\r\n### 2027-02-01 · Run\r\nEnergia: 1/5\r\n"
   },
   {
    "text": "# T\n",
@@ -1250,7 +1290,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "# T\n\n### 2027-03-07 · Walking 20 min\nEnergy: 5/5 · Cycle: day \n"
+   "after": "# T\n\n### 2027-03-07 · Walking 20 min\nEnergy: 5/5\n"
   },
   {
    "text": "# T\n",
@@ -1259,7 +1299,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "# T\n\n### 2027-03-07 · Walking 20 min\nEnergia: 5/5 · Ciclo: dia \n"
+   "after": "# T\n\n### 2027-03-07 · Walking 20 min\nEnergia: 5/5\n"
   },
   {
    "text": "# T\n",
@@ -1286,11 +1326,31 @@
   {
    "text": "# T\n",
    "language": "en",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "# T\n\n### 2027-03-10 · Run\nEnergy: 2/5 · Cycle: day \n"
+  },
+  {
+   "text": "# T\n",
+   "language": "pt",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "# T\n\n### 2027-03-10 · Run\nEnergia: 2/5 · Ciclo: dia \n"
+  },
+  {
+   "text": "# T\n",
+   "language": "en",
    "date": "2027-02-01",
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "# T\n\n### 2027-02-01 · Run\nEnergy: 1/5 · Cycle: day \n"
+   "after": "# T\n\n### 2027-02-01 · Run\nEnergy: 1/5\n"
   },
   {
    "text": "# T\n",
@@ -1299,7 +1359,7 @@
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "# T\n\n### 2027-02-01 · Run\nEnergia: 1/5 · Ciclo: dia \n"
+   "after": "# T\n\n### 2027-02-01 · Run\nEnergia: 1/5\n"
   },
   {
    "text": "",
@@ -1426,7 +1486,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "\n### 2027-03-07 · Walking 20 min\nEnergy: 5/5 · Cycle: day \n"
+   "after": "\n### 2027-03-07 · Walking 20 min\nEnergy: 5/5\n"
   },
   {
    "text": "",
@@ -1435,7 +1495,7 @@
    "n": 0,
    "energy": 5,
    "title": "Walking 20 min",
-   "after": "\n### 2027-03-07 · Walking 20 min\nEnergia: 5/5 · Ciclo: dia \n"
+   "after": "\n### 2027-03-07 · Walking 20 min\nEnergia: 5/5\n"
   },
   {
    "text": "",
@@ -1462,11 +1522,31 @@
   {
    "text": "",
    "language": "en",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "\n### 2027-03-10 · Run\nEnergy: 2/5 · Cycle: day \n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "date": "2027-03-10",
+   "n": 0,
+   "energy": 2,
+   "title": "Run",
+   "cycle": "",
+   "after": "\n### 2027-03-10 · Run\nEnergia: 2/5 · Ciclo: dia \n"
+  },
+  {
+   "text": "",
+   "language": "en",
    "date": "2027-02-01",
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "\n### 2027-02-01 · Run\nEnergy: 1/5 · Cycle: day \n"
+   "after": "\n### 2027-02-01 · Run\nEnergy: 1/5\n"
   },
   {
    "text": "",
@@ -1475,7 +1555,7 @@
    "n": 0,
    "energy": 1,
    "title": "Run",
-   "after": "\n### 2027-02-01 · Run\nEnergia: 1/5 · Ciclo: dia \n"
+   "after": "\n### 2027-02-01 · Run\nEnergia: 1/5\n"
   }
  ],
  "plan": [
@@ -1502,7 +1582,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Legs · Walking 18 min\nEnergy: /5 · Cycle: day \n- Squats · 3 × 10\n- Lunges\n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
   },
   {
@@ -1529,7 +1609,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1556,7 +1636,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Rest · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
   },
   {
@@ -1583,7 +1663,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1610,7 +1690,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n"
   },
   {
@@ -1637,7 +1717,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1664,7 +1744,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1691,7 +1771,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1718,7 +1798,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Legs · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n- Squats · 3 × 10\r\n- Lunges\r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
   },
   {
@@ -1745,7 +1825,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1772,7 +1852,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Rest · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
   },
   {
@@ -1799,7 +1879,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1826,7 +1906,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# Training\r\n\r\n%%\r\n### 2027-03-01 · Example\r\nEnergy: 3/5\r\n%%\r\n\r\n### 2027-03-09 · Walking 18 min\r\nEnergy: /5 · Cycle: day \r\n\r\n### 2027-03-05 · Routine A\r\nEnergy: 4/5\r\nHeavy, but fine.\r\n"
   },
   {
@@ -1853,7 +1933,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1880,7 +1960,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1907,7 +1987,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1934,7 +2014,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# T\n\n### 2027-03-09 · Legs · Walking 18 min\nEnergy: /5 · Cycle: day \n- Squats · 3 × 10\n- Lunges\n"
   },
   {
@@ -1961,7 +2041,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -1988,7 +2068,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# T\n\n### 2027-03-09 · Rest · Walking 18 min\nEnergy: /5 · Cycle: day \n"
   },
   {
@@ -2015,7 +2095,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2042,7 +2122,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "# T\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n"
   },
   {
@@ -2069,7 +2149,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2096,7 +2176,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2123,7 +2203,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2150,7 +2230,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Legs · Walking 18 min\nEnergy: 2/5 · Cycle: day \n- Squats · 50 kg\nSunny.\n\n### 2027-03-01 · Run\n"
   },
   {
@@ -2177,7 +2257,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \nSunny.\n\n### 2027-03-09 · Legs · Walking 18 min\nEnergy: 2/5\n- Squats · 50 kg\n\n### 2027-03-01 · Run\n"
   },
   {
@@ -2204,7 +2284,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Rest · Walking 18 min\nEnergy: /5 · Cycle: day \nSunny.\n\n### 2027-03-09 · legs\nEnergy: 2/5\n- Squats · 50 kg\n\n### 2027-03-01 · Run\n"
   },
   {
@@ -2231,7 +2311,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2258,7 +2338,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \nSunny.\n\n### 2027-03-09 · legs\nEnergy: 2/5\n- Squats · 50 kg\n\n### 2027-03-01 · Run\n"
   },
   {
@@ -2285,7 +2365,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2312,7 +2392,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2339,7 +2419,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2366,7 +2446,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Legs · Walking 18 min\nMine.\n\n### 2027-03-09 · Walking 18 min\nEnergy: 4/5 · Cycle: day \nSunny.\n"
   },
   {
@@ -2393,7 +2473,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Legs · Walking 18 min\nEnergy: 4/5 · Cycle: day \nMine.\nSunny.\n"
   },
   {
@@ -2420,7 +2500,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2447,7 +2527,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Legs\nMine.\n\n### 2027-03-09 · Rest · Walking 18 min\nEnergy: 4/5 · Cycle: day \nSunny.\n"
   },
   {
@@ -2474,7 +2554,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2501,7 +2581,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Legs\nMine.\n\n### 2027-03-09 · Walking 18 min\nEnergy: 4/5 · Cycle: day \nSunny.\n"
   },
   {
@@ -2528,7 +2608,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2555,7 +2635,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2582,7 +2662,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Legs · Walking 18 min\n- Squats · 3 × 10\n- Lunges\nSunny.\n\n## End\n"
   },
   {
@@ -2609,7 +2689,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2636,7 +2716,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Rest · Walking 18 min\nSunny.\n\n## End\n"
   },
   {
@@ -2663,7 +2743,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2690,7 +2770,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Walking 18 min\nSunny.\n\n## End\n"
   },
   {
@@ -2717,7 +2797,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2744,7 +2824,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2771,7 +2851,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2798,7 +2878,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Legs · Walking 18 min\nEnergia: 3/5\n- Squats · 3 × 10\n- Lunges\n- Rows\n"
   },
   {
@@ -2825,7 +2905,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2852,7 +2932,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Rest · Walking 18 min\nEnergia: 3/5\n- Rows\n"
   },
   {
@@ -2879,7 +2959,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2906,7 +2986,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": "### 2027-03-09 · Walking 18 min\nEnergia: 3/5\n- Rows\n"
   },
   {
@@ -2933,7 +3013,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2960,7 +3040,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {
@@ -2987,7 +3067,7 @@
    "sessions": [
     "Walking 18 min"
    ],
-   "cycle": null,
+   "cycle": "",
    "after": null
   },
   {

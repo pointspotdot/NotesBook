@@ -402,16 +402,19 @@ registo não tem nenhuma, pela ordem do registo (a mais recente em cima), pronta
 
 ```markdown
 ### 2026-12-09 · Walking 60 min
-Energia: /5 · Ciclo: dia 
+Energia: /5
 ```
 
 A entrada de cada dia é feita uma só vez: apaga-a e ela fica apagada, e o NotesBook nunca muda o que escreves. Como
 entrada do registo, marca um hábito que siga o registo de treino, como já faz o treino do telemóvel. Com o ciclo lido
-(abaixo), a entrada já vem com o dia do ciclo: `Ciclo: dia 12`.
+(abaixo), a entrada traz também o dia do ciclo: `Energia: /5 · Ciclo: dia 12`.
 
 ### O ciclo menstrual
 
-Está desligado até o ligares (Pastas e notas, Ciclo). Os dias do período vêm:
+Está desligado até o ligares (Pastas e notas, Ciclo). Para o voltares a tirar, escolhe **Ocultar** ao lado de **Ciclo**, na
+página da saúde, ou **Ocultar o ciclo** nas mesmas definições: a partir daí não aparece nada sobre ele no PC, no telemóvel
+ou nas notas que o NotesBook escreve. Os dias que estão nas tuas notas ficam, e as tuas escolhas também, para quando o
+voltares a mostrar. Os dias do período vêm:
 
 - **das notas diárias:** uma propriedade a que dás o nome (como `period`); qualquer valor nela (`true`, `light`,
   `heavy`…), menos vazio, `false`, `no` ou `0`, faz do dia um dia do período;
@@ -419,7 +422,9 @@ Está desligado até o ligares (Pastas e notas, Ciclo). Os dias do período vêm
   que siga o ciclo tem de os escrever lá) para `YYYY-MM Period (phone).md`, uma linha por dia como
   `- 2026-12-03 · period 1 · flow 2`. Precisa de mais um acesso do Health Connect (menstruação): abre a app e
   permite-o em Settings, como para os dados de um hábito novo; até lá o resto sincroniza na mesma, e o resultado diz
-  que o período não foi lido.
+  que o período não foi lido. **O Samsung Health não partilha o período** com o Health Connect: regista os dias com
+  **+ Período**, na página da saúde, ou nas notas diárias. Cada sincronização lê os últimos 7 dias, por isso regista assim
+  também os mais antigos.
 
 Um dia conta se um dos dois o tiver. Um período é uma série desses dias (com até dois dias em falta pelo meio, ainda é
 o mesmo); o ciclo são os dias do início de um período ao início do seguinte, em média nos últimos seis (só os de 15 a

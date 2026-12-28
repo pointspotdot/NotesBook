@@ -133,6 +133,8 @@ export interface Texts {
   timeHeader: string;
   /** The line under an entry made for a day the phone recorded, to fill in. */
   trainingStub: string;
+  /** After it, only when the vault reads the cycle. */
+  trainingCycle: string;
   /** An event on many of next week's days, listed once: on how many. */
   repeatsOn: (n: number) => string;
   /** The Linear issues finished in the week, in its review. */
@@ -445,7 +447,8 @@ export const TEXTS: Record<Language, Texts> = {
   trainingWeek: 'Semana',
   sessionsHeader: 'Sessões',
   timeHeader: 'Tempo',
-  trainingStub: 'Energia: /5 · Ciclo: dia ',
+  trainingStub: 'Energia: /5',
+  trainingCycle: ' · Ciclo: dia ',
   monthsLong: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
   repeatsOn: (n) => (n >= 7 ? 'todos os dias' : `em ${n} dias`),
   issuesFinished: (n) => `☑️ Acabadas no Linear · ${n}`,
@@ -734,7 +737,8 @@ export const TEXTS: Record<Language, Texts> = {
   trainingWeek: 'Week',
   sessionsHeader: 'Sessions',
   timeHeader: 'Time',
-  trainingStub: 'Energy: /5 · Cycle: day ',
+  trainingStub: 'Energy: /5',
+  trainingCycle: ' · Cycle: day ',
   monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   repeatsOn: (n) => (n >= 7 ? 'every day' : `on ${n} days`),
   issuesFinished: (n) => `☑️ Finished in Linear · ${n}`,
