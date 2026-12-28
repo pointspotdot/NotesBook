@@ -11,7 +11,7 @@ import { NoteBox, signBefore } from './noteeditor.js';
 import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { asksOf, left } from './notefilters.js';
-import { isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
+import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
 import { recipeFacts, recipeIn, scaled, servesOf } from './recipes.js';
 import { aboveWeek, weekParts } from './week.js';
 import { WORDS } from './notebookwords.js';
@@ -515,8 +515,9 @@ function filterBar(folder, { fields, values, chosen, base, takesBase }, changed,
   const now = { by: { ...chosen.by }, sort: chosen.sort };
   const asked = fields.filter((f) => asksOf(f).length);
   const ordered = fields.filter((f) => f.kind === 'stars' || f.kind === 'date');
-  const said = (f, v) => (f.kind === 'stars' ? w.starsUp(Number(v)) : f.kind === 'check' ? `${named(f)}: ${v === 'true' ? w.yes : w.no}` : v);
-  const named = (f) => f.name.replaceAll('_', ' ');
+  const said = (f, v) => (f.kind === 'stars' ? w.starsUp(Number(v)) : f.kind === 'check' ? `${titled(f)}: ${v === 'true' ? w.yes : w.no}` : v);
+  const named = (f) => fieldSaid(f.name, w);
+  const titled = (f) => named(f).replace(/^./u, (c) => c.toUpperCase());
   const valid = (f) => asksOf(f).includes(now.by[f.name]);
   const choose = () => {
     draw();
@@ -527,7 +528,7 @@ function filterBar(folder, { fields, values, chosen, base, takesBase }, changed,
     if (e.target.value) now.by[f.name] = e.target.value;
     else delete now.by[f.name];
     choose();
-  } } }, el('option', { value: '', text: `${named(f)}: ${w.anyOf}` }), asksOf(f).map((v) => el('option', { value: v, text: said(f, v) }))));
+  } } }, el('option', { value: '', text: `${titled(f)}: ${w.anyOf}` }), asksOf(f).map((v) => el('option', { value: v, text: said(f, v) }))));
   const sort = el('select', { 'aria-label': w.order, on: { change: () => {
     now.sort = sort.value;
     choose();
@@ -3034,7 +3035,7 @@ function newField(offers, add) {
     put(what, kind.value === 'check' ? 'false' : kind.value === 'date' ? dayOf(new Date()) : '');
   };
   const box = el('dialog', { class: 'sure place-note', 'aria-label': w.newField, on: { close: () => box.remove() } }, el('h2', { text: w.newField }),
-    offers.length ? el('div', { class: 'choices offers' }, offers.map((o) => el('button', { type: 'button', class: 'button small', text: `${o.kind === 'stars' ? '★ ' : ''}${o.name.replaceAll('_', ' ')}`, on: { click: () => put(o.name, o.kind === 'check' ? 'false' : '') } }))) : null,
+    offers.length ? el('div', { class: 'choices offers' }, offers.map((o) => el('button', { type: 'button', class: 'button small', text: `${o.kind === 'stars' ? '★ ' : ''}${fieldSaid(o.name, w)}`, on: { click: () => put(o.name, o.kind === 'check' ? 'false' : '') } }))) : null,
     el('form', { on: { submit } }, el('label', {}, offers.length ? w.otherField : w.fieldName, name), el('label', {}, w.fieldKind, kind), says,
       el('div', { class: 'choices' }, el('button', { class: 'button main', text: w.addDivider }), el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } }))));
   page.append(box); // where the notebook's own look is
