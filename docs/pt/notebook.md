@@ -210,7 +210,8 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
   suficientes, mostra o sono e a energia dos treinos durante o período e nos outros dias.
 - **Plano de treinos:** **+ Treino** dá a um treino os dias da semana e os exercícios. **Fiz este treino** põe-no no
   registo de treinos, com os exercícios para corrigires lá. O plano fica na nota das rotinas, por isso também o podes
-  escrever no Obsidian: em **Atual**, um título como `### Segunda, Quinta · Pernas` e um exercício em cada linha.
+  escrever no Obsidian: em **Atual**, um título como `### Segunda, Quinta · Pernas` e um exercício em cada linha. Para um
+  plano que muda de poucas em poucas semanas, vê [Um plano de treinos em blocos](#um-plano-de-treinos-em-blocos).
 - **O mês:** cada dia com os treinos, os passos e o sono. Em cada treino, escolhe a energia de 1 a 5 e escreve como correu:
   vai para o registo de treinos.
 - **As notas do mês:** as medidas e como te sentiste, quando tens uma nota mensal com essas partes.
@@ -221,6 +222,54 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
 
 Estas páginas mostram o que está escrito e mais nada: não dizem o que isso quer dizer para a tua saúde. Os ficheiros que
 a app do telemóvel escreve não se podem editar, por isso não abrem.
+
+### Um plano de treinos em blocos
+
+Há planos que mudam de poucas em poucas semanas: os mesmos treinos durante um mês, e depois outros. Escreve tudo uma vez, na
+nota das rotinas, e a página mostra só o bloco em que estás.
+
+1. Na página **Saúde**, escolhe **+ Treino** e guarda o primeiro. Isto cria a nota, chamada `Rotinas`, se ainda não houver
+   nenhuma.
+2. Ao lado de **Plano de treinos**, escolhe **Abrir a nota**.
+3. Em **Atual**, escreve os treinos do bloco com que vais começar.
+4. Em **Blocos seguintes**, escreve os outros, por ordem:
+
+```markdown
+## Atual
+
+**Bloco 1 · Começar**
+
+### Segunda · Pernas
+- Agachamento · 3 × 8
+
+### Quinta · Costas
+- Remada · 3 × 8
+
+## Blocos seguintes
+
+### Bloco 2 · Mais força
+Semanas 5 a 8
+
+#### Segunda · Pernas
+- Agachamento · 4 × 8
+
+#### Quinta · Costas
+- Remada · 4 × 8
+
+## Anteriores
+```
+
+- **Os títulos contam:** `##` para as três partes, `###` para cada bloco em **Blocos seguintes**, e `####` para os treinos
+  dentro dele. Um bloco sem treinos é passado à frente.
+- **O título de um treino** tem os dias, depois ` · `, depois o nome. Sem dias, é para qualquer dia.
+- **Os exercícios** são linhas que começam por `-`. Qualquer outra linha, como um link para um vídeo ou para uma página de um
+  PDF, fica na nota e não aparece na página.
+- **O nome a negrito**, em **Atual**, diz em que bloco estás. Não é preciso.
+
+Quando um bloco acaba, escolhe **Passar ao bloco seguinte**, por baixo do plano, e depois **Começar**. O primeiro dos
+**Blocos seguintes** vai para **Atual**, com o dia em que começou, e o antigo vai para **Anteriores**. Nada se apaga, e nada
+muda até tu escolheres: um bloco pode durar o tempo que precisares. No Obsidian, faz o mesmo mudando o texto de sítio, com
+os títulos dos treinos em `###` dentro de **Atual**.
 
 ## Pessoas
 

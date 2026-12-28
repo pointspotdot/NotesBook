@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { cycleOf } from '../src/cycle.ts';
 import { taskTickedIn } from '../src/habitTasks.ts';
 import { compared, courseAt, planLogged } from '../src/notebookHealth.ts';
-import { planSet, planWeek, readPlan, weekOf } from '../src/healthPlan.ts';
+import { currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf } from '../src/healthPlan.ts';
 
 const NOTE = '# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n';
 
@@ -31,6 +31,35 @@ test('one is added, changed and taken out; the rest of the note stays', () => {
 test('a plan changed meanwhile, or a workout with no name, is refused', () => {
   assert.throws(() => planSet(NOTE, { at: 0, was: 'Arms', name: 'x' }, 'en'), /changed/);
   assert.throws(() => planSet(NOTE, { name: ' ' }, 'en'), /name/);
+});
+
+const BLOCKS = '# Routines\n\n## Current\nSince: 2027-02-08\n\n**Block 1 · Start**\n\n### Monday · Legs\n- Squats · 3 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 2 · Stronger\nWeeks 5 to 8\n\n#### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n#### Friday · Back\n- Rows · 4 × 8\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 0\n#### Sunday · Walk\n';
+
+test('the next block of a plan goes under Current, and the one there under Before', () => {
+  assert.deepEqual([currentBlock(BLOCKS), nextBlock(BLOCKS)], ['Block 1 · Start', 'Block 2 · Stronger']);
+  const second = planNext(BLOCKS, 'Block 2 · Stronger', '2027-03-08');
+  assert.equal(second, '# Routines\n\n## Current\nSince: 2027-03-08\n\n**Block 2 · Stronger**\n\nWeeks 5 to 8\n\n### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n### Friday · Back\n- Rows · 4 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 1 · Start\nSince: 2027-02-08\n\n#### Monday · Legs\n- Squats · 3 × 8\n\n### Block 0\n#### Sunday · Walk\n');
+  assert.deepEqual(readPlan(second), [{ days: [1], name: 'Legs', exercises: ['Squats · 4 × 8'] }, { days: [5], name: 'Back', exercises: ['Rows · 4 × 8'] }]);
+  const third = planNext(second, 'Block 3', '2027-04-05');
+  assert.deepEqual([currentBlock(third), nextBlock(third), readPlan(third).map((x) => x.name)], ['Block 3', null, ['Run']]);
+  assert.throws(() => planNext(third, 'Block 3', '2027-04-05'), /changed/);
+  assert.throws(() => planNext(second, 'Block 2 · Stronger', '2027-03-08'), /changed/, 'a second click starts no other');
+  assert.equal(planNext(BLOCKS.replaceAll('\n', '\r\n'), 'Block 2 · Stronger', '2027-03-08'), second.replaceAll('\n', '\r\n'));
+});
+
+test('a plan in blocks with no Current or Before yet, in the language of the note', () => {
+  const note = '# Rotinas\n\n## Blocos seguintes\n### Bloco 1\n#### Segunda · Pernas\n- Agachamento\n';
+  const first = planNext(note, 'Bloco 1', '2027-03-08');
+  assert.equal(first, '# Rotinas\n\n## Atual\nDesde: 2027-03-08\n\n**Bloco 1**\n\n### Segunda · Pernas\n- Agachamento\n\n## Blocos seguintes\n');
+  const more = planNext('## Atual\nDesde: \n### Terça · Costas\n- Remada\n\n## Próximos blocos\n### Bloco 2\n#### Sexta · Pernas\n', 'Bloco 2', '2027-03-08');
+  assert.ok(more.endsWith('## Próximos blocos\n\n## Anteriores\n### Até 2027-03-08\n#### Terça · Costas\n- Remada\n'), more);
+  // Nothing to keep: no Before.
+  assert.ok(!planNext(`## Atual\nDesde:\n\n${note}`, 'Bloco 1', '2027-03-08').includes('Anteriores'));
+});
+
+test('no block to start: none written, no workouts in it, or only in an aside', () => {
+  for (const text of [NOTE, '## Next blocks\n', '## Next blocks\n### Block 2\n- Squats\n', '%%\n## Next blocks\n### Block 2\n#### Legs\n%%\n', '## Current\n### Next blocks\n#### Block 2\n##### Legs\n']) assert.equal(nextBlock(text), null, text);
+  assert.equal(nextBlock('## Next blocks\n### An idea\nLater.\n### Block 2\n#### Legs\n'), 'Block 2');
 });
 
 test('what of the plan is done this week, Monday to Sunday', () => {

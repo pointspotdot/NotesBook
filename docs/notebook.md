@@ -207,7 +207,8 @@ in Obsidian. The one used last comes first.
   days written, it shows your sleep and your workouts' energy during the period and on the other days.
 - **Training plan:** **+ Workout** gives a workout its days of the week and its exercises. **I did this workout** puts it
   in the training log, with the exercises to correct there. The plan is in the routines' note, so you can also write it
-  in Obsidian: under **Current**, a heading like `### Monday, Thursday · Legs` and an exercise on each line.
+  in Obsidian: under **Current**, a heading like `### Monday, Thursday · Legs` and an exercise on each line. For a plan
+  that changes every few weeks, see [A training plan in blocks](#a-training-plan-in-blocks).
 - **The month:** each day with its workouts, steps and sleep. For each workout, choose the energy from 1 to 5 and write
   how it went: it goes to the training log.
 - **Notes for the month:** the measurements and how you felt, when you have a monthly note with those parts.
@@ -218,6 +219,54 @@ in Obsidian. The one used last comes first.
 
 These pages show what is written and nothing more: they don't say what it means for your health. The files the phone
 app writes can't be edited, so they don't open.
+
+### A training plan in blocks
+
+Some plans change every few weeks: the same workouts for a month, then others. Write all of it once, in the routines' note,
+and the page shows only the block you are on.
+
+1. On the **Health** page, choose **+ Workout** and save the first one. This makes the note, called `Routines`, if there is
+   none yet.
+2. Beside **Training plan**, choose **Open the note**.
+3. Under **Current**, write the workouts of the block you are starting with.
+4. Under **Next blocks**, write the others, in order:
+
+```markdown
+## Current
+
+**Block 1 · Start**
+
+### Monday · Legs
+- Squats · 3 × 8
+
+### Thursday · Back
+- Rows · 3 × 8
+
+## Next blocks
+
+### Block 2 · Stronger
+Weeks 5 to 8
+
+#### Monday · Legs
+- Squats · 4 × 8
+
+#### Thursday · Back
+- Rows · 4 × 8
+
+## Before
+```
+
+- **The headings matter:** `##` for the three parts, `###` for each block under **Next blocks**, and `####` for the workouts
+  in it. A block with no workouts is passed over.
+- **A workout's heading** has the days, then ` · `, then its name. With no days, it is for any day.
+- **Exercises** are lines that start with `-`. Any other line, such as a link to a video or to a page of a PDF, stays in the
+  note and doesn't show on the page.
+- **The name in bold**, under **Current**, says which block you are on. It isn't needed.
+
+When a block is over, choose **Start the next block** under the plan, then **Start it**. The first of the **Next blocks** goes
+to **Current** with the day it started, and the old one goes to **Before**. Nothing is deleted, and nothing changes until
+you choose it: a block can take as long as you need. In Obsidian, do the same by moving the text, with the workouts'
+headings at `###` under **Current**.
 
 ## People
 

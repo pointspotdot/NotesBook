@@ -2294,9 +2294,29 @@ async function showHealth(folder, mine) {
       el('div', { class: 'plan-does' }, did, change.button), change.form, change.wrong));
   };
   const adding = workoutForm(w.addWorkout);
+  // A plan in blocks: the next one starts after saying what happens to this one.
+  const starting = () => {
+    const next = p.routine?.next;
+    if (!next || book.readOnly) return null;
+    const wrong = el('p', { class: 'status bad', role: 'status' });
+    const show = (on) => { sure.hidden = !on; button.setAttribute('aria-expanded', String(on)); };
+    const button = el('button', { type: 'button', class: 'button small', text: w.nextBlock, 'aria-expanded': 'false', on: { click: () => show(sure.hidden) } });
+    const sure = el('div', { class: 'next-block', hidden: true }, el('p', { text: w.nextBlockSays(next) }), el('div', { class: 'plan-does' },
+      el('button', { type: 'button', class: 'button small main', text: w.startBlock, on: { click: async (e) => {
+        e.target.disabled = true;
+        try {
+          await ask('/api/notebook/plan-next', { divider: folder, next });
+          await again();
+        } catch (err) {
+          e.target.disabled = false;
+          wrong.textContent = err instanceof TypeError ? w.failed : err.message;
+        }
+      } } }), el('button', { type: 'button', class: 'button small', text: w.notNowBlock, on: { click: () => { show(false); button.focus(); } } })));
+    return el('div', { class: 'starts-block' }, button, sure, wrong);
+  };
   const routine = plan.length ? el('section', {}, el('h2', {}, w.plan, el('a', { class: 'small open-note', href: to.note(p.routine.note), text: w.openNote })),
-    el('p', { class: 'soft small', text: w.planDone(plan.filter((x) => x.done).length, plan.length) }), el('ul', { class: 'plan' }, plan.map(planned)), adding.button, adding.form, adding.wrong)
-    : p.routine || !book.readOnly ? part(w.plan, p.routine?.note, p.routine?.words.length ? el('ul', { class: 'said-lines' }, p.routine.words.map((x) => el('li', { text: x }))) : null, adding.button, adding.form, adding.wrong) : null;
+    el('p', { class: 'soft small', text: [p.routine.block, w.planDone(plan.filter((x) => x.done).length, plan.length)].filter(Boolean).join(' · ') }), el('ul', { class: 'plan' }, plan.map(planned)), adding.button, adding.form, adding.wrong, starting())
+    : p.routine || !book.readOnly ? part(w.plan, p.routine?.note, p.routine?.words.length ? el('ul', { class: 'said-lines' }, p.routine.words.map((x) => el('li', { text: x }))) : null, adding.button, adding.form, adding.wrong, starting()) : null;
 
   const phone = folded(w.phoneFiles, p.phone);
   phone?.querySelector('summary').after(el('p', { class: 'soft small', text: w.phoneOnly }));
