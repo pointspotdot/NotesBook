@@ -5,7 +5,7 @@
 
 import { $, el } from './core.js';
 import { ask, book, problem, w } from './notebookapp.js';
-import { dayOf, locale, longDay, when } from './notebookdates.js';
+import { dayOf, locale, localDay, longDay, when } from './notebookdates.js';
 import { colour, obsidian, to } from './notebooklinks.js';
 
 /** The page being shown, where the notebook's own look is. */
@@ -177,6 +177,22 @@ export function folding(part, name, left, inside, beside = null, heading = 'h2')
   };
   draw();
   return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el(heading, {}, button), beside), body), draw };
+}
+
+/**
+ * Days as labels, by month, each with who was there when it's said (`withWhom`: what that is, for its hint).
+ * @param {{ date: string, note: string, with?: { name: string, note: string }[] }[]} days
+ */
+export function workedDays(days, withWhom = '') {
+  const byMonth = Map.groupBy(days, (d) => d.date.slice(0, 7));
+  return el('span', { class: 'worked-days' }, [...byMonth.values()].map((month) => el('span', { class: 'worked-month' },
+    el('span', { class: 'soft', text: localDay(month[0].date).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) }),
+    el('span', { class: 'worked-each' }, month.map((d) => {
+      const day = localDay(d.date);
+      return el('span', {},
+        el('a', { class: 'worked-day', href: to.note(d.note), title: day.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), text: day.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }),
+        d.with?.length ? el('span', { class: 'soft worked-with', title: withWhom }, d.with.flatMap((p, i) => [i ? ', ' : '', el('a', { href: to.note(p.note), text: p.name })])) : null);
+    })))));
 }
 
 /** The month each calendar was left on: coming back from a note finds it again. */

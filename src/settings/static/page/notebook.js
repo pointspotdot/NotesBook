@@ -16,7 +16,7 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, lastTab, tabLine, folding } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, lastTab, tabLine, folding, workedDays } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -28,6 +28,7 @@ import { showShelf } from './shelfpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf, onShelf } from './titleparts.js';
+import { aboutPerson, birthdayText, inDays } from './personparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -325,15 +326,7 @@ function daysDrawn(list) {
   if (list.heat) return heatmap(list.heat);
   if (list.table) return titlesDrawn(list.table);
   if (!list.days.length) return el('span', { class: 'worked-days' }, el('span', { class: 'soft', text: w.noDaysYet }));
-  const months = Map.groupBy(list.days, (d) => d.date.slice(0, 7));
-  return el('span', { class: 'worked-days' }, [...months.values()].map((days) => el('span', { class: 'worked-month' },
-    el('span', { class: 'soft', text: localDay(days[0].date).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) }),
-    el('span', { class: 'worked-each' }, days.map((d) => {
-      const day = localDay(d.date);
-      return el('span', {},
-        el('a', { class: 'worked-day', href: to.note(d.note), title: day.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), text: day.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }),
-        d.with.length ? el('span', { class: 'soft worked-with', title: list.withWhom }, d.with.flatMap((p, i) => [i ? ', ' : '', el('a', { href: to.note(p.note), text: p.name })])) : null);
-    })))));
+  return workedDays(list.days, list.withWhom);
 }
 
 // A file let go outside the text would open in place of the notebook.
@@ -1114,7 +1107,7 @@ function runeDays(note, mine) {
   const show = async () => {
     const days = await ask(`/api/notebook/drawn?note=${encodeURIComponent(note)}`).catch(() => null);
     if (!days || mine !== turn) return;
-    dom.replaceChildren(el('h2', {}, w.daysDrawn, days.length ? el('span', { class: 'soft', text: ` ${days.length}` }) : null), days.length ? daysDrawn({ days: days.map((d) => ({ ...d, with: [] })) }) : el('p', { class: 'soft', text: w.notDrawn }));
+    dom.replaceChildren(el('h2', {}, w.daysDrawn, days.length ? el('span', { class: 'soft', text: ` ${days.length}` }) : null), days.length ? workedDays(days.map(({ date, note: at }) => ({ date, note: at }))) : el('p', { class: 'soft', text: w.notDrawn }));
   };
   void show();
   return dom;
@@ -1188,15 +1181,6 @@ async function showMisc(folder, mine) {
   }, close() {}, get stuck() { return Boolean(!adding.form.hidden && text.isConnected && text.value.trim()); } });
 }
 const lockedSheet = (l) => el('li', { class: 'sheet locked-sheet' }, el('a', { class: 'title', href: obsidian(l.file), text: l.name }), el('div', { class: 'says' }, el('p', { class: 'soft', text: `🔒 ${w.lockedNote}` })), el('span', { class: 'soft small', text: w.openObsidian }));
-
-/** "17 November", with the year when it's said. */
-function birthdayText(p) {
-  if (!p.on) return p.birthday;
-  const year = /\d{4}/.exec(p.birthday)?.[0];
-  // Without a year, one that has a 29 February.
-  return localDay(`${year ?? 2000}-${p.on}`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
-}
-const inDays = (date) => (daysTo(date) < 14 ? new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(daysTo(date), 'day') : shortDay(localDay(date)));
 
 /** The birthday and how you met, to fill in or to change; `extra` goes before them. */
 function personForm(label, send, value = {}, ...extra) {
@@ -1322,50 +1306,6 @@ function withPart(date, mine, other = false) {
   } } }, name, names, el('button', { class: 'button', text: w.add })), says].filter(Boolean));
   void show();
   return { box, show };
-}
-
-/** A task on the page of someone it's with: ticked there, it stays until the page is opened again. */
-function taskWith(t, note) {
-  const about = taskWords({ ...t, with: t.with && { who: t.with.who.filter((x) => x.note !== note) } }, t.listName, t.list, t.repeats);
-  const day = t.due ? dayTag(t.due, t.due < dayOf(new Date())) : null;
-  if (!t.id || book.readOnly) return el('div', { class: 'one task' }, el('div', { class: 'line' }, taskMark(t), about), day);
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const box = el('input', { type: 'checkbox', on: { change: async () => {
-    box.disabled = true;
-    try {
-      await ask(`/api/notebook/${t.list ? 'tick' : 'task'}`, { date: dayOf(new Date()), list: t.list, id: t.id, title: t.title, checked: box.checked });
-      line.classList.toggle('ticked', box.checked);
-      says.textContent = '';
-    } catch (e) {
-      box.checked = !box.checked;
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-    }
-    box.disabled = false;
-  } } });
-  const line = el('label', { class: 'line can' }, box, about);
-  return el('div', { class: 'one task' }, line, day, says);
-}
-
-/** Under a person's note: the birthday, the days together and the notes that speak of them. */
-function aboutPerson(note, mine) {
-  const facts = el('p', { class: 'soft person-line', hidden: true });
-  const dom = el('div', {});
-  let shown = '';
-  const refresh = async () => {
-    const p = await ask(`/api/notebook/person?note=${encodeURIComponent(note)}`).catch(() => undefined);
-    if (p === undefined || mine !== turn || shown === (shown = JSON.stringify(p))) return;
-    const said = p && [p.person.birthday && `🎂 ${birthdayText(p.person)}`, p.person.next?.turns && w.turnsOn(p.person.next.turns, inDays(p.person.next.date)), p.person.met].filter(Boolean).join(' · ');
-    facts.hidden = !said;
-    facts.textContent = said || '';
-    dom.replaceChildren(...(p ? [
-      p.tasks ? el('section', {}, el('h2', {}, w.toDoWith), p.tasks.map((t) => taskWith(t, note))) : null,
-      p.events ? el('section', {}, el('h2', {}, w.nextWith), p.events.map((e) => el('div', { class: 'line event' }, el('span', { class: 'time', text: [e.date === dayOf(new Date()) ? w.today : shortDay(localDay(e.date)), e.start].filter(Boolean).join(' ') }),
-        el('span', { class: 'what' }, el('span', { text: e.title.trim() || w.noTitle }), e.others.length ? el('span', { class: 'soft small of-whom', text: w.andWith(e.others.join(', ')) }) : null)))) : null,
-      p.days.length ? el('section', {}, el('h2', {}, w.daysTogether, el('span', { class: 'soft', text: ` ${p.days.length}` })), daysDrawn({ days: p.days.map((d) => ({ ...d, with: [] })) })) : null,
-      p.mentions.length ? el('section', {}, el('h2', { text: w.speaksOf }), el('ul', { class: 'list' }, p.mentions.map((n) => row(n, { swatch: true })))) : null,
-    ].filter(Boolean) : []));
-  };
-  return { facts, dom, refresh };
 }
 
 const reader = (file, at) => el('iframe', { title: file.split('/').at(-1).replace(/\.pdf$/i, ''), src: `/api/notebook/book?book=${encodeURIComponent(file)}#${at ? `page=${at}&` : ''}view=FitH` });
