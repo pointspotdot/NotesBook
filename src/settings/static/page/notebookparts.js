@@ -3,10 +3,15 @@
 // The pieces that more than one of the notebook's pages is made of: a note in a list, a month, a habit, a small form,
 // and what is typed straight into a note.
 
-import { el } from './core.js';
+import { $, el } from './core.js';
 import { ask, book, problem, w } from './notebookapp.js';
 import { dayOf, locale, longDay, when } from './notebookdates.js';
 import { colour, to } from './notebooklinks.js';
+
+/** The page being shown, where the notebook's own look is. */
+export const page = $('#page');
+/** How many of a long list show at first. */
+export const SHOWN = 12;
 
 export const failed = (e) => {
   console.error(e); // a mistake in the page says the same as no answer: this tells them apart
@@ -20,6 +25,37 @@ export const row = (n, extra = {}) => el('li', {}, el('a', { class: 'row', href:
   el('span', { class: 'when', text: extra.when ?? when(n.changed) })));
 
 export const folded = (name, list, inside = (n) => row(n)) => (list.length ? el('details', { class: 'fold' }, el('summary', { text: `${name} ${list.length}` }), el('ul', { class: 'list' }, list.map(inside))) : null);
+
+/** A part of a section, with its notes. */
+export function chapter(ch) {
+  const ul = el('ul', { class: 'list' }, ch.notes.slice(0, SHOWN).map((n) => row(n)));
+  const all = ch.notes.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(ch.notes.length), on: { click: () => {
+    ul.replaceChildren(...ch.notes.map((n) => row(n)));
+    all?.remove();
+  } } }) : null;
+  return el('section', {}, ch.name ? el('h2', { text: ch.name }) : el('div', { class: 'inline' }), ul, all);
+}
+
+/** What was just done, at the foot of the page (Settings has its own way). It goes by itself, or with `stay` on another page.
+ * @param {(() => unknown) | null} undo */
+export function sayHere(text, stay = false, undo = null) {
+  page.querySelector('.said-here')?.remove();
+  const said = el('div', { class: 'said-here', role: 'status' }, el('span', { text }),
+    undo && el('button', { type: 'button', class: 'button small', text: w.undo, on: { click: () => { said.remove(); void undo?.(); } } }));
+  page.append(said);
+  if (!stay) setTimeout(() => said.remove(), Math.max(undo ? 15_000 : 5000, text.length * 70));
+}
+
+/** Asks before what can't be undone, on the notebook's own pages: the settings' confirmDialog is only in their screens. */
+export function sureTo(title, lines, ok) {
+  return new Promise((done) => {
+    const box = el('dialog', { class: 'sure', 'aria-label': title, on: { close: () => (box.remove(), done(box.returnValue === 'ok')) } },
+      el('h2', { text: title }), lines.map((text) => el('p', { text })),
+      el('form', { method: 'dialog', class: 'choices' }, el('button', { class: 'button', value: '', text: w.cancel }), el('button', { class: 'button main', value: 'ok', text: ok })));
+    page.append(box); // where the notebook's own look is
+    box.showModal();
+  });
+}
 
 /** The month each calendar was left on: coming back from a note finds it again. */
 export const months = new Map();

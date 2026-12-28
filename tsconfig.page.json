@@ -8,5 +8,5 @@
     "noImplicitAny": false
   },
   "include": [],
-  "files": ["src/settings/static/page/healthpage.js"]
+  "files": ["src/settings/static/page/healthpage.js", "src/settings/static/page/taskparts.js", "src/settings/static/page/linearparts.js"]
 }

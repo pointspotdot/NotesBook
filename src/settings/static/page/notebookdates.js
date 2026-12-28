@@ -21,3 +21,5 @@ export function when(iso) {
 export const two = (n) => String(n).padStart(2, '0');
 export const dayOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 export const longDay = (date) => localDay(date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', ...(date.startsWith(dayOf(new Date()).slice(0, 4)) ? {} : { year: 'numeric' }) }).replace(/^./, (c) => c.toUpperCase());
+/** How many days from today: less than 0 when it's past. */
+export const daysTo = (date) => Math.round((localDay(date).getTime() - localDay(dayOf(new Date())).getTime()) / 86_400_000);

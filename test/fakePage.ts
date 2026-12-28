@@ -95,5 +95,5 @@ export class FakeElement {
 }
 
 export const body = new FakeElement('body');
-export const document = { createElement: (tag: string) => new FakeElement(tag), querySelector: (s: string) => body.querySelector(s), activeElement: null as FakeElement | null };
+export const document = { createElement: (tag: string) => new FakeElement(tag), querySelector: (s: string) => (s === '#page' ? body : body.querySelector(s)), activeElement: null as FakeElement | null };
 Object.assign(globalThis, { document, location: { hash: '' } });

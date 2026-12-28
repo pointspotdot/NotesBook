@@ -16,15 +16,15 @@ import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, 
 import { recipeFacts, recipeIn, scaled, servesOf } from './recipes.js';
 import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
-import { locale, localDay, shortDay, when, two, dayOf, longDay } from './notebookdates.js';
+import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, sayHere, sureTo } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
+import { linearPick, issueChoices, newIssue, priorityPick, dayPick, itsLink, itsPage } from './linearparts.js';
+import { whoNames, whoWith, titled, listDot, taskWords, taskMark, dayTag, nearDays, pencil, bin } from './taskparts.js';
 
-const SHOWN = 12;
 /** Of each part of an area. */
 const FEW = 6;
-const page = $('#page');
 const screens = $('#screens');
 const find = $('#find');
 let more = false;
@@ -541,15 +541,6 @@ const chaptersLeft = (list, bar) => {
   bar.count(some.reduce((n, ch) => n + ch.notes.length, 0));
   return some;
 };
-
-function chapter(ch) {
-  const ul = el('ul', { class: 'list' }, ch.notes.slice(0, SHOWN).map((n) => row(n)));
-  const all = ch.notes.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(ch.notes.length), on: { click: () => {
-    ul.replaceChildren(...ch.notes.map((n) => row(n)));
-    all.remove();
-  } } }) : null;
-  return el('section', {}, ch.name ? el('h2', { text: ch.name }) : el('div', { class: 'inline' }), ul, all);
-}
 
 async function showFolder(folder, mine) {
   const kind = divider(folder)?.kind;
@@ -2110,7 +2101,6 @@ function birthdayText(p) {
   const year = /\d{4}/.exec(p.birthday)?.[0];
   return localDay(year ? `${year}${p.next.date.slice(4)}` : p.next.date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
 }
-const daysTo = (date) => Math.round((localDay(date) - localDay(dayOf(new Date()))) / 86_400_000);
 const inDays = (date) => (daysTo(date) < 14 ? new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(daysTo(date), 'day') : shortDay(localDay(date)));
 
 /** The birthday and how you met, to fill in or to change; `extra` goes before them. */
@@ -2590,15 +2580,6 @@ function wayBack(note) {
   return el('a', { class: 'plain', href: d ? to.folder(d.folder) : '#/today', text: `← ${d ? nameOf(d) : w.today}` });
 }
 
-/** What was just done, at the foot of the page (Settings has its own way). It goes by itself, or with `stay` on another page. */
-function sayHere(text, stay = false, undo = null) {
-  page.querySelector('.said-here')?.remove();
-  const said = el('div', { class: 'said-here', role: 'status' }, el('span', { text }),
-    undo && el('button', { type: 'button', class: 'button small', text: w.undo, on: { click: () => { said.remove(); void undo(); } } }));
-  page.append(said);
-  if (!stay) setTimeout(() => said.remove(), Math.max(undo ? 15_000 : 5000, text.length * 70));
-}
-
 /** Another name or place for the open note, at the end of its menu. */
 function placeItems(note, place, back) {
   if (place.stays) return [{ says: w.noteStays }];
@@ -3047,75 +3028,6 @@ async function showFound(query, mine) {
     el('ul', { class: 'list' }, list.map((n) => row(n, { swatch: true }))));
 }
 
-/**
- * Who a task or an event is with, chosen from a small icon at its line's end. `it`: what the service finds it by;
- * `done` when it's closed and something changed.
- */
-const whoWith = (it, title, now, repeats, done) => {
-  const button = el('button', { type: 'button', class: 'pencil who', title: w.withWhom, 'aria-label': `${w.withWhom}: ${title}`, 'aria-haspopup': 'dialog', 'data-key': `who ${it.id ?? it.event}`, on: { click: async () => {
-    let its = now;
-    let changed = false;
-    let busy = false;
-    const names = el('datalist', { id: 'who-names' });
-    const name = el('input', { type: 'text', 'aria-label': w.personName, placeholder: w.personName, list: 'who-names', maxlength: 80, autocomplete: 'off' });
-    const here = el('ul', { 'aria-label': w.withWhom });
-    const says = el('p', { class: 'soft small', role: 'status' });
-    const once = el('input', { type: 'checkbox', on: { change: () => void send({ once: once.checked }) } });
-    let known = { known: [], makes: false };
-    const draw = () => {
-      const all = its?.who ?? [];
-      here.hidden = !all.length;
-      here.replaceChildren(...all.map((x) => el('li', {}, x.name, el('button', { type: 'button', class: 'take-out', 'aria-label': w.takeOutOne(x.name), title: w.takeOutOne(x.name), text: '×', on: { click: () => void send({ remove: x.link }) } }))));
-      names.replaceChildren(...known.known.filter((n) => !all.some((x) => x.name.toLowerCase() === n.toLowerCase())).map((n) => el('option', { value: n })));
-      once.checked = its?.once === true;
-    };
-    const send = async (sent) => {
-      if (busy) return;
-      busy = true;
-      try {
-        const got = await ask('/api/notebook/who', { ...it, ...sent });
-        if (got.unknown) {
-          const as = (text, how) => el('button', { type: 'button', class: 'plain', text, on: { click: () => void send({ ...sent, how }) } });
-          says.replaceChildren(`${w.noPerson(sent.name.trim())} `, ...[known.makes ? as(w.makePerson, 'make') : null, ' ', as(w.onlyName, 'name')].filter(Boolean));
-        } else {
-          its = got.with;
-          changed = true;
-          if (sent.name) name.value = '';
-          says.replaceChildren();
-          draw();
-          name.focus();
-        }
-      } catch (e) {
-        says.textContent = e instanceof TypeError ? w.failed : e.message;
-        draw();
-      }
-      busy = false;
-    };
-    const box = el('div', { class: 'who-box', popover: 'auto', role: 'dialog', 'aria-label': `${w.withWhom}: ${title}`, on: { toggle: async (e) => {
-      if (e.newState !== 'closed') return;
-      box.remove();
-      if (changed) await done();
-      page.querySelector(`[data-key="${CSS.escape(button.dataset.key)}"]`)?.focus();
-    } } }, here, el('form', { on: { submit: (e) => {
-      e.preventDefault();
-      if (name.value.trim()) void send({ name: name.value });
-    } } }, name, names), repeats ? el('label', { class: 'soft small' }, once, w.onlyThisTime) : null, says);
-    draw();
-    page.append(box);
-    box.showPopover();
-    const at = button.getBoundingClientRect();
-    const high = box.offsetHeight;
-    box.style.left = `${Math.max(8, Math.min(at.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
-    box.style.top = `${at.bottom + high + 8 > innerHeight && at.top > high ? at.top - high : at.bottom - 6}px`;
-    name.focus();
-    known = await ask('/api/notebook/with').catch(() => known);
-    draw();
-  } } });
-  return button;
-};
-/** The names of who a line is with, each a link to their note. */
-const whoNames = (its) => (its?.who ?? []).flatMap((x, i) => [i ? ', ' : '', x.note ? el('a', { href: to.note(x.note), text: x.name }) : x.name]).filter(Boolean);
-
 function agenda(g, date, again, other = false) {
   if (!book.google) return el('p', { class: 'soft' }, w.noGoogle, ' ', el('a', { href: '#/accounts', text: w.connectGoogle }));
   if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
@@ -3132,241 +3044,6 @@ function agenda(g, date, again, other = false) {
 
 /** Whether anything fills the day's agenda: Google, or Linear's issues. */
 const plans = () => book.google || book.linear;
-/** A list from Linear to choose one of, read when it's opened: a button until then. */
-function linearPick(name, about, read, choose, done) {
-  const says = el('span', { class: 'soft small', role: 'status' });
-  const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const button = el('button', { type: 'button', class: 'plain small', text: name, 'aria-label': `${name}: ${about}`, on: { click: async () => {
-    button.disabled = true;
-    says.textContent = '';
-    try {
-      const all = await read();
-      const back = () => {
-        pick.replaceWith(button);
-        button.focus();
-      };
-      const pick = el('select', { 'aria-label': `${name}: ${about}`, on: { change: async () => {
-        pick.disabled = true;
-        try {
-          const it = all[pick.value];
-          await choose(it);
-          pick.remove();
-          says.textContent = done(it.name);
-        } catch (e) {
-          back();
-          wrong(e);
-        }
-      }, keydown: (e) => {
-        if (e.key !== 'Escape') return;
-        e.stopPropagation();
-        back();
-      } } }, el('option', { value: '', disabled: true, selected: true, text: all.length ? `${name}…` : w.noneInLinear }), all.map((x, i) => el('option', { value: String(i), text: x.name })));
-      button.replaceWith(pick);
-      pick.focus();
-    } catch (e) {
-      wrong(e);
-    }
-    button.disabled = false;
-  } } });
-  return el('span', { class: 'linear-pick' }, button, says);
-}
-/** Where a new issue goes: the team, when there is more than one, and the person, you unless another is chosen. */
-function issueChoices() {
-  const box = el('span', { class: 'issue-choices' });
-  let read = null;
-  let team = null;
-  let person = null;
-  return {
-    box,
-    read: () => (read ??= ask('/api/notebook/linear-teams').then(({ me, teams }) => {
-      if (!teams.length) throw new Error(w.noTeams);
-      person = el('select', { 'aria-label': w.giveTo });
-      team = el('select', { 'aria-label': w.team, hidden: teams.length === 1, on: { change: () => people() } }, teams.map((t) => el('option', { value: t.id, text: t.name })));
-      const people = () => {
-        const all = teams.find((t) => t.id === team.value).people;
-        person.replaceChildren(el('option', { value: me, text: w.toMe }), ...all.filter((x) => x.id !== me).map((x) => el('option', { value: x.id, text: x.name })));
-      };
-      people();
-      box.replaceChildren(team, person);
-    }).catch((e) => {
-      read = null;
-      throw e;
-    })),
-    chosen: () => ({ team: team.value, person: person.value }),
-  };
-}
-/** Makes an issue. The same words sent again after an error keep their ID, so that there's only one. */
-const newIssue = () => {
-  let last = { said: '', id: '' };
-  return async (it) => {
-    const said = JSON.stringify(it);
-    if (last.said !== said) last = { said, id: crypto.randomUUID() };
-    const made = await ask('/api/notebook/linear-create', { ...it, id: last.id });
-    last = { said: '', id: '' };
-    return made;
-  };
-};
-
-const moveIt = (t) => linearPick(w.changeState, t.title, async () => (await ask(`/api/notebook/linear-states?id=${encodeURIComponent(t.id)}`)).states,
-  (s) => ask('/api/notebook/linear-state', { id: t.id, state: s.id }), w.movedTo);
-const giveIt = (t) => linearPick(w.giveTo, t.title, async () => (await ask(`/api/notebook/linear-people?id=${encodeURIComponent(t.id)}`)).people,
-  (p) => ask('/api/notebook/linear-assign', { id: t.id, person: p.id }), w.givenTo);
-
-/** Linear's priorities, with none first. */
-const priorityPick = (title, now, chosen) => {
-  const pick = el('select', { class: `priority${now ? '' : ' none'}`, 'aria-label': `${w.priority}: ${title}`, on: { change: () => chosen(pick.value) } },
-    now === null ? el('option', { value: '-', disabled: true, text: `${w.priority}…` }) : null, Object.entries(w.priorities).map(([v, text]) => el('option', { value: v, text })));
-  pick.value = now ?? '-';
-  return pick;
-};
-/** The day as a button, and a field once it's pressed; leaving the field, or Enter, keeps what it says. */
-const dayPick = (title, now, chosen) => {
-  const name = `${w.issueDay}: ${title}`;
-  const button = el('button', { type: 'button', class: `plain its-day${now && daysTo(now) < 0 ? ' late' : ''}`, 'aria-label': now ? `${name}, ${longDay(now)}` : name, text: now ? shortDay(localDay(now)) : w.issueDay, on: { click: () => {
-    const field = el('input', { type: 'date', value: now ?? '', 'aria-label': name });
-    let left = false;
-    const close = (keep) => {
-      if (left) return;
-      // Half a date is neither a day nor none.
-      const value = keep && !field.validity.badInput ? field.value : now ?? '';
-      left = true;
-      field.replaceWith(button);
-      if (value !== (now ?? '')) chosen(value);
-      else button.focus();
-    };
-    field.addEventListener('blur', () => close(true));
-    field.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      close(e.key === 'Enter');
-    });
-    button.replaceWith(field);
-    field.focus();
-  } } });
-  return button;
-};
-/** The day and the priority of an issue in the tasks, which don't say which it has. */
-const dayAndPriority = (t) => {
-  const says = el('span', { class: 'soft small', role: 'status' });
-  const box = el('span', { class: 'linear-pick' });
-  const send = async (what, value, said) => {
-    says.textContent = '';
-    try {
-      await ask('/api/notebook/linear-change', { id: t.id, what, value });
-      says.textContent = said;
-    } catch (e) {
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-      draw();
-    }
-  };
-  const draw = () => box.replaceChildren(priorityPick(t.title, null, (v) => void send('priority', v, `${w.priority}: ${w.priorities[v]}.`)),
-    dayPick(t.title, null, (v) => void send('due', v, `${w.issueDay}: ${longDay(v)}.`)),
-    el('button', { type: 'button', class: 'plain', text: w.noDate, 'aria-label': `${w.noDate}: ${t.title}`, on: { click: () => void send('due', '', `${w.noDate}.`) } }), says);
-  draw();
-  return box;
-};
-/** What can be changed of an issue in the tasks, behind one button. */
-const changeIssue = (t) => {
-  const box = el('span', { class: 'changes', hidden: true });
-  const button = el('button', { type: 'button', class: 'plain', text: w.changeIt, 'aria-label': `${w.changeIt}: ${t.title}`, 'aria-expanded': 'false', on: { click: () => {
-    if (!box.firstChild) box.append(moveIt(t), giveIt(t), dayAndPriority(t));
-    box.hidden = !box.hidden;
-    button.setAttribute('aria-expanded', String(!box.hidden));
-  } } });
-  return [button, box];
-};
-
-/** A Linear issue's own page, and the way to give it to someone: beside its line, so that a click there doesn't tick it. */
-const itsPage = (t) => {
-  if (!t.url) return null;
-  const [button, box] = t.id && !t.checked && !book.readOnly && book.linear ? changeIssue(t) : [];
-  return el('span', { class: 'in-linear' }, button, itsLink(t), box);
-};
-const itsLink = (t) => (t.url ? el('a', { class: 'its-page', href: t.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': w.inLinear(t.title), title: w.inLinear(t.title), text: '↗' }) : null);
-
-/** A task's title. One that is only emojis isn't crossed out when done, which would hide it: it fades. */
-const titled = (title) => el('span', { class: /\p{L}|\p{N}/u.test(title) ? '' : 'signs', text: title });
-
-/** A list's colour is its place among the synced ones: the same on every page, and on the phone. */
-const listDot = (key) => {
-  const at = (book.taskLists ?? []).indexOf(key);
-  return el('span', { class: `list-dot${at < 0 ? '' : ` l${at % 8}`}`, 'aria-hidden': 'true' });
-};
-/** What a task says, and its list below. `more`: said after the list. */
-const taskWords = (t, list, key, repeats, more = []) => el('span', { class: 'what' }, titled(t.title),
-  el('span', { class: 'soft small of-list' }, listDot(key), list, repeats && el('span', { class: 'repeats', role: 'img', 'aria-label': w.repeats, title: w.taskRepeats, text: '↻' }), t.with?.who.length ? el('span', { class: 'of-whom' }, '· ', whoNames(t.with)) : null, ...more));
-const taskMark = (t) => el('span', { class: 'mark', role: 'img', 'aria-label': t.checked ? w.done : w.toDo, text: t.checked ? '✓' : '○' });
-/** A task's day, said as near as it is. */
-const dayTag = (date, late) => {
-  const n = daysTo(date);
-  const said = late && n > -31 || n === 1 ? new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(n, 'day')
-    : n > 1 && n < 14 ? localDay(date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) : shortDay(localDay(date));
-  return el('span', { class: `day-tag${late ? ' late' : ''}`, title: longDay(date), text: said });
-};
-/** The days a task is most often given: [name, YYYY-MM-DD]. Next week is its Monday. */
-const nearDays = () => {
-  const on = (n) => dayOf(new Date(new Date().setHours(12, 0, 0, 0) + n * 86_400_000));
-  return [[w.today, on(0)], [w.tomorrow, on(1)], [w.nextWeek, on((8 - new Date().getDay()) % 7 || 7)], [w.noDate, '']];
-};
-
-/** The pencil of a task still to do, in its list's note. `was`: { id, list, title, due, repeats } there; `done` gets the lists' page as it is then. */
-const pencil = (was, name, done) => {
-  const button = el('button', { type: 'button', class: 'pencil', title: w.changeIt, 'aria-label': `${w.changeIt}: ${name}`, 'data-key': `pencil ${was.id}`, on: { click: () => {
-    if (was.repeats) return sayHere(w.taskRepeats);
-    const title = el('input', { type: 'text', maxlength: 500, value: was.title, autocomplete: 'off' });
-    const due = el('input', { type: 'date', value: was.due ?? '', on: { input: () => near() } });
-    const quick = el('div', { class: 'choices near-days', role: 'group', 'aria-label': w.dueOn }, nearDays().map(([text, date]) => el('button', { type: 'button', class: 'button small', value: date, text, title: date ? longDay(date) : null, on: { click: () => {
-      due.value = date;
-      near();
-    } } })));
-    const near = () => {
-      for (const b of quick.children) b.setAttribute('aria-pressed', String(!due.validity.badInput && b.value === due.value));
-    };
-    near();
-    const says = el('p', { class: 'status bad', role: 'status' });
-    const save = el('button', { class: 'button main', text: w.save });
-    const cancel = el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } });
-    const submit = async (e) => {
-      e.preventDefault();
-      if (save.disabled) return;
-      // A day half written isn't one taken out.
-      if (due.validity.badInput) return void due.reportValidity();
-      save.disabled = cancel.disabled = true;
-      try {
-        const page = await ask('/api/notebook/change-task', { list: was.list, id: was.id, was: { title: was.title, due: was.due ?? '' }, title: title.value, due: due.value });
-        box.close();
-        await done(page, button);
-      } catch (err) {
-        says.textContent = err instanceof TypeError ? w.failed : err.message;
-      }
-      save.disabled = cancel.disabled = false;
-    };
-    const box = el('dialog', { class: 'sure place-note', 'aria-label': w.changeTask, on: { cancel: (e) => save.disabled && e.preventDefault(), close: () => box.remove() } },
-      el('h2', { text: w.changeTask }), el('form', { on: { submit } }, el('label', {}, w.taskWords, title), quick, el('label', {}, w.otherDay, due), says, el('div', { class: 'choices' }, save, cancel)));
-    page.append(box); // where the notebook's own look is
-    box.showModal();
-    title.focus();
-  } } });
-  return button;
-};
-
-/** The bin of a Google task: asks first, then the refresh deletes it there. Not for one that repeats, nor for Linear's. `t`: { id, list, title }, without a list as the day has it. */
-const bin = (t, done) => {
-  const button = el('button', { type: 'button', class: 'pencil bin', title: w.inboxDelete, 'aria-label': `${w.inboxDelete}: ${t.title}`, on: { click: async () => {
-    if (!(await sureTo(w.deleteTask, [t.title, w.deleteTaskText], w.inboxDelete))) return button.focus();
-    button.disabled = true;
-    try {
-      const now = await ask('/api/notebook/delete-task', { list: t.list, id: t.id, title: t.said ?? t.title });
-      await done(now);
-      sayHere(w.taskDeleted(t.title));
-    } catch (e) {
-      sayHere(e instanceof TypeError ? w.failed : e.message);
-      button.disabled = false;
-    }
-  } } });
-  return button;
-};
 
 /** Which list the tasks page was left on, and the list and the day of what is added. */
 let onlyList = '';
@@ -4548,17 +4225,6 @@ window.notesbookSave = () => {
   });
   return true;
 };
-
-/** Asks before what can't be undone, on the notebook's own pages: the settings' confirmDialog is only in their screens. */
-function sureTo(title, lines, ok) {
-  return new Promise((done) => {
-    const box = el('dialog', { class: 'sure', 'aria-label': title, on: { close: () => (box.remove(), done(box.returnValue === 'ok')) } },
-      el('h2', { text: title }), lines.map((text) => el('p', { text })),
-      el('form', { method: 'dialog', class: 'choices' }, el('button', { class: 'button', value: '', text: w.cancel }), el('button', { class: 'button main', value: 'ok', text: ok })));
-    page.append(box); // where the notebook's own look is
-    box.showModal();
-  });
-}
 
 function sureToClose() {
   return new Promise((done) => {
