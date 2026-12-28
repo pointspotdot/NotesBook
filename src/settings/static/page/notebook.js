@@ -10,8 +10,10 @@ import { showTemplates } from './templatespage.js';
 import { showTrash } from './trashpage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
+import { askFiles, askImages, forWriting, timed } from './notewriting.js';
+import { dropDown } from './dropdown.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
-import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
+import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian } from './notebooklinks.js';
 import { failed, row, asking, page, SHOWN, chapter, sayHere, sheet, ON_SHELF, plainly, workedDays, cardsOrList } from './notebookparts.js';
@@ -107,120 +109,8 @@ function turnTo(on, cls, ...content) {
   if (top) top.parentNode.after(el('div', { class: 'view-as' }, cardsOrList(on.slice(3), page)));
 }
 
-/** The images shown in a text; what sounds or moves, which Obsidian plays there; and what has a file's ending. */
-const DRAWN = /^image\/(png|jpeg|gif|webp|avif)$/;
-const PLAYS = /\.(mp3|m4a|wav|ogg|oga|opus|flac|mp4|m4v|mov|mkv|webm|3gp)$/i;
-const FILE = /\.(?=\w*[a-z])[a-z\d]{2,12}$/i;
-
-/** Keeps any file next to a note, and gives its link: an image is shown in the text, another is a name to click. */
-async function keepFile(note, file) {
-  if (DRAWN.test(file.type)) return `![[${await keepImage(note, file)}]]`;
-  if (file.size > 300_000_000) throw new Error(w.fileTooBig);
-  const res = await fetch(`/api/notebook/add-file?note=${encodeURIComponent(note)}&name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
-  const got = await res.json().catch(() => ({ error: w.expired }));
-  if (!res.ok) throw new Error(w[got.error] ?? got.error);
-  return `${PLAYS.test(got.file) ? '!' : ''}[[${got.file}]]`;
-}
-
-/** Where a note is written. A link in it opens its note here, and a web address in the browser. `mine` is null for a note that stays when the page turns. */
-const writing = (label, note, says, mine) => new NoteBox({ label, task: w.toDo, mark: w.marked, pictures: {
-  from: note, none: (name) => w.noImage(name), src: (name) => `/api/notebook/note-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(name)}`,
-}, keep: async (file, first) => {
-  // One that couldn't be kept is still said while the others go in.
-  if (first) says.textContent = '';
-  try {
-    return await keepFile(note, file);
-  } catch (e) {
-    says.textContent = [says.textContent, `${file.name}: ${e instanceof TypeError ? w.failed : e.message}`].filter(Boolean).join(' ');
-    says.scrollIntoView({ block: 'nearest' });
-    return null;
-  }
-}, open: async (link) => {
-  says.textContent = '';
-  if (link.url) return void window.open(link.url, '_blank', 'noopener');
-  try {
-    const pdf = /^(.*\.pdf)(?:#(.*))?$/i.exec(link.note);
-    if (pdf) {
-      const { book: there } = await ask(`/api/notebook/find-book?name=${encodeURIComponent(pdf[1])}`);
-      if (mine !== null && mine !== turn) return;
-      const at = /page=(\d+)/.exec(pdf[2] ?? '')?.[1];
-      if (there && roomBeside.matches) openBeside(there, at, topOf(note));
-      else if (there) location.hash = to.book(there, at);
-      else says.textContent = w.noBook(pdf[1]);
-      return;
-    }
-    const [found] = await ask('/api/notebook/links', { note, text: `[[${link.note}]]` });
-    if (mine !== null && mine !== turn) return;
-    if (found?.locked) el('a', { href: obsidian(found.file) }).click();
-    else if (found && closed(found.note)) says.textContent = w.phoneOwn;
-    else if (found) location.hash = to.note(found.note);
-    else if (FILE.test(link.note.replace(/#.*$/, ''))) {
-      const { opens } = await ask('/api/notebook/open-file', { note, name: link.note });
-      if (!opens && (mine === null || mine === turn)) says.textContent = w.inItsFolder;
-    } else says.textContent = w.noNote(link.note);
-  } catch (e) {
-    says.textContent = e instanceof TypeError ? w.failed : e.message;
-  }
-} });
-
-/** Asks for files from the computer, for a text: images only, or any. */
-function askFiles(body, accept) {
-  const file = el('input', { type: 'file', ...(accept ? { accept } : {}), multiple: true, on: { change: () => body.files([...file.files]) } });
-  file.click();
-}
-
-const askImages = (body) => askFiles(body, 'image/png,image/jpeg,image/gif,image/webp,image/avif');
-
-/** Writes the time where the cursor is; Ctrl+; does it too. */
-const addTime = async (body, note) => body.write((await ask(`/api/notebook/stamp?note=${encodeURIComponent(note)}`)).text);
-/** An editor whose Ctrl+; writes the time. */
-function timed(body, note, says) {
-  body.addEventListener('stamp', (e) => {
-    e.preventDefault();
-    addTime(body, note).catch((err) => { says.textContent = err instanceof TypeError ? w.failed : err.message; });
-  });
-  return body;
-}
-
-/** A button with a list under it: `items()` gives [{ text, run, href, deep, on }] each time it opens. */
-function dropDown(name, attrs, items) {
-  const list = el('ul', { class: 'drop', hidden: true });
-  const close = (back) => {
-    list.hidden = true;
-    button.setAttribute('aria-expanded', 'false');
-    if (back) button.focus({ preventScroll: true });
-  };
-  const button = el('button', { type: 'button', class: 'button small', text: name, 'aria-expanded': 'false', ...attrs, on: { click: () => {
-    if (!list.hidden) return close();
-    list.replaceChildren(...items().map((x) => el('li', {}, x.says ? el('p', { text: x.says }) : x.href ? el('a', { href: x.href, text: x.text }) : el('button', { type: 'button', text: x.text, class: x.deep ? `deep${Math.min(x.deep, 4)}` : null, ...(x.on === undefined ? {} : { 'aria-pressed': String(x.on) }), on: { click: () => {
-      close(true);
-      x.run();
-    } } }))));
-    list.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
-    list.querySelector('a, button')?.focus({ preventScroll: true });
-  } } });
-  const dom = el('div', { class: 'dropping', on: {
-    focusout: (e) => !list.hidden && e.relatedTarget && !dom.contains(e.relatedTarget) && close(),
-    keydown: (e) => {
-      if (list.hidden) return;
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        return close(true);
-      }
-      const way = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-      if (!way) return;
-      e.preventDefault();
-      const all = [...list.querySelectorAll('a, button')];
-      all[(all.indexOf(document.activeElement) + way + all.length) % all.length].focus();
-    },
-  } }, button, list);
-  dom.close = close;
-  return dom;
-}
-addEventListener('pointerdown', (e) => {
-  for (const d of document.querySelectorAll('.dropping')) if (!d.contains(e.target)) d.close();
-});
+/** Where a note is written, with what it asks of the page. `mine` is null for a note that stays when the page turns. */
+const writing = (label, note, says, mine) => new NoteBox({ label, task: w.toDo, mark: w.marked, ...forWriting(note, says, mine, openBook) });
 
 /** The year each heatmap shows, by its property: drawing it again doesn't take it back. */
 const heatYears = new Map();
@@ -498,6 +388,12 @@ async function showSheets(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
 }
 
+/** Opens a PDF beside the page or, in a narrow window, on its own. With `stay`, one that is open already stays on the page it's on. */
+function openBook(file, at, folder, stay = false) {
+  if (!roomBeside.matches) location.hash = to.book(file, at);
+  else openBeside(file, stay && held.book?.file === file ? undefined : at, folder);
+}
+
 /** Opens a note or a PDF beside the page or, in a narrow window, on its own: an oracle, a pattern. */
 function showFile(file, folder) {
   if (roomBeside.matches) openBeside(file.note ?? file.book, undefined, folder);
@@ -733,9 +629,7 @@ function reading(note, mine, saved) {
   const here = `note=${encodeURIComponent(note)}`;
   let now = null;
   const open = () => {
-    if (!roomBeside.matches) return void (location.hash = to.book(now.book, now.page ?? ''));
-    // Already open, it stays on the page it's on.
-    openBeside(now.book, held.book?.file !== now.book && now.page ? String(now.page) : undefined, topOf(note));
+    openBook(now.book, now.page ? String(now.page) : undefined, topOf(note), true);
   };
   const doing = async (work) => {
     says.textContent = '';

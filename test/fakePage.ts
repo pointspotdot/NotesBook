@@ -130,5 +130,14 @@ export class FakeElement {
 }
 
 export const body = new FakeElement('body');
-export const document = { createElement: (tag: string) => new FakeElement(tag), querySelector: (s: string) => (s === '#page' ? body : body.querySelector(s)), activeElement: null as FakeElement | null };
+export const document = {
+  createElement: (tag: string) => new FakeElement(tag),
+  querySelector: (s: string) => (s === '#page' ? body : body.querySelector(s)),
+  activeElement: null as FakeElement | null,
+  listeners: new Map<string, ((e: any) => unknown)[]>(),
+  addEventListener(name: string, fn: (e: any) => unknown) { this.listeners.set(name, [...(this.listeners.get(name) ?? []), fn]); },
+  removeEventListener(name: string, fn: (e: any) => unknown) { this.listeners.set(name, (this.listeners.get(name) ?? []).filter((x) => x !== fn)); },
+  /** What is listened for on the whole page. */
+  async happens(name: string, e: object) { await Promise.all((this.listeners.get(name) ?? []).map((fn) => fn(e))); },
+};
 Object.assign(globalThis, { document, location: { hash: '' } });
