@@ -33,9 +33,10 @@ project itself. They may still apply when the Workspace account signs in: see st
     and the **Authorized domains** are for apps that Google verifies, and yours doesn't need that (see step 5). A logo
     may even start a verification. Then **Save**.
 - **Audience:** **External**, so that any of your accounts can sign in.
-- **Data access (scopes):** add these three:
+- **Data access (scopes):** add these:
   - `https://www.googleapis.com/auth/calendar.events.readonly` (read your events)
   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` (the list of your calendars, for the settings page)
+  - `https://www.googleapis.com/auth/calendar.events` (add events), only if you want your appointments in a calendar
   - `https://www.googleapis.com/auth/tasks` (read your tasks, tick and untick them, add and edit them)
 - **Audience → Test users:** add each Google account you'll sign in with. This matters while the app is in
   "Testing" (see step 5).

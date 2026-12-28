@@ -149,6 +149,34 @@ The event's description, as plain text.
   the vault folder to always stay on this device, so finding a moved note doesn't download every note.
 - **Delete a note** and it's never created again. Once an event has passed, its note is no longer updated.
 
+## Appointments in the calendar
+
+The appointments of the health section can be in a calendar too, both ways. On the **Calendars** screen, under
+**Appointments**, choose the calendar and what its events start with, like `Appointment:`. Google then asks you to let
+NotesBook add events: **Settings → Accounts → Google → Accounts**, **Grant permission**. Without a calendar chosen,
+NotesBook only reads your events.
+
+- **From NotesBook to the calendar:** an appointment from today on gets an event with the prefix, its day, hour and
+  place. It can be made on the PC, on the phone or in Obsidian; the PC adds the event at its next refresh, once the note
+  has been left alone for a minute. Without an hour, the event takes the whole day; with only the first hour, it takes
+  one. What you want to ask, and the rest of the note, never go to Google.
+- **From the calendar to NotesBook:** an event that starts with the prefix gets its note, named without it. The
+  calendar is read a year ahead once an hour; appointments that repeat get each note 14 days before.
+- **Afterwards**, the day, the hour and the place are the calendar's: change them there, and the note follows. If you
+  cancel the event, the note says **cancelled** and keeps what you wrote.
+- **Nothing is deleted for you:** without its note, the event stays in the calendar.
+
+In Obsidian, make a note in the `Appointments` folder with these properties. `calendar: no` keeps it out of Google; the
+others are written by NotesBook.
+
+```markdown
+---
+date: 2027-01-14
+time: 10:30–11:30
+location: Square Clinic
+---
+```
+
 ## Quick capture
 
 A new note in the inbox, without opening Obsidian first:

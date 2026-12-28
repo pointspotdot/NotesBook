@@ -227,7 +227,9 @@ Between the last 7 days and the month are three parts that work as on the PC:
 Further down is what you write yourself. **Notes for the month** has the measurements and how you felt, when the month's
 note has those parts: tap a box to write in it. **Medication** shows what the note has under **Current**, and **+
 Change** writes down what you started, stopped or changed, with its day. **Appointments** has the ones to come, with
-what you want to ask, and **+ Appointment** makes the note of a new one; the past ones are folded below. If something
+what you want to ask, and **+ Appointment** makes the note of a new one, with its hour, how long it takes and the place if you
+want; the past ones are folded below. With a calendar chosen on the PC, **Add to the calendar** says whether it goes
+there: the PC adds it, once the note gets to it. If something
 couldn't be saved, it stays in its box, to try again.
 
 **The spirituality section** has the same tabs as on the PC, one for each kind of thing you draw. In it, first comes the

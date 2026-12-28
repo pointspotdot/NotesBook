@@ -36,10 +36,11 @@ ao projeto. Podem ainda aplicar-se quando a conta do Workspace inicia sessão: v
     termos de serviço) e os **Authorized domains** são para apps que a Google verifica, e a tua não precisa disso (vê o
     passo 5). Um logótipo pode até dar início a uma verificação. No fim, **Save**.
 - **Audience:** **External**, para qualquer das tuas contas poder iniciar sessão.
-- **Data access (scopes):** junta estes três:
+- **Data access (scopes):** junta estes:
   - `https://www.googleapis.com/auth/calendar.events.readonly` (ler os teus eventos)
   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` (a lista dos teus calendários, para as
     definições)
+  - `https://www.googleapis.com/auth/calendar.events` (criar eventos), só se quiseres as consultas num calendário
   - `https://www.googleapis.com/auth/tasks` (ler as tuas tarefas, marcá-las e desmarcá-las, criá-las e editá-las)
 - **Audience → Test users:** junta cada conta Google com que vais iniciar sessão. Isto conta enquanto a app estiver em
   "Testing" (vê o passo 5).

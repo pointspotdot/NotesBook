@@ -215,7 +215,9 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
   vai para o registo de treinos.
 - **As notas do mês:** as medidas e como te sentiste, quando tens uma nota mensal com essas partes.
 - **Medicação:** **+ Mudança** aponta o que começaste, paraste ou mudaste, com o dia.
-- **Consultas:** **+ Consulta** cria a nota. O que queres perguntar aparece aqui até chegar o dia.
+- **Consultas:** **+ Consulta** cria a nota, com o dia e, se quiseres, a hora, a duração e o local. O que queres
+  perguntar aparece aqui até chegar o dia. Também podem estar no Google Calendar: vê
+  [As consultas no calendário](how-it-works.md#as-consultas-no-calendário).
 
 Estas páginas mostram o que está escrito e mais nada: não dizem o que isso quer dizer para a tua saúde. Os ficheiros que
 a app do telemóvel escreve não se podem editar, por isso não abrem.

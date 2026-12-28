@@ -138,7 +138,8 @@ The same guides are in the app, under **Settings → Help**, in English and in
   developers: no accounts, no analytics, no telemetry.
 - **Google:** NotesBook talks to Google directly, through a Google Cloud project that you create and own. It reads
   your calendar events and the list of your calendars (read-only), and reads and updates your tasks (to tick, add
-  and edit them). Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`, encrypted by
+  and edit them). Only if you choose a calendar for your appointments, it asks to add events too, and sends each
+  one's name, day, hour and place. Your sign-ins are kept on this PC only, in `%LOCALAPPDATA%\notesbook-os\tokens`, encrypted by
   Windows for your user; the client secret stays in your settings file and is never shown in
   Settings. You can remove NotesBook's access at any time in your Google account's permissions.
 - **Linear**, only if you connect it: NotesBook reads the issues assigned to you, those you made for someone else if you

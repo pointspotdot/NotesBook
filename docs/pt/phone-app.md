@@ -232,7 +232,9 @@ Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
 Mais abaixo está o que és tu a escrever. **Notas do mês** tem as medidas e como te sentiste, quando a nota do mês tem
 essas partes: toca numa caixa para escreveres nela. **Medicação** mostra o que a nota tem em **Atual**, e **+ Mudança**
 aponta o que começaste, paraste ou mudaste, com o dia. **Consultas** tem as que aí vêm, com o que queres perguntar, e
-**+ Consulta** cria a nota de uma nova; as passadas estão dobradas por baixo. Se alguma coisa não ficar guardada,
+**+ Consulta** cria a nota de uma nova, com a hora, a duração e o local, se quiseres; as passadas estão dobradas por
+baixo. Com um calendário escolhido no PC, **Pôr no calendário** diz se vai para lá: é o PC que a põe, quando a nota lhe
+chegar. Se alguma coisa não ficar guardada,
 continua na caixa, para tentares outra vez.
 
 **O separador da espiritualidade** tem as mesmas tabs que no PC, uma para cada coisa que tiras. Nela, primeiro vem a do

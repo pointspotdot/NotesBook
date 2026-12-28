@@ -184,6 +184,8 @@ O que é **Para quem mestra** fica fechado até o abrires. Mais: [RPG de mesa](n
 | Apontar o período | **+ Período**, com o primeiro e o último dia; **Tirar estes dias** | O mesmo | A propriedade do ciclo, em cada dia |
 | Apontar a medicação | **+ Mudança** | O mesmo | Na nota da medicação |
 | Guardar uma consulta | **+ Consulta**, e o que há **Para perguntar** | O mesmo | Uma nota junto das consultas |
+| Tê-la também no Google Calendar | **Definições → Contas → Google → Calendários**, **Consultas**; depois, **Pôr no calendário** em cada uma | **Pôr no calendário**, depois de escolhido no PC | O dia da nota vai sozinho para o calendário |
+| Mudar o dia, a hora ou o local | No Google Calendar, quando lá está; senão, na nota | O mesmo | O mesmo |
 
 Os passos, o sono e os treinos vêm do telemóvel. Os **Objetivos** são lidos da nota dos hábitos. Mais:
 [Saúde](notebook.md#saúde).
