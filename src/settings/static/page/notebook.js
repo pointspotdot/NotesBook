@@ -2,7 +2,7 @@
 // The notebook: the vault's folders as dividers, their notes, and the day. One page per hash route (#/today,
 // #/in/<folder>, #/note/<note>, #/find/<words>, #/settings and the settings' screens: #/accounts, #/help/<guide>…). Everything from the vault goes in as text, never as HTML.
 
-import { $, SCREENS, anyDirty, api, applyTheme, chooseTheme, confirmDialog, el, showToast, state, toTop } from './core.js';
+import { $, SCREENS, anyDirty, api, applyTheme, el, toTop } from './core.js';
 import { closeScreens, leaveScreen, openScreens, showAdvanced, showHome, showScreen, toDo } from './notebooksettings.js';
 import { OWN, withOwn } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
@@ -14,8 +14,8 @@ import { askFiles, askImages, forWriting, timed } from './notewriting.js';
 import { inInbox, isTemplate, placeItems } from './noteplace.js';
 import { dropDown } from './dropdown.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
-import { when, two } from './notebookdates.js';
-import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian } from './notebooklinks.js';
+import { when } from './notebookdates.js';
+import { closed, to, topOf, divider, nameOf, colour, obsidian } from './notebooklinks.js';
 import { failed, row, asking, page, chapter, sheet, ON_SHELF, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { showTasks } from './taskspage.js';
@@ -38,7 +38,8 @@ import { showNotePage } from './notepage.js';
 import { typeDialog } from './typedialog.js';
 import { bookBeside } from './bookbeside.js';
 import { showBook } from './bookpage.js';
-import { changeForm, changeSections, moreSections, sayAfter, startIn } from './sectionforms.js';
+import { sayAfter } from './sectionforms.js';
+import { drawLook, readLook } from './lookpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { ICONS } from './titleparts.js';
 import { project } from './projectparts.js';
@@ -316,222 +317,20 @@ async function showFound(query, mine) {
     el('ul', { class: 'list' }, list.map((n) => row(n, { swatch: true }))));
 }
 
-/** The dividers as they are now, after a change that can bring one out from behind More, or send it there. */
-async function dividersAgain() {
-  const { dividers, own } = await ask('/api/notebook');
-  const again = (all) => all.map((now) => Object.assign(divider(now.folder) ?? {}, now));
-  [book.dividers, book.own] = [again(dividers), again(own)];
-  if (!screens.hidden) tabs('settings');
-}
-
-/** What moves a divider's row: drawn up and down, or with the arrow keys. The others go around it, so it's never let go. */
-function gripOf(d, row, moved) {
-  const by = (up) => {
-    const other = up ? row.previousElementSibling : row.nextElementSibling;
-    return other?.dataset.moves ? other : null;
-  };
-  const step = (up) => {
-    const other = by(up);
-    if (other) row[up ? 'after' : 'before'](other);
-    return Boolean(other);
-  };
-  const middle = (x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
-  let was = null;
-  const order = () => [...row.parentNode.querySelectorAll('[data-moves]')].map((x) => x.dataset.moves).join('\n');
-  const end = () => {
-    if (was === null) return;
-    row.classList.remove('moving');
-    if (order() !== was) moved();
-    was = null;
-  };
-  return el('button', { type: 'button', class: 'grip', title: w.moveHow, 'aria-label': w.moveDivider(nameOf(d)), on: {
-    pointerdown: (e) => {
-      if (e.button) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      was = order();
-      row.classList.add('moving');
-    },
-    pointermove: (e) => {
-      if (was === null) return;
-      // Near the edge, the page goes along.
-      const box = screens.getBoundingClientRect();
-      if (e.clientY < box.top + 50) screens.scrollBy(0, -12);
-      else if (e.clientY > box.bottom - 50) screens.scrollBy(0, 12);
-      while (by(true) && e.clientY < middle(by(true))) step(true);
-      while (by(false) && e.clientY > middle(by(false))) step(false);
-    },
-    pointerup: end, pointercancel: end,
-    keydown: (e) => {
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-      e.preventDefault();
-      if (step(e.key === 'ArrowUp')) { moved(); row.scrollIntoView({ block: 'nearest' }); }
-    },
-  } }, el('span', { 'aria-hidden': 'true', text: '⠿' }));
-}
-
-/** The order the rows have now, kept one change after the other. */
-let ordering = Promise.resolve();
-function keepOrder(list) {
-  const folders = [...list.querySelectorAll('[data-moves]')].map((x) => x.dataset.moves);
-  ordering = ordering.then(async () => {
-    try {
-      await ask('/api/notebook/order', { folders });
-      await dividersAgain();
-      await placesAgain();
-    } catch (err) {
-      showToast(err instanceof TypeError ? w.failed : err.message, 'err');
-    }
-  });
-}
-
-/** Under the dividers: their order and their colours, for Obsidian too. */
-let placesAgain = async () => {};
-function placesBox(first) {
-  const box = el('div', { class: 'its-places' });
-  const draw = (p) => {
-    const says = el('p', { class: 'muted', role: 'status', text: p.colours === 'waiting' ? w.coloursWait : w.coloursText });
-    const colours = el('input', { type: 'checkbox', checked: p.colours !== 'off', on: { change: async () => {
-      colours.disabled = true;
-      try {
-        draw({ ...p, ...(await ask('/api/notebook/obsidian-colours', { on: colours.checked })) });
-      } catch (err) {
-        colours.checked = !colours.checked;
-        colours.disabled = false;
-        showToast(err instanceof TypeError ? w.failed : err.message, 'err');
-      }
-    } } });
-    box.replaceChildren(...[
-      p.ordered ? el('p', { class: 'muted', text: p.renames.length ? w.orderHere : w.orderSame }) : null,
-      p.ordered ? el('div', { class: 'actions' },
-        p.renames.length ? el('button', { type: 'button', class: 'secondary', text: w.orderThere, on: { click: async () => {
-          const names = el('ul', {}, p.renames.map((m) => el('li', { text: `${m.from} → ${m.to}` })));
-          if (await confirmDialog(w.orderAsk, [w.orderAskText, names, w.orderAskAfter], w.orderDo)) await changeSections([['number-divider', {}]], box, w.orderDone);
-        } } }) : null,
-        el('button', { type: 'button', class: 'plain small', text: w.orderByNames, on: { click: async () => {
-          try {
-            await ask('/api/notebook/order', { folders: null });
-            location.reload();
-          } catch (err) { showToast(err instanceof TypeError ? w.failed : err.message, 'err'); }
-        } } })) : null,
-      p.colours ? el('label', { class: 'switch' }, colours, w.coloursThere) : null, p.colours ? says : null,
-    ].filter(Boolean));
-  };
-  draw(first);
-  placesAgain = async () => { if (box.isConnected) draw(await ask('/api/notebook/places')); };
-  return box;
-}
-
-/** The colours to choose from, under the divider's row. */
-function colourPick(d, row, button) {
-  const pick = el('div', { class: 'colours', role: 'group', 'aria-label': w.colourOf(nameOf(d)) }, [...(d.own ? [null] : []), ...[...w.colourNames.keys()].sort((a, b) => (a || 99) - (b || 99))].map((n) =>
-    el('button', { type: 'button', class: n === null ? OWN_COLOURS[d.own] : colourClass(n), title: n === null ? w.usualColour : w.colourNames[n], 'aria-label': n === null ? w.usualColour : w.colourNames[n], 'aria-pressed': String(d.colour === n), on: { click: async () => {
-      try {
-        await ask('/api/notebook/colour', { folder: d.folder, colour: n });
-        await dividersAgain();
-        button.className = `swatch ${colour(d.folder)}`;
-        for (const b of pick.children) b.setAttribute('aria-pressed', String(b.className === colour(d.folder)));
-      } catch (err) { showToast(err instanceof TypeError ? w.failed : err.message, 'err'); }
-    } } })));
-  row.append(pick);
-}
-
-/** A divider in the settings: its place, its colour, whether it shows, and the page it opens on. Home and Today have the first three, and the loose notes only whether they show. */
-function dividerRow(d, choices) {
-  const says = el('span', { class: 'muted' });
-  const tell = () => { says.textContent = d.own ? (d.hidden ? w.ownHidden : w.ownTexts)[d.own] : d.hidden ? w.hiddenText : d.folder ? w.kindTexts[d.kind] : w.looseText; };
-  const saved = async (box, change, back) => {
-    box.disabled = true;
-    try {
-      await change();
-    } catch (err) {
-      back();
-      showToast(err instanceof TypeError ? w.failed : err.message, 'err');
-    }
-    box.disabled = false;
-    tell();
-  };
-  const kind = d.folder && !d.own ? el('select', { 'aria-label': w.pageOf(nameOf(d)), hidden: d.hidden, on: { change: () => saved(kind, async () => {
-    await ask('/api/notebook/kind', { folder: d.folder, kind: kind.value });
-    d.kind = kind.value;
-    // The form follows the page; and it shows when the page counts on folders and there are none.
-    if (openForm && (row.querySelector('form') || (choices.folders[d.kind] && choices.bare.includes(d.folder)))) openForm();
-  }, () => { kind.value = d.kind; }) } }, Object.entries(w.kinds).filter(([v]) => (v !== 'tasks' || d.tasks) && (v !== 'issues' || d.issues)).map(([v, text]) => el('option', { value: v, selected: v === d.kind, text }))) : null;
-  let openForm = null;
-  const row = el('div', { class: `kind-row${d.hidden ? ' off' : ''}` });
-  const show = el('input', { type: 'checkbox', checked: !d.hidden, on: { change: () => saved(show, async () => {
-    await ask('/api/notebook/show', { folder: d.folder, shown: show.checked });
-    d.hidden = !show.checked;
-    row.classList.toggle('off', d.hidden);
-    if (kind) kind.hidden = d.hidden;
-    await dividersAgain();
-  }, () => { show.checked = !d.hidden; }) } });
-  tell();
-  const changes = d.folder && choices;
-  // The Archive is always behind More.
-  if (changes && !d.archive) row.dataset.moves = d.folder;
-  const swatch = changes ? el('button', { type: 'button', class: `swatch ${colour(d.folder)}`, title: w.colourOf(nameOf(d)), 'aria-label': w.colourOf(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
-    const open = row.querySelector('.colours');
-    if (open) open.remove();
-    else colourPick(d, row, swatch);
-    swatch.setAttribute('aria-expanded', String(!open));
-  } } }) : el('span', { class: `swatch ${colour(d.folder)}` });
-  const line = el('div', { class: 'kind-line' }, !choices ? null : changes && !d.archive ? gripOf(d, row, () => keepOrder(row.parentNode)) : el('span', { class: 'grip' }), swatch,
-    el('label', { class: 'switch' }, show, el('span', { class: 'named' }, el('span', { text: nameOf(d) }), says)), ...(kind ? [kind] : []));
-  row.append(line);
-  if (d.folder && !d.own && choices) {
-    const edit = el('button', { type: 'button', class: 'plain small', text: w.changeIt, 'aria-label': w.changeDivider(nameOf(d)), 'aria-expanded': 'false', on: { click: () => {
-      if (row.querySelector('form')) return close();
-      openForm();
-      startIn(row.querySelector('form'));
-    } } });
-    openForm = () => {
-      row.querySelector('form')?.remove();
-      row.append(changeForm(d, choices, close));
-      edit.setAttribute('aria-expanded', 'true');
-    };
-    const close = () => { row.querySelector('form')?.remove(); edit.setAttribute('aria-expanded', 'false'); edit.focus(); };
-    line.append(edit);
-  }
-  return row;
-}
-
-/** Keeps where the notes are read, or what NotesBook opens in; the page follows the first at once. */
-async function opens(choice) {
-  const r = await api('POST', '/api/opens', choice).catch(() => null);
-  if (r?.status !== 200) {
-    showToast(w.failed, 'err');
-    return showSettings('look', '', turn);
-  }
-  Object.assign(book, choice);
-  if (choice.notesIn) {
-    find.hidden = inObsidian();
-    tabs('settings');
-  }
-  showToast(w.opens.saved, 'ok');
-}
-
+/** One of the settings' screens. Appearance is always drawn: the settings' search finds the sections in it. */
 async function showSettings(kind, sub, mine) {
   await openScreens(screens, book.language);
-  const [old, choices] = kind === 'look' && !book.readOnly ? await Promise.all([ask('/api/notebook/archived').catch(() => []), ask('/api/notebook/divider-choices').catch(() => null)]) : [[], null];
+  const its = await readLook(kind === 'look');
   if (mine !== turn) return;
-  const choose = (label, value, options, pick) => el('label', { class: 'pick' }, label, el('select', { on: { change: (e) => pick(e.target.value) } },
-    options.map(([v, text]) => el('option', { value: v, selected: v === value, text }))));
-  $('#own-look').replaceChildren(el('h1', { text: w.entries.look }),
-    choose(w.language, book.language, [['en', 'English'], ['pt', 'Português']], async (language) => {
-      await ask('/api/notebook/language', { language });
-      location.reload();
-    }),
-    el('p', { class: 'muted', text: w.languageText }),
-    choose(w.theme, state.settings?.theme ?? book.theme ?? 'system', Object.entries(w.themes), chooseTheme),
-    ...(book.readOnly ? [] : [el('h2', { text: w.opens.title }),
-      choose(w.opens.notesIn, book.notesIn, Object.entries(w.opens.notesIns), (notesIn) => opens({ notesIn })),
-      el('p', { class: 'muted', text: w.opens.notesInText }),
-      choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => opens({ openIn })),
-      el('p', { class: 'muted', text: w.opens.openInText })]),
-    el('h2', { text: w.pages }), el('p', { class: 'muted', text: w.pagesText }),
-    el('div', { class: 'kinds' }, withOwn(book.dividers, book.own).map((d) => dividerRow(d, choices)), choices && moreSections(old, choices)),
-    choices && placesBox(choices),
-    book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
+  drawLook($('#own-look'), its, {
+    screens,
+    sides: () => { if (!screens.hidden) tabs('settings'); },
+    readIn: () => {
+      find.hidden = inObsidian();
+      tabs('settings');
+    },
+    again: () => showSettings('look', '', turn),
+  });
   page.hidden = true;
   screens.hidden = false;
   tabs(kind === 'trash' ? 'trash' : 'settings');

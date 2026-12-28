@@ -61,6 +61,8 @@ export class FakeElement {
   get isConnected(): boolean { return this === body || (this.parent?.isConnected ?? false); }
   get parentElement(): FakeElement | null { return this.parent; }
   get previousElementSibling(): FakeElement | null { const all = this.parent?.children ?? []; return all[all.indexOf(this) - 1] ?? null; }
+  get nextElementSibling(): FakeElement | null { const all = this.parent?.children ?? []; return all[all.indexOf(this) + 1] ?? null; }
+  get parentNode(): FakeElement | null { return this.parent; }
   /** Read only: the data- attributes. */
   get dataset(): Record<string, string | undefined> { return Object.fromEntries([...this.attributes].filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5), v])); }
   classList = {
@@ -99,6 +101,11 @@ export class FakeElement {
       node.parent = this.parent;
       this.parent!.childNodes.splice(this.parent!.childNodes.indexOf(this) + 1, 0, node);
     }
+  }
+  before(node: FakeElement) {
+    node.remove();
+    node.parent = this.parent;
+    this.parent!.childNodes.splice(this.parent!.childNodes.indexOf(this), 0, node);
   }
   replaceWith(...nodes: FakeElement[]) {
     this.after(...nodes);
