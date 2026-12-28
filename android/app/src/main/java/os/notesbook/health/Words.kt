@@ -79,7 +79,7 @@ data class InboxWords(val fileIn: String, val file: (String) -> String, val file
 data class WhoWords(val once: String, val fromEvents: String, val toDo: String, val next: String, val and: (String) -> String, /** Of an event, to change it. */ val change: (String) -> String)
 
 /** What is said of a note's links to others. */
-data class LinkWords(val linked: String, val none: (String) -> String)
+data class LinkWords(val linked: String, val here: String, val none: (String) -> String)
 
 /** What the bar below, the habits' page and the ways to show a page say. */
 data class ViewWords(
@@ -393,7 +393,7 @@ data class Words(
             StartWords("Start a project", "Craft (crochet, knitting…)", "Who it is for", { "Pattern: $it" }),
             FindWords("Search", "Clear", "Search your notes", { if (it == 1) "1 note" else "$it notes" }, { "The first $it notes" }, { "No notes with “$it”." }),
             PenWords("Contents", "Add the time", "Ticked by what you added to this day.", "Heading", "Bold", "Italics", "List", "List with boxes"),
-            LinkWords("Linked to", { "There is no other note called “$it” on this phone." }),
+            LinkWords("Linked to", "Notes that link here", { "There is no other note called “$it” on this phone." }),
             WhoWords("Only this time", "From the events:", "To do", "Next events", { "with $it" }, { "Who is $it with?" }),
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
             TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day.",
@@ -527,7 +527,7 @@ data class Words(
             StartWords("Começar um projeto", "Técnica (crochet, tricot…)", "Para quem é", { "Receita: $it" }),
             FindWords("Procurar", "Limpar", "Procurar nas tuas notas", { if (it == 1) "1 nota" else "$it notas" }, { "As primeiras $it notas" }, { "Nenhuma nota com “$it”." }),
             PenWords("Índice", "Juntar a hora", "Marcado pelo que juntaste a este dia.", "Título", "Negrito", "Itálico", "Lista", "Lista com caixas"),
-            LinkWords("Ligada a", { "Não há outra nota chamada “$it” neste telemóvel." }),
+            LinkWords("Ligada a", "Notas que ligam a esta", { "Não há outra nota chamada “$it” neste telemóvel." }),
             WhoWords("Só desta vez", "Dos eventos:", "Por fazer", "Próximos eventos", { "com $it" }, { "Com quem é $it?" }),
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
             TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia.",

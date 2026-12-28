@@ -31,6 +31,7 @@ import { isWeek, readWeek, weekProject } from '../notebookWeek.ts';
 import { boardIn, makeBase, readFilters } from '../notebookFilters.ts';
 import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
+import { linksHere } from '../noteBacklinks.ts';
 import { deleteNote, linksTo, restoreNote, trashed, trashedText, undoDelete } from '../notebookTrash.ts';
 import { type ReadPage, addRecipe, readPage, readRecipes, shop, shoppingLists } from '../notebookRecipes.ts';
 import { shelfPage } from '../notebookPlays.ts';
@@ -207,6 +208,15 @@ export class NotebookApi {
           return json(200, { text: await notebook.stamp(c, asked('note'), now) });
         case 'GET /api/notebook/note-folders':
           return json(200, await noteFolders(c));
+        case 'GET /api/notebook/links-here': {
+          const note = asked('note');
+          const its = await linksHere(c, note);
+          // A person's note, and a rune's, say it their own way already.
+          const person = its.length && (await readPerson(c, note, (await this.editorFor(c).open(note)) ?? '', now));
+          if (person) return json(200, []);
+          const drawn = new Set((its.length ? await drawnDays(c, note, now) : null)?.map((d) => d.note));
+          return json(200, its.filter((n) => !drawn.has(n.note)));
+        }
         case 'GET /api/notebook/links-to':
           return json(200, { count: await linksTo(c, asked('note')) });
         case 'POST /api/notebook/delete-note':

@@ -243,6 +243,7 @@ Mais: [A Inbox](notebook.md#a-inbox) e [A página da semana](notebook.md#a-pági
 | Escrever | Clica no texto | O lápis, ou toca duas vezes no texto | Na nota |
 | Negrito, itálico, uma lista | **Ctrl+B**, **Ctrl+I**, `-` | Os botões por cima do teclado | Os mesmos sinais |
 | Marcar uma caixa | Clica nela, ou **Ctrl+Enter** | Toca nela | Clica nela |
+| Ver que notas ligam a esta | No fim da nota | O mesmo | **Backlinks** |
 | Abrir uma ligação enquanto escreves | **Alt+Enter**, ou **Ctrl** e um clique | Depois de **✓** | **Ctrl** e um clique |
 | Andar numa lista ou numa tabela | **Tab** e **Shift+Tab**; **Enter** passa à célula de baixo | — | As teclas do Obsidian |
 | Preencher ou juntar um campo | As caixas no topo, e **+ Campo** | **Campos**, e **⋯** → **+ Campo** | As propriedades |

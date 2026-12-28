@@ -418,7 +418,12 @@ when the cursor is there. What you write is saved a moment after you stop, and t
 The keys, while you write: **Alt+Enter** opens the link where the cursor is, **Tab** and **Shift+Tab** move a line of a list in
 and out, and in a table **Tab** goes to the next cell and **Enter** to the one below.
 
-At the end of a note, except in Today, are the ones it links to. If the note was renamed or deleted somewhere else while you
+At the end of a note, except in Today, are the ones it links to, and then the **notes that link here**, each with the words
+around the link: a scarf's note shows in the wool's. Only the links you write count, or put in a property, and not those in the
+parts NotesBook keeps filled in. A person's note has **In these notes** instead. In Obsidian, **Backlinks** shows the same, with
+nothing to set up: it is a core plugin.
+
+If the note was renamed or deleted somewhere else while you
 wrote, **Put it back** makes it again with your text, and **Let it go** leaves it.
 
 ## Pictures, PDFs and files

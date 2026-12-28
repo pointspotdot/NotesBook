@@ -243,6 +243,7 @@ More: [The Inbox](notebook.md#the-inbox) and [The week's page](notebook.md#the-w
 | Write | Click in the text | The pencil, or tap the text twice | In the note |
 | Bold, italics, a list | **Ctrl+B**, **Ctrl+I**, `-` | The buttons above the keyboard | The same signs |
 | Tick a box | Click it, or **Ctrl+Enter** | Tap it | Click it |
+| See which notes link here | At the end of the note | The same | **Backlinks** |
 | Open a link while writing | **Alt+Enter**, or **Ctrl** and a click | After **✓** | **Ctrl** and a click |
 | Move in a list or a table | **Tab** and **Shift+Tab**; **Enter** goes to the cell below | — | Obsidian's own keys |
 | Fill in or add a field | The boxes at the top, and **+ Field** | **Fields**, and **⋯** → **+ Field** | The properties |

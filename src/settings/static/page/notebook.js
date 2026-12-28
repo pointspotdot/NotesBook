@@ -2522,6 +2522,26 @@ function runeDays(note, mine) {
   return dom;
 }
 
+/** The notes that link to this one, each with the words around its link: a few, and the rest when asked. */
+function linksHere(note, mine) {
+  const dom = el('section', { hidden: true });
+  const show = async () => {
+    const all = (await ask(`/api/notebook/links-here?note=${encodeURIComponent(note)}`).catch(() => [])).filter((n) => !closed(n.note));
+    if (!all.length || mine !== turn) return;
+    const line = (n) => row(n, { swatch: true, under: n.says });
+    const ul = el('ul', { class: 'list' }, all.slice(0, SHOWN).map(line));
+    const rest = all.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(all.length), on: { click: () => {
+      ul.append(...all.slice(SHOWN).map(line));
+      rest.remove();
+      ul.children[SHOWN].querySelector('a').focus();
+    } } }) : null;
+    dom.replaceChildren(...[el('h2', {}, w.linksHere, el('span', { class: 'soft', text: ` ${all.length}` })), ul, rest].filter(Boolean));
+    dom.hidden = false;
+  };
+  void show();
+  return dom;
+}
+
 const LOOK_FROM = 12;
 /** Short notes to look things up in: what each one says, by name; an encrypted one is a lock that opens Obsidian. */
 async function showMisc(folder, mine) {
@@ -3348,7 +3368,7 @@ async function showNote(note, mine) {
   tidy();
   turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : colour('/today')}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
-      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, runeDays(note, mine), links);
+      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, runeDays(note, mine), links, isTemplate(note) ? null : linksHere(note, mine));
   live = new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
     changed: (whole, parts) => {
       if (parts.yaml === null) details.hidden = true;

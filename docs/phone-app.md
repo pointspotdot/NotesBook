@@ -308,6 +308,9 @@ templates, don't have these in **⋯**. Neither does any note while NotesBook on
 **A day's note** opens as the day does in **Today**, to tick its habits and fill in what's missing; the pencil writes in
 its notes. A task of a day more than two weeks back is ticked in its list: the PC no longer reads that day's.
 
+**Notes that link here** are at the end of a note, after the ones it links to, each with the words around its link. The list
+takes a moment to show the first time, because the app reads every note for it.
+
 **Deleting a note.** **Delete**, in the same **⋯**, takes it to the vault's trash, the `.trash` folder, at once and with the
 PC off too. **Undo** brings it back for a moment. If other notes link to it, the app says how many: those links stay, and
 lead nowhere.

@@ -421,7 +421,12 @@ o cursor está lá. O que escreves fica guardado um instante depois de parares, 
 As teclas, enquanto escreves: **Alt+Enter** abre a ligação onde está o cursor, **Tab** e **Shift+Tab** põem uma linha de uma lista
 mais para dentro ou para fora, e numa tabela **Tab** passa à célula seguinte e **Enter** à de baixo.
 
-No fim de uma nota, menos no Hoje, estão aquelas a que ela se liga. Se a nota mudou de nome ou foi eliminada noutro lado
+No fim de uma nota, menos no Hoje, estão aquelas a que ela se liga, e depois as **notas que ligam a esta**, cada uma com as
+palavras à volta da ligação: a nota de um cachecol aparece na da lã. Só contam as ligações que escreves, ou que pões numa
+propriedade, e não as das partes que o NotesBook preenche sozinho. A ficha de uma pessoa tem **Nestas notas** em vez disto. No
+Obsidian, o plugin **Backlinks** mostra o mesmo, sem nada para configurar: é um dos plugins principais dele.
+
+Se a nota mudou de nome ou foi eliminada noutro lado
 enquanto escrevias, **Repor a nota** volta a criá-la com o teu texto, e **Deixar ir** deixa-a assim.
 
 ## Imagens, PDFs e ficheiros

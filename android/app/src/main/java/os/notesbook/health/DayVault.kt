@@ -81,6 +81,7 @@ import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.ListTask
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
+import os.notesbook.health.log.LinksHere
 import os.notesbook.health.log.Trash
 import os.notesbook.health.log.SETTINGS_FILE_NAME
 import os.notesbook.health.log.With
@@ -1015,6 +1016,16 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val paths = all.map { it.path }
         return all.together { n -> n.path.takeIf { it != note && Trash.links(runCatching { read(Doc(n.doc(), n.name, false)) }.getOrDefault(""), it, note, paths) } }.size
     }
+
+    /** The notes that link to this one, the last changed first; those that are only the PC's or the app's are left out. */
+    fun linksHere(note: String): List<LinksHere.From> {
+        val all = listed().sortedWith(compareByDescending<Listed> { it.changed }.thenBy { DayNote.key(it.name) })
+        val paths = all.map { it.path }
+        return all.filter { it.path != note && it.path != layout?.home }.together { n -> LinksHere.to(note, n.path, once("written", n, LinksHere::written).orEmpty(), paths) }
+    }
+
+    /** The day a note is the day's of; null for any other. */
+    fun dayOf(note: String): LocalDate? = layout?.dailyOf(note)
 
     /** Takes a note to the vault's trash, as the PC does. Returns its name there. */
     fun trash(note: String): String = synchronized(LOCK) {

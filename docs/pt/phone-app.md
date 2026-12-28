@@ -312,6 +312,9 @@ têm isto no **⋯**. Também nenhuma nota o tem enquanto o NotesBook do PC for 
 **A nota de um dia** abre como o dia no **Hoje**, para marcares os hábitos e preencheres o que falta; o lápis escreve
 nas notas. Uma tarefa de um dia com mais de duas semanas marca-se na lista dela: o PC já não lê a desse dia.
 
+**Notas que ligam a esta** estão no fim de uma nota, depois daquelas a que ela liga, cada uma com as palavras à volta da
+ligação. Da primeira vez a lista demora um pouco a aparecer, porque a app lê todas as notas.
+
 **Eliminar uma nota.** **Eliminar**, no mesmo **⋯**, leva-a para o lixo do vault, a pasta `.trash`, logo e mesmo com o PC
 desligado. **Anular** trá-la de volta durante uns momentos. Se outras notas tiverem ligações para ela, a app diz quantas:
 essas ligações ficam, mas sem destino.

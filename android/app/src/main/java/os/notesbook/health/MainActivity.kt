@@ -178,6 +178,7 @@ import os.notesbook.health.log.Spirit
 import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
+import os.notesbook.health.log.LinksHere
 import os.notesbook.health.log.Trash
 import java.io.File
 import java.text.Normalizer
@@ -360,6 +361,8 @@ class MainActivity : ComponentActivity() {
     /** What the vault says of the person whose note was last open. */
     private var aboutPerson: Pair<String, AboutPerson?>? = null
     /** The notes the one being read links to, by its note and its links. */
+    /** The notes that link to the open one, each with its day when it's a day's. */
+    private var linksHere: Pair<String, List<Pair<LinksHere.From, LocalDate?>>>? = null
     private var linked: Pair<Pair<String, List<String>>, List<String>>? = null
     private val goBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = back()
@@ -491,7 +494,7 @@ class MainActivity : ComponentActivity() {
         shown = next
         if (sameThing) redraw(next) else draw(next)
         (next as? Day)?.let(::findCovers)
-        (next as? Reading)?.let { findDrawn(it); findLinked(it); findPerson(it) }
+        (next as? Reading)?.let { findDrawn(it); findLinked(it); findPerson(it); findLinksHere(it) }
     }
 
     private fun findCovers(d: Day) {
@@ -535,6 +538,18 @@ class MainActivity : ComponentActivity() {
             val about = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).person(r.path, r.divider.folder, LocalDate.now()) }.getOrNull() }
             if (aboutPerson == r.path to about) return@launch
             aboutPerson = r.path to about
+            if (shown === r) redraw(r)
+        }
+    }
+
+    /** Every note is read for it too. */
+    private fun findLinksHere(r: Reading) {
+        val uri = prefs.vaultUri
+        if (r.parts == null || r.week != null || uri == null) return
+        lifecycleScope.launch {
+            val all = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { v -> v.linksHere(r.path).map { it to v.dayOf(it.note) } } }.getOrNull() } ?: return@launch
+            if (linksHere == r.path to all) return@launch
+            linksHere = r.path to all
             if (shown === r) redraw(r)
         }
     }
@@ -4091,6 +4106,20 @@ class MainActivity : ComponentActivity() {
         if (week == null) linked?.takeIf { it.first == v.path to linksOf(v) && it.second.isNotEmpty() }?.second?.let { all ->
             heading(words.link.linked)
             some("linked ${v.path}", all, 8, v) { few -> for (n in few) page.addView(row(n.substringAfterLast('/').dropLast(3), C.accent) { follow(v.path, n) }, column()) }
+        }
+        // A person's note says it its own way, and a rune's its days.
+        if (week == null && aboutPerson?.takeIf { it.first == v.path }?.second == null) linksHere?.takeIf { it.first == v.path }?.second?.let { all ->
+            val drawn = daysDrawn?.takeIf { it.first == v.path }?.second.orEmpty()
+            val here = all.filter { (_, day) -> day == null || day !in drawn }.map { it.first }
+            if (here.isEmpty()) return@let
+            heading("${words.link.here} (${here.size})")
+            some("here ${v.path}", here, 8, v) { few -> for (n in few) {
+                val name = n.note.substringAfterLast('/').dropLast(3)
+                val section = dividers.filter { it.folder.isNotEmpty() && n.note.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length }?.let(::title)
+                page.addView((if (section == null) row(name) { openFrom(n.note) } else noteRow(section, name) { openFrom(n.note) }).also { r ->
+                    if (n.says.isNotEmpty()) (r as? LinearLayout)?.addView(text(n.says, 14f, soft).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END })
+                }, column())
+            } }
         }
         (v.closed?.let(words.closed::getValue) ?: words.oddNote.takeIf { v.odd })?.let { page.addView(text(it, 14f, soft), column(20)) }
     }
