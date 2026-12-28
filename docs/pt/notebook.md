@@ -131,7 +131,8 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 
 As listas que escolheste em **Definições → Contas → Google → Tarefas**, juntas: atrasadas, hoje, a seguir e sem data. Marca uma
 tarefa, ou escreve uma nova com a lista e o dia: **Hoje**, **Amanhã**, **Próxima semana** (a segunda-feira), **Sem data**
-ou **Outro dia**. As duas coisas vão para o Google na próxima atualização.
+ou **Outro dia**. As duas coisas vão para o Google na próxima atualização. Uma tarefa que marcas passa para o fim da sua
+parte, aqui e no **Hoje**.
 
 Cada lista tem uma cor, a mesma aqui e no **Hoje**. Os botões no topo mostram uma lista sozinha, com quantas tarefas ainda
 tem. O dia está à direita de cada tarefa, a vermelho quando já passou.

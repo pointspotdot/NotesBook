@@ -73,7 +73,7 @@ e as tarefas lado a lado (com o snippet: duas colunas, uma no telemóvel ou numa
   mantém-no nessa linha, e dá-o às próximas vezes de um evento que se repete; `@1×` a seguir aos nomes deixa-os só para
   esta vez. Nada é escrito no Google Calendar, e os convidados de lá não são lidos. A pessoa não conta como tendo lá
   estado até o dizeres, em **Com quem**.
-- **As tarefas:** primeiro as atrasadas, depois as de hoje. 🔁 marca uma tarefa de uma lista sincronizada como
+- **As tarefas:** primeiro as atrasadas, depois as de hoje, e em cada parte as feitas passam para o fim na próxima atualização. 🔁 marca uma tarefa de uma lista sincronizada como
   repetida. `%%t7%%` é um ID curto da tarefa, escondido na vista de leitura. Marcar funciona dentro da caixa, no PC e
   no telemóvel.
 - **Em curso:** o que o dia tem em mãos, em cartões pequenos numa só caixa: as notas a que as listas dele ligam. Os

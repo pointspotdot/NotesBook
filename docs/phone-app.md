@@ -271,7 +271,7 @@ app shows the ones in each day's note.
 date. Each list has its colour, the same as on the PC. The buttons at the top show only one list, and say how many tasks
 each still has. The day is at the right, in red when it has passed, and **↻** marks a task that repeats.
 
-Tap the circle to tick a task: it stays there, crossed out, until you open the page again. **+** adds one, to the list
+Tap the circle to tick a task: it goes to the end of its part, crossed out. When you open the page again, one of another day is with the ones done lately. **+** adds one, to the list
 you're looking at. It starts with today chosen, and then with the choice you last made. The old ones and the ones done
 lately are folded at the end. Google has what you did once the vault has synced and the PC has refreshed.
 

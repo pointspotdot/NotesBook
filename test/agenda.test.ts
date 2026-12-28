@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eventTitle, type GoogleTask, type NoteState, eventsForDay, inlineText, markProcessed, readTicks, renderAgenda, sectionKey, showTask, userChanges } from '../src/agenda.ts';
+import { dayTasks, eventTitle, type GoogleTask, type NoteState, eventsForDay, inlineText, markProcessed, readTicks, renderAgenda, sectionKey, showTask, userChanges } from '../src/agenda.ts';
 import { localDate, taskDueDate } from '../src/dates.ts';
 
 const today = '2026-11-30';
@@ -47,6 +47,12 @@ test('completed tasks show when completed today or already listed', () => {
 
 const at = (h: number, m = 0) => new Date(2026, 10, 30, h, m);
 const morning = at(8);
+
+test('in each group, the tasks done come last', () => {
+  const task = (id: string, due: string, checked: boolean) => ({ id, title: id, list: 'Home', due, checked });
+  const { overdue, dueToday } = dayTasks([task('a', '2026-11-27', true), task('b', '2026-11-28', false), task('c', today, true), task('d', today, false)], today);
+  assert.deepEqual([overdue, dueToday].map((g) => g.map((t) => t.id)), [['b', 'a'], ['d', 'c']]);
+});
 
 test('one callout: events, then tasks with overdue ones first, each group under its heading', () => {
   const lines = renderAgenda({ language: 'pt', 

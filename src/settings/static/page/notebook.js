@@ -3860,7 +3860,7 @@ let onlyList = '';
 let addsTo = '';
 let addsOn = 0;
 
-/** Every synced list together, by when it's due. A tick stays where it was until the page is opened again. */
+/** Every synced list together, by when it's due. What is ticked goes to the end of its part, and stays in it until the page is opened again. */
 async function showTasks(folder, mine) {
   const [first, notes] = await Promise.all([ask('/api/notebook/tasks'), ask(`/api/notebook/divider?folder=${encodeURIComponent(folder)}`)]);
   if (mine !== turn) return;
@@ -3887,6 +3887,7 @@ async function showTasks(folder, mine) {
           t.checked = checked;
           says.textContent = '';
           count();
+          top.closest('ul').sorts?.();
         } catch (e) {
           box.checked = t.checked;
           wrong(e);
@@ -3920,6 +3921,9 @@ async function showTasks(folder, mine) {
     if (!all.length) return null;
     const ul = el('ul', { class: 'tasks' }, all.map((t) => line(t, at === 'overdue' ? 'late' : at !== 'today')));
     if (at !== 'old' && at !== 'done') {
+      const rows = [...ul.children];
+      // The ones done last, and the others as they were.
+      ul.sorts = () => ul.append(...[false, true].flatMap((done) => rows.filter((_, i) => all[i].checked === done)));
       const n = el('span', { class: 'soft how-done' });
       counts.push(() => {
         const done = all.filter((t) => t.checked).length;

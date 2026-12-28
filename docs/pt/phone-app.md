@@ -275,7 +275,7 @@ Calendar: a app mostra os que estão na nota de cada dia.
 sem data. Cada lista tem a sua cor, a mesma do PC. Os botões em cima mostram só uma lista, e dizem quantas tarefas lhe
 faltam. O dia está à direita, a vermelho quando já passou, e **↻** marca uma tarefa que se repete.
 
-Toca no círculo para marcar uma tarefa: ela fica ali, riscada, até voltares a abrir a página. **+** junta uma nova, à
+Toca no círculo para marcar uma tarefa: ela passa para o fim da sua parte, riscada. Quando voltares a abrir a página, uma de outro dia já está nas feitas há pouco. **+** junta uma nova, à
 lista que estás a ver. Começa com hoje escolhido, e depois com a última escolha que fizeste. As antigas e as feitas há pouco estão dobradas no fim. O Google
 sabe do que fizeste quando o vault sincronizar e o PC atualizar.
 

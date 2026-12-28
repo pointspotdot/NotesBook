@@ -41,8 +41,8 @@ for (const language of ['en', 'pt'] as const) {
     ]);
     assert.deepEqual(a.tasks, [
       { id: 't1', title: 'Renew [x] · 100% *now*', list: 'Home', due: '2026-12-20', checked: false },
-      { id: 't2', title: 'Water the plants', list: 'Home', due: TODAY, checked: true, recurring: true },
       { id: 't3', title: 'Water the plants', list: 'My · list', due: TODAY, checked: false },
+      { id: 't2', title: 'Water the plants', list: 'Home', due: TODAY, checked: true, recurring: true },
     ]);
     assert.equal(a.says, 'personal: sign in again');
     assert.equal(noteAgenda(noteOf(language), TODAY, '22:00')!.events[3].state, 'over', 'by the time now, not the refresh');
@@ -60,7 +60,7 @@ test('a task ticked changes its box only, and is the tick the refresh sends', ()
   for (const eol of ['\n', '\r\n']) {
     const note = noteOf('en', eol);
     const next = taskTicked(note, 't1', 'Renew [x] · 100% *now*', true);
-    assert.deepEqual([...readTicks(findSection(next, 'agenda')!.lines)], [['t1', true], ['t2', true], ['t3', false]]);
+    assert.deepEqual([...readTicks(findSection(next, 'agenda')!.lines)], [['t1', true], ['t3', false], ['t2', true]]);
     assert.equal(taskTicked(next, 't1', 'Renew [x] · 100% *now*', false), note);
   }
 });

@@ -322,7 +322,7 @@ class MainActivity : ComponentActivity() {
     private val opened = mutableSetOf<String>()
     /** The tab the shelf is on: a kind of title, or null for what was used lately. */
     private var onlyKind: String? = null
-    /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which keeps its place. */
+    /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which stays in its part. */
     private var onlyList: String? = null
     /** What is looked for in all the notes, what was found with it (null: still looking), and the looking itself. */
     private var finding = ""

@@ -130,7 +130,7 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 
 The lists you chose in **Settings → Accounts → Google → Tasks**, together: overdue, today, next and without a date. Tick a task,
 or write a new one with its list and its day: **Today**, **Tomorrow**, **Next week** (its Monday), **No date** or
-**Another day**. Both go to Google at the next update.
+**Another day**. Both go to Google at the next update. A task you tick goes to the end of its part, here and in **Today**.
 
 Each list has a colour, the same here and in **Today**. The buttons at the top show one list alone, with how many tasks it
 still has. The day is at the right of each task, in red when it has passed.

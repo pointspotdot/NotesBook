@@ -69,7 +69,7 @@ day's events and its tasks side by side (with the snippet: two columns, one on a
   on that line, and gives it to the next times of an event that repeats; `@1×` after the names keeps them for this time
   only. Nothing is written in Google Calendar, and its guests aren't read. The person doesn't count as having been there
   until you say so, in **Who with**.
-- **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
+- **Tasks:** overdue first, then today's, and in each the ones done go to the end at the next refresh. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
 - **In progress:** what the day is on, as small cards in one callout: the notes its lists link to. Media: the media
   notes in `reading`, `watching`, `playing` and `listening` (whatever their status: a book finished that day too), the

@@ -101,7 +101,14 @@ class TaskPageTest {
         assertEquals(d("2027-01-04"), TaskPage.nearDays(d("2026-12-28"))[2])
     }
 
-    @Test fun `what is ticked while the page is open keeps its place`() {
+    @Test fun `the ones done are the last of their part`() {
+        fun t(id: String, due: String?, done: Boolean) = DayTask(id, id, "Garden", due, done)
+        val all = listOf(t("a", "20 Dec", true), t("b", "21 Dec", false), t("c", null, true), t("d", null, false))
+        assertEquals(listOf("b", "a", "d", "c"), TaskPage.inDay(all, emptyMap(), today).map { it.first.id })
+        assertEquals(listOf("b", "a"), TaskPage.of(emptyList(), emptyList(), all, today, setOf("a")).groups.getValue("overdue").map { it.id })
+    }
+
+    @Test fun `what is ticked while the page is open stays in its part`() {
         val home = TaskPage.ticked(note("home"), "t1", "Call Sam", true)
         fun ids(stay: Set<String>) = TaskPage.of(lists, TaskPage.tasks(home, lists[0])!!, day, today, stay).groups.mapValues { (_, all) -> all.map { it.id } }
         assertEquals(listOf("t1"), ids(setOf("t1"))["overdue"])

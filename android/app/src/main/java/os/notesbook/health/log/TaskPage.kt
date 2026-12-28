@@ -131,13 +131,14 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
 
         /**
          * Today's tasks, with what their lists say of them now: the day keeps the old words and day until the PC writes it
-         * again. One left for later, or without a day, isn't today's any more. The day's own come first, for the ticks.
+         * again. One left for later, or without a day, isn't today's any more. The day's own come first in each pair, for
+         * the ticks. Those from before today come first, and in each part the ones done come last.
          */
         fun inDay(agenda: List<DayTask>, listed: Map<String, ListTask>, today: LocalDate): List<Pair<DayTask, DayTask>> = agenda.mapNotNull { t ->
             val l = listed[t.id]?.takeIf { it.from == null } ?: return@mapNotNull t to t
             if (!t.checked && !l.repeats && (l.due == null || l.due > today.toString())) return@mapNotNull null
             t to t.copy(title = if (DayNote.plain(t.title) == l.title) t.title else l.title, due = t.due?.takeIf { l.due != today.toString() }, with = l.with)
-        }
+        }.sortedWith(compareBy({ it.second.due == null }, { it.first.checked }))
 
         /** The days a task is most often given: today, tomorrow, next week's Monday, and none. The PC has the same. */
         fun nearDays(today: LocalDate): List<LocalDate?> = listOf(today, today.plusDays(1), today.plusDays(8L - today.dayOfWeek.value), null)
@@ -162,7 +163,7 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
         /**
          * The page. The day's agenda has every task Google lists as open and due by now, so an open one from before today that
          * isn't there is an old one. Without the agenda yet, only one with a newer time of its own is. `stay`: ticked while the
-         * page is open, by number: they keep their place until it's opened again.
+         * page is open, by number: they stay in their part, at its end, until it's opened again.
          */
         fun of(lists: List<DayTaskList>, tasks: List<ListTask>, agenda: List<DayTask>?, today: LocalDate, stay: Set<String> = emptySet()): TaskPage {
             val now = today.toString()
@@ -193,7 +194,7 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
                 } else groups.getValue(over.first).let { it[over.second] = it[over.second].let { x -> x.copy(older = x.older + t.due!!) } }
             }
             val names = Collator.getInstance()
-            val byDay = compareBy<ListTask> { !open(it) }.thenBy { it.due.orEmpty() }.thenComparator { a, b -> names.compare(a.title, b.title) }
+            val byDay = compareBy<ListTask> { it.checked }.thenBy { it.due.orEmpty() }.thenComparator { a, b -> names.compare(a.title, b.title) }
             return TaskPage(lists, groups.mapValues { (at, some) -> if (at == "old" || at == "done") some.toList() else some.sortedWith(byDay) })
         }
     }
