@@ -37,7 +37,7 @@ const SYNOPSIS_MAX = 600;
  * The lookups' version, part of what's remembered for each note: when it changes, notes already looked up are looked
  * up once more for what's new (2: the synopsis; 3: a book's synopsis or cover from Google Books when Open Library has
  * none; 4: a book's synopsis from Wikipedia when neither has one; 5: a book's other entries and
- * its translations on Open Library). Only empty properties are filled, so nothing
+ * its translations on Open Library, a podcast on Apple's directory, and an album's cover on Deezer). Only empty properties are filled, so nothing
  * written changes.
  */
 const LOOKUP_VERSION = '5';

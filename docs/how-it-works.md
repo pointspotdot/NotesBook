@@ -495,7 +495,7 @@ from, and under them what it's about.
     turned on in Twitch), **Register Your Application**: any name, OAuth Redirect URL `http://localhost`, category
     Application Integration, client type Confidential; then **New Secret**;
   - albums and EPs on [MusicBrainz](https://musicbrainz.org), with the cover from the
-    [Cover Art Archive](https://coverartarchive.org); no key. A name many albums have needs the artist, in `creator`.
+    [Cover Art Archive](https://coverartarchive.org), or from Deezer when it isn't there; no key. A name many albums have needs the artist, in `creator`.
     The card also has the **tracks** with their lengths, from the release most like the others (not a deluxe one); more
     than 20 start folded. An album noted before gets them too, by its `link`. When MusicBrainz is busy, the next refresh
     asks again;

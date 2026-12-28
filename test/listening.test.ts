@@ -25,17 +25,24 @@ const artist = (name: string, nb_fan: number, more: object = {}) =>
   ({ name, nb_fan, link: `https://www.deezer.com/artist/${nb_fan}`, picture_big: `https://cdn.example.org/artist/${nb_fan}/500.jpg`, ...more });
 
 /** The sites as a fake; an Error for one that can't be reached. */
-function web(groups: any[] | Error, feeds: any[] | Error, opts: { total?: number; covers?: boolean; busy?: number; artists?: any[] | Error; wiki?: Record<string, object> } = {}): Http & { asked: string[] } {
+function web(groups: any[] | Error, feeds: any[] | Error, opts: { total?: number; covers?: boolean | Error; busy?: number; artists?: any[] | Error; deezer?: any[] | Error; shows?: any[] | Error; feed?: string; wiki?: Record<string, object> } = {}): Http & { asked: string[] } {
   let busy = opts.busy ?? 0;
   const asked: string[] = [];
   const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
   const no = (status: number) => ({ ok: false, status, json: async () => ({}) });
   const http: Http = async (url) => {
     asked.push(url);
-    if (url.startsWith('https://coverartarchive.org/')) return opts.covers ? ok({ images: [{ front: true }] }) : no(404);
+    if (url.startsWith('https://coverartarchive.org/')) {
+      if (opts.covers instanceof Error) throw opts.covers;
+      return opts.covers ? ok({ images: [{ front: true }] }) : no(404);
+    }
     if (url.startsWith('https://musicbrainz.org/')) {
       if (groups instanceof Error) throw groups;
       return busy-- > 0 ? no(503) : ok({ count: opts.total ?? groups.length, 'release-groups': groups });
+    }
+    if (url.startsWith('https://api.deezer.com/search/album')) {
+      if (opts.deezer instanceof Error) throw opts.deezer;
+      return ok({ data: opts.deezer ?? [] });
     }
     if (url.startsWith('https://api.deezer.com/')) {
       if (opts.artists instanceof Error) throw opts.artists;
@@ -187,6 +194,22 @@ test("an album's tracks: the earliest of the usual releases, by disc, in its car
   } finally {
     await fs.rm(vault, { recursive: true, force: true });
   }
+});
+
+test("an album's cover from Deezer when the archive has none: that album's, by that artist; without Deezer, no cover", async () => {
+  const its = (title: string, name: string, n: number) => ({ title, artist: { name }, cover_big: `https://cdn.example.org/cover/${n}/500.jpg` });
+  const cover = async (deezer: any[] | Error, covers: boolean | Error = false) => {
+    const r = await lookUpAlbum({ kind: 'music', title: 'Blue Hour' }, web([album('Blue Hour', 'Quartet', 1)], [], { deezer, covers }));
+    return 'found' in r && r.found.cover;
+  };
+  const listed = [its('Blue Hour (Encore)', 'Quartet', 1), its('Blue Hour', 'Someone', 2), its('blue hour', 'QUARTET', 3)];
+  assert.equal(await cover(listed), 'https://cdn.example.org/cover/3/500.jpg');
+  assert.match(String(await cover(listed, true)), /coverartarchive/);
+  assert.equal(await cover(listed.slice(0, 2)), undefined);
+  assert.equal(await cover([{ ...its('Blue Hour', 'Quartet', 1), cover_big: 'https://cdn.example.org/cover//500.jpg' }]), undefined);
+  assert.equal(await cover(new Error('fetch failed')), undefined);
+  assert.equal(await cover(listed, new Error('fetch failed')), 'https://cdn.example.org/cover/3/500.jpg', 'the archive down');
+  await assert.rejects(cover([], new Error('fetch failed')), 'asked again another day');
 });
 
 test("a podcast: its feeds as one show, without the author's address; two shows alike are ambiguous", async () => {

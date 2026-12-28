@@ -525,7 +525,7 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
     em dois passos ligada na Twitch), **Register Your Application**: um nome qualquer, OAuth Redirect URL
     `http://localhost`, categoria Application Integration, client type Confidential; depois **New Secret**;
   - os álbuns e EPs no [MusicBrainz](https://musicbrainz.org), com a capa do [Cover Art
-    Archive](https://coverartarchive.org); sem chave. Um nome que muitos álbuns têm precisa do artista, em `creator`.
+    Archive](https://coverartarchive.org), ou do Deezer quando não está lá; sem chave. Um nome que muitos álbuns têm precisa do artista, em `creator`.
     O cartão também tem as **faixas** com as durações, da edição mais parecida com as outras (não uma de luxo); mais
     de 20 começam fechadas. Um álbum anotado antes também as recebe, pelo seu `link`. Quando o MusicBrainz está
     ocupado, a atualização seguinte volta a pedir;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What you listen to, looked up by name: musical artists on Deezer, with what Wikipedia says of them; albums on
-// MusicBrainz, with their cover from the Cover Art Archive; and podcasts on gpodder.net. None needs a key. All go in
+// MusicBrainz, with their cover from the Cover Art Archive or, without one there, from Deezer; and podcasts on gpodder.net. None needs a key. All go in
 // the day's `listening` list, so a link there is looked up to tell which it is (listenKind).
 
 import type { Language } from './config.ts';
@@ -64,6 +64,24 @@ async function albumCover(id: string, http: Http): Promise<string | undefined> {
   }
 }
 
+/** An album's cover on Deezer, by its title and artist. Without Deezer the rest of the album is still found. */
+async function deezerCover(title: string, artist: string, http: Http): Promise<string | undefined> {
+  const data = await getJson(http, `https://api.deezer.com/search/album?${new URLSearchParams({ q: `${title} ${artist}`, limit: '25' })}`).catch(() => null);
+  const its = (Array.isArray(data?.data) ? data.data : []).find((a: any) => norm(a.title ?? '') === norm(title) && norm(a.artist?.name ?? '') === norm(artist) && https(a.cover_big));
+  const cover = https(its?.cover_big);
+  // Without a cover, the address has nothing between "cover/" and the size.
+  return cover && !cover.includes('/cover//') ? cover : undefined;
+}
+
+/** The archive's cover or, when it has none or can't be reached, Deezer's. Fails when it wasn't reached and Deezer has none. */
+async function coverOf(g: any, http: Http): Promise<string | undefined> {
+  let failed: unknown;
+  const cover = (await albumCover(g.id, http).catch((e) => void (failed = e)))
+    ?? (g['artist-credit']?.length ? await deezerCover(String(g.title), g['artist-credit'][0].name ?? artistOf(g), http) : undefined);
+  if (!cover && failed) throw failed;
+  return cover;
+}
+
 /** An album on MusicBrainz: cover, artist, the year it first came out, genres, and its page. */
 export async function lookUpAlbum(q: MediaQuery, http: Http): Promise<Lookup> {
   const { found, more } = await albums(q, http);
@@ -74,7 +92,7 @@ export async function lookUpAlbum(q: MediaQuery, http: Http): Promise<Lookup> {
   const tags = [...(g.tags ?? [])].sort((a: any, b: any) => (b.count ?? 0) - (a.count ?? 0));
   return {
     found: {
-      cover: await albumCover(g.id, http),
+      cover: await coverOf(g, http),
       creator: artistOf(g) || undefined,
       year: String(g['first-release-date'] ?? '').match(/^\d{4}/)?.[0],
       genre: tags.slice(0, 2).map((x: any) => String(x.name).toLowerCase()).join(', ') || undefined,
