@@ -47,6 +47,8 @@ export class FakeElement {
   set hidden(is: boolean) { if (is) this.attributes.set('hidden', ''); else this.attributes.delete('hidden'); }
   get isConnected(): boolean { return this === body || (this.parent?.isConnected ?? false); }
   get previousElementSibling(): FakeElement | null { const all = this.parent?.children ?? []; return all[all.indexOf(this) - 1] ?? null; }
+  /** Read only: the data- attributes. */
+  get dataset(): Record<string, string | undefined> { return Object.fromEntries([...this.attributes].filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5), v])); }
   classList = {
     contains: (name: string) => this.className.split(/\s+/).includes(name),
     add: (name: string) => void this.classList.toggle(name, true),
@@ -85,6 +87,7 @@ export class FakeElement {
   closest(selector: string): FakeElement | null { return fits(this, selector) ? this : this.parent?.closest(selector) ?? null; }
   matches(selector: string) { return fits(this, selector); }
   all(selector: string): FakeElement[] { return this.children.flatMap((c) => [...(fits(c, selector) ? [c] : []), ...c.all(selector)]); }
+  querySelectorAll(selector: string) { return this.all(selector); }
   querySelector(selector: string): FakeElement | null { return this.all(selector)[0] ?? null; }
 
   /** What a click, a change or a submit does, until it's all done. */

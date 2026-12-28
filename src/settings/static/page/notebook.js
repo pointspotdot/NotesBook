@@ -21,7 +21,8 @@ import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, o
 import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, boardLink, sayHere, sureTo } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
-import { linearPick, issueChoices, newIssue, priorityPick, dayPick, itsLink, itsPage } from './linearparts.js';
+import { showIssues } from './issuespage.js';
+import { linearPick, itsLink, itsPage } from './linearparts.js';
 import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
 
 /** Of each part of an area. */
@@ -534,7 +535,7 @@ async function showFolder(folder, mine) {
   if (kind === 'calendar') return showCalendar(folder, mine);
   if (kind === 'shelf') return showShelf(folder, mine);
   if (kind === 'projects') return showProjects(folder, mine);
-  if (kind === 'issues') return showIssues(folder, mine);
+  if (kind === 'issues') return showIssues(folder, mine, { turnTo, folderTop });
   if (kind === 'sheets') return showSheets(folder, mine);
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
   if (kind === 'area') return showArea(folder, mine);
@@ -770,156 +771,6 @@ function issueComment(note) {
   return { dom, show: (text) => { dom.hidden = book.readOnly || !book.linear || !text.includes(`%% vault-sync:start linear-comments %%`); } };
 }
 
-/** The button and the fields of a new issue, on the issues' page. */
-function issueForm(done) {
-  const make = newIssue();
-  const to = issueChoices();
-  const wrong = el('p', { class: 'status bad', role: 'status' });
-  const title = el('input', { type: 'text', maxlength: 500, 'aria-label': w.whatIssue, placeholder: w.whatIssue, autocomplete: 'off' });
-  const due = el('input', { type: 'date', 'aria-label': w.dueOn });
-  const add = el('button', { class: 'button main', text: w.addIt });
-  const say = (e) => { wrong.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const box = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    if (add.disabled) return;
-    if (due.validity.badInput) return void due.reportValidity();
-    add.disabled = true;
-    wrong.textContent = '';
-    try {
-      await to.read();
-      const made = await make({ title: title.value, due: due.value, ...to.chosen() });
-      title.value = due.value = '';
-      void done(made);
-    } catch (err) {
-      say(err);
-    }
-    add.disabled = false;
-    title.focus();
-  } } }, title, to.box, due, add, wrong);
-  const start = el('button', { type: 'button', class: 'button main', text: w.newIssue, 'aria-expanded': 'false', on: { click: () => {
-    box.hidden = !box.hidden;
-    start.setAttribute('aria-expanded', String(!box.hidden));
-    if (box.hidden) return;
-    title.focus();
-    to.read().catch(say);
-  } } });
-  return { start, box };
-}
-
-/**
- * Linear's issues, from their notes: in groups by state, in one list, or in columns to drag them between. A state changed
- * here is written in the issue's note, and goes to Linear from there.
- */
-async function showIssues(folder, mine) {
-  const body = el('div', {});
-  const says = el('p', { class: 'status', role: 'status' });
-  const now = () => (book.columns.includes(folder) ? 'columns' : book.lists.includes(folder) ? 'list' : 'groups');
-  let p = null;
-  let moving = false;
-  /** `what`: its state, its day (due) or its priority. */
-  const move = async (i, value, what = 'state', from = '.state') => {
-    if (moving || (i[what] ?? '') === value) return;
-    moving = true;
-    says.className = 'status';
-    says.textContent = '';
-    const was = i[what];
-    i[what] = value;
-    draw();
-    try {
-      await ask('/api/notebook/issue-change', { note: i.note, what, value });
-      says.textContent = w.issueMoved(i.issue, what === 'due' ? value ? longDay(value) : w.noDate : what === 'priority' ? w.priorities[value] : value);
-    } catch (e) {
-      i[what] = was;
-      says.className = 'status bad';
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-      draw();
-    }
-    moving = false;
-    [...body.querySelectorAll('[data-note]')].find((x) => x.dataset.note === i.note)?.querySelector(now() === 'columns' && what === 'state' ? '.title' : from)?.focus({ preventScroll: true });
-  };
-  /** Its day and its priority, under its words. */
-  const more = (i) => {
-    if (i.closed || book.readOnly) return i.due && !i.closed ? dayTag(i.due, daysTo(i.due) < 0) : null;
-    return el('div', { class: 'more' }, priorityPick(i.title, i.priority ?? '', (v) => void move(i, v, 'priority', '.priority')), dayPick(i.title, i.due ?? '', (v) => void move(i, v, 'due', '.its-day')));
-  };
-  const issue = (i, as) => {
-    // In columns, the column is its state: it's dragged to another.
-    const pick = as === 'columns' ? null : el('select', { class: 'state', 'aria-label': w.statusOf(i.title), disabled: book.readOnly, on: { change: () => void move(i, pick.value) } },
-      [...new Set([...i.states, i.state])].map((s) => el('option', { value: s, text: s })));
-    if (pick) pick.value = i.state;
-    const item = el('li', { class: 'issue', 'data-note': i.note, draggable: as === 'columns' && !book.readOnly ? 'true' : null },
-      el('div', { class: 'what' }, el('a', { class: 'title', href: to.note(i.note), draggable: 'false', text: i.title }),
-        el('span', { class: 'soft small', text: [i.issue, i.assignee].filter(Boolean).join(' · ') }), more(i)),
-      pick, itsLink({ url: i.url, title: `${i.issue} ${i.title}` }));
-    item.addEventListener('dragstart', (e) => {
-      e.dataTransfer.setData('text/plain', i.issue);
-      e.dataTransfer.effectAllowed = 'move';
-      dragged = i;
-      item.classList.add('dragged');
-    });
-    item.addEventListener('dragend', () => {
-      dragged = null;
-      item.classList.remove('dragged');
-    });
-    return item;
-  };
-  let dragged = null;
-  const inState = (state) => p.items.filter((i) => i.state === state);
-  const heading = (state) => el('h2', {}, state || w.noStatus, el('span', { class: 'soft', text: ` ${inState(state).length}` }));
-  const column = (state) => {
-    const box = el('section', { class: 'column', 'aria-label': state || w.noStatus }, heading(state), el('ul', { class: 'issues' }, inState(state).map((i) => issue(i, 'columns'))));
-    // Only where its team has that state.
-    const takes = () => dragged && dragged.states.includes(state);
-    box.addEventListener('dragover', (e) => {
-      if (!takes()) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      box.classList.add('over');
-    });
-    box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove('over'); });
-    box.addEventListener('drop', (e) => {
-      if (!takes()) return;
-      e.preventDefault();
-      void move(dragged, state);
-    });
-    return box;
-  };
-  const draw = () => {
-    const as = now();
-    const left = body.querySelector('.columns')?.scrollLeft ?? 0;
-    const states = [...new Set([...p.columns, ...p.items.map((i) => i.state)])];
-    const all = as === 'columns' ? [el('div', { class: 'columns', tabindex: '0', role: 'group', 'aria-label': w.columns }, states.map(column))]
-      : as === 'list' ? [el('ul', { class: 'issues' }, p.items.map((i) => issue(i, as)))]
-      : states.filter((s) => inState(s).length).map((s) => el('section', {}, heading(s), el('ul', { class: 'issues' }, inState(s).map((i) => issue(i, as)))));
-    body.replaceChildren(...boardLink(folder, { board: p.board, groups: [] }), ...(p.items.length ? all : [el('p', { class: 'soft', text: w.noIssues })]),
-      ...(p.others.length ? [el('h2', { text: w.otherNotes }), ...p.others.map(chapter)] : []));
-    const columns = body.querySelector('.columns');
-    if (columns) columns.scrollLeft = left;
-  };
-  const load = async () => { p = await ask(`/api/notebook/issues?folder=${encodeURIComponent(folder)}`); };
-  await load();
-  if (mine !== turn) return;
-  const form = book.readOnly || !book.linear ? null : issueForm(async (made) => {
-    says.className = 'status';
-    says.textContent = w.issueMade(made.issue);
-    // Its note comes with the refresh that has just begun.
-    for (let i = 0; i < 6; i++) {
-      await new Promise((r) => setTimeout(r, 1500));
-      if (mine !== turn || moving) return;
-      await load().catch(() => {});
-      if (p.items.some((x) => x.issue === made.issue)) break;
-    }
-    if (mine === turn && !moving) draw();
-  });
-  const as = chooseAs(now, (going) => {
-    book.lists = [...book.lists.filter((x) => x !== folder), ...(going === 'list' ? [folder] : [])];
-    book.columns = [...book.columns.filter((x) => x !== folder), ...(going === 'columns' ? [folder] : [])];
-    draw();
-    ask('/api/notebook/going', { page: folder, going: going === 'groups' ? 'cards' : going }).catch(() => {});
-  }, ['groups', 'list', 'columns']);
-  draw();
-  turnTo(`in:${folder}`, colour(folder), form ? [el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), form.start), form.box] : folderTop(folder), el('div', { class: 'view-as' }, as), says, body);
-}
 /** The status of a project, to change it. */
 function statePick(p, state, change, wrong) {
   const pick = el('select', { 'aria-label': w.statusOf(p.name), on: { change: () => change(pick.value).catch((e) => { pick.value = state; wrong(e); }) } },
