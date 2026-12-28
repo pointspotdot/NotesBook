@@ -18,7 +18,7 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -752,9 +752,9 @@ async function showSheets(folder, mine) {
   if (mine !== turn) return;
   const body = el('div', { class: 'cards-here' });
   const draw = () => body.replaceChildren(...chaptersLeft(list, bar).map((ch) => {
-    const ul = el('ul', { class: 'sheets' }, ch.notes.slice(0, ON_SHELF).map(sheet));
+    const ul = el('ul', { class: 'sheets' }, ch.notes.slice(0, ON_SHELF).map((n) => sheet(n)));
     const all = ch.notes.length > ON_SHELF ? el('button', { type: 'button', class: 'plain', text: w.showAll(ch.notes.length), on: { click: () => {
-      ul.append(...ch.notes.slice(ON_SHELF).map(sheet));
+      ul.append(...ch.notes.slice(ON_SHELF).map((n) => sheet(n)));
       all.remove();
       ul.children[ON_SHELF].querySelector('a').focus();
     } } }) : null;
@@ -1607,7 +1607,7 @@ async function showCrafts(folder, mine) {
           el('div', { class: 'name' }, el('a', { href: /\.pdf$/i.test(x.at) ? to.book(x.at) : to.note(x.at), text: x.name }), el('span', { class: 'around', text: [x.craft, x.difficulty, x.designer].filter(Boolean).join(' · ') })),
           make.start ? el('button', { type: 'button', class: 'plain small', text: w.startIt, 'aria-label': `${w.startIt}: ${x.name}`, on: { click: () => make.start(x) } }) : null))))),
         part(w.materials, p.materials, el('ul', { class: 'list' }, p.materials.map((n) => row(n))))) : null,
-      part(w.ideas, p.ideas, el('ul', { class: 'sheets' }, p.ideas.slice(0, SHOWN).map(sheet))),
+      part(w.ideas, p.ideas, el('ul', { class: 'sheets' }, p.ideas.slice(0, SHOWN).map((n) => sheet(n)))),
       ...p.others.map(chapter),
     ].flat().filter(Boolean));
     return true;
@@ -1802,7 +1802,7 @@ async function showMisc(folder, mine) {
   const all = el('div', {});
   const draw = ({ groups }, q) => {
     const shown = groups.filter((g) => g.notes.length || g.locked.length);
-    all.replaceChildren(...(shown.length ? shown.map((g) => el('section', {}, g.name ? el('h2', { text: g.name }) : null, el('ul', { class: 'sheets' }, g.notes.map((n) => sheet(n, false)), g.locked.map(lockedSheet)))) : [el('p', { class: 'soft', role: 'status', text: q ? w.none(q) : w.empty })]));
+    all.replaceChildren(...(shown.length ? shown.map((g) => el('section', {}, g.name ? el('h2', { text: g.name }) : null, el('ul', { class: 'sheets' }, g.notes.map((n) => sheet(n, { dated: false })), g.locked.map(lockedSheet)))) : [el('p', { class: 'soft', role: 'status', text: q ? w.none(q) : w.empty })]));
   };
   draw(p, '');
   let asked = 0;
@@ -2167,13 +2167,6 @@ function showBook(what) {
       el('a', { class: 'button small', href: obsidian(at[1]), text: w.openObsidian }))),
     reader(at[1], at[2]));
 }
-
-const SIGNS = { item: '• ', todo: '☐ ', done: '☑ ' };
-/** A note as a sheet: its name is the link, and the whole sheet can be clicked. */
-const sheet = (n, dated = true) => el('li', { class: 'sheet' },
-  el('a', { class: 'title', href: to.note(n.note), text: n.name }),
-  el('div', { class: 'says' }, n.lines.length ? n.lines.map((l) => el('p', { class: l.as ?? null, text: `${SIGNS[l.as] ?? ''}${l.text}` })) : el('p', { class: 'soft', text: w.emptySheet }), n.cut && !n.lines.at(-1).text.endsWith('…') ? el('p', { class: 'soft', text: '…' }) : null),
-  dated ? el('span', { class: 'soft small', text: when(n.changed) }) : null);
 
 /**
  * A note's PDF and the page the reading is on: a button that opens it beside the note, or a small one to give it a PDF.

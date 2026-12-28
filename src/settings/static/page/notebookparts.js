@@ -26,6 +26,13 @@ export const row = (n, extra = {}) => el('li', {}, el('a', { class: 'row', href:
 
 export const folded = (name, list, inside = (n) => row(n)) => (list.length ? el('details', { class: 'fold' }, el('summary', { text: `${name} ${list.length}` }), el('ul', { class: 'list' }, list.map(inside))) : null);
 
+const SIGNS = { item: '• ', todo: '☐ ', done: '☑ ' };
+/** A note as a sheet: its name is the link, and the whole sheet can be clicked. With its day, unless `dated` is false. */
+export const sheet = (n, { dated = true } = {}) => el('li', { class: 'sheet' },
+  el('a', { class: 'title', href: to.note(n.note), text: n.name }),
+  el('div', { class: 'says' }, n.lines.length ? n.lines.map((l) => el('p', { class: l.as ?? null, text: `${SIGNS[l.as] ?? ''}${l.text}` })) : el('p', { class: 'soft', text: w.emptySheet }), n.cut && !n.lines.at(-1).text.endsWith('…') ? el('p', { class: 'soft', text: '…' }) : null),
+  dated ? el('span', { class: 'soft small', text: when(n.changed) }) : null);
+
 /** A part of a section, with its notes. */
 export function chapter(ch) {
   const ul = el('ul', { class: 'list' }, ch.notes.slice(0, SHOWN).map((n) => row(n)));
