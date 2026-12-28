@@ -284,6 +284,10 @@ Toca no texto de uma tarefa, aqui e no **Hoje**, para o mudares, ou ao dia dela:
 que se repete muda-se no Google Tasks: aqui, um toque só diz **Com** quem é. Uma já marcada também não se muda, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
 também tiver mudado no Google antes de o PC atualizar, fica o do Google.
 
+**Eliminar**, na mesma janela, pergunta primeiro e tira a tarefa da lista. O Google elimina-a quando o vault sincronizar e o
+PC atualizar. Uma escrita noutra nota também se elimina aqui. Uma que se repete elimina-se no Google Tasks, e uma com
+subtarefas também: o PC avisa e volta a pô-la. Desmarca uma já feita para a eliminares.
+
 **Com**, por baixo do dia, diz com quem é a tarefa: escreve um nome e toca em **Concluído** no teclado, ou toca num dos
 sugeridos. Um toque num nome já lá posto tira-o. Um evento do **Hoje** abre o mesmo com um toque. No que se repete, os nomes
 ficam para todas as vezes, a não ser que marques **Só desta vez**. O Google não fica a saber.

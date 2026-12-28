@@ -302,6 +302,16 @@ class DayVault(private val context: Context, private val tree: Uri) {
         }
     }
 
+    /** Marks a task to be deleted in Google by the PC's refresh, in its list and in today; without a list, from today. */
+    fun deleteTask(t: ListTask) {
+        val id = t.id!!
+        fun inDay() = changeDay(LocalDate.now()) { n -> DayNote.withoutTask(n, id, DayNote.agenda(n, "")?.tasks?.find { it.id == id && (t.list.isNotEmpty() || DayNote.plain(it.title) == t.title) }?.title ?: throw Refused(Refusal.TASK_CHANGED)) }
+        if (t.list.isEmpty()) return inDay()
+        changeList(t.list) { TaskPage.deleted(it, id, t.title) }
+        // The list's mark is the one that counts, and the task may not be in today.
+        runCatching { inDay() }
+    }
+
     /** The images of the notes with these names, for the day's cards (covers, and the photos of what was made), and what kind of title each is. */
     fun covers(names: Set<String>): Pair<Map<String, Uri>, Map<String, String>> {
         val words = layout?.media ?: return emptyMap<String, Uri>() to emptyMap()

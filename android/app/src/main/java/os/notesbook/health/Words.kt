@@ -70,7 +70,8 @@ data class PenWords(val contents: String, val time: String, val byList: String, 
 
 /** Changing a task: its words and its day. */
 data class TaskWords(val change: (String) -> String, val title: String, val noDay: String, val repeats: String, val inNote: (String) -> String, val moved: (String) -> String, val dayless: String,
-    /** A day before today, by how many. */ val ago: (Long) -> String, val tomorrow: String, val nextWeek: String, val otherDay: String, val again: String, val doneOf: (Int, Int) -> String, val inLinear: (String) -> String)
+    /** A day before today, by how many. */ val ago: (Long) -> String, val tomorrow: String, val nextWeek: String, val otherDay: String, val again: String, val doneOf: (Int, Int) -> String, val inLinear: (String) -> String,
+    val delete: String, val deleteAsk: String, val deleteText: String, val deleted: (String) -> String)
 
 /** What files a note of the inbox. */
 data class InboxWords(val fileIn: String, val file: (String) -> String, val filed: (String) -> String)
@@ -287,7 +288,7 @@ data class Words(
             "Saved. It reaches the PC's inbox with the next sync.", "Not saved",
             mapOf(
                 Refusal.NOT_BY_HAND to "The PC fills this one in.", Refusal.MOVING to "This note is waiting for the PC to change its name or place. Open it to cancel that.", Refusal.NOT_A_NUMBER to "This has to be a number.",
-                Refusal.NO_PROPERTIES to "Today's note has no properties to write this in.", Refusal.TASK_CHANGED to "The agenda has just changed. Look at it again.",
+                Refusal.NO_PROPERTIES to "Today's note has no properties to write this in.", Refusal.TASK_CHANGED to "The agenda has just changed. Look at it again.", Refusal.TASK_REPEATS to "This task repeats: it is deleted in Google Tasks.",
                 Refusal.NO_MARKERS to "This list's note has lost its markers. The vault check, on the PC, can put them back.",
                 Refusal.ISSUE_SIGNS to "An issue can't have 📅, #linear or #gtask in its words, or begin with a link to Linear.",
                 Refusal.TASK_SIGNS to "A task can't have 📅, 🔁 or #gtask in its text.", Refusal.EMPTY to "Write something first.", Refusal.NO_PROJECT to "There is no project in progress with this name.", Refusal.TWO_PROJECTS to "More than one project has this name.",
@@ -397,7 +398,8 @@ data class Words(
             WhoWords("Only this time", "From the events:", "To do", "Next events", { "with $it" }, { "Who is $it with?" }),
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
             TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day.",
-                { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }, { "Open in Linear: $it" }),
+                { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }, { "Open in Linear: $it" },
+                "Delete", "Delete this task?", "It is deleted in Google Tasks too, when the PC refreshes.", { "“$it” was deleted. It leaves Google Tasks when the PC refreshes." }),
             ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List", "Rest day"),
             FieldWords("Fields", { "Fill in: $it" }, "yes", "no", "+ Field", "A new field", "Another one…", "Name of the field", "Kind",
                 mapOf(FieldKind.TEXT to "Text or a number", FieldKind.DAY to "Date", FieldKind.CHECK to "Yes or no"), "Only letters, numbers, spaces and dashes, starting with a letter.",
@@ -421,7 +423,7 @@ data class Words(
             "Guardado. Chega à inbox do PC na próxima sincronização.", "Não ficou guardado",
             mapOf(
                 Refusal.NOT_BY_HAND to "Este é o PC que preenche.", Refusal.MOVING to "Esta nota está à espera de que o PC lhe mude o nome ou o sítio. Abre-a para cancelares isso.", Refusal.NOT_A_NUMBER to "Isto tem de ser um número.",
-                Refusal.NO_PROPERTIES to "A nota de hoje não tem propriedades onde escrever isto.", Refusal.TASK_CHANGED to "A agenda acabou de mudar. Vê outra vez.",
+                Refusal.NO_PROPERTIES to "A nota de hoje não tem propriedades onde escrever isto.", Refusal.TASK_CHANGED to "A agenda acabou de mudar. Vê outra vez.", Refusal.TASK_REPEATS to "Esta tarefa repete-se: elimina-se no Google Tasks.",
                 Refusal.NO_MARKERS to "A nota desta lista perdeu as marcas. A verificação do vault, no PC, pode repô-las.",
                 Refusal.ISSUE_SIGNS to "Uma issue não pode ter 📅, #linear ou #gtask no texto, nem começar por uma ligação ao Linear.",
                 Refusal.TASK_SIGNS to "Uma tarefa não pode ter 📅, 🔁 ou #gtask no texto.", Refusal.EMPTY to "Escreve alguma coisa primeiro.", Refusal.NO_PROJECT to "Não há nenhum projeto em curso com este nome.", Refusal.TWO_PROJECTS to "Há mais do que um projeto com este nome.",
@@ -531,7 +533,8 @@ data class Words(
             WhoWords("Só desta vez", "Dos eventos:", "Por fazer", "Próximos eventos", { "com $it" }, { "Com quem é $it?" }),
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
             TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia.",
-                { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }, { "Abrir no Linear: $it" }),
+                { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }, { "Abrir no Linear: $it" },
+                "Eliminar", "Eliminar esta tarefa?", "É eliminada também no Google Tasks, quando o PC atualizar.", { "«$it» foi eliminada. Sai do Google Tasks quando o PC atualizar." }),
             ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista", "Dia de descanso"),
             FieldWords("Campos", { "Preencher: $it" }, "sim", "não", "+ Campo", "Um campo novo", "Outro…", "Nome do campo", "Tipo",
                 mapOf(FieldKind.TEXT to "Texto ou número", FieldKind.DAY to "Data", FieldKind.CHECK to "Sim ou não"), "Só letras, números, espaços e traços, a começar por uma letra.",

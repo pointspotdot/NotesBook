@@ -48,7 +48,7 @@ and [on the phone](phone-app.md#home-everything-at-a-glance).
 | Add a picture | **+ Image**, or paste it | The paper clip, while writing | Paste it |
 | Tick a task | Its circle | Its circle | Its box, in the agenda |
 | Change a task's words or day | Point at it → the pencil | Tap its words | In the list's note |
-| Delete a task | Point at it → the bin | — | Write `- [-]` instead of `- [ ]` |
+| Delete a task | Point at it → the bin | Tap its words → **Delete** | Write `- [-]` instead of `- [ ]` |
 | Say who a task or an event is with | Point at it → the icon of a person | Tap it, then **With** | `@[[Ana]]`, after its words |
 | Say who you were with | **Who with**: a name and **Enter**; **×** takes it out | **+** → **Someone I was with**; **×** takes it out | A link in the property `with` |
 | Add a film, a book, a game, a project | Choose what you did, and the title | **Add**, or **+** | A link in `watching`, `reading`, `playing`, `listening` or `making` |

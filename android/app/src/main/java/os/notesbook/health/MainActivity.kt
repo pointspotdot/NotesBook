@@ -5172,16 +5172,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun askWho(title: String, hint: String?, now: With?, repeats: Boolean, onSave: (With?) -> Unit) {
+    private fun askWho(title: String, hint: String?, now: With?, repeats: Boolean, other: Pair<String, () -> Unit>? = null, onSave: (With?) -> Unit) {
         val who = WhoPen(now, repeats)
-        ask("${words.with} · $title", hint, who.field, who.rest) { who.value().let { if (it != now) onSave(it) } }
+        ask("${words.with} · $title", hint, who.field, who.rest, other = other) { who.value().let { if (it != now) onSave(it) } }
     }
 
     /** Changes a task's words, its day and who it's with, in its list's note: the PC sends the first two to Google. */
     private fun editTask(t: ListTask) {
         val w = words.taskPen
-        if (t.from != null) return say(w.inNote(t.from))
-        if (t.repeats || t.list.isEmpty()) return askWho(t.title, w.repeats.takeIf { t.repeats }, t.with, t.repeats) { to -> change { it.taskWho(t, to) } }
+        val delete = w.delete to { sure(w.deleteAsk, "${t.title}\n\n${w.deleteText}", w.delete) { change({ say(w.deleted(t.title)) }) { it.deleteTask(t) } } }
+        if (t.from != null) return AlertDialog.Builder(this).setTitle(t.title).setMessage(w.inNote(t.from)).setNeutralButton(delete.first) { _, _ -> delete.second() }.setNegativeButton(words.cancel, null).create().asPaper()
+        if (t.repeats || t.list.isEmpty()) return askWho(t.title, w.repeats.takeIf { t.repeats }, t.with, t.repeats, delete.takeIf { !t.repeats }) { to -> change { it.taskWho(t, to) } }
         val who = WhoPen(t.with, false)
         val first = t.due?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         var due = first
@@ -5193,7 +5194,7 @@ class MainActivity : ComponentActivity() {
             addView(who.field, column())
             addView(who.rest, column(4))
         }
-        ask(w.title, null, title, more) {
+        ask(w.title, null, title, more, other = delete) {
             val with = who.value()
             if (title.text.toString() != t.raw || due != first || with != t.with)
                 change({ if (due != first) say(due?.let { w.moved(longDay(it)) } ?: w.dayless) }) { it.changeList(t.list) { note -> TaskPage.changed(note, t, title.text.toString(), due, with) } }
@@ -5292,7 +5293,7 @@ class MainActivity : ComponentActivity() {
         return row to ::fill
     }
 
-    private fun ask(title: String, hint: String?, field: EditText, below: View? = null, /** False keeps the window open, with what is wrong said in it. */ check: () -> Boolean = { true }, onSave: () -> Unit) {
+    private fun ask(title: String, hint: String?, field: EditText, below: View? = null, /** False keeps the window open, with what is wrong said in it. */ check: () -> Boolean = { true }, /** One more button, which closes the window. */ other: Pair<String, () -> Unit>? = null, onSave: () -> Unit) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(8), dp(22), 0)
@@ -5301,7 +5302,7 @@ class MainActivity : ComponentActivity() {
             below?.let { addView(it, column(8)) }
         }
         val dialog = AlertDialog.Builder(this).setTitle(title).setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton(words.save, null).setNegativeButton(words.cancel, null).create()
+            .setPositiveButton(words.save, null).setNegativeButton(words.cancel, null).apply { other?.let { (name, act) -> setNeutralButton(name) { _, _ -> act() } } }.create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.asPaper()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (check()) { dialog.dismiss(); onSave() } }

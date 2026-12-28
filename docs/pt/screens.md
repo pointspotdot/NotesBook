@@ -48,7 +48,7 @@ e [no telemóvel](phone-app.md#início-tudo-de-relance).
 | Juntar uma imagem | **+ Imagem**, ou cola-a | O clipe, ao escrever | Cola-a |
 | Marcar uma tarefa | O círculo dela | O círculo dela | A caixa dela, na agenda |
 | Mudar o texto ou o dia de uma tarefa | Aponta para ela → o lápis | Toca no texto | Na nota da lista |
-| Eliminar uma tarefa | Aponta para ela → o caixote do lixo | — | Escreve `- [-]` em vez de `- [ ]` |
+| Eliminar uma tarefa | Aponta para ela → o caixote do lixo | Toca no texto → **Eliminar** | Escreve `- [-]` em vez de `- [ ]` |
 | Dizer com quem é uma tarefa ou um evento | Aponta para lá → o ícone de uma pessoa | Toca lá, e depois **Com** | `@[[Ana]]`, a seguir às palavras |
 | Dizer com quem estiveste | **Com quem**: um nome e **Enter**; o **×** tira-o | **+** → **Com quem estive**; o **×** tira-o | Uma ligação na propriedade `with` |
 | Juntar um filme, um livro, um jogo, um projeto | Escolhe o que fizeste, e o título | **Adicionar**, ou **+** | Uma ligação em `watching`, `reading`, `playing`, `listening` ou `making` |

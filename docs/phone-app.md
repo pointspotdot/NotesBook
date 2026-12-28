@@ -280,6 +280,10 @@ Tap a task's words, here and in **Today**, to change them or its day: **Today**,
 either, and one written in
 another note is changed in that note. If a task's words, or its day, changed in Google too before the PC refreshed, Google's stay.
 
+**Delete**, in the same window, asks first and takes the task out of its list. Google deletes it once the vault has synced
+and the PC has refreshed. One written in another note can be deleted here too. A task that repeats is deleted in Google
+Tasks, and one with subtasks as well: the PC says so and puts it back. Untick one that is done to delete it.
+
 **With**, below the day, says who the task is with: write a name and tap **Done** on the keyboard, or tap one that is
 offered. A tap on a name there takes it out. An event in **Today** opens the same with a tap. For what repeats, the names
 are there every time, unless you tick **Only this time**. Google isn't told.

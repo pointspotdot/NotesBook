@@ -58,10 +58,14 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
         /** The tasks in a list's note; null when it has lost its markers. */
         fun tasks(note: String, list: DayTaskList): List<ListTask>? {
             val out = mutableListOf<ListTask>()
+            // The details of one marked to be deleted aren't those of the task before it.
+            var its = false
             for (line in DayNote.sectionLines(note, DayNote.LIST) ?: return null) {
-                val t = if (line.firstOrNull()?.isWhitespace() == true) null else parse(line)
+                val inside = line.firstOrNull()?.isWhitespace() == true
+                val t = if (inside) null else parse(line)
+                if (!inside) its = t != null && t.title.isNotEmpty()
                 if (t != null && t.title.isNotEmpty()) out += ListTask(t.id, DayNote.plain(t.title), list.note, list.name, t.due, t.checked, raw = t.title, repeats = t.repeats, with = t.with)
-                else if (Regex("^\\s+>").containsMatchIn(line) && out.isNotEmpty()) {
+                else if (Regex("^\\s+>").containsMatchIn(line) && its) {
                     val said = line.replaceFirst(Regex("^\\s+> ?"), "")
                     out += out.removeAt(out.size - 1).let { it.copy(details = it.details?.plus("\n$said") ?: said) }
                 }
@@ -77,12 +81,18 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
         }
 
         /** The list's note with a task ticked or not: only its box changes. */
-        fun ticked(note: String, id: String, title: String, checked: Boolean): String =
+        fun ticked(note: String, id: String, title: String, checked: Boolean) = marked(note, id, title, if (checked) 'x' else ' ')
+
+        /** The list's note with a task marked for the PC to delete it in Google, `- [-]`: not one that repeats. */
+        fun deleted(note: String, id: String, title: String) = marked(note, id, title, '-')
+
+        private fun marked(note: String, id: String, title: String, mark: Char): String =
             listOf(DayNote.LIST, DayNote.OTHERS).firstNotNullOfOrNull { name ->
                 DayNote.withLine(note, name) { line ->
                     val t = if (line.firstOrNull()?.isWhitespace() == true) null else parse(line)
                     if (t?.id != id || DayNote.plain(WhoWith.split(FROM.replaceFirst(t.title, "")).first) != title) null
-                    else CHECKBOX.find(line)!!.groupValues.let { (_, open, _, close, rest) -> open + (if (checked) "x" else " ") + close + rest }
+                    else if (mark == '-' && t.repeats) throw Refused(Refusal.TASK_REPEATS)
+                    else CHECKBOX.find(line)!!.groupValues.let { (_, open, _, close, rest) -> open + mark + close + rest }
                 }
             } ?: throw Refused(Refusal.TASK_CHANGED)
 
