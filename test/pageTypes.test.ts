@@ -19,3 +19,8 @@ test("the page scripts' types", () => {
   // The service's own files are read for their types only: `npx tsc` checks them, with its own settings.
   assert.deepEqual(lines.filter((l) => l.startsWith(PAGE) && l.includes('error TS')), []);
 });
+
+test('a word that is not there is a mistake for the types, though the words are in plain JavaScript', () => {
+  const text = readFileSync(path.join(root, PAGE, 'notebookapp.js'), 'utf8');
+  assert.match(text, /@type \{\{ \[K in keyof typeof WORDS\.en\]: [^\n]+\r?\nexport let w = /, 'without its type written out, TypeScript lets any word be asked for');
+});

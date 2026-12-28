@@ -8,7 +8,9 @@ import { WORDS } from './notebookwords.js';
 /** The notebook as the service gave it: its sections, their colours, whether it only reads… (GET /api/notebook)
  * @type {any} */
 export let book = null;
-/** The words, in the notebook's language. */
+/** The words, in the notebook's language. Its type is written out so that a word that isn't there is a mistake: of an
+ * object made in JavaScript, TypeScript lets any name be asked for.
+ * @type {{ [K in keyof typeof WORDS.en]: (typeof WORDS.en)[K] }} */
 export let w = WORDS.en;
 /** What is being written in the page shown, which must be saved before leaving it; null when there is nothing.
  * @type {{ leave: () => Promise<boolean>, close: () => void, stuck: boolean, [more: string]: any } | null} */
