@@ -60,6 +60,30 @@ test('a book on Open Library: the one with that title; a far better-known one of
   assert.deepEqual(await lookUpBook({ kind: 'book', title: 'Nope' }, fakeWeb([[/search/, { docs: [EARTHSEA] }]])), { none: true });
 });
 
+test('a book in several entries, or known by the title of a translation', async () => {
+  const book = (key: string, title: string, author: string[], edition_count: number, more: object = {}) => ({ key: `/works/${key}`, title, author_name: author, edition_count, ...more });
+  const find = (docs: object[], more = {}, all: unknown = { docs }) =>
+    lookUpBook({ kind: 'book', title: 'O farol', ...more }, fakeWeb([[/search\.json\?title=/, { docs }], [/search\.json\?q=/, all]]), 'pt') as Promise<any>;
+  // The same author, said in other ways, is one book; an entry without one doesn't count.
+  const entries = [
+    book('a', 'O Farol', ['Rui de Queiroz'], 7, { first_publish_year: 1888 }),
+    book('b', 'O farol', ['José Rui de Queirós'], 6, { cover_i: 5 }),
+    { key: '/works/c', title: 'O farol', edition_count: 9 },
+  ];
+  const one = (await find(entries)).found;
+  assert.deepEqual([one.creator, one.year, one.cover, one.link], ['Rui de Queiroz', '1888', 'https://covers.openlibrary.org/b/id/5-M.jpg', 'https://openlibrary.org/works/a']);
+  const another = book('d', 'O farol', ['Ana Lima'], 4);
+  assert.deepEqual(await find([...entries, another]), { ambiguous: true }, 'someone else has one too');
+  assert.equal((await find([...entries, another], { creator: 'Lima' })).found.creator, 'Ana Lima');
+  // The original's entry has the translation as an edition, with its own cover. Only the search of everything finds it.
+  const original = book('o', 'The Lighthouse', ['Mary Example'], 90, { cover_i: 1, first_publish_year: 1927, editions: { docs: [{ title: 'O Farol', cover_i: 2 }] } });
+  const translated = (await find([], {}, { docs: [original] })).found;
+  assert.deepEqual([translated.creator, translated.year, translated.cover], ['Mary Example', '1927', 'https://covers.openlibrary.org/b/id/2-M.jpg']);
+  // That search failing isn't the same as finding nothing: the note is looked up again later.
+  await assert.rejects(find([], {}, new Error('fetch failed')), /fetch failed/);
+  assert.equal((await find([entries[0]], {}, new Error('fetch failed'))).found.creator, 'Rui de Queiroz');
+});
+
 test('a film and a series on TMDB: poster, director or creators, year, runtime or seasons, genres; a key or a token', async () => {
   const film = fakeWeb([
     [/search\/movie/, { results: [{ id: 438631, title: 'Duna', original_title: 'Dune', release_date: '2021-09-15', vote_count: 12000 }, { id: 841, title: 'Duna', original_title: 'Dune', release_date: '1984-12-14', vote_count: 3000 }] }],

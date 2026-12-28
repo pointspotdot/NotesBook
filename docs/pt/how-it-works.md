@@ -511,7 +511,8 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
   cartão** (um ponto ℹ️), e Corrigir junta-o.
 - **Procurado uma vez,** pelo nome da nota, algumas notas em cada atualização:
   - os livros na [Open Library](https://openlibrary.org), ou no [Google Books](https://books.google.com) quando a Open
-    Library não tem nada ou não se consegue lá chegar (algumas redes bloqueiam-na); nenhum precisa de chave. Muitos
+    Library não tem nada ou não se consegue lá chegar (algumas redes bloqueiam-na); nenhum precisa de chave. Uma
+    tradução encontra-se pelo título dela, e fica com o autor e o primeiro ano do original. Muitos
     livros da Open Library não têm descrição: nesse caso a sinopse (e uma capa em falta) vem do Google Books, e se não
     houver, do artigo do livro na [Wikipedia](https://www.wikipedia.org) (o resumo dele, quando o artigo refere o
     autor; primeiro na língua do vault, depois em inglês). A Google lista edições: o NotesBook escolhe a obra cujas
