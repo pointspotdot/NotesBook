@@ -23,7 +23,7 @@ import { aboveWeek, weekParts } from './week.js';
  * What the parts of the page do.
  * @typedef {object} Page
  * @property {string} note
- * @property {() => Promise<void>} again reads the review again, after a change
+ * @property {() => Promise<WeekPage | null>} again reads the review again, after a change, and draws it unless an update is being written
  * @property {(e: unknown) => void} wrong says what couldn't be done; null when all is well
  */
 
@@ -109,7 +109,9 @@ function stalledProject(page, x) {
     try {
       await ask('/api/notebook/week-project', { note: page.note, project: x.note, action, ...(action === 'update' ? { text: text.value } : {}) });
       page.wrong(null);
-      await page.again();
+      const now = (await page.again())?.stalled.find((s) => s.note === x.note);
+      // Another project's update is being written, so only this one is drawn again.
+      if (now && its.isConnected) its.replaceWith(stalledProject(page, now));
     } catch (e) {
       page.wrong(e);
       from.disabled = false;
@@ -120,8 +122,9 @@ function stalledProject(page, x) {
   const save = el('button', { class: 'button', text: w.save, 'aria-label': `${w.save}: ${x.name}` });
   const does = x.did ? el('p', { class: 'soft did', text: `✓ ${x.did}` }) : x.asked ? el('p', { class: 'soft did', text: w.weekAsked }) : book.readOnly ? null
     : [el('form', { class: 'inline', on: { submit: (e) => { e.preventDefault(); void act('update', save); } } }, text, save), el('div', { class: 'inline' }, button(w.weekPause, 'pause'), button(w.weekFinish, 'finish'))];
-  return el('li', {}, el('div', { class: 'named-project' }, el('a', { class: 'title', href: to.note(`${x.note}.md`), text: x.name }), el('span', { class: 'soft small', text: x.says })),
+  const its = el('li', {}, el('div', { class: 'named-project' }, el('a', { class: 'title', href: to.note(`${x.note}.md`), text: x.name }), el('span', { class: 'soft small', text: x.says })),
     x.about.map((a) => el('p', { class: 'small' }, el('span', { class: 'soft', text: `${a.name}: ` }), a.text)), does);
+  return its;
 }
 
 /** @param {Page} page @param {WeekProject[]} stalled */
@@ -204,6 +207,7 @@ export async function showWeek(note, mine, text, shell) {
       await live?.sync();
       const next = await read().catch(() => null);
       if (next && mine === turn && !writing()) top.replaceChildren(...reviewParts(page, next));
+      return mine === turn ? next : null;
     },
     wrong: (e) => { says.textContent = e ? problem(e) : ''; },
   };

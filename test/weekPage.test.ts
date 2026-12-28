@@ -151,7 +151,7 @@ test('a stalled project takes an update, or is paused or finished, and then says
   assert.equal((await draw(week({ stalled: [project('Scarf')] }), { readOnly: true })).querySelector('.week-projects')!.querySelector('button'), null);
 });
 
-test('an update being written in one project is not lost when another is paused', async () => {
+test('an update being written in one project is not lost when another is paused, which says so', async () => {
   const w = app.w;
   const page = await draw(week({ stalled: [project('Scarf'), project('Hat')] }));
   const text = page.querySelector('.week-projects')!.querySelector('input')!;
@@ -161,6 +161,8 @@ test('an update being written in one project is not lost when another is paused'
   await settled();
   assert.equal(sent.at(-1)![1].project, 'Projects/Hat');
   assert.equal(page.querySelector('.week-projects')!.querySelector('input'), text, 'the same field, with its words');
+  assert.deepEqual(page.querySelector('.week-projects')!.all('.did').map((x) => x.textContent), ['✓ Paused']);
+  assert.equal(page.querySelector('.week-projects')!.children.length, 2);
 });
 
 test('the issues, the habits, the titles and the next week', async () => {
