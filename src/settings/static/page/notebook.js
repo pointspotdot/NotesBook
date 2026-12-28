@@ -24,6 +24,7 @@ import { showProjects } from './projectspage.js';
 import { showCrafts } from './craftspage.js';
 import { showRecipes } from './recipespage.js';
 import { letSleep, showCook } from './cookpage.js';
+import { showShelf } from './shelfpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf, onShelf } from './titleparts.js';
@@ -441,7 +442,7 @@ function typeDialog(folder, shapes, done) {
 async function showFolder(folder, mine) {
   const kind = divider(folder)?.kind;
   if (kind === 'calendar') return showCalendar(folder, mine);
-  if (kind === 'shelf') return showShelf(folder, mine);
+  if (kind === 'shelf') return showShelf(folder, mine, { turnTo, folderTop });
   if (kind === 'projects') return showProjects(folder, mine, { turnTo, folderTop });
   if (kind === 'issues') return showIssues(folder, mine, { turnTo, folderTop });
   if (kind === 'sheets') return showSheets(folder, mine);
@@ -493,79 +494,6 @@ async function showCalendar(folder, mine) {
   const back = el('button', { type: 'button', class: 'button', text: w.thisMonth, on: { click: () => show(thisMonth).catch((e) => under.replaceChildren(failed(e))) } });
   if (!(await show(months.get(folder) ?? thisMonth))) return;
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), topOf(book.today) === folder ? habitsLink('p') : null, el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, arrow('›', w.monthAfter, 1), back), grid, under, rest);
-}
-
-/** The day a title was last used, in the last week. */
-function usedOn(i) {
-  const [y, m, d] = i.used.split('-').map(Number);
-  const now = new Date();
-  const ago = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, m - 1, d)) / 86_400_000);
-  const done = i.shelf === 'done' && i.day === i.used;
-  // A long day's name doesn't fit beside "Finished" under a cover.
-  const day = ago === 0 ? w.today : ago === 1 ? w.yesterday : new Date(y, m - 1, d).toLocaleDateString(locale(), { weekday: done ? 'short' : 'long' });
-  return done ? w.finishedThen(day) : day.replace(/^./u, (c) => c.toUpperCase());
-}
-
-async function showShelf(folder, mine) {
-  const [s, got] = await Promise.all([ask(`/api/notebook/shelf?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
-  if (mine !== turn) return;
-  const all = s.shelves.flatMap(({ shelf, items }) => items.map((i) => ({ ...i, shelf })));
-  const kinds = Object.keys(ICONS).filter((k) => all.some((i) => i.kind === k));
-  if (!kinds.includes(lastTab.get(folder))) lastTab.delete(folder);
-  const body = el('div', { id: 'titles', role: 'tabpanel', class: all.length ? 'cards-here' : null });
-  const find = el('input', { type: 'search', maxlength: 100, autocomplete: 'off', on: { input: () => draw() } });
-  const covers = (some, says) => {
-    const ul = el('ul', { class: 'shelf' }, some.slice(0, ON_SHELF).map((i) => onShelf(i, i.shelf, says)));
-    const rest = some.length > ON_SHELF ? el('button', { type: 'button', class: 'plain', text: w.showAll(some.length), on: { click: () => {
-      ul.append(...some.slice(ON_SHELF).map((i) => onShelf(i, i.shelf, says)));
-      rest.remove();
-      ul.children[ON_SHELF].querySelector('a').focus();
-    } } }) : null;
-    return [ul, rest];
-  };
-  const many = (n) => el('span', { class: 'soft', text: ` ${n}` });
-  const part = (name, some, says) => (some.length ? [el('section', {}, el('h2', {}, name, many(some.length)), covers(some, says))] : []);
-  const draw = () => {
-    const only = lastTab.get(folder);
-    const words = plainly(find.value).split(/\s+/).filter(Boolean);
-    const looking = words.length > 0 || bar.on();
-    const fits = (i) => words.every((x) => plainly(`${i.name} ${i.creator ?? ''}`).includes(x));
-    let count = 0;
-    const left = (some) => {
-      const its = bar.see(some.filter(fits));
-      count += its.length;
-      return its;
-    };
-    let parts;
-    if (only) {
-      // By how it stands: only what there is. What is looked for shows, also in a folded part.
-      parts = s.shelves.flatMap(({ shelf }) => {
-        const some = left(all.filter((i) => i.kind === only && i.shelf === shelf));
-        if (looking || !some.length) return part(w.shelves[shelf], some);
-        return [folding(`shelf:${only}:${shelf}`, [w.shelves[shelf], many(some.length)], 0, covers(some)).box];
-      });
-    } else if (looking) {
-      parts = kinds.flatMap((k) => part(`${ICONS[k]} ${w.media[k]}`, left(all.filter((i) => i.kind === k))));
-    } else {
-      const lately = left(all.filter((i) => i.used).sort((a, b) => b.used.localeCompare(a.used) || a.name.localeCompare(b.name)));
-      parts = lately.length ? part(w.lastDays, lately, usedOn) : [el('p', { class: 'soft', text: w.noneRecent })];
-    }
-    body.replaceChildren(...parts);
-    bar.count(count, looking);
-    find.placeholder = only ? w.findIn(w.media[only]) : w.findTitles;
-    find.setAttribute('aria-label', find.placeholder);
-    tabs.show(only ?? '');
-  };
-  const tabs = tabLine(w.whichKind, body, kinds.length ? [['', `🕒 ${w.recent}`], ...kinds.map((k) => [k, `${ICONS[k]} ${w.media[k]}`])] : [], (kind) => {
-    if (kind) lastTab.set(folder, kind);
-    else lastTab.delete(folder);
-    draw();
-  });
-  const bar = filterBar(folder, got, () => draw(), w.usualOrder, kinds.length ? find : null);
-  if (kinds.length) draw();
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), tabs.dom, bar.dom, body,
-    kinds.length ? null : el('p', { class: 'soft', text: w.emptyShelf }),
-    s.others.length ? [el('h2', { text: w.otherNotes }), ...s.others.map(chapter)] : null);
 }
 
 /** Under an issue's note: a comment to send, in place of the part of the note that is for writing one in Obsidian. */

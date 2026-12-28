@@ -20,6 +20,7 @@ const FILTERS = 3;
  * Above a list: its fields to choose by, and the order. `changed()` when another was chosen; `see(notes)` gives the ones
  * left. What is chosen stays for the next time. `find`: a field to look for words with, on the same line.
  * @param {Awaited<ReturnType<typeof filtersOf>>} got
+ * @param {HTMLElement | null} find
  */
 export function filterBar(folder, got, changed, usual = w.latest, find = null) {
   const { fields, values, chosen, takesBase } = got;
