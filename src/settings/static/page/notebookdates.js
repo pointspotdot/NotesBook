@@ -27,3 +27,6 @@ export const daysTo = (date) => Math.round((localDay(date).getTime() - localDay(
 /** The first and the last day of a week, together.
  * @param {{ from: string, to: string }} p */
 export const weekDates = (p) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(localDay(p.from), localDay(p.to));
+
+/** "December 2026", of a YYYY-MM. */
+export const monthName = (month) => localDay(`${month}-01`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());

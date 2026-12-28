@@ -4,7 +4,7 @@
 
 import { el } from './core.js';
 import { ask, plans, problem, setBook, turn, w } from './notebookapp.js';
-import { dayOf, locale, localDay, longDay, weekDates } from './notebookdates.js';
+import { dayOf, locale, longDay, monthName, weekDates } from './notebookdates.js';
 import { colour, to } from './notebooklinks.js';
 import { cardsOrList, folding } from './notebookparts.js';
 import { onShelf } from './titleparts.js';
@@ -150,7 +150,7 @@ function monthPart(h, mine) {
   /** @param {HomeMonth} m */
   const draw = (m) => {
     month = goal = m.month;
-    title.textContent = localDay(`${month}-01`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
+    title.textContent = monthName(month);
     after.disabled = month >= h.today.slice(0, 7);
     room.replaceChildren(monthTable(m, h.today));
   };

@@ -83,3 +83,6 @@ export function habitField(h, change, choices) {
     book.readOnly ? null : again);
   return card;
 }
+
+/** The way to the note with the habits' heatmaps, when there is one. */
+export const habitsLink = (tag) => (book.habits ? el(tag, { class: 'to-habits' }, el('a', { href: to.note(book.habits), text: `📊 ${w.allHabits}` })) : null);

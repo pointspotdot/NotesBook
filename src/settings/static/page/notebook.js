@@ -16,7 +16,7 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage, plans } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, weekDates } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, months, monthGrid, emptyDay, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
+import { failed, row, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -31,11 +31,12 @@ import { showGames } from './gamespage.js';
 import { showArea } from './areaspage.js';
 import { showInbox } from './inboxpage.js';
 import { showGlance } from './homepage.js';
+import { showCalendar } from './calendarpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf } from './titleparts.js';
 import { aboutPerson } from './personparts.js';
-import { habitField } from './habitparts.js';
+import { habitField, habitsLink } from './habitparts.js';
 import { daysCameUp } from './deckparts.js';
 import { noteOracle } from './gameparts.js';
 import { inboxPart } from './inboxparts.js';
@@ -429,7 +430,7 @@ function typeDialog(folder, shapes, done) {
 
 async function showFolder(folder, mine) {
   const kind = divider(folder)?.kind;
-  if (kind === 'calendar') return showCalendar(folder, mine);
+  if (kind === 'calendar') return showCalendar(folder, mine, { turnTo, folderTop });
   if (kind === 'shelf') return showShelf(folder, mine, { turnTo, folderTop });
   if (kind === 'projects') return showProjects(folder, mine, { turnTo, folderTop });
   if (kind === 'issues') return showIssues(folder, mine, { turnTo, folderTop });
@@ -450,38 +451,6 @@ async function showFolder(folder, mine) {
   const bar = filterBar(folder, got, draw);
   draw();
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
-}
-
-async function showCalendar(folder, mine) {
-  const thisMonth = dayOf(new Date()).slice(0, 7);
-  const title = el('h2', { 'aria-live': 'polite' });
-  const grid = el('div', {});
-  const under = el('div', {});
-  const rest = el('div', {});
-  let asked = 0;
-  const show = async (month) => {
-    const now = ++asked;
-    const m = await ask(`/api/notebook/month?folder=${encodeURIComponent(folder)}&month=${month}`);
-    if (mine !== turn || now !== asked) return false;
-    months.set(folder, month);
-    title.textContent = localDay(`${month}-01`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
-    back.disabled = month === thisMonth;
-    grid.replaceChildren(monthGrid(month, m.days, (date) => under.replaceChildren(emptyDay(date))));
-    under.replaceChildren();
-    // Said again as a list, for a window too narrow for words in the days (notebook.css shows one or the other).
-    const notes = m.days.flatMap((d) => [...(d.note ? [{ note: d.note, name: longDay(d.date), around: '', when: d.text }] : []), ...d.others.map((o) => ({ ...o, when: shortDay(localDay(d.date)) }))]);
-    rest.replaceChildren(el('ul', { class: 'list days' }, notes.map((n) => row(n, { when: n.when ?? '' }))),
-      ...(m.undated.length ? [el('h2', { text: w.otherNotes }), ...m.undated.map(chapter)] : []));
-    return true;
-  };
-  const go = (by) => () => {
-    const [y, mo] = months.get(folder).split('-').map(Number);
-    show(dayOf(new Date(y, mo - 1 + by, 1)).slice(0, 7)).catch((e) => under.replaceChildren(failed(e)));
-  };
-  const arrow = (text, label, by) => el('button', { type: 'button', class: 'button arrow', 'aria-label': label, title: label, text, on: { click: go(by) } });
-  const back = el('button', { type: 'button', class: 'button', text: w.thisMonth, on: { click: () => show(thisMonth).catch((e) => under.replaceChildren(failed(e))) } });
-  if (!(await show(months.get(folder) ?? thisMonth))) return;
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), topOf(book.today) === folder ? habitsLink('p') : null, el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, arrow('›', w.monthAfter, 1), back), grid, under, rest);
 }
 
 /** Under an issue's note: a comment to send, in place of the part of the note that is for writing one in Obsidian. */
@@ -1401,8 +1370,6 @@ function tasks(g, change, again, past = false) {
   ];
 }
 
-/** The way to the note with the habits' heatmaps, when there is one. */
-const habitsLink = (tag) => (book.habits ? el(tag, { class: 'to-habits' }, el('a', { href: to.note(book.habits), text: `📊 ${w.allHabits}` })) : null);
 /** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
 function restDay(d, change) {
   if (d.rest === undefined || (book.readOnly && !d.rest)) return null;

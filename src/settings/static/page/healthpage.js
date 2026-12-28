@@ -6,7 +6,7 @@
 
 import { el } from './core.js';
 import { ask, book, problem, setLive, turn, w } from './notebookapp.js';
-import { dayOf, localDay, locale, longDay, shortDay } from './notebookdates.js';
+import { dayOf, localDay, locale, longDay, monthName, shortDay } from './notebookdates.js';
 import { colour, to } from './notebooklinks.js';
 import { asking, emptyDay, failed, folded, habit, keepsTyped, monthGrid, months, row } from './notebookparts.js';
 
@@ -28,7 +28,6 @@ const hours = (n) => `${n.toLocaleString(locale(), { maximumFractionDigits: 1 })
 const steps = (n) => Math.round(n).toLocaleString(locale(), { useGrouping: true });
 const lasting = (minutes) => [Math.floor(minutes / 60) && `${Math.floor(minutes / 60)} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ');
 const capital = (text) => text.replace(/^./, (c) => c.toUpperCase());
-const monthName = (month) => capital(localDay(`${month}-01`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
 
 const input = (name, attrs = {}) => el('input', { type: 'text', maxlength: 100, 'aria-label': name, placeholder: name, autocomplete: 'off', ...attrs });
 const dayInput = (value) => el('input', { type: 'date', 'aria-label': w.itsDay, title: w.itsDay, value });
