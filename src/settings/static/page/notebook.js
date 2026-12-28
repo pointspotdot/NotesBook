@@ -11,12 +11,13 @@ import { showTrash } from './trashpage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { askFiles, askImages, forWriting, timed } from './notewriting.js';
+import { inInbox, isTemplate, placeItems } from './noteplace.js';
 import { dropDown } from './dropdown.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian } from './notebooklinks.js';
-import { failed, row, asking, page, SHOWN, chapter, sayHere, sheet, ON_SHELF, plainly, workedDays, cardsOrList } from './notebookparts.js';
+import { failed, row, asking, page, SHOWN, chapter, sheet, ON_SHELF, plainly, workedDays, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -712,114 +713,12 @@ function reading(note, mine, saved) {
 }
 
 /** From a note to its divider's page, or to Today. */
-const isTemplate = (note) => Boolean(book.templatesFolder) && note.normalize('NFC').startsWith(`${book.templatesFolder.normalize('NFC')}/`);
-const inInbox = (note) => Boolean(book.inbox) && !divider(topOf(note)) && note.normalize('NFC').startsWith(`${book.inbox.normalize('NFC')}/`);
 function wayBack(note) {
   if (fromHome && fromHome === shownHash) return el('a', { class: 'plain', href: `#/${cameFrom}`, text: `← ${cameFrom === 'inbox' ? w.inbox : w.home}` });
   if (inInbox(note)) return el('a', { class: 'plain', href: '#/inbox', text: `← ${w.inbox}` });
   if (isTemplate(note)) return el('a', { class: 'plain', href: '#/templates', text: `← ${w.places.templates}` });
   const d = divider(topOf(note));
   return el('a', { class: 'plain', href: d ? to.folder(d.folder) : '#/today', text: `← ${d ? nameOf(d) : w.today}` });
-}
-
-/** Another name or place for the open note, at the end of its menu. */
-function placeItems(note, place, back) {
-  if (place.stays) return [{ says: w.noteStays }];
-  const name = note.split('/').at(-1).replace(/\.md$/i, '');
-  const was = place.from?.split('/').slice(0, -1);
-  const where = was?.length ? was.map((f, i) => (i || !divider(f) ? f : nameOf(divider(f)))).join(' / ') : w.loose;
-  return [
-    { text: w.renameNote, run: () => {
-      const input = el('input', { type: 'text', name: 'name', value: name, maxlength: 120, required: true, autocomplete: 'off' });
-      const now = () => input.value.trim();
-      placeDialog({ title: w.renameNote, text: w.renameNoteText, fields: [el('label', {}, w.newName, input)], ok: w.save,
-        send: () => (now() === name ? null : ['rename-note', { note, name: now() }]), then: to.note, done: () => w.noteRenamed(now()) });
-      input.select();
-    } },
-    { text: w.moveNote, run: () => void moveDialog(note, name).catch((err) => sayHere(err instanceof TypeError ? w.failed : err.message, true)) },
-    ...(!place.archived ? [{ text: w.archiveNote, run: () => placeDialog({ title: w.archiveNoteAsk(name), text: w.archiveNoteText, ok: w.archiveNote,
-      send: () => ['archive-note', { note }], then: () => back.hash, done: () => w.noteArchived(name) }) }] : []),
-    ...(place.from ? [{ text: w.noteBack, run: () => placeDialog({ title: w.noteBackAsk(name), text: w.noteBackText(where), ok: w.noteBack,
-      send: () => ['back-note', { note }], then: to.note, done: () => w.noteIsBack(name) }) }] : []),
-    { text: w.deleteNote, run: () => void deleteDialog(note, name, back).catch((err) => sayHere(err instanceof TypeError ? w.failed : err.message, true)) },
-  ];
-}
-
-/** To the vault's trash, with a way back for a moment. */
-async function deleteDialog(note, name, back) {
-  const { count } = await ask(`/api/notebook/links-to?note=${encodeURIComponent(note)}`);
-  const undo = ({ trash }) => async () => {
-    try {
-      await ask('/api/notebook/undo-delete', { note, trash });
-      history.pushState(null, '', to.note(note));
-      await route(true);
-      sayHere(w.noteIsBack(name));
-    } catch (err) {
-      sayHere(err instanceof TypeError ? w.failed : err.message, true);
-    }
-  };
-  placeDialog({ title: w.deleteNoteAsk(name), text: [w.deleteNoteText, count ? w.deleteNoteLinks(count) : ''].filter(Boolean).join(' '), ok: w.deleteNote, doing: w.deletingNote,
-    send: () => ['delete-note', { note }], then: () => back.hash, done: () => w.noteDeleted(name), undo });
-}
-
-async function moveDialog(note, name) {
-  const all = await ask('/api/notebook/note-folders');
-  const now = note.split('/').slice(0, -1).join('/');
-  const inside = el('select', { name: 'inside' });
-  const folders = el('label', {}, w.noteFolder, inside);
-  const top = el('select', { name: 'divider', on: { change: () => show() } }, all.map((d) => el('option', { value: d.folder, text: [d.icon, d.name].filter(Boolean).join(' ') })));
-  const show = () => {
-    const its = all.find((d) => d.folder === top.value)?.inside ?? [];
-    folders.hidden = !its.length;
-    inside.replaceChildren(el('option', { value: top.value, text: w.noFolder }), ...its.map((f) => el('option', { value: f.folder, text: `${'\u2003'.repeat(f.deep)}${f.name}` })));
-  };
-  if (all.some((d) => d.folder === topOf(note))) top.value = topOf(note);
-  show();
-  if ([...inside.options].some((o) => o.value === now)) inside.value = now;
-  placeDialog({ title: w.moveNoteTitle(name), text: w.moveNoteText, fields: [el('label', {}, w.noteDivider, top), folders], ok: w.moveNoteOk,
-    send: () => (inside.value === now ? null : ['move-note', { note, folder: inside.value }]), then: to.note, done: () => w.noteMoved(name) });
-}
-
-/** Asks, and does it with the note saved and still. Whatever goes wrong is said here, and the note goes on as it was. */
-function placeDialog({ title, text, fields = [], ok, doing = w.changingNote, send, then, done, undo }) {
-  const says = el('p', { class: 'status', role: 'alert' });
-  const cancel = el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } });
-  const go = el('button', { type: 'submit', class: 'button main', text: ok });
-  let busy = false;
-  const still = (is) => { busy = go.disabled = cancel.disabled = is; };
-  const submit = async (e) => {
-    e.preventDefault();
-    const what = send();
-    if (busy) return;
-    if (!what) return box.close();
-    const open = live;
-    still(true);
-    says.classList.remove('bad');
-    says.textContent = doing;
-    try {
-      // What can't be saved is asked about in the note itself.
-      if (!(await open.saveAll())) return box.close();
-      open.held = true;
-      await open.running?.catch(() => {});
-      const got = await ask(`/api/notebook/${what[0]}`, what[1]);
-      const said = done();
-      open.close();
-      if (live === open) setLive(null);
-      box.close();
-      history.replaceState(null, '', then(got.note));
-      await route(true);
-      sayHere(got.left?.length ? `${said} ${w.noteLinksLeft(got.left)}` : said, got.left?.length > 0, undo?.(got));
-    } catch (err) {
-      open.held = false;
-      still(false);
-      says.classList.add('bad');
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-  };
-  const box = el('dialog', { class: 'sure place-note', 'aria-label': title, on: { cancel: (e) => busy && e.preventDefault(), close: () => box.remove() } },
-    el('h2', { text: title }), el('form', { on: { submit } }, fields, el('p', { class: 'soft', text }), says, el('div', { class: 'choices' }, go, cancel)));
-  page.append(box); // where the notebook's own look is
-  box.showModal();
 }
 
 /** What a craft project's card says of its note's properties. */
@@ -855,7 +754,7 @@ let wholeDay = '';
 const noteShell = (place = null) => ({
   turnTo, wayBack, tabs, askImages, askFiles,
   writing: (name, note, says, mine) => timed(writing(name, note, says, mine), note, says),
-  places: (note, back) => placeItems(note, place, back),
+  places: (note, back) => placeItems(note, place, back, route),
   more: (items) => dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, items),
   whole: (note) => {
     wholeDay = note;
@@ -1013,7 +912,7 @@ async function showNote(note, mine) {
       tidy();
     } },
     { text: w.openObsidian, href: obsidian(note) },
-    ...(book.readOnly ? [] : placeItems(note, place, back)),
+    ...(book.readOnly ? [] : placeItems(note, place, back, route)),
   ]);
   tidy();
   turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : colour('/today')}`,

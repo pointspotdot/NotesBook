@@ -89,9 +89,9 @@ any of them has a new version. Read what changed before merging it.
   `taskparts.js`, `linearparts.js`, `projectparts.js`, `craftparts.js`, `recipeparts.js`, `titleparts.js`,
   `personparts.js`, `habitparts.js`, `deckparts.js` and `gameparts.js` for theirs, `filterbar.js` above a list,
   `filedialog.js` to file notes, `inboxparts.js` to write one down, `dropdown.js` for a menu, `notewriting.js` for
-  what the box a note is written in does with the vault). These have `// @ts-check` and their types in comments:
-  `test/pageTypes.test.ts` checks those in `tsconfig.page.json`, and `test/fakePage.ts` lets a test draw a page and
-  click in it.
+  what the box a note is written in does with the vault, `noteplace.js` to rename, move or delete one). These have
+  `// @ts-check` and their types in comments: `test/pageTypes.test.ts` checks those in `tsconfig.page.json`, and
+  `test/fakePage.ts` lets a test draw a page and click in it.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
   uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).
