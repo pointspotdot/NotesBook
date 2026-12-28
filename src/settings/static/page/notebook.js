@@ -12,7 +12,6 @@ import { NoteBox, signBefore } from './noteeditor.js';
 import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
-import { recipeFacts, recipeIn, scaled, servesOf } from './recipes.js';
 import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
@@ -24,6 +23,7 @@ import { showIssues } from './issuespage.js';
 import { showProjects } from './projectspage.js';
 import { showCrafts } from './craftspage.js';
 import { showRecipes } from './recipespage.js';
+import { letSleep, showCook } from './cookpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { project } from './projectparts.js';
@@ -44,8 +44,6 @@ let beforeBook = '';
 let fromHome = '';
 let cameFrom = '';
 let todayTimer;
-/** Keeps the screen on while a recipe is being cooked. */
-let awake = null;
 /** The part of a note that says where its project was left off. */
 const LEFT_OFF = /^#{1,6} +(?:where i left off|onde parei|onde fiquei)[ \t]*\n(?:(?!#{1,6} ).*\n?)*/im;
 
@@ -661,98 +659,6 @@ async function showSheets(folder, mine) {
   const bar = filterBar(folder, got, draw);
   draw();
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
-}
-
-/** A recipe to cook from: large letters, for as many as are eating, and what is missing for the shopping. The note stays as it is. */
-async function showCook(note, mine) {
-  const [{ text }, shops] = await Promise.all([ask(`/api/notebook/note?note=${encodeURIComponent(note)}`), ask('/api/notebook/shopping').catch(() => ({ lists: [], last: '' }))]);
-  if (text === null) throw new Error(w.notThere);
-  if (mine !== turn) return;
-  const facts = recipeFacts(text);
-  const its = recipeIn(text);
-  const usual = servesOf(facts.serves);
-  const comma = book.language === 'pt';
-  let times = 1;
-  // As it is ticked in the note, to begin with. Nothing of this page is kept.
-  const has = its.ingredients.map((i) => Boolean(i.done));
-  const says = el('p', { class: 'status', role: 'status' });
-  const lines = its.ingredients.map((i, at) => {
-    if (i.head) return { dom: el('li', {}, el('h3', { text: i.head })) };
-    const said = el('span');
-    const box = el('input', { type: 'checkbox', checked: has[at], on: { change: () => {
-      has[at] = box.checked;
-      count();
-    } } });
-    return { said, text: i.text, dom: el('li', {}, el('label', {}, box, said)) };
-  });
-  const missing = () => lines.flatMap((l, at) => (l.text && !has[at] ? [scaled(l.text, times, comma)] : []));
-  const send = el('button', { type: 'button', class: 'button', on: { click: async () => {
-    send.disabled = true;
-    says.className = 'status';
-    try {
-      const { added, there } = await ask('/api/notebook/shop', { list: pick.value, items: missing() });
-      says.textContent = w.shopped(added, there, pick.selectedOptions[0].text);
-    } catch (e) {
-      says.className = 'status bad';
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-    }
-    count();
-  } } });
-  const pick = el('select', { 'aria-label': w.whichShopping, hidden: shops.lists.length < 2 }, shops.lists.map((l) => el('option', { value: l.key, text: l.name })));
-  pick.value = shops.last;
-  const count = () => {
-    const n = missing().length;
-    send.textContent = w.sendMissing(n);
-    send.disabled = !n;
-  };
-  const draw = () => {
-    for (const l of lines) if (l.said) l.said.textContent = scaled(l.text, times, comma);
-    changed.hidden = times === 1;
-    count();
-  };
-  const changed = el('p', { class: 'soft small', text: w.amountsOnly, hidden: true });
-  const many = usual
-    ? el('input', { type: 'number', class: 'number', min: 1, max: 500, value: usual, 'aria-label': w.servesHow, on: { input: () => {
-      const n = Number(many.value);
-      if (!(n > 0 && n <= 500)) return;
-      times = n / usual;
-      draw();
-    } } })
-    : el('select', { 'aria-label': w.howMuch, on: { change: () => {
-      times = Number(many.value);
-      draw();
-    } } }, [['0.5', '½ ×'], ['1', '1 ×'], ['2', '2 ×'], ['3', '3 ×'], ['4', '4 ×']].map(([value, t]) => el('option', { value, text: t })));
-  if (!usual) many.value = '1';
-  const by = (n) => {
-    many.value = String(Math.min(500, Math.max(1, (Math.round(Number(many.value)) || usual) + n)));
-    many.dispatchEvent(new Event('input'));
-  };
-  const serves = el('div', { class: 'count' }, el('span', { class: 'soft', text: usual ? w.servesHow : w.howMuch }),
-    usual ? el('button', { type: 'button', class: 'button', text: '−', 'aria-label': w.fewer, on: { click: () => by(-1) } }) : null, many,
-    usual ? el('button', { type: 'button', class: 'button', text: '+', 'aria-label': w.moreOf, on: { click: () => by(1) } }) : null);
-  let n = 0;
-  const steps = its.steps.map((s) => {
-    if (s.head) {
-      n = 0;
-      return el('li', {}, el('h3', { text: s.head }));
-    }
-    const line = el('button', { type: 'button', class: 'step', 'aria-pressed': 'false', on: { click: () => line.setAttribute('aria-pressed', String(line.getAttribute('aria-pressed') !== 'true')) } },
-      el('span', { class: 'n', text: String(++n) }), el('span', { text: s.text }));
-    return el('li', {}, line);
-  });
-  draw();
-  const d = divider(topOf(note));
-  turnTo(d ? `in:${d.folder}` : '', `cook ${d ? colour(d.folder) : colour('/today')}`,
-    el('div', { class: 'top' }, el('a', { class: 'plain', href: to.note(note), text: `← ${w.toRecipe}` })),
-    el('h1', { text: note.split('/').at(-1).replace(/\.md$/i, '') }),
-    facts.time ? el('p', { class: 'soft', text: `${w.takes} ${facts.time}` }) : null,
-    el('div', { class: 'cooking' },
-      lines.length ? el('section', { class: 'its-ingredients' }, el('h2', { text: w.ingredients }), serves, changed, el('p', { class: 'soft', text: w.tickHave }), el('ul', {}, lines.map((l) => l.dom)),
-        book.readOnly ? null : shops.lists.length ? el('div', { class: 'inline shopping' }, send, pick) : el('p', { class: 'soft small', text: w.noShopping }), says) : null,
-      steps.length ? el('section', { class: 'its-steps' }, el('h2', { text: w.steps }), el('ol', {}, steps)) : null),
-    lines.length || steps.length ? null : el('p', { class: 'soft', text: w.nothingToCook }));
-  awake = await navigator.wakeLock?.request('screen').catch(() => null) ?? null;
-  if (mine !== turn) void awake?.release().catch(() => {});
 }
 
 /** An association, a job: what's coming, its projects and roles, what happened and what was written. */
@@ -3286,8 +3192,7 @@ async function route(again = false) {
   const hash = location.hash || '#/today';
   if (hash !== shownHash) wholeDay = '';
   setLive(null);
-  void awake?.release().catch(() => {});
-  awake = null;
+  letSleep();
   clearInterval(todayTimer);
   const mine = nextTurn();
   const wasSettings = inSettings(kindOf(shownHash));
@@ -3309,7 +3214,7 @@ async function route(again = false) {
     }
     if (kind === 'in') await showFolder(what, mine);
     else if (kind === 'note') await showNote(what, mine);
-    else if (kind === 'cook') await showCook(what, mine);
+    else if (kind === 'cook') await showCook(what, mine, { turnTo });
     else if (kind === 'book') showBook(what);
     else if (kind === 'find') await showFound(what, mine);
     else if (inSettings(kind)) await showSettings(kind, what, mine);
