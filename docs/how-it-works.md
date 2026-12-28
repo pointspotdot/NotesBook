@@ -492,7 +492,8 @@ from, and under them what it's about.
     vault's language first, then English). Google lists editions:
     NotesBook takes the work whose editions have the note's title, with its earliest edition's year (the first
     publication Google knows of; a year you write is kept), and the rest from an edition in the vault's language
-    when there is one;
+    when there is one. The title is the note's name, without the signs a file name can't have: a book called
+    "One / Two" is found as "One Two";
   - films and series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or
     a read access token);
   - games on [IGDB](https://www.igdb.com), with a free Twitch app's **Client ID** and **Client Secret**, both set on
@@ -510,9 +511,16 @@ from, and under them what it's about.
     [Wikipedia](https://www.wikipedia.org) says of them (in the vault's language first, then English); no key. Of several
     with the name, the one followed far more than the others.
 
+  A book's cover comes first from the page in the note's `link`, such as its page on StoryGraph or on its publisher's
+  site: it is the edition you have. The sites above fill in the rest, and give the cover when the page has none. For the
+  other types, the page is read only when those sites have no cover or synopsis. NotesBook uses a page only when the page's
+  title starts with the note's name. Artists' notes are left out.
+
   Like the Google client secret, the keys never leave the settings file, not even in an export. A site that can't
   be reached (no internet, or blocked by the network) holds back only its own notes, which are tried again hours
   later; the **Log** screen says which.
+- **Covers are checked** about once a month. When a cover's address says the picture is gone, another is looked for. If
+  there is none, the note stays as it is.
 - **Only empty properties are filled:** `cover`, `creator`, `year`, `pages`, `runtime`, `seasons`, `platforms`,
   `genre`, `synopsis` and `link` (in Portuguese `capa`, `autor`, `ano`, `paginas`, `duracao`, `temporadas`,
   `plataformas`, `genero`, `sinopse`, `link`). A value you wrote is never changed. The cover is an address; nothing is

@@ -4,7 +4,8 @@
 // Library, or Google Books when Open Library has nothing or can't be reached (neither needs a key), films and series on TMDB
 // (with the key from the Apps screen), games on IGDB (with a Twitch app's client ID and secret, from the Apps screen
 // too), albums on MusicBrainz, the covers of tabletop games on Wikipedia (no key), podcasts on Apple's directory or gpodder.net and musical artists on Deezer (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
-// developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote. The card, between the markers, shows the
+// developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote, but for a cover whose address no longer has a picture. What no site has comes from the page in
+// the note's link, when that page is of the same title; a book's cover comes from there first. The card, between the markers, shows the
 // note's properties as they are, so a value you correct shows there at the next refresh. When the name matches more
 // than one title, or none, nothing is guessed: the card says so, and a year or an author written in the note tries
 // again.
@@ -28,6 +29,10 @@ const LOOKUPS_PER_REFRESH = 5;
 const RETRY_AFTER_MS = 6 * 3_600_000;
 /** An album without tracks on MusicBrainz yet: when to look again. */
 const NO_TRACKS_AGAIN_MS = 7 * 24 * 3_600_000;
+/** How many covers one refresh checks are still there, and when each is checked again (sooner when its site didn't answer). */
+const CHECKS_PER_REFRESH = 5;
+const CHECK_AGAIN_MS = 30 * 24 * 3_600_000;
+const NO_ANSWER_AGAIN_MS = 24 * 3_600_000;
 /** A tracklist longer than this starts folded. */
 const TRACKS_OPEN = 20;
 const USER_AGENT = 'NotesBook (https://github.com/pointspotdot/NotesBook)';
@@ -37,10 +42,11 @@ const SYNOPSIS_MAX = 600;
  * The lookups' version, part of what's remembered for each note: when it changes, notes already looked up are looked
  * up once more for what's new (2: the synopsis; 3: a book's synopsis or cover from Google Books when Open Library has
  * none; 4: a book's synopsis from Wikipedia when neither has one; 5: a book's other entries and
- * its translations on Open Library, a podcast on Apple's directory, and an album's cover on Deezer). Only empty properties are filled, so nothing
+ * its translations on Open Library, a podcast on Apple's directory, and an album's cover on Deezer; 6: the page in
+ * the note's link). Only empty properties are filled, so nothing
  * written changes.
  */
-const LOOKUP_VERSION = '5';
+const LOOKUP_VERSION = '6';
 
 /** The kinds with a looked-up card, in the order of the card's texts. */
 export type MediaKind = 'book' | 'film' | 'series' | 'game' | 'music' | 'podcast' | 'artist';
@@ -435,6 +441,52 @@ export async function lookUpGame(q: MediaQuery, key: string, store: TokenStore, 
   };
 }
 
+/** The sites whose links a lookup writes: it has already read what they have. */
+const LOOKED_UP = /^https:\/\/(?:[^/]+\.)?(?:openlibrary\.org|books\.google\.[a-z.]+|themoviedb\.org|igdb\.com|musicbrainz\.org|deezer\.com)\//i;
+
+const unescapeHtml = (s: string) => s
+  .replace(/&#(x[0-9a-f]+|\d+);/gi, (all, n: string) => {
+    const code = Number(/^x/i.test(n) ? `0${n}` : n);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
+  })
+  .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/**
+ * The cover and the synopsis in the page of a note's link (a book's page on StoryGraph, a small publisher's…), as the
+ * page gives them for a link shared elsewhere. Only when the page's title starts with the note's: a site's front page,
+ * or another title's, has nothing to say of this one.
+ */
+export async function pageDetails(link: string, title: string, http: Http): Promise<MediaDetails> {
+  const html = await getText(http, link);
+  const said = new Map<string, string>();
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const value = (name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(tag)?.slice(1).find((x) => x !== undefined);
+    const name = (value('property') ?? value('name') ?? '').toLowerCase();
+    const content = value('content');
+    if (name.startsWith('og:') && content && !said.has(name)) said.set(name, unescapeHtml(content).trim());
+  }
+  const wanted = norm(title);
+  if (!wanted || !`${norm(said.get('og:title') ?? '')} `.startsWith(`${wanted} `)) return {};
+  const image = said.get('og:image') ?? '';
+  const about = said.get('og:description') ?? '';
+  return {
+    cover: /^https:\/\/[^\s"<>]+$/.test(image) ? image : undefined,
+    // Many pages give only its first words.
+    synopsis: /(?:\.\.\.|…)$/.test(about) ? undefined : synopsis(about),
+  };
+}
+
+/** Whether a cover's address says there's nothing there any more; null when its site didn't answer. */
+async function coverGone(url: string, http: Http): Promise<boolean | null> {
+  // Some sites say "not found" to HEAD alone: asked in full before it's believed.
+  for (const method of ['HEAD', 'GET']) {
+    const r = await http(url, { method, headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    if (!r) return null;
+    if (r.status !== 404 && r.status !== 410) return false;
+  }
+  return true;
+}
+
 /** The note's property names for each detail, in the vault's language. */
 export function detailKeys(t: Texts): Record<keyof MediaDetails, string> {
   const k = mediaKeys(t);
@@ -481,7 +533,8 @@ export function mediaQuery(notePath: string, text: string, kind: MediaKind, t: T
   };
 }
 
-const queryKey = (q: MediaQuery) => [`v${LOOKUP_VERSION}`, q.kind, q.title, q.year ?? '', q.creator ?? ''].join('|');
+/** What was asked, as it's remembered; with the note's link when it's a page to read, so that one added later is read. */
+const queryKey = (q: MediaQuery, link = '') => [`v${LOOKUP_VERSION}`, q.kind, q.title, q.year ?? '', q.creator ?? '', ...(link ? [link] : [])].join('|');
 
 /** An album's tracks, as a callout inside its card, under the cover. */
 export function trackLines(discs: Track[][], t: Texts): string[] {
@@ -564,7 +617,9 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
   const t = texts(config.language);
   const lookups = (state.mediaLookups ??= {});
   const tracklists = (state.tracklists ??= {});
+  const checks = (state.coverChecks ??= {});
   let budget = LOOKUPS_PER_REFRESH;
+  let checksLeft = CHECKS_PER_REFRESH;
   // The sites that couldn't be reached in this refresh: their notes wait for the next one, the others go on.
   const offline = new Set<string>();
   const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : kind === 'music' ? 'musicbrainz' : kind === 'podcast' ? 'podcasts' : kind === 'artist' ? 'deezer' : 'tmdb');
@@ -598,28 +653,69 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
     const before = text;
     let filled = false;
     const q = mediaQuery(rel, text, kind, t);
-    const key = queryKey(q);
+    const pageOf = (note: string) => {
+      const link = (readProperty(note, detailKeys(t).link) ?? '').trim();
+      return kind !== 'artist' && /^https:\/\/[^\s"<>]+$/i.test(link) && URL.canParse(link) && !LOOKED_UP.test(link) ? link : '';
+    };
+    const link = pageOf(text);
+    const key = queryKey(q, link);
     const seen = lookups[rel];
     const needsKey = kind === 'game' ? !config.igdbKey : (kind === 'film' || kind === 'series') && !config.tmdbKey;
-    const hasCover = (readProperty(text, detailKeys(t).cover) ?? '') !== '';
+    const failedLately = seen?.result === 'error' && now.getTime() - Date.parse(seen.at) <= RETRY_AFTER_MS;
+    const cover = readProperty(text, detailKeys(t).cover) ?? '';
+    const checked = checks[rel]?.url === cover ? checks[rel] : undefined;
+    let gone = false;
+    if (/^https:\/\/[^\s"<>]+$/.test(cover) && checksLeft > 0 && budget > 0 && !needsKey && !failedLately && !offline.has(siteOf(kind))
+      && (!checked || now.getTime() - Date.parse(checked.at) > (checked.answered ? CHECK_AGAIN_MS : NO_ANSWER_AGAIN_MS))) {
+      checksLeft--;
+      const answer = await coverGone(cover, http);
+      gone = answer === true;
+      checks[rel] = { url: cover, at: now.toISOString(), answered: answer !== null };
+      if (gone) {
+        log.info(`${rel}: its cover is no longer at its address, looking for another`);
+        text = setOrAddProperties(text, { [detailKeys(t).cover]: '' }) ?? text;
+      }
+    }
+    const cleared = text;
+    const hasCover = cover !== '' && !gone;
     const hasSynopsis = (readProperty(text, detailKeys(t).synopsis) ?? '') !== '';
-    const due = !(hasCover && hasSynopsis) && !needsKey && (!seen || seen.query !== key || (seen.result === 'error' && now.getTime() - Date.parse(seen.at) > RETRY_AFTER_MS));
+    const due = !(hasCover && hasSynopsis) && !needsKey && (gone || !seen || seen.query !== key || (seen.result === 'error' && !failedLately));
     if (due && budget > 0 && !offline.has(siteOf(kind))) {
       budget--;
+      let page: MediaDetails | null = null;
+      const readPage = async () => (page ??= await pageDetails(link, q.title, http).catch((e) => {
+        log.info(`${rel}: the page in its link could not be read (${(e as Error).message})`);
+        return {} as MediaDetails;
+      }));
+      // The link is the very edition the person has: its cover comes before a catalogue's, which may be another's.
+      if (kind === 'book' && link && !hasCover) {
+        const its = (await readPage()).cover;
+        if (its && !(gone && its === cover)) text = fillDetails(text, { cover: its }, t) ?? text;
+      }
       try {
-        const r = kind === 'book' ? await lookUpBookAnywhere(q, config.language, http)
+        let r: Lookup = kind === 'book' ? await lookUpBookAnywhere(q, config.language, http)
           : kind === 'game' ? await lookUpGame(q, config.igdbKey, state, http, now)
           : kind === 'music' ? await lookUpAlbum(q, http)
           : kind === 'podcast' ? await lookUpPodcast(q, http, config.language)
           : kind === 'artist' ? await lookUpArtist(q, config.language, http)
           : await lookUpScreen(q, config.tmdbKey, config.language, http);
+        const had = 'found' in r ? r.found : {};
+        // The address with nothing there may be what the site still gives.
+        if (gone && had.cover === cover) had.cover = undefined;
+        if (link && ((!hasCover && !had.cover) || (!hasSynopsis && !had.synopsis))) {
+          const more = { ...(await readPage()) };
+          if (gone && more.cover === cover) more.cover = undefined;
+          if (more.cover || more.synopsis) r = { found: { ...had, cover: had.cover ?? more.cover, synopsis: had.synopsis ?? more.synopsis } };
+        }
         if ('found' in r) text = fillDetails(text, r.found, t) ?? text;
-        filled = text !== before;
+        filled = text !== cleared;
         // Remembered as the note asks now: a year or an author just filled in isn't a new name to look up again.
-        lookups[rel] = { query: queryKey(mediaQuery(rel, text, kind, t)), result: 'found' in r ? 'found' : 'ambiguous' in r ? 'ambiguous' : 'none', at: now.toISOString() };
+        lookups[rel] = { query: queryKey(mediaQuery(rel, text, kind, t), pageOf(text)), result: 'found' in r ? 'found' : 'ambiguous' in r ? 'ambiguous' : 'none', at: now.toISOString() };
         log.info(`Looked up ${rel}: ${lookups[rel].result}`);
       } catch (e) {
         offline.add(siteOf(kind));
+        // Checked again when the lookup is tried again.
+        if (gone) delete checks[rel];
         // MusicBrainz is often busy for a moment: not remembered, so the next refresh asks again.
         if (kind === 'music' && / answered (429|503)$/.test((e as Error).message)) {
           log.info(`${rel}: MusicBrainz is busy, looked up at the next refresh`);
@@ -629,6 +725,11 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
         log.warn(`Media details not looked up (${rel}): ${(e as Error).message}`);
       }
     }
+    // Just found: not checked for a while.
+    const got = readProperty(text, detailKeys(t).cover) ?? '';
+    if (got && got !== cover) checks[rel] = { url: got, at: now.toISOString(), answered: true };
+    // No other was found: what the note says stays.
+    if (gone && !got) text = text === cleared ? before : setOrAddProperties(text, { [detailKeys(t).cover]: yaml(cover) }) ?? text;
     // An album's tracks, by the page it has on MusicBrainz (looked up, or put in `link` by hand).
     const id = kind === 'music' ? /^https:\/\/musicbrainz\.org\/release-group\/([0-9a-f-]{36})/.exec(readProperty(text, detailKeys(t).link) ?? '')?.[1] : undefined;
     let list = id && tracklists[rel]?.id === id ? tracklists[rel] : undefined;
@@ -648,9 +749,9 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
         }
       }
     }
-    const result = lookups[rel]?.query === queryKey(mediaQuery(rel, text, kind, t)) ? lookups[rel].result : undefined;
+    const result = lookups[rel]?.query === queryKey(mediaQuery(rel, text, kind, t), pageOf(text)) ? lookups[rel].result : undefined;
     const who = t.mediaCard.who[KINDS.indexOf(kind)];
-    const message = hasCover || filled ? undefined
+    const message = cover || filled ? undefined
       : needsKey ? (kind === 'game' ? t.mediaCard.needsIgdb : t.mediaCard.needsKey)
       : kind === 'artist' && result && result !== 'found' && result !== 'error' ? t.mediaCard.noArtist(q.title, result === 'ambiguous')
       : result === 'ambiguous' ? (kind === 'podcast' ? t.mediaCard.ambiguousPodcast : t.mediaCard.ambiguous)(q.title, who)

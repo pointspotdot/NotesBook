@@ -522,7 +522,8 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
     houver, do artigo do livro na [Wikipedia](https://www.wikipedia.org) (o resumo dele, quando o artigo refere o
     autor; primeiro na língua do vault, depois em inglês). A Google lista edições: o NotesBook escolhe a obra cujas
     edições têm o título da nota, com o ano da edição mais antiga (a primeira publicação que a Google conhece; um ano
-    que escrevas fica), e o resto de uma edição na língua do vault, quando há;
+    que escrevas fica), e o resto de uma edição na língua do vault, quando há. O título é o nome da nota, sem os
+    sinais que um nome de ficheiro não pode ter: um livro chamado «Um / Dois» encontra-se como «Um Dois»;
   - os filmes e as séries no [TMDB](https://www.themoviedb.org), com uma chave grátis no ecrã **Apps** (uma chave da
     API ou um token de leitura);
   - os jogos no [IGDB](https://www.igdb.com), com o **Client ID** e o **Client Secret** de uma app grátis da Twitch,
@@ -540,9 +541,16 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
     [Wikipedia](https://www.wikipedia.org) diz deles (primeiro na língua do vault, depois em inglês); sem chave. De
     vários com o mesmo nome, o que tem muito mais seguidores do que os outros.
 
+  A capa de um livro vem primeiro da página que está em `link` na nota, como a dele no StoryGraph ou no site da editora:
+  é a edição que tens. Os sites acima preenchem o resto, e dão a capa quando a página não a tem. Nos outros tipos, a
+  página só é lida quando esses sites não têm capa ou sinopse. O NotesBook só usa uma página quando o título da página
+  começa pelo nome da nota. As notas de artistas ficam de fora.
+
   Como o segredo de cliente da Google, as chaves nunca saem do ficheiro de definições, nem numa exportação. Um site a
   que não se consegue chegar (sem internet, ou bloqueado pela rede) só atrasa as suas próprias notas, que são tentadas
   outra vez horas depois; o ecrã **Registo** diz quais.
+- **As capas são verificadas** cerca de uma vez por mês. Quando o endereço de uma capa diz que a imagem já não existe,
+  procura-se outra. Se não houver, a nota fica como está.
 - **Só se preenchem propriedades vazias:** `cover`, `creator`, `year`, `pages`, `runtime`, `seasons`, `platforms`,
   `genre`, `synopsis` e `link` (em português `capa`, `autor`, `ano`, `paginas`, `duracao`, `temporadas`,
   `plataformas`, `genero`, `sinopse`, `link`). Um valor escrito por ti nunca é mudado. A capa é um endereço; nada é

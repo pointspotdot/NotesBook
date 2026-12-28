@@ -147,7 +147,7 @@ The same guides are in the app, under **Settings → Help**, in English and in
   key is kept on this PC only, encrypted like the Google sign-ins.
 - **Books, films, music and other media:** to find a cover and the details, NotesBook sends the title, and the author,
   artist or year when it helps, to public services such as Open Library, TMDB, MusicBrainz and Wikipedia. A link you
-  add for one is opened to read its title. With the phone app, the covers are downloaded into your vault, so that the
+  add for one is opened to read its title and cover. With the phone app, the covers are downloaded into your vault, so that the
   phone can show them. What you write in the note is not sent. See
   [How NotesBook works](docs/how-it-works.md) for which ones.
 - **Health Connect (phone app):** the app reads only the data types your habits use (for example steps, exercise and

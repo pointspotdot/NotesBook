@@ -8,7 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { type Http, cardLines, fillDetails, lookUpBook, lookUpBookAnywhere, lookUpGame, lookUpGoogleBook, lookUpScreen, lookUpTtrpg, mediaQuery, synopsis, updateMediaNotes, wikipediaBook } from '../src/mediaDetails.ts';
+import { type Http, cardLines, fillDetails, lookUpBook, lookUpBookAnywhere, lookUpGame, lookUpGoogleBook, lookUpScreen, lookUpTtrpg, mediaQuery, pageDetails, synopsis, updateMediaNotes, wikipediaBook } from '../src/mediaDetails.ts';
 import { applyFixes, cardEdits, previewFixes } from '../src/settings/fixes.ts';
 import { applyInsertions } from '../src/settings/vaultRequirements.ts';
 import { checkVault } from '../src/settings/vaultCheck.ts';
@@ -464,4 +464,111 @@ test("a tabletop game's cover comes from the article with its name, and is never
   for (const p of [page('Paper Moons Module 3', rpg, cover), page('Paper Moons', 'Role-playing video game', cover), page('Paper Moons', rpg, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Author.jpg/500px-Author.jpg'), page('Paper Moons', rpg)]) {
     assert.deepEqual(await lookUpTtrpg('Paper Moons', web([p], [p])), { none: true });
   }
+});
+
+/** A web of pages and pictures: an address with text is a page, `true` a picture; any other says "not found". */
+function pagesWeb(pages: Record<string, string | true>, more: [RegExp, unknown][] = []): Http & { asked: string[] } {
+  const asked: string[] = [];
+  const http = (async (url: string, init?: { method?: string }) => {
+    asked.push(`${init?.method ?? 'GET'} ${url}`);
+    const said = pages[url];
+    if (said !== undefined) return { ok: true, status: 200, json: async () => ({}), text: async () => String(said) };
+    const hit = more.find(([re]) => re.test(url));
+    if (hit?.[1] instanceof Error) throw hit[1];
+    return hit ? { ok: true, status: 200, json: async () => structuredClone(hit[1]) } : { ok: false, status: 404, json: async () => ({}) };
+  }) as Http & { asked: string[] };
+  http.asked = asked;
+  return http;
+}
+const NO_BOOKS: [RegExp, unknown][] = [[/openlibrary\.org/, { docs: [] }], [/googleapis/, { items: [] }], [/wikipedia/, { query: { search: [] } }]];
+const PAGE = `<meta property="og:title" content="Um rio / A river by Ana Exemplo" /><meta content='https://img.example/a?x=1&amp;y=2' property='og:image'>
+<meta property="og:description" content="Um livro d&#39;&#xE1;gua." />`;
+
+test("a page's cover and synopsis: only when its title starts with the note's, and never a synopsis cut short", async () => {
+  const at = (html: string, title: string) => pageDetails('https://site.example/1', title, pagesWeb({ 'https://site.example/1': html }));
+  assert.deepEqual(await at(PAGE, 'Um rio A river'), { cover: 'https://img.example/a?x=1&y=2', synopsis: "Um livro d'água." });
+  assert.deepEqual(await at(PAGE, 'A river'), {}, 'another title');
+  assert.deepEqual(await at(PAGE, 'Um ri'), {}, 'part of a word');
+  assert.deepEqual(await at('<title>Um rio</title>', 'Um rio'), {});
+  assert.deepEqual(await at(PAGE.replace("d&#39;&#xE1;gua.", 'e ...').replace('https://img', 'http://img'), 'Um rio'), { cover: undefined, synopsis: undefined });
+  await assert.rejects(pageDetails('https://site.example/2', 'Um rio', pagesWeb({})), /answered 404/);
+});
+
+test("a book no site has gets the cover in its link's page; a link written later is read; once", async () => {
+  await fs.writeFile(file('Um rio A river.md'), `---\ntipo: livro\nlink: \n---\n# Um rio\n${CARD}`);
+  const web = pagesWeb({ 'https://books.example/1': PAGE }, NO_BOOKS);
+  await run(web);
+  let text = await fs.readFile(file('Um rio A river.md'), 'utf8');
+  assert.match(text, /Nada encontrado para «Um rio A river».*«link»/);
+  await fs.writeFile(file('Um rio A river.md'), text.replace(/^link: *$/m, 'link: "https://books.example/1"'));
+  await run(web);
+  text = await fs.readFile(file('Um rio A river.md'), 'utf8');
+  assert.match(text, /^capa: "https:\/\/img\.example\/a\?x=1&y=2"$/m);
+  assert.match(text, /^link: "https:\/\/books\.example\/1"$/m);
+  assert.doesNotMatch(text, /Nada encontrado/);
+  const asked = web.asked.length;
+  await run(web);
+  assert.equal(web.asked.length, asked, 'not again, and a cover just found is not checked');
+});
+
+test('a cover no longer at its address is looked for again; with no other, or a site that fails, the note stays', async () => {
+  const old = 'https://img.example/old.jpg';
+  const note = (cover: string) => `---\ntipo: livro\ncapa: ${cover}\nsinopse: Minha.\nlink: "https://books.example/1"\n---\n# Um rio\n${CARD}`;
+  await fs.writeFile(file('Um rio.md'), note(old));
+  await run(pagesWeb({}, [[/img\.example/, new Error('no internet')], ...NO_BOOKS]));
+  assert.ok((await fs.readFile(file('Um rio.md'), 'utf8')).includes(`capa: ${old}\n`), 'no answer: kept');
+
+  const nothing = pagesWeb({}, NO_BOOKS);
+  const later = (days: number) => new Date(2026, 11, 19 + days, 10);
+  await run(nothing, later(2));
+  const kept = await fs.readFile(file('Um rio.md'), 'utf8');
+  assert.ok(kept.includes(`capa: ${old}\n`) && !/Nada encontrado/.test(kept), 'no other: kept as it was written');
+  assert.deepEqual(nothing.asked.slice(0, 2), [`HEAD ${old}`, `GET ${old}`]);
+  const asked = nothing.asked.length;
+  await run(nothing, later(3));
+  assert.equal(nothing.asked.length, asked, 'not every day');
+
+  // The books' sites can't be reached: tried again hours later, not in a month.
+  await run(pagesWeb({}, [[/openlibrary|googleapis/, new Error('no internet')]]), later(40));
+  assert.ok((await fs.readFile(file('Um rio.md'), 'utf8')).includes(`capa: ${old}\n`));
+  const found = pagesWeb({ 'https://books.example/1': PAGE }, NO_BOOKS);
+  await run(found, later(41));
+  const text = await fs.readFile(file('Um rio.md'), 'utf8');
+  assert.match(text, /^capa: "https:\/\/img\.example\/a\?x=1&y=2"$/m);
+  assert.match(text, /^sinopse: Minha\.$/m);
+
+  // One that is there is only checked.
+  await fs.writeFile(file('Um rio.md'), note('https://img.example/there.jpg'));
+  const there = pagesWeb({ 'https://img.example/there.jpg': true });
+  await run(there, later(42));
+  assert.deepEqual(there.asked, ['HEAD https://img.example/there.jpg']);
+});
+
+test("a book's cover comes from its link's page first, and the rest from the sites; a podcast's from the sites", async () => {
+  const note = (type: string) => `---\ntipo: ${type}\nlink: "https://books.example/1"\n---\n# Um rio\n${CARD}`;
+  const book = { ...EARTHSEA, title: 'Um rio', author_name: ['Ana Exemplo'] };
+  await fs.writeFile(file('Um rio.md'), note('livro'));
+  await run(pagesWeb({ 'https://books.example/1': PAGE }, [[/openlibrary\.org\/search/, { docs: [book] }]]));
+  let text = await fs.readFile(file('Um rio.md'), 'utf8');
+  assert.match(text, /^capa: "https:\/\/img\.example\/a\?x=1&y=2"$/m);
+  assert.match(text, /^paginas: 183$/m);
+  assert.match(text, /^autor: Ana Exemplo$/m);
+
+  // The page has none: the site's.
+  state = emptyState();
+  await fs.writeFile(file('Um rio.md'), note('livro'));
+  await run(pagesWeb({}, [[/openlibrary\.org\/search/, { docs: [book] }]]));
+  assert.match(await fs.readFile(file('Um rio.md'), 'utf8'), /^capa: "https:\/\/covers\.openlibrary\.org/m);
+
+  // The sites can't be reached: the page's cover is kept all the same.
+  state = emptyState();
+  await fs.writeFile(file('Um rio.md'), note('livro'));
+  await run(pagesWeb({ 'https://books.example/1': PAGE }, [[/openlibrary|googleapis/, new Error('no internet')]]));
+  text = await fs.readFile(file('Um rio.md'), 'utf8');
+  assert.match(text, /^capa: "https:\/\/img\.example\//m);
+
+  state = emptyState();
+  await fs.writeFile(file('Um rio.md'), note('podcast'));
+  await run(pagesWeb({ 'https://books.example/1': PAGE }, [[/itunes/, { results: [{ collectionName: 'Um rio', artistName: 'Ana Exemplo', artworkUrl600: 'https://img.example/square.jpg' }] }]]));
+  assert.match(await fs.readFile(file('Um rio.md'), 'utf8'), /^capa: "https:\/\/img\.example\/square\.jpg"$/m);
 });
