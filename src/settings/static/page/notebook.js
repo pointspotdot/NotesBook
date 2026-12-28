@@ -22,7 +22,8 @@ import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, l
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
-import { linearPick, itsLink, itsPage } from './linearparts.js';
+import { project, statePick } from './projectparts.js';
+import { itsLink, itsPage } from './linearparts.js';
 import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
 
 /** Of each part of an area. */
@@ -769,53 +770,6 @@ function issueComment(note) {
     send.disabled = false;
   } } }, words, send, says);
   return { dom, show: (text) => { dom.hidden = book.readOnly || !book.linear || !text.includes(`%% vault-sync:start linear-comments %%`); } };
-}
-
-/** The status of a project, to change it. */
-function statePick(p, state, change, wrong) {
-  const pick = el('select', { 'aria-label': w.statusOf(p.name), on: { change: () => change(pick.value).catch((e) => { pick.value = state; wrong(e); }) } },
-    state === 'other' ? el('option', { value: 'other', text: p.status, disabled: true }) : state === 'none' ? el('option', { value: 'none', text: w.noStatus, disabled: true }) : null,
-    ['now', 'paused', 'finished'].map((s) => el('option', { value: s, text: w.states[s] })));
-  pick.value = state;
-  pick.disabled = book.readOnly;
-  return pick;
-}
-
-function project(p, state, change, ...extra) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const pick = statePick(p, state, (to) => change(extra.length ? '/api/notebook/game' : '/api/notebook/project', p.note, { state: to }), wrong);
-  const said = el('input', { type: 'text', maxlength: 500, 'aria-label': w.whatDone, placeholder: w.whatDone });
-  const save = el('button', { class: 'button main', text: w.addIt });
-  const form = el('form', { class: 'inline', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    await change('/api/notebook/update', p.note, { text: said.value }).catch(wrong);
-    save.disabled = false;
-  } } }, said, save);
-  const add = el('button', { type: 'button', class: 'plain', text: w.addUpdate, 'aria-expanded': 'false', on: { click: () => {
-    form.hidden = !form.hidden;
-    add.setAttribute('aria-expanded', String(!form.hidden));
-    if (!form.hidden) said.focus();
-  } } });
-  const day = (d) => shortDay(localDay(d));
-  const under = [p.category, state === 'finished' ? p.finished && day(p.finished) : p.started && w.since(day(p.started))].filter(Boolean).join(' · ');
-  const part = (name, ...what) => el('div', { class: 'part' }, el('span', { class: 'soft small' }, name), ...what);
-  return el('li', { class: `project ${state === 'other' ? '' : state}`, 'data-note': p.note },
-    el('a', { class: 'title', href: to.note(p.note), text: p.name }),
-    under ? el('span', { class: 'soft small', text: under }) : null,
-    p.still ? el('span', { class: 'still', text: w.still(p.still) }) : null,
-    state === 'finished' ? null : [
-      p.leftOff.length ? part(w.leftOff, p.leftOff.map((l) => el('span', { text: l }))) : null,
-      p.update ? part(`${w.lastUpdate} · ${day(p.update.date)}`, el('span', { text: p.update.text })) : null,
-      p.tasks ? part(w.tasksDone(p.tasks.done, p.tasks.all), el('progress', { value: p.tasks.done, max: p.tasks.all, 'aria-hidden': 'true' }), p.tasks.next ? el('span', { text: w.nextTask(p.tasks.next) }) : null) : null,
-      p.linear ? part(el('a', { href: p.linear.url, target: '_blank', rel: 'noopener noreferrer', text: `Linear · ${w.openIssues(p.linear.open, p.linear.more)} ↗` }),
-        ...p.linear.issues.slice(0, 3).map((i) => el('span', {}, el('a', { href: i.url, target: '_blank', rel: 'noopener noreferrer', text: i.id }), ` ${i.title}`, i.says ? el('span', { class: 'soft', text: ` · ${i.says}` }) : null))) : null,
-    ].filter(Boolean), extra,
-    book.linear && !p.linear && !extra.length && state !== 'finished' && !book.readOnly ? linearPick(w.toLinear, p.name, async () => (await ask('/api/notebook/linear-projects')).projects,
-      (l) => ask('/api/notebook/linear-project', { note: p.note, url: l.url }), w.linkedTo) : null,
-    el('div', { class: 'foot' }, pick, state === 'finished' || book.readOnly ? null : add), form, says);
 }
 
 async function showSheets(folder, mine) {
