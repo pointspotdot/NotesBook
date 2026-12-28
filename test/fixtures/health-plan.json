@@ -1212,7 +1212,7 @@
     ]
    },
    "day": null,
-   "after": "# T\n\n### 2027-03-10 · Legs\nEnergia: /5 · Ciclo: dia \n- Squats · 3 × 10\n- Lunges\n"
+   "after": "# T\n\n### 2027-03-10 · Legs\nEnergia: /5\n- Squats · 3 × 10\n- Lunges\n"
   },
   {
    "text": "# T\n",
@@ -1232,7 +1232,7 @@
     "exercises": []
    },
    "day": null,
-   "after": "# T\n\n### 2027-03-10 · Rest\nEnergia: /5 · Ciclo: dia \n"
+   "after": "# T\n\n### 2027-03-10 · Rest\nEnergia: /5\n"
   },
   {
    "text": "",
@@ -1258,7 +1258,7 @@
     ]
    },
    "day": null,
-   "after": "\n### 2027-03-10 · Legs\nEnergia: /5 · Ciclo: dia \n- Squats · 3 × 10\n- Lunges\n"
+   "after": "\n### 2027-03-10 · Legs\nEnergia: /5\n- Squats · 3 × 10\n- Lunges\n"
   },
   {
    "text": "",
@@ -1278,7 +1278,7 @@
     "exercises": []
    },
    "day": null,
-   "after": "\n### 2027-03-10 · Rest\nEnergia: /5 · Ciclo: dia \n"
+   "after": "\n### 2027-03-10 · Rest\nEnergia: /5\n"
   },
   {
    "text": "# T\r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n",
@@ -1304,7 +1304,7 @@
     ]
    },
    "day": null,
-   "after": "# T\r\n\r\n### 2027-03-10 · Legs\r\nEnergia: /5 · Ciclo: dia \r\n- Squats · 3 × 10\r\n- Lunges\r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n"
+   "after": "# T\r\n\r\n### 2027-03-10 · Legs\r\nEnergia: /5\r\n- Squats · 3 × 10\r\n- Lunges\r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n"
   },
   {
    "text": "# T\r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n",
@@ -1324,7 +1324,7 @@
     "exercises": []
    },
    "day": null,
-   "after": "# T\r\n\r\n### 2027-03-10 · Rest\r\nEnergia: /5 · Ciclo: dia \r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n"
+   "after": "# T\r\n\r\n### 2027-03-10 · Rest\r\nEnergia: /5\r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n"
   },
   {
    "text": "# T\n\n### 2027-03-10 · Legs\nMine.\n\n### 2027-03-01 · Run\n",
@@ -1370,7 +1370,7 @@
     "exercises": []
    },
    "day": null,
-   "after": "# T\n\n### 2027-03-10 · Legs\nMine.\n\n### 2027-03-10 · Rest\nEnergia: /5 · Ciclo: dia \n\n### 2027-03-01 · Run\n"
+   "after": "# T\n\n### 2027-03-10 · Legs\nMine.\n\n### 2027-03-10 · Rest\nEnergia: /5\n\n### 2027-03-01 · Run\n"
   },
   {
    "text": "# T\n\n### 2027-03-10 · Run\n\n### 2027-03-01 · Legs\n",
@@ -1396,7 +1396,7 @@
     ]
    },
    "day": null,
-   "after": "# T\n\n### 2027-03-10 · Run\n\n### 2027-03-10 · Legs\nEnergia: /5 · Ciclo: dia \n- Squats · 3 × 10\n- Lunges\n\n### 2027-03-01 · Legs\n"
+   "after": "# T\n\n### 2027-03-10 · Run\n\n### 2027-03-10 · Legs\nEnergia: /5\n- Squats · 3 × 10\n- Lunges\n\n### 2027-03-01 · Legs\n"
   },
   {
    "text": "# T\n\n### 2027-03-10 · Run\n\n### 2027-03-01 · Legs\n",
@@ -1416,7 +1416,7 @@
     "exercises": []
    },
    "day": null,
-   "after": "# T\n\n### 2027-03-10 · Run\n\n### 2027-03-10 · Rest\nEnergia: /5 · Ciclo: dia \n\n### 2027-03-01 · Legs\n"
+   "after": "# T\n\n### 2027-03-10 · Run\n\n### 2027-03-10 · Rest\nEnergia: /5\n\n### 2027-03-01 · Legs\n"
   }
  ],
  "blocks": [

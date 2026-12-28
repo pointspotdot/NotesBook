@@ -107,7 +107,7 @@ export function periodsIn(c: Cycle, from: string, to: string): PeriodSpan[] {
 }
 
 /** Whether the vault's settings read the cycle at all. */
-export const cycleOn = (config: Pick<Config, 'vault'>) => Boolean(config.vault.cycle?.property || config.vault.cycle?.phone);
+export const cycleOn = (config: Pick<Config, 'vault'>) => !config.vault.cycle?.hidden && Boolean(config.vault.cycle?.property || config.vault.cycle?.phone);
 
 /**
  * The cycle up to `today`, from the last CYCLE_DAYS days' notes and phone files; undefined when the settings don't read

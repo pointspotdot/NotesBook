@@ -378,16 +378,19 @@ none, in the log's order (the newest at the top), ready for your notes:
 
 ```markdown
 ### 2026-12-09 · Walking 60 min
-Energy: /5 · Cycle: day 
+Energy: /5
 ```
 
 Each day's entry is made once: delete it and it stays deleted, and NotesBook never changes what you write. As an
 entry of the log, it ticks a habit that follows the training log, as the phone's workout already does. With the cycle
-read (below), the entry comes with the cycle's day filled in: `Cycle: day 12`.
+read (below), the entry also has the cycle's day: `Energy: /5 · Cycle: day 12`.
 
 ### The menstrual cycle
 
-Off until you turn it on (Folders and notes, Cycle). The days of the period come from:
+Off until you turn it on (Folders and notes, Cycle). To take it away again, choose **Hide** beside **Cycle** on the health
+page, or **Hide the cycle** in the same settings: nothing about it shows on the PC, on the phone or in the notes NotesBook
+writes from then on. The days in your notes stay, and so do your choices, for when you show it again. The days
+of the period come from:
 
 - **the daily notes:** a property you name (like `period`), any value in it (`true`, `light`, `heavy`…) but empty,
   `false`, `no` or `0` making the day one of the period;

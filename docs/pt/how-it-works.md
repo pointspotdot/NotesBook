@@ -402,16 +402,19 @@ registo não tem nenhuma, pela ordem do registo (a mais recente em cima), pronta
 
 ```markdown
 ### 2026-12-09 · Walking 60 min
-Energia: /5 · Ciclo: dia 
+Energia: /5
 ```
 
 A entrada de cada dia é feita uma só vez: apaga-a e ela fica apagada, e o NotesBook nunca muda o que escreves. Como
 entrada do registo, marca um hábito que siga o registo de treino, como já faz o treino do telemóvel. Com o ciclo lido
-(abaixo), a entrada já vem com o dia do ciclo: `Ciclo: dia 12`.
+(abaixo), a entrada traz também o dia do ciclo: `Energia: /5 · Ciclo: dia 12`.
 
 ### O ciclo menstrual
 
-Está desligado até o ligares (Pastas e notas, Ciclo). Os dias do período vêm:
+Está desligado até o ligares (Pastas e notas, Ciclo). Para o voltares a tirar, escolhe **Ocultar** ao lado de **Ciclo**, na
+página da saúde, ou **Ocultar o ciclo** nas mesmas definições: a partir daí não aparece nada sobre ele no PC, no telemóvel
+ou nas notas que o NotesBook escreve. Os dias que estão nas tuas notas ficam, e as tuas escolhas também, para quando o
+voltares a mostrar. Os dias do período vêm:
 
 - **das notas diárias:** uma propriedade a que dás o nome (como `period`); qualquer valor nela (`true`, `light`,
   `heavy`…), menos vazio, `false`, `no` ou `0`, faz do dia um dia do período;

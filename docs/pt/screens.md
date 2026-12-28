@@ -184,6 +184,7 @@ O que é **Para quem mestra** fica fechado até o abrires. Mais: [RPG de mesa](n
 | Mudar o plano | **+ Treino**, **Mudar** e **Tirar** | O mesmo | Em **Atual**, na nota das rotinas |
 | Passar ao bloco seguinte do plano | **Passar ao bloco seguinte**, e depois **Começar** | O mesmo | Passar o bloco de **Blocos seguintes** para **Atual**, na nota das rotinas |
 | Dizer como correu um treino | A energia, de 1 a 5, e as palavras; o mesmo número outra vez tira-a | O mesmo | No registo de treino |
+| Ocultar o ciclo | **Ocultar**, ao lado de **Ciclo** | No PC | — |
 | Apontar o período | **+ Período**, com o primeiro e o último dia; **Tirar estes dias** | O mesmo | A propriedade do ciclo, em cada dia |
 | Apontar a medicação | **+ Mudança** | O mesmo | Na nota da medicação |
 | Guardar uma consulta | **+ Consulta**, e o que há **Para perguntar** | O mesmo | Uma nota junto das consultas |

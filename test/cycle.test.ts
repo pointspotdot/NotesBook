@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cycleDay, cycleLine, cycleOf, isPeriodValue, parsePeriodFile, periodRanges, readCycle } from '../src/cycle.ts';
+import { cycleDay, cycleLine, cycleOf, cycleOn, isPeriodValue, parsePeriodFile, periodRanges, readCycle } from '../src/cycle.ts';
 import { validateConfig } from '../src/config.ts';
 import { updateDayNotes } from '../src/dayNote.ts';
 import { updateHealthNotes } from '../src/healthMonth.ts';
@@ -46,11 +46,20 @@ test("a period day's value, and the phone's Period file", () => {
   assert.deepEqual(parsePeriodFile('# Period 2026-12 (phone)\n\n- 2026-12-03 · period 1 · flow 2\n- 2026-12-02 · period 1\n- 2026-12-01 · no data\n'), ['2026-12-03', '2026-12-02']);
 });
 
-test('the cycle settings: off by default, a property and the phone; the phone app is asked for the periods', () => {
+test('the cycle settings: off by default, a property and the phone; the phone app is asked for the periods', async () => {
   const base = { vaultPath: 'C:\\v', oauth: { clientId: 'x', clientSecret: 'y' }, accounts: [{ key: 'p', calendars: [] }] };
   assert.deepEqual(validateConfig(base).config!.vault.cycle, { property: '', phone: false });
   const on = validateConfig({ ...base, vault: { cycle: { property: 'period', phone: true } } }).config!;
   assert.deepEqual(on.vault.cycle, { property: 'period', phone: true });
+  // Hidden: nothing reads it, and the settings keep the choices for when it is shown again.
+  assert.deepEqual(validateConfig({ ...base, vault: { cycle: { property: 'period', phone: true, hidden: true } } }).config!.vault.cycle, { property: 'period', phone: true, hidden: true });
+  const hidden = validateConfig({ ...base, vault: { cycle: { property: 'period', phone: true, hidden: true } } }).config!;
+  assert.deepEqual([cycleOn(on), cycleOn(hidden)], [true, false]);
+  assert.equal(await readCycle(hidden, { read: async () => '---\nperiod: true\n---\n' }, '2026-12-28'), undefined);
+  const told = JSON.parse(notesbookFileContent(hidden, undefined, undefined, {}, undefined, [{ folder: 'Health', name: 'Health', icon: '', kind: 'health' }]));
+  assert.equal(told.health.cycle, undefined);
+  assert.ok(!JSON.stringify(told).includes('"period"'), 'nor is the phone asked to read it');
+  assert.ok(validateConfig({ ...base, vault: { cycle: { hidden: 'yes' } } }).errors.length === 1);
   assert.ok(validateConfig({ ...base, vault: { cycle: { property: 'a: b', phone: 'yes' } } }).errors.length >= 2);
   const json = JSON.parse(notesbookFileContent(on));
   assert.ok(json.phone.dataTypes.includes('period'));
@@ -61,8 +70,8 @@ test('the cycle settings: off by default, a property and the phone; the phone ap
 });
 
 test('a training entry gets the cycle day; the monthly review the periods and the cycle they closed', () => {
-  const text = addStubs('# Training\n', [{ date: '2026-12-20', title: 'Walking 30 min', cycleDay: 20 }, { date: '2026-12-19', title: 'Yoga 20 min' }], t);
-  assert.equal(text, '# Training\n\n### 2026-12-20 · Walking 30 min\nEnergy: /5 · Cycle: day 20\n\n### 2026-12-19 · Yoga 20 min\nEnergy: /5 · Cycle: day \n');
+  const text = addStubs('# Training\n', [{ date: '2026-12-20', title: 'Walking 30 min', cycleDay: 20 }, { date: '2026-12-19', title: 'Yoga 20 min', cycleDay: '' }, { date: '2026-12-18', title: 'Swim' }], t);
+  assert.equal(text, '# Training\n\n### 2026-12-20 · Walking 30 min\nEnergy: /5 · Cycle: day 20\n\n### 2026-12-19 · Yoga 20 min\nEnergy: /5 · Cycle: day \n\n### 2026-12-18 · Swim\nEnergy: /5\n', 'nothing of it when the cycle is not read');
   const c = cycleOf([...run('2026-11-02', 5), ...run('2026-11-30', 4)]);
   const dec = monthPeriod('2026-12');
   const cycle = monthCycle(c, dec.dates[0], dec.dates.at(-1)!);

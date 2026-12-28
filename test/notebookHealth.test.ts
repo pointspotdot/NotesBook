@@ -113,7 +113,7 @@ test("the energy and the words go in the day's own entry, and nothing else chang
 test("a day the phone recorded and the log hasn't gets its entry first", async () => {
   const { note, change } = await trainingChange(c, { date: '2027-03-10', energy: 5 }, NOW);
   assert.equal(note, `${H}/Training/2027-03 Training.md`);
-  assert.equal(change(LOG), LOG.replace('### 2027-03-09', '### 2027-03-10 · Walking 20 min\nEnergy: 5/5 · Cycle: day \n\n### 2027-03-09'));
+  assert.equal(change(LOG), LOG.replace('### 2027-03-09', '### 2027-03-10 · Walking 20 min\nEnergy: 5/5\n\n### 2027-03-09'));
   const none = await trainingChange(c, { date: '2027-03-07', energy: 5 }, NOW);
   assert.throws(() => none.change(LOG), /changed/);
   await assert.rejects(trainingChange(c, { date: '2027-03-11' }, NOW), /up to today/);
@@ -177,7 +177,7 @@ test('the page the phone app has to make too', async () => {
   const sets = LOGS.flatMap((text) => [
     { date: '2027-03-09', n: 0, energy: 4 }, { date: '2027-03-05', n: 0, energy: 0 }, { date: '2027-03-05', n: 1, energy: 3 }, { date: '2027-03-01', n: 0, energy: 2 },
     { date: '2027-03-05', n: 0, words: ' Light.\n# Not a title %% \n\nEnd ', was: 'Heavy, but fine.' }, { date: '2027-03-05', n: 0, words: 'x', was: 'Other' }, { date: '2027-03-05', n: 0, words: ' ', was: 'Heavy, but fine.' },
-    { date: '2027-03-07', n: 0, energy: 5, title: 'Walking 20 min' }, { date: '2027-03-10', n: 0, words: 'Sun', was: '', title: 'Run', cycle: 12 }, { date: '2027-02-01', n: 0, energy: 1, title: 'Run' },
+    { date: '2027-03-07', n: 0, energy: 5, title: 'Walking 20 min' }, { date: '2027-03-10', n: 0, words: 'Sun', was: '', title: 'Run', cycle: 12 }, { date: '2027-03-10', n: 0, energy: 2, title: 'Run', cycle: '' }, { date: '2027-02-01', n: 0, energy: 1, title: 'Run' },
   ].flatMap((to: any) => (['en', 'pt'] as const).map((language) => {
     let after: string | null = null;
     try { after = trainingSet(text, to, to.title, language, to.cycle); } catch { /* refused */ }
@@ -192,8 +192,8 @@ test('the page the phone app has to make too', async () => {
     const to = { date: day, n, name, was: readEntries(text).filter((e) => e.date === day)[n]?.words ?? '' };
     const sessions = language === 'en' ? ['Walking 18 min'] : ['Walking 18 min', 'Run 5 min'];
     let after: string | null = null;
-    try { after = planJoined(text, to, PLAN, sessions, language === 'pt' ? 12 : undefined, language); } catch { /* refused */ }
-    return { text, language, ...to, sessions, cycle: language === 'pt' ? 12 : null, after };
+    try { after = planJoined(text, to, PLAN, sessions, language === 'pt' ? 12 : '', language); } catch { /* refused */ }
+    return { text, language, ...to, sessions, cycle: language === 'pt' ? 12 : '', after };
   }))));
   const period = ['2027-01-03', '2027-01-04', '2027-01-07', '2027-02-01', '2027-02-04', '2027-02-08'];
   const got = JSON.parse(JSON.stringify({
@@ -316,7 +316,7 @@ test("a workout of the plan is joined to the phone's record, in one entry, and t
   };
   // A day the log hasn't yet: its entry comes with the workout.
   let page = await join({ date: '2027-03-10', name: 'Legs', was: '' });
-  assert.equal(await fs.readFile(path.join(vault, file), 'utf8'), LOG.replace('### 2027-03-09', '### 2027-03-10 · Legs · Walking 20 min\nEnergy: /5 · Cycle: day \n- Squats · 3 × 10\n- Lunges\n\n### 2027-03-09'));
+  assert.equal(await fs.readFile(path.join(vault, file), 'utf8'), LOG.replace('### 2027-03-09', '### 2027-03-10 · Legs · Walking 20 min\nEnergy: /5\n- Squats · 3 × 10\n- Lunges\n\n### 2027-03-09'));
   assert.deepEqual(page.month.workouts[0], { date: '2027-03-10', title: 'Legs · Walking 20 min', minutes: 20, n: 0, words: '- Squats · 3 × 10\n- Lunges', record: 'Walking 20 min', plan: 'Legs' });
   assert.deepEqual(page.routine?.plan.map((x) => x.done), [{ date: '2027-03-10' }, undefined], 'it counts as done');
   assert.deepEqual([page.week.at(-1)?.workouts, page.month.sessions], [['Legs · Walking 20 min'], 4], 'and is one workout');

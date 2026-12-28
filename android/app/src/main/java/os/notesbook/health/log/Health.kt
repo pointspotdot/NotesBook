@@ -139,7 +139,7 @@ object Health {
     fun logged(text: String): List<Logged> = entries(text).map { Logged(it.date, it.routine, it.energy) }
 
     /** The log with a workout of the plan in it, with its exercises to correct there; once a day. */
-    fun withPlanned(text: String, date: LocalDate, workout: PlanWorkout, pt: Boolean, cycleDay: Int?): String {
+    fun withPlanned(text: String, date: LocalDate, workout: PlanWorkout, pt: Boolean, cycleDay: String?): String {
         if (entries(text).any { it.date == date && HealthPlan.workoutOf(listOf(workout), it.routine) != null }) throw Refused(Refusal.LOGGED)
         val next = withEntry(text, date, workout.name, pt, cycleDay)
         if (workout.exercises.isEmpty()) return next
@@ -165,7 +165,7 @@ object Health {
      * The log with the [n]th entry of a day joined to the plan's workout called [name], or to none: planJoined in
      * src/notebookHealth.ts. [was]: its words, as the page showed them.
      */
-    fun joined(text: String, date: LocalDate, n: Int, name: String?, was: String, plan: List<PlanWorkout>, sessions: List<String>, pt: Boolean, cycleDay: Int?): String {
+    fun joined(text: String, date: LocalDate, n: Int, name: String?, was: String, plan: List<PlanWorkout>, sessions: List<String>, pt: Boolean, cycleDay: String?): String {
         val workout = name?.let { its -> plan.find { it.name == its } ?: throw Refused(Refusal.NOTE_CHANGED) }
         if (sessions.isEmpty()) throw Refused(Refusal.NOTE_CHANGED)
         val record = sessions.joinToString(" · ")
@@ -287,7 +287,7 @@ object Health {
      * The log with the energy (0: none) or the words of a day's entry, the [n]th of that day. A day this app recorded
      * and the log hasn't gets its entry first, called [title]. [was]: the words as the page showed them.
      */
-    fun written(text: String, date: LocalDate, n: Int, energy: Int?, words: String?, was: String, title: String?, pt: Boolean, cycleDay: Int?): String {
+    fun written(text: String, date: LocalDate, n: Int, energy: Int?, words: String?, was: String, title: String?, pt: Boolean, cycleDay: String?): String {
         var log = text
         var e = entries(log).filter { it.date == date }.getOrNull(n)
         if (e == null && n == 0 && title != null) {
@@ -312,11 +312,11 @@ object Health {
         return lines.joinToString(if ("\r\n" in log) "\r\n" else "\n")
     }
 
-    /** With an entry ready to fill in, before the first one of an earlier day, or at the end (addStubs in src/trainingMonth.ts). */
-    private fun withEntry(text: String, date: LocalDate, title: String, pt: Boolean, cycleDay: Int?): String {
+    /** [cycleDay]: null when the cycle isn't read, "" when its day can't be told. With an entry ready to fill in, before the first one of an earlier day, or at the end (addStubs in src/trainingMonth.ts). */
+    private fun withEntry(text: String, date: LocalDate, title: String, pt: Boolean, cycleDay: String?): String {
         val eol = if ("\r\n" in text) "\r\n" else "\n"
         val lines = lines(text).toMutableList()
-        val entry = listOf("### $date · $title", (if (pt) "Energia: /5 · Ciclo: dia " else "Energy: /5 · Cycle: day ") + (cycleDay ?: ""), "")
+        val entry = listOf("### $date · $title", (if (pt) "Energia: /5" else "Energy: /5") + cycleDay?.let { (if (pt) " · Ciclo: dia " else " · Cycle: day ") + it }.orEmpty(), "")
         var aside = false
         val at = lines.indices.firstOrNull { i ->
             val heading = if (aside) null else Regex("""^###[ \t]+(\d{4}-\d{2}-\d{2})\b""").find(lines[i])

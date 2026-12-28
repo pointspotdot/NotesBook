@@ -93,8 +93,9 @@ export interface VaultRoles {
   /**
    * The menstrual cycle (cycle.ts): the daily notes' property that marks a day of the period (any value but empty, `false`
    * or `0`), and whether the phone app also reads the periods from Health Connect. Neither: no cycle anywhere.
+   * Hidden, nothing reads them (cycleOn), and the settings keep both for when it is shown again.
    */
-  cycle: { property: string; phone: boolean };
+  cycle: { property: string; phone: boolean; hidden?: true };
   phone: PhoneRoles;
   /** The event notes' property names and status values (see propertyNames.ts). */
   propertyNames: PropertyNames;

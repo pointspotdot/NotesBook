@@ -2272,7 +2272,22 @@ async function showHealth(folder, mine) {
     return said ? el('li', {}, el('span', { text: name }), el('span', { class: 'soft', text: said })) : null;
   };
   const both = c ? [went(w.duringIt, c.during), went(w.otherDays, c.others)] : [];
-  const cycle = c ? el('section', {}, el('h2', { text: w.cycle }),
+  // Not everyone has one: it goes from everywhere, and nothing written is lost.
+  const hiding = (hidden, label, name) => el('button', { type: 'button', class: `plain small${hidden ? ' open-note' : ''}`, 'aria-label': name, text: label, on: { click: async (e) => {
+    e.target.disabled = true;
+    try {
+      await ask('/api/notebook/cycle', { hidden });
+      if (!hidden) return void await again();
+      const back = hiding(false, w.showAgain, w.showAgain);
+      cycle.replaceChildren(el('h2', { text: w.cycle }), el('p', { class: 'soft', role: 'status', text: w.cycleHidden }), back);
+      back.focus();
+    } catch (err) {
+      e.target.disabled = false;
+      period.wrong.textContent = err instanceof TypeError ? w.failed : err.message;
+      if (!period.wrong.isConnected) cycle.append(period.wrong);
+    }
+  } } });
+  const cycle = c ? el('section', {}, el('h2', {}, w.cycle, book.readOnly ? null : hiding(true, w.hideIt, w.hideCycle)),
     c.day ? el('p', { class: 'cycle-now' }, el('strong', { text: c.periodDay ? w.periodDay(c.periodDay) : w.cycleDay(c.day) }), c.next ? el('span', { class: 'soft', text: ` · ${w.nextOne(shortDay(localDay(c.next)))}${lateDays ? ` (${w.lateBy(lateDays)})` : ''}` }) : null) : null,
     c.day && c.length ? bar() : null,
     c.periods.length ? el('p', { class: 'soft small', text: `${w.lastOnes}: ${[...c.periods.map(span), ...(c.length ? [w.cyclesOf(c.length)] : [])].join(' · ')}` }) : el('p', { class: 'soft', text: w.noPeriods }),
