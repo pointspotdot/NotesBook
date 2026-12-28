@@ -16,7 +16,7 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, lastTab, tabLine, folding } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -26,6 +26,7 @@ import { showRecipes } from './recipespage.js';
 import { letSleep, showCook } from './cookpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
+import { ICONS, iconOf, onShelf } from './titleparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -494,14 +495,6 @@ async function showCalendar(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), topOf(book.today) === folder ? habitsLink('p') : null, el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, arrow('›', w.monthAfter, 1), back), grid, under, rest);
 }
 
-const ICONS = { book: '📖', film: '🎬', series: '📺', game: '🎮', ttrpg: '🎲', liveplay: '🎭', music: '🎵', podcast: '🎙️', artist: '🎤', project: '🧶', other: '✨' };
-/** The sign of a title or, for a project, of the section it's in. */
-const iconOf = (i) => (i.kind === 'project' && i.note && divider(topOf(i.note))?.icon) || ICONS[i.kind];
-/** The tab each shelf was left on: a kind, or none for what was used lately. */
-const shown = new Map();
-/** A word to look for, whatever its accents and capitals. */
-const plainly = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
 /** The day a title was last used, in the last week. */
 function usedOn(i) {
   const [y, m, d] = i.used.split('-').map(Number);
@@ -513,36 +506,12 @@ function usedOn(i) {
   return done ? w.finishedThen(day) : day.replace(/^./u, (c) => c.toUpperCase());
 }
 
-/** The names of a page's tabs on a line. `all`: each one's key and name; `panel`: what they show; `go`: called with the one chosen. */
-function tabLine(says, panel, all, go) {
-  const tab = ([key, text]) => el('button', { type: 'button', role: 'tab', id: `${panel.id}-${key || 'first'}`, 'aria-controls': panel.id, 'data-key': key, text, on: { click: () => go(key) } });
-  const dom = el('div', { class: 'title-tabs', role: 'tablist', 'aria-label': says, hidden: !all.length, on: { keydown: (e) => {
-    const list = [...dom.children];
-    const at = list.indexOf(e.target);
-    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: list.length - 1 }[e.key];
-    if (to === undefined || at < 0) return;
-    e.preventDefault();
-    const next = list[(to + list.length) % list.length];
-    go(next.dataset.key);
-    next.focus();
-  } } }, all.map(tab));
-  const show = (key) => {
-    for (const b of dom.children) {
-      const on = b.dataset.key === key;
-      b.setAttribute('aria-selected', String(on));
-      b.tabIndex = on ? 0 : -1;
-      if (on) panel.setAttribute('aria-labelledby', b.id);
-    }
-  };
-  return { dom, show };
-}
-
 async function showShelf(folder, mine) {
   const [s, got] = await Promise.all([ask(`/api/notebook/shelf?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
   if (mine !== turn) return;
   const all = s.shelves.flatMap(({ shelf, items }) => items.map((i) => ({ ...i, shelf })));
   const kinds = Object.keys(ICONS).filter((k) => all.some((i) => i.kind === k));
-  if (!kinds.includes(shown.get(folder))) shown.delete(folder);
+  if (!kinds.includes(lastTab.get(folder))) lastTab.delete(folder);
   const body = el('div', { id: 'titles', role: 'tabpanel', class: all.length ? 'cards-here' : null });
   const find = el('input', { type: 'search', maxlength: 100, autocomplete: 'off', on: { input: () => draw() } });
   const covers = (some, says) => {
@@ -557,7 +526,7 @@ async function showShelf(folder, mine) {
   const many = (n) => el('span', { class: 'soft', text: ` ${n}` });
   const part = (name, some, says) => (some.length ? [el('section', {}, el('h2', {}, name, many(some.length)), covers(some, says))] : []);
   const draw = () => {
-    const only = shown.get(folder);
+    const only = lastTab.get(folder);
     const words = plainly(find.value).split(/\s+/).filter(Boolean);
     const looking = words.length > 0 || bar.on();
     const fits = (i) => words.every((x) => plainly(`${i.name} ${i.creator ?? ''}`).includes(x));
@@ -588,8 +557,8 @@ async function showShelf(folder, mine) {
     tabs.show(only ?? '');
   };
   const tabs = tabLine(w.whichKind, body, kinds.length ? [['', `🕒 ${w.recent}`], ...kinds.map((k) => [k, `${ICONS[k]} ${w.media[k]}`])] : [], (kind) => {
-    if (kind) shown.set(folder, kind);
-    else shown.delete(folder);
+    if (kind) lastTab.set(folder, kind);
+    else lastTab.delete(folder);
     draw();
   });
   const bar = filterBar(folder, got, () => draw(), w.usualOrder, kinds.length ? find : null);
@@ -597,20 +566,6 @@ async function showShelf(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), tabs.dom, bar.dom, body,
     kinds.length ? null : el('p', { class: 'soft', text: w.emptyShelf }),
     s.others.length ? [el('h2', { text: w.otherNotes }), ...s.others.map(chapter)] : null);
-}
-
-/** `says`: what is said below it, in place of its stars, its day or whose it is. */
-function onShelf(i, shelf, says) {
-  const drawn = () => el('span', { class: 'cover drawn', 'aria-hidden': 'true' }, el('span', { text: i.name }), el('span', { class: 'icon', text: iconOf(i) }));
-  const cover = picture(i.cover, 'cover', drawn);
-  const day = says ? says(i) : i.day && (shelf === 'now' ? w.since(shortDay(localDay(i.day))) : shelf === 'done' || shelf === 'dropped' ? shortDay(localDay(i.day)) : '');
-  // An album's name is without its artist: always said, on a line of its own.
-  const whose = i.kind === 'music' && i.creator && ((i.rating && !says) || day) ? el('span', { class: 'whose', text: i.creator }) : null;
-  return el('li', {}, el('a', { href: to.note(i.note), class: whose ? 'album' : null, title: [i.name, i.creator].filter(Boolean).join(', ') },
-    el('span', { class: 'stand' }, cover),
-    el('span', { class: 'title', text: i.name }),
-    el('span', { class: 'soft by' }, whose,
-      i.rating && !says ? el('span', { text: '★'.repeat(i.rating), 'aria-label': w.stars(i.rating), role: 'img' }) : day || i.creator || '')));
 }
 
 /** Under an issue's note: a comment to send, in place of the part of the note that is for writing one in Obsidian. */
@@ -1211,12 +1166,12 @@ async function showSpirit(folder, mine) {
   // All of them are on the page, one showing: what is being typed in one stays while another is looked at.
   const body = el('div', { id: 'parts', role: 'tabpanel' }, parts.map(([, , dom]) => dom));
   const go = (key) => {
-    shown.set(folder, key);
+    lastTab.set(folder, key);
     parts.forEach(([k, , dom]) => { dom.hidden = k !== key; });
     tabs.show(key);
   };
   const tabs = tabLine(w.whichPart, body, parts, go);
-  if (parts.length) go(parts.some(([k]) => k === shown.get(folder)) ? shown.get(folder) : parts[0][0]);
+  if (parts.length) go(parts.some(([k]) => k === lastTab.get(folder)) ? lastTab.get(folder) : parts[0][0]);
   turnTo(`in:${folder}`, colour(folder), folderTop(folder),
     p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
     tabs.dom, body,
@@ -2328,28 +2283,6 @@ function habitField(h, change, choices) {
 }
 /** The way to the note with the habits' heatmaps, when there is one. */
 const habitsLink = (tag) => (book.habits ? el(tag, { class: 'to-habits' }, el('a', { href: to.note(book.habits), text: `📊 ${w.allHabits}` })) : null);
-/** A part of a page whose title folds it, and stays so; folded, it says how many are `left`. */
-function folding(part, name, left, inside, beside = null, heading = 'h2') {
-  const count = el('span', { class: 'how-many' });
-  const body = el('div', { id: `part-${part}` }, inside);
-  const button = el('button', { type: 'button', 'data-key': `fold ${part}`, 'aria-controls': body.id, on: { click: () => {
-    const folded = !book.folded.includes(part);
-    book.folded = [...book.folded.filter((p) => p !== part), ...(folded ? [part] : [])];
-    draw();
-    // When it can't be kept, it's still as chosen until the window closes.
-    ask('/api/notebook/folded', { part, folded }).catch(() => {});
-  } } }, el('span', { class: 'fold-mark', 'aria-hidden': 'true' }), name, count);
-  const draw = (now = left) => {
-    left = now;
-    const folded = book.folded.includes(part);
-    button.setAttribute('aria-expanded', String(!folded));
-    count.textContent = folded && left ? left : '';
-    body.hidden = folded;
-    if (beside) beside.hidden = folded;
-  };
-  draw();
-  return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el(heading, {}, button), beside), body), draw };
-}
 /** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
 function restDay(d, change) {
   if (d.rest === undefined || (book.readOnly && !d.rest)) return null;

@@ -43,6 +43,8 @@ export class FakeElement {
   set selectedIndex(at: number) { this.value = this.options[at]?.value ?? ''; }
   get textContent(): string { return this.childNodes.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
   set textContent(text: string) { this.replaceChildren(...(text === '' ? [] : [String(text)])); }
+  get id(): string { return this.attributes.get('id') ?? ''; }
+  set id(name: string) { this.attributes.set('id', name); }
   get hidden(): boolean { return this.attributes.has('hidden'); }
   set hidden(is: boolean) { if (is) this.attributes.set('hidden', ''); else this.attributes.delete('hidden'); }
   get isConnected(): boolean { return this === body || (this.parent?.isConnected ?? false); }

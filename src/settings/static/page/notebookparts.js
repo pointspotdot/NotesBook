@@ -122,6 +122,63 @@ export function sureTo(title, lines, ok) {
   });
 }
 
+/** A word to look for, whatever its accents and capitals. */
+export const plainly = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** The tab each page with tabs was left on: coming back finds it again. */
+export const lastTab = new Map();
+
+/** The names of a page's tabs on a line. `all`: each one's key and name; `panel`: what they show; `go`: called with the one chosen. */
+export function tabLine(says, panel, all, go) {
+  const tab = ([key, text]) => el('button', { type: 'button', role: 'tab', id: `${panel.id}-${key || 'first'}`, 'aria-controls': panel.id, 'data-key': key, text, on: { click: () => go(key) } });
+  const list = all.map(tab);
+  const dom = el('div', { class: 'title-tabs', role: 'tablist', 'aria-label': says, hidden: !all.length, on: { keydown: (e) => {
+    const at = list.indexOf(e.target);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: list.length - 1 }[e.key];
+    if (to === undefined || at < 0) return;
+    e.preventDefault();
+    const next = list[(to + list.length) % list.length];
+    go(next.dataset.key);
+    next.focus();
+  } } }, list);
+  const show = (key) => {
+    for (const b of list) {
+      const on = b.dataset.key === key;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on) panel.setAttribute('aria-labelledby', b.id);
+    }
+  };
+  return { dom, show };
+}
+
+/**
+ * A part of a page whose title folds it, and stays so; folded, it says how many are `left`.
+ * @param {HTMLElement | null} beside What is beside the title, folded with it.
+ * @param {'h2' | 'h3'} heading
+ */
+export function folding(part, name, left, inside, beside = null, heading = 'h2') {
+  const count = el('span', { class: 'how-many' });
+  const body = el('div', { id: `part-${part}` }, inside);
+  const button = el('button', { type: 'button', 'data-key': `fold ${part}`, 'aria-controls': body.id, on: { click: () => {
+    const folded = !book.folded.includes(part);
+    book.folded = [...book.folded.filter((p) => p !== part), ...(folded ? [part] : [])];
+    draw();
+    // When it can't be kept, it's still as chosen until the window closes.
+    ask('/api/notebook/folded', { part, folded }).catch(() => {});
+  } } }, el('span', { class: 'fold-mark', 'aria-hidden': 'true' }), name, count);
+  const draw = (now = left) => {
+    left = now;
+    const folded = book.folded.includes(part);
+    button.setAttribute('aria-expanded', String(!folded));
+    count.textContent = folded && left ? left : '';
+    body.hidden = folded;
+    if (beside) beside.hidden = folded;
+  };
+  draw();
+  return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el(heading, {}, button), beside), body), draw };
+}
+
 /** The month each calendar was left on: coming back from a note finds it again. */
 export const months = new Map();
 
