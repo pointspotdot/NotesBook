@@ -203,7 +203,8 @@ On the **Tasks** screen, choose which Google Tasks lists to sync, each with a ta
   refresh deletes it in Google, without asking, and takes the line out; a tagged line stays in your note, as `- [-]`.
   In the notebook, each task has a bin, which asks first. Without internet the mark waits. A task known to repeat, or
   one with subtasks, isn't deleted: the status line says so, and it's done in Google Tasks. Google doesn't tell
-  NotesBook which tasks repeat, so mark their lists as recurring.
+  NotesBook which tasks repeat, so mark their lists as recurring. A task you write here never counts as one that repeats,
+  whatever its list.
 - **Tagged tasks** anywhere else in the vault: `- [ ] Call [[Alex]] about the boiler #gtask/home 📅 2026-12-05`. On
   these lines NotesBook only changes the checkbox and the date, and adds the hidden ID at the end. Everything else is
   the task's title, kept exactly as you wrote it. Removing the tag completes the task. Lines in templates and inside

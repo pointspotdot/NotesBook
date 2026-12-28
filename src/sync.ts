@@ -62,7 +62,7 @@ import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { savePhoneCovers } from './phoneCovers.ts';
 import { addNewTaskLists } from './tasks/newLists.ts';
 import { type DayDeletes, dayDeletes, deleteUnsynced } from './tasks/deletes.ts';
-import { syncTasks } from './tasks/sync.ts';
+import { syncTasks, taskRepeats } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
 import { type LinearApi, type LinearIssue, LinearAuthError, safeLinearUrl, showIssue } from './linear.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
@@ -660,7 +660,7 @@ async function refreshAgenda(
     list: t.listTitle,
     due: taskDueDate(t.due!),
     checked,
-    recurring: config.taskLists.some((l) => l.account === t.account && l.listId === t.listId && l.recurring),
+    recurring: config.taskLists.some((l) => l.account === t.account && l.listId === t.listId && taskRepeats(state.taskSync, l, id, t.title)),
   });
   // For the Today screen: the same events and tasks as the agenda, also when the note has no agenda section.
   const reportDay = (dayTasks: AgendaTask[]) => {

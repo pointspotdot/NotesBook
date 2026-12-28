@@ -219,6 +219,7 @@ tarefas:
   `- [-]`. No caderno, cada tarefa tem um caixote do lixo, que pergunta primeiro. Sem internet, o sinal espera. Uma
   tarefa que se sabe que se repete, ou que tem subtarefas, não é eliminada: a linha de estado avisa, e isso faz-se no
   Google Tasks. A Google não diz ao NotesBook que tarefas se repetem, por isso marca as listas delas como recorrentes.
+  Uma tarefa que escreves aqui nunca conta como repetida, seja qual for a lista.
 - **Tarefas com etiqueta** em qualquer outro sítio do vault:
   `- [ ] Call [[Alex]] about the boiler #gtask/home 📅 2026-12-05`. Nestas linhas o NotesBook só muda a caixa e a data,
   e junta o ID escondido no fim. Tudo o resto é o título da tarefa, tal como o escreveste. Tirar a etiqueta conclui a

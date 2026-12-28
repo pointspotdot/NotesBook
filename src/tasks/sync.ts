@@ -25,6 +25,8 @@ export interface TaskBaseline extends TaskFields {
   listKey: string;
   /** "mirror", or the note (path in the vault, forward slashes) holding the tagged line. */
   home: string;
+  /** NotesBook made it in Google, which can't make one that repeats: it doesn't, whatever its list says. */
+  made?: true;
   /** The vault wasn't updated after the last sync (the note changed meanwhile): what it still says. */
   pendingVault?: TaskFields;
 }
@@ -41,6 +43,10 @@ export interface TaskSyncState {
 }
 
 export const emptyTaskSync = (): TaskSyncState => ({ tasks: {}, dropped: [], recurringTitles: {} });
+
+/** Whether a task repeats, as far as NotesBook can know: it was seen to, or its list is said to and it wasn't made here. */
+export const taskRepeats = (ts: TaskSyncState | undefined, list: TaskListConfig, id: string, title: string): boolean =>
+  (ts?.recurringTitles[list.key] ?? []).includes(title) || (list.recurring && !ts?.tasks[id]?.made);
 
 /** The sections of a list's note: its own tasks, and the ones written in other notes. */
 export const MIRROR = 'tarefas';
@@ -323,7 +329,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     const gf = fieldsOf(g);
 
     if (cancelled) {
-      const refused = isRecurring(list, g.title) || homeLine?.recurring ? tx.taskDeleteRepeats(g.title) : parents.has(g.id) ? tx.taskDeleteSubtasks(g.title) : null;
+      const refused = taskRepeats(ts, list, id, g.title) || homeLine?.recurring ? tx.taskDeleteRepeats(g.title) : parents.has(g.id) ? tx.taskDeleteSubtasks(g.title) : null;
       if (!refused) {
         const ok = await send(`delete task ${id} ("${gf.title}"${gf.due ? `, ${gf.due}` : ''})`, () => google.deleteTask(ref.account, ref.listId, ref.taskId));
         const line = base.home === 'mirror' ? undefined : tagged.get(id);
@@ -362,7 +368,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     if (homeLine.cancelled) home.done = base.done; // refused above: as if not marked
     if (base.pendingVault && same(home, base.pendingVault)) home = { title: base.title, due: base.due, done: base.done };
     const otherTick = base.home !== 'mirror' ? mirror?.others.get(id) : undefined;
-    const recurring = isRecurring(list, gf.title);
+    const recurring = taskRepeats(ts, list, id, gf.title);
     const m = mergeTask({ base, google: gf, home, otherTicks: otherTick === undefined ? [] : [otherTick], recurring });
     for (const c of m.conflicts) {
       warn(tx.taskBothChanged(gf.title, c === 'title' ? 'text' : 'date'));
@@ -414,7 +420,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       }
       const t = created as GoogleTask;
       const id = shortId(state, { account: list.account, listId: list.listId, taskId: t.id });
-      ts.tasks[id] = { listKey: list.key, home: 'mirror', ...lineFields(line) };
+      ts.tasks[id] = { listKey: list.key, home: 'mirror', made: true, ...lineFields(line) };
       mirror.model.push({ id, ...lineFields(line), checked: line.checked, recurring: false });
       mirror.made.push({ id, line });
     }
@@ -428,7 +434,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     if (!ok || !created) continue;
     const t = created as GoogleTask;
     const id = shortId(state, { account: list.account, listId: list.listId, taskId: t.id });
-    ts.tasks[id] = { listKey: list.key, home: line.path, ...lineFields(line.task) };
+    ts.tasks[id] = { listKey: list.key, home: line.path, made: true, ...lineFields(line.task) };
     taggedUpdates.push({ line, change: { id } });
     mirrors.get(list.key)?.othersModel.push({ id, done: line.task.checked, title: line.task.title, due: line.task.due, note: line.path });
   }
