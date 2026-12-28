@@ -4986,7 +4986,7 @@ async function showSettings(kind, sub, mine) {
   screens.hidden = false;
   tabs(kind === 'trash' ? 'trash' : 'settings');
   showScreen(kind, sub, w);
-  if (kind === 'look') sayAfter();
+  sayAfter();
   if (kind === 'settings') await showHome(w);
   if (kind === 'advanced') showAdvanced(w);
   if (kind === 'obsidian') await showObsidian(w, book.readOnly);

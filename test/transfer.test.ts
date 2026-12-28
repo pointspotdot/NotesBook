@@ -32,6 +32,7 @@ async function makePc(name: string, settings: Record<string, unknown> = {}) {
     language: 'en',
     vaultPath: vault,
     apkFolder: path.join(dir, name, 'Apk'),
+    stateDir: path.join(dir, name, 'State'), // never this PC's own
     oauth: { clientId: 'client-id', clientSecret: SECRET },
     accounts: [{ key: 'personal', calendars: [{ id: 'primary', name: 'Events' }] }],
     ...settings,
@@ -131,6 +132,38 @@ test("importing keeps this PC's folders and client secret, replaces the rest, an
 
   // Based on the settings from before: refused.
   assert.deepEqual(await applyImport(b.configPath, file, preview.version), { ok: false, conflict: true });
+});
+
+test("the sections' order, colours, pages and templates go along; when books were opened, and this PC's Obsidian, don't", async () => {
+  const [a, b] = [await makePc('a'), await makePc('b')];
+  const window = (pc: typeof a) => path.join(pc.raw.stateDir, 'notebook.json');
+  await writeJson(window(a), {
+    order: ['Ideas', 'Journal'], colours: { Ideas: 3 }, kinds: { Ideas: 'sheets' }, hidden: 'not a list', language: 'pt',
+    origins: { 'Archive/Old.md': 'Ideas/Old.md' }, books: { 'Books/One.epub': '2026-12-01' }, obsidianColours: 'on',
+  });
+  const mine = { order: ['Journal'], templates: { Journal: 'T.md' }, origins: { 'Archive/Mine.md': 'Journal/Mine.md' }, books: { 'Books/Two.epub': '2026-12-02' } };
+  await writeJson(window(b), mine);
+
+  const file = JSON.parse(JSON.stringify(await exportSettings(a.configPath, { stateDir: a.raw.stateDir })));
+  const theirs = { order: ['Ideas', 'Journal'], colours: { Ideas: 3 }, kinds: { Ideas: 'sheets' }, language: 'pt' };
+  assert.deepEqual(file.sections, { ...theirs, origins: { 'Archive/Old.md': 'Ideas/Old.md' } });
+
+  const before = await previewImport(b.configPath, file, b.raw.stateDir);
+  assert.ok(!('error' in before));
+  assert.deepEqual(before.changes, ['Sections']);
+  assert.equal((await applyImport(b.configPath, file, before.version, b.raw.stateDir)).ok, true);
+  assert.deepEqual(JSON.parse(await fs.readFile(window(b), 'utf8')), {
+    ...theirs, origins: { 'Archive/Old.md': 'Ideas/Old.md', 'Archive/Mine.md': 'Journal/Mine.md' }, books: mine.books,
+  });
+  assert.deepEqual(JSON.parse(await fs.readFile(window(b) + '.bak', 'utf8')), mine);
+  const again = await previewImport(b.configPath, file, b.raw.stateDir);
+  assert.ok(!('error' in again));
+  assert.deepEqual(again.changes, [], 'the second time there is nothing to change');
+
+  // A file from an older version has none: this PC's stay.
+  const { sections: _, ...old } = file;
+  assert.equal((await applyImport(b.configPath, old, again.version, b.raw.stateDir)).ok, true);
+  assert.deepEqual(JSON.parse(await fs.readFile(window(b), 'utf8')).order, ['Ideas', 'Journal']);
 });
 
 test("with the client secret in the file, the file's OAuth client is used; without it, a different client is noted and this PC's kept", async () => {

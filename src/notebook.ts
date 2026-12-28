@@ -331,6 +331,36 @@ function saveWindow(stateDir: string, changed: object | ((now: WindowSettings) =
   return save;
 }
 
+/** What goes to another PC, or into the vault's backup, with the settings (settings/transfer.ts), and the shape of each. Not when
+ * each book was opened, nor whether this PC's Obsidian has the colours. */
+const MOVED_ALONG = {
+  order: 'array', hidden: 'array', own: 'object', colours: 'object', kinds: 'object', templates: 'object', lists: 'array', columns: 'array',
+  folded: 'array', filters: 'object', shopping: 'string', language: 'string', going: 'string', origins: 'object',
+} as const;
+const shapeOf = (v: unknown) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+export type SectionSettings = Partial<Record<keyof typeof MOVED_ALONG, unknown>>;
+
+/** Only what is known here, in the shape it should have. */
+function sectionsOf(v: unknown): SectionSettings {
+  const from = (shapeOf(v) === 'object' ? v : {}) as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(MOVED_ALONG).filter(([k, shape]) => shapeOf(from[k]) === shape).map(([k]) => [k, from[k]]));
+}
+/** The sections' order, colours, pages and templates, and how the window was left. */
+export const sectionSettings = async (stateDir: string): Promise<SectionSettings> => sectionsOf(await windowSettings(stateDir));
+
+/** What the window's settings would be with a file's. Where the notes in the Archive were is added to what is known here. */
+export async function withSections(stateDir: string, file: unknown): Promise<SectionSettings> {
+  const [here, theirs] = [await sectionSettings(stateDir), sectionsOf(file)];
+  const origins = { ...(theirs.origins as object), ...(here.origins as object) };
+  return { ...theirs, ...(theirs.origins || here.origins ? { origins } : {}) };
+}
+/** Takes a file's; the ones from before are kept as notebook.json.bak. */
+export async function importSections(stateDir: string, file: unknown): Promise<void> {
+  const next = await withSections(stateDir, file);
+  await fs.copyFile(windowFile(stateDir), `${windowFile(stateDir)}.bak`).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+  await saveWindow(stateDir, { ...Object.fromEntries(Object.keys(MOVED_ALONG).map((k) => [k, undefined])), ...next });
+}
+
 const turnedOff = ({ hidden }: WindowSettings): string[] => (Array.isArray(hidden) ? hidden.filter((f) => typeof f === 'string') : []);
 
 /** The notebook's own pages at the side with the dividers. A "/" before their names keeps them apart from any folder. */

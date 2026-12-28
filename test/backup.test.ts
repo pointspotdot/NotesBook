@@ -44,6 +44,22 @@ test('the whole vault, in a folder of the day, without the sync\'s own; the vaul
   assert.equal((await fs.readdir(c.vaultPath)).length, 6);
 });
 
+test('the settings are in it, beside a file of the vault with that name; without them it is still a copy', async () => {
+  const settings = (d: number) => fs.readFile(path.join(copy(d), 'NotesBook settings.json'), 'utf8');
+  await makeBackup(c, on(1), log, undefined, async () => ({ kind: 'notesbook-settings' }));
+  assert.deepEqual(JSON.parse(await settings(1)), { kind: 'notesbook-settings' });
+  assert.equal((await readBackups(c.stateDir)).copies[0].files, 4, 'only the vault is counted');
+
+  await write('NotesBook settings.json', 'the vault’s');
+  await makeBackup(c, on(2), log, undefined, async () => ({ day: 2 }));
+  assert.equal(await settings(2), 'the vault’s');
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(copy(2), 'NotesBook settings (2).json'), 'utf8')), { day: 2 });
+
+  await makeBackup(c, on(3), log, undefined, () => Promise.reject(new Error('no settings')));
+  assert.ok((await inFolder()).includes('Vault 2026-12-03'));
+  assert.match(logs.join('\n'), /WARN .*no settings/);
+});
+
 test('a note changed in one copy leaves the others; a picture that did not change is the same file, and a new one is not', async () => {
   await makeBackup(c, on(1), log);
   await makeBackup(c, on(2), log);

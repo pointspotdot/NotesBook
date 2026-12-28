@@ -13,6 +13,7 @@ import { backupDue, makeBackup, readBackups } from './backup.ts';
 import { type DaySummary, morningSummary } from './morning.ts';
 import { type Config, NOTES_IN, reloadConfig, THEMES } from './config.ts';
 import { type ServiceStatus, serviceAnswers, startControl } from './control.ts';
+import { exportSettings } from './settings/transfer.ts';
 import { localDate } from './dates.ts';
 import { lockHolder, processExists, tryLock } from './lock.ts';
 import { scopesFor, type TokenInfo, tokenInfo } from './google/oauth.ts';
@@ -297,7 +298,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
   let backingUp: Promise<void> | undefined;
   const backUp = async () => {
     if (o.readOnly || backingUp || stopped || status.lastError || !backupDue(config, await readBackups(dir), now())) return;
-    backingUp = makeBackup(config, now(), o.log, () => stopped)
+    backingUp = makeBackup(config, now(), o.log, () => stopped, () => exportSettings(o.configPath, { stateDir: dir, now: now() }))
       .then(() => updateAttention()).catch((e) => o.log.warn(`Backup: ${(e as Error).message}`)).finally(() => (backingUp = undefined));
   };
 

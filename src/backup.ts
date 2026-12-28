@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A copy of the whole vault once a day, in a folder of the user's choice outside it (General screen; off until there is
 // one): "<vault> 2026-12-28", a plain folder with every note as it was, to open or to copy from. The newest `backupKeep`
-// are kept.
+// are kept. NotesBook's settings are in it too, as a file that "Import settings…" reads (settings/transfer.ts), without secrets.
 //
 // - The vault is only read. Only copies recorded in the state folder as made here are ever deleted.
 // - A copy is made under another name and gets its own when it's whole: one with its date is always complete.
@@ -17,6 +17,7 @@ import { localDate } from './dates.ts';
 import type { Log } from './log.ts';
 
 export const BACKUP_KEEP = 14;
+export const SETTINGS_FILE = 'NotesBook settings.json';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** The history and the inner folders of the vault's sync: not notes, and Git's can be larger than the vault. */
@@ -86,8 +87,8 @@ export function backupLate(c: C, s: BackupState, now: Date): string | undefined 
 const codeOf = (e: unknown) => (e as NodeJS.ErrnoException).code ?? '';
 class Stopped extends Error {}
 
-/** Makes today's copy and deletes the ones past `backupKeep`. A failure is recorded and logged, never thrown. */
-export async function makeBackup(c: C, now: Date, log: Log, stopped: () => boolean = () => false): Promise<void> {
+/** Makes today's copy, with what `settings` gives in it, and deletes the ones past `backupKeep`. A failure is recorded and logged, never thrown. */
+export async function makeBackup(c: C, now: Date, log: Log, stopped: () => boolean = () => false, settings?: () => Promise<object>): Promise<void> {
   const folder = c.backupFolder;
   if (!folder) return;
   const s = await readBackups(c.stateDir);
@@ -107,6 +108,9 @@ export async function makeBackup(c: C, now: Date, log: Log, stopped: () => boole
     const count = { files: 0, missed: 0 };
     await copyFolder(c.vaultPath, making, before, count, stopped);
     if (!count.files) throw Object.assign(new Error('The vault has no files'), { code: 'EMPTY' });
+    // Without them it is still a good copy of the notes.
+    const file = await settings?.().catch((e) => log.warn(`The settings aren't in this backup: ${(e as Error).message}`));
+    if (file) await fs.writeFile(await freeName(path.join(making, SETTINGS_FILE)), JSON.stringify(file, null, 2) + '\n');
     await fs.rename(making, dir);
     delete s.making;
     delete s.failed;
@@ -127,9 +131,10 @@ export async function makeBackup(c: C, now: Date, log: Log, stopped: () => boole
 }
 
 const there = (p: string) => fs.lstat(p).then(() => true, (e) => { if (codeOf(e) === 'ENOENT') return false; throw e; });
-async function freeName(dir: string): Promise<string> {
+async function freeName(wanted: string): Promise<string> {
+  const ext = /\.json$/.exec(wanted)?.[0] ?? '';
   for (let n = 1; ; n++) {
-    const at = n === 1 ? dir : `${dir} (${n})`;
+    const at = n === 1 ? wanted : `${wanted.slice(0, wanted.length - ext.length)} (${n})${ext}`;
     if (!(await there(at))) return at;
   }
 }
