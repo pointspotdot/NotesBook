@@ -112,9 +112,11 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 - **A day that has passed** opens as Today does, from the calendar, from Home or from a link: its habits, what you wrote,
   its agenda and tasks, who you were with and what you read or watched. What you change goes into that day's note. **⋯** →
   **Show everything** shows the note as it is written, and again goes back.
-- **Shelf:** titles are by type (books, films and so on) and, in each, in **Now**, **Want**, **Finished** and **Dropped**, by
-  the status in each note. Only those with something in them are there. Click the name of a type or a status to fold it; it stays so. With more
-  than one type, the buttons at the top show only one. An album has its artist below the title. The
+- **Shelf:** the first tab, **Recent**, has what you read, watched, played or listened to in the last 7 days: what is in
+  those days' lists, and what you started or finished then. Each type (books, films and so on) has a tab of its own, in **Now**,
+  **Want**, **Finished** and **Dropped**, by the status in each note. Click the name of a status to fold it; it stays so.
+  The search is by title or by who made it: in **Recent** it looks in every title, and in another tab only in that type. The
+  stars, beside it, do the same; the order is the last one. An album has its artist below the title. The
   actual plays kept with your tabletop games are here too, with the game they play. **New note** asks what the title is (a
   book, a film and so on) and puts it in **Want**, except an artist, who has no status; **Just a note** makes a plain one, listed under **Other notes**. In
   the media folder's main note, the lists NotesBook writes (now, want, this week and so on) show their titles.
@@ -255,8 +257,9 @@ A section can have several areas, each in a folder of its own.
 
 ## Runes, tarot and other things you draw
 
-The page **Spirituality** shows what you draw, the wheel of the year, your practices and your study. It has only the parts
-whose folders are in the section, so there is nothing to turn off.
+The page **Spirituality** has a tab for each thing you draw, such as **Runes** and **Tarot**, and then **Celebrations**
+(the wheel of the year), **Practices** and **Study**. It has only the ones whose folders are in the section, so there is
+nothing to turn off.
 
 - **Its folder:** `Runes`, `Tarot`, `Oracle cards`, `Lenormand`, `Ogham` or `I Ching`, with a note for each rune or card. You
   can have more than one. Readings with several cards go in a folder inside it called `Readings`.
@@ -266,6 +269,11 @@ whose folders are in the section, so there is nothing to turn off.
 - **Order and groups:** tarot cards go by arcana and suit, by their names (`The Fool`, `Ace of Cups`), and runes in their
   usual order. For others, write `number` and `group` in the note's properties, or put each group in a folder.
 - **What each one shows:** the sign in its `sign` property, or else the first picture in its note.
+- **Celebrations and practices:** each one says what it is, and opens its note, where you write your own. The explanation is
+  the first paragraph of the note, under its title. For a new practice, there is a box to write it.
+- **The eight of the wheel of the year** (Samhain, Yule, Imbolc, Ostara, Beltane, Litha, Lughnasadh and Mabon) have an
+  explanation even when their note has none. The button under them writes these explanations in the notes, to change them
+  and to see them in Obsidian. Nothing you wrote changes.
 
 ## Short notes to look up
 

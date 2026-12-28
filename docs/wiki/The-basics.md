@@ -44,7 +44,8 @@ It is made on Sunday. To choose another day, or what it has, go to **Settings â†
 
 On the side is a section for each folder of your vault, each with a page that suits it. **Media** is a shelf of covers.
 NotesBook looks up the cover and the details of each book, album or podcast by its title. If a book's note has a link, such as
-its StoryGraph page, the cover comes from there first. An album shows its title, with the artist below:
+its StoryGraph page, the cover comes from there first. An album shows its title, with the artist
+below. **Recent** has what you used in the last 7 days, and each type has a tab of its own:
 
 ![The shelf](images/media-en.png)
 

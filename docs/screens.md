@@ -99,7 +99,10 @@ In a heatmap on the PC, the arrow keys go from day to day. More: [Heatmaps](note
 |---|---|---|---|
 | Add a title you want | **New note**, and its type | **+** | A new note from the media template |
 | Change its status, its days or its stars | The fields at the top of its note | The same | `status`, `start`, `end` and `rating` |
-| See only one type | The buttons at the top | The same | A view of `Media.base` |
+| See what you used in the last 7 days | The **Recent** tab | The same | **📅 This week**, in the Media note |
+| See only one type | Its tab | The same | Its view in `Media.base` |
+| Find a title | The search under the tabs: every title in **Recent**, one type in its tab | The same | The search of `Media.base` |
+| See only the best, or change the order | The two lists beside the search | **★** and **↕** beside the search | The filter and the sort of `Media.base` |
 | Get a cover | It comes by itself at the next refresh | It comes from the PC | `cover` in the note; empty it to have it looked up again |
 | Keep a book's page | **⋯** → **+ PDF**, then **On page** | — | — |
 
@@ -193,6 +196,8 @@ The steps, the sleep and the workouts come from the phone. **Goals** are read fr
 | Make something for a role | The **+** beside it | The same | In the role's folder, or under **To do** in its note |
 | File what waits | **File in…** | The same | Move the note |
 | Draw a rune or a card for the day | The field at the top, or in Today | In Today | The habit's property, in the day's note |
+| See the runes, the tarot, the celebrations, the practices or the study | Its tab | The same | That folder |
+| See what a celebration or a practice is, and write your own on it | Click it, to open its note | Tap it | Its note: what it is comes first |
 | Add a rune, a card, a celebration, a practice or a study note | **+ Rune**, **+ Card**, **+ Celebration**, **+ Practice**, **+ Study note** | The same | A note in that folder |
 | Write a short note to look up | **+ Note** | **+** | A note in the folder |
 | Look for a note by its fields | The fields at the top, **More filters** and **Order** | The same | Obsidian's search, or a `.base` |

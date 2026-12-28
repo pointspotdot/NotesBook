@@ -99,7 +99,10 @@ Num mapa de calor, no PC, as setas do teclado vão de um dia para outro. Mais: [
 |---|---|---|---|
 | Juntar um título que queres | **Nova nota**, e o tipo | **+** | Uma nota nova, a partir do modelo dos media |
 | Mudar o estado, os dias ou as estrelas | Os campos no topo da nota | O mesmo | `status`, `start`, `end` e `rating` |
-| Ver só um tipo | Os botões no topo | O mesmo | Uma vista de `Media.base` |
+| Ver o que usaste nos últimos 7 dias | A tab **Recentes** | O mesmo | **📅 Esta semana**, na nota Media |
+| Ver só um tipo | A tab dele | O mesmo | A vista dele em `Media.base` |
+| Procurar um título | A pesquisa por baixo das tabs: todos os títulos em **Recentes**, um tipo na tab dele | O mesmo | A pesquisa de `Media.base` |
+| Ver só os melhores, ou mudar a ordem | As duas listas ao lado da pesquisa | **★** e **↕** ao lado da pesquisa | O filtro e a ordem de `Media.base` |
 | Ter a capa | Vem sozinha na atualização seguinte | Vem do PC | `cover` na nota; se a esvaziares, é procurada outra vez |
 | Guardar a página de um livro | **⋯** → **+ PDF**, e depois **Vou na página** | — | — |
 
@@ -193,6 +196,8 @@ Os passos, o sono e os treinos vêm do telemóvel. Os **Objetivos** são lidos d
 | Criar uma coisa para um papel | O **+** ao lado dele | O mesmo | Na pasta do papel, ou em **A fazer** na nota dele |
 | Arrumar o que está à espera | **Arrumar em…** | O mesmo | Muda a nota de pasta |
 | Tirar a runa ou a carta do dia | O campo no topo, ou no Hoje | No Hoje | A propriedade do hábito, na nota do dia |
+| Ver as runas, o tarot, as celebrações, as práticas ou o estudo | A tab | O mesmo | Essa pasta |
+| Ver o que é uma celebração ou uma prática, e escrever sobre ela | Clica nela, para abrir a nota | Toca nela | A nota dela: o que é vem primeiro |
 | Juntar uma runa, uma carta, uma celebração, uma prática ou uma nota de estudo | **+ Runa**, **+ Carta**, **+ Celebração**, **+ Prática**, **+ Nota de estudo** | O mesmo | Uma nota nessa pasta |
 | Escrever uma nota curta para consultar | **+ Nota** | **+** | Uma nota na pasta |
 | Procurar uma nota pelos campos | Os campos no topo, **Mais filtros** e **Ordem** | O mesmo | A procura do Obsidian, ou uma `.base` |

@@ -73,7 +73,7 @@ Abrem como notas e não precisam de plugins da comunidade, só do **Bases**, do 
   estado do projeto muda. Vê [Um quadro no Obsidian](projects.md#um-quadro-no-obsidian).
 - **As tuas issues do Linear:** `Linear.base`, com as notas das issues ligadas. Arrasta um cartão, e o Linear acompanha. Vê
   [Uma nota para cada issue, e um quadro](linear.md#uma-nota-para-cada-issue-e-um-quadro).
-- **Os teus livros, filmes e jogos:** `Media.base`, com as capas. A **Verificação do vault** propõe criá-lo.
+- **Os teus livros, filmes e jogos:** `Media.base`, com as capas, uma vista para cada tipo e uma para o que é recente. A **Verificação do vault** propõe criá-lo.
 
 Os dois quadros precisam do Obsidian 1.14 ou mais recente, e as capas do 1.9 ou mais recente. As listas na nota **Início**, nas
 notas de media e nos projetos usam o plugin **Dataview**, e os mapas de calor dos hábitos usam o **Heatmap Tracker**.

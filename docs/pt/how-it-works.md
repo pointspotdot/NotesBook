@@ -476,13 +476,15 @@ diária). Também põe em dia os blocos Dias, Esta semana e Este mês, para lere
 **Corrigir**, na verificação do vault, junta:
 
 - ao modelo Media, um bloco **📅 Dias**: os dias em que o título aparece, e as pessoas ligadas nesses dias;
-- à nota principal dos media, **▶️ Agora**, **📋 Quero**, **📅 Esta semana**, **🗓️ Este mês**, **⭐ Acabados este ano** e **🗂️
+- à nota principal dos media, **📅 Esta semana** (os últimos 7 dias), **▶️ Agora**, **📋 Quero**, **🗓️ Este mês**, **⭐ Acabados este ano** e **🗂️
   Por tipo**: todos os títulos com tipo, agrupados por ele, primeiro os que tens em curso, depois os que queres.
 
 **As capas em grelha:** a verificação do vault também oferece uma **Galeria dos media** ao lado da nota principal
 (`Media/Media.base`), para o plugin de base **Bases** do Obsidian (Obsidian 1.9 ou posterior; sem precisar do
 Dataview). As vistas são como as listas da nota principal, **▶️ Agora**, **📋 Quero**, **⭐ Acabados este ano** e **🗂️
-Todos**, em cartões com a capa, o tipo e a avaliação de cada título. É opcional: **Corrigir** cria-a. Abre-a como uma
+Todos**, em cartões com a capa, o tipo e a avaliação de cada título. **🕒 Recentes** tem o que começaste ou
+terminaste nos últimos 7 dias, e cada tipo tem a sua vista. A uma galeria de antes disto, **Corrigir**, na verificação do
+vault, junta-as a seguir às que já tem. É opcional: **Corrigir** cria-a. Abre-a como uma
 nota, ou mostra-a na nota principal pondo lá `![[Media.base]]`. As definições de uma vista (o tamanho dos cartões, que
 propriedades aparecem) mudam-se no Obsidian, que as guarda no ficheiro.
 

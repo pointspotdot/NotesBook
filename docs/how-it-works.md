@@ -448,12 +448,14 @@ and This month blocks up to date, to read every list.
 The vault check's **Fix** adds:
 
 - to the Media template, a **📅 Days** block: the days the title appears, and the people linked on those days;
-- to the media hub, **▶️ Now**, **📋 Want**, **📅 This week**, **🗓️ This month**, **⭐ Finished this year** and
+- to the media hub, **📅 This week** (the last 7 days), **▶️ Now**, **📋 Want**, **🗓️ This month**, **⭐ Finished this year** and
   **🗂️ By type**: every title with a type, grouped by it, the ones you're on first, then the ones you want.
 
 **The covers in a grid:** the vault check also offers a **Media gallery** next to the hub (`Media/Media.base`), for
 Obsidian's **Bases** core plugin (Obsidian 1.9 or later; no Dataview needed). Its views are like the hub's lists,
 **▶️ Now**, **📋 Want**, **⭐ Finished this year** and **🗂️ All**, as cards with each title's cover, type and rating.
+**🕒 Recent** has what you started or finished in the last 7 days, and each type has a view of its own. A gallery from
+before these gets them from the vault check's **Fix**, after the views it has.
 It's optional: its **Fix** creates it. Open it as a note, or show it in the hub by adding `![[Media.base]]` there. A
 view's settings (card size, which properties show) can be changed in Obsidian, which saves them in the file.
 

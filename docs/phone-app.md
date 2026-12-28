@@ -129,8 +129,9 @@ with an arrow, at the top, opens it in Obsidian.
   name is taken, the new note gets a number, or the app says so: it's never written over another.
 
 **The shelf**, in the media section, has your books, films and other titles by their covers, on the same shelves as on
-the PC: **Now**, **Want**, **Finished**, **Dropped** and, without a status, **On the shelf**. The buttons at the top
-show one kind only. Tap a shelf's name to fold it; the finished and the dropped start folded. Tap a cover to read its
+the PC: **Now**, **Want**, **Finished**, **Dropped** and, without a status, **On the shelf**. As on the
+PC, the tab **Recent** has what you used in the last 7 days, and each kind has its own; they scroll sideways when they don't
+fit. The search looks in every title from **Recent**, and in one kind from its tab. Tap a shelf's name to fold it; the finished and the dropped start folded. Tap a cover to read its
 note, and tap its status, its stars or its days there to change them. An album has its artist below the title.
 
 The app has no internet access, so the PC gets the covers: at each refresh it puts a small copy of the new ones in
@@ -229,13 +230,13 @@ Change** writes down what you started, stopped or changed, with its day. **Appoi
 what you want to ask, and **+ Appointment** makes the note of a new one; the past ones are folded below. If something
 couldn't be saved, it stays in its box, to try again.
 
-**The spirituality section** has what you draw, each kind under its name, which opens and closes it. First comes the
+**The spirituality section** has the same tabs as on the PC, one for each kind of thing you draw. In it, first comes the
 one of the day, to fill in as in **Today**, then the ones of the last days, and then all of them in their order, each
 with the number of days it came up. In a large deck, such as a whole tarot, each suit opens with a tap. The note of a
-rune or a card lists the days it was drawn. **+ Rune** or **+ Card** makes the note of one that's missing. Below are:
+rune or a card lists the days it was drawn. **+ Rune** or **+ Card** makes the note of one that's missing. The other tabs are:
 
-- the **wheel of the year**, the next sabbat first; **+ Celebration** writes in its note what you did, by year;
-- your **practices**, and **+ Practice**, which writes down the phase of the moon of its day;
+- your **celebrations**, the next one first, each with what is celebrated; **+ Celebration** writes in its note what you did, by year;
+- your **practices**, each with what it is, and **+ Practice**, which writes down the phase of the moon of its day;
 - your **study**: tap the box to change what you're studying, or make a note with **+ Study note**.
 
 The app only counts and puts in order: it doesn't say what a rune or a card means. See [The notebook](notebook.md).

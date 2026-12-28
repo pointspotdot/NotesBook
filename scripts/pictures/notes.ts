@@ -67,7 +67,7 @@ export async function madeUpNotes(config: Config) {
     const status = at === 'want' ? t('want', 'quero') : at === 'now' ? doing[kind] : done[kind];
     await write(`${media}/${title}${by ? ` - ${by}` : ''}.md`, [
       '---', `${keys.type}: ${kinds[kind]}`, `${keys.status}: ${status}`, `${keys.start}: ${day(-12 - i)}`,
-      ...(at === 'done' ? [`${keys.end}: ${day(-3 - i)}`, `${keys.rating}: ${stars}`] : []),
+      ...(at === 'done' ? [`${keys.end}: ${day(4 - i)}`, `${keys.rating}: ${stars}`] : []),
       ...(by ? [`${detailKeys(texts(language)).creator}: ${by}`] : []),
       `${detailKeys(texts(language)).cover}: "[[cover ${i}.png]]"`, '---', `# ${title}`, '',
     ].join('\n'));
