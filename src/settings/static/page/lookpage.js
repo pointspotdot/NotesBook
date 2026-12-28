@@ -92,7 +92,7 @@ function sectionsPart(removed, choices, { screens, sides }) {
   ];
 }
 
-const choose = (label, value, options, pick) => el('label', { class: 'pick' }, label, el('select', { on: { change: (e) => pick(e.target.value) } },
+const choose = (label, value, options, pick) => el('label', { class: 'pick' }, label, el('select', { on: { change: (e) => pick(e.target.value, e.target) } },
   options.map(([v, text]) => el('option', { value: v, selected: v === value, text }))));
 
 /** Where the notes are read, and what NotesBook opens in; the page follows the first at once.
@@ -101,8 +101,9 @@ function opensPart({ readIn, again }) {
   const keep = async (choice) => {
     const r = await api('POST', '/api/opens', choice).catch(() => null);
     if (r?.status !== 200) {
-      showToast(w.failed, 'err');
-      return again();
+      // Said after the page is drawn again, which takes the messages away.
+      await again();
+      return showToast(w.failed, 'err');
     }
     Object.assign(book, choice);
     if (choice.notesIn) readIn();
@@ -119,9 +120,14 @@ function opensPart({ readIn, again }) {
  * @param {Around} around */
 export function drawLook(box, { removed, choices }, around) {
   box.replaceChildren(...[el('h1', { text: w.entries.look }),
-    choose(w.language, book.language, [['en', 'English'], ['pt', 'Português']], async (language) => {
-      await ask('/api/notebook/language', { language });
-      location.reload();
+    choose(w.language, book.language, [['en', 'English'], ['pt', 'Português']], async (language, select) => {
+      try {
+        await ask('/api/notebook/language', { language });
+        location.reload();
+      } catch (e) {
+        select.value = book.language;
+        showToast(problem(e), 'err');
+      }
     }),
     el('p', { class: 'muted', text: w.languageText }),
     choose(w.theme, /** @type {any} */ (state.settings)?.theme ?? book.theme ?? 'system', Object.entries(w.themes), chooseTheme),

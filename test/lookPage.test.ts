@@ -63,7 +63,7 @@ function draw(more: { removed?: object[]; choices?: any } = {}) {
   body.append(box);
   const scrolled: number[] = [];
   const screens = Object.assign(new FakeElement('div'), { getBoundingClientRect: () => ({ top: 0, bottom: 1000, height: 1000 }), scrollBy: (_: number, by: number) => scrolled.push(by) });
-  drawLook(box, { removed: [], choices, ...more }, { screens, sides: () => did.push('sides'), readIn: () => did.push('read in'), again: async () => void did.push('again') });
+  drawLook(box, { removed: [], choices, ...more }, { screens, sides: () => did.push('sides'), readIn: () => did.push('read in'), again: async () => { did.push('again'); toast(); } }); // as in the notebook, a page drawn again has no messages
   const rows = () => box.all('.kind-row');
   const row = (name: string) => rows().find((r) => r.querySelector('.named')!.children[0].textContent === name)!;
   return {
@@ -310,6 +310,10 @@ test('where the notes are read and what NotesBook opens in are kept, and followe
 test('another language starts the page again', async () => {
   await choose(draw().pick(app.w.language), 'pt');
   assert.deepEqual([sent, again], [[['language', { language: 'pt' }]], 1]);
+  refuses = new Error('No.');
+  const its = draw();
+  await choose(its.pick(app.w.language), 'pt');
+  assert.deepEqual([again, its.pick(app.w.language).value, toast()], [1, 'en', ['toast err: No.']]);
 });
 
 test('what the page needs is read only when it is the one to show', async () => {
