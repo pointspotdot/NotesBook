@@ -13,7 +13,8 @@
 // in a table, so it reads the same on the PC and on the phone, without plugins.
 
 import type { HomeLink, Language } from './config.ts';
-import { type AppLink, appsLine } from './apps.ts';
+import { appIcons } from './appIcons.ts';
+import { type AppLink, appsLine, type Icons } from './apps.ts';
 import { type Texts, texts } from './i18n.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -103,9 +104,9 @@ export function homeProjectLines(projects: Project[], language?: Language): stri
  * update's day. Under them, your accounts on media apps (the settings' `apps`), on one line. Nothing when there's
  * none of these.
  */
-export function homeProgressLines(media: MediaNow | undefined, projects: Project[], today: string, language?: Language, apps: AppLink[] = []): string[] {
+export function homeProgressLines(media: MediaNow | undefined, projects: Project[], today: string, language?: Language, apps: AppLink[] = [], icons?: Icons): string[] {
   const t = texts(language ?? 'en');
-  const accounts = apps.length ? ['>', `> ${appsLine(apps, language ?? 'en')}`] : [];
+  const accounts = apps.length ? ['>', `> ${appsLine(apps, language ?? 'en', icons)}`] : [];
   const cards = progressCards(media, projects, today, t);
   if (!cards.length) return accounts.length ? [`> [!quote|progress] ${t.inProgressTitle}`, ...accounts.slice(1)] : [];
   return [...cards, ...accounts];
@@ -132,7 +133,7 @@ export async function updateHome(
     next = replaceSection(next, 'projects', homeProjectLines(await projects(), config.language)) ?? next;
   }
   if (media && projects && /%% vault-sync:start progress %%/.test(next)) {
-    next = replaceSection(next, 'progress', homeProgressLines(await media(), await projects(), today, config.language, config.apps)) ?? next;
+    next = replaceSection(next, 'progress', homeProgressLines(await media(), await projects(), today, config.language, config.apps, await appIcons(config))) ?? next;
   }
   if (/%% vault-sync:start areas %%/.test(next)) {
     next = replaceSection(next, 'areas', areaLines(await areaActivity(config, ctx.now ?? new Date()), texts(config.language ?? 'en'))) ?? next;

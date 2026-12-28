@@ -79,6 +79,8 @@ export interface State {
   /** Each album note's tracks by disc (mediaDetails.ts), by path: the MusicBrainz id asked, and what came of it. */
   tracklists?: Record<string, { id: string; at: string; result: 'found' | 'none' | 'error'; discs: { title: string; seconds?: number }[][] }>;
   mediaLookups?: Record<string, { query: string; result: 'found' | 'ambiguous' | 'none' | 'error'; at: string }>;
+  /** When each app's site was asked for its icon, and what came of it (appIcons.ts). */
+  appIcons?: Record<string, { at: string; result: 'found' | 'none' | 'error' }>;
   /** IGDB's access token (from Twitch, for the client ID it was made for), until it expires (mediaDetails.ts). */
   igdbToken?: { client: string; token: string; expires: string };
 }

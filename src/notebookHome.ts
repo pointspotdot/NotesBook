@@ -5,6 +5,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { appIcons, siteOf } from './appIcons.ts';
 import { type AppShown, appsByType } from './apps.ts';
 import type { Config } from './config.ts';
 import { DAILY_MEDIA_FIELDS } from './dailyMedia.ts';
@@ -125,7 +126,7 @@ async function goingOn(c: C, now: Date): Promise<GoingOn[]> {
 
 export async function readHome(c: C, now: Date): Promise<HomePage> {
   const today = localDate(now);
-  const [all, targets, going, week] = await Promise.all([readDays(c), goals(c), goingOn(c, now), lastWeek(c, now)]);
+  const [all, targets, going, week, icons] = await Promise.all([readDays(c), goals(c), goingOn(c, now), lastWeek(c, now), appIcons(c)]);
   const notes = all.filter((d) => d.date <= today);
   const by = new Map(notes.map((d) => [d.date, d]));
   const dates = Array.from({ length: RECORD_DAYS }, (_, i) => addDays(today, i - RECORD_DAYS + 1));
@@ -133,7 +134,10 @@ export async function readHome(c: C, now: Date): Promise<HomePage> {
     today,
     going,
     week,
-    apps: appsByType(c.apps, c.language),
+    apps: appsByType(c.apps, c.language).map((a) => {
+      const image = icons.get(siteOf(a.url));
+      return image ? { ...a, image } : a;
+    }),
     ...monthOf(c, notes, today.slice(0, 7), today, targets),
     records: habitRecords(c.habits, dates, dates.map((d) => by.get(d)?.text ?? null), targets),
     before: yearsBefore(today, Number(notes[0]?.date.slice(0, 4) ?? today.slice(0, 4))).flatMap((date) => {

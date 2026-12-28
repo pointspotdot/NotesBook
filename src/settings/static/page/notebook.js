@@ -4551,7 +4551,7 @@ async function showGlance(mine) {
   } } }) : null;
   const inside = el('div', {}, h.going.length ? [covers, all] : el('p', { class: 'soft', text: w.nothingOn }));
   const apps = h.apps.length ? el('div', { class: 'my-apps' }, el('ul', { 'aria-label': w.myApps },
-    h.apps.map((a) => el('li', {}, el('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer', title: a.url }, el('span', { 'aria-hidden': 'true', text: a.icon }), ` ${a.name} ↗`))))) : null;
+    h.apps.map((a) => el('li', {}, el('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer', title: a.url }, a.image ? el('img', { alt: '', src: `/api/notebook/image?image=${encodeURIComponent(a.image)}`, on: { error: (e) => e.target.replaceWith(el('span', { 'aria-hidden': 'true', text: a.icon })) } }) : el('span', { 'aria-hidden': 'true', text: a.icon }), ` ${a.name} ↗`))))) : null;
   const going = folding('home-now', w.goingOn, h.going.length, inside, h.going.length ? cardsOrList('home-now', inside) : null).box;
   const run = (r) => el('li', {}, el('span', { text: r.name }), el('span', { class: 'run' }, r.current ? `🔥 ${w.runOf(r.current, r.weeks)}` : el('span', { class: 'soft', text: w.noStreak }),
     r.best > r.current ? el('span', { class: 'soft', text: w.bestRun(w.runOf(r.best, r.weeks)) }) : null));
