@@ -218,7 +218,7 @@ export function madeUpGoogle(language: Language) {
   const task = (id: string, title: string, days?: number, status = 'needsAction') => ({ id, title, status, ...(days === undefined ? {} : { due: `${addDays(localDate(now), days)}T00:00:00.000Z` }) });
   const events = [
     { id: 'e1', title: t('Dentist', 'Dentista'), allDay: false, start: at(9, 30), end: at(10) },
-    { id: 'e2', title: t('Book club', 'Clube de leitura'), allDay: false, start: at(21), end: at(22, 30) },
+    { id: 'e2', seriesId: 'club', title: t('Book club', 'Clube de leitura'), allDay: false, start: at(21), end: at(22, 30) },
   ];
   const lists: Record<string, { title: string; tasks: object[] }> = {
     L1: {
@@ -226,7 +226,7 @@ export function madeUpGoogle(language: Language) {
       tasks: [
         task('a', t('Renew the library card', 'Renovar o cartão da biblioteca'), -2),
         task('b', t('Buy batteries', 'Comprar pilhas'), 0),
-        task('c', t('Water the plants', 'Regar as plantas'), 0),
+        task('c', t('Return the kite book', 'Devolver o livro dos papagaios'), 0),
         task('d', `💊 ${t('Vitamins', 'Vitaminas')}`, 0, 'completed'),
         task('e', t('Tidy the balcony', 'Arrumar a varanda')),
       ],
@@ -236,7 +236,8 @@ export function madeUpGoogle(language: Language) {
   return {
     lists: Object.entries(lists).map(([id, l]) => ({ id, title: l.title })),
     api: {
-      events: async () => events,
+      events: async (_account: string, _calendar: string, from: Date, to: Date) => [0, 7, 14].flatMap((days) => events.filter((e) => !days || e.seriesId)
+        .map((e) => ({ ...e, id: `${e.id}+${days}`, start: new Date(e.start.getTime() + days * 86_400_000), end: new Date(e.end.getTime() + days * 86_400_000) }))).filter((e) => e.start < to && e.end > from),
       taskLists: async () => Object.entries(lists).map(([id, l]) => ({ id, title: l.title })),
       tasks: async (_account: string, id: string) => structuredClone(lists[id].tasks),
       upcomingEvents: async () => [],

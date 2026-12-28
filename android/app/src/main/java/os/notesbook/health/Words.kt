@@ -57,6 +57,9 @@ data class TaskWords(val change: (String) -> String, val title: String, val noDa
 /** What files a note of the inbox. */
 data class InboxWords(val fileIn: String, val file: (String) -> String, val filed: (String) -> String)
 
+/** Who the tasks and the events are with. */
+data class WhoWords(val once: String, val fromEvents: String, val toDo: String, val next: String, val and: (String) -> String, /** Of an event, to change it. */ val change: (String) -> String)
+
 /** What is said of a note's links to others. */
 data class LinkWords(val linked: String, val none: (String) -> String)
 
@@ -216,7 +219,7 @@ data class Words(
     val cancelled: String, val notLeft: String, val lastSession: String, val sessionsBefore: String, val noStatus: String, val oracle: String, val openOracle: String, val changeOracle: String,
     val newGame: String, val gameName: String, val solo: String, val campaign: String, val simpleOracle: String, val noOracle: String,
     val spirit: SpiritWords,
-    val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords, val fields: FieldWords,
+    val area: AreaWords, val sheets: SheetWords, val seen: SeenWords, val home: HomeWords, val moves: MoveWords, val files: FileWords, val start: StartWords, val find: FindWords, val pen: PenWords, val link: LinkWords, val whoWith: WhoWords, val inbox: InboxWords, val taskPen: TaskWords, val view: ViewWords, val fields: FieldWords,
 ) {
     val course get() = if (this === PT) CourseWords.PT else CourseWords.EN
     val week get() = if (this === PT) WeekWords.PT else WeekWords.EN
@@ -350,6 +353,7 @@ data class Words(
             FindWords("Search", "Clear", "Search your notes", { if (it == 1) "1 note" else "$it notes" }, { "The first $it notes" }, { "No notes with “$it”." }),
             PenWords("Contents", "Add the time", "Ticked by what you added to this day.", "Heading", "Bold", "Italics", "List", "List with boxes"),
             LinkWords("Linked to", { "There is no other note called “$it” on this phone." }),
+            WhoWords("Only this time", "From the events:", "To do", "Next events", { "with $it" }, { "Who is $it with?" }),
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
             TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day.",
                 { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }, { "Open in Linear: $it" }),
@@ -483,6 +487,7 @@ data class Words(
             FindWords("Procurar", "Limpar", "Procurar nas tuas notas", { if (it == 1) "1 nota" else "$it notas" }, { "As primeiras $it notas" }, { "Nenhuma nota com “$it”." }),
             PenWords("Índice", "Juntar a hora", "Marcado pelo que juntaste a este dia.", "Título", "Negrito", "Itálico", "Lista", "Lista com caixas"),
             LinkWords("Ligada a", { "Não há outra nota chamada “$it” neste telemóvel." }),
+            WhoWords("Só desta vez", "Dos eventos:", "Por fazer", "Próximos eventos", { "com $it" }, { "Com quem é $it?" }),
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
             TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia.",
                 { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }, { "Abrir no Linear: $it" }),

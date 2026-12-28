@@ -116,6 +116,8 @@ data class DayLayout(
     val apps: List<AppPage> = emptyList(),
     /** Linear's teams and where its issues are; null without it, or from an older NotesBook on the PC. */
     val linear: LinearLayout? = null,
+    /** Who the events are with; empty from an older NotesBook on the PC. */
+    val eventsWho: EventsWho = EventsWho(),
 ) {
     /** A day's note, as a path in the vault; null when its name has something this app doesn't know (a locale's week). */
     fun note(date: LocalDate): String? = format(date, format)?.let { listOf(folder.trim('/'), "$it.md").filter(String::isNotEmpty).joinToString("/") }
@@ -250,7 +252,7 @@ data class DayLayout(
             if (folder.isNotEmpty() && !inside(folder)) return null
             return DayLayout(folder, format, path("habitsNote"), path("peopleFolder"), lists, habits, if (day["language"] == "pt") "pt" else "en", dividers, ((file["phone"] as? Map<*, *>)?.get("folder") as? String).orEmpty().replace('\\', '/').trim('/'), formats?.get("dateFormat") as? String, formats?.get("timeFormat") as? String, (day["tickDays"] as? Double)?.toInt() ?: 14, MediaWords.of(file["media"], ::inside),
                 (day["template"] as? String)?.replace('\\', '/')?.takeIf(::inside), (day["dateKey"] as? String)?.takeIf(String::isNotBlank), (day["staleDays"] as? Double)?.toInt()?.takeIf { it > 0 } ?: 30, HealthWords.of(file["health"], ::inside), if (file["language"] == "en") "en" else "pt",
-                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, inbox = (file["inbox"] as? String)?.takeIf(::inside), reviews = (file["reviews"] as? String)?.takeIf(::inside), apps = AppPage.of(file["apps"]), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git", linear = LinearLayout.of(file["linear"], ::inside))
+                (day["event"] as? Map<*, *>).let { e -> EventWords(day["dateKey"] as? String, e?.get("time") as? String, e?.get("place") as? String, e?.get("status") as? String, e?.get("cancelled") as? String) }, eventsWho = EventsWho.of(file["who"]), inbox = (file["inbox"] as? String)?.takeIf(::inside), reviews = (file["reviews"] as? String)?.takeIf(::inside), apps = AppPage.of(file["apps"]), home = (file["home"] as? String)?.replace('\\', '/')?.takeIf(::inside), moves = MoveLayout.of(file["moves"], ::inside), git = (file["sync"] as? Map<*, *>)?.get("method") == "git", linear = LinearLayout.of(file["linear"], ::inside))
         }
     }
 }

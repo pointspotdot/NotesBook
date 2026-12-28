@@ -6,6 +6,12 @@ import { type Texts, texts } from './i18n.ts';
 import {
   keepCancelled,
   type AgendaDay,
+  eventLine,
+  dayEvents,
+  lineKey,
+  markWho,
+  whoChanges,
+  whoWritten,
   type AgendaTask,
   type CalendarEvent,
   type GoogleTask,
@@ -27,6 +33,8 @@ import { AuthError, GoogleError } from './google/errors.ts';
 import type { Log } from './log.ts';
 import { type State, findShortId, pruneState, shortId } from './state.ts';
 import type { VaultIO } from './vault/io.ts';
+import { eventKeys, keepWho, taskKeys, type WhoKeys, whoOf } from './whoWith.ts';
+import { updateWhoAhead } from './whoAhead.ts';
 import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, MEDIA_SOURCE_TYPES, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createListedMedia } from './listedMedia.ts';
@@ -209,6 +217,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
   for (const date of daysBack(today, config.tickLookbackDays)) {
     await sendTicks(ctx, date, authFailed, unsent, linear);
+    await takeDayWho(ctx, date);
   }
   try {
     // After the agenda's ticks, and before the agenda is filled: an issue made now is already there.
@@ -267,6 +276,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
   }
 
   const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings, linear, deletes);
+  try {
+    if (!state.googleOfflineSince) await updateWhoAhead(ctx, today, authFailed);
+  } catch (e) {
+    log.warn(`The next events with someone not read: ${(e as Error).message}`);
+  }
   try {
     await updateIssueNotes(ctx, linear);
     await syncIssueTexts(ctx, linear, warnings, true);
@@ -506,6 +520,19 @@ function sourceValue(s: Exclude<HabitSource, { kind: 'manual' | 'task' }>, date:
   return d?.[s.summary]; // "no data" and missing days: undefined, so the property stays empty
 }
 
+/** Who the user wrote that the day's tasks and events are with, or took out: remembered, for the lists and the next times. */
+async function takeDayWho(ctx: RefreshContext, date: string): Promise<void> {
+  const { config, state, io } = ctx;
+  const ns = state.notes[date];
+  if (!ns?.who) return;
+  const text = await io.read(dailyNotePath(config, date));
+  const lines = (text && findSection(text, AGENDA)?.lines) || [];
+  for (const c of whoChanges(ns, lines)) {
+    keepWho((state.who ??= {}), c.keys, c.with, localDate(ctx.now));
+    markWho(ns, lines, c.key, c.with);
+  }
+}
+
 async function sendTicks(ctx: RefreshContext, date: string, authFailed: Set<string>, unsent: string[], linear: LinearRun): Promise<void> {
   const { config, state, io, log, google } = ctx;
   const ns = state.notes[date];
@@ -610,7 +637,8 @@ async function refreshAgenda(
       for (const cal of account.calendars.filter((c) => c.agenda)) {
         for (const e of await google.events(account.key, cal.id, dayStart, dayEnd)) {
           // The title links to the event's note, when it has one.
-          accountEvents.push({ ...e, calendar: cal.name, note: await eventNotePath(ctx, account.key, cal.id, e) });
+          const whoKeys = eventKeys(account.key, cal.id, e);
+          accountEvents.push({ ...e, calendar: cal.name, ...(whoKeys ? { whoKeys } : {}), note: await eventNotePath(ctx, account.key, cal.id, e) });
         }
       }
       const accountTasks: FetchedTask[] = [];
@@ -651,17 +679,23 @@ async function refreshAgenda(
     }
   }
 
+  // Written since the start of the refresh.
+  await takeDayWho(ctx, today);
+  const who = (state.who ??= {});
+  for (const e of events) {
+    const w = e.whoKeys && whoOf(who, e.whoKeys, today);
+    if (w) e.with = w;
+  }
+
   // Read the note again now (treino may have changed it, the vault's sync may have brought a new copy).
   const text = await io.read(file);
   const sec = text === null ? null : findSection(text, AGENDA);
-  const agendaTask = (t: FetchedTask, id: string, checked = t.status === 'completed'): AgendaTask => ({
-    id,
-    title: t.title,
-    list: t.listTitle,
-    due: taskDueDate(t.due!),
-    checked,
-    recurring: config.taskLists.some((l) => l.account === t.account && l.listId === t.listId && taskRepeats(state.taskSync, l, id, t.title)),
-  });
+  const agendaTask = (t: FetchedTask, id: string, checked = t.status === 'completed'): AgendaTask => {
+    const recurring = config.taskLists.some((l) => l.account === t.account && l.listId === t.listId && taskRepeats(state.taskSync, l, id, t.title));
+    const whoKeys = id ? taskKeys(id, t, t.title, recurring) : undefined;
+    const w = whoKeys && whoOf(who, whoKeys, today);
+    return { id, title: t.title, list: t.listTitle, due: taskDueDate(t.due!), checked, recurring, ...(whoKeys ? { whoKeys } : {}), ...(w ? { with: w } : {}) };
+  };
   // For the Today screen: the same events and tasks as the agenda, also when the note has no agenda section.
   const reportDay = (dayTasks: AgendaTask[]) => {
     if (ctx.report) ctx.report.day = { date: today, readAt: ctx.now, events: eventsForDay(events, today), tasks: dayTasks, missing: config.accounts.map((a) => a.key).filter((a) => authFailed.has(a)) };
@@ -723,6 +757,16 @@ async function refreshAgenda(
   const media = await listMediaNow(ctx, listed);
   const agenda = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects, media });
   const lines = keepCancelled(agenda, deletes);
+  if (!io.dryRun) {
+    const t = texts(config.language);
+    const its: [string | undefined, WhoKeys | undefined][] = [
+      ...dayEvents(eventsForDay(events, today), today, ctx.now).map((e) => [lineKey(eventLine(e, t)), e.event.whoKeys] as [string | undefined, WhoKeys | undefined]),
+      ...agendaTasks.map((k) => [k.id, k.whoKeys] as [string, WhoKeys | undefined]),
+    ];
+    // The ones from before stay: an older copy of the note may still come from the phone.
+    const kept = (state.notes[today] ??= { renders: [] });
+    kept.who = { ...kept.who, ...Object.fromEntries(its.filter((x) => x[0] && x[1])) };
+  }
   // Unsent ticks keep their old value, so they stay pending.
   await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) || !shown.has(id) ? (base?.ticks[id] ?? checked) : checked));
   return tasks;
@@ -813,7 +857,8 @@ async function writeAgenda(
   const ticks: Record<string, boolean> = {};
   for (const [id, checked] of readTicks(lines)) ticks[id] = tick(id, checked);
   const noteState = (state.notes[today] ??= { renders: [] });
-  noteState.renders.push({ key: sectionKey(lines), ticks });
+  const who = whoWritten(lines);
+  noteState.renders.push({ key: sectionKey(lines), ticks, ...(Object.keys(who).length ? { who } : {}) });
   noteState.renders.splice(0, Math.max(0, noteState.renders.length - RENDERS_KEPT));
 }
 

@@ -108,11 +108,25 @@ export function usedBySettings(c: { vault: unknown; accounts?: unknown }, folder
 const keys = <T>(x: Record<string, T> | undefined, move: Move) => x && Object.fromEntries(Object.entries(x).map(([k, v]) => [movedPath(k, move), v]));
 
 /** What the service remembers of the folder's notes: without it, it would take them for new ones. */
+/** A link to a person, when their note was moved or has another name. */
+function movedPerson(link: string, move: Move): string {
+  const [, target, alias] = /^\[\[([^|\]]+)(\|[^\]]*)?\]\]$/.exec(link) ?? [];
+  if (!target) return link;
+  const base = (p: string) => p.split('/').at(-1)!.replace(/\.md$/i, '');
+  if (target.includes('/')) {
+    const to = movedPath(`${target}.md`, move).replace(/\.md$/i, '');
+    return `[[${to}${alias === `|${base(target)}` ? `|${base(to)}` : (alias ?? '')}]]`;
+  }
+  return /\.md$/i.test(move.from) && base(move.from) === target ? `[[${base(move.to)}${alias ?? ''}]]` : link;
+}
+
 export function moveInState(state: State, move: Move): State {
   const next = structuredClone(state);
   for (const e of Object.values(next.eventNotes)) e.path = movedPath(e.path, move);
   for (const t of Object.values(next.taskSync?.tasks ?? {})) t.home = t.home === 'mirror' ? t.home : movedPath(t.home, move);
   for (const k of ['mediaDates', 'projectStates', 'linearProjects', 'discographies', 'tracklists', 'mediaLookups', 'coverChecks'] as const) if (next[k]) (next as any)[k] = keys(next[k] as Record<string, unknown>, move);
+  for (const w of Object.values(next.who ?? {})) w.who = w.who.map((l) => movedPerson(l, move));
+  for (const e of next.whoAhead?.events ?? []) e.who = e.who.map((l) => movedPerson(l, move));
   if (next.linear) next.linear.folder = movedPath(next.linear.folder, move);
   return next;
 }

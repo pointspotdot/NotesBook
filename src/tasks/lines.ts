@@ -4,8 +4,11 @@
 // A tagged line, anywhere in the vault:   - [ ] Ligar ao [[João]] #urgente #gtask/casa 📅 2026-12-05 %%t41%%
 // A mirror note line (owned section):     - [ ] Comprar lâmpadas 📅 2026-12-05 🔁 %%t40%%
 //
-// The service only ever changes the checkbox, the #gtask/ tag, the 📅 date and the %%tN%% ID.
+// The service only ever changes the checkbox, the #gtask/ tag, the 📅 date, the people ("@[[Ana]]", whoWith.ts) and the
+// %%tN%% ID.
 // Everything else on the line is the task's title, kept exactly as written and in place.
+
+import { lineWith, splitWith, type With, withText } from '../whoWith.ts';
 
 const CHECKBOX = /^(\s*[-*+] \[)([ xX-])(\] ?)(.*)$/;
 const ID = /\s*%%(t\d+)%%\s*$/;
@@ -24,6 +27,8 @@ export interface TaskLine {
   tag: string | null;
   /** 🔁 (mirror lines). */
   recurring: boolean;
+  /** Who it's with; only the vault has them. */
+  with?: With;
 }
 
 /** Removes the first match of `re` (with its leading space) from `s`. */
@@ -33,7 +38,8 @@ function cut(s: string, re: RegExp): string {
 
 /** A checkbox line, or null if the line isn't one. */
 export function parseTaskLine(line: string): TaskLine | null {
-  const m = CHECKBOX.exec(line.replace(/\r$/, ''));
+  const its = splitWith(line.replace(/\r$/, ''));
+  const m = CHECKBOX.exec(its.text);
   if (!m) return null;
   let body = m[4];
   const id = ID.exec(body)?.[1] ?? null;
@@ -42,7 +48,7 @@ export function parseTaskLine(line: string): TaskLine | null {
   const due = DATE.exec(body)?.[2] ?? null;
   const recurring = RECURRING.test(body);
   const title = cut(cut(cut(body, TAG), DATE), RECURRING).trim();
-  return { checked: /x/i.test(m[2]), ...(m[2] === '-' ? { cancelled: true as const } : {}), title, due, id, tag, recurring };
+  return { checked: /x/i.test(m[2]), ...(m[2] === '-' ? { cancelled: true as const } : {}), title, due, id, tag, recurring, ...(its.with ? { with: its.with } : {}) };
 }
 
 /**
@@ -51,9 +57,10 @@ export function parseTaskLine(line: string): TaskLine | null {
  */
 export function updateTaggedLine(
   line: string,
-  change: { checked?: boolean; due?: string | null; id?: string; title?: string; cancelled?: boolean },
+  change: { checked?: boolean; due?: string | null; id?: string; title?: string; cancelled?: boolean; /** Left out: the ones it has. */ with?: With | null },
 ): string {
-  const m = CHECKBOX.exec(line.replace(/\r$/, ''));
+  const its = splitWith(line.replace(/\r$/, ''));
+  const m = CHECKBOX.exec(its.text);
   if (!m) return line;
   const [, open, mark, close] = m;
   let body = m[4];
@@ -79,7 +86,10 @@ export function updateTaggedLine(
   }
   const newMark = change.cancelled ? '-' : change.checked === undefined ? mark : change.checked ? 'x' : ' ';
   const eol = line.endsWith('\r') ? '\r' : '';
-  return `${open}${newMark}${close}${body}${eol}`;
+  const who = change.with === undefined ? its.with : (change.with ?? undefined);
+  // As it was written, wherever the people are in it, when only its box changes.
+  if (body === m[4] && withText(who) === withText(its.with)) return line.replace(/^(\s*[-*+] \[)[ xX-]/, `$1${newMark}`);
+  return lineWith(`${open}${newMark}${close}${body}`, who) + eol;
 }
 
 /** Text safe on one task line: one line, no `%%` (it would open an Obsidian comment). */
@@ -90,7 +100,8 @@ export function inline(s: string): string {
 /** A tagged line whose task was deleted: without its ID, so taking the `-` out makes a new task of it. */
 export function deletedLine(line: string): string {
   const eol = line.endsWith('\r') ? '\r' : '';
-  return updateTaggedLine(line, { cancelled: true }).replace(/\r$/, '').replace(ID, '') + eol;
+  const { text, with: who } = splitWith(updateTaggedLine(line, { cancelled: true }).replace(/\r$/, ''));
+  return lineWith(text.replace(ID, ''), who) + eol;
 }
 
 export interface MirrorTask {
@@ -103,12 +114,13 @@ export interface MirrorTask {
   recurring: boolean;
   /** Google's details field, shown read-only under the task. */
   notes?: string;
+  with?: With;
 }
 
 /** A task in a mirror note, with its notes as an indented quote. */
 export function mirrorLines(t: MirrorTask): string[] {
   const head =
-    `- [${t.cancelled ? '-' : t.checked ? 'x' : ' '}] ${inline(t.title)}` +
+    `- [${t.cancelled ? '-' : t.checked ? 'x' : ' '}] ${inline(t.title)}${withText(t.with)}` +
     (t.due ? ` \u{1F4C5} ${t.due}` : '') +
     (t.recurring ? ' \u{1F501}' : '') +
     ` %%${t.id}%%`;
@@ -146,7 +158,7 @@ export function ownLines<T>(text: string, read: (line: string) => T | null): { i
     if (/%% vault-sync:start /.test(line)) inOwned = true;
     const wasInComment = inComment;
     // Each %% that isn't the task's own ID comment opens or closes a comment.
-    const marks = (line.replace(ID, '').match(/%%/g) ?? []).length;
+    const marks = (splitWith(line).text.replace(ID, '').match(/%%/g) ?? []).length;
     if (marks % 2 === 1) inComment = !inComment;
     if (!inOwned && !wasInComment && !inComment && marks === 0) {
       const t = read(line);

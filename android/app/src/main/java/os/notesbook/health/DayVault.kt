@@ -82,6 +82,7 @@ import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
 import os.notesbook.health.log.Trash
 import os.notesbook.health.log.SETTINGS_FILE_NAME
+import os.notesbook.health.log.With
 import java.io.File
 import java.lang.ref.SoftReference
 import java.text.Normalizer
@@ -528,7 +529,11 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val p = read(note)?.let { People.person(note, it, folder, null, today) } ?: return null
         val days = notes(l.folder).filter { l.dayOf(it.path) != null }.together { n -> Triple(l.dayOf(n.path)!!, n.path, once("with", n, DayNote::with).orEmpty()) }
         val all = listed().sortedWith(compareByDescending<Listed> { it.changed }.thenBy { DayNote.key(it.name) })
-        return People.about(note, p.next, days, all.together { n -> n.path to once("links", n, People::links).orEmpty() }).copy(who = p)
+        val now = LocalTime.now().let { "%02d:%02d".format(it.hour, it.minute) }
+        val (tasks, events) = People.plans(note, tasks(today, emptySet()), day(today)?.let { DayNote.agenda(it, now) }, l.eventsWho.ahead, today)
+        val own = l.lists.map { it.note }.toSet() + listOfNotNull(l.note(today))
+        return People.about(note, p.next, days, all.together { n -> n.path to (if (n.path in own) once("linksApart", n, People::linksApart) else once("links", n, People::links)).orEmpty() })
+            .copy(who = p, tasks = tasks, events = events)
     }
 
     /** What is made by hand in a divider, its patterns, and the photos by note. */
@@ -871,6 +876,14 @@ class DayVault(private val context: Context, private val tree: Uri) {
     fun changeList(note: String, to: (String) -> String) {
         require(layout?.lists.orEmpty().any { it.note == note }) { "Not one of the task lists: $note" }
         change(note, to = to)
+    }
+
+    /** Changes who a task is with: in its list, for one that has it, and in today. The PC gives them to the next times of one that repeats. */
+    fun taskWho(t: ListTask, to: With?) {
+        fun inDay() = changeDay(LocalDate.now()) { DayNote.withWho(it, t.id!!, to) }
+        if (t.list.isEmpty()) return inDay()
+        changeList(t.list) { TaskPage.withWho(it, t, to) }
+        runCatching { inDay() }
     }
 
     /** Ticks or unticks a box of any note. */

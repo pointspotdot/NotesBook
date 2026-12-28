@@ -33,7 +33,7 @@ const noteOf = (language: 'en' | 'pt', eol = '\n') =>
 for (const language of ['en', 'pt'] as const) {
   test(`what the refresh wrote in the note is read back (${language})`, () => {
     const a = noteAgenda(noteOf(language), TODAY, '10:30')!;
-    assert.deepEqual(a.events, [
+    assert.deepEqual(a.events.map(({ key: _, ...e }) => e), [
       { state: 'allDay', title: 'Holiday · *really*', calendar: 'Book_Club' },
       { state: 'next', since: '2026-12-20', title: 'Trip', calendar: 'Personal' },
       { state: 'over', start: '09:00', end: '10:00', title: 'Dentist', calendar: 'Personal' },

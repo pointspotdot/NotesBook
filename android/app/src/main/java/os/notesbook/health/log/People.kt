@@ -17,7 +17,7 @@ data class Person(
 }
 
 /** What the rest of the vault says of a person: the days together, the newest first, and the other notes that link to theirs, the last changed first. */
-data class AboutPerson(val next: NextBirthday?, val days: List<Pair<LocalDate, String>>, val mentions: List<String>, /** What the note itself says. */ val who: Person? = null)
+data class AboutPerson(val next: NextBirthday?, val days: List<Pair<LocalDate, String>>, val mentions: List<String>, /** What the note itself says. */ val who: Person? = null, /** Still to do with them. */ val tasks: List<ListTask> = emptyList(), /** Today's events with them, and the next ones; [AheadEvent.who] is who else. */ val events: List<AheadEvent> = emptyList())
 
 /** The people's cards of the notebook on the PC (src/notebookPeople.ts): only what was written, nothing worked out about anyone. */
 object People {
@@ -94,6 +94,19 @@ object People {
     fun links(text: String): Set<String> =
         if (Regex("^(guide|guia)$", RegexOption.IGNORE_CASE).matches(DayNote.property(text, "type").orEmpty().trim())) emptySet()
         else LINK.findAll(text).map { DayNote.key(it.groupValues[1]) }.toSet()
+
+    /** The same for a list of tasks or today's note, whose tasks and events with someone are said apart. */
+    fun linksApart(text: String): Set<String> = links(text.split("\n").joinToString("\n") { WhoWith.split(it).first })
+
+    /** What is still to do and to come with a person, by the name of their note. */
+    fun plans(path: String, page: TaskPage, agenda: Agenda?, ahead: List<AheadEvent>, today: LocalDate): Pair<List<ListTask>, List<AheadEvent>> {
+        val key = DayNote.key(path.substringAfterLast('/').dropLast(3))
+        fun has(who: List<String>?) = who.orEmpty().any { DayNote.key(it) == key }
+        fun others(who: List<String>) = who.filter { DayNote.key(it) != key }
+        val tasks = listOf("overdue", "today", "next", "noDate").flatMap { page.groups[it].orEmpty() }.filter { !it.checked && has(it.with?.who) }
+        val now = agenda?.events.orEmpty().filter { !it.over && has(it.with?.who) }.map { AheadEvent(today, Regex("""^\d\d:\d\d""").find(it.time)?.value, it.title, others(it.with!!.who)) }
+        return tasks to now + ahead.filter { it.date > today && has(it.who) }.map { it.copy(who = others(it.who)) }
+    }
 
     /** [days]: each day, its note and who it says was there; [links]: the vault's notes and the names each links to, the last changed first. */
     fun about(path: String, next: NextBirthday?, days: List<Triple<LocalDate, String, List<String>>>, links: List<Pair<String, Set<String>>>): AboutPerson {

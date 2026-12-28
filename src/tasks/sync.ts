@@ -20,6 +20,8 @@ import { findSection, replaceSection } from '../vault/sections.ts';
 import { type MirrorTask, type TaskLine, deletedLine, mirrorLines, mirrorSectionTasks, parseTaskLine, taggedLines, updateTaggedLine } from './lines.ts';
 import type { DayDeletes } from './deletes.ts';
 import { type TaskFields, mergeTask } from './merge.ts';
+import { keepWho, taskKeys, type With, whoOf, withText } from '../whoWith.ts';
+import { localDate } from '../dates.ts';
 
 export interface TaskBaseline extends TaskFields {
   listKey: string;
@@ -29,6 +31,8 @@ export interface TaskBaseline extends TaskFields {
   made?: true;
   /** The vault wasn't updated after the last sync (the note changed meanwhile): what it still says. */
   pendingVault?: TaskFields;
+  /** Who its line was with when last written, as written there; none, left out. */
+  who?: string;
 }
 
 export interface TaskSyncState {
@@ -56,6 +60,10 @@ const KEEP_DONE_DAYS = 7;
 const abs = (vault: string, rel: string) => path.join(vault, ...rel.split('/')).normalize('NFC');
 const dueOf = (t: GoogleTask) => (t.due ? t.due.slice(0, 10) : null);
 const fieldsOf = (t: GoogleTask): TaskFields => ({ title: t.title, due: dueOf(t), done: t.status === 'completed' });
+const setWho = (base: TaskBaseline, w: With | undefined) => {
+  if (withText(w)) base.who = withText(w);
+  else delete base.who;
+};
 const same = (a: TaskFields, b: TaskFields) => a.title === b.title && a.due === b.due && a.done === b.done;
 const lineFields = (l: TaskLine): TaskFields => ({ title: l.title, due: l.due, done: l.checked });
 
@@ -262,6 +270,25 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     delete ts.tasks[id];
   };
 
+  // Who each task is with: only the vault says it, and what repeats keeps it for the next times.
+  const who = (state.who ??= {});
+  const today = localDate(now);
+  const keysOf = (id: string, list: TaskListConfig, title: string) => taskKeys(id, list, title, taskRepeats(ts, list, id, title));
+  const whoNow = (id: string) => {
+    const base = ts.tasks[id];
+    const list = base && listByKey.get(base.listKey);
+    return list && whoOf(who, keysOf(id, list, base.title), today);
+  };
+  const takeWho = (id: string, w: With | undefined) => {
+    const base = ts.tasks[id];
+    const list = base && listByKey.get(base.listKey);
+    if (!list || withText(w) === (base.who ?? '')) return;
+    keepWho(who, keysOf(id, list, base.title), w, today);
+    setWho(base, w);
+  };
+  for (const m of mirrors.values()) for (const l of m.tasks) if (l.id && ts.tasks[l.id]?.home === 'mirror') takeWho(l.id, l.with);
+  for (const [id, l] of tagged) if (ts.tasks[id] && ts.tasks[id].home !== 'mirror') takeWho(id, l.task.with);
+
   const send = async (what: string, fn: () => Promise<void>): Promise<boolean> => {
     if (io.dryRun) {
       io.print(`[dry-run] would ${what}`);
@@ -382,7 +409,12 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
         google.patchTask(ref.account, ref.listId, ref.taskId, m.toGoogle),
       );
     }
-    if (synced && !io.dryRun) Object.assign(base, m.result);
+    if (synced && !io.dryRun) {
+      // One that repeats keeps its people under its new title.
+      const [before, after] = [keysOf(id, list, base.title), keysOf(id, list, m.result.title)];
+      if (before.all && after.all && before.all !== after.all && who[before.all]) who[after.all] ??= { ...who[before.all] };
+      Object.assign(base, m.result);
+    }
 
     // What the vault will show.
     if (base.home === 'mirror') {
@@ -406,7 +438,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       if (line.id && (ts.tasks[line.id] || dropped.has(line.id))) continue;
       if (line.id) {
         warn(tx.unknownTaskId(list.note, line.id));
-        mirror.kept.push(...mirrorLines({ id: line.id, checked: line.checked, cancelled: line.cancelled, title: line.title, due: line.due, recurring: line.recurring }));
+        mirror.kept.push(...mirrorLines({ id: line.id, checked: line.checked, cancelled: line.cancelled, title: line.title, due: line.due, recurring: line.recurring, with: line.with }));
         continue;
       }
       if (!line.title || line.cancelled) continue;
@@ -415,12 +447,13 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
         created = await google.insertTask(list.account, list.listId, lineFields(line));
       });
       if (!ok || !created) {
-        mirror.kept.push(`- [${line.checked ? 'x' : ' '}] ${line.title}${line.due ? ` \u{1F4C5} ${line.due}` : ''}`);
+        mirror.kept.push(`- [${line.checked ? 'x' : ' '}] ${line.title}${withText(line.with)}${line.due ? ` \u{1F4C5} ${line.due}` : ''}`);
         continue;
       }
       const t = created as GoogleTask;
       const id = shortId(state, { account: list.account, listId: list.listId, taskId: t.id });
       ts.tasks[id] = { listKey: list.key, home: 'mirror', made: true, ...lineFields(line) };
+      takeWho(id, line.with);
       mirror.model.push({ id, ...lineFields(line), checked: line.checked, recurring: false });
       mirror.made.push({ id, line });
     }
@@ -435,6 +468,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     const t = created as GoogleTask;
     const id = shortId(state, { account: list.account, listId: list.listId, taskId: t.id });
     ts.tasks[id] = { listKey: list.key, home: line.path, made: true, ...lineFields(line.task) };
+    takeWho(id, line.task.with);
     taggedUpdates.push({ line, change: { id } });
     mirrors.get(list.key)?.othersModel.push({ id, done: line.task.checked, title: line.task.title, due: line.task.due, note: line.path });
   }
@@ -466,14 +500,21 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
   const order = (a: { done: boolean; due: string | null; title: string }, b: typeof a) =>
     Number(a.done) - Number(b.done) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.title.localeCompare(b.title);
   for (const mirror of mirrors.values()) {
-    const tasks = [...mirror.model].sort(order).flatMap(mirrorLines);
+    const tasks = [...mirror.model].sort(order).flatMap((t) => mirrorLines({ ...t, with: whoNow(t.id) }));
     const others = [...mirror.othersModel]
       .sort(order)
-      .map((o) => `- [${o.cancelled ? '-' : o.done ? 'x' : ' '}] ${o.title.replace(/%+/g, '%')} · [[${o.note.replace(/\.md$/i, '')}|${path.basename(o.note, '.md')}]] %%${o.id}%%`);
+      .map((o) => `- [${o.cancelled ? '-' : o.done ? 'x' : ' '}] ${o.title.replace(/%+/g, '%')}${withText(whoNow(o.id))} · [[${o.note.replace(/\.md$/i, '')}|${path.basename(o.note, '.md')}]] %%${o.id}%%`);
     let next = replaceSection(mirror.text, MIRROR, [...tasks, ...mirror.kept])!;
     next = replaceSection(next, OTHERS, others)!;
-    if (next === mirror.text) continue;
+    const written = () => {
+      for (const t of mirror.model) if (ts.tasks[t.id]) setWho(ts.tasks[t.id], whoNow(t.id));
+    };
+    if (next === mirror.text) {
+      written();
+      continue;
+    }
     if (await io.update(mirror.file, mirror.text, next, `mirror note "${mirror.list.note}"`)) {
+      written();
       log.info(`Updated mirror note ${mirror.list.note}`);
     } else {
       // The note changed meanwhile: remember what it still says, so it isn't taken as an edit.
@@ -490,6 +531,10 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     for (const t of mirror.model) if (ts.tasks[t.id]) delete ts.tasks[t.id].pendingVault;
   }
 
+  for (const u of taggedUpdates) {
+    const id = u.line.task.id ?? u.change.id;
+    if (id && !u.deleted && ts.tasks[id]) u.change.with = whoNow(id) ?? null;
+  }
   const byNote = new Map<string, typeof taggedUpdates>();
   for (const u of taggedUpdates) byNote.set(u.line.path, [...(byNote.get(u.line.path) ?? []), u]);
   for (const [note, updates] of byNote) {
@@ -509,6 +554,10 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     if (await io.update(file, text, next, `tagged tasks (${ids.join(', ')})`)) {
       log.info(`Updated tagged tasks in ${note}`);
       for (const id of ids) if (ts.tasks[id]) delete ts.tasks[id].pendingVault;
+      for (const u of updates) {
+        const base = ts.tasks[u.line.task.id ?? u.change.id ?? ''];
+        if (base && u.change.with !== undefined) setWho(base, u.change.with ?? undefined);
+      }
     } else {
       for (const u of updates) {
         const id = u.line.task.id;
