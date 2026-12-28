@@ -79,6 +79,10 @@ export class FakeElement {
     node.parent = this.parent;
     this.parent!.childNodes.splice(this.parent!.childNodes.indexOf(this) + 1, 0, node);
   }
+  replaceWith(node: FakeElement) {
+    this.after(node);
+    this.remove();
+  }
   focus() { document.activeElement = this; }
   blur() { document.activeElement = null; }
   scrollIntoView() {}

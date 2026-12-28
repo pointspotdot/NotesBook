@@ -18,10 +18,11 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, boardLink, sayHere, sureTo } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
+import { showProjects } from './projectspage.js';
 import { project, statePick } from './projectparts.js';
 import { itsLink, itsPage } from './linearparts.js';
 import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
@@ -535,7 +536,7 @@ async function showFolder(folder, mine) {
   const kind = divider(folder)?.kind;
   if (kind === 'calendar') return showCalendar(folder, mine);
   if (kind === 'shelf') return showShelf(folder, mine);
-  if (kind === 'projects') return showProjects(folder, mine);
+  if (kind === 'projects') return showProjects(folder, mine, { turnTo, folderTop });
   if (kind === 'issues') return showIssues(folder, mine, { turnTo, folderTop });
   if (kind === 'sheets') return showSheets(folder, mine);
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
@@ -716,32 +717,6 @@ function onShelf(i, shelf, says) {
       i.rating && !says ? el('span', { text: '★'.repeat(i.rating), 'aria-label': w.stars(i.rating), role: 'img' }) : day || i.creator || '')));
 }
 
-async function showProjects(folder, mine) {
-  const body = el('div', {});
-  const draw = async () => {
-    const p = await ask(`/api/notebook/projects?folder=${encodeURIComponent(folder)}`);
-    if (mine !== turn) return false;
-    body.replaceChildren(...boardLink(folder, p), ...p.groups.map((g) => {
-      const ul = el('ul', { class: 'projects' }, g.items.slice(0, SHOWN).map((i) => project(i, g.state, change)));
-      const all = g.items.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(g.items.length), on: { click: () => {
-        ul.append(...g.items.slice(SHOWN).map((i) => project(i, g.state, change)));
-        all.remove();
-        ul.children[SHOWN].querySelector('a').focus();
-      } } }) : null;
-      return el('section', {}, el('h2', {}, g.state === 'other' ? g.status : w.states[g.state], el('span', { class: 'soft', text: ` ${g.items.length}` })), ul, all);
-    }), ...(p.groups.length ? [] : [el('p', { class: 'soft', text: w.emptyProjects })]),
-    ...(p.others.length ? [el('h2', { text: w.otherNotes }), ...p.others.map(chapter)] : []));
-    return true;
-  };
-  /** Changes a project's note and shows it where it is now. */
-  const change = async (url, note, sent) => {
-    await ask(url, { note, ...sent });
-    if (await draw()) [...body.querySelectorAll('.project')].find((x) => x.dataset.note === note)?.querySelector('a').focus();
-  };
-  if (await draw()) turnTo(`in:${folder}`, colour(folder), folderTop(folder), body);
-}
-
-/** The way to the projects' board in Obsidian, or to make it. */
 /** Under an issue's note: a comment to send, in place of the part of the note that is for writing one in Obsidian. */
 const NEW_COMMENT = 'linear-new';
 function issueComment(note) {
