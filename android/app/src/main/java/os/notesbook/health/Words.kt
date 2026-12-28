@@ -363,7 +363,7 @@ data class Words(
         val PT = Words(
             Locale.forLanguageTag("pt-PT"), "Hoje", "Separadores", "Atualizar", "Definições", "Abrir no Obsidian", "Hábitos", "Agenda", listOf("dia todo", "all day"),
             "Nada na agenda.", "Tarefas", "Sem tarefas para hoje.", "desde", "Li, vi, joguei, ouvi, fiz", "Com", "Notas", "Escreve alguma coisa sobre o dia…",
-            "O PC ainda não escreveu a agenda de hoje.", "Juntar", "Nota rápida", "Tarefa", "O que li, vi, joguei, ouvi ou fiz", "Com quem estive",
+            "O PC ainda não escreveu a agenda de hoje.", "Adicionar", "Nota rápida", "Tarefa", "O que li, vi, joguei, ouvi ou fiz", "Com quem estive",
             mapOf("reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz"),
             "Guardar", "Cancelar", "Lista", "O que há para fazer?", "Título", "Nome",
             "Este é o PC que preenche.", "feito", "por fazer", "objetivo",
