@@ -11,7 +11,6 @@ import { showTrash } from './trashpage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
 import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
-import { asksOf, left } from './notefilters.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
 import { recipeFacts, recipeIn, scaled, servesOf } from './recipes.js';
 import { aboveWeek, weekParts } from './week.js';
@@ -24,6 +23,8 @@ import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
 import { showProjects } from './projectspage.js';
 import { showCrafts } from './craftspage.js';
+import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
+import { recipeTop } from './recipeparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -437,91 +438,6 @@ function typeDialog(folder, shapes, done) {
   name.select();
 }
 
-/** What a section's notes can be found by; a list is never kept from showing by it. */
-const filtersOf = (folder) => ask(`/api/notebook/filters?folder=${encodeURIComponent(folder)}`).catch(() => ({ fields: [], values: {}, chosen: { by: {}, sort: '' } }));
-/** How many of them are in sight; the others wait behind a button. */
-const FILTERS = 3;
-
-/**
- * Above a list: its fields to choose by, and the order. `changed()` when another was chosen; `see(notes)` gives the ones
- * left. What is chosen stays for the next time. `find`: a field to look for words with, on the same line.
- */
-function filterBar(folder, { fields, values, chosen, base, takesBase }, changed, usual = w.latest, find = null) {
-  const now = { by: { ...chosen.by }, sort: chosen.sort };
-  const asked = fields.filter((f) => asksOf(f).length);
-  const ordered = fields.filter((f) => f.kind === 'stars' || f.kind === 'date');
-  const said = (f, v) => (f.kind === 'stars' ? w.starsUp(Number(v)) : f.kind === 'check' ? `${titled(f)}: ${v === 'true' ? w.yes : w.no}` : v);
-  const named = (f) => fieldSaid(f.name, w);
-  const titled = (f) => named(f).replace(/^./u, (c) => c.toUpperCase());
-  const valid = (f) => asksOf(f).includes(now.by[f.name]);
-  const choose = () => {
-    draw();
-    changed();
-    ask('/api/notebook/filters', { folder, ...now }).catch(() => {});
-  };
-  const picks = asked.map((f) => el('select', { 'aria-label': named(f), value: '', on: { change: (e) => {
-    if (e.target.value) now.by[f.name] = e.target.value;
-    else delete now.by[f.name];
-    choose();
-  } } }, el('option', { value: '', text: `${titled(f)}: ${w.anyOf}` }), asksOf(f).map((v) => el('option', { value: v, text: said(f, v) }))));
-  const sort = el('select', { 'aria-label': w.order, on: { change: () => {
-    now.sort = sort.value;
-    choose();
-  } } }, [['', usual], ['name', w.byName], ...ordered.map((f) => [`by:${f.name}`, w.orderBy(named(f), f.kind)])].map(([v, text]) => el('option', { value: v, text: `${w.order}: ${text}` })));
-  const rest = picks.slice(FILTERS);
-  const more = el('button', { type: 'button', class: 'plain', text: w.moreFilters, hidden: !rest.length || asked.slice(FILTERS).some(valid), on: { click: () => {
-    more.hidden = true;
-    for (const p of rest) p.hidden = false;
-    rest[0].focus();
-  } } });
-  const clear = el('button', { type: 'button', class: 'plain', text: w.clearFilters, on: { click: () => {
-    now.by = {};
-    choose();
-    (picks[0] ?? sort).focus();
-  } } });
-  const count = el('p', { class: 'soft count', role: 'status' });
-  const wrong = el('p', { class: 'status bad', role: 'status' });
-  const inObs = () => (base ? el('a', { class: 'plain', href: obsidian(base), text: w.openBase }) : el('button', { type: 'button', class: 'plain', text: w.makeBase, title: w.baseText, on: { click: async (e) => {
-    e.target.disabled = true;
-    try {
-      base = (await ask('/api/notebook/base', { folder })).base;
-      const link = inObs();
-      own.replaceWith(link);
-      own = link;
-      link.focus();
-      count.textContent = w.baseMade(base.split('/').at(-1));
-    } catch (err) {
-      wrong.textContent = err instanceof TypeError ? w.failed : err.message;
-      e.target.disabled = false;
-    }
-  } } }));
-  let own = takesBase && (base || !book.readOnly) ? inObs() : null;
-  const draw = () => {
-    for (const [i, f] of asked.entries()) {
-      picks[i].value = valid(f) ? now.by[f.name] : '';
-      picks[i].classList.toggle('on', valid(f));
-    }
-    sort.value = now.sort;
-    if (sort.selectedIndex < 0) sort.value = '';
-    clear.hidden = !asked.some(valid);
-  };
-  for (const p of rest) p.hidden = !more.hidden;
-  draw();
-  return {
-    dom: find ? el('div', { class: 'filters' }, el('div', { class: 'one-line' }, find, picks, sort), clear, count, wrong)
-      : fields.length ? el('div', { class: 'filters' }, picks, more, clear, sort, own, count, wrong) : null,
-    on: () => asked.some(valid),
-    see: (notes) => left(notes, { fields, values }, now),
-    count: (n, looking = asked.some(valid)) => { count.textContent = looking ? w.notesLeft(n) : ''; },
-  };
-}
-/** The chapters with only the notes left. */
-const chaptersLeft = (list, bar) => {
-  const some = list.map((ch) => ({ ...ch, notes: bar.see(ch.notes) })).filter((ch) => ch.notes.length);
-  bar.count(some.reduce((n, ch) => n + ch.notes.length, 0));
-  return some;
-};
-
 async function showFolder(folder, mine) {
   const kind = divider(folder)?.kind;
   if (kind === 'calendar') return showCalendar(folder, mine);
@@ -807,38 +723,6 @@ function recipeCard(r) {
     el('span', { class: 'title', text: r.name }),
     under ? el('span', { class: 'soft small by', text: under }) : null,
     r.rating ? el('span', { class: 'soft by', text: '★'.repeat(r.rating), role: 'img', 'aria-label': w.stars(r.rating) }) : null));
-}
-
-/** The address of a recipe's picture: one on the web, or an image of the vault. */
-const recipePicture = (note, cover) => (!cover ? null : /^https:\/\//i.test(cover) ? { url: cover }
-  : { url: `/api/notebook/note-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(cover.replace(/^!?\[\[([^\]|#]+).*$/, '$1').trim())}` });
-/** Where a recipe is from, as a link when it's an address. */
-const recipeSource = (source) => {
-  const url = /https?:\/\/[^\s<>")\]]+/i.exec(source ?? '')?.[0];
-  return url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: new URL(url).hostname.replace(/^www\./, '') }) : null;
-};
-
-/** Above a recipe's note: its picture, and the way to cook it. */
-function recipeTop(note) {
-  const dom = el('section', { class: 'sheet-top recipe-top', hidden: true });
-  let was;
-  const show = (text) => {
-    const { cover, source } = recipeFacts(text);
-    const its = recipeIn(text);
-    const cooks = its.ingredients.some((i) => i.text) || its.steps.some((s) => s.text);
-    const now = JSON.stringify([cover, source, cooks]);
-    if (was === now) return;
-    was = now;
-    const pic = recipePicture(note, cover);
-    const from = recipeSource(source);
-    dom.hidden = !pic && !cooks && !from;
-    dom.replaceChildren(...[
-      pic ? el('span', { class: 'photo' }, picture(pic, '', () => '')) : null,
-      el('div', { class: 'inside' }, cooks ? el('div', { class: 'inline' }, el('a', { class: 'button main', href: to.cook(note), text: w.cook }), el('span', { class: 'soft', text: w.cookText })) : null,
-        from ? el('p', { class: 'soft' }, `${w.recipeFrom} `, from) : null),
-    ].filter(Boolean));
-  };
-  return { dom, show };
 }
 
 /** A recipe to cook from: large letters, for as many as are eating, and what is missing for the shopping. The note stays as it is. */
