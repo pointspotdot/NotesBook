@@ -1419,6 +1419,85 @@
    "after": "# T\n\n### 2027-03-10 · Run\n\n### 2027-03-10 · Rest\nEnergia: /5 · Ciclo: dia \n\n### 2027-03-01 · Legs\n"
   }
  ],
+ "blocks": [
+  {
+   "text": "# Routines\n\n## Current\nSince: 2027-02-08\n\n**Block 1 · Start**\n\n### Monday · Legs\n- Squats · 3 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 2 · Stronger\nWeeks 5 to 8\n\n#### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n#### Friday · Back\n- Rows · 4 × 8\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 0\n#### Sunday · Walk\n",
+   "today": "2027-03-08",
+   "block": "Block 1 · Start",
+   "next": "Block 2 · Stronger",
+   "after": "# Routines\n\n## Current\nSince: 2027-03-08\n\n**Block 2 · Stronger**\n\nWeeks 5 to 8\n\n### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n### Friday · Back\n- Rows · 4 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 1 · Start\nSince: 2027-02-08\n\n#### Monday · Legs\n- Squats · 3 × 8\n\n### Block 0\n#### Sunday · Walk\n"
+  },
+  {
+   "text": "# Routines\r\n\r\n## Current\r\nSince: 2027-02-08\r\n\r\n**Block 1 · Start**\r\n\r\n### Monday · Legs\r\n- Squats · 3 × 8\r\n\r\n## Next blocks\r\nFour weeks each.\r\n\r\n### Block 2 · Stronger\r\nWeeks 5 to 8\r\n\r\n#### Monday · Legs\r\n[[Plan.pdf#page=20|The page]]\r\n- Squats · 4 × 8\r\n\r\n#### Friday · Back\r\n- Rows · 4 × 8\r\n\r\n### Block 3\r\n\r\n#### Tuesday · Run\r\n- 20 min\r\n\r\n## Before\r\n### Block 0\r\n#### Sunday · Walk\r\n",
+   "today": "2027-03-08",
+   "block": "Block 1 · Start",
+   "next": "Block 2 · Stronger",
+   "after": "# Routines\r\n\r\n## Current\r\nSince: 2027-03-08\r\n\r\n**Block 2 · Stronger**\r\n\r\nWeeks 5 to 8\r\n\r\n### Monday · Legs\r\n[[Plan.pdf#page=20|The page]]\r\n- Squats · 4 × 8\r\n\r\n### Friday · Back\r\n- Rows · 4 × 8\r\n\r\n## Next blocks\r\nFour weeks each.\r\n\r\n### Block 3\r\n\r\n#### Tuesday · Run\r\n- 20 min\r\n\r\n## Before\r\n### Block 1 · Start\r\nSince: 2027-02-08\r\n\r\n#### Monday · Legs\r\n- Squats · 3 × 8\r\n\r\n### Block 0\r\n#### Sunday · Walk\r\n"
+  },
+  {
+   "text": "# Routines\n\n## Current\nSince: 2027-02-10\n\n**Block 2 · Stronger**\n\nWeeks 5 to 8\n\n### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n### Friday · Back\n- Rows · 4 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 1 · Start\nSince: 2027-02-08\n\n#### Monday · Legs\n- Squats · 3 × 8\n\n### Block 0\n#### Sunday · Walk\n",
+   "today": "2027-03-08",
+   "block": "Block 2 · Stronger",
+   "next": "Block 3",
+   "after": "# Routines\n\n## Current\nSince: 2027-03-08\n\n**Block 3**\n\n### Tuesday · Run\n- 20 min\n\n## Next blocks\nFour weeks each.\n\n## Before\n### Block 2 · Stronger\nSince: 2027-02-10\n\nWeeks 5 to 8\n\n#### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n#### Friday · Back\n- Rows · 4 × 8\n\n### Block 1 · Start\nSince: 2027-02-08\n\n#### Monday · Legs\n- Squats · 3 × 8\n\n### Block 0\n#### Sunday · Walk\n"
+  },
+  {
+   "text": "# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n",
+   "today": "2027-03-08",
+   "block": null,
+   "next": null,
+   "after": null
+  },
+  {
+   "text": "# Rotinas\n\n## Blocos seguintes\n### Bloco 1\n#### Segunda · Pernas\n- Agachamento\n",
+   "today": "2027-03-08",
+   "block": null,
+   "next": "Bloco 1",
+   "after": "# Rotinas\n\n## Atual\nDesde: 2027-03-08\n\n**Bloco 1**\n\n### Segunda · Pernas\n- Agachamento\n\n## Blocos seguintes\n"
+  },
+  {
+   "text": "## 💪 Atual\nDesde: \n### Terça · Costas\n- Remada\n\n## Próximos blocos\n### Uma ideia\n### Bloco 2 ##\nSem pressa.\n\n#### Sexta · Pernas\n- Agachamento",
+   "today": "2027-03-08",
+   "block": null,
+   "next": "Bloco 2",
+   "after": "## 💪 Atual\nDesde: 2027-03-08\n\n**Bloco 2**\n\nSem pressa.\n\n### Sexta · Pernas\n- Agachamento\n\n## Próximos blocos\n### Uma ideia\n\n## Anteriores\n### Até 2027-03-08\n#### Terça · Costas\n- Remada\n"
+  },
+  {
+   "text": "## Previous\n\n## Next block\n### Block 2\n#### Legs\n##### Warm up\n- Walk\n\n## Now\n%% **Not a name** %%\nMine.\n",
+   "today": "2027-03-08",
+   "block": null,
+   "next": "Block 2",
+   "after": "## Previous\n### Until 2027-03-08\n%% **Not a name** %%\nMine.\n\n\n## Next block\n## Now\nSince: 2027-03-08\n\n**Block 2**\n\n### Legs\n#### Warm up\n- Walk\n"
+  },
+  {
+   "text": "# Next blocks\n## Block 2\n### Legs\n- Squats\n\n# Current\n**Block 1**\n## Notes\n### Arms\n",
+   "today": "2027-03-08",
+   "block": "Block 1",
+   "next": "Block 2",
+   "after": "# Next blocks\n# Current\nSince: 2027-03-08\n\n**Block 2**\n\n### Legs\n- Squats\n\n## Before\n### Block 1\n#### Notes\n##### Arms\n"
+  },
+  {
+   "text": "%%\n## Next blocks\n### Block 2\n#### Legs\n%%\n",
+   "today": "2027-03-08",
+   "block": null,
+   "next": null,
+   "after": null
+  },
+  {
+   "text": "## Current\n### Next blocks\n#### Block 2\n##### Legs\n",
+   "today": "2027-03-08",
+   "block": null,
+   "next": null,
+   "after": null
+  },
+  {
+   "text": "",
+   "today": "2027-03-08",
+   "block": null,
+   "next": null,
+   "after": null
+  }
+ ],
  "cycles": [
   {
    "days": [],

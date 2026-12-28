@@ -2124,7 +2124,7 @@ class MainActivity : ComponentActivity() {
         val today = LocalDate.now()
         heading(w.plan)
         if (h.plan.isEmpty()) for (l in h.routine?.words.orEmpty()) page.addView(text("•  ${DayNote.plain(l)}", 16f), column(6))
-        else page.addView(text(w.doneOf(h.plan.count { it.done != null }, h.plan.size), 14f, soft), column(4))
+        else page.addView(text(listOfNotNull(h.block, w.doneOf(h.plan.count { it.done != null }, h.plan.size)).joinToString(" · "), 14f, soft), column(4))
         for ((i, p) in h.plan.withIndex()) {
             val x = p.workout
             val now = today.dayOfWeek.value % 7 in x.days && p.done == null
@@ -2169,7 +2169,16 @@ class MainActivity : ComponentActivity() {
                 }, column())
             }, column(8))
         }
-        page.addView(Flow(this, dp(8)).apply { addView(pill(w.addWorkout, w.addWorkout) { askWorkout(v.divider, h.routine?.note, null, null) }) }, column(12))
+        page.addView(Flow(this, dp(8)).apply { 
+            addView(pill(w.addWorkout, w.addWorkout) { askWorkout(v.divider, h.routine?.note, null, null) })
+            // A plan in blocks: the next one starts after saying what happens to this one.
+            h.nextBlock?.let { next ->
+                val note = h.routine!!.note
+                addView(pill(w.nextBlock, "${w.nextBlock}: $next") {
+                    AlertDialog.Builder(this@MainActivity).setMessage(w.nextBlockSays(next)).setPositiveButton(w.startBlock) { _, _ -> change { it.startBlock(note, next, LocalDate.now()) } }.setNegativeButton(words.cancel, null).create().asPaper()
+                })
+            }
+        }, column(12))
         h.routine?.let { r -> page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(r.note, 0)) }, column(2)) }
     }
 

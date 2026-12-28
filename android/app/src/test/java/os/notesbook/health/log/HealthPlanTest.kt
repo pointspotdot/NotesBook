@@ -33,6 +33,14 @@ class HealthPlanTest {
         }
     }
 
+    @Test fun `the next block is started as the PC does`() {
+        for (c in list(said["blocks"])) {
+            val text = c["text"] as String
+            assertEquals("$c", c["block"] to c["next"], HealthPlan.currentBlock(text) to HealthPlan.nextBlock(text))
+            assertEquals("$c", c["after"], tried(listOf(Refusal.NOTE_CHANGED)) { HealthPlan.next(text, c["next"] as String? ?: "Block 2", day(c["today"])!!) })
+        }
+    }
+
     @Test fun `what is done this week`() {
         for (c in list(said["weeks"])) {
             val theirs = (c["done"] as List<*>).map { d -> (d as Map<*, *>?)?.let { day(it["date"]) to (it["energy"] as Number?)?.toInt() } ?: (null to null) }

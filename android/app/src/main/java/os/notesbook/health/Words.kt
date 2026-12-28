@@ -189,6 +189,7 @@ data class CourseWords(
     val cycle: String, val addPeriod: String, val hadIt: List<String>, val firstDay: String, val lastDay: String, val none: String, val cycleDay: (Int) -> String, val periodDay: (Int) -> String,
     val next: (String) -> String, val late: (Int) -> String, val lastOnes: String, val about: (Int) -> String, val needTwo: String, val during: String, val others: String, val energyIs: (String) -> String, val sleepIs: (String) -> String, val chooseProperty: String,
     val plan: String, val addWorkout: String, val change: String, val takeOut: String, val takeOutAsk: (String) -> String, val didIt: String, val name: String, val exercises: String, val doneOf: (Int, Int) -> String, val doneOn: (String) -> String, val anyDay: String, val planDays: String, val noExercises: String,
+    val nextBlock: String, val nextBlockSays: (String) -> String, val startBlock: String,
 ) {
     companion object {
         val EN = CourseWords(
@@ -196,12 +197,14 @@ data class CourseWords(
             "Cycle", "+ Period", listOf("I had my period", "Take these days out"), "First day", "Last day", "No period written down yet.", { "Day $it of the cycle" }, { "Day $it of the period" },
             { "next period around $it" }, { "$it ${if (it == 1) "day" else "days"} late" }, "The last ones", { "cycles of about $it days" }, "The next one is worked out from two periods on.", "During the period", "On the other days", { "workout energy $it" }, { "sleep $it" }, "To write it here, choose the property for the period on the PC, in Folders and notes.",
             "Training plan", "+ Workout", "Change", "Take out", { "Take $it out of the plan? What is in the training log stays." }, "I did this workout", "Name of the workout", "One exercise on each line, like: Squats · 3 × 10 · 20 kg", { n, of -> "$n of $of done this week" }, { "done on $it" }, "Any day", "Days of the week", "No exercises written yet.",
+            "Start the next block", { "“$it” becomes the current plan. The workouts you have now go under “Before”, in the same note." }, "Start it",
         )
         val PT = CourseWords(
             "Hábitos de saúde", { n, month -> "$n de 7 · $month este mês" },
             "Ciclo", "+ Período", listOf("Tive o período", "Tirar estes dias"), "Primeiro dia", "Último dia", "Ainda não há nenhum período registado.", { "Dia $it do ciclo" }, { "Dia $it do período" },
             { "próximo período por volta de $it" }, { "$it ${if (it == 1) "dia" else "dias"} de atraso" }, "Os últimos", { "ciclos de cerca de $it dias" }, "O próximo calcula-se a partir de dois períodos.", "Durante o período", "Nos outros dias", { "energia nos treinos $it" }, { "sono $it" }, "Para registar aqui, escolhe a propriedade do período no PC, em Pastas e notas.",
             "Plano de treinos", "+ Treino", "Mudar", "Tirar", { "Tirar $it do plano? O que está no registo de treinos fica." }, "Fiz este treino", "Nome do treino", "Um exercício em cada linha, como: Agachamento · 3 × 10 · 20 kg", { n, of -> "$n de $of ${if (n == 1) "feito" else "feitos"} esta semana" }, { "feito $it" }, "Qualquer dia", "Dias da semana", "Ainda sem exercícios.",
+            "Passar ao bloco seguinte", { "“$it” passa a ser o plano atual. Os treinos que tens agora vão para “Anteriores”, na mesma nota." }, "Começar",
         )
     }
 }

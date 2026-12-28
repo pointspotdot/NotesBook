@@ -627,6 +627,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
             routine?.let { (n, t) -> HealthNotes.routine(n, t) }, HealthNotes.goalsNote(paths)?.let { n -> read(n)?.let { HealthNotes.goals(n, it) } },
             Health.ticks(ticked.map { it.value }, today) { d, x -> marks[d]?.values?.get(l.habits.indexOf(x)) } + Health.ticks(followed, today) { d, x -> ticks[d]?.get(followed.indexOf(x)) }, course,
             routine?.let { (_, t) -> HealthPlan.week(HealthPlan.read(t), listOf(HealthPlan.monday(today), today).map(YearMonth::from).distinct().map(text(h.training)), today) }.orEmpty(),
+            routine?.let { (_, t) -> HealthPlan.currentBlock(t) }, routine?.let { (_, t) -> HealthPlan.nextBlock(t) },
         )
     }
 
@@ -654,6 +655,9 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val dir = folder(if (training == divider.folder || training.startsWith("${divider.folder}/")) training else divider.folder)
         writeNew(dir, free(dir, name), text)
     }
+
+    /** The plan's next block, called [name], started today. */
+    fun startBlock(note: String, name: String, today: LocalDate) = change(note) { HealthPlan.next(it, name, today) }
 
     /** A workout of the plan, done today: it goes in the training log. */
     fun planDone(note: String, name: String, today: LocalDate) {
