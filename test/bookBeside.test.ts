@@ -68,6 +68,7 @@ test('a PDF opens at its page, on the notes of its section and nowhere else', ()
   const frame = its.beside.querySelector('iframe')!;
   assert.equal(frame.getAttribute('src'), `/api/notebook/book?book=${encodeURIComponent(RULES)}#page=3&view=FitH`);
   assert.equal(its.beside.getAttribute('aria-label'), 'Rules');
+  assert.equal(its.between.getAttribute('aria-label'), app.w.roomBeside);
   assert.equal(its.beside.className, 'paper c4');
   assert.equal(its.beside.querySelector('strong')!.textContent, 'Rules');
   assert.equal(its.beside.querySelector('a')!.getAttribute('href'), pdf(RULES, '/3'));

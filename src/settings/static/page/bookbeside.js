@@ -161,6 +161,7 @@ export function bookBeside(beside, between, main, noteBox) {
     if (beside.hidden || !kept) return;
     beside.className = `paper ${colour(divider(kept.folder) ? kept.folder : '/today')}`;
     beside.setAttribute('aria-label', kept.title);
+    between.setAttribute('aria-label', w.roomBeside);
     for (const x of all()) x.dom.hidden = x !== kept;
     beside.querySelector('.bar')?.remove();
     beside.prepend(bar(kept, its));
