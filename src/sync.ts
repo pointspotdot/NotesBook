@@ -39,7 +39,7 @@ import { readHabitRecords } from './habitRecords.ts';
 import { type Project, projectsInProgress } from './projects.ts';
 import { updateAppIcons } from './appIcons.ts';
 import { updateApps } from './apps.ts';
-import { detailKeys, mediaNotes, updateMediaNotes } from './mediaDetails.ts';
+import { detailKeys, mediaNotes, shownTitle, updateMediaNotes } from './mediaDetails.ts';
 import type { MediaNow } from './agenda.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { importPhoneCaptures } from './capture.ts';
@@ -775,7 +775,7 @@ export async function listMediaNow(ctx: Pick<RefreshContext, 'config' | 'io' | '
       if (only ? !only.has(nameKey(rel)) : !now.has(status.toLowerCase())) continue;
       const start = /^\d{4}-\d{2}-\d{2}/.exec((readProperty(text, k.start) ?? '').trim())?.[0];
       // A note without a status (an artist's) says its type instead.
-      found.push({ note: rel.replace(/\.md$/i, ''), name: rel.split('/').at(-1)!.replace(/\.md$/i, ''), status: status || (readProperty(text, k.type) ?? '').trim(), cover: readProperty(text, cover), start });
+      found.push({ note: rel.replace(/\.md$/i, ''), ...shownTitle(rel, text, t), status: status || (readProperty(text, k.type) ?? '').trim(), cover: readProperty(text, cover), start });
     }
     // The most recently started first; those without a start after them.
     found.sort((a, b) => (b.start ?? '').localeCompare(a.start ?? '') || a.name.localeCompare(b.name));

@@ -111,7 +111,7 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
   **Mostrar tudo** mostra a nota como está escrita, e outra vez volta atrás.
 - **Estante:** os títulos estão por tipo (livros, filmes e assim por diante) e, em cada um, em **Agora**, **Quero**,
   **Terminados** e **Desisti**, pelo estado que está em cada nota. Só aparecem os que têm alguma coisa. Clica no nome de
-  um para o fechares; fica assim. Com mais do que um tipo, os botões no topo mostram só um. Os
+  um para o fechares; fica assim. Com mais do que um tipo, os botões no topo mostram só um. Um álbum tem o artista por baixo do título. Os
   actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam. **Nova nota** pergunta o que é
   o título (um livro, um filme e assim por diante) e põe-no em **Quero**; **Só uma nota** cria uma simples, que fica em
   **Outras notas**. Na nota principal da pasta de media, as listas que o NotesBook escreve (agora, quero, esta semana e

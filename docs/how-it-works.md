@@ -390,6 +390,11 @@ In `listening`, a link can be:
 | `[[Kind of Blue]]` | the album's note, when the name is an album's |
 | `[[Radiolab]]` | the podcast's note, type `podcast` |
 
+An album is shown by its title, with the artist beside or below it: in the notebook, on the phone, and in Obsidian in the
+Media note's tables, on the Home note and in the links NotesBook writes in the day. The note keeps its whole name,
+`Kind of Blue - Miles Davis`, and that is what Obsidian's file list shows. For this, the note needs its `creator`. If your
+Media note is from before this, **Settings → Obsidian → Vault check** has a **Fix** for its tables.
+
 A name that could be more than one of them is, in this order: a well-known artist, a well-known album, a well-known
 podcast, any artist, then an album or a podcast. When it comes out wrong, change the note's `type`: it's looked up again.
 When a site can't be reached, the note waits for a later refresh that day; from the next day it's an artist. A

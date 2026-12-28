@@ -311,13 +311,20 @@ class DayVault(private val context: Context, private val tree: Uri) {
         return pictures(said + plays.mapNotNull { t -> t.cover?.let { t.path to it } }).mapKeys { DayNote.key(it.key.removeSuffix(".md")) } to places + plays.associate { DayNote.key(it.name) to it.kind } + kinds
     }
 
+    /** The albums with these names whose name says the artist too, by it: what each is called, and by whom. */
+    fun albums(names: Set<String>): Map<String, Title> {
+        val words = layout?.media ?: return emptyMap()
+        return layout?.dividers.orEmpty().filter { it.kind == "shelf" }.flatMap { d -> notes(d.folder).filter { DayNote.key(it.name) in names } }
+            .mapNotNull { n -> once("title ${words.hashCode()}", n) { Shelf.title(n.path, it, words) } }.filter { it.kind == "music" && it.creator != null }.associateBy { DayNote.key(it.file) }
+    }
+
     /** The projects in progress or paused, by name. */
     private fun openProjects(): List<Project> = layout?.dividers.orEmpty().filter { it.kind in listOf("crafts", "projects", "area", "systems", "list") && !it.archive && it.folder.isNotEmpty() }
         .flatMap { d -> notes(d.folder).together { n -> once("project", n) { Projects.project(n.path, it) } } }.filter { it.state == "now" || it.state == "paused" }.sortedBy { DayNote.key(it.name) }
 
     /** What there is of a kind to say it was watched, read or worked on: what's going on first, then what's wanted. */
     fun known(kind: String): List<String> = if (kind == "project") openProjects().map { it.name }.distinct() else
-        listOf("now", "want", "none", "done", "dropped").let { order -> titles().filter { it.kind == (if (kind in Seen.PLAYS) "liveplay" else kind) }.sortedWith(compareBy<Title> { order.indexOf(it.shelf) }.thenBy { DayNote.key(it.name) }) }.map { it.name }.distinct()
+        listOf("now", "want", "none", "done", "dropped").let { order -> titles().filter { it.kind == (if (kind in Seen.PLAYS) "liveplay" else kind) }.sortedWith(compareBy<Title> { order.indexOf(it.shelf) }.thenBy { DayNote.key(it.file) }) }.map { it.file }.distinct()
 
     /** Writes in the day what was watched, read, played, listened to or made. A title's note goes on, is finished, or is made. */
     fun addSeen(date: LocalDate, kind: String, title: String, finished: Boolean, rating: Int, /** An actual play's game, when it has no note yet. */ system: String? = null): Unit = synchronized(LOCK) {

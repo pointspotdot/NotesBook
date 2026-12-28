@@ -10,7 +10,7 @@ import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
 import { texts } from './i18n.ts';
 import { lastMade, madeIn } from './making.ts';
-import { detailKeys } from './mediaDetails.ts';
+import { detailKeys, shownTitle } from './mediaDetails.ts';
 import { keptAsCrafts } from './notebookCrafts.ts';
 import { keptAsSpirit } from './notebookSpirit.ts';
 import { NoteError } from './noteEditor.ts';
@@ -863,7 +863,7 @@ export async function shelves(c: Where & Pick<Config, 'language'>, folder: strin
         rest.push(n);
         continue;
       }
-      await put(n.note, n.name, MEDIA_KINDS[type === null ? -1 : t.mediaTypes.indexOf(type)] ?? 'other', text, get(k.creator).replace(/!?\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1'), k);
+      await put(n.note, shownTitle(n.note, text, t).name, MEDIA_KINDS[type === null ? -1 : t.mediaTypes.indexOf(type)] ?? 'other', text, get(k.creator).replace(/!?\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1'), k);
     }
     if (rest.length) others.push({ name: ch.name, notes: rest });
   }

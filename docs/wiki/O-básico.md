@@ -42,7 +42,8 @@ e **Eliminar** manda-a para o lixo. Quando não há nada à espera, a Inbox est�
 ## Os separadores
 
 Ao lado há um separador para cada pasta do teu vault, cada um com uma página à sua medida. A **Media** é uma estante de
-capas. O NotesBook procura a capa e os dados de cada livro, álbum ou podcast pelo título:
+capas. O NotesBook procura a capa e os dados de cada livro, álbum ou podcast pelo título. Se a nota de um livro tiver uma
+ligação, como a página dele no StoryGraph, a capa vem primeiro daí. Um álbum mostra o título, com o artista por baixo:
 
 ![A estante](images/media-pt.png)
 

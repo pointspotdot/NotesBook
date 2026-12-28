@@ -491,6 +491,9 @@ li > .links { padding: 4px 4px 14px; }
   .shelf .title { display: -webkit-box; overflow: hidden; font: 15px/1.25 var(--serif); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .shelf a:hover .title { text-decoration: underline; }
   .shelf .by { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  /* Room for the artist and the day, or the stars. */
+  .shelf .album .title { -webkit-line-clamp: 1; }
+  .shelf .whose { display: block; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 760px) { .shelf { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { .cover { transition: none; } }
 }
@@ -1139,6 +1142,8 @@ li > .links { padding: 4px 4px 14px; }
   :is(.shelf, .made) a:hover { background: none; }
   :is(.shelf, .projects, .person-cards, .made, .sheets) .title { flex: 1; display: block; min-width: 0; margin: 0; font: 600 17px/1.35 var(--serif); }
   .by { flex: none; max-width: 45%; }
+  .shelf .whose { display: inline; }
+  .shelf .whose::after { content: ' · '; }
   :is(.stand, .made .photo, .project.craft .photo) { flex: 0 0 40px; display: flex; align-items: center; justify-content: center; width: 40px; height: 44px; margin: 0; }
   :is(.cover, .made .photo img, .project.craft .photo img) { width: auto; max-width: 40px; height: auto; max-height: 44px; border-radius: 3px; object-fit: cover; }
   .shelf a:hover .cover { transform: none; }

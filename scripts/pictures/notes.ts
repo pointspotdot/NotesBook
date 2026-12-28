@@ -50,11 +50,11 @@ export async function madeUpNotes(config: Config) {
   const kinds = { book: t('book', 'livro'), film: t('film', 'filme'), series: t('series', 'série'), game: t('game', 'jogo'), music: t('music', 'música') };
   const doing = { book: t('reading', 'a ler'), film: t('watching', 'a ver'), series: t('watching', 'a ver'), game: t('playing', 'a jogar'), music: t('listening', 'a ouvir') };
   const done = { book: t('read', 'lido'), film: t('watched', 'visto'), series: t('watched', 'visto'), game: t('played', 'jogado'), music: t('listened', 'ouvido') };
-  const titles: { title: string; kind: keyof typeof kinds; at: 'now' | 'want' | 'done'; colour: string; stars?: number }[] = [
+  const titles: { title: string; kind: keyof typeof kinds; at: 'now' | 'want' | 'done'; colour: string; stars?: number; by?: string }[] = [
     { title: t('The Tide House', 'A casa da maré'), kind: 'book', at: 'now', colour: '#2f5d62' },
     { title: t('Harbour Lights', 'Luzes do porto'), kind: 'series', at: 'now', colour: '#7a4069' },
     { title: t('Ember Valley', 'Vale das brasas'), kind: 'game', at: 'now', colour: '#a4502e' },
-    { title: t('Low Lanterns', 'Lanternas baixas'), kind: 'music', at: 'now', colour: '#3b4371' },
+    { title: t('Low Lanterns', 'Lanternas baixas'), kind: 'music', at: 'now', colour: '#3b4371', by: 'Marta Vale' },
     { title: t('Salt Roads', 'Estradas de sal'), kind: 'book', at: 'want', colour: '#5c6b3c' },
     { title: t('Paper Moons', 'Luas de papel'), kind: 'film', at: 'want', colour: '#8a6d1d' },
     { title: t('A Map of Rain', 'Um mapa da chuva'), kind: 'book', at: 'want', colour: '#33658a' },
@@ -63,11 +63,12 @@ export async function madeUpNotes(config: Config) {
     { title: t('Small Weather', 'Tempo miúdo'), kind: 'book', at: 'done', colour: '#9c3848', stars: 3 },
   ];
   const covers: Cover[] = [];
-  for (const [i, { title, kind, at, colour, stars }] of titles.entries()) {
+  for (const [i, { title, kind, at, colour, stars, by }] of titles.entries()) {
     const status = at === 'want' ? t('want', 'quero') : at === 'now' ? doing[kind] : done[kind];
-    await write(`${media}/${title}.md`, [
+    await write(`${media}/${title}${by ? ` - ${by}` : ''}.md`, [
       '---', `${keys.type}: ${kinds[kind]}`, `${keys.status}: ${status}`, `${keys.start}: ${day(-12 - i)}`,
       ...(at === 'done' ? [`${keys.end}: ${day(-3 - i)}`, `${keys.rating}: ${stars}`] : []),
+      ...(by ? [`${detailKeys(texts(language)).creator}: ${by}`] : []),
       `${detailKeys(texts(language)).cover}: "[[cover ${i}.png]]"`, '---', `# ${title}`, '',
     ].join('\n'));
     covers.push({ file: `${media}/_files/cover ${i}.png`, title, colour });

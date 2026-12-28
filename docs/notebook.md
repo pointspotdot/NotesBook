@@ -111,7 +111,7 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
   **Show everything** shows the note as it is written, and again goes back.
 - **Shelf:** titles are by type (books, films and so on) and, in each, in **Now**, **Want**, **Finished** and **Dropped**, by
   the status in each note. Only those with something in them are there. Click the name of a type or a status to fold it; it stays so. With more
-  than one type, the buttons at the top show only one. The
+  than one type, the buttons at the top show only one. An album has its artist below the title. The
   actual plays kept with your tabletop games are here too, with the game they play. **New note** asks what the title is (a
   book, a film and so on) and puts it in **Want**; **Just a note** makes a plain one, listed under **Other notes**. In
   the media folder's main note, the lists NotesBook writes (now, want, this week and so on) show their titles.

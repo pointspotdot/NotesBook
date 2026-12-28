@@ -766,10 +766,13 @@ function onShelf(i, shelf) {
   const drawn = () => el('span', { class: 'cover drawn', 'aria-hidden': 'true' }, el('span', { text: i.name }), el('span', { class: 'icon', text: iconOf(i) }));
   const cover = picture(i.cover, 'cover', drawn);
   const day = i.day && (shelf === 'now' ? w.since(shortDay(localDay(i.day))) : shelf === 'done' || shelf === 'dropped' ? shortDay(localDay(i.day)) : '');
-  return el('li', {}, el('a', { href: to.note(i.note), title: [i.name, i.creator].filter(Boolean).join(', ') },
+  // An album's name is without its artist: always said, on a line of its own.
+  const whose = i.kind === 'music' && i.creator && (i.rating || day) ? el('span', { class: 'whose', text: i.creator }) : null;
+  return el('li', {}, el('a', { href: to.note(i.note), class: whose ? 'album' : null, title: [i.name, i.creator].filter(Boolean).join(', ') },
     el('span', { class: 'stand' }, cover),
     el('span', { class: 'title', text: i.name }),
-    el('span', { class: 'soft by', text: i.rating ? '★'.repeat(i.rating) : day || i.creator || '', 'aria-label': i.rating ? w.stars(i.rating) : null, role: i.rating ? 'img' : null })));
+    el('span', { class: 'soft by' }, whose,
+      i.rating ? el('span', { text: '★'.repeat(i.rating), 'aria-label': w.stars(i.rating), role: 'img' }) : day || i.creator || '')));
 }
 
 async function showProjects(folder, mine) {
@@ -3944,9 +3947,9 @@ function titlesAs() {
   const how = (m) => m.status || w.doing[m.kind] || '';
   const image = (m) => picture(m.cover, 'thumb', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: iconOf(m) }));
   const stars = (m) => m.rating && el('span', { class: 'soft by', role: 'img', 'aria-label': w.stars(m.rating), text: '★'.repeat(m.rating) });
-  const inside = (m) => [el('span', { class: 'photo' }, image(m)), el('span', { class: 'title', text: m.name }), how(m) ? el('span', { class: 'soft', text: how(m) }) : null, stars(m) || null];
+  const inside = (m) => [el('span', { class: 'photo' }, image(m)), el('span', { class: 'title', text: m.name }), m.creator ? el('span', { class: 'soft', text: m.creator }) : null, how(m) ? el('span', { class: 'soft', text: how(m) }) : null, stars(m) || null];
   const card = (m) => el('li', {}, m.note ? el('a', { href: to.note(m.note) }, inside(m)) : el('div', {}, inside(m)));
-  const line = (m) => (m.note ? row(m, { when: how(m), under: m.rating && '★'.repeat(m.rating), before: image(m) })
+  const line = (m) => (m.note ? row(m, { when: how(m), under: [m.creator, m.rating && '★'.repeat(m.rating)].filter(Boolean).join(' · '), before: image(m) })
     : el('li', {}, el('div', { class: 'row' }, image(m), el('span', { class: 'name', text: m.name }))));
   const body = el('div', {});
   const draw = (all = titles) => {

@@ -346,6 +346,8 @@ class MainActivity : ComponentActivity() {
     private var dayCovers: Map<String, Uri> = emptyMap()
     /** And what kind of title each is: a series and a film are both watched. */
     private var dayKinds: Map<String, String> = emptyMap()
+    /** The day's albums, by their notes' names. */
+    private var dayAlbums: Map<String, Title> = emptyMap()
     /** The same for what its habits link to, by the link, and their pictures, by note. */
     private var dayDrawn: Pair<Map<String, Drawn>, Map<String, Uri>> = emptyMap<String, Drawn>() to emptyMap()
     /** The days the rune or the card being read was drawn, by its note. */
@@ -493,12 +495,14 @@ class MainActivity : ComponentActivity() {
         val links = d.layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap()
         if (names.isEmpty() && links.isEmpty() || uri == null) return
         lifecycleScope.launch {
-            val (covers, drawn) = withContext(Dispatchers.IO) {
+            val (covers, drawn, albums) = withContext(Dispatchers.IO) {
                 val vault = DayVault(this@MainActivity, uri)
-                (if (names.isEmpty()) dayCovers to dayKinds else runCatching { vault.covers(names) }.getOrDefault(dayCovers to dayKinds)) to
-                    (if (links.isEmpty()) dayDrawn else runCatching { vault.drawn(links) }.getOrDefault(dayDrawn))
+                Triple(if (names.isEmpty()) dayCovers to dayKinds else runCatching { vault.covers(names) }.getOrDefault(dayCovers to dayKinds),
+                    if (links.isEmpty()) dayDrawn else runCatching { vault.drawn(links) }.getOrDefault(dayDrawn),
+                    if (names.isEmpty()) dayAlbums else runCatching { vault.albums(names) }.getOrDefault(dayAlbums))
             }
-            if (covers == dayCovers to dayKinds && drawn == dayDrawn) return@launch
+            if (covers == dayCovers to dayKinds && drawn == dayDrawn && albums == dayAlbums) return@launch
+            dayAlbums = albums
             dayCovers = covers.first
             dayKinds = covers.second
             dayDrawn = drawn
@@ -1412,7 +1416,7 @@ class MainActivity : ComponentActivity() {
     private fun covers(v: Shown, pictures: Map<String, Uri>, key: String, all: List<Title>, rows: Int = SHELF_ROWS, open: (DayVault.Listed) -> Unit) {
         if (asList((v as? Notes)?.divider?.folder ?: key)) {
             val few = if (key in opened || all.size <= LIST_FEW) all else all.take(LIST_FEW)
-            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], under(t)).joinToString(" · "), signOf(t), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
+            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], under(t)?.replace("\n", " · ")).joinToString(" · "), signOf(t), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
             if (few.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
             return
         }
@@ -1434,6 +1438,8 @@ class MainActivity : ComponentActivity() {
 
     /** What is said below a title: its stars, whose it is, or its day. */
     private fun under(t: Title) = when {
+        // An album's name is without its artist: always said.
+        t.kind == "music" && t.creator != null && t.rating != null && t.shelf == "done" -> "${t.creator}\n${"★".repeat(t.rating)}"
         t.rating != null && (t.shelf == "done" || t.shelf == "dropped") -> "★".repeat(t.rating)
         t.creator != null -> t.creator
         t.day != null -> (if (t.shelf == "now") "${words.since} " else "") + shortDay(t.day)
@@ -1444,7 +1450,7 @@ class MainActivity : ComponentActivity() {
     private fun cover(pictures: Map<String, Uri>, t: Title, wide: Int, open: (DayVault.Listed) -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         val below = under(t)
-        contentDescription = listOfNotNull(t.name, words.makes[t.kind], if (below?.startsWith("★") == true) words.stars(t.rating!!) else below).joinToString(", ")
+        contentDescription = listOfNotNull(t.name, words.makes[t.kind], if (below?.endsWith("★") == true) listOfNotNull(t.creator?.takeIf { below.startsWith(it) }, words.stars(t.rating!!)).joinToString(", ") else below).joinToString(", ")
         taps(Color.TRANSPARENT, 6) { open(DayVault.Listed(t.path, 0)) }
         addView(object : FrameLayout(this@MainActivity) {
             /** As tall as a book's cover for its width. */
@@ -1469,7 +1475,7 @@ class MainActivity : ComponentActivity() {
             }
         }, column())
         addView(text(t.name, 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(5))
-        below?.let { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
+        below?.lines()?.forEach { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
     }
 
     /** "3 Dec", and the year when it's another. */
@@ -4557,7 +4563,7 @@ class MainActivity : ComponentActivity() {
         val media = DayNote.MEDIA.flatMap { list -> DayNote.list(d.note, list).map { list to it } }
         // Shown on a day with none too: it's where they're added.
         if (folding("media", words.media, media.size, shows = media.isNotEmpty())) if (asList("media") && media.isNotEmpty()) {
-            for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(DayNote.name(item), words.kinds[list], signOf(dayKinds[key], list), dayCovers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
+            for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(dayAlbums[key]?.name ?: DayNote.name(item), listOfNotNull(words.kinds[list], dayAlbums[key]?.creator).joinToString(" · "), signOf(dayKinds[key], list), dayCovers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
             page.addView(text("+ ${words.add}", 16f, C.onAccent, Typeface.DEFAULT_BOLD).apply {
                 gravity = Gravity.CENTER
                 minHeight = dp(48)
@@ -4752,12 +4758,13 @@ class MainActivity : ComponentActivity() {
     private fun card(d: Day, list: String, item: String): View = FrameLayout(this).apply {
         val name = DayNote.name(item)
         layoutParams = ViewGroup.LayoutParams(dp(104), dp(148))
-        contentDescription = "${words.kinds[list]}: $name"
+        val album = dayAlbums[DayNote.key(name)]
+        contentDescription = "${words.kinds[list]}: ${listOfNotNull(album?.name ?: name, album?.creator).joinToString(", ")}"
         taps(kindFill(list), 8) { openFromDay(d, item) }
         clipToOutline = true
         fun put(v: View, width: Int, height: Int, gravity: Int = Gravity.TOP, margin: Int = 0) =
             addView(v.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(width, height, gravity).apply { setMargins(margin, margin, margin, margin) })
-        val title = text(name, 16f, face = Typeface.create("serif", Typeface.BOLD)).apply {
+        val title = text(album?.name ?: name, 16f, face = Typeface.create("serif", Typeface.BOLD)).apply {
             maxLines = 4
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(10), dp(12), dp(10), 0)

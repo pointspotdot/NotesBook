@@ -90,7 +90,7 @@ test("the hub lists the media notes by status: now (any medium), wanted, finishe
   assert.ok(en.finished.lines.includes('SORT end DESC'));
   // The index: every title with a type, by type; in each, the ones you're on first, then the wanted, then the rest.
   assert.deepEqual(en.byType.lines.slice(3), [
-    'TABLE WITHOUT ID key AS "Type", rows.file.link AS "Title", rows.genre AS "Genre", rows.status AS "Status", rows.rating AS "Rating"',
+    'TABLE WITHOUT ID key AS "Type", map(rows, (r) => link(r.file.path, choice(r.type = "music" and r.creator, replace(replace(r.file.name, " - " + r.creator, ""), r.creator + " - ", ""), r.file.name))) AS "Title", rows.genre AS "Genre", rows.status AS "Status", rows.rating AS "Rating"',
     'FROM "70 🎬 Media"',
     'WHERE type',
     'SORT choice(contains(list("reading", "watching", "playing", "listening"), status), 0, choice(status = "want", 1, 2)) ASC, file.name ASC',

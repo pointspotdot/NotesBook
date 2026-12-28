@@ -16,7 +16,7 @@
 import type { Config } from '../config.ts';
 import { dailyProperties, type HabitDef, habitsNoteProperties } from '../habits.ts';
 import { homeNoteText } from '../home.ts';
-import { ALL_DAY_MEDIA, DAILY_MEDIA_FIELDS } from '../dailyMedia.ts';
+import { ALL_DAY_MEDIA, DAILY_MEDIA_FIELDS, titleLink } from '../dailyMedia.ts';
 import { MAKING_PROPERTY, projectDaysBlock } from '../making.ts';
 import { LEFT_OFF_HEADING, UPDATES_HEADING } from '../projects.ts';
 import { ACCOUNTS, ACCOUNTS_HEADINGS, accountsHeading } from '../apps.ts';
@@ -312,14 +312,14 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record
     days: block((x) => x.mediaDays, [`TABLE WITHOUT ID file.link AS "${c.day}", ${who} AS "${c.withWhom}"`, `FROM "${daily}"`, `WHERE contains(${ALL_DAY_MEDIA}, this.file.link)`, 'SORT file.day ASC']),
     week: block((x) => x.mediaWeek, grouped('file.day >= date(today) - dur(6 days)')),
     month: block((x) => x.mediaMonth, grouped('file.day.year = date(today).year AND file.day.month = date(today).month')),
-    now: block((x) => x.mediaNow, [`TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.start} AS "${c.since}"`, from, `WHERE contains(${anyOf(st.now)}, ${k.status})`, `SORT ${k.start} ASC`]),
-    want: block((x) => x.mediaWant, [`TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.link} AS "${c.link}"`, from, `WHERE ${k.status} = "${st.want}"`, 'SORT file.name ASC']),
+    now: block((x) => x.mediaNow, [`TABLE WITHOUT ID ${titleLink(t)} AS "${c.title}", ${k.type} AS "${c.type}", ${k.start} AS "${c.since}"`, from, `WHERE contains(${anyOf(st.now)}, ${k.status})`, `SORT ${k.start} ASC`]),
+    want: block((x) => x.mediaWant, [`TABLE WITHOUT ID ${titleLink(t)} AS "${c.title}", ${k.type} AS "${c.type}", ${k.link} AS "${c.link}"`, from, `WHERE ${k.status} = "${st.want}"`, 'SORT file.name ASC']),
     finished: block((x) => x.mediaFinished, [
-      `TABLE WITHOUT ID file.link AS "${c.title}", ${k.type} AS "${c.type}", ${k.rating} AS "${c.rating}", ${k.end} AS "${c.finished}"`, from,
+      `TABLE WITHOUT ID ${titleLink(t)} AS "${c.title}", ${k.type} AS "${c.type}", ${k.rating} AS "${c.rating}", ${k.end} AS "${c.finished}"`, from,
       `WHERE contains(${anyOf(st.done)}, ${k.status}) AND ${k.end} AND ${k.end}.year = date(today).year`, `SORT ${k.end} DESC`,
     ]),
     byType: block((x) => x.mediaByType, [
-      `TABLE WITHOUT ID key AS "${c.type}", rows.file.link AS "${c.title}", rows.${k.genre} AS "${c.genre}", rows.${k.status} AS "${c.status}", rows.${k.rating} AS "${c.rating}"`, from,
+      `TABLE WITHOUT ID key AS "${c.type}", map(rows, (r) => ${titleLink(t, 'r.')}) AS "${c.title}", rows.${k.genre} AS "${c.genre}", rows.${k.status} AS "${c.status}", rows.${k.rating} AS "${c.rating}"`, from,
       `WHERE ${k.type}`, `SORT choice(contains(${anyOf(st.now)}, ${k.status}), 0, choice(${k.status} = "${st.want}", 1, 2)) ASC, file.name ASC`,
       `GROUP BY ${k.type}`, 'SORT key ASC',
     ]),

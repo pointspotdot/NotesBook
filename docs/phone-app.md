@@ -130,7 +130,7 @@ with an arrow, at the top, opens it in Obsidian.
 **The shelf**, in the media section, has your books, films and other titles by their covers, on the same shelves as on
 the PC: **Now**, **Want**, **Finished**, **Dropped** and, without a status, **On the shelf**. The buttons at the top
 show one kind only. Tap a shelf's name to fold it; the finished and the dropped start folded. Tap a cover to read its
-note, and tap its status, its stars or its days there to change them.
+note, and tap its status, its stars or its days there to change them. An album has its artist below the title.
 
 The app has no internet access, so the PC gets the covers: at each refresh it puts a small copy of the new ones in
 `covers`, in the phone app's folder in the vault, and they come with the vault's sync. Until then, and for a title

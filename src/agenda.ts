@@ -205,7 +205,8 @@ export interface AgendaInput {
 /** The media in progress: how many, and the most recently started few. */
 export interface MediaNow {
   total: number;
-  shown: { note: string; name: string; status: string; cover?: string; start?: string }[];
+  /** `by`: an album's artist. */
+  shown: { note: string; name: string; by?: string; status: string; cover?: string; start?: string }[];
 }
 
 // Characters that Obsidian would read as formatting, links, tags, math or HTML.
@@ -406,7 +407,7 @@ export function progressCards(media: MediaNow | undefined, projects: Project[], 
   const cards = [
     ...shown.map((m) => {
       const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
-      return `${top(cellCover(m.cover))}**${cell(noteLink(m.note, m.name))}**<br>*${cell(inlineText(m.status))}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`;
+      return `${top(cellCover(m.cover))}**${cell(noteLink(m.note, m.name))}**<br>${m.by ? `${cell(inlineText(m.by))} · ` : ''}*${cell(inlineText(m.status))}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`;
     }),
     ...projects.map((p) => `🧶<br>**${cell(noteLink(p.note, p.name))}**<br>*${t.makingStatus}*${p.lastUpdate ? ` · ${t.dayMonth(p.lastUpdate.date)}` : ''}`),
   ];
@@ -471,7 +472,7 @@ export function mediaLines(media: MediaNow | undefined, today: string, t: Texts)
   const lines = ['', `${MEDIA_CALLOUT}${t.mediaNowTitle} · ${media.total}`];
   const about = media.shown.map((m) => {
     const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
-    return { name: `**${noteLink(m.note, m.name)}**`, more: `*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}` };
+    return { name: `**${noteLink(m.note, m.name)}**`, more: `${m.by ? `${inlineText(m.by)} · ` : ''}*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}` };
   });
   const covers = media.shown.map((m) => cellCover(m.cover));
   if (!covers.some(Boolean)) return [...lines, ...about.map((a) => q(`- ${a.name} · ${a.more}`))];

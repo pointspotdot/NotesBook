@@ -132,7 +132,8 @@ cima, abre-a no Obsidian.
 **A estante**, no separador dos media, tem os teus livros, filmes e outros títulos pelas capas, nas mesmas prateleiras do
 PC: **Agora**, **Quero**, **Terminados**, **Desisti** e, quando não têm estado, **Na estante**. Os botões em cima mostram
 só um tipo. Toca no nome de uma prateleira para a dobrares; a dos terminados e a do que desististe começam dobradas. Toca
-numa capa para leres a nota, e toca lá no estado, nas estrelas ou nos dias para os mudares.
+numa capa para leres a nota, e toca lá no estado, nas estrelas ou nos dias para os mudares. Um álbum tem o artista por
+baixo do título.
 
 A app não tem acesso à internet, por isso é o PC que vai buscar as capas: em cada atualização põe uma cópia pequena das
 novas em `covers`, na pasta da app do telemóvel no vault, e elas chegam com a sincronização. Até lá, e quando um título

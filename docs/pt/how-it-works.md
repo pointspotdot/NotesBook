@@ -415,6 +415,11 @@ Em `listening`, uma ligação pode ser:
 | `[[Kind of Blue]]` | a nota do álbum, quando o nome é de um álbum |
 | `[[Radiolab]]` | a nota do podcast, do tipo `podcast` |
 
+Um álbum aparece pelo título, com o artista ao lado ou por baixo: no caderno, no telemóvel e, no Obsidian, nas tabelas da
+nota Media, na nota Home e nas ligações que o NotesBook escreve no dia. A nota fica com o nome inteiro,
+`Kind of Blue - Miles Davis`, e é esse que a lista de ficheiros do Obsidian mostra. Para isto, a nota precisa do `creator`.
+Se a tua nota Media é de antes disto, a **Verificação do vault**, em **Definições → Obsidian**, tem um **Corrigir** para as tabelas.
+
 Um nome que possa ser mais de uma destas coisas é, por esta ordem: um artista conhecido, um álbum conhecido, um
 podcast conhecido, um artista qualquer, e só depois um álbum ou um podcast. Quando sair errado, muda o `type` da nota:
 volta a ser procurada. Quando não se consegue chegar a um site, a nota espera por outra atualização desse dia; a

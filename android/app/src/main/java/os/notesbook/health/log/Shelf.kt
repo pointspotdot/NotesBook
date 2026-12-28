@@ -43,7 +43,10 @@ data class Title(
     /** Since when it's going on, or when it was finished. */
     val day: LocalDate? = null,
 ) {
-    val name get() = path.substringAfterLast('/').dropLast(3)
+    /** Its note's name: what a link to it says. */
+    val file get() = path.substringAfterLast('/').dropLast(3)
+    /** What it's called: an album is said without its artist, as on the PC (shownTitle in src/mediaDetails.ts). */
+    val name get() = creator?.takeIf { kind == "music" }?.let { Shelf.albumBy(file, it) ?: Shelf.albumBy(file, it.substringBefore(',')) } ?: file
 }
 
 /** The shelf of the notebook on the PC (shelves in src/notebook.ts), from the same notes. */
@@ -61,6 +64,15 @@ object Shelf {
         val kind = w.kind(get("type"))
         if (kind == null && get("cover").isEmpty()) return null
         return made(path, kind ?: "other", get("creator").replace(Regex("""!?\[\[(?:[^\]|]*\|)?([^\]]+)\]\]"""), "$1"), w, ::get)
+    }
+
+    private val BOTH = Regex("""^(.*?\S)\s+[-–—]\s+(\S.*)$""")
+    private fun plain(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("""\p{M}"""), "").lowercase().replace("&", "and").replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
+
+    /** The album in "Artist - Album" or "Album - Artist", by who the artist is; null when neither side is them. */
+    fun albumBy(name: String, creator: String): String? {
+        val (a, b) = BOTH.find(name)?.destructured ?: return null
+        return if (plain(a) == plain(creator)) b else if (plain(b) == plain(creator)) a else null
     }
 
     private val PLAYS = Regex("""(^|[^\p{L}])liveplays$""", RegexOption.IGNORE_CASE)
