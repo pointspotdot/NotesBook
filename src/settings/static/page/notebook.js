@@ -3467,13 +3467,13 @@ async function showTasks(folder, mine) {
     draw();
   } } }, l.key ? listDot(l.key) : null, l.name, el('span', { class: 'soft' }))));
   const make = newIssue();
-  const to = issueChoices();
-  to.box.hidden = true;
+  const goes = issueChoices();
+  goes.box.hidden = true;
   const LINEAR = 'linear:';
   const list = el('select', { 'aria-label': w.toList, on: { change: () => {
-    to.box.hidden = list.value !== LINEAR;
-    if (to.box.hidden) addsTo = list.value;
-    else to.read().catch(wrong);
+    goes.box.hidden = list.value !== LINEAR;
+    if (goes.box.hidden) addsTo = list.value;
+    else goes.read().catch(wrong);
   } } }, options(addsTo), book.linear ? el('option', { value: LINEAR, text: 'Linear' }) : null);
   const title = el('input', { type: 'text', maxlength: 500, 'aria-label': w.newTask, placeholder: w.newTask, autocomplete: 'off' });
   const due = el('input', { type: 'date', 'aria-label': w.otherDay, hidden: true });
@@ -3498,8 +3498,8 @@ async function showTasks(folder, mine) {
     try {
       const day = due.hidden ? nearDays()[days.value][1] : due.value;
       if (list.value === LINEAR) {
-        await to.read();
-        const made = await make({ title: title.value, due: day, ...to.chosen() });
+        await goes.read();
+        const made = await make({ title: title.value, due: day, ...goes.chosen() });
         title.value = due.value = '';
         due.hidden = true;
         days.selectedIndex = addsOn;
@@ -3518,7 +3518,7 @@ async function showTasks(folder, mine) {
     }
     add.disabled = false;
     title.focus();
-  } } }, title, list, to.box, days, due, add);
+  } } }, title, list, goes.box, days, due, add);
   form.classList.add('new-task');
   draw();
   turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) })), p.lists.length > 1 ? only : null,
