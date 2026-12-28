@@ -53,3 +53,6 @@ export async function keepImage(note, file) {
   if (!res.ok) throw new Error(w[got.error] ?? got.error);
   return got.image;
 }
+
+/** Whether anything fills the day's agenda: Google, or Linear's issues. */
+export const plans = () => book.google || book.linear;

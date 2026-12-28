@@ -23,3 +23,7 @@ export const dayOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d
 export const longDay = (date) => localDay(date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', ...(date.startsWith(dayOf(new Date()).slice(0, 4)) ? {} : { year: 'numeric' }) }).replace(/^./, (c) => c.toUpperCase());
 /** How many days from today: less than 0 when it's past. */
 export const daysTo = (date) => Math.round((localDay(date).getTime() - localDay(dayOf(new Date())).getTime()) / 86_400_000);
+
+/** The first and the last day of a week, together.
+ * @param {{ from: string, to: string }} p */
+export const weekDates = (p) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(localDay(p.from), localDay(p.to));

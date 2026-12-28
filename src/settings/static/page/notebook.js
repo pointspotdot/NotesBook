@@ -13,10 +13,10 @@ import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
 import { aboveWeek, weekParts } from './week.js';
-import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
-import { locale, localDay, shortDay, when, two, dayOf, longDay } from './notebookdates.js';
+import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage, plans } from './notebookapp.js';
+import { locale, localDay, shortDay, when, two, dayOf, longDay, weekDates } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
+import { failed, row, months, monthGrid, emptyDay, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -30,9 +30,10 @@ import { showSpirit } from './spiritpage.js';
 import { showGames } from './gamespage.js';
 import { showArea } from './areaspage.js';
 import { showInbox } from './inboxpage.js';
+import { showGlance } from './homepage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
-import { ICONS, iconOf, onShelf } from './titleparts.js';
+import { ICONS, iconOf } from './titleparts.js';
 import { aboutPerson } from './personparts.js';
 import { habitField } from './habitparts.js';
 import { daysCameUp } from './deckparts.js';
@@ -1236,7 +1237,6 @@ function weekMarks(strip) {
 }
 /** A line's words, with its links. */
 const linkedWords = (says) => says.map((p) => (p.note && to.note(`${p.note}.md`) ? el('a', { href: to.note(`${p.note}.md`), text: p.text }) : p.text));
-const weekDates = (p) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(localDay(p.from), localDay(p.to));
 
 /** What the week's review says. `again` reads it again after a change, and `wrong` says what couldn't be done. */
 function weekDrawn(p, note, again, wrong) {
@@ -1378,8 +1378,6 @@ function agenda(g, date, again, other = false) {
   });
 }
 
-/** Whether anything fills the day's agenda: Google, or Linear's issues. */
-const plans = () => book.google || book.linear;
 
 function tasks(g, change, again, past = false) {
   if (!plans()) return el('p', { class: 'soft', text: w.noGoogleTasks });
@@ -1943,114 +1941,6 @@ function sayAfter() {
   if (said) showToast(said.left.length ? `${said.text} ${w.linksLeft(said.left)}` : said.text, 'ok', { stay: said.left.length > 0 });
 }
 
-// --- Home ----------------------------------------------------------------------------------------------------
-
-const DAY_SIGNS = { wrote: '✏️', reading: '📖', watching: '🎬', playing: '🎮', listening: '🎵', making: '🧶', with: '👥' };
-/** How many covers Home shows before it's asked for them all. */
-const GOING_SHOWN = 7;
-/** The month Home was left on. */
-let homeAt = '';
-
-/** Everything at a glance (notebookHome.ts). It names no event or task: it may be shown to others. */
-async function showGlance(mine) {
-  const [h, d, now] = await Promise.all([ask('/api/notebook/home'), ask('/api/today').catch(() => null), ask('/api/notebook')]);
-  if (mine !== turn) return;
-  setBook(now);
-  const own = h.days.find((x) => x.date === h.today);
-  const clock = new Date().toTimeString().slice(0, 5);
-  const g = plans() ? d?.google : null;
-  const next = g?.events.filter((e) => e.state !== 'over' && e.start > clock).map((e) => e.start).sort()[0];
-  const says = own ? [own.of && ['✅', w.habitsDone(own.done, own.of)], g && ['🗓️', next ? w.nextAt(next) : w.noMore],
-    g && ['📋', w.tasksLeft([...g.overdue, ...g.dueToday].filter((t) => !t.checked).length)]].filter(Boolean) : [['', w.noDay]];
-  // What is counted stands out: "2 of 4", "21:00".
-  const numbers = (text) => text.split(/(\d[\d:]*(?: (?:of|de) \d+)?)/).map((x, i) => (i % 2 ? el('strong', { text: x }) : x));
-  const covers = el('ul', { class: 'shelf' }, h.going.slice(0, GOING_SHOWN).map((i) => onShelf(i, 'now')));
-  const all = h.going.length > GOING_SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(h.going.length), on: { click: () => {
-    covers.append(...h.going.slice(GOING_SHOWN).map((i) => onShelf(i, 'now')));
-    all.remove();
-    covers.children[GOING_SHOWN].querySelector('a').focus();
-  } } }) : null;
-  const inside = el('div', {}, h.going.length ? [covers, all] : el('p', { class: 'soft', text: w.nothingOn }));
-  const apps = h.apps.length ? el('div', { class: 'my-apps' }, el('ul', { 'aria-label': w.myApps },
-    h.apps.map((a) => el('li', {}, el('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer', title: a.url }, a.image ? el('img', { alt: '', src: `/api/notebook/image?image=${encodeURIComponent(a.image)}`, on: { error: (e) => e.target.replaceWith(el('span', { 'aria-hidden': 'true', text: a.icon })) } }) : el('span', { 'aria-hidden': 'true', text: a.icon }), ` ${a.name} ↗`))))) : null;
-  const going = folding('home-now', w.goingOn, h.going.length, inside, h.going.length ? cardsOrList('home-now', inside) : null).box;
-  const run = (r) => el('li', {}, el('span', { text: r.name }), el('span', { class: 'run' }, r.current ? `🔥 ${w.runOf(r.current, r.weeks)}` : el('span', { class: 'soft', text: w.noStreak }),
-    r.best > r.current ? el('span', { class: 'soft', text: w.bestRun(w.runOf(r.best, r.weeks)) }) : null));
-  turnTo('home', colour('/home'), el('h1', { text: longDay(h.today) }),
-    el('a', { class: 'glance', href: '#/today' }, says.map(([icon, text]) => el('span', {}, icon && el('span', { 'aria-hidden': 'true', text: `${icon} ` }), numbers(text))), el('span', { class: 'glance-go', text: `${w.openToday} →` })),
-    h.week ? el('a', { class: `week-line${h.week.ready ? ' ready' : ''}`, href: to.note(h.week.note) }, el('span', { 'aria-hidden': 'true', text: '🗓️' }),
-      h.week.ready ? el('span', { class: 'about' }, el('strong', { text: w.weekReady }), el('span', { class: 'soft small', text: [w.weekNumber(h.week.n), h.week.left ? w.weekLeft(h.week.left) : ''].filter(Boolean).join(' · ') }))
-        : el('span', { class: 'about' }, el('strong', { text: w.weekNumber(h.week.n) }), el('span', { class: 'soft small', text: weekDates(h.week) })), el('span', { class: 'glance-go', 'aria-hidden': 'true', text: '→' })) : null,
-    going,
-    // Outside the part above, so that it stays when that is folded.
-    apps,
-    el('div', { class: 'two glances' }, folding('home-month', w.theMonth, 0, glanceMonth(h, mine)).box,
-      el('div', {}, h.records.length ? folding('home-streaks', w.streaks, h.records.filter((r) => r.current).length, el('ul', { class: 'runs' }, h.records.map(run))).box : null,
-        folding('home-before', w.thisDay, h.before.length, h.before.length
-          ? el('ul', { class: 'years' }, h.before.map((b) => el('li', {}, el('a', { href: to.note(b.note) }, el('strong', { text: b.date.slice(0, 4) }), el('span', { text: b.text })))))
-          : el('p', { class: 'soft', text: w.noneBefore })).box)));
-}
-
-/** The month: a sign for each thing a day has, and a line as long as the share of its habits done. */
-function glanceMonth(h, mine) {
-  const title = el('strong', { 'aria-live': 'polite' });
-  const room = el('div', {});
-  const says = el('p', { class: 'status bad', role: 'status' });
-  let asked = 0;
-  let month = '';
-  const bar = (share) => {
-    const done = el('span', {});
-    done.style.width = `${Math.round(100 * share)}%`;
-    return el('span', { class: 'glance-bar' }, done);
-  };
-  const cell = (day, known) => {
-    const date = dayOf(day);
-    if (!date.startsWith(month)) return el('td', {});
-    const it = known.get(date);
-    const isToday = date === h.today;
-    const inside = [el('span', { class: 'glance-number', text: String(day.getDate()) }), el('span', { class: 'glance-signs' }, (it?.signs ?? []).map((s) => el('span', { text: DAY_SIGNS[s] }))), it?.of ? bar(it.done / it.of) : null];
-    const label = [longDay(date), ...(it ? [...it.signs.map((s) => w.signs[s]), it.of ? w.habitsDone(it.done, it.of) : ''] : [w.noNoteYet])].filter(Boolean).join(', ');
-    return el('td', { 'aria-current': isToday ? 'date' : null }, it || isToday ? el('a', { href: isToday ? '#/today' : to.note(it.note), 'aria-label': label, title: label }, inside) : el('div', {}, inside));
-  };
-  const draw = (m) => {
-    month = m.month;
-    title.textContent = localDay(`${month}-01`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
-    after.disabled = month >= h.today.slice(0, 7);
-    const known = new Map(m.days.map((x) => [x.date, x]));
-    const [y, mo] = month.split('-').map(Number);
-    const lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
-    const weeks = Math.ceil((lead + new Date(y, mo, 0).getDate()) / 7);
-    const days = (week) => [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(y, mo - 1, 1 - lead + week * 7 + i, 12));
-    const named = (x) => x.toLocaleDateString(locale(), { weekday: 'long' });
-    room.replaceChildren(el('table', { class: 'glance-month' },
-      el('thead', {}, el('tr', {}, days(0).map((x) => el('th', { scope: 'col', abbr: named(x), text: named(x).slice(0, 3) })))),
-      el('tbody', {}, Array.from({ length: weeks }, (_, i) => el('tr', {}, days(i).map((x) => cell(x, known)))))));
-  };
-  const go = async (goal) => {
-    const now = ++asked;
-    try {
-      const m = await ask(`/api/notebook/home-month?month=${goal}`);
-      if (mine !== turn || now !== asked) return;
-      says.textContent = '';
-      homeAt = m.month;
-      draw(m);
-    } catch (e) {
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-    }
-  };
-  const by = (n) => {
-    const [y, mo] = month.split('-').map(Number);
-    return dayOf(new Date(y, mo - 1 + n, 1)).slice(0, 7);
-  };
-  const arrow = (text, label, n) => el('button', { type: 'button', class: 'plain heat-arrow', 'aria-label': label, title: label, text, on: { click: () => void go(by(n)) } });
-  const after = arrow('›', w.monthAfter, 1);
-  draw(h);
-  // Back from a note of another month: that month again.
-  if (homeAt && homeAt < month) void go(homeAt);
-  return [el('div', { class: 'heat-top' }, arrow('‹', w.monthBefore, -1), title, after), room, says,
-    el('p', { class: 'glance-key soft' }, Object.entries(DAY_SIGNS).map(([s, sign]) => el('span', { text: `${sign} ${w.signs[s]}` })), h.records.length ? el('span', {}, bar(0.6), w.barMeans) : null)];
-}
-
 /** Keeps where the notes are read, or what NotesBook opens in; the page follows the first at once. */
 async function opens(choice) {
   const r = await api('POST', '/api/opens', choice).catch(() => null);
@@ -2173,7 +2063,7 @@ async function route(again = false) {
     else if (kind === 'book') showBook(what);
     else if (kind === 'find') await showFound(what, mine);
     else if (inSettings(kind)) await showSettings(kind, what, mine);
-    else if (kind === 'home') await showGlance(mine);
+    else if (kind === 'home') await showGlance(mine, { turnTo });
     else if (kind === 'inbox') await showInbox(mine, { turnTo, tabs });
     else await showToday(mine);
   } catch (e) {
