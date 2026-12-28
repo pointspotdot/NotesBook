@@ -10,6 +10,7 @@ import { hasLinearKey, type LinearApi, linearApi, LinearAuthError, LinearError, 
 import { inOrder, said } from '../linearNotes.ts';
 import { issueChanged, issuesPage } from '../notebookIssues.ts';
 import { loadState } from '../state.ts';
+import { type With, withOnce, withOne, withoutOne } from '../whoWith.ts';
 import { setOrAddProperties } from '../vault/frontmatter.ts';
 import { NoteEditor, NoteError } from '../noteEditor.ts';
 import { addDays, localDate } from '../dates.ts';
@@ -35,7 +36,7 @@ import { type ReadPage, addRecipe, readPage, readRecipes, shop, shoppingLists } 
 import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
-import { addPerson, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
+import { addPerson, namesIn, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
 import { dayLists } from '../notebookDays.ts';
 import { mediaLists } from '../notebookMediaLists.ts';
 import { addDivider, archiveDivider, archived, finishMove, orderInNames, orderNames, renameDivider, restoreDivider } from '../notebookFolders.ts';
@@ -52,7 +53,7 @@ import { WITH_TEMPLATE, addFolders, chooseTemplate, dividerChoices, projectTextF
 import { doPhoneMoves } from '../phoneMoves.ts';
 import { addProjectType, projectTypes, shapes } from '../projectTypes.ts';
 import { copyTemplate, heatHabits, makeTemplate, ownTemplates } from '../templateMaker.ts';
-import { addToList, changeInList, deleteTask, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
+import { addToList, changeInList, changeWho, deleteTask, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
 
 /** The biggest note that can be saved. */
 export const MAX_NOTE_REQUEST = 20_000_000;
@@ -67,6 +68,13 @@ export const SENDS_FILE: Record<string, number> = { [SENDS_PDF]: MAX_PDF, [SENDS
 export type Alone = <T>(job: () => Promise<T>) => Promise<T>;
 
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
+
+/** The tasks page, with the names of who each is with. */
+async function tasksNamed(c: Config, now: Date) {
+  const p = await readTaskPage(c, now);
+  const [overdue, today, next, noDate, old, done] = await Promise.all([p.overdue, p.today, p.next, p.noDate, p.old, p.done].map((l) => namesIn(c, l)));
+  return { ...p, overdue, today, next, noDate, old, done };
+}
 
 export class NotebookApi {
   private editor: { vault: string; editor: NoteEditor } | null = null;
@@ -297,6 +305,15 @@ export class NotebookApi {
           const item = await whoToWrite(c, body, now);
           if (item === null) return json(200, { unknown: true });
           return await change(day, (t) => withSomeone(t, item));
+        }
+        // Who an event of the day or a task is with: someone more, someone less, or only for this time.
+        case 'POST /api/notebook/who': {
+          const link = typeof body?.remove === 'string' ? body.remove : typeof body?.name === 'string' ? await whoToWrite(c, body, now) : '';
+          if (link === null) return json(200, { unknown: true });
+          const item = link && !link.startsWith('[[') ? `[[${link}]]` : link;
+          const to = (w: With | undefined) => (typeof body?.once === 'boolean' ? withOnce(w, body.once) : !item ? w : body.remove ? withoutOne(w, item) : withOne(w, item));
+          const w = await changeWho(c, body, sameDay(), now, edit, to);
+          return json(200, (await namesIn(c, [{ ...(w ? { with: w } : {}) }]))[0]);
         }
         case 'POST /api/notebook/without':
           return await change(sameDay(), (t) => withoutSomeone(t, body?.name));
@@ -600,19 +617,19 @@ export class NotebookApi {
           return json(200, { ok: true });
         }
         case 'GET /api/notebook/tasks':
-          return json(200, await readTaskPage(c, now));
+          return json(200, await tasksNamed(c, now));
         case 'POST /api/notebook/tick':
           await tickInList(c, body, now, edit);
           return json(200, { ok: true });
         case 'POST /api/notebook/add-task':
           await addToList(c, body, edit);
-          return json(200, await readTaskPage(c, now));
+          return json(200, await tasksNamed(c, now));
         case 'POST /api/notebook/change-task':
           await changeInList(c, body, edit);
-          return json(200, await readTaskPage(c, now));
+          return json(200, await tasksNamed(c, now));
         case 'POST /api/notebook/delete-task':
           await deleteTask(c, body, now, edit);
-          return json(200, await readTaskPage(c, now));
+          return json(200, await tasksNamed(c, now));
         case 'POST /api/notebook/file':
           return json(200, { note: await notebook.fileNote(c, body?.note, body?.folder) });
         default:

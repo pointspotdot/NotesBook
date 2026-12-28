@@ -72,7 +72,8 @@ Linear estiver ligado.
 ## Mudar o estado de uma issue
 
 O visto só diz que uma issue está feita. Para os outros estados (In Progress, In Review e outros que a tua equipa tenha),
-escolhe **Mudar** ao lado da issue em **Hoje** ou em **Tarefas**, no caderno, e depois **Mudar o estado**. O Linear muda logo. No Obsidian, usa
+escolhe **Mudar** ao lado da issue em **Hoje** ou em **Tarefas**, no caderno, e depois **Mudar o estado**. O Linear muda logo.
+No telemóvel, toca no estado, no separador das issues; segue na atualização seguinte. No Obsidian, usa
 o quadro aqui em baixo, ou o `state` na nota da issue.
 
 ## Mudar a data e a prioridade

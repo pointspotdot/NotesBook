@@ -456,6 +456,21 @@ test('recurring: ticks are sent, text and date edits are not (and are put back)'
   assert.ok(status.some((w) => w.includes('repete-se')));
 });
 
+test('a task written here does not repeat, also in a list of repeating ones: it can be changed and deleted', async () => {
+  await run();
+  await edit(`${T}/Casa.md`, '%% vault-sync:start tarefas %%\n', '%% vault-sync:start tarefas %%\n- [ ] Agradecer 📅 2026-12-01\n');
+  await run();
+  await run();
+  assert.match(await mirror('Casa'), /^- \[ \] Agradecer 📅 2026-12-01 %%t\d+%%\n$/, 'no 🔁, now or later');
+  await edit(`${T}/Casa.md`, '- [ ] Agradecer', '- [ ] Agradecer a todas');
+  await run();
+  assert.ok(google.find('Agradecer a todas'));
+  await edit(`${T}/Casa.md`, '- [ ] Agradecer', '- [-] Agradecer');
+  await run();
+  assert.equal(await mirror('Casa'), '');
+  assert.ok(google.writes.some((w) => /delete/i.test(JSON.stringify(w))), JSON.stringify(google.writes));
+});
+
 test('an occurrence that disappears from Google leaves the mirror, without completing anything', async () => {
   config.taskLists[0].recurring = false;
   google.add('L_tarefas', 'Regar', { due: '2026-12-01T00:00:00.000Z' });

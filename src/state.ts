@@ -5,6 +5,7 @@ import type { NoteState } from './agenda.ts';
 import { addDays } from './dates.ts';
 import { type EventNoteState, pruneEventNotes } from './eventNotes.ts';
 import type { TaskSyncState } from './tasks/sync.ts';
+import { pruneWho, type WhoStore } from './whoWith.ts';
 
 export interface TaskRef {
   /** Left out: a Google task. 'linear': a Linear issue (account '', listId: its team, taskId: the issue). */
@@ -12,6 +13,15 @@ export interface TaskRef {
   account: string;
   listId: string;
   taskId: string;
+}
+
+/** A coming event with someone, for their page here and on the phone. `start`: HH:MM, unless it lasts all day. */
+export interface AheadEvent {
+  date: string;
+  start?: string;
+  title: string;
+  calendar: string;
+  who: string[];
 }
 
 export interface State {
@@ -25,6 +35,10 @@ export interface State {
   lastWarnings: string[];
   /** Event notes (feature 2), by account/calendar/event ID. */
   eventNotes: Record<string, EventNoteState>;
+  /** Who the tasks and the events are with (whoWith.ts). */
+  who?: WhoStore;
+  /** The next events that repeat with someone (whoAhead.ts): what they were asked for, and when. */
+  whoAhead?: { asked: string; at: string; events: AheadEvent[] };
   /** Feature 3: tasks synced with mirror notes and tagged lines. */
   taskSync?: TaskSyncState;
   /**
@@ -137,6 +151,7 @@ export function shortId(state: State, ref: TaskRef): string {
 /** Forgets notes older than the tick window, and tasks no remembered note refers to. */
 export function pruneState(state: State, today: string, keepDays: number): void {
   pruneEventNotes(state.eventNotes, today);
+  pruneWho(state.who ?? {}, today);
   const oldest = addDays(today, -keepDays);
   for (const date of Object.keys(state.notes)) if (date < oldest) delete state.notes[date];
   for (const date of Object.keys(state.habitWrites ?? {})) if (date < oldest) delete state.habitWrites![date];

@@ -16,10 +16,10 @@ enum class Refusal { LINE_SAYS_MORE, NOT_A_BIRTHDAY, NOT_BY_HAND, MOVING, NOT_A_
 
 class Refused(val why: Refusal) : Exception(why.name)
 
-data class Event(val time: String, val title: String, val calendar: String, val over: Boolean)
+data class Event(val time: String, val title: String, val calendar: String, val over: Boolean, /** What its line is known by ([WhoWith.eventKey]). */ val key: String = "", val with: With? = null)
 
 /** `due`: as the note writes it, for one that is overdue. */
-data class DayTask(val id: String, val title: String, val list: String, val due: String?, val checked: Boolean, /** Its own page, for a Linear issue. */ val url: String? = null)
+data class DayTask(val id: String, val title: String, val list: String, val due: String?, val checked: Boolean, /** Its own page, for a Linear issue. */ val url: String? = null, val with: With? = null)
 
 data class Agenda(val events: List<Event>, val tasks: List<DayTask>)
 
@@ -180,7 +180,7 @@ object DayNote {
     /** Whether the day has the task ticked, as src/habitTasks.ts finds it; null when it isn't in the day. In two lists, one tick is enough. */
     fun taskTicked(text: String, title: String): Boolean? {
         val asked = titleKey(title).ifEmpty { return null }
-        return text.split(Regex("\r?\n")).mapNotNull { TICKED.find(it)?.destructured }
+        return text.split(Regex("\r?\n")).mapNotNull { TICKED.find(WhoWith.split(it).first)?.destructured }
             .filter { (_, said) -> titleKey(said).let { it == asked || it.startsWith("$asked · ") } }.takeIf { it.isNotEmpty() }?.any { (box) -> box != " " }
     }
 
@@ -308,17 +308,17 @@ object DayNote {
         val events = mutableListOf<Event>()
         val tasks = mutableListOf<DayTask>()
         for (raw in lines) {
-            val line = QUOTE.replaceFirst(raw, "")
+            val (line, with) = WhoWith.split(QUOTE.replaceFirst(raw, ""))
             val t = TASK.find(line)
             if (t != null) {
                 val (box, title, list, due, _, id) = t.destructured
-                tasks += DayTask(id, titleText(title), plainText(list), due.ifEmpty { null }, box != " ", LINKED.find(title)?.groupValues?.get(2))
+                tasks += DayTask(id, titleText(title), plainText(list), due.ifEmpty { null }, box != " ", LINKED.find(title)?.groupValues?.get(2), with)
                 continue
             }
             val e = EVENT.find(line) ?: continue
             val (time, title, calendar) = e.destructured
             val end = if ('–' in time) TIMES.find(time)?.groupValues?.get(1) else null
-            events += Event(time, LINK.find(title)?.groupValues?.get(2) ?: plainText(title), plainText(calendar), end != null && end != "00:00" && end <= clock)
+            events += Event(time, LINK.find(title)?.groupValues?.get(2) ?: plainText(title), plainText(calendar), end != null && end != "00:00" && end <= clock, WhoWith.eventKey(raw).orEmpty(), with)
         }
         return Agenda(events, tasks)
     }
@@ -331,7 +331,7 @@ object DayNote {
             val nl = text.indexOf('\n', pos).let { if (it < 0 || it >= s.end) s.end else it }
             val raw = text.substring(pos, nl).removeSuffix("\r")
             val line = QUOTE.replaceFirst(raw, "")
-            val m = TASK.find(line)
+            val m = TASK.find(WhoWith.split(line).first)
             if (m != null && m.groupValues[6] == id && titleText(m.groupValues[2]).trim() == title.trim()) {
                 val box = pos + (raw.length - line.length) + "- [".length
                 return text.substring(0, box) + (if (checked) "x" else " ") + text.substring(box + 1)
@@ -340,6 +340,16 @@ object DayNote {
         }
         throw Refused(Refusal.TASK_CHANGED)
     }
+
+    /** The note with other people on an event's line, by its key, or on a task's, by its number. */
+    fun withWho(text: String, at: String, to: With?): String = withLine(text, "agenda") { raw ->
+        val task = TASK.find(QUOTE.replaceFirst(WhoWith.split(raw).first, ""))
+        if ((task?.groupValues?.get(6) ?: WhoWith.eventKey(raw)) == at) WhoWith.lineWith(raw, to) else null
+    } ?: throw Refused(Refusal.TASK_CHANGED)
+
+    /** Who the day's events are with, and isn't said to have been there. */
+    fun planned(text: String, events: List<Event>): List<String> =
+        with(text).map(::key).toSet().let { there -> events.flatMap { it.with?.who.orEmpty() }.distinctBy(::key).filter { key(it) !in there } }
 
     /** A task's words on one line; [had] is what it said before, whose own signs may stay. */
     fun taskWords(title: String, had: String = ""): String {

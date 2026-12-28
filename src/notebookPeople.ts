@@ -7,6 +7,11 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { safeName } from './capture.ts';
 import type { Config } from './config.ts';
+import { loadState } from './state.ts';
+import { noteAgenda } from './notebookDay.ts';
+import { type PageTask, readTaskPage } from './notebookTasks.ts';
+import { linkSaid, splitWith, type With } from './whoWith.ts';
+import { dailyNote, mirrorNote } from './vault/roles.ts';
 import { addDayMedia, dayListWithout, linkTarget, mediaKey } from './dailyMedia.ts';
 import { localDate } from './dates.ts';
 import { TEXTS } from './i18n.ts';
@@ -22,7 +27,7 @@ import { readListProperty, readProperty } from './vault/frontmatter.ts';
 import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
-type C = Where & Pick<Config, 'language'>;
+type C = Where & Pick<Config, 'language'> & Partial<Pick<Config, 'taskLists' | 'stateDir'>>;
 const WITH = 'with';
 const WHO = /^(who with|com quem)$/i;
 const REMEMBER = /^(things to remember|to remember|coisas a lembrar|a lembrar)$/i;
@@ -168,8 +173,35 @@ export async function readPeople(c: C, now: Date): Promise<{ people: PersonCard[
   };
 }
 
+/** Who a task or an event is with, to show: the names, and their notes when they have one. */
+export interface Named {
+  who: { name: string; link: string; note?: string }[];
+  once?: true;
+}
+/** Says the names in what has people: tasks or events. The people's notes are only read when something has. */
+export async function namesIn<T extends { with?: With }>(c: Where, items: T[]): Promise<(Omit<T, 'with'> & { with?: Named })[]> {
+  const find = items.some((t) => t.with) ? finder(await peopleNotes(c)) : () => undefined;
+  return items.map(({ with: w, ...t }) => ({
+    ...t,
+    ...(w ? { with: { who: w.who.map((link) => ({ ...linkSaid(link), link })).map(({ name, link, target }) => ({ name, link, ...(find({ name: nameOf(target), target }) ? { note: find({ name: nameOf(target), target }) } : {}) })), ...(w.once ? { once: true } : {}) } } : {}),
+  }));
+}
+
+/** A coming event with someone. */
+export interface PersonEvent {
+  date: string;
+  start?: string;
+  title: string;
+  /** The others it is with. */
+  others: string[];
+}
+
 export interface PersonPage {
   person: PersonCard;
+  /** What is still to do with them, by its day; left out when there's nothing. */
+  tasks?: (Omit<PageTask, 'with'> & { listName: string; with?: Named })[];
+  /** Today's events and the next ones with them; left out when there are none. */
+  events?: PersonEvent[];
   /** The days together, the newest first. */
   days: { date: string; note: string }[];
   /** The other notes that link to them, the newest first. */
@@ -180,26 +212,55 @@ export interface PersonPage {
 export async function readPerson(c: C, note: string, text: string, now: Date): Promise<PersonPage | null> {
   if (!isPerson(c, note, text)) return null;
   const find = finder(await peopleNotes(c));
+  const is = (link: string) => find({ name: nameOf(linkSaid(link).target), target: linkSaid(link).target }) === note;
+  const { tasks, events, own } = await plansWith(c, is, now);
   const days = (await dayNotes(c)).filter((d) => whoIn(d.text).some((who) => find(who) === note)).map(({ date, note: at }) => ({ date, note: at })).reverse();
   const together = new Set([note, ...days.map((d) => d.note)]);
   const templates = tidy(c.vault.templatesFolder);
   const others = (await under(c.vaultPath, '')).notes.filter((n) => !together.has(n) && !(templates && n.startsWith(`${templates}/`)));
   const mine = await Promise.all(others.map(async (n) => {
-    const its = await read(c, n);
+    const text = await read(c, n);
+    // The lists' notes and today's say it above already; what else they say of them is still theirs.
+    const its = own.has(n) ? text.split('\n').map((l) => splitWith(l).text).join('\n') : text;
     return !/^(guide|guia)$/i.test(said(its, 'type')) && [...its.matchAll(/\[\[([^\]|#^]+)/g)].some((m) => find({ name: nameOf(m[1]), target: m[1] }) === note);
   }));
   return {
-    person: cardOf(note, text, localDate(now)), days,
+    person: cardOf(note, text, localDate(now)), ...(tasks.length ? { tasks } : {}), ...(events.length ? { events } : {}), days,
     mentions: (await itemsOf(c.vaultPath, others.filter((_, i) => mine[i]))).sort(newestFirst).map((n) => ({ ...n, folder: n.note.includes('/') ? n.note.split('/')[0] : '' })),
   };
 }
 
+/** What is still to do and to come with a person, and the notes that say it. */
+async function plansWith(c: C, is: (link: string) => boolean, now: Date): Promise<{ tasks: NonNullable<PersonPage['tasks']>; events: PersonEvent[]; own: Set<string> }> {
+  const lists = c.taskLists ?? [];
+  const today = dailyNote(c.vault, localDate(now));
+  const has = (w: With | undefined) => w?.who.some(is) === true;
+  const page = await readTaskPage({ ...c, taskLists: lists }, now);
+  const tasks = [...page.overdue, ...page.today, ...page.next, ...page.noDate].filter((t) => !t.checked && has(t.with));
+  const names = new Map(page.lists.map((l) => [l.key, l.name]));
+  const others = (who: string[]) => who.filter((l) => !is(l)).map((l) => linkSaid(l).name);
+  const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const inDay = noteAgenda(await read(c, today), localDate(now), clock)?.events ?? [];
+  const ahead = c.stateDir ? ((await loadState(c.stateDir).catch(() => null))?.whoAhead?.events ?? []) : [];
+  return {
+    tasks: (await namesIn(c, tasks)).map((t) => ({ ...t, listName: names.get(t.list) ?? t.listName ?? '' })),
+    events: [
+      ...inDay.filter((e) => e.state !== 'over' && has(e.with)).map((e) => ({ date: localDate(now), ...(e.start ? { start: e.start } : {}), title: e.title, others: others(e.with!.who) })),
+      ...ahead.filter((e) => e.date > localDate(now) && e.who.some(is)).map((e) => ({ date: e.date, ...(e.start ? { start: e.start } : {}), title: e.title, others: others(e.who) })),
+    ],
+    own: new Set([today, ...lists.map((l) => mirrorNote(c.vault, l.note))]),
+  };
+}
+
 /** Who can be chosen, and who the day's note has. `makes`: whether there is a folder for a new person's note. */
-export async function readWith(c: C, day: string): Promise<{ known: string[]; today: { name: string; note?: string }[]; makes: boolean; there: boolean }> {
+export async function readWith(c: C, day: string): Promise<{ known: string[]; today: { name: string; note?: string }[]; makes: boolean; there: boolean; /** In the day's events, and not said to have been there yet. */ planned?: string[] }> {
   const people = await peopleNotes(c);
   const find = finder(people);
   const text = await fs.readFile(path.join(c.vaultPath, day), 'utf8').catch(() => null);
+  const there = new Set(whoIn(text ?? '').map((x) => nameKey(x.name)));
+  const planned = [...new Set((noteAgenda(text ?? '', '2000-01-01', '00:00')?.events ?? []).flatMap((e) => (e.with?.who ?? []).map((l) => linkSaid(l).name)))].filter((n) => !there.has(nameKey(n)));
   return {
+    ...(planned.length ? { planned } : {}),
     known: people.map((p) => nameOf(p.note)), makes: tidy(c.vault.peopleFolder) !== '', there: text !== null,
     today: whoIn(text ?? '').map((who) => ({ name: who.name, ...(find(who) ? { note: find(who) } : {}) })),
   };

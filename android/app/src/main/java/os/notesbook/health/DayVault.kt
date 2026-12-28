@@ -82,6 +82,7 @@ import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
 import os.notesbook.health.log.Trash
 import os.notesbook.health.log.SETTINGS_FILE_NAME
+import os.notesbook.health.log.With
 import java.io.File
 import java.lang.ref.SoftReference
 import java.text.Normalizer
@@ -311,13 +312,20 @@ class DayVault(private val context: Context, private val tree: Uri) {
         return pictures(said + plays.mapNotNull { t -> t.cover?.let { t.path to it } }).mapKeys { DayNote.key(it.key.removeSuffix(".md")) } to places + plays.associate { DayNote.key(it.name) to it.kind } + kinds
     }
 
+    /** The albums with these names whose name says the artist too, by it: what each is called, and by whom. */
+    fun albums(names: Set<String>): Map<String, Title> {
+        val words = layout?.media ?: return emptyMap()
+        return layout?.dividers.orEmpty().filter { it.kind == "shelf" }.flatMap { d -> notes(d.folder).filter { DayNote.key(it.name) in names } }
+            .mapNotNull { n -> once("title ${words.hashCode()}", n) { Shelf.title(n.path, it, words) } }.filter { it.kind == "music" && it.creator != null }.associateBy { DayNote.key(it.file) }
+    }
+
     /** The projects in progress or paused, by name. */
     private fun openProjects(): List<Project> = layout?.dividers.orEmpty().filter { it.kind in listOf("crafts", "projects", "area", "systems", "list") && !it.archive && it.folder.isNotEmpty() }
         .flatMap { d -> notes(d.folder).together { n -> once("project", n) { Projects.project(n.path, it) } } }.filter { it.state == "now" || it.state == "paused" }.sortedBy { DayNote.key(it.name) }
 
     /** What there is of a kind to say it was watched, read or worked on: what's going on first, then what's wanted. */
     fun known(kind: String): List<String> = if (kind == "project") openProjects().map { it.name }.distinct() else
-        listOf("now", "want", "none", "done", "dropped").let { order -> titles().filter { it.kind == (if (kind in Seen.PLAYS) "liveplay" else kind) }.sortedWith(compareBy<Title> { order.indexOf(it.shelf) }.thenBy { DayNote.key(it.name) }) }.map { it.name }.distinct()
+        listOf("now", "want", "none", "done", "dropped").let { order -> titles().filter { it.kind == (if (kind in Seen.PLAYS) "liveplay" else kind) }.sortedWith(compareBy<Title> { order.indexOf(it.shelf) }.thenBy { DayNote.key(it.file) }) }.map { it.file }.distinct()
 
     /** Writes in the day what was watched, read, played, listened to or made. A title's note goes on, is finished, or is made. */
     fun addSeen(date: LocalDate, kind: String, title: String, finished: Boolean, rating: Int, /** An actual play's game, when it has no note yet. */ system: String? = null): Unit = synchronized(LOCK) {
@@ -521,7 +529,11 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val p = read(note)?.let { People.person(note, it, folder, null, today) } ?: return null
         val days = notes(l.folder).filter { l.dayOf(it.path) != null }.together { n -> Triple(l.dayOf(n.path)!!, n.path, once("with", n, DayNote::with).orEmpty()) }
         val all = listed().sortedWith(compareByDescending<Listed> { it.changed }.thenBy { DayNote.key(it.name) })
-        return People.about(note, p.next, days, all.together { n -> n.path to once("links", n, People::links).orEmpty() }).copy(who = p)
+        val now = LocalTime.now().let { "%02d:%02d".format(it.hour, it.minute) }
+        val (tasks, events) = People.plans(note, tasks(today, emptySet()), day(today)?.let { DayNote.agenda(it, now) }, l.eventsWho.ahead, today)
+        val own = l.lists.map { it.note }.toSet() + listOfNotNull(l.note(today))
+        return People.about(note, p.next, days, all.together { n -> n.path to (if (n.path in own) once("linksApart", n, People::linksApart) else once("links", n, People::links)).orEmpty() })
+            .copy(who = p, tasks = tasks, events = events)
     }
 
     /** What is made by hand in a divider, its patterns, and the photos by note. */
@@ -864,6 +876,14 @@ class DayVault(private val context: Context, private val tree: Uri) {
     fun changeList(note: String, to: (String) -> String) {
         require(layout?.lists.orEmpty().any { it.note == note }) { "Not one of the task lists: $note" }
         change(note, to = to)
+    }
+
+    /** Changes who a task is with: in its list, for one that has it, and in today. The PC gives them to the next times of one that repeats. */
+    fun taskWho(t: ListTask, to: With?) {
+        fun inDay() = changeDay(LocalDate.now()) { DayNote.withWho(it, t.id!!, to) }
+        if (t.list.isEmpty()) return inDay()
+        changeList(t.list) { TaskPage.withWho(it, t, to) }
+        runCatching { inDay() }
     }
 
     /** Ticks or unticks a box of any note. */

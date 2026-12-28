@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A note read with a PDF beside it: the note's `source` property names the PDF, as a kit's does, and `page` is where
-// the reading is. A note about a book on paper can keep its page too.
+// the reading is.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,6 @@ import { detailKeys } from './mediaDetails.ts';
 import { type Where, byName, entries, fold } from './notebook.ts';
 import { findBook } from './notebookSystems.ts';
 import { NoteError } from './noteEditor.ts';
-import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { safeName } from './capture.ts';
 import { readListProperty, readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 
@@ -32,7 +31,7 @@ export interface Reading {
   page: number | null;
   /** How many the book has, when the note says so. */
   pages: number | null;
-  /** The page can be written down: there is a PDF, or the note is about a book. */
+  /** The page can be written down: there is a PDF to open at it. */
   reads: boolean;
 }
 
@@ -41,10 +40,9 @@ export async function readingOf(c: Where & Pick<Config, 'language'>, text: strin
   const said = KEYS.map((k) => pdfIn(text, k)).find((v) => v !== undefined);
   const book = said === undefined ? null : await findBook(c, said);
   const page = number(readProperty(text, pageKey(c.language)));
-  const type = mediaType(readProperty(text, mediaKeys(t).type) ?? '', t);
   return {
     book, lost: said !== undefined && !book ? said : null, page, pages: number(readProperty(text, detailKeys(t).pages)),
-    reads: book !== null || page !== null || (type !== null && type === t.mediaTypes[0]),
+    reads: book !== null,
   };
 }
 

@@ -9,6 +9,7 @@ import { localDate } from './dates.ts';
 import { texts } from './i18n.ts';
 import { type Cover, dayWords, entries, linkedNotes, MEDIA_KINDS, pictures } from './notebook.ts';
 import { waiting } from './notebookInbox.ts';
+import { type Named, namesIn } from './notebookPeople.ts';
 import { type PageTask, readTaskPage } from './notebookTasks.ts';
 import { NoteError } from './noteEditor.ts';
 import { addUpdate, projectAfter } from './projects.ts';
@@ -57,10 +58,10 @@ export async function weekNotes(c: Pick<Config, 'vaultPath' | 'vault'>): Promise
 }
 
 /** What is still to clear now: the notes in the inboxes, and the tasks late. */
-async function toClear(c: C, now: Date): Promise<{ date: string; notes: number; overdue: (PageTask & { listName: string })[] }> {
+async function toClear(c: C, now: Date): Promise<{ date: string; notes: number; overdue: (Omit<PageTask, 'with'> & { listName: string; with?: Named })[] }> {
   const [notes, tasks] = await Promise.all([waiting(c), readTaskPage(c, now)]);
   const names = new Map(tasks.lists.map((l) => [l.key, l.name]));
-  return { date: tasks.date, notes, overdue: tasks.overdue.filter((t) => !t.checked).map((t) => ({ ...t, listName: t.listName ?? names.get(t.list) ?? '' })) };
+  return { date: tasks.date, notes, overdue: (await namesIn(c, tasks.overdue.filter((t) => !t.checked))).map((t) => ({ ...t, listName: t.listName ?? names.get(t.list) ?? '' })) };
 }
 
 export interface WeekPage extends Week {

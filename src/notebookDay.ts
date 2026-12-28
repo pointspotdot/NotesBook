@@ -4,7 +4,7 @@
 // note, and a task ticked here is sent by its next refresh (agenda.ts).
 
 import { promises as fs } from 'node:fs';
-import { type AgendaTask, type DayEvent, LINKED } from './agenda.ts';
+import { type AgendaTask, type DayEvent, LINKED, lineKey } from './agenda.ts';
 import type { Config } from './config.ts';
 import { dayLists, linkTarget } from './dailyMedia.ts';
 import { addDays, localDate } from './dates.ts';
@@ -19,9 +19,10 @@ import { NoteError } from './noteEditor.ts';
 import { readListProperty, readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { dailyNote, vaultFile } from './vault/roles.ts';
 import { findSection, replaceSection } from './vault/sections.ts';
+import { lineWith, splitWith, type With } from './whoWith.ts';
 
 export interface NoteAgenda {
-  events: (Omit<DayEvent, 'event'> & { title: string; calendar: string; note?: string })[];
+  events: (Omit<DayEvent, 'event'> & { title: string; calendar: string; note?: string; with?: With; /** What its line is known by (lineKey). */ key: string })[];
   tasks: AgendaTask[];
   /** What the refresh warned of (an account to sign in again, Google out of reach). */
   says?: string;
@@ -69,11 +70,12 @@ export function noteAgenda(note: string, today: string, clock: string): NoteAgen
   const events: NoteAgenda['events'] = [];
   const tasks: AgendaTask[] = [];
   let next = false;
-  for (const line of lines.map(unquoted)) {
+  for (const said of lines.map(unquoted)) {
+    const { text: line, with: who } = splitWith(said);
     const task = TASK.exec(line);
     if (task) {
       const due = task[4] ? dayWritten(task[4], today) : today;
-      tasks.push({ id: task[6], ...titleOf(task[2]), list: plain(task[3]), due: due ?? today, checked: task[1] !== ' ', ...(task[5] ? { recurring: true } : {}) });
+      tasks.push({ id: task[6], ...titleOf(task[2]), list: plain(task[3]), due: due ?? today, checked: task[1] !== ' ', ...(task[5] ? { recurring: true } : {}), ...(who ? { with: who } : {}) });
       continue;
     }
     const event = EVENT.exec(line);
@@ -85,7 +87,7 @@ export function noteAgenda(note: string, today: string, clock: string): NoteAgen
     const over = timed && at.end !== undefined && at.end !== '00:00' && at.end <= clock;
     const state = !timed ? 'allDay' : over ? 'over' : next ? 'later' : 'next';
     if (state === 'next') next = true;
-    events.push({ state, ...at, title: link ? link[2] : plain(event[2]), calendar: plain(event[3]), ...(link ? { note: `${link[1]}.md` } : {}) });
+    events.push({ state, ...at, title: link ? link[2] : plain(event[2]), calendar: plain(event[3]), ...(link ? { note: `${link[1]}.md` } : {}), ...(who ? { with: who } : {}), key: lineKey(said)! });
   }
   const says = lines.find((l) => /^⚠️ NotesBook: /u.test(l))?.replace(/^⚠️ NotesBook: /u, '');
   return { events, tasks, ...(says ? { says } : {}) };
@@ -98,12 +100,23 @@ export const taskTicked = (note: string, id: unknown, title: unknown, checked: u
 /** The same, with any mark: `-` for the refresh to delete it in Google. */
 export function taskMarked(note: string, id: unknown, title: unknown, mark: 'x' | ' ' | '-' | undefined): string {
   const lines = findSection(note, 'agenda')?.lines ?? [];
-  const at = lines.findIndex((l) => {
-    const m = TASK.exec(unquoted(l));
-    return m && m[6] === id && titleOf(m[2]).title.trim() === String(title).replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
-  });
+  const at = lines.findIndex(isTask(id, title));
   if (at < 0 || !mark) throw new NoteError('This task has just changed in the note. Try again.');
   lines[at] = lines[at].replace(/- \[[ xX]\]/, `- [${mark}]`);
+  return replaceSection(note, 'agenda', lines)!;
+}
+
+const isTask = (id: unknown, title: unknown) => (l: string): boolean => {
+  const m = TASK.exec(splitWith(unquoted(l)).text);
+  return m !== null && m[6] === id && titleOf(m[2]).title.trim() === String(title).replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
+};
+
+/** The day's note with other people on an event's line (`event`: its key) or on a task's. */
+export function dayWho(note: string, on: { event?: unknown; id?: unknown; title?: unknown }, to: (w: With | undefined) => With | undefined): string {
+  const lines = findSection(note, 'agenda')?.lines ?? [];
+  const at = lines.findIndex(on.event === undefined ? isTask(on.id, on.title) : (l) => lineKey(l) === on.event);
+  if (at < 0) throw new NoteError(on.event === undefined ? 'This task has just changed in the note. Try again.' : 'This event has just changed in the note. Try again.');
+  lines[at] = lineWith(lines[at], to(splitWith(lines[at]).with));
   return replaceSection(note, 'agenda', lines)!;
 }
 

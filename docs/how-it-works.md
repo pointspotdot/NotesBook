@@ -62,6 +62,10 @@ day's events and its tasks side by side (with the snippet: two columns, one on a
   1, 2, 4… minutes.
 - **Events** that are over are struck through, and the next one is marked ▶, as of the last refresh. An event with a
   note links to it.
+- **People:** `@[[Ana]]` after an event's title, `Dentist @[[Ana]] · *Personal*`, says who it's with. NotesBook keeps it
+  on that line, and gives it to the next times of an event that repeats; `@1×` after the names keeps them for this time
+  only. Nothing is written in Google Calendar, and its guests aren't read. The person doesn't count as having been there
+  until you say so, in **Who with**.
 - **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
 - **In progress:** what the day is on, as small cards in one callout: the notes its lists link to. Media: the media
@@ -201,9 +205,11 @@ On the **Tasks** screen, choose which Google Tasks lists to sync, each with a ta
   then those completed in the last 7 days.
 - **Delete a task:** write `- [-]` instead of `- [ ]`, in the list, in the day's agenda or on a tagged line. The next
   refresh deletes it in Google, without asking, and takes the line out; a tagged line stays in your note, as `- [-]`.
-  In the notebook, each task has a bin, which asks first. Without internet the mark waits. A task known to repeat, or
+  In the notebook, a task has a bin, in Today and on the tasks' page, which asks first. One that repeats and a Linear
+  issue have none. Without internet the mark waits. A task known to repeat, or
   one with subtasks, isn't deleted: the status line says so, and it's done in Google Tasks. Google doesn't tell
-  NotesBook which tasks repeat, so mark their lists as recurring.
+  NotesBook which tasks repeat, so mark their lists as recurring. A task you write here never counts as one that repeats,
+  whatever its list.
 - **Tagged tasks** anywhere else in the vault: `- [ ] Call [[Alex]] about the boiler #gtask/home 📅 2026-12-05`. On
   these lines NotesBook only changes the checkbox and the date, and adds the hidden ID at the end. Everything else is
   the task's title, kept exactly as you wrote it. Removing the tag completes the task. Lines in templates and inside
@@ -218,6 +224,10 @@ On the **Tasks** screen, choose which Google Tasks lists to sync, each with a ta
 - **Reopened tasks:** a task completed long ago, or completed by deleting its line, comes back to the list note if
   it's reopened in Google Tasks (by hand, or by a tool that reopens a task when there's something new to do).
 - **Subtasks** aren't synced: they stay in Google Tasks, and the status line mentions them.
+- **People:** `@[[Ana]]` after a task's words says who it's with, in any of its places:
+  `- [ ] Return the book @[[Ana]] 📅 2026-12-05`. The others follow at the next refresh, and Google never sees it. For a
+  task in a list marked as recurring, the people stay for the next times, by the list and the title. `@1×`, or `@1x`,
+  after them says that they are only for this time.
 
 Other lists, and accounts with **Tasks** off, are never written to.
 
@@ -390,6 +400,11 @@ In `listening`, a link can be:
 | `[[Kind of Blue]]` | the album's note, when the name is an album's |
 | `[[Radiolab]]` | the podcast's note, type `podcast` |
 
+An album is shown by its title, with the artist beside or below it: in the notebook, on the phone, and in Obsidian in the
+Media note's tables, on the Home note and in the links NotesBook writes in the day. The note keeps its whole name,
+`Kind of Blue - Miles Davis`, and that is what Obsidian's file list shows. For this, the note needs its `creator`. If your
+Media note is from before this, **Settings → Obsidian → Vault check** has a **Fix** for its tables.
+
 A name that could be more than one of them is, in this order: a well-known artist, a well-known album, a well-known
 podcast, any artist, then an album or a podcast. When it comes out wrong, change the note's `type`: it's looked up again.
 When a site can't be reached, the note waits for a later refresh that day; from the next day it's an artist. A
@@ -494,10 +509,10 @@ from, and under them what it's about.
     publication Google knows of; a year you write is kept), and the rest from an edition in the vault's language
     when there is one. The title is the note's name, without the signs a file name can't have: a book called
     "One / Two" is found as "One Two";
-  - films and series on [TMDB](https://www.themoviedb.org), with a free key set on the **Apps** screen (an API key or
+  - films and series on [TMDB](https://www.themoviedb.org), with a free key set on the **Media apps** screen (an API key or
     a read access token);
   - games on [IGDB](https://www.igdb.com), with a free Twitch app's **Client ID** and **Client Secret**, both set on
-    the **Apps** screen. To make one: on [dev.twitch.tv](https://dev.twitch.tv/console/apps) (with two-factor sign-in
+    the **Media apps** screen. To make one: on [dev.twitch.tv](https://dev.twitch.tv/console/apps) (with two-factor sign-in
     turned on in Twitch), **Register Your Application**: any name, OAuth Redirect URL `http://localhost`, category
     Application Integration, client type Confidential; then **New Secret**;
   - albums and EPs on [MusicBrainz](https://musicbrainz.org), with the cover from the
@@ -542,7 +557,7 @@ from, and under them what it's about.
   looked up again; the note gets the empty `creator` and `year` properties to write them in. A name that isn't the
   title, or puts two languages' titles together, finds nothing: rename the note, or write the author.
 
-Your profiles on media apps are set on the **Apps** screen; each refresh lists them, grouped by type, under **My
+Your profiles on media apps are set on the **Media apps** screen; each refresh lists them, grouped by type, under **My
 accounts** in the media hub, so the Home note can embed them. A Home made by the vault check's Fix embeds them, and
 the hub's **▶️ Now**. These blocks need the Dataview plugin.
 
@@ -592,7 +607,7 @@ with its cover, status and since when, each project with 🧶 and its last updat
 %% vault-sync:end progress %%
 ```
 
-Under the cards, your accounts on media apps (the **Apps** screen) are on one line, each after the icon of its
+Under the cards, your accounts on media apps (the **Media apps** screen) are on one line, each after the icon of its
 site. NotesBook asks the site itself for it, once every three months, by its front page and never by your profile's
 address, and keeps it in `_files/apps`, beside your media. Where a site has none, or refuses, there's the type's emoji.
 

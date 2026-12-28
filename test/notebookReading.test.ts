@@ -34,8 +34,8 @@ test('what a note says it reads: its PDF, the page and how many there are', asyn
   for (const v of ['[[emma.pdf#page=3|Emma]]', 'Emma.pdf', '["[[Media/_files/Emma.pdf]]"]', '\n  - "[[Other]]"\n  - "[[Emma.pdf]]"']) assert.equal((await of(`source: ${v}`)).book, 'Media/_files/Emma.pdf', v);
   assert.equal((await of('source: https://example.com/a.pdf\npdf: "[[Shawl.pdf]]"')).book, 'Crafts/_files/Shawl.pdf');
   assert.deepEqual(await of('source: "[[Lost.pdf]]"'), { book: null, lost: 'Lost.pdf', page: null, pages: null, reads: false });
-  // A book on paper keeps its page; any other note has none to keep.
-  assert.equal((await of('type: book')).reads, true);
+  // The page is asked for only where a PDF opens at it: not for a book on paper.
+  for (const yaml of ['type: book', 'type: book\npage: 12\npages: 200']) assert.equal((await of(yaml)).reads, false, yaml);
   assert.equal((await of('type: film')).reads, false);
   assert.equal((await readingOf(c, 'No properties')).reads, false);
   assert.equal((await of('page: twelve')).page, null);

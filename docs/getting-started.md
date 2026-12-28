@@ -57,8 +57,8 @@ you go. You can come back to it at any time from the sidebar.
    (`#gtask/<tag>`) for tasks you write anywhere else.
 4. **Set up the vault.** In a notebook made here, this is done already. With notes from before, **Vault check** lists the
    templates and notes NotesBook needs and, if you use Obsidian with the same folder, its plugins and settings.
-   **Fix all** (on this step, or on Vault check) creates what's missing; it shows every change first and only adds,
-   never removes. The plugins and Obsidian's own settings you set in Obsidian: each item says where. See [Obsidian
+   **Fix all** (on this step, or on Vault check) creates what's missing; it shows every change first, and keeps
+   a copy of each file it changes. The plugins and Obsidian's own settings you set in Obsidian: each item says where. See [Obsidian
    settings](obsidian-settings.md).
 5. **Set up the phone** (optional). Install the Android app from its QR code (or **Copy the app**), then
    follow the steps on the screen. See [Phone app](phone-app.md).

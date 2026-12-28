@@ -766,10 +766,13 @@ function onShelf(i, shelf) {
   const drawn = () => el('span', { class: 'cover drawn', 'aria-hidden': 'true' }, el('span', { text: i.name }), el('span', { class: 'icon', text: iconOf(i) }));
   const cover = picture(i.cover, 'cover', drawn);
   const day = i.day && (shelf === 'now' ? w.since(shortDay(localDay(i.day))) : shelf === 'done' || shelf === 'dropped' ? shortDay(localDay(i.day)) : '');
-  return el('li', {}, el('a', { href: to.note(i.note), title: [i.name, i.creator].filter(Boolean).join(', ') },
+  // An album's name is without its artist: always said, on a line of its own.
+  const whose = i.kind === 'music' && i.creator && (i.rating || day) ? el('span', { class: 'whose', text: i.creator }) : null;
+  return el('li', {}, el('a', { href: to.note(i.note), class: whose ? 'album' : null, title: [i.name, i.creator].filter(Boolean).join(', ') },
     el('span', { class: 'stand' }, cover),
     el('span', { class: 'title', text: i.name }),
-    el('span', { class: 'soft by', text: i.rating ? '★'.repeat(i.rating) : day || i.creator || '', 'aria-label': i.rating ? w.stars(i.rating) : null, role: i.rating ? 'img' : null })));
+    el('span', { class: 'soft by' }, whose,
+      i.rating ? el('span', { text: '★'.repeat(i.rating), 'aria-label': w.stars(i.rating), role: 'img' }) : day || i.creator || '')));
 }
 
 async function showProjects(folder, mine) {
@@ -2538,6 +2541,7 @@ function withPart(date, mine, other = false) {
   const box = el('section', { hidden: true });
   const says = el('p', { class: 'soft', role: 'status' });
   const here = el('ul', { class: 'chips with-today', 'aria-label': w.withWhom });
+  const planned = el('p', { class: 'soft small planned', hidden: true });
   const names = el('datalist', { id: 'people-names' });
   const name = el('input', { type: 'text', 'aria-label': w.personName, placeholder: w.personName, list: 'people-names', maxlength: 80, autocomplete: 'off' });
   let shown = '';
@@ -2550,6 +2554,8 @@ function withPart(date, mine, other = false) {
     const inDay = new Set(d.today.map((x) => x.name.toLowerCase()));
     names.replaceChildren(...d.known.filter((n) => !inDay.has(n.toLowerCase())).map((n) => el('option', { value: n })));
     here.hidden = !d.today.length;
+    planned.hidden = book.readOnly || !d.planned?.length;
+    planned.replaceChildren(`${w.fromEvents} `, ...(d.planned ?? []).flatMap((n, i) => [i ? ', ' : '', el('button', { type: 'button', class: 'plain', text: `+ ${n}`, on: { click: () => void send('with', { name: n, how: 'name' }) } })]));
     here.replaceChildren(...d.today.map((x) => el('li', {}, x.note ? el('a', { href: to.note(x.note), text: x.name }) : x.name,
       book.readOnly ? null : el('button', { type: 'button', class: 'take-out', 'aria-label': w.takeOutOfDay(x.name), title: w.takeOutOfDay(x.name), text: '×', on: { click: () => void send('without', { name: x.name }) } }))));
   };
@@ -2577,12 +2583,34 @@ function withPart(date, mine, other = false) {
     }
     sending = false;
   };
-  box.append(...[el('h2', { text: w.withWhom }), here, book.readOnly ? null : el('form', { class: 'inline', on: { submit: (e) => {
+  box.append(...[el('h2', { text: w.withWhom }), here, planned, book.readOnly ? null : el('form', { class: 'inline', on: { submit: (e) => {
     e.preventDefault();
     void send('with', { name: name.value });
   } } }, name, names, el('button', { class: 'button', text: w.add })), says].filter(Boolean));
   void show();
   return { box, show };
+}
+
+/** A task on the page of someone it's with: ticked there, it stays until the page is opened again. */
+function taskWith(t, note) {
+  const about = taskWords({ ...t, with: t.with && { who: t.with.who.filter((x) => x.note !== note) } }, t.listName, t.list, t.repeats);
+  const day = t.due ? dayTag(t.due, t.due < dayOf(new Date())) : null;
+  if (!t.id || book.readOnly) return el('div', { class: 'one task' }, el('div', { class: 'line' }, taskMark(t), about), day);
+  const says = el('p', { class: 'status bad', role: 'status' });
+  const box = el('input', { type: 'checkbox', on: { change: async () => {
+    box.disabled = true;
+    try {
+      await ask(`/api/notebook/${t.list ? 'tick' : 'task'}`, { date: dayOf(new Date()), list: t.list, id: t.id, title: t.title, checked: box.checked });
+      line.classList.toggle('ticked', box.checked);
+      says.textContent = '';
+    } catch (e) {
+      box.checked = !box.checked;
+      says.textContent = e instanceof TypeError ? w.failed : e.message;
+    }
+    box.disabled = false;
+  } } });
+  const line = el('label', { class: 'line can' }, box, about);
+  return el('div', { class: 'one task' }, line, day, says);
 }
 
 /** Under a person's note: the birthday, the days together and the notes that speak of them. */
@@ -2597,6 +2625,9 @@ function aboutPerson(note, mine) {
     facts.hidden = !said;
     facts.textContent = said || '';
     dom.replaceChildren(...(p ? [
+      p.tasks ? el('section', {}, el('h2', {}, w.toDoWith), p.tasks.map((t) => taskWith(t, note))) : null,
+      p.events ? el('section', {}, el('h2', {}, w.nextWith), p.events.map((e) => el('div', { class: 'line event' }, el('span', { class: 'time', text: [e.date === dayOf(new Date()) ? w.today : shortDay(localDay(e.date)), e.start].filter(Boolean).join(' ') }),
+        el('span', { class: 'what' }, el('span', { text: e.title.trim() || w.noTitle }), e.others.length ? el('span', { class: 'soft small of-whom', text: w.andWith(e.others.join(', ')) }) : null)))) : null,
       p.days.length ? el('section', {}, el('h2', {}, w.daysTogether, el('span', { class: 'soft', text: ` ${p.days.length}` })), daysDrawn({ days: p.days.map((d) => ({ ...d, with: [] })) })) : null,
       p.mentions.length ? el('section', {}, el('h2', { text: w.speaksOf }), el('ul', { class: 'list' }, p.mentions.map((n) => row(n, { swatch: true })))) : null,
     ].filter(Boolean) : []));
@@ -3369,7 +3400,76 @@ async function showFound(query, mine) {
     el('ul', { class: 'list' }, list.map((n) => row(n, { swatch: true }))));
 }
 
-function agenda(g) {
+/**
+ * Who a task or an event is with, chosen from a small icon at its line's end. `it`: what the service finds it by;
+ * `done` when it's closed and something changed.
+ */
+const whoWith = (it, title, now, repeats, done) => {
+  const button = el('button', { type: 'button', class: 'pencil who', title: w.withWhom, 'aria-label': `${w.withWhom}: ${title}`, 'aria-haspopup': 'dialog', 'data-key': `who ${it.id ?? it.event}`, on: { click: async () => {
+    let its = now;
+    let changed = false;
+    let busy = false;
+    const names = el('datalist', { id: 'who-names' });
+    const name = el('input', { type: 'text', 'aria-label': w.personName, placeholder: w.personName, list: 'who-names', maxlength: 80, autocomplete: 'off' });
+    const here = el('ul', { 'aria-label': w.withWhom });
+    const says = el('p', { class: 'soft small', role: 'status' });
+    const once = el('input', { type: 'checkbox', on: { change: () => void send({ once: once.checked }) } });
+    let known = { known: [], makes: false };
+    const draw = () => {
+      const all = its?.who ?? [];
+      here.hidden = !all.length;
+      here.replaceChildren(...all.map((x) => el('li', {}, x.name, el('button', { type: 'button', class: 'take-out', 'aria-label': w.takeOutOne(x.name), title: w.takeOutOne(x.name), text: '×', on: { click: () => void send({ remove: x.link }) } }))));
+      names.replaceChildren(...known.known.filter((n) => !all.some((x) => x.name.toLowerCase() === n.toLowerCase())).map((n) => el('option', { value: n })));
+      once.checked = its?.once === true;
+    };
+    const send = async (sent) => {
+      if (busy) return;
+      busy = true;
+      try {
+        const got = await ask('/api/notebook/who', { ...it, ...sent });
+        if (got.unknown) {
+          const as = (text, how) => el('button', { type: 'button', class: 'plain', text, on: { click: () => void send({ ...sent, how }) } });
+          says.replaceChildren(`${w.noPerson(sent.name.trim())} `, ...[known.makes ? as(w.makePerson, 'make') : null, ' ', as(w.onlyName, 'name')].filter(Boolean));
+        } else {
+          its = got.with;
+          changed = true;
+          if (sent.name) name.value = '';
+          says.replaceChildren();
+          draw();
+          name.focus();
+        }
+      } catch (e) {
+        says.textContent = e instanceof TypeError ? w.failed : e.message;
+        draw();
+      }
+      busy = false;
+    };
+    const box = el('div', { class: 'who-box', popover: 'auto', role: 'dialog', 'aria-label': `${w.withWhom}: ${title}`, on: { toggle: async (e) => {
+      if (e.newState !== 'closed') return;
+      box.remove();
+      if (changed) await done();
+      page.querySelector(`[data-key="${CSS.escape(button.dataset.key)}"]`)?.focus();
+    } } }, here, el('form', { on: { submit: (e) => {
+      e.preventDefault();
+      if (name.value.trim()) void send({ name: name.value });
+    } } }, name, names), repeats ? el('label', { class: 'soft small' }, once, w.onlyThisTime) : null, says);
+    draw();
+    page.append(box);
+    box.showPopover();
+    const at = button.getBoundingClientRect();
+    const high = box.offsetHeight;
+    box.style.left = `${Math.max(8, Math.min(at.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
+    box.style.top = `${at.bottom + high + 8 > innerHeight && at.top > high ? at.top - high : at.bottom - 6}px`;
+    name.focus();
+    known = await ask('/api/notebook/with').catch(() => known);
+    draw();
+  } } });
+  return button;
+};
+/** The names of who a line is with, each a link to their note. */
+const whoNames = (its) => (its?.who ?? []).flatMap((x, i) => [i ? ', ' : '', x.note ? el('a', { href: to.note(x.note), text: x.name }) : x.name]).filter(Boolean);
+
+function agenda(g, date, again, other = false) {
   if (!book.google) return el('p', { class: 'soft' }, w.noGoogle, ' ', el('a', { href: '#/accounts', text: w.connectGoogle }));
   if (!g) return el('p', { class: 'soft', text: book.apart ? w.notWrittenYet : w.notRead });
   if (!g.events.length) return el('p', { class: 'soft', text: w.noEvents });
@@ -3377,8 +3477,9 @@ function agenda(g) {
     const from = e.since ? w.since(shortDay(localDay(e.since))) : e.start;
     const time = e.state === 'allDay' ? w.allDay : e.end ? `${from}–${e.end}` : from;
     const title = e.title.trim() || w.noTitle;
-    return el('div', { class: `line ${e.state}` }, el('span', { class: 'time', text: time }),
-      el('span', { class: 'what' }, e.uri ? el('a', { href: to.note(noteOf(e.uri)), text: title }) : el('span', { text: title })));
+    return el('div', { class: `line event ${e.state}` }, el('span', { class: 'time', text: time }),
+      el('span', { class: 'what' }, e.uri ? el('a', { href: to.note(noteOf(e.uri)), text: title }) : el('span', { text: title }), e.with?.who.length ? el('span', { class: 'soft small of-whom' }, whoNames(e.with)) : null),
+      e.key && !book.readOnly ? whoWith({ date, other, event: e.key }, title, e.with, e.repeats, again) : null);
   });
 }
 
@@ -3547,7 +3648,7 @@ const listDot = (key) => {
 };
 /** What a task says, and its list below. `more`: said after the list. */
 const taskWords = (t, list, key, repeats, more = []) => el('span', { class: 'what' }, titled(t.title),
-  el('span', { class: 'soft small of-list' }, listDot(key), list, repeats && el('span', { class: 'repeats', role: 'img', 'aria-label': w.repeats, title: w.taskRepeats, text: '↻' }), ...more));
+  el('span', { class: 'soft small of-list' }, listDot(key), list, repeats && el('span', { class: 'repeats', role: 'img', 'aria-label': w.repeats, title: w.taskRepeats, text: '↻' }), t.with?.who.length ? el('span', { class: 'of-whom' }, '· ', whoNames(t.with)) : null, ...more));
 const taskMark = (t) => el('span', { class: 'mark', role: 'img', 'aria-label': t.checked ? w.done : w.toDo, text: t.checked ? '✓' : '○' });
 /** A task's day, said as near as it is. */
 const dayTag = (date, late) => {
@@ -3676,6 +3777,7 @@ async function showTasks(folder, mine) {
       t.details && opens(w.details, el('p', { class: 'extra' }, t.details.split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? el('a', { href: x, target: '_blank', rel: 'noopener noreferrer', text: x }) : x)))),
     ].filter(Boolean);
     return el('li', {}, el('div', { class: 'one task' }, top, itsPage(t), t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
+      t.id && !t.from && !t.url && !t.checked && !book.readOnly ? whoWith({ date: p.date, id: t.id, title: t.title }, t.title, t.with, t.repeats, async () => { p = await ask('/api/notebook/tasks'); says.textContent = ''; draw(); }) : null,
       t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null,
       t.id && !t.repeats && !t.url && !book.readOnly ? bin(t, (now) => { p = now; says.textContent = ''; draw(); }) : null, dated && t.due ? dayTag(t.due, dated === 'late') : null), more.map((m) => m[1]));
   };
@@ -3783,7 +3885,7 @@ function tasks(g, change, again, past = false) {
     const box = el('input', { type: 'checkbox', 'data-key': `task ${t.id}`, on: { change: () => change('task', { id: t.id, title: t.said ?? t.title, checked: box.checked }, box) } });
     box.checked = t.checked;
     const line = el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, about);
-    return row(line, itsPage(t), t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null,
+    return row(line, itsPage(t), past || t.url || t.checked ? null : whoWith({ date: g.date, id: t.id, title: t.said ?? t.title }, t.title, t.with, t.recurring || t.pen?.repeats, () => again()), t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null,
       past || t.recurring || t.pen?.repeats || t.url ? null : bin({ id: t.id, title: t.title, said: t.said }, () => again()));
   };
   if (!g.overdue.length && !g.dueToday.length) return el('p', { class: 'soft', text: w.noTasks });
@@ -3933,7 +4035,7 @@ function dayPlans(d, change, again, past = false) {
   return [
     d.google?.says ? el('p', { class: 'soft', text: d.google.says }) : null,
     d.google?.missing.length ? el('p', { class: 'soft' }, `${w.missing(d.google.missing.join(', '))} `, el('a', { href: '#/accounts', text: w.accounts })) : null,
-    el('div', { class: 'two' }, folding('agenda', w.agenda, g && !past ? g.events.filter((e) => e.state !== 'over').length : 0, past && !g.events.length ? el('p', { class: 'soft', text: w.noEventsThen }) : agenda(d.google)).box, folding('tasks', w.tasks, open, past && !g.overdue.length && !g.dueToday.length ? el('p', { class: 'soft', text: w.noTasksThen }) : tasks(d.google, change, again, past)).box),
+    el('div', { class: 'two' }, folding('agenda', w.agenda, g && !past ? g.events.filter((e) => e.state !== 'over').length : 0, past && !g.events.length ? el('p', { class: 'soft', text: w.noEventsThen }) : agenda(d.google, d.date, again, past)).box, folding('tasks', w.tasks, open, past && !g.overdue.length && !g.dueToday.length ? el('p', { class: 'soft', text: w.noTasksThen }) : tasks(d.google && { ...d.google, date: d.date }, change, again, past)).box),
   ].filter(Boolean);
 }
 
@@ -3944,9 +4046,9 @@ function titlesAs() {
   const how = (m) => m.status || w.doing[m.kind] || '';
   const image = (m) => picture(m.cover, 'thumb', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: iconOf(m) }));
   const stars = (m) => m.rating && el('span', { class: 'soft by', role: 'img', 'aria-label': w.stars(m.rating), text: '★'.repeat(m.rating) });
-  const inside = (m) => [el('span', { class: 'photo' }, image(m)), el('span', { class: 'title', text: m.name }), how(m) ? el('span', { class: 'soft', text: how(m) }) : null, stars(m) || null];
+  const inside = (m) => [el('span', { class: 'photo' }, image(m)), el('span', { class: 'title', text: m.name }), m.creator ? el('span', { class: 'soft', text: m.creator }) : null, how(m) ? el('span', { class: 'soft', text: how(m) }) : null, stars(m) || null];
   const card = (m) => el('li', {}, m.note ? el('a', { href: to.note(m.note) }, inside(m)) : el('div', {}, inside(m)));
-  const line = (m) => (m.note ? row(m, { when: how(m), under: m.rating && '★'.repeat(m.rating), before: image(m) })
+  const line = (m) => (m.note ? row(m, { when: how(m), under: [m.creator, m.rating && '★'.repeat(m.rating)].filter(Boolean).join(' · '), before: image(m) })
     : el('li', {}, el('div', { class: 'row' }, image(m), el('span', { class: 'name', text: m.name }))));
   const body = el('div', {});
   const draw = (all = titles) => {

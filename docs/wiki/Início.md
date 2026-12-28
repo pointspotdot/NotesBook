@@ -19,6 +19,7 @@ As tuas notas são ficheiros de texto simples numa pasta tua, a que chamamos vau
 ## Quando quiseres saber mais
 
 - [Respostas curtas às perguntas mais comuns](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/questions.md)
+- [Como fazer cada coisa, no PC, no telemóvel e no Obsidian](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/screens.md)
 - [Tudo o que o caderno faz](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/notebook.md)
 - [Ligar o Google Calendar e o Google Tasks](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/google-setup.md)
 - [Quando alguma coisa não funciona](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/troubleshooting.md)

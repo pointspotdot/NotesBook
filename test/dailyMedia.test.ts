@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { Config } from '../src/config.ts';
-import { convertDailyMedia, dayMediaFields, dayMediaItems, updateMediaQueries } from '../src/dailyMedia.ts';
+import { TEXTS } from '../src/i18n.ts';
+import { convertDailyMedia, dayMediaFields, dayMediaItems, titleLink, updateMediaQueries } from '../src/dailyMedia.ts';
 import { weekFromNotes } from '../src/review.ts';
 import { dailyMediaFiles } from '../src/settings/fixes.ts';
 import { applyInsertions, mediaBlocks } from '../src/settings/vaultRequirements.ts';
@@ -47,6 +48,19 @@ test("the older queries brought up to date, as today's media blocks write them; 
   assert.notEqual(old, now);
   assert.equal(updateMediaQueries(old), now);
   assert.equal(updateMediaQueries(now), null);
+});
+
+test("the hub's older tables say an album without its artist, in both languages and with any names for the columns; once", () => {
+  for (const t of Object.values(TEXTS)) {
+    const blocks = mediaBlocks({ ...DEFAULT_ROLES, peopleFolder: '' }, t);
+    const now = [blocks.now, blocks.want, blocks.finished, blocks.byType].flatMap((b) => b.lines).join('\n').replaceAll(`AS "${t.columns.title}"`, 'AS "What"');
+    const old = now.replaceAll(`map(rows, (r) => ${titleLink(t, 'r.')})`, 'rows.file.link').replaceAll(titleLink(t), 'file.link');
+    assert.equal(old.split('file.link AS "What"').length, 5);
+    assert.equal(updateMediaQueries(old), now);
+    assert.equal(updateMediaQueries(now), null);
+  }
+  const own = 'TABLE WITHOUT ID file.link AS "Day", status AS "Status"\nTABLE file.link AS "Title", type AS "Type"';
+  assert.equal(updateMediaQueries(own), null, 'any other table stays');
 });
 
 test('the Fix lists the daily notes and the template with media, and the media notes with the older queries', async () => {

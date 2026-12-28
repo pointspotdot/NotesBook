@@ -3,6 +3,7 @@
 // note has the task with its tick (the agenda's lines), so nothing more is asked of Google.
 
 import type { HabitDef } from './habits.ts';
+import { splitWith } from './whoWith.ts';
 
 /** The words two titles are compared by: their case and their spaces don't matter. */
 const words = (s: string) => s.normalize('NFC').replace(/\\([\\`*_[\]<>#~=^$|])/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -13,7 +14,7 @@ export function taskTickedIn(note: string, title: string): boolean | undefined {
   const asked = words(title);
   let found: boolean | undefined;
   for (const line of asked ? note.split(/\r?\n/) : []) {
-    const m = LINE.exec(line);
+    const m = LINE.exec(splitWith(line).text);
     // After its title comes its list: "- [x] Vitamins · *Health* 🔁 %%t12%%".
     if (m && (words(m[2]) === asked || words(m[2]).startsWith(`${asked} · `))) found = found || m[1] !== ' ';
   }
@@ -22,7 +23,7 @@ export function taskTickedIn(note: string, title: string): boolean | undefined {
 
 /** The titles of the tasks that repeat in a day's note: one already done today is only there. */
 export const repeatingIn = (note: string): string[] => note.split(/\r?\n/).flatMap((line) => {
-  const m = LINE.exec(line);
+  const m = LINE.exec(splitWith(line).text);
   return m && m[2].includes('🔁') ? [m[2].replace(/\s*🔁.*$/u, '').replace(/ · \*[^*]*\*(?: · .*)?$/, '').replace(/\\([\\`*_[\]<>#~=^$|])/g, '$1').trim()].filter(Boolean) : [];
 });
 

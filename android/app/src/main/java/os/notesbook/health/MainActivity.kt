@@ -107,6 +107,8 @@ import os.notesbook.health.log.AreaFolders
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Said
 import os.notesbook.health.log.Rich
+import os.notesbook.health.log.WhoWith
+import os.notesbook.health.log.With
 import os.notesbook.health.log.WeekDates
 import os.notesbook.health.log.WeekProject
 import os.notesbook.health.log.Weeks
@@ -346,6 +348,8 @@ class MainActivity : ComponentActivity() {
     private var dayCovers: Map<String, Uri> = emptyMap()
     /** And what kind of title each is: a series and a film are both watched. */
     private var dayKinds: Map<String, String> = emptyMap()
+    /** The day's albums, by their notes' names. */
+    private var dayAlbums: Map<String, Title> = emptyMap()
     /** The same for what its habits link to, by the link, and their pictures, by note. */
     private var dayDrawn: Pair<Map<String, Drawn>, Map<String, Uri>> = emptyMap<String, Drawn>() to emptyMap()
     /** The days the rune or the card being read was drawn, by its note. */
@@ -493,12 +497,14 @@ class MainActivity : ComponentActivity() {
         val links = d.layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap()
         if (names.isEmpty() && links.isEmpty() || uri == null) return
         lifecycleScope.launch {
-            val (covers, drawn) = withContext(Dispatchers.IO) {
+            val (covers, drawn, albums) = withContext(Dispatchers.IO) {
                 val vault = DayVault(this@MainActivity, uri)
-                (if (names.isEmpty()) dayCovers to dayKinds else runCatching { vault.covers(names) }.getOrDefault(dayCovers to dayKinds)) to
-                    (if (links.isEmpty()) dayDrawn else runCatching { vault.drawn(links) }.getOrDefault(dayDrawn))
+                Triple(if (names.isEmpty()) dayCovers to dayKinds else runCatching { vault.covers(names) }.getOrDefault(dayCovers to dayKinds),
+                    if (links.isEmpty()) dayDrawn else runCatching { vault.drawn(links) }.getOrDefault(dayDrawn),
+                    if (names.isEmpty()) dayAlbums else runCatching { vault.albums(names) }.getOrDefault(dayAlbums))
             }
-            if (covers == dayCovers to dayKinds && drawn == dayDrawn) return@launch
+            if (covers == dayCovers to dayKinds && drawn == dayDrawn && albums == dayAlbums) return@launch
+            dayAlbums = albums
             dayCovers = covers.first
             dayKinds = covers.second
             dayDrawn = drawn
@@ -1412,7 +1418,7 @@ class MainActivity : ComponentActivity() {
     private fun covers(v: Shown, pictures: Map<String, Uri>, key: String, all: List<Title>, rows: Int = SHELF_ROWS, open: (DayVault.Listed) -> Unit) {
         if (asList((v as? Notes)?.divider?.folder ?: key)) {
             val few = if (key in opened || all.size <= LIST_FEW) all else all.take(LIST_FEW)
-            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], under(t)).joinToString(" · "), signOf(t), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
+            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], under(t)?.replace("\n", " · ")).joinToString(" · "), signOf(t), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
             if (few.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
             return
         }
@@ -1434,6 +1440,8 @@ class MainActivity : ComponentActivity() {
 
     /** What is said below a title: its stars, whose it is, or its day. */
     private fun under(t: Title) = when {
+        // An album's name is without its artist: always said.
+        t.kind == "music" && t.creator != null && t.rating != null && t.shelf == "done" -> "${t.creator}\n${"★".repeat(t.rating)}"
         t.rating != null && (t.shelf == "done" || t.shelf == "dropped") -> "★".repeat(t.rating)
         t.creator != null -> t.creator
         t.day != null -> (if (t.shelf == "now") "${words.since} " else "") + shortDay(t.day)
@@ -1444,7 +1452,7 @@ class MainActivity : ComponentActivity() {
     private fun cover(pictures: Map<String, Uri>, t: Title, wide: Int, open: (DayVault.Listed) -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         val below = under(t)
-        contentDescription = listOfNotNull(t.name, words.makes[t.kind], if (below?.startsWith("★") == true) words.stars(t.rating!!) else below).joinToString(", ")
+        contentDescription = listOfNotNull(t.name, words.makes[t.kind], if (below?.endsWith("★") == true) listOfNotNull(t.creator?.takeIf { below.startsWith(it) }, words.stars(t.rating!!)).joinToString(", ") else below).joinToString(", ")
         taps(Color.TRANSPARENT, 6) { open(DayVault.Listed(t.path, 0)) }
         addView(object : FrameLayout(this@MainActivity) {
             /** As tall as a book's cover for its width. */
@@ -1469,7 +1477,7 @@ class MainActivity : ComponentActivity() {
             }
         }, column())
         addView(text(t.name, 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(5))
-        below?.let { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
+        below?.lines()?.forEach { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
     }
 
     /** "3 Dec", and the year when it's another. */
@@ -3711,9 +3719,9 @@ class MainActivity : ComponentActivity() {
 
     private fun taskLine(t: ListTask, dated: Boolean, late: Boolean) {
         val below = listOfNotNull(
-            t.from, t.older.size.takeIf { it > 0 }?.let(words.older), words.notSent.takeIf { t.id == null },
+            WhoWith.names(t.with?.who)?.let(words.whoWith.and), t.from, t.older.size.takeIf { it > 0 }?.let(words.older), words.notSent.takeIf { t.id == null },
         )
-        page.addView(taskRow(t.title, t.list, t.listName, below, t.repeats, t.due?.takeIf { dated }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, late && !t.checked, t.checked, onEdit = { editTask(t) }.takeIf { t.changes }, url = t.url, onTick = t.id?.let { id -> { on ->
+        page.addView(taskRow(t.title, t.list, t.listName, below, t.repeats, t.due?.takeIf { dated }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, late && !t.checked, t.checked, onEdit = { editTask(t) }.takeIf { t.changes || givesWho(t) }, url = t.url, onTick = t.id?.let { id -> { on ->
             // It stays where it was, struck through, until the page is opened again.
             if (on) ticked += id
             change { it.tickTask(id, t.title, t.list, on) }
@@ -3894,6 +3902,14 @@ class MainActivity : ComponentActivity() {
             some("drawn ${v.path}", days, 12, v) { all -> page.addView(Flow(this, dp(8)).apply { for (d in all) addView(dayPill(d, shortDay(d), longDay(d))) }, column(10)) }
         }
         aboutPerson?.takeIf { it.first == v.path }?.second?.let { p ->
+            if (p.tasks.isNotEmpty()) {
+                heading("${words.whoWith.toDo} (${p.tasks.size})")
+                for (t in p.tasks) taskLine(t, dated = true, late = t.due != null && t.due < LocalDate.now().toString())
+            }
+            if (p.events.isNotEmpty()) {
+                heading(words.whoWith.next)
+                for (e in p.events) page.addView(eventRow(listOfNotNull(if (e.date == LocalDate.now()) words.today else e.date.format(DateTimeFormatter.ofPattern("d MMM", words.locale)).trimEnd('.'), e.start).joinToString(" "), e.title, WhoWith.names(e.who)?.let(words.whoWith.and), false), column(8))
+            }
             if (p.days.isNotEmpty()) {
                 heading("${words.together} (${p.days.size})")
                 some("together ${v.path}", p.days, 12, v) { all -> page.addView(Flow(this, dp(8)).apply { for ((d, note) in all) addView(pill(shortDay(d), longDay(d)) { openFrom(note) }) }, column(10)) }
@@ -4544,7 +4560,7 @@ class MainActivity : ComponentActivity() {
         } else {
             if (folding("agenda", words.agenda, if (d.date < LocalDate.now()) 0 else agenda.events.count { !it.over })) {
                 if (agenda.events.isEmpty()) quiet(words.nothingToday)
-                for (e in agenda.events) page.addView(event(e), column(8))
+                for (e in agenda.events) page.addView(event(d, e), column())
             }
             val tasks = d.tasks(agenda.tasks)
             val done = tasks.count { it.first.checked }
@@ -4557,7 +4573,7 @@ class MainActivity : ComponentActivity() {
         val media = DayNote.MEDIA.flatMap { list -> DayNote.list(d.note, list).map { list to it } }
         // Shown on a day with none too: it's where they're added.
         if (folding("media", words.media, media.size, shows = media.isNotEmpty())) if (asList("media") && media.isNotEmpty()) {
-            for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(DayNote.name(item), words.kinds[list], signOf(dayKinds[key], list), dayCovers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
+            for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(dayAlbums[key]?.name ?: DayNote.name(item), listOfNotNull(words.kinds[list], dayAlbums[key]?.creator).joinToString(" · "), signOf(dayKinds[key], list), dayCovers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
             page.addView(text("+ ${words.add}", 16f, C.onAccent, Typeface.DEFAULT_BOLD).apply {
                 gravity = Gravity.CENTER
                 minHeight = dp(48)
@@ -4573,9 +4589,13 @@ class MainActivity : ComponentActivity() {
         }
         // The ones under "Who with" are read there, in the note's own words above.
         val with = DayNote.list(d.note, "with").distinctBy(DayNote::key)
-        if (with.isNotEmpty()) {
-            heading(words.with)
-            page.addView(Flow(this, dp(8)).apply { for (item in with) addView(whoPill(d, item)) }, column(8))
+        val planned = DayNote.planned(d.note, agenda?.events.orEmpty())
+        if (with.isNotEmpty() || planned.isNotEmpty()) heading(words.with)
+        if (with.isNotEmpty()) page.addView(Flow(this, dp(8)).apply { for (item in with) addView(whoPill(d, item)) }, column(8))
+        // Someone in an event was not there until it's said.
+        if (planned.isNotEmpty()) {
+            quiet(words.whoWith.fromEvents)
+            page.addView(Flow(this, dp(8)).apply { for (item in planned) DayNote.name(item).let { name -> addView(pill("+ $name", "${words.withAdd}: $name") { change { it.changeDay(d.date) { t -> DayNote.withSomeone(t, item) } } }) } }, column(4))
         }
         if (d.inbox > 0) page.addView(row("📥 ${words.week.waits(d.inbox)} →", C.accent) { go(INBOX) }, column(18))
     }
@@ -4679,14 +4699,21 @@ class MainActivity : ComponentActivity() {
 
     // --- The agenda and the tasks ---------------------------------------------------------------------------------------
 
-    private fun event(e: Event) = LinearLayout(this).apply {
+    /** An event of the day: a tap says who it's with. */
+    private fun event(d: Day, e: Event) = eventRow(if (e.time in words.allDay) words.allDay[0] else e.time, e.title, listOfNotNull(e.calendar, WhoWith.names(e.with?.who)?.let(words.whoWith.and)).joinToString(" · "), e.over).apply {
+        setPadding(0, dp(6), 0, dp(6))
+        minimumHeight = dp(48)
+        contentDescription = listOfNotNull(words.whoWith.change(e.title), e.time, e.calendar, WhoWith.names(e.with?.who)?.let(words.whoWith.and)).joinToString(", ")
+        taps(Color.TRANSPARENT, 8) { askWho(e.title, null, e.with, e.key in d.layout.eventsWho.repeats) { to -> change { it.changeDay(d.date) { t -> DayNote.withWho(t, e.key, to) } } } }
+    }
+
+    private fun eventRow(time: String, title: String, below: String?, over: Boolean) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
-        val time = if (e.time in words.allDay) words.allDay[0] else e.time
         addView(text(time.replace("–", "–\u200B"), 14f, soft).apply { setPadding(0, dp(1), 0, 0) }, LinearLayout.LayoutParams(dp(104), WRAP_CONTENT))
         addView(LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
-            addView(text(e.title, 16f, if (e.over) soft else C.text).apply { if (e.over) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
-            addView(text(e.calendar, 13f, soft))
+            addView(text(title, 16f, if (over) soft else C.text).apply { if (over) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
+            below?.let { addView(text(it, 13f, soft)) }
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
 
@@ -4694,7 +4721,9 @@ class MainActivity : ComponentActivity() {
         val l = d.listed[t.id]
         val due = says.due?.let { l?.due?.let { day -> runCatching { LocalDate.parse(day) }.getOrNull() } ?: TaskPage.written(it, d.date) }?.takeIf { it < d.date }
         // On another day, how long ago it was due then says nothing now.
-        return taskRow(says.title, l?.list, t.list, emptyList(), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = l?.takeIf { it.changes && !t.checked }?.let { { editTask(it) } }, url = t.url) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
+        // One whose list has no note here can only be given who it's with, today.
+        val its = l ?: ListTask(t.id, DayNote.plain(t.title), "", t.list, null, t.checked, url = t.url, with = t.with).takeIf { d.date == LocalDate.now() && givesWho(it) }
+        return taskRow(says.title, l?.list, t.list, listOfNotNull(WhoWith.names(says.with?.who)?.let(words.whoWith.and)), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = its?.takeIf { (it.changes || l == null) && !t.checked }?.let { { editTask(it) } }, url = t.url) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
     }
 
     /** A box to tick, its words, and what's said below them. */
@@ -4752,12 +4781,13 @@ class MainActivity : ComponentActivity() {
     private fun card(d: Day, list: String, item: String): View = FrameLayout(this).apply {
         val name = DayNote.name(item)
         layoutParams = ViewGroup.LayoutParams(dp(104), dp(148))
-        contentDescription = "${words.kinds[list]}: $name"
+        val album = dayAlbums[DayNote.key(name)]
+        contentDescription = "${words.kinds[list]}: ${listOfNotNull(album?.name ?: name, album?.creator).joinToString(", ")}"
         taps(kindFill(list), 8) { openFromDay(d, item) }
         clipToOutline = true
         fun put(v: View, width: Int, height: Int, gravity: Int = Gravity.TOP, margin: Int = 0) =
             addView(v.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(width, height, gravity).apply { setMargins(margin, margin, margin, margin) })
-        val title = text(name, 16f, face = Typeface.create("serif", Typeface.BOLD)).apply {
+        val title = text(album?.name ?: name, 16f, face = Typeface.create("serif", Typeface.BOLD)).apply {
             maxLines = 4
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(10), dp(12), dp(10), 0)
@@ -4858,17 +4888,74 @@ class MainActivity : ComponentActivity() {
         draw(first)
     }
 
-    /** Changes a task's words and its day, in its list's note: the PC sends them to Google. */
+    /** Whether a task only the day has can be given who it's with: a Linear issue has its own. */
+    private fun givesWho(t: ListTask) = t.id != null && !t.checked && t.list.isEmpty() && t.url == null
+
+    /** The people of a task or an event, to change: a name is one more with "Done" or a tap on one that is offered. */
+    private inner class WhoPen(private var now: With?, repeats: Boolean) {
+        private var known = emptyList<String>()
+        val field = field().apply {
+            hint = words.who
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setOnEditorActionListener { _, _, _ -> text.isNotBlank().also { if (it) add(text.toString()) } }
+        }
+        private val pills = Flow(this@MainActivity, dp(8))
+        private val once = if (repeats) CheckBox(this@MainActivity).apply { text = words.whoWith.once; textSize = 16f; minHeight = dp(48); isChecked = now?.once == true } else null
+        val rest = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            val (offers, again) = offered(field, onPick = ::add) { known.filter { k -> now?.who.orEmpty().none { DayNote.key(it) == DayNote.key(k) } }.map { Offer(it) } }
+            addView(offers)
+            addView(pills, column(8))
+            once?.let { addView(it) }
+            prefs.vaultUri?.let { uri -> lifecycleScope.launch {
+                known = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).people() }.getOrDefault(emptyList()) }
+                again()
+            } }
+        }
+        init { draw() }
+
+        private fun add(said: String) {
+            val name = DayNote.noteName(said)
+            if (name.isNotEmpty()) now = WhoWith.plus(now, "[[${known.find { DayNote.key(it) == DayNote.key(name) } ?: name}]]")
+            field.setText("")
+            draw()
+        }
+        private fun draw() {
+            pills.removeAllViews()
+            for (link in now?.who.orEmpty()) DayNote.name(link).let { name -> pills.addView(pill("$name  ×", words.takeOut(name)) { now = WhoWith.minus(now, link); draw() }) }
+        }
+        /** With the name still being written too. */
+        fun value(): With? {
+            if (field.text.isNotBlank()) add(field.text.toString())
+            return if (once == null) now else WhoWith.once(now, once.isChecked)
+        }
+    }
+
+    private fun askWho(title: String, hint: String?, now: With?, repeats: Boolean, onSave: (With?) -> Unit) {
+        val who = WhoPen(now, repeats)
+        ask("${words.with} · $title", hint, who.field, who.rest) { who.value().let { if (it != now) onSave(it) } }
+    }
+
+    /** Changes a task's words, its day and who it's with, in its list's note: the PC sends the first two to Google. */
     private fun editTask(t: ListTask) {
         val w = words.taskPen
         if (t.from != null) return say(w.inNote(t.from))
-        if (t.repeats) return say(w.repeats)
+        if (t.repeats || t.list.isEmpty()) return askWho(t.title, w.repeats.takeIf { t.repeats }, t.with, t.repeats) { to -> change { it.taskWho(t, to) } }
+        val who = WhoPen(t.with, false)
         val first = t.due?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         var due = first
         val title = field().apply { setText(t.raw); setSelection(text.length) }
-        ask(w.title, null, title, dueOn(first) { due = it }) {
-            if (title.text.toString() != t.raw || due != first)
-                change({ if (due != first) say(due?.let { w.moved(longDay(it)) } ?: w.dayless) }) { it.changeList(t.list) { note -> TaskPage.changed(note, t, title.text.toString(), due) } }
+        val more = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(dueOn(first) { due = it })
+            addView(text(words.with, 14f, soft), column(16))
+            addView(who.field, column())
+            addView(who.rest, column(4))
+        }
+        ask(w.title, null, title, more) {
+            val with = who.value()
+            if (title.text.toString() != t.raw || due != first || with != t.with)
+                change({ if (due != first) say(due?.let { w.moved(longDay(it)) } ?: w.dayless) }) { it.changeList(t.list) { note -> TaskPage.changed(note, t, title.text.toString(), due, with) } }
         }
     }
 
@@ -4943,7 +5030,7 @@ class MainActivity : ComponentActivity() {
     private class Offer(val name: String, val sign: String? = null)
 
     /** The names that match what is being written, to tap, and how to look at them again. [atOnce]: some before anything is written. */
-    private fun offered(field: EditText, atOnce: Boolean = false, names: () -> List<Offer>): Pair<View, () -> Unit> {
+    private fun offered(field: EditText, atOnce: Boolean = false, /** What a tap on one does; it fills the field without this. */ onPick: ((String) -> Unit)? = null, names: () -> List<Offer>): Pair<View, () -> Unit> {
         val row = Flow(this, dp(8))
         fun fill() {
             row.removeAllViews()
@@ -4955,7 +5042,7 @@ class MainActivity : ComponentActivity() {
                     minHeight = dp(44)
                     setPadding(dp(14), dp(8), dp(14), dp(8))
                     contentDescription = o.name
-                    taps(Color.TRANSPARENT, 22, edge) { field.setText(o.name); field.setSelection(o.name.length) }
+                    taps(Color.TRANSPARENT, 22, edge) { if (onPick != null) onPick(o.name) else { field.setText(o.name); field.setSelection(o.name.length) } }
                 })
             }
         }

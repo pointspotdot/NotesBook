@@ -39,8 +39,8 @@ coisa não ficar guardada, a nota também o diz, e a janela pergunta antes de fe
 ### Porque não encontro uma pasta nos separadores?
 
 Um separador é uma pasta do primeiro nível do teu vault. Quando são muitas, as últimas ficam em **Mais**. Também pode
-estar desligado, em **Definições → Aspeto**. Duas ficam sempre de fora: a dos modelos, e a Inbox, que está na página
-Hoje.
+estar desligado, em **Definições → Aspeto**. Algumas ficam sempre de fora: a dos modelos, aquela onde a app do
+telemóvel escreve, e a Inbox, que tem uma página só dela ao fundo dos separadores.
 
 ### Como escondo um separador?
 
@@ -75,7 +75,8 @@ Em **Definições → Aspeto**. Também é lá que escolhes como é a página de
 
 ### O que posso fazer em cada página?
 
-[Usar o caderno](notebook.md) tem uma parte para cada uma: tarefas, trabalhos manuais, RPG, saúde, pessoas e as outras.
+[Como fazer cada coisa](screens.md) lista o que cada uma faz, no PC, no telemóvel e no Obsidian. [Usar o
+caderno](notebook.md) explica-as: tarefas, trabalhos manuais, RPG, saúde, pessoas e as outras.
 
 ### Como aponto um filme que vi, ou um livro que li?
 

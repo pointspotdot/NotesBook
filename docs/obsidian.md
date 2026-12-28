@@ -40,6 +40,7 @@ A day you were ill or away doesn't have to break your streaks: add the property 
 | Add to a list you sync | `- [ ] Clean the fridge` | The list's note, in the `Tasks` folder |
 | Make an issue in Linear | `- [ ] Fix the menu #linear` | Any note |
 | Give an issue to someone | `@Ana`, at the end of the line | The agenda |
+| Say who a task or an event is with | `@[[Ana]]`, after its words | The agenda, a list's note, or a task in any note |
 | Say that you read a book | `[[Dune]]` | `reading`, in the day's note |
 | Say that you worked on a project | `[[Scarf]]` | `making`, in the day's note |
 | Rest from your habits for a day | `rest`, ticked | The day's properties |

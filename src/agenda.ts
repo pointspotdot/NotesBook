@@ -4,6 +4,7 @@ import type { Language } from './config.ts';
 import { TEXTS, type Texts, texts } from './i18n.ts';
 import { ddmm, hhmm, localDate, startOfLocalDay, addDays, taskDueDate } from './dates.ts';
 import type { Project } from './projects.ts';
+import { splitWith, type WhoKeys, type With, withText } from './whoWith.ts';
 
 // ---------------------------------------------------------------------------
 // Ticks
@@ -27,10 +28,43 @@ export interface Render {
   key: string;
   /** The ticks as the service wrote them (for ticks not yet sent: the value before the user's change). */
   ticks: Record<string, boolean>;
+  /** Who the lines were with, by lineKey, as written; none, left out. */
+  who?: Record<string, string>;
 }
 
 export interface NoteState {
   renders: Render[]; // oldest first
+  /** Which task or event each line is, by lineKey, to remember who it's with. */
+  who?: Record<string, WhoKeys>;
+}
+
+const EVENT_LINE = /^(?:> ?)*- (?:▶ )?(~~)?(\*\*[^*]+\*\* · .*?)\1\s*$/;
+/** What a line of the agenda is known by: a task's short ID, or an event's line without its people and its state. */
+export function lineKey(line: string): string | undefined {
+  const { text } = splitWith(line);
+  return TASK_LINE.exec(text)?.[2] ?? EVENT_LINE.exec(text)?.[2].trim();
+}
+/** Who each line of the section is with, by lineKey. */
+export function readWho(lines: string[]): Map<string, With | undefined> {
+  return new Map(lines.flatMap((l) => {
+    const key = lineKey(l);
+    return key ? [[key, splitWith(l).with] as const] : [];
+  }));
+}
+/** The same, as a render remembers it. */
+export const whoWritten = (lines: string[]): Record<string, string> =>
+  Object.fromEntries([...readWho(lines)].flatMap(([k, w]) => (withText(w) ? [[k, withText(w)]] : [])));
+
+/** The lines whose people the user changed since they were written, and which task or event each is. */
+export function whoChanges(ns: NoteState | undefined, lines: string[]): { key: string; keys: WhoKeys; with?: With }[] {
+  const base = baseline(ns, lines);
+  if (!base || !ns?.who) return [];
+  return [...readWho(lines)].flatMap(([key, w]) => (ns.who![key] && withText(w) !== (base.who?.[key] ?? '') ? [{ key, keys: ns.who![key], ...(w ? { with: w } : {}) }] : []));
+}
+/** Records that a line's people were taken in. */
+export function markWho(ns: NoteState, lines: string[], key: string, w: With | undefined): void {
+  const base = baseline(ns, lines);
+  if (base) (base.who ??= {})[key] = withText(w);
 }
 
 /** Ticks in the section, by short ID. */
@@ -63,7 +97,7 @@ export function taskLines(lines: string[]): Map<string, string> {
 }
 
 export function sectionKey(lines: string[]): string {
-  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX-]\]/, '$1- [ ]').replace(/(%%t\d+%%)\s*@[^%]*$/, '$1') : l)).join('\n');
+  const cleared = lines.map((line) => splitWith(line).text).map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX-]\]/, '$1- [ ]').replace(/(%%t\d+%%)\s*@[^%]*$/, '$1') : l)).join('\n');
   return createHash('sha1').update(cleared).digest('hex');
 }
 
@@ -72,12 +106,14 @@ export function baseline(ns: NoteState | undefined, lines: string[]): Render | u
   if (!ns || ns.renders.length === 0) return undefined;
   const key = sectionKey(lines);
   const ticks = readTicks(lines);
+  const who = whoWritten(lines);
   let best: Render | undefined;
   let bestDiff = Infinity;
   for (const r of ns.renders) {
     if (r.key !== key) continue;
     let diff = 0;
     for (const [id, checked] of ticks) if (id in r.ticks && r.ticks[id] !== checked) diff++;
+    for (const k of new Set([...Object.keys(who), ...Object.keys(r.who ?? {})])) if ((who[k] ?? '') !== (r.who?.[k] ?? '')) diff++;
     if (diff <= bestDiff) {
       best = r; // ties go to the newest render
       bestDiff = diff;
@@ -128,6 +164,9 @@ export interface CalendarEvent {
   end?: Date;
   /** The event's note, if it has one: its path in the vault (forward slashes, with .md). */
   note?: string;
+  /** Who it's with, as its line says; Google isn't told. */
+  with?: With;
+  whoKeys?: WhoKeys;
 }
 
 export interface GoogleTask {
@@ -182,6 +221,9 @@ export interface AgendaTask {
   recurring?: boolean;
   /** The task's own page (a Linear issue): the title's first word links to it. Only a checked link (safeLinearUrl). */
   url?: string;
+  /** Who it's with, as its line says; Google isn't told. */
+  with?: With;
+  whoKeys?: WhoKeys;
 }
 
 export interface AgendaInput {
@@ -205,7 +247,8 @@ export interface AgendaInput {
 /** The media in progress: how many, and the most recently started few. */
 export interface MediaNow {
   total: number;
-  shown: { note: string; name: string; status: string; cover?: string; start?: string }[];
+  /** `by`: an album's artist. */
+  shown: { note: string; name: string; by?: string; status: string; cover?: string; start?: string }[];
 }
 
 // Characters that Obsidian would read as formatting, links, tags, math or HTML.
@@ -297,6 +340,14 @@ export function dayEvents(events: CalendarEvent[], today: string, now: Date): Da
   });
 }
 
+/** An event's line in the agenda. */
+export function eventLine({ event: e, state, start, since, end }: DayEvent, t: Texts): string {
+  const from = since ? t.since(t.dayMonth(since)) : start;
+  const when = state === 'allDay' ? t.allDay : end ? `${from}–${end}` : from;
+  const text = `**${when}** · ${eventTitle(e, t)}${withText(e.with)} · *${inlineText(e.calendar)}*`;
+  return state === 'over' ? `- ~~${text}~~` : state === 'next' ? `- ▶ ${text}` : `- ${text}`;
+}
+
 /** The day's tasks in order, those from before today apart. */
 export function dayTasks<T extends AgendaTask>(tasks: T[], today: string): { overdue: T[]; dueToday: T[] } {
   const sorted = [...tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
@@ -363,15 +414,10 @@ export function renderAgenda(a: AgendaInput): string[] {
   // One callout for the day, in two columns (the snippet's `day`): its events, then its tasks.
   lines.push(`> [!calendar|day] 📅 ${t.agendaTitle}${counts.length ? ` · ${counts.join(' · ')}` : ''}`);
   lines.push(q(`**📅 ${t.eventsHeading}**`));
-  for (const { event: e, state, start, since, end } of events) {
-    const from = since ? t.since(t.dayMonth(since)) : start;
-    const when = state === 'allDay' ? t.allDay : end ? `${from}–${end}` : from;
-    const text = `**${when}** · ${eventTitle(e, t)} · *${inlineText(e.calendar)}*`;
-    lines.push(q(state === 'over' ? `- ~~${text}~~` : state === 'next' ? `- ▶ ${text}` : `- ${text}`));
-  }
+  for (const e of events) lines.push(q(eventLine(e, t)));
 
   const taskLine = (k: AgendaTask) =>
-    q(`- [${k.checked ? 'x' : ' '}] ${taskTitle(k)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''} %%${k.id}%%`);
+    q(`- [${k.checked ? 'x' : ' '}] ${taskTitle(k)}${withText(k.with)} · *${inlineText(k.list)}*${k.due < a.today ? ` · ${t.dayMonth(k.due)}` : ''}${k.recurring ? ' 🔁' : ''} %%${k.id}%%`);
   const groups: [string, string[]][] = [
     [t.overdueGroup, overdue.map(taskLine)],
     // Lines kept as they were (ticks not sent yet), in the callout whatever layout they came from.
@@ -406,7 +452,7 @@ export function progressCards(media: MediaNow | undefined, projects: Project[], 
   const cards = [
     ...shown.map((m) => {
       const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
-      return `${top(cellCover(m.cover))}**${cell(noteLink(m.note, m.name))}**<br>*${cell(inlineText(m.status))}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`;
+      return `${top(cellCover(m.cover))}**${cell(noteLink(m.note, m.name))}**<br>${m.by ? `${cell(inlineText(m.by))} · ` : ''}*${cell(inlineText(m.status))}*${days === null ? '' : ` · ${t.mediaSince(days)}`}`;
     }),
     ...projects.map((p) => `🧶<br>**${cell(noteLink(p.note, p.name))}**<br>*${t.makingStatus}*${p.lastUpdate ? ` · ${t.dayMonth(p.lastUpdate.date)}` : ''}`),
   ];
@@ -471,7 +517,7 @@ export function mediaLines(media: MediaNow | undefined, today: string, t: Texts)
   const lines = ['', `${MEDIA_CALLOUT}${t.mediaNowTitle} · ${media.total}`];
   const about = media.shown.map((m) => {
     const days = m.start ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${m.start}T12:00:00Z`)) / 86_400_000) : null;
-    return { name: `**${noteLink(m.note, m.name)}**`, more: `*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}` };
+    return { name: `**${noteLink(m.note, m.name)}**`, more: `${m.by ? `${inlineText(m.by)} · ` : ''}*${inlineText(m.status)}*${days === null ? '' : ` · ${t.mediaSince(days)}`}` };
   });
   const covers = media.shown.map((m) => cellCover(m.cover));
   if (!covers.some(Boolean)) return [...lines, ...about.map((a) => q(`- ${a.name} · ${a.more}`))];

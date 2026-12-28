@@ -22,6 +22,8 @@ data class ListTask(
     val repeats: Boolean = false,
     /** Its own page, for a Linear issue. */
     val url: String? = null,
+    /** Who it's with. */
+    val with: With? = null,
 ) {
     /** Whether it has a pencil. One Google doesn't have yet has no number to be found by. */
     val changes get() = id != null && !checked && list.isNotEmpty()
@@ -43,13 +45,14 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
         private val RECURRING = Regex("(^|\\s)🔁(?=\\s|$)")
         private val FROM = Regex(""" · \[\[([^|\]]+)\|([^\]]*)\]\]$""")
 
-        private class Line(val id: String?, val title: String, val due: String?, val checked: Boolean, val repeats: Boolean)
+        private class Line(val id: String?, val title: String, val due: String?, val checked: Boolean, val repeats: Boolean, val with: With?)
 
-        private fun parse(line: String): Line? {
+        private fun parse(said: String): Line? {
+            val (line, with) = WhoWith.split(said)
             val m = CHECKBOX.find(line) ?: return null
             val body = ID.replaceFirst(m.groupValues[4], "")
             val title = RECURRING.replaceFirst(DATE.replaceFirst(TAG.replaceFirst(body, ""), ""), "").trim()
-            return Line(ID.find(m.groupValues[4])?.groupValues?.get(1), title, DATE.find(body)?.groupValues?.get(2), m.groupValues[2] != " ", RECURRING.containsMatchIn(body))
+            return Line(ID.find(m.groupValues[4])?.groupValues?.get(1), title, DATE.find(body)?.groupValues?.get(2), m.groupValues[2] != " ", RECURRING.containsMatchIn(body), with)
         }
 
         /** The tasks in a list's note; null when it has lost its markers. */
@@ -57,7 +60,7 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
             val out = mutableListOf<ListTask>()
             for (line in DayNote.sectionLines(note, DayNote.LIST) ?: return null) {
                 val t = if (line.firstOrNull()?.isWhitespace() == true) null else parse(line)
-                if (t != null && t.title.isNotEmpty()) out += ListTask(t.id, DayNote.plain(t.title), list.note, list.name, t.due, t.checked, raw = t.title, repeats = t.repeats)
+                if (t != null && t.title.isNotEmpty()) out += ListTask(t.id, DayNote.plain(t.title), list.note, list.name, t.due, t.checked, raw = t.title, repeats = t.repeats, with = t.with)
                 else if (Regex("^\\s+>").containsMatchIn(line) && out.isNotEmpty()) {
                     val said = line.replaceFirst(Regex("^\\s+> ?"), "")
                     out += out.removeAt(out.size - 1).let { it.copy(details = it.details?.plus("\n$said") ?: said) }
@@ -66,7 +69,9 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
             for (line in DayNote.sectionLines(note, DayNote.OTHERS).orEmpty()) {
                 val t = parse(line) ?: continue
                 val from = FROM.find(t.title) ?: continue
-                if (t.id != null) out += ListTask(t.id, DayNote.plain(t.title.substring(0, from.range.first)), list.note, list.name, null, t.checked, from = from.groupValues[2])
+                // The name of its note comes after them.
+                val (words, with) = WhoWith.split(t.title.substring(0, from.range.first))
+                if (t.id != null) out += ListTask(t.id, DayNote.plain(words), list.note, list.name, null, t.checked, from = from.groupValues[2], with = with)
             }
             return out
         }
@@ -76,18 +81,22 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
             listOf(DayNote.LIST, DayNote.OTHERS).firstNotNullOfOrNull { name ->
                 DayNote.withLine(note, name) { line ->
                     val t = if (line.firstOrNull()?.isWhitespace() == true) null else parse(line)
-                    if (t?.id != id || DayNote.plain(FROM.replaceFirst(t.title, "")) != title) null
+                    if (t?.id != id || DayNote.plain(WhoWith.split(FROM.replaceFirst(t.title, "")).first) != title) null
                     else CHECKBOX.find(line)!!.groupValues.let { (_, open, _, close, rest) -> open + (if (checked) "x" else " ") + close + rest }
                 }
             } ?: throw Refused(Refusal.TASK_CHANGED)
 
         /**
          * The list's note with a task's words and day changed, when it still says what [t] does: the same line the sync would
-         * write (updateTaggedLine, in src/tasks/lines.ts). With the same words, only the day changes in it.
+         * write (updateTaggedLine, in src/tasks/lines.ts). With the same words, only the day changes in it. Someone typed
+         * after the words, "@[[Ana]]", is one more it's with.
          */
-        fun changed(note: String, t: ListTask, title: String, due: LocalDate?): String {
-            val words = DayNote.taskWords(title, t.raw)
-            return DayNote.withLine(note, DayNote.LIST) { line ->
+        fun changed(note: String, t: ListTask, title: String, due: LocalDate?, with: With? = t.with): String {
+            val (its, typed) = WhoWith.split(title)
+            val words = DayNote.taskWords(its, t.raw)
+            val all = typed?.who.orEmpty().fold(with) { w, l -> WhoWith.plus(w, l) }
+            return DayNote.withLine(note, DayNote.LIST) { said ->
+                val line = WhoWith.split(said).first
                 val now = if (line.firstOrNull()?.isWhitespace() == true) null else parse(line)
                 if (t.id == null || now?.id != t.id || now.title != t.raw || now.due != t.due || now.repeats) return@withLine null
                 val (_, open, mark, close, rest) = CHECKBOX.find(line)!!.groupValues
@@ -100,9 +109,15 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
                     now.due == null -> "${body.trimEnd()} $day$number"
                     else -> DATE.find(body)!!.let { d -> body.replaceRange(d.range, day?.let { d.groupValues[1] + it }.orEmpty()) } + number
                 }
-                (open + mark + close + new).also { l -> parse(l).let { if (it?.title != words || it.due != due?.toString()) throw Refused(Refusal.TASK_SIGNS) } }
+                WhoWith.lineWith(open + mark + close + new, all).also { l -> parse(l).let { if (it?.title != words || it.due != due?.toString()) throw Refused(Refusal.TASK_SIGNS) } }
             } ?: throw Refused(Refusal.TASK_CHANGED)
         }
+
+        /** The list's note with other people on a task's line. */
+        fun withWho(note: String, t: ListTask, to: With?): String = DayNote.withLine(note, DayNote.LIST) { line ->
+            val now = if (line.firstOrNull()?.isWhitespace() == true) null else parse(line)
+            if (t.id != null && now?.id == t.id && now.title == t.raw) WhoWith.lineWith(line, to) else null
+        } ?: throw Refused(Refusal.TASK_CHANGED)
 
         /**
          * Today's tasks, with what their lists say of them now: the day keeps the old words and day until the PC writes it
@@ -111,7 +126,7 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
         fun inDay(agenda: List<DayTask>, listed: Map<String, ListTask>, today: LocalDate): List<Pair<DayTask, DayTask>> = agenda.mapNotNull { t ->
             val l = listed[t.id]?.takeIf { it.from == null } ?: return@mapNotNull t to t
             if (!t.checked && !l.repeats && (l.due == null || l.due > today.toString())) return@mapNotNull null
-            t to t.copy(title = if (DayNote.plain(t.title) == l.title) t.title else l.title, due = t.due?.takeIf { l.due != today.toString() })
+            t to t.copy(title = if (DayNote.plain(t.title) == l.title) t.title else l.title, due = t.due?.takeIf { l.due != today.toString() }, with = l.with)
         }
 
         /** The days a task is most often given: today, tomorrow, next week's Monday, and none. The PC has the same. */
@@ -144,7 +159,7 @@ data class TaskPage(val lists: List<DayTaskList>, val groups: Map<String, List<L
             val inDay = agenda?.associate { it.id to it.checked }
             val inLists = tasks.mapNotNull { it.id }.toSet()
             val all = tasks.map { if (it.id != null && inDay?.get(it.id) == true) it.copy(checked = true) else it } +
-                agenda.orEmpty().filter { it.id !in inLists }.map { t -> ListTask(t.id, DayNote.plain(t.title), "", t.list, (t.due?.let { written(it, today) } ?: today).toString(), t.checked, url = t.url) }
+                agenda.orEmpty().filter { it.id !in inLists }.map { t -> ListTask(t.id, DayNote.plain(t.title), "", t.list, (t.due?.let { written(it, today) } ?: today).toString(), t.checked, url = t.url, with = t.with) }
             fun same(t: ListTask) = Triple(t.list, if (t.list.isEmpty()) t.listName else "", t.title)
             fun open(t: ListTask) = !t.checked || t.id in stay
             val newest = mutableMapOf<Any, String>()

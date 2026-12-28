@@ -10,6 +10,7 @@ import { dayMediaItems, linkTarget, mediaKey, updateMediaQueries } from './daily
 import { addDays, localDate } from './dates.ts';
 import { TEXTS } from './i18n.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
+import { shownTitle } from './mediaDetails.ts';
 import { byName } from './notebook.ts';
 import { under } from './notebookArea.ts';
 import { dayNotes } from './notebookDays.ts';
@@ -71,6 +72,9 @@ export async function mediaLists(c: C, text: string, now: Date): Promise<MediaLi
   const targets = days.flatMap((d) => d.items.map(linkTarget)).filter((x) => x !== null);
   const named = targets.length ? await notesNamed(c.vaultPath, new Set(targets.map(nameKey))) : new Map<string, string[]>();
 
+  const heard = new Map<string, string>();
+  for (const note of new Set([...named.values()].flat())) if (note.startsWith(`${folder}/`)) heard.set(note, await read(note));
+
   return asked.map(({ query, columns, kind, t }) => {
     const k = mediaKeys(t);
     const st = t.mediaStatus;
@@ -83,7 +87,7 @@ export async function mediaLists(c: C, text: string, now: Date): Promise<MediaLi
           const there = target === null ? [] : (named.get(nameKey(target)) ?? []);
           // A link by its name alone may be to any of them: the media folder's is the title.
           const note = there.find((n) => mediaKey(n) === mediaKey(target!)) ?? there.find((n) => n.startsWith(`${folder}/`)) ?? there[0];
-          const title = note ? { text: nameOf(note), note } : target !== null ? { text: nameOf(target) } : (said(item)[0] ?? { text: item });
+          const title = note ? { text: heard.has(note) ? shownTitle(note, heard.get(note)!, t).name : nameOf(note), note } : target !== null ? { text: nameOf(target) } : (said(item)[0] ?? { text: item });
           const key = note ?? item.normalize('NFC').toLowerCase();
           if (!by.has(key)) by.set(key, { title, days: [] });
           const its = by.get(key)!.days;
@@ -96,7 +100,7 @@ export async function mediaLists(c: C, text: string, now: Date): Promise<MediaLi
     const all = notes.map((n) => {
       const get = (key: string) => (readProperty(n.text, key) ?? '').trim();
       const day = (key: string): ListPart[] => (/^\d{4}-\d{2}-\d{2}/.test(get(key)) ? [{ date: get(key).slice(0, 10) }] : said(get(key)));
-      return { title: [{ text: n.name, note: n.note }] as ListPart[], get, day, status: get(k.status), type: get(k.type) };
+      return { title: [{ text: shownTitle(n.note, n.text, t).name, note: n.note }] as ListPart[], get, day, status: get(k.status), type: get(k.type) };
     });
     const list = (rows: ListPart[][][]) => ({ query, table: { columns, groups: rows.length ? [{ rows }] : [] } });
     if (kind === 'now') return list(all.filter((x) => st.now.includes(x.status)).sort((a, b) => a.get(k.start).localeCompare(b.get(k.start))).map((x) => [x.title, said(x.type), x.day(k.start)]));

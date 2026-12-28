@@ -12,6 +12,8 @@ import { formatValue, type HabitType, parseValue, readThresholds } from './habit
 import { plain } from './notebook.ts';
 import { habitInput, noteAgenda, withTyped } from './notebookDay.ts';
 import { type DayTask, listedTasks, type PageTask, tasksNow } from './notebookTasks.ts';
+import { type Named, namesIn } from './notebookPeople.ts';
+import { loadState } from './state.ts';
 import { countNotes, monthLinks, type TodayHabit, todayHabits } from './home.ts';
 import type { Log } from './log.ts';
 import { type Project, projectsInProgress } from './projects.ts';
@@ -22,6 +24,7 @@ import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
 import { obsidianUri } from './vault/obsidianUri.ts';
 import { vaultFile } from './vault/roles.ts';
 import { findSection } from './vault/sections.ts';
+import type { With } from './whoWith.ts';
 
 /** `uri`: an obsidian:// link to the note. */
 export interface TodayView {
@@ -37,7 +40,7 @@ export interface TodayView {
     says?: string;
     /** Accounts that must sign in again: what they have isn't here. */
     missing: string[];
-    events: (Omit<DayEvent, 'event'> & { title: string; calendar: string; uri?: string })[];
+    events: (Omit<DayEvent, 'event'> & { title: string; calendar: string; uri?: string; with?: Named; /** For one with its line in the day's note, where who it's with can be changed. */ key?: string; repeats?: true })[];
     overdue: TodayTask[];
     dueToday: TodayTask[];
   } | null;
@@ -54,7 +57,7 @@ export interface TodayView {
 }
 
 /** `id`: only for one with its line in the day's note, where it can be ticked. */
-export type TodayTask = Omit<DayTask, 'id'> & { id?: string; /** Which of the synced lists it's in, for its colour. */ key?: string };
+export type TodayTask = Omit<DayTask, 'id' | 'with'> & { with?: Named; id?: string; /** Which of the synced lists it's in, for its colour. */ key?: string };
 
 export async function readToday(
   ctx: { config: Config; io: VaultIO; log: Log }, day: AgendaDay | undefined, now: Date, fromNote = false,
@@ -80,6 +83,12 @@ export async function readToday(
   ]);
   const cards = note === null ? [] : await linkedCards(config, io, config.habits.filter((h) => h.type === 'text').map((h) => ({ habit: h.property, links: valueLinks(readProperty(note, h.property)).slice(0, 1) })));
   const counted = note === null ? null : withTyped(config.habits, note);
+  // Which events repeat, only the service knows.
+  const whoKeys = note === null || !findSection(note, 'agenda') ? {} : ((await loadState(config.stateDir).catch(() => null))?.notes[today]?.who ?? {});
+  const named = async (g: Seen | null): Promise<TodayView['google']> => g && {
+    ...g, overdue: await namesIn(config, g.overdue), dueToday: await namesIn(config, g.dueToday),
+    events: (await namesIn(config, g.events)).map((e) => ({ ...e, ...(e.key && whoKeys[e.key]?.all ? { repeats: true as const } : {}) })),
+  };
   const keyed = (g: TodayView['google']): TodayView['google'] => {
     const key = (t: TodayTask) => {
       // By its number, or by the list's name: its note has the same, less some signs.
@@ -94,7 +103,7 @@ export async function readToday(
     date: today,
     note: note === null ? null : { uri: obsidianUri(config.vaultPath, file) },
     // Yesterday's are no use after midnight: nothing until a refresh reads today's.
-    google: keyed(other ? (note === null ? null : otherDay(noteView(note, listed, today, now, uri))) : day?.date === today ? googleView(day, note, listed, now, uri) : fromNote && note !== null ? noteView(note, listed, today, now, uri) : null),
+    google: keyed(await named(other ? (note === null ? null : otherDay(noteView(note, listed, today, now, uri))) : day?.date === today ? googleView(day, note, listed, now, uri) : fromNote && note !== null ? noteView(note, listed, today, now, uri) : null)),
     habits: todayHabits(config.habits, counted, today, thresholds, records).map((h, i) => {
       const def = config.habits[i];
       const by = note === null ? {} : habitInput(def, note);
@@ -119,14 +128,21 @@ export async function readToday(
 
 const letters = (name: string) => name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
+/** The day's events and tasks, before the people's notes are looked for. */
+type Seen = Omit<NonNullable<TodayView['google']>, 'events' | 'overdue' | 'dueToday'> & {
+  events: (Omit<NonNullable<TodayView['google']>['events'][number], 'with'> & { with?: With })[];
+  overdue: (Omit<TodayTask, 'with'> & { with?: With })[];
+  dueToday: (Omit<TodayTask, 'with'> & { with?: With })[];
+};
+
 /** On another day nothing is over or next, and what a refresh warned of then no longer matters. */
-function otherDay(g: TodayView['google']): TodayView['google'] {
+function otherDay(g: Seen | null): Seen | null {
   if (!g) return null;
   const { says: _, ...rest } = g;
   return { ...rest, events: g.events.map((e) => ({ ...e, state: e.state === 'allDay' ? e.state : 'later' })) };
 }
 
-function noteView(note: string, listed: Map<string, PageTask>, today: string, now: Date, uri: (note: string) => string): TodayView['google'] {
+function noteView(note: string, listed: Map<string, PageTask>, today: string, now: Date, uri: (note: string) => string): Seen | null {
   const a = noteAgenda(note, today, `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
   if (!a) return null;
   return {
@@ -136,20 +152,28 @@ function noteView(note: string, listed: Map<string, PageTask>, today: string, no
   };
 }
 
-function googleView(day: AgendaDay, note: string | null, listed: Map<string, PageTask>, now: Date, uri: (note: string) => string): NonNullable<TodayView['google']> {
+function googleView(day: AgendaDay, note: string | null, listed: Map<string, PageTask>, now: Date, uri: (note: string) => string): Seen {
   // Ticked in the note since the refresh: shown as ticked already, before Google knows.
   const lines = (note === null ? null : findSection(note, 'agenda'))?.lines ?? [];
   const ticks = readTicks(lines);
   // Marked `- [-]` since: no longer shown, though the refresh is still to delete it.
   const leaving = cancelledLines(lines);
-  const { overdue, dueToday } = dayTasks(tasksNow(day.tasks.filter((t) => !leaving.has(t.id)).map((t) => ({ ...t, checked: ticks.get(t.id) ?? t.checked })), listed, day.date), day.date);
-  const task = ({ id, ...t }: DayTask): TodayTask => (ticks.has(id) ? { id, ...t } : t);
+  // Who each is with is as the note says now; what Google was asked for doesn't have it.
+  const said = note === null ? null : noteAgenda(note, day.date, '00:00');
+  const inNote = new Map(said?.tasks.map((t) => [t.id, t.with]));
+  const { overdue, dueToday } = dayTasks(tasksNow(day.tasks.filter((t) => !leaving.has(t.id)).map(({ with: w, whoKeys: _, ...t }) => {
+    const its = inNote.has(t.id) ? inNote.get(t.id) : w;
+    return { ...t, checked: ticks.get(t.id) ?? t.checked, ...(its ? { with: its } : {}) };
+  }), listed, day.date), day.date);
+  const task = ({ id, ...t }: DayTask) => (ticks.has(id) ? { id, ...t } : t);
   return {
     readAt: day.readAt.toISOString(),
     missing: day.missing,
-    events: dayEvents(day.events, day.date, now).map(({ event, ...e }) => ({
-      ...e, title: event.title, calendar: event.calendar, ...(event.note ? { uri: uri(event.note) } : {}),
-    })),
+    events: dayEvents(day.events, day.date, now).map(({ event, ...e }) => {
+      const line = said?.events.find((x) => x.calendar === event.calendar && x.start === e.start && x.since === e.since && (x.title === event.title.replace(/\s+/g, ' ').trim() || (event.note !== undefined && x.note === event.note)));
+      const w = line ? line.with : event.with;
+      return { ...e, title: event.title, calendar: event.calendar, ...(event.note ? { uri: uri(event.note) } : {}), ...(w ? { with: w } : {}), ...(line ? { key: line.key } : {}) };
+    }),
     overdue: overdue.map(task),
     dueToday: dueToday.map(task),
   };

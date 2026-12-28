@@ -5,6 +5,7 @@
 // refresh fills in its card and cover. A project worked on goes to the day's `making` (making.ts), and has its note already.
 
 import type { Config } from './config.ts';
+import { linkAlias } from './agenda.ts';
 import { safeName } from './capture.ts';
 import { addDayMedia, DAILY_MEDIA_FIELDS, dayMediaItems, FIELD_OF_TYPE, linkTarget, mediaKey } from './dailyMedia.ts';
 import { localDate } from './dates.ts';
@@ -12,7 +13,7 @@ import { type Texts, texts } from './i18n.ts';
 import { liveplayFolder, liveplayText, systemOf, systemsAndLiveplays } from './liveplay.ts';
 import { dayMaking, MAKING_PROPERTY } from './making.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
-import { mediaNotes } from './mediaDetails.ts';
+import { mediaNotes, shownTitle } from './mediaDetails.ts';
 import { ALBUM, ARTIST, folderFor, mediaNoteText } from './mediaLink.ts';
 import { type Cover, createIn, MEDIA_KINDS, mustBeDivider, PAUSED, pictures, PLAY_KEYS } from './notebook.ts';
 import { NoteError } from './noteEditor.ts';
@@ -37,6 +38,8 @@ export interface KnownMedia {
 /** What a day's list has: with its note, how it stands, its stars and its cover, when there are any. */
 export interface DayTitle extends Omit<KnownMedia, 'note'> {
   note?: string;
+  /** An album's artist: its name is said without it. */
+  creator?: string;
   status?: string;
   /** 1 to 5. */
   rating?: number;
@@ -81,7 +84,8 @@ export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia
     const status = (readProperty(text, keys.status) ?? '').trim();
     const rating = Math.round(Number((readProperty(text, keys.rating) ?? '').replace(',', '.')));
     const cover = (await pictures(c, [{ note: its.note, text }]))[its.note];
-    return { ...its, ...(status ? { status } : {}), ...(rating >= 1 && rating <= 5 ? { rating } : {}), ...(cover ? { cover } : {}) };
+    const { name, by } = shownTitle(its.note, text, t);
+    return { ...its, name, ...(by ? { creator: by } : {}), ...(status ? { status } : {}), ...(rating >= 1 && rating <= 5 ? { rating } : {}), ...(cover ? { cover } : {}) };
   }));
   // A project may be finished by now, or have no status: its note is found by its name all the same.
   const made = dayMaking(day).map((item) => ({ item, target: linkTarget(item) }));
@@ -224,8 +228,12 @@ export async function addMedia(c: Where, seen: Seen, now: Date, change: (note: s
     if (as !== title) throw new NoteError('There is another note with this name.');
   }
   const made = !note;
+  let called = '';
   if (note) {
-    await change(note, (text) => setOrAddProperties(text, states(text)) ?? text);
+    await change(note, (text) => {
+      called = shownTitle(note!, text, t).name;
+      return setOrAddProperties(text, states(text)) ?? text;
+    });
   } else {
     const text = await mediaNoteText(c, io, name, type, now);
     note = join(await folderFor(c, io, type, notes, type === ARTIST ? name : undefined), `${name}.md`);
@@ -234,7 +242,9 @@ export async function addMedia(c: Where, seen: Seen, now: Date, change: (note: s
     if (!(await io.create(vaultFile(c.vaultPath, note), setOrAddProperties(text, values) ?? text))) throw new NoteError('There is another note with this name.');
   }
   // The note first: the service makes one of its own for a listed title without one.
-  const link = `[[${note.split('/').at(-1)!.replace(/\.md$/i, '')}]]`;
+  // An album's says the album alone, for Obsidian to show it so.
+  const its = note.split('/').at(-1)!.replace(/\.md$/i, '');
+  const link = `[[${its}${called && called !== its ? `|${linkAlias(called)}` : ''}]]`;
   await change(day, (text) => addDayMedia(text, field, link) ?? text);
   return { note, made };
 }

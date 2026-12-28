@@ -58,7 +58,7 @@ ecrãs.
 4. **Preparar o vault.** Num caderno feito aqui, já está. Com notas de antes, a **Verificação do vault** lista os modelos
    e as notas de que o NotesBook precisa e, se usas o Obsidian com a mesma pasta, os plugins e as definições dele.
    **Corrigir tudo** (neste passo, ou na verificação do vault) cria o que falta; mostra primeiro cada
-   alteração e só junta, nunca tira. Os plugins e as definições do próprio Obsidian mudam-se no Obsidian: cada ponto
+   alteração, e guarda uma cópia de cada ficheiro que muda. Os plugins e as definições do próprio Obsidian mudam-se no Obsidian: cada ponto
    diz onde. Vê [Definições do Obsidian](obsidian-settings.md).
 5. **Preparar o telemóvel** (opcional). Instala a app para Android a partir do código QR (ou com **Copiar a app**), e
    segue os passos no ecrã. Vê [App do telemóvel](phone-app.md).

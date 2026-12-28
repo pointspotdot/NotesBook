@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { addDayMedia } from '../src/dailyMedia.ts';
+import { TEXTS } from '../src/i18n.ts';
+import { shownTitle } from '../src/mediaDetails.ts';
 import { addMedia, dayMedia, type Seen } from '../src/notebookMedia.ts';
 import { shelfPage } from '../src/notebookPlays.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
@@ -37,6 +39,25 @@ test('a film watched: its note from the template, finished, with stars, and in t
   assert.deepEqual((await dayMedia(c, NOW)).today, [{ note: 'Media/Films/Past Lives.md', name: 'Past Lives', kind: 'film', status: 'watched', rating: 4 }]);
   await write('Media/Films/Past Lives.md', (await read('Media/Films/Past Lives.md')).replace('link:', 'cover: https://covers.example.com/1.jpg'));
   assert.deepEqual((await dayMedia(c, NOW)).today[0].cover, { url: 'https://covers.example.com/1.jpg' });
+});
+
+test('an album is said without its artist, who is beside it; its note keeps its name, and Obsidian gets the same in the link', async () => {
+  const album = 'Media/Music/Ana Reis/Night Tide - Ana Reis.md';
+  await write(album, '---\ntype: music\nstatus: want\nstart:\nend:\nrating:\ncreator: "[[Ana Reis]]"\n---\n');
+  await write('Media/Books/Salt - Ana Reis.md', '---\ntype: book\ncreator: Ana Reis\n---\n');
+  assert.deepEqual(await add({ kind: 'music', title: 'Night Tide - Ana Reis' }), { note: album, made: false });
+  assert.match(await read(DAY), /^listening:\n  - "\[\[Night Tide - Ana Reis\|Night Tide\]\]"$/m);
+  await add({ kind: 'music', title: 'Night Tide - Ana Reis' });
+  assert.equal((await read(DAY)).split('Night Tide').length, 3, 'once');
+  const { known, today } = await dayMedia(c, NOW);
+  assert.deepEqual(today.map((m) => [m.note, m.name, m.creator]), [[album, 'Night Tide', 'Ana Reis']]);
+  assert.ok(known.some((k) => k.name === 'Night Tide - Ana Reis'), 'what is typed finds it by its whole name');
+  const said = (note: string, text: string) => shownTitle(note, `---\ntype: music\n${text}\n---\n`, TEXTS.en);
+  assert.deepEqual(said('Ana Réis – Night Tide.md', 'creator: ana reis'), { name: 'Night Tide', by: 'ana reis' });
+  assert.deepEqual(said('Night Tide - Ana Reis.md', 'creator: Ana Reis, Rui Sol'), { name: 'Night Tide', by: 'Ana Reis, Rui Sol' });
+  assert.deepEqual(said('Night - Tide.md', 'creator: Ana Reis'), { name: 'Night - Tide', by: 'Ana Reis' });
+  assert.deepEqual(said('Night Tide - Ana Reis.md', 'creator:'), { name: 'Night Tide - Ana Reis' });
+  assert.deepEqual(shownTitle('Salt - Ana Reis.md', await read('Media/Books/Salt - Ana Reis.md'), TEXTS.en), { name: 'Salt - Ana Reis' });
 });
 
 test('the phone app writes the same in a title there already', async () => {

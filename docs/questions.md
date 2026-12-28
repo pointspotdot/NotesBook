@@ -39,8 +39,8 @@ be saved, the note says that too, and the window asks before it closes.
 ### Why can't I find a folder among the sections?
 
 A section is a folder at the top of your vault. When there are many, the last ones are under **More**. It may also be
-turned off, in **Settings → Appearance**. Two folders are always left out: the one with your templates, and the Inbox,
-which is on the Today page.
+turned off, in **Settings → Appearance**. Some are always left out: the one with your templates, the one the phone
+app writes in, and the Inbox, which has a page of its own at the bottom of the sections.
 
 ### How do I hide a section?
 
@@ -77,7 +77,8 @@ they are.
 
 ### What can I do on each page?
 
-[Using the notebook](notebook.md) has a part for each one: tasks, crafts, tabletop games, health, people and the rest.
+[How to do each thing](screens.md) lists what each one does, on the PC, on the phone and in Obsidian. [Using the
+notebook](notebook.md) explains them: tasks, crafts, tabletop games, health, people and the rest.
 
 ### How do I write down a film I saw, or a book I read?
 

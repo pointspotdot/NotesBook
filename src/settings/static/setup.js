@@ -17,7 +17,7 @@ const WORDS = {
     uses: 'Which of these do you use?', usesSays: 'Each one is a folder in this section. None is fine too.',
     parts: {
       projects: 'What you are doing, with where you left off.', ideas: 'Loose sheets, to write down before you forget.', media: 'What you read, watch, play and listen to, on a shelf.',
-      people: 'Who matters to you, birthdays, and when you were together.', health: 'Your month, workouts, appointments and medication.', crafts: 'Knitting, sewing and other things you make: projects, patterns and materials.',
+      people: 'Who matters to you, birthdays, and when you were together.', health: 'Your month, workouts, appointments and medication.', crafts: 'Knitting, sewing and other things you make: projects, patterns and materials.', recipes: 'Dishes to cook, from a link or your own words, with the ingredients and the steps.',
       area: 'A group, a cause or an association: events, meetings and roles.', tabletop: 'Roleplaying games: campaigns, characters and sessions.', spirit: 'Practices and study, and what you draw, if you do: runes, tarot, oracle cards.', misc: 'For what has no other place.',
     },
     habits: 'What do you want to keep up each day?', habitsSays: 'They show on each day, for you to tick or fill in. None is fine too.',
@@ -45,7 +45,7 @@ const WORDS = {
     uses: 'Quais destas usas?', usesSays: 'Cada uma é uma pasta neste separador. Nenhuma também está bem.',
     parts: {
       projects: 'O que andas a fazer, e onde paraste.', ideas: 'Folhas soltas, para escrever antes que te esqueças.', media: 'O que lês, vês, jogas e ouves, numa estante.',
-      people: 'Quem é importante para ti, os aniversários, e quando estiveram juntos.', health: 'O teu mês, os treinos, as consultas e a medicação.', crafts: 'Tricô, costura e outras coisas que fazes: projetos, receitas e materiais.',
+      people: 'Quem é importante para ti, os aniversários, e quando estiveram juntos.', health: 'O teu mês, os treinos, as consultas e a medicação.', crafts: 'Tricô, costura e outras coisas que fazes: projetos, receitas e materiais.', recipes: 'Pratos para cozinhar, a partir de uma ligação ou escritos por ti, com os ingredientes e os passos.',
       area: 'Um grupo, uma causa ou uma associação: eventos, reuniões e papéis.', tabletop: 'Jogos de interpretação: campanhas, personagens e sessões.', spirit: 'Práticas e estudo, e o que tiras, se tirares: runas, tarot, oráculos.', misc: 'Para o que não tem outro sítio.',
     },
     habits: 'O que queres acompanhar todos os dias?', habitsSays: 'Aparecem em cada dia, para marcares ou preencheres. Também podes não ter nenhum.',

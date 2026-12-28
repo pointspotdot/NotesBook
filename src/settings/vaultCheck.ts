@@ -323,7 +323,7 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         group: 'Notes and folders',
         status: 'info',
         title: "The day's media are in reading, watching, playing and listening",
-        detail: `${where}: Fix moves each link in a daily note's media to the list its note's type goes in (a book to reading, a film or a series to watching, a game or a TTRPG to playing, music, a podcast or an artist to listening), and keeps in media what has no note; an empty media is removed. The media notes' and the hub's days, week and month read every list. Nothing else changes.`,
+        detail: `${where}: Fix moves each link in a daily note's media to the list its note's type goes in (a book to reading, a film or a series to watching, a game or a TTRPG to playing, music, a podcast or an artist to listening), and keeps in media what has no note; an empty media is removed. The media notes' and the hub's days, week and month read every list, and the hub's tables say an album's name without its artist. Nothing else changes.`,
         fix: DAILY_MEDIA_FIX,
       });
     }

@@ -6,7 +6,7 @@
 
 import type { Config } from './config.ts';
 import { type HabitDef, MEDIA_SOURCE_TYPES } from './habits.ts';
-import { texts } from './i18n.ts';
+import { type Texts, TEXTS, texts } from './i18n.ts';
 import { mediaNotes } from './mediaDetails.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import type { VaultIO } from './vault/io.ts';
@@ -180,6 +180,15 @@ export function convertDailyMedia(text: string, index: Map<string, number>): str
 /** In a Dataview query, every item of the day's media: the new lists and the older one. */
 export const ALL_DAY_MEDIA = `filter(flat(list(${[MEDIA_PROPERTY, ...DAILY_MEDIA_FIELDS].join(', ')})), (x) => x)`;
 
+/**
+ * In a Dataview query, a title's link: an album's says the album without its artist, as shownTitle does (but only for
+ * the plain "Album - Artist" and "Artist - Album"). `row`: the row it is of, in a table of groups.
+ */
+export function titleLink(t: Texts, row = ''): string {
+  const by = `${row}${t.mediaDetailKeys.creator}`;
+  return `link(${row}file.path, choice(${row}${mediaKeys(t).type} = "${t.mediaTypes[5]}" and ${by}, replace(replace(${row}file.name, " - " + ${by}, ""), ${by} + " - ", ""), ${row}file.name))`;
+}
+
 /** The older Dataview lines that read only `media` (mediaBlocks before the lists), and what replaces each. */
 export const OLD_MEDIA_QUERIES: [string, string][] = [
   ['WHERE contains(media, this.file.link)', `WHERE contains(${ALL_DAY_MEDIA}, this.file.link)`],
@@ -192,5 +201,11 @@ export const OLD_MEDIA_QUERIES: [string, string][] = [
 export function updateMediaQueries(text: string): string | null {
   let out = text;
   for (const [old, now] of OLD_MEDIA_QUERIES) out = out.split(old).join(now);
+  // The hub's tables of titles, with any names for the columns.
+  for (const t of Object.values(TEXTS)) {
+    const k = mediaKeys(t);
+    out = out.replace(new RegExp(`^(TABLE WITHOUT ID )file\\.link( AS "[^"\\n]*", ${k.type} AS )`, 'gm'), (_, before, after) => `${before}${titleLink(t)}${after}`)
+      .replace(new RegExp(`^(TABLE WITHOUT ID key AS "[^"\\n]*", )rows\\.file\\.link( AS "[^"\\n]*", rows\\.${k.genre} AS )`, 'gm'), (_, before, after) => `${before}map(rows, (r) => ${titleLink(t, 'r.')})${after}`);
+  }
   return out === text ? null : out;
 }

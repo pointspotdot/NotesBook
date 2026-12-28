@@ -27,6 +27,8 @@ import { runSetup, setupConfig } from '../src/setup.ts';
 import { emptyState, saveState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
 import { VaultIO } from '../src/vault/io.ts';
+import { dailyNote, vaultFile } from '../src/vault/roles.ts';
+import { localDate } from '../src/dates.ts';
 import { madeUpGoogle, madeUpLinear, madeUpNotes, sayIn } from './pictures/notes.ts';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -321,6 +323,11 @@ async function notebookPictures(browser: Browser, dir: string, language: Languag
   await service.refreshed();
   now = null;
   await refreshed();
+  // Who an event and a task are with, as if written in the day.
+  const dayFile = vaultFile(config.vaultPath, dailyNote(config.vault, localDate(new Date())));
+  await fs.writeFile(dayFile, (await fs.readFile(dayFile, 'utf8')).replace(/ · (Book club|Clube de leitura)/, '$& @[[Mia]]').replace(/\] (Return the kite book|Devolver o livro dos papagaios)/, '$& @[[Theo]]'));
+  await refreshed();
+  await saveState(config.stateDir, state);
   const windowFile = path.join(dir, 'notebook.json');
   await fs.writeFile(windowFile, JSON.stringify({ ...JSON.parse(await fs.readFile(windowFile, 'utf8')), language }));
 

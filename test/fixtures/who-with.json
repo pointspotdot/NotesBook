@@ -1,0 +1,455 @@
+[
+ {
+  "line": "- [ ] Return the book @[[Ana]] 📅 2026-12-05 %%t1%%",
+  "text": "- [ ] Return the book 📅 2026-12-05 %%t1%%",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": false,
+  "key": "t1",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Return the book 📅 2026-12-05 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "- [ ] Return the book @[[Ana]] @[[Bia]] 📅 2026-12-05 %%t1%%"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Return the book 📅 2026-12-05 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "- [ ] Return the book @[[Ana]] @1× 📅 2026-12-05 %%t1%%"
+   }
+  ]
+ },
+ {
+  "line": "- [ ] Return the book 📅 2026-12-05 🔁 %%t1%% @[[Ana]] @[[People/Rui Vale|Rui]]",
+  "text": "- [ ] Return the book 📅 2026-12-05 🔁 %%t1%%",
+  "who": [
+   "[[Ana]]",
+   "[[People/Rui Vale|Rui]]"
+  ],
+  "once": false,
+  "key": "t1",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Return the book 📅 2026-12-05 🔁 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[People/Rui Vale|Rui]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "- [ ] Return the book @[[Ana]] @[[People/Rui Vale|Rui]] @[[Bia]] 📅 2026-12-05 🔁 %%t1%%"
+   },
+   {
+    "who": [
+     "[[People/Rui Vale|Rui]]"
+    ],
+    "once": false,
+    "line": "- [ ] Return the book @[[People/Rui Vale|Rui]] 📅 2026-12-05 🔁 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[People/Rui Vale|Rui]]"
+    ],
+    "once": true,
+    "line": "- [ ] Return the book @[[Ana]] @[[People/Rui Vale|Rui]] @1× 📅 2026-12-05 🔁 %%t1%%"
+   }
+  ]
+ },
+ {
+  "line": "- [ ] Return the book @[[Ana]] @[[ana]]",
+  "text": "- [ ] Return the book",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": false,
+  "key": null,
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Return the book"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "- [ ] Return the book @[[Ana]] @[[Bia]]"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Return the book"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "- [ ] Return the book @[[Ana]] @1×"
+   }
+  ]
+ },
+ {
+  "line": "- [ ] Call @[[Ana]] tomorrow 📅 2026-12-05 %%t1%%",
+  "text": "- [ ] Call @[[Ana]] tomorrow 📅 2026-12-05 %%t1%%",
+  "who": [],
+  "once": false,
+  "key": "t1",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Call @[[Ana]] tomorrow 📅 2026-12-05 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "- [ ] Call @[[Ana]] tomorrow @[[Bia]] 📅 2026-12-05 %%t1%%"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Call @[[Ana]] tomorrow 📅 2026-12-05 %%t1%%"
+   },
+   {
+    "who": [],
+    "once": true,
+    "line": "- [ ] Call @[[Ana]] tomorrow @1× 📅 2026-12-05 %%t1%%"
+   }
+  ]
+ },
+ {
+  "line": "- [ ] Water the plants 🔁 %%t2%%",
+  "text": "- [ ] Water the plants 🔁 %%t2%%",
+  "who": [],
+  "once": false,
+  "key": "t2",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Water the plants 🔁 %%t2%%"
+   },
+   {
+    "who": [
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "- [ ] Water the plants @[[Bia]] 🔁 %%t2%%"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Water the plants 🔁 %%t2%%"
+   },
+   {
+    "who": [],
+    "once": true,
+    "line": "- [ ] Water the plants @1× 🔁 %%t2%%"
+   }
+  ]
+ },
+ {
+  "line": "- [x] Water the plants @[[Ana]] @1x 🔁 %%t2%%",
+  "text": "- [x] Water the plants 🔁 %%t2%%",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": true,
+  "key": "t2",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [x] Water the plants 🔁 %%t2%%"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": true,
+    "line": "- [x] Water the plants @[[Ana]] @[[Bia]] @1× 🔁 %%t2%%"
+   },
+   {
+    "who": [],
+    "once": true,
+    "line": "- [x] Water the plants @1× 🔁 %%t2%%"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "- [x] Water the plants @[[Ana]] @1x 🔁 %%t2%%"
+   }
+  ]
+ },
+ {
+  "line": "- [ ] Water the plants @1× 🔁 %%t2%%",
+  "text": "- [ ] Water the plants 🔁 %%t2%%",
+  "who": [],
+  "once": true,
+  "key": "t2",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Water the plants 🔁 %%t2%%"
+   },
+   {
+    "who": [
+     "[[Bia]]"
+    ],
+    "once": true,
+    "line": "- [ ] Water the plants @[[Bia]] @1× 🔁 %%t2%%"
+   },
+   {
+    "who": [],
+    "once": true,
+    "line": "- [ ] Water the plants @1× 🔁 %%t2%%"
+   },
+   {
+    "who": [],
+    "once": true,
+    "line": "- [ ] Water the plants @1× 🔁 %%t2%%"
+   }
+  ]
+ },
+ {
+  "line": "> - [ ] Return the book @[[Ana]] · *Home* · 27 Nov 🔁 %%t1%%",
+  "text": "> - [ ] Return the book · *Home* · 27 Nov 🔁 %%t1%%",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": false,
+  "key": "t1",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "> - [ ] Return the book · *Home* · 27 Nov 🔁 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "> - [ ] Return the book @[[Ana]] @[[Bia]] · *Home* · 27 Nov 🔁 %%t1%%"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "> - [ ] Return the book · *Home* · 27 Nov 🔁 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "> - [ ] Return the book @[[Ana]] @1× · *Home* · 27 Nov 🔁 %%t1%%"
+   }
+  ]
+ },
+ {
+  "line": "> - [ ] Return the book · *Home* · 27/11 %%t1%% @[[Ana]]",
+  "text": "> - [ ] Return the book · *Home* · 27/11 %%t1%%",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": false,
+  "key": "t1",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "> - [ ] Return the book · *Home* · 27/11 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "> - [ ] Return the book @[[Ana]] @[[Bia]] · *Home* · 27/11 %%t1%%"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "> - [ ] Return the book · *Home* · 27/11 %%t1%%"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "> - [ ] Return the book @[[Ana]] @1× · *Home* · 27/11 %%t1%%"
+   }
+  ]
+ },
+ {
+  "line": "> - ▶ **21:00–22:00** · Book Club @[[Ana]] · *personal*",
+  "text": "> - ▶ **21:00–22:00** · Book Club · *personal*",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": false,
+  "key": "**21:00–22:00** · Book Club · *personal*",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "> - ▶ **21:00–22:00** · Book Club · *personal*"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "> - ▶ **21:00–22:00** · Book Club @[[Ana]] @[[Bia]] · *personal*"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "> - ▶ **21:00–22:00** · Book Club · *personal*"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "> - ▶ **21:00–22:00** · Book Club @[[Ana]] @1× · *personal*"
+   }
+  ]
+ },
+ {
+  "line": "> - ~~**21:00–22:00** · [[Notes/Club|Book Club]] · *personal*~~ @[[Ana]]",
+  "text": "> - ~~**21:00–22:00** · [[Notes/Club|Book Club]] · *personal*~~",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": false,
+  "key": "**21:00–22:00** · [[Notes/Club|Book Club]] · *personal*",
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "> - ~~**21:00–22:00** · [[Notes/Club|Book Club]] · *personal*~~"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "> - ~~**21:00–22:00** · [[Notes/Club|Book Club]] @[[Ana]] @[[Bia]] · *personal*~~"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "> - ~~**21:00–22:00** · [[Notes/Club|Book Club]] · *personal*~~"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "> - ~~**21:00–22:00** · [[Notes/Club|Book Club]] @[[Ana]] @1× · *personal*~~"
+   }
+  ]
+ },
+ {
+  "line": "- [ ] Mail ana@example.test @home",
+  "text": "- [ ] Mail ana@example.test @home",
+  "who": [],
+  "once": false,
+  "key": null,
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Mail ana@example.test @home"
+   },
+   {
+    "who": [
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "- [ ] Mail ana@example.test @home @[[Bia]]"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Mail ana@example.test @home"
+   },
+   {
+    "who": [],
+    "once": true,
+    "line": "- [ ] Mail ana@example.test @home @1×"
+   }
+  ]
+ },
+ {
+  "line": "- [ ] Buy wool #gtask/home @[[Ana]] 📅 2026-12-05",
+  "text": "- [ ] Buy wool #gtask/home 📅 2026-12-05",
+  "who": [
+   "[[Ana]]"
+  ],
+  "once": false,
+  "key": null,
+  "changed": [
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Buy wool #gtask/home 📅 2026-12-05"
+   },
+   {
+    "who": [
+     "[[Ana]]",
+     "[[Bia]]"
+    ],
+    "once": false,
+    "line": "- [ ] Buy wool @[[Ana]] @[[Bia]] #gtask/home 📅 2026-12-05"
+   },
+   {
+    "who": [],
+    "once": false,
+    "line": "- [ ] Buy wool #gtask/home 📅 2026-12-05"
+   },
+   {
+    "who": [
+     "[[Ana]]"
+    ],
+    "once": true,
+    "line": "- [ ] Buy wool @[[Ana]] @1× #gtask/home 📅 2026-12-05"
+   }
+  ]
+ }
+]

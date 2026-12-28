@@ -66,6 +66,10 @@ e as tarefas lado a lado (com o snippet: duas colunas, uma no telemóvel ou numa
   ao fim de 1, 2, 4… minutos.
 - **Os eventos** que já acabaram ficam riscados, e o próximo tem um ▶, à hora da última atualização. Um evento com
   nota tem uma ligação para ela.
+- **Pessoas:** `@[[Ana]]` a seguir ao título de um evento, `Dentista @[[Ana]] · *Personal*`, diz com quem é. O NotesBook
+  mantém-no nessa linha, e dá-o às próximas vezes de um evento que se repete; `@1×` a seguir aos nomes deixa-os só para
+  esta vez. Nada é escrito no Google Calendar, e os convidados de lá não são lidos. A pessoa não conta como tendo lá
+  estado até o dizeres, em **Com quem**.
 - **As tarefas:** primeiro as atrasadas, depois as de hoje. 🔁 marca uma tarefa de uma lista sincronizada como
   repetida. `%%t7%%` é um ID curto da tarefa, escondido na vista de leitura. Marcar funciona dentro da caixa, no PC e
   no telemóvel.
@@ -216,9 +220,11 @@ tarefas:
   por data, depois as concluídas nos últimos 7 dias.
 - **Eliminar uma tarefa:** escreve `- [-]` em vez de `- [ ]`, na lista, na agenda do dia ou numa linha com etiqueta. A
   atualização seguinte elimina-a na Google, sem perguntar, e tira a linha; uma linha com etiqueta fica na tua nota, como
-  `- [-]`. No caderno, cada tarefa tem um caixote do lixo, que pergunta primeiro. Sem internet, o sinal espera. Uma
+  `- [-]`. No caderno, uma tarefa tem um caixote do lixo, no Hoje e na página das tarefas, que pergunta primeiro. Uma que se
+  repete e uma issue do Linear não o têm. Sem internet, o sinal espera. Uma
   tarefa que se sabe que se repete, ou que tem subtarefas, não é eliminada: a linha de estado avisa, e isso faz-se no
   Google Tasks. A Google não diz ao NotesBook que tarefas se repetem, por isso marca as listas delas como recorrentes.
+  Uma tarefa que escreves aqui nunca conta como repetida, seja qual for a lista.
 - **Tarefas com etiqueta** em qualquer outro sítio do vault:
   `- [ ] Call [[Alex]] about the boiler #gtask/home 📅 2026-12-05`. Nestas linhas o NotesBook só muda a caixa e a data,
   e junta o ID escondido no fim. Tudo o resto é o título da tarefa, tal como o escreveste. Tirar a etiqueta conclui a
@@ -235,6 +241,10 @@ tarefas:
   for reaberta no Google Tasks (à mão, ou por uma ferramenta que reabre uma tarefa quando há alguma coisa nova a
   fazer).
 - **As subtarefas** não são sincronizadas: ficam no Google Tasks, e a linha de estado refere-as.
+- **Pessoas:** `@[[Ana]]` a seguir ao texto de uma tarefa diz com quem é, em qualquer dos sítios dela:
+  `- [ ] Devolver o livro @[[Ana]] 📅 2026-12-05`. Os outros seguem na atualização seguinte, e o Google nunca vê isto. Numa
+  lista marcada como repetida, as pessoas ficam para as próximas vezes, pela lista e pelo título. `@1×`, ou `@1x`, a
+  seguir a elas diz que são só para esta vez.
 
 Nas outras listas, e nas contas com as **Tarefas** desligadas, nunca se escreve nada.
 
@@ -415,6 +425,11 @@ Em `listening`, uma ligação pode ser:
 | `[[Kind of Blue]]` | a nota do álbum, quando o nome é de um álbum |
 | `[[Radiolab]]` | a nota do podcast, do tipo `podcast` |
 
+Um álbum aparece pelo título, com o artista ao lado ou por baixo: no caderno, no telemóvel e, no Obsidian, nas tabelas da
+nota Media, na nota Home e nas ligações que o NotesBook escreve no dia. A nota fica com o nome inteiro,
+`Kind of Blue - Miles Davis`, e é esse que a lista de ficheiros do Obsidian mostra. Para isto, a nota precisa do `creator`.
+Se a tua nota Media é de antes disto, a **Verificação do vault**, em **Definições → Obsidian**, tem um **Corrigir** para as tabelas.
+
 Um nome que possa ser mais de uma destas coisas é, por esta ordem: um artista conhecido, um álbum conhecido, um
 podcast conhecido, um artista qualquer, e só depois um álbum ou um podcast. Quando sair errado, muda o `type` da nota:
 volta a ser procurada. Quando não se consegue chegar a um site, a nota espera por outra atualização desse dia; a
@@ -524,10 +539,10 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
     edições têm o título da nota, com o ano da edição mais antiga (a primeira publicação que a Google conhece; um ano
     que escrevas fica), e o resto de uma edição na língua do vault, quando há. O título é o nome da nota, sem os
     sinais que um nome de ficheiro não pode ter: um livro chamado «Um / Dois» encontra-se como «Um Dois»;
-  - os filmes e as séries no [TMDB](https://www.themoviedb.org), com uma chave grátis no ecrã **Apps** (uma chave da
+  - os filmes e as séries no [TMDB](https://www.themoviedb.org), com uma chave grátis no ecrã **Apps de media** (uma chave da
     API ou um token de leitura);
   - os jogos no [IGDB](https://www.igdb.com), com o **Client ID** e o **Client Secret** de uma app grátis da Twitch,
-    ambos no ecrã **Apps**. Para a fazer: em [dev.twitch.tv](https://dev.twitch.tv/console/apps) (com a autenticação
+    ambos no ecrã **Apps de media**. Para a fazer: em [dev.twitch.tv](https://dev.twitch.tv/console/apps) (com a autenticação
     em dois passos ligada na Twitch), **Register Your Application**: um nome qualquer, OAuth Redirect URL
     `http://localhost`, categoria Application Integration, client type Confidential; depois **New Secret**;
   - os álbuns e EPs no [MusicBrainz](https://musicbrainz.org), com a capa do [Cover Art
@@ -573,7 +588,7 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
   volta a ser procurado; a nota recebe as propriedades `creator` e `year` vazias para os escreveres. Um nome que não é
   o título, ou que junta os títulos em duas línguas, não encontra nada: muda o nome da nota, ou escreve o autor.
 
-Os teus perfis em apps de media definem-se no ecrã **Apps**; cada atualização lista-os, agrupados por tipo, em **As
+Os teus perfis em apps de media definem-se no ecrã **Apps de media**; cada atualização lista-os, agrupados por tipo, em **As
 minhas contas** na nota principal dos media, para a nota Home os poder mostrar. Uma Home feita por Corrigir, na
 verificação do vault, mostra-os, e ao **▶️ Agora** da nota principal. Estes blocos precisam do plugin Dataview.
 
@@ -622,7 +637,7 @@ desde quando, cada projeto com 🧶 e o dia da última atualização.
 %% vault-sync:end progress %%
 ```
 
-Por baixo dos cartões, as tuas contas em apps de media (o ecrã **Apps**) estão numa linha, cada uma depois do ícone do
+Por baixo dos cartões, as tuas contas em apps de media (o ecrã **Apps de media**) estão numa linha, cada uma depois do ícone do
 seu site. O NotesBook pede-o ao próprio site, de três em três meses, pela página inicial e nunca pelo endereço do teu
 perfil, e guarda-o em `_files/apps`, ao pé dos media. Se um site não o tiver, ou recusar, fica o emoji do tipo.
 

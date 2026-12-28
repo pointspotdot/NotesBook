@@ -16,6 +16,7 @@ internet, como o Google, o Linear ou as capas, é o PC que o faz, quando as nota
 ## Escrever
 
 - **Na nota de hoje:** abre o **Hoje** e toca na caixa por baixo de **Notas**, ou no lápis em cima.
+  A caixa está lá enquanto não tiveres escrito nada.
 - **Noutra nota qualquer:** abre-a e toca no lápis. O **✓** guarda.
 - **Uma coisa rápida, a partir de qualquer app:** partilha-a com a **Inbox do NotesBook**. O **＋** do widget faz o mesmo no ecrã principal.
 - **Para mudares o nome a uma nota, a moveres, arquivares ou eliminares:** abre-a e toca em **⋯**.
@@ -30,7 +31,8 @@ projeto nos projetos.
 
 - **Um hábito com um círculo vazio** marca-se com um toque. Um com um número ou uma palavra pergunta-a. Os cinzentos, como
   os passos, preenchem-se sozinhos.
-- **Uma tarefa** marca-se no círculo. Toca no texto para o mudares, ou ao dia.
+- **Uma tarefa** marca-se no círculo. Toca no texto para o mudares, ou ao dia, ou para dizeres com quem é. Toca num
+  evento para dizeres com quem é.
 - **Histórico ›**, ao lado dos hábitos, mostra como tem corrido cada um.
 
 ## Issues do Linear
@@ -69,7 +71,7 @@ Podes dizer que não a tudo menos à pasta, e o caderno funciona na mesma.
 | **Acesso a uma pasta** | É onde estão as tuas notas. A app lê-as, e escreve o que escreves, marcas ou juntas. Só vê a pasta que escolheres | Não há nada para mostrar |
 | **Health Connect:** passos, exercício, sono e outros | Para preencher os teus hábitos. Só pede os tipos de dados que os teus hábitos usam, e o período só se seguires o teu ciclo. Lê-os e nunca os muda | Esses hábitos ficam vazios, ou escreve-los tu |
 | **Health Connect, em segundo plano** | Para os ler de 3 em 3 horas, sem abrires a app | São lidos quando abres a app |
-| **Notificações** | Só se ligares um aviso nas definições da app | Não recebes avisos |
+| **Notificações** | Para o que precisa de ti no PC, e os avisos que ligares nas definições da app | Não recebes avisos |
 | **Bateria sem restrições**, que escolhes tu nas definições do Android | Para o Android não atrasar nem saltar a leitura em segundo plano | Pode chegar atrasada |
 
 **O que nunca pede:**

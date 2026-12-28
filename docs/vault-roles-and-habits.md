@@ -7,7 +7,8 @@ roles**, on the settings page's **Folders and notes** screen. Your **habits** ar
 
 ![The Folders and notes screen](images/structure.png)
 
-Paths are relative to the vault folder, with `/` between folders. The defaults, for a new vault:
+Paths are relative to the vault folder, with `/` between folders. These are the ones NotesBook uses for a
+folder that already has notes. A notebook made by the setup has others, in its language and with emoji:
 
 | Role | Default | What it's for |
 |---|---|---|
@@ -35,9 +36,11 @@ Paths are relative to the vault folder, with `/` between folders. The defaults, 
 A mistake, such as a path outside the vault or a file name format without the day, is refused next to its field. A
 folder or template that isn't in the vault yet is a ⚠️ that doesn't stop saving; the vault check shows it too.
 
-NotesBook **never creates folders**: create them in Obsidian. The vault check's **Fix** creates the templates and
+NotesBook makes a folder only when it writes a note that goes in it. The others, such as an empty one for later, you make
+in Obsidian or with **+ New section**. The vault check's **Fix** creates the templates and
 notes it needs (the daily note and event templates, the habits note, Home, the review and media templates), showing
-each one first. The monthly notes' templates are yours to write: any note works, and `{{date:MMMM YYYY}}` fills in
+each one first. The monthly notes' templates come with the setup, when you choose Health
+there. Otherwise they are yours to write: any note works, and `{{date:MMMM YYYY}}` fills in
 the month.
 
 **Templates** are filled as Obsidian's Templates plugin does: `{{title}}` is the new note's name, `{{date}}` its day
@@ -59,7 +62,7 @@ existing notes keep working if you change the language later.
 ## Habits
 
 Each habit is a **property of the daily note**. Its value comes from what you type in the note, from the phone app
-(Health Connect), or from the training log. A new setup has these:
+(Health Connect), or from the training log. These are the usual ones; the setup asks which you want:
 
 | Habit | Property | Comes from | Done when |
 |---|---|---|---|

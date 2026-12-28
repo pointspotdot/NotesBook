@@ -50,11 +50,11 @@ export async function madeUpNotes(config: Config) {
   const kinds = { book: t('book', 'livro'), film: t('film', 'filme'), series: t('series', 'série'), game: t('game', 'jogo'), music: t('music', 'música') };
   const doing = { book: t('reading', 'a ler'), film: t('watching', 'a ver'), series: t('watching', 'a ver'), game: t('playing', 'a jogar'), music: t('listening', 'a ouvir') };
   const done = { book: t('read', 'lido'), film: t('watched', 'visto'), series: t('watched', 'visto'), game: t('played', 'jogado'), music: t('listened', 'ouvido') };
-  const titles: { title: string; kind: keyof typeof kinds; at: 'now' | 'want' | 'done'; colour: string; stars?: number }[] = [
+  const titles: { title: string; kind: keyof typeof kinds; at: 'now' | 'want' | 'done'; colour: string; stars?: number; by?: string }[] = [
     { title: t('The Tide House', 'A casa da maré'), kind: 'book', at: 'now', colour: '#2f5d62' },
     { title: t('Harbour Lights', 'Luzes do porto'), kind: 'series', at: 'now', colour: '#7a4069' },
     { title: t('Ember Valley', 'Vale das brasas'), kind: 'game', at: 'now', colour: '#a4502e' },
-    { title: t('Low Lanterns', 'Lanternas baixas'), kind: 'music', at: 'now', colour: '#3b4371' },
+    { title: t('Low Lanterns', 'Lanternas baixas'), kind: 'music', at: 'now', colour: '#3b4371', by: 'Marta Vale' },
     { title: t('Salt Roads', 'Estradas de sal'), kind: 'book', at: 'want', colour: '#5c6b3c' },
     { title: t('Paper Moons', 'Luas de papel'), kind: 'film', at: 'want', colour: '#8a6d1d' },
     { title: t('A Map of Rain', 'Um mapa da chuva'), kind: 'book', at: 'want', colour: '#33658a' },
@@ -63,11 +63,12 @@ export async function madeUpNotes(config: Config) {
     { title: t('Small Weather', 'Tempo miúdo'), kind: 'book', at: 'done', colour: '#9c3848', stars: 3 },
   ];
   const covers: Cover[] = [];
-  for (const [i, { title, kind, at, colour, stars }] of titles.entries()) {
+  for (const [i, { title, kind, at, colour, stars, by }] of titles.entries()) {
     const status = at === 'want' ? t('want', 'quero') : at === 'now' ? doing[kind] : done[kind];
-    await write(`${media}/${title}.md`, [
+    await write(`${media}/${title}${by ? ` - ${by}` : ''}.md`, [
       '---', `${keys.type}: ${kinds[kind]}`, `${keys.status}: ${status}`, `${keys.start}: ${day(-12 - i)}`,
       ...(at === 'done' ? [`${keys.end}: ${day(-3 - i)}`, `${keys.rating}: ${stars}`] : []),
+      ...(by ? [`${detailKeys(texts(language)).creator}: ${by}`] : []),
       `${detailKeys(texts(language)).cover}: "[[cover ${i}.png]]"`, '---', `# ${title}`, '',
     ].join('\n'));
     covers.push({ file: `${media}/_files/cover ${i}.png`, title, colour });
@@ -217,7 +218,7 @@ export function madeUpGoogle(language: Language) {
   const task = (id: string, title: string, days?: number, status = 'needsAction') => ({ id, title, status, ...(days === undefined ? {} : { due: `${addDays(localDate(now), days)}T00:00:00.000Z` }) });
   const events = [
     { id: 'e1', title: t('Dentist', 'Dentista'), allDay: false, start: at(9, 30), end: at(10) },
-    { id: 'e2', title: t('Book club', 'Clube de leitura'), allDay: false, start: at(21), end: at(22, 30) },
+    { id: 'e2', seriesId: 'club', title: t('Book club', 'Clube de leitura'), allDay: false, start: at(21), end: at(22, 30) },
   ];
   const lists: Record<string, { title: string; tasks: object[] }> = {
     L1: {
@@ -225,7 +226,7 @@ export function madeUpGoogle(language: Language) {
       tasks: [
         task('a', t('Renew the library card', 'Renovar o cartão da biblioteca'), -2),
         task('b', t('Buy batteries', 'Comprar pilhas'), 0),
-        task('c', t('Water the plants', 'Regar as plantas'), 0),
+        task('c', t('Return the kite book', 'Devolver o livro dos papagaios'), 0),
         task('d', `💊 ${t('Vitamins', 'Vitaminas')}`, 0, 'completed'),
         task('e', t('Tidy the balcony', 'Arrumar a varanda')),
       ],
@@ -235,7 +236,8 @@ export function madeUpGoogle(language: Language) {
   return {
     lists: Object.entries(lists).map(([id, l]) => ({ id, title: l.title })),
     api: {
-      events: async () => events,
+      events: async (_account: string, _calendar: string, from: Date, to: Date) => [0, 7, 14].flatMap((days) => events.filter((e) => !days || e.seriesId)
+        .map((e) => ({ ...e, id: `${e.id}+${days}`, start: new Date(e.start.getTime() + days * 86_400_000), end: new Date(e.end.getTime() + days * 86_400_000) }))).filter((e) => e.start < to && e.end > from),
       taskLists: async () => Object.entries(lists).map(([id, l]) => ({ id, title: l.title })),
       tasks: async (_account: string, id: string) => structuredClone(lists[id].tasks),
       upcomingEvents: async () => [],

@@ -66,9 +66,9 @@ on the General screen: see [Moving to another PC](settings.md#moving-to-another-
 
 ## Notes and folders NotesBook needs
 
-The vault check lists what's missing, and most of it has a **Fix** button: it previews exactly what it will add, adds
-only that after you confirm, and keeps a backup of each file first (in `%LOCALAPPDATA%\notesbook-os\backups`). Fixes
-only add; they never change or remove what's there.
+The vault check lists what's missing, and most of it has a **Fix** button: it previews exactly what it will do, does
+only that after you confirm, and keeps a backup of each file first (in `%LOCALAPPDATA%\notesbook-os\backups`). Most
+fixes only add. A few change a line NotesBook wrote before, and the preview shows the line before and after.
 
 - **The daily note template** (`Templates/Daily.md`): a property for each habit (and its level and `_manual`
   properties), the `reading`, `watching`, `playing` and `listening` lists, the `making` list (the projects you worked
@@ -80,9 +80,10 @@ only add; they never change or remove what's there.
   Tracker block for each checkbox or number habit.
 - **The Home note** (`Home.md`), the weekly review and media templates, and the media hub.
 - **The tasks folder** (`Tasks`, or `✅ Tasks` in a notebook made here), for the task lists' notes. NotesBook creates a missing list note itself.
-- **Each folder a calendar's rule uses.** NotesBook never creates folders: create them in Obsidian.
-- **The monthly notes' templates** (`Templates/Health month.md`, `Templates/Training month.md`): write them yourself;
-  any note works.
+- **Each folder a calendar's rule uses.** It is made with the first note that goes in it. Until then the
+  vault check says it is missing.
+- **The monthly notes' templates** (`Templates/Health month.md`, `Templates/Training month.md`): the setup makes them
+  when you choose Health there. Otherwise write them yourself; any note works.
 
 A property name with a colon typed into it (`"goal:"`) can't be read: the vault check finds it in the template and the
 daily notes, and its Fix renames it (only the name changes; the value stays).

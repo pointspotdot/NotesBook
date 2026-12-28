@@ -514,6 +514,20 @@ export function mediaKind(text: string, t: Texts): MediaKind | null {
   return type === null ? null : KIND_OF_TYPE[t.mediaTypes.indexOf(type)] ?? null;
 }
 
+/** Text with its links as their names, and a list of one as its item. */
+const plain = (v: string | undefined) => v?.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/^\[|\]$/g, '').trim() || undefined;
+
+/**
+ * What a title is called where it's shown: its note's name, but for an album whose note says the artist too
+ * ("Album - Artist", or "Artist - Album"), which is called by the album's. `by`: that artist, to be shown beside it.
+ */
+export function shownTitle(notePath: string, text: string, t: Texts): { name: string; by?: string } {
+  const name = notePath.split(/[\\/]/).at(-1)!.replace(/\.md$/i, '');
+  const by = mediaKind(text, t) === 'music' ? plain(readProperty(text, detailKeys(t).creator)) : undefined;
+  if (!by) return { name };
+  return { name: albumBy(name, by) ?? albumBy(name, by.split(',')[0].trim()) ?? name, by };
+}
+
 /**
  * What a note asks to look up: its name (without a year in brackets, which is taken as the year), year and author. An
  * album's note named "Artist - Album" or "Album - Artist", with that artist, is looked up as the album.
@@ -522,7 +536,6 @@ export function mediaQuery(notePath: string, text: string, kind: MediaKind, t: T
   const keys = detailKeys(t);
   const name = path.basename(notePath, '.md').normalize('NFC');
   const m = /^(.*?)\s*\((\d{4})\)\s*$/.exec(name);
-  const plain = (v: string | undefined) => v?.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/^\[|\]$/g, '').trim() || undefined;
   const creator = plain(readProperty(text, keys.creator));
   const title = m ? m[1] : name;
   return {

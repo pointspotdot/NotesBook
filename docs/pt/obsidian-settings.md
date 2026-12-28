@@ -69,9 +69,10 @@ definições** no ecrã Geral: vê [Mudar para outro PC](settings.md#mudar-para-
 
 ## Notas e pastas de que o NotesBook precisa
 
-A verificação do vault lista o que falta, e quase tudo tem um botão **Corrigir**: mostra exatamente o que vai juntar,
-só junta isso depois de confirmares, e guarda primeiro uma cópia de cada ficheiro (em
-`%LOCALAPPDATA%\notesbook-os\backups`). Só junta; nunca muda nem tira o que lá está.
+A verificação do vault lista o que falta, e quase tudo tem um botão **Corrigir**: mostra exatamente o que vai fazer,
+só faz isso depois de confirmares, e guarda primeiro uma cópia de cada ficheiro (em
+`%LOCALAPPDATA%\notesbook-os\backups`). Quase sempre só junta. Algumas vezes muda uma linha que o NotesBook escreveu antes, e a
+pré-visualização mostra a linha antes e depois.
 
 - **O modelo da nota diária** (`Templates/Daily.md`): uma propriedade para cada hábito (e as do nível e `_manual`
   dele), as listas `reading`, `watching`, `playing` e `listening`, a lista `making` (os projetos em que trabalhaste),
@@ -84,9 +85,10 @@ só junta isso depois de confirmares, e guarda primeiro uma cópia de cada fiche
 - **A nota Home** (`Home.md`), os modelos da revisão semanal e dos media, e a nota principal dos media.
 - **A pasta das tarefas** (`Tasks`, ou `✅ Tarefas` num caderno feito aqui), para as notas das listas de tarefas. Se faltar a nota de uma lista, o NotesBook
   cria-a.
-- **Cada pasta que a regra de um calendário usa.** O NotesBook nunca cria pastas: cria-as no Obsidian.
-- **Os modelos das notas mensais** (`Templates/Health month.md`, `Templates/Training month.md`): escreve-os tu;
-  qualquer nota serve.
+- **Cada pasta que a regra de um calendário usa.** É criada com a primeira nota que vai para lá. Até isso, a
+  verificação do vault diz que falta.
+- **Os modelos das notas mensais** (`Templates/Health month.md`, `Templates/Training month.md`): a
+  preparação cria-os quando escolhes lá a Saúde. Se não, escreve-os tu; qualquer nota serve.
 
 Um nome de propriedade com dois pontos escritos nele (`"goal:"`) não pode ser lido: a verificação do vault encontra-o
 no modelo e nas notas diárias, e Corrigir muda-lhe o nome (só o nome muda; o valor fica).

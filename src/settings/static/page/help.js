@@ -113,6 +113,7 @@ function clearSearch() {
 
 /** What each guide is for, in the list under the questions. */
 const guideTexts = () => ({
+  screens: tr`Each screen, on the PC, on the phone and in Obsidian.`,
   notebook: tr`What each page does, the sections, writing, pictures and PDFs.`,
   'getting-started': tr`From installing to the first day, step by step.`,
   'google-setup': tr`The Google project NotesBook signs in through.`,

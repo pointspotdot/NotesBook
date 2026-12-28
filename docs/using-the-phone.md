@@ -16,6 +16,7 @@ internet, such as Google, Linear or covers, is done by the PC once your notes ge
 ## Writing
 
 - **In today's note:** open **Today** and tap the box under **Notes**, or the pencil at the top.
+  The box is there while you have written nothing.
 - **In any other note:** open it and tap the pencil. **✓** saves it.
 - **Something quick, from any app:** share it to **NotesBook inbox**. The widget's **＋** does the same from the home screen.
 - **To rename, move, archive or delete a note:** open it and tap **⋯**.
@@ -30,7 +31,8 @@ among the projects.
 
 - **A habit with an empty circle** is ticked with a tap. One with a number or a word asks for it. The grey ones, such as
   steps, fill themselves in.
-- **A task** is ticked in its circle. Tap its words to change them, or its day.
+- **A task** is ticked in its circle. Tap its words to change them, its day, or who it is with. Tap an event
+  to say who it is with.
 - **History ›**, beside the habits, shows how each one has been going.
 
 ## Linear issues
@@ -69,7 +71,7 @@ You can say no to everything except the folder, and the notebook still works.
 | **Access to a folder** | It's where your notes are. The app reads them, and writes what you type, tick or add. It sees only the folder you choose | There is nothing to show |
 | **Health Connect:** steps, exercise, sleep and others | To fill in your habits. It asks only for the kinds of data your habits use, and for the period only if you follow your cycle. It reads them and never changes them | Those habits stay empty, or you write them yourself |
 | **Health Connect, in the background** | To read them every 3 hours without you opening the app | They are read when you open the app |
-| **Notifications** | Only if you turn on a notice in the app's settings | You get no notices |
+| **Notifications** | For what needs you on the PC, and the notices you turn on in the app's settings | You get no notices |
 | **Battery without restrictions**, which you choose yourself in Android's settings | So that Android doesn't delay or skip the reading in the background | It can come late |
 
 **What it never asks for:**

@@ -33,6 +33,14 @@ class ShelfTest {
         assertNull(Shelf.play("RPG/Moonfall/Embers.md", note("status: watching"), words))
     }
 
+    @Test fun `an album is called without its artist, and linked by its note's name`() {
+        fun of(file: String, creator: String?, kind: String = "music") = Title("Media/Music/$file.md", kind, "now", creator = creator).let { it.name to it.file }
+        assertEquals("Night Tide" to "Night Tide - Ana Réis", of("Night Tide - Ana Réis", "ana reis"))
+        assertEquals("Night Tide" to "Ana Reis – Night Tide", of("Ana Reis – Night Tide", "Ana Reis, Rui"))
+        for ((file, creator) in listOf("Night Tide" to "Ana Reis", "Night - Tide" to "Ana Reis", "Night Tide - Ana" to null)) assertEquals(file to file, of(file, creator))
+        assertEquals("A Book - Ana Reis", of("A Book - Ana Reis", "Ana Reis", "book").first)
+    }
+
     @Test fun `what is finished says its rating and when`() {
         fun of(rating: String) = Shelf.title("a.md", note("type: film", "status: Watched", "rating: $rating", "started: 2026-01-01", "finished: 2026-02-01"), words)!!
         assertEquals(LocalDate.of(2026, 2, 1), of("4").day)
