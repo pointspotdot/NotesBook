@@ -15,7 +15,9 @@ import { asksOf, left } from './notefilters.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
 import { recipeFacts, recipeIn, scaled, servesOf } from './recipes.js';
 import { aboveWeek, weekParts } from './week.js';
-import { WORDS } from './notebookwords.js';
+import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
+import { locale, localDay, shortDay, when, two, dayOf, longDay } from './notebookdates.js';
+import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
 
 const SHOWN = 12;
 /** Of each part of an area. */
@@ -23,13 +25,8 @@ const FEW = 6;
 const page = $('#page');
 const screens = $('#screens');
 const find = $('#find');
-let book = null;
-let w = WORDS.en;
 let more = false;
-let live = null;
 let attention = false;
-/** Which page is being shown: an answer that comes for an older one is dropped. */
-let turn = 0;
 let shownHash = '';
 /** Where a book was opened from: its way back. */
 let beforeBook = '';
@@ -42,50 +39,9 @@ let awake = null;
 /** The part of a note that says where its project was left off. */
 const LEFT_OFF = /^#{1,6} +(?:where i left off|onde parei|onde fiquei)[ \t]*\n(?:(?!#{1,6} ).*\n?)*/im;
 
-async function ask(url, sent) {
-  const res = await fetch(url, sent && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) });
-  const got = await res.json().catch(() => ({ error: w.expired }));
-  if (!res.ok) throw new Error(w[got.error] ?? got.error);
-  return got;
-}
-
-const locale = () => (book?.language === 'pt' ? 'pt-PT' : 'en-GB');
-/** YYYY-MM-DD as a local date: a plain date would be read as UTC. */
-const localDay = (date) => new Date(`${date}T12:00:00`);
-/** The year only when it's another one and not near: in December, "5 Jan" is the one coming. */
-const shortDay = (d) => d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() || Math.abs(d - Date.now()) < 183 * 86_400_000 ? {} : { year: 'numeric' }) });
-function when(iso) {
-  const d = new Date(iso);
-  const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(iso).setHours(12, 0, 0, 0)) / 86_400_000);
-  return days === 0 || days === 1 ? new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(-days, 'day') : shortDay(d);
-}
-
-/** The files the phone app writes over can't be edited, so they don't open: their links go nowhere. */
-const closed = (note) => (book?.closed ?? []).some((p) => new RegExp(p, 'i').test(note.normalize('NFC')));
-const to = {
-  folder: (folder) => `#/in/${encodeURIComponent(folder)}`,
-  note: (note) => (closed(note) ? null : `#/note/${encodeURIComponent(note)}`),
-  cook: (note) => `#/cook/${encodeURIComponent(note)}`,
-  book: (book, at = '') => `#/book/${encodeURIComponent(book)}${at ? `/${encodeURIComponent(at)}` : ''}`,
-};
-const topOf = (note) => (note.includes('/') ? note.split('/')[0] : '');
-/** One of the vault's folders, or Home and Today ('/home', '/today'), which are at the side with them. */
-const divider = (folder) => [...book.dividers, ...book.own].find((d) => d.folder === folder);
-const nameOf = (d) => (d.own ? w[d.own] : d.folder === '' ? w.loose : d.name);
-/** A divider's colour, the same one everywhere. */
-const colourClass = (n) => (n ? `c${n}` : 'grey');
-/** The one Home and Today come with. */
-const OWN_COLOURS = { home: 'at-home', today: 'c0' };
-const colour = (folder) => {
-  const d = divider(folder);
-  return d?.own && d.colour === null ? OWN_COLOURS[d.own] : colourClass(d?.colour);
-};
 const OWN_ICONS = { home: '🏠', today: '📖' };
 /** Where NotesBook opens: Today; with it turned off, Home. */
 const firstPage = () => (divider('/today').hidden && !divider('/home').hidden ? '#/home' : '#/today');
-const obsidian = (note) => `obsidian://open?vault=${encodeURIComponent(book.vaultName)}&file=${encodeURIComponent(note.replace(/\.md$/i, ''))}`;
-/** The note an obsidian:// link opens. */
-const noteOf = (uri) => `${new URL(uri).searchParams.get('file')}.md`;
 
 const inObsidian = () => book.notesIn === 'obsidian';
 function tabs(on) {
@@ -630,8 +586,6 @@ async function showFolder(folder, mine) {
 
 /** The month each calendar was left on: coming back from a note finds it again. */
 const months = new Map();
-const two = (n) => String(n).padStart(2, '0');
-const dayOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 
 async function showCalendar(folder, mine) {
   const thisMonth = dayOf(new Date()).slice(0, 7);
@@ -664,8 +618,6 @@ async function showCalendar(folder, mine) {
   if (!(await show(months.get(folder) ?? thisMonth))) return;
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), topOf(book.today) === folder ? habitsLink('p') : null, el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, arrow('›', w.monthAfter, 1), back), grid, under, rest);
 }
-
-const longDay = (date) => localDay(date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', ...(date.startsWith(dayOf(new Date()).slice(0, 4)) ? {} : { year: 'numeric' }) }).replace(/^./, (c) => c.toUpperCase());
 
 /** A month, Monday first. A day with a note opens it; one without says so, and offers to make it. */
 function monthGrid(month, days, pickEmpty) {
@@ -2381,7 +2333,7 @@ async function showHealth(folder, mine) {
         visiting.button, visiting.form, visiting.wrong, folded(w.pastOnes, past, appointment(w.nextSteps, 'next')))),
     p.others.length ? [el('h2', { text: w.otherNotes }), el('ul', { class: 'list' }, p.others.map((n) => row(n)))] : null,
     folded(w.monthFiles, p.months), phone);
-  live = typed.live;
+  setLive(typed.live);
 }
 
 /** A button that opens a small form; `send` does what it's for. */
@@ -2549,7 +2501,7 @@ async function showSpirit(folder, mine) {
     p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
     tabs.dom, body,
     p.others.length ? others(w.otherNotes, el('ul', { class: 'list' }, p.others.map((n) => row(n)))) : null);
-  live = typed.live;
+  setLive(typed.live);
 }
 const nearness = (s) => (s.next ? Math.min(daysTo(s.next), 365 - daysTo(s.next)) : 999);
 
@@ -2624,13 +2576,13 @@ async function showMisc(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), adding.button), adding.form, adding.wrong,
     p.guides.length ? el('p', { class: 'about' }, p.guides.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null, look, all);
   // What was typed and not saved isn't lost by turning the page without a word.
-  live = { leave: async () => {
+  setLive({ leave: async () => {
     if (adding.form.hidden || told || !text.value.trim()) return true;
     told = true;
     adding.wrong.textContent = w.notKept;
     text.focus();
     return false;
-  }, close() {}, get stuck() { return Boolean(!adding.form.hidden && text.isConnected && text.value.trim()); } };
+  }, close() {}, get stuck() { return Boolean(!adding.form.hidden && text.isConnected && text.value.trim()); } });
 }
 const lockedSheet = (l) => el('li', { class: 'sheet locked-sheet' }, el('a', { class: 'title', href: obsidian(l.file), text: l.name }), el('div', { class: 'says' }, el('p', { class: 'soft', text: `🔒 ${w.lockedNote}` })), el('span', { class: 'soft small', text: w.openObsidian }));
 
@@ -3211,7 +3163,7 @@ function placeDialog({ title, text, fields = [], ok, doing = w.changingNote, sen
       const got = await ask(`/api/notebook/${what[0]}`, what[1]);
       const said = done();
       open.close();
-      if (live === open) live = null;
+      if (live === open) setLive(null);
       box.close();
       history.replaceState(null, '', then(got.note));
       await route(true);
@@ -3412,7 +3364,7 @@ async function showNote(note, mine) {
   turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : colour('/today')}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
       el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, runeDays(note, mine), links, isTemplate(note) ? null : linksHere(note, mine));
-  live = new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
+  setLive(new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
     changed: (whole, parts) => {
       if (parts.yaml === null) details.hidden = true;
       fields?.show(parts.yaml, parts.body);
@@ -3430,7 +3382,7 @@ async function showNote(note, mine) {
         tidy();
       });
       daysFor = lists;
-    } });
+    } }));
   body.addEventListener('change', () => {
     void findLinks(live?.text() ?? '');
     contents.hidden = body.headings().length < 2;
@@ -3561,12 +3513,12 @@ async function showWeek(note, mine, text, place) {
       el('div', { class: 'named week-named' }, arrow(p.before, '‹', w.weekBefore), el('div', {}, el('h1', { text: w.weekNumber(p.n) }), el('span', { class: 'soft', text: weekDates(p) })), arrow(p.after, '›', w.weekAfter))), question, rest, says, top,
     el('div', { class: 'top day-top' }, el('h2', { text: w.weekOwn }), status), el('div', { class: 'day-text' }, body.dom));
   let kept = '';
-  live = new LiveNote({ note, text, split: weekParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
+  setLive(new LiveNote({ note, text, split: weekParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
     changed: (whole, parts) => {
       rest.hidden = !aboveWeek(whole);
       if (kept && kept !== parts.before) void again();
       kept = parts.before;
-    } });
+    } }));
 }
 
 async function showFound(query, mine) {
@@ -4426,7 +4378,7 @@ async function showToday(mine, other = null) {
   const address = `/api/today${other ? `?date=${other.date}` : ''}`;
   // The notebook's own answer has the day's note: after midnight it is another one.
   const [d, now, choices] = await Promise.all([ask(address), ask('/api/notebook'), ask('/api/notebook/choices')]);
-  book = now;
+  setBook(now);
   const note = other?.note ?? book.today;
   const past = other !== null && other.date !== dayOf(new Date());
   const { text } = await ask(`/api/notebook/note?note=${encodeURIComponent(note)}`);
@@ -4511,14 +4463,14 @@ async function showToday(mine, other = null) {
   todayTimer = setInterval(() => document.hidden || void again(), 60_000);
   if (text === null) return;
   let kept = '';
-  live = new LiveNote({ note, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (other ? (location.hash = back.hash) : route(true)),
+  setLive(new LiveNote({ note, text, split: dayParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (other ? (location.hash = back.hash) : route(true)),
     changed: (whole, parts) => {
       rest.hidden = !other || !(besides(whole) || (past && !(plans() && d.google) && agendaIn(whole)));
       // A habit or a task changed in the note: shown without waiting for the minute.
       const now = parts.before + (parts.after ?? '');
       if (kept && kept !== now) void again();
       kept = now;
-    } });
+    } }));
 }
 
 /** The dividers as they are now, after a change that can bring one out from behind More, or send it there. */
@@ -4849,7 +4801,7 @@ let homeAt = '';
 async function showGlance(mine) {
   const [h, d, now] = await Promise.all([ask('/api/notebook/home'), ask('/api/today').catch(() => null), ask('/api/notebook')]);
   if (mine !== turn) return;
-  book = now;
+  setBook(now);
   const own = h.days.find((x) => x.date === h.today);
   const clock = new Date().toTimeString().slice(0, 5);
   const g = plans() ? d?.google : null;
@@ -4998,9 +4950,9 @@ async function showSettings(kind, sub, mine) {
 
 async function load() {
   const [now, status] = await Promise.all([ask('/api/notebook'), ask('/api/status').catch(() => null)]);
-  book = now;
+  setBook(now);
   attention = toDo(status?.attention).length > 0;
-  w = WORDS[book.language] ?? WORDS.en;
+  setLanguage(book.language);
   document.documentElement.lang = book.language;
   $('#only-reads').hidden = !book.readOnly;
   $('#only-reads').textContent = w.readsOnly;
@@ -5040,11 +4992,11 @@ async function route(again = false) {
   }
   const hash = location.hash || '#/today';
   if (hash !== shownHash) wholeDay = '';
-  live = null;
+  setLive(null);
   void awake?.release().catch(() => {});
   awake = null;
   clearInterval(todayTimer);
-  const mine = ++turn;
+  const mine = nextTurn();
   const wasSettings = inSettings(kindOf(shownHash));
   if (kindOf(hash) === 'book' && kindOf(shownHash) !== 'book') beforeBook = shownHash;
   if (kindOf(hash) === 'note' && ['home', 'inbox'].includes(kindOf(shownHash))) [fromHome, cameFrom] = [hash, kindOf(shownHash)];
