@@ -19,6 +19,7 @@ Your notes are plain text files in a folder of yours, called the vault. You can 
 ## When you want to know more
 
 - [Short answers to common questions](https://github.com/pointspotdot/NotesBook/blob/main/docs/questions.md)
+- [How to do each thing, on the PC, on the phone and in Obsidian](https://github.com/pointspotdot/NotesBook/blob/main/docs/screens.md)
 - [Everything the notebook does](https://github.com/pointspotdot/NotesBook/blob/main/docs/notebook.md)
 - [Connecting Google Calendar and Google Tasks](https://github.com/pointspotdot/NotesBook/blob/main/docs/google-setup.md)
 - [When something isn't working](https://github.com/pointspotdot/NotesBook/blob/main/docs/troubleshooting.md)

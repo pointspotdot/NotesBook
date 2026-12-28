@@ -72,7 +72,8 @@ connected.
 ## Changing an issue's state
 
 A tick only says that an issue is done. For the other states (In Progress, In Review and any others your team has), choose
-**Change** beside the issue in **Today** or **Tasks**, in the notebook, and then **Change state**. Linear is changed at once. In Obsidian, use the
+**Change** beside the issue in **Today** or **Tasks**, in the notebook, and then **Change state**. Linear is changed at once.
+On the phone, tap the state in the issues' section; it goes with the next refresh. In Obsidian, use the
 board below, or the `state` in the issue's note.
 
 ## Changing the date and the priority

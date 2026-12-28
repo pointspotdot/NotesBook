@@ -43,6 +43,7 @@ e marca-a.
 | Juntar a uma lista que sincronizas | `- [ ] Limpar o frigorífico` | Na nota da lista, na pasta `Tasks` |
 | Criar uma issue no Linear | `- [ ] Corrigir o menu #linear` | Em qualquer nota |
 | Dar uma issue a alguém | `@Ana`, no fim da linha | Na agenda |
+| Dizer com quem é uma tarefa ou um evento | `@[[Ana]]`, a seguir às palavras | Na agenda, na nota de uma lista, ou numa tarefa de qualquer nota |
 | Dizer que leste um livro | `[[Dune]]` | Em `reading`, na nota do dia |
 | Dizer que trabalhaste num projeto | `[[Scarf]]` | Em `making`, na nota do dia |
 | Descansar dos hábitos por um dia | `rest`, marcada | Nas propriedades do dia |

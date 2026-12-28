@@ -63,15 +63,15 @@ direito para teres a lista, ou abre a nota de hoje: a linha no topo da agenda li
 - **Uma cópia de conflito** (vê abaixo).
 - **Falta um modelo, uma pasta ou um objetivo:** abre as definições → **Verificação do vault**, que diz como corrigir
   cada um.
-- **A última atualização falhou:** o registo diz porquê (botão direito no ícone → **Open log**).
+- **A última atualização falhou:** o registo diz porquê (**Definições → Avançado → Registo**, ou botão direito no ícone → **Open log**).
 
 ## A app do telemóvel diz que o vault não tem o NotesBook.json, ou a pasta
 
 A app do telemóvel encontra a sua pasta através do `NotesBook.json`, na raiz do vault, que o serviço no PC escreve (a
 partir de Pastas e notas → App do telemóvel). Se a app disser que falta, verifica que o serviço está a correr, que
 o ficheiro está na pasta do vault no PC, e que chegou ao telemóvel (abre o Obsidian no PC, e depois no telemóvel). Se
-a app falar de uma pasta que não existe, cria-a no vault (vê abaixo), ou muda a pasta do telemóvel em Estrutura do
-vault, no PC.
+a app falar de uma pasta que não existe, cria-a no vault (vê abaixo), ou muda a pasta do telemóvel em **Pastas e
+notas**, no PC.
 
 ## As pastas vazias não aparecem no telemóvel
 

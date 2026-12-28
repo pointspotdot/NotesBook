@@ -31,6 +31,7 @@ ser atualizada pelo PC, ao ritmo dele.
   PC: escolhe o que fizeste (vi um filme, ouvi um podcast, trabalhei num projeto…), depois toca num dos teus títulos ou
   escreve um novo, e diz se o terminaste e quantas estrelas leva. Esta parte também se dobra e, fechada, diz quantos são.
 - **Com:** as pessoas que o dia tem. Toca numa para leres a nota dela. O **×** ao lado de um nome tira essa pessoa do dia.
+  Por baixo de **Dos eventos:** estão as pessoas dos eventos do dia: um toque diz que estiveram lá.
 - **Inbox:** no fim, uma linha diz quantas notas lá esperam, e abre [a Inbox](#a-inbox-e-a-página-da-semana).
 - **Abrir no Obsidian**, o quadrado com uma seta no canto superior direito, abre lá a nota do dia.
 - **+**, no canto superior direito, junta uma nota rápida para a Inbox, uma tarefa (numa das tuas listas sincronizadas, com dia se quiseres), algo que leste, viste,
@@ -68,7 +69,7 @@ próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para bai
 
 ## A Inbox e a página da semana
 
-A **📥 Inbox** é a última em **Mais**. Tem tudo o que espera pelo seu lugar, como no PC: o que apontaste, e a inbox de cada
+A **📥 Inbox** está em **Mais**, por baixo dos separadores. Tem tudo o que espera pelo seu lugar, como no PC: o que apontaste, e a inbox de cada
 associação ou trabalho. **Arrumar** manda uma nota para um separador, e para uma pasta dele quando as há; se o nome já lá
 existir, leva um número. **Eliminar** manda-a para o lixo do vault, e **Anular** trá-la de volta durante uns momentos. A app
 faz as duas coisas logo, sem esperar pelo PC.
@@ -142,8 +143,9 @@ não tem capa, a app desenha uma com o nome. Uma cópia que nenhuma nota usa é 
 **Os cartões das pessoas**, no separador das pessoas, começam pelos próximos aniversários. Cada cartão tem o que a nota da
 pessoa diz: o aniversário, como se conheceram, o último dia em que estiveram juntos e o que queres lembrar, com uma
 fotografia quando a nota tem uma do vault. O lápis no cartão preenche ou muda o aniversário e como se conheceram; numa nota
-aberta está em **⋯**. Toca no cartão para leres a nota. Por baixo dela estão os **Dias em comum**, todos, e
-em **Nestas notas** as outras notas com uma ligação para a dessa pessoa.
+aberta está em **⋯**. Toca no cartão para leres a nota. Por baixo dela estão os **Dias em comum**, os últimos, com **Mostrar todos** para os outros, e
+em **Nestas notas** as outras notas com uma ligação para a dessa pessoa. O que há **Por fazer** com ela vem primeiro, para
+marcares ali, e depois os **Próximos eventos**.
 
 **O separador dos trabalhos manuais** começa pelo que estás a fazer: a fotografia de cada projeto, o que a nota diz dele
 e a carreira em que vais. **+** e **−** mudam a carreira no **Onde parei** da nota, e um toque no número escreve outra;
@@ -274,8 +276,12 @@ sabe do que fizeste quando o vault sincronizar e o PC atualizar.
 
 Toca no texto de uma tarefa, aqui e no **Hoje**, para o mudares, ou ao dia dela: **Hoje**, **Amanhã**, **Próxima semana**
 (a segunda-feira), **Sem data**, ou **Outro dia…** no calendário. Uma tarefa
-que se repete muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
+que se repete muda-se no Google Tasks: aqui, um toque só diz **Com** quem é. Uma já marcada também não se muda, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
 também tiver mudado no Google antes de o PC atualizar, fica o do Google.
+
+**Com**, por baixo do dia, diz com quem é a tarefa: escreve um nome e toca em **Concluído** no teclado, ou toca num dos
+sugeridos. Um toque num nome já lá posto tira-o. Um evento do **Hoje** abre o mesmo com um toque. No que se repete, os nomes
+ficam para todas as vezes, a não ser que marques **Só desta vez**. O Google não fica a saber.
 
 Com o [Linear](linear.md), o **+** também cria uma issue, e o separador com as notas das issues mostra-as por estado, para lhes
 mudares o estado, a prioridade, a data e a pessoa.
@@ -297,7 +303,7 @@ estava. É o PC que o faz, para as ligações para a nota a seguirem. Até lá:
 
 Quando o PC não a pode fazer, por exemplo porque o nome já existe, a nota fica como estava e diz porquê. Nada é apagado
 nem escrito por cima. A nota de um dia e as que o NotesBook encontra pelo nome, como a dos hábitos e os teus modelos, não
-têm o **⋯**. Também nenhuma nota o tem enquanto o NotesBook do PC for uma versão mais antiga.
+têm isto no **⋯**. Também nenhuma nota o tem enquanto o NotesBook do PC for uma versão mais antiga.
 
 **A nota de um dia** abre como o dia no **Hoje**, para marcares os hábitos e preencheres o que falta; o lápis escreve
 nas notas. Uma tarefa de um dia com mais de duas semanas marca-se na lista dela: o PC já não lê a desse dia.

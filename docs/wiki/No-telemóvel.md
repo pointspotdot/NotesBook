@@ -29,6 +29,7 @@ pede.
 - **Em baixo** estão o **Início**, o **Hoje**, o último separador que abriste, e o **Mais**, com todos.
 - A **Inbox** está no **Mais**, para arrumares ou eliminares o que lá espera. A semana abre a partir do **Início**.
 - O **+**, no topo, adiciona uma nota, uma tarefa, alguma coisa que leste ou viste, ou alguém com quem estiveste.
+- **Toca numa tarefa ou num evento** para dizeres com quem é; o texto e o dia de uma tarefa também se mudam aí.
 - O **lápis** abre uma nota para escreveres, e o **✓** guarda.
 - A **roda dentada** abre as definições.
 - A **Ajuda**, no **Mais**, responde a quase tudo, também sem internet.

@@ -56,15 +56,15 @@ today's note: the line at the top of its agenda lists the warnings. The most com
   1, 2, 4… minutes, up to the usual interval, and the line goes once Google answers.
 - **A conflict copy** (see below).
 - **A template, folder or target is missing:** open **Settings** → **Vault check**, which says how to fix each.
-- **The last refresh failed:** the log says why (right-click the icon → **Open log**).
+- **The last refresh failed:** the log says why (**Settings → Advanced → Log**, or right-click the icon → **Open log**).
 
 ## The phone app says the vault has no NotesBook.json, or no folder
 
 The phone app finds its folder through `NotesBook.json` at the vault root, which the service on the PC writes
 (from Folders and notes → Phone app). If the app says it's missing, check that the service is running, that the file is
 in the vault folder on the PC, and that it reached the phone (open Obsidian on the PC, then on the phone). If the app
-names a folder that doesn't exist, create it in the vault (see below), or change the phone folder under Vault
-structure on the PC.
+names a folder that doesn't exist, create it in the vault (see below), or change the phone folder under
+**Folders and notes** on the PC.
 
 ## Empty folders don't appear on the phone
 

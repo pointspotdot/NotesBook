@@ -1,5 +1,8 @@
 # Usar o caderno
 
+Para uma lista curta do que cada ecrã faz, no PC, no telemóvel e no Obsidian, vê
+[Como fazer cada coisa](screens.md).
+
 A janela do NotesBook mostra o teu vault como um caderno. As notas são os mesmos ficheiros que o Obsidian abre: nada é
 copiado nem mudado de sítio. Para as notas ficarem só no Obsidian, vê
 [Só como serviço, com o Obsidian](settings.md#só-como-serviço-com-o-obsidian).
@@ -113,7 +116,7 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
   **Terminados** e **Desisti**, pelo estado que está em cada nota. Só aparecem os que têm alguma coisa. Clica no nome de
   um para o fechares; fica assim. Com mais do que um tipo, os botões no topo mostram só um. Um álbum tem o artista por baixo do título. Os
   actual plays guardados com os teus jogos de mesa também estão aqui, com o jogo que jogam. **Nova nota** pergunta o que é
-  o título (um livro, um filme e assim por diante) e põe-no em **Quero**; **Só uma nota** cria uma simples, que fica em
+  o título (um livro, um filme e assim por diante) e põe-no em **Quero**, menos um artista, que não tem estado; **Só uma nota** cria uma simples, que fica em
   **Outras notas**. Na nota principal da pasta de media, as listas que o NotesBook escreve (agora, quero, esta semana e
   assim por diante) mostram os títulos.
 - **Projetos:** cada cartão tem onde paraste, a última atualização e a próxima tarefa. Muda ali o estado, ou escolhe
@@ -134,6 +137,8 @@ tem. O dia está à direita de cada tarefa, a vermelho quando já passou.
 O lápis, que aparece quando apontas para uma tarefa ou chegas a ela com o teclado, muda o texto e o dia dela, aqui e no
 **Hoje**. Uma tarefa que se repete (↻) muda-se no Google Tasks, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o
 dia, também tiver mudado no Google antes da atualização, fica o do Google.
+
+O ícone de uma pessoa, ao lado do lápis, diz com quem é a tarefa: vê [Pessoas](#pessoas).
 
 **Antigas, ainda por marcar** são de antes de hoje e já não estão nas listas do Google. **Feitas há pouco** tem o que
 marcaste.
@@ -220,12 +225,25 @@ e **Mudar** corrige-o. Os próximos aniversários estão no topo.
 
 Os dias em comum vêm de **Com quem**, na página Hoje. Abre uma pessoa para veres todos os dias, e as notas que falam dela.
 
+Uma tarefa ou um evento também pode ser com alguém. Aponta para ele, no **Hoje** ou na página das tarefas, e clica no ícone
+de uma pessoa, no fim: escreve um nome e carrega em **Enter**, ou clica no **×** ao lado de um para o tirares. Numa tarefa ou
+num evento que se repete, os nomes ficam para todas as vezes; marca **Só desta vez** quando não for assim. Os nomes
+aparecem por baixo, e a página da pessoa tem o que há **Por fazer** com ela, para marcares ali, e os **Próximos eventos**.
+
+- Um evento com alguém ainda não é um dia em comum. O **Com quem** sugere o nome, a seguir a **Dos eventos:**, e um clique
+  diz que essa pessoa esteve lá.
+- Os **Próximos eventos** têm os de hoje, e as próximas vezes dos que se repetem.
+- O Google não fica a saber: os nomes ficam nas tuas notas. Uma issue do Linear
+  [dá-se a alguém](linear.md#dar-uma-issue-a-outra-pessoa), e uma tarefa escrita noutra nota muda-se nessa nota.
+- No Obsidian, é `@[[Ana]]` a seguir às palavras da tarefa ou do evento.
+
 ## Uma associação ou um trabalho
 
 A página **Área** começa pelo que vem aí, dia a dia. Depois vêm os projetos e os papéis, cada um com as suas notas, e no fim
 o que já passou e o que escreveste, tudo junto: os botões ali mostram só os eventos, as reuniões, os textos ou as ideias.
 Cada parte é uma pasta: `Eventos`, `Reuniões`, `Projetos`, `Papéis`, `Escrita`, `Ideias` e `Inbox`. Só aparecem as que
-existem. **+ Novo** cria um evento, uma reunião, um texto ou uma ideia.
+existem. **+ Novo** cria um evento, uma reunião, um texto ou uma ideia. Quando só há uma destas pastas, o botão tem
+o nome dela.
 
 O **+** ao lado de um papel cria uma coisa para ele: uma nota, que vai para a pasta do papel, ou uma tarefa, escrita em
 **A fazer** na nota do próprio papel. O papel passa a dizer quantas estão por fazer. No Obsidian é a mesma pasta e a mesma
@@ -268,9 +286,11 @@ escreves aqui vai para a nota do dia, e as tarefas marcadas vão para o Google n
 - **Agenda e Tarefas:** clica no título para fechares uma parte, e outra vez para a abrires. Fechada, diz quantos eventos
   ainda decorrem ou estão para vir, ou quantas tarefas faltam. O que viste, leste e jogaste também fecha. O NotesBook
   deixa-as como as puseste.
-- **Com quem:** as pessoas com quem estiveste. Um nome sem ficha pode ganhar uma ali, ou ficar só o nome.
+- **Com quem:** as pessoas com quem estiveste. Um nome sem ficha pode ganhar uma ali, ou ficar só o nome. As pessoas
+  dos eventos do dia aparecem ao lado, como sugestão.
 - **Vi, li, joguei, ouvi, fiz:** escolhe o que foi e escreve o título. Um título novo ganha uma nota, e a capa chega na
-  próxima atualização. Marca **Terminei** para lhe dares estrelas. Num actual play, diz se o
+  próxima atualização. Marca **Terminei** para lhe dares estrelas; um filme já o traz marcado, e um álbum
+  tem logo as estrelas. Num actual play, diz se o
   viste ou ouviste e que jogo é: a nota dele fica com esse jogo. Os dois botões pequenos mostram os títulos em cartões ou em
   lista.
 - **Inbox:** para o que te vem à cabeça. Escreve agora e arruma depois: a ligação ao lado diz quantas notas esperam, e
@@ -338,7 +358,11 @@ o cursor está lá. O que escreves fica guardado um instante depois de parares, 
   nota no Obsidian.
   **Mostrar tudo** mostra o texto da nota como está no ficheiro.
 
-No fim de uma nota estão aquelas a que ela se liga.
+As teclas, enquanto escreves: **Alt+Enter** abre a ligação onde está o cursor, **Tab** e **Shift+Tab** põem uma linha de uma lista
+mais para dentro ou para fora, e numa tabela **Tab** passa à célula seguinte e **Enter** à de baixo.
+
+No fim de uma nota, menos no Hoje, estão aquelas a que ela se liga. Se a nota mudou de nome ou foi eliminada noutro lado
+enquanto escrevias, **Repor a nota** volta a criá-la com o teu texto, e **Deixar ir** deixa-a assim.
 
 ## Imagens, PDFs e ficheiros
 
@@ -347,13 +371,14 @@ No fim de uma nota estão aquelas a que ela se liga.
   escrever ao mesmo tempo. Os quatro ícones pequenos por cima dele põem-no à esquerda ou à direita da nota, por cima ou por
   baixo, e o caderno guarda a tua escolha. Arrasta a linha entre os dois para dares mais espaço a um deles. Escreve em **Vou
   na página** a página onde vais, e **Abrir livro** volta a ela.
+  O livro também pode ocupar a página toda, e **Pôr ao lado das notas** volta a pô-lo no sítio.
 
 - **Qualquer outro ficheiro:** arrasta-o para o texto, ou escolhe **⋯** → **+ Ficheiro**: um documento, uma folha de
   cálculo, uma gravação. A ligação abre-o no programa que o teu PC tem para ele. Um programa, ou um tipo de ficheiro que
   o NotesBook não conhece, só é mostrado na pasta dele.
 
-O NotesBook guarda uma cópia no teu vault, numa pasta `_files` ao lado da nota, por isso o Obsidian também a tem. Um
-ficheiro pode ter até 300 MB. Se o teu vault vai para o telemóvel, os ficheiros também vão.
+O NotesBook guarda uma cópia no teu vault, numa pasta `_files` ao lado da nota, por isso o Obsidian também a tem. Uma
+imagem pode ter até 50 MB, e qualquer outro ficheiro até 300 MB. Se o teu vault vai para o telemóvel, os ficheiros também vão.
 
 ## Outro nome ou outro sítio para uma nota, ou apagá-la
 
@@ -377,7 +402,8 @@ outras assim.
 
 ## Procurar
 
-A caixa no topo procura nos nomes e no texto de todas as tuas notas. Os acentos e as maiúsculas não contam, e com várias
+A caixa no topo procura nos nomes e no texto das tuas notas, mas não nos modelos nem nos ficheiros que a app do
+telemóvel escreve, e mostra até 60. Os acentos e as maiúsculas não contam, e com várias
 palavras encontra as notas que as têm todas.
 
 As **Definições** têm uma caixa só delas, que procura nas definições e na ajuda.

@@ -6,6 +6,7 @@ O caderno abre no **Hoje**. De cima para baixo:
 - **Notas:** escreve sobre o teu dia. Guarda-se sozinho.
 - **Agenda e Tarefas:** os teus eventos e o que há para fazer, se ligaste o Google ou o [Linear](O-Linear). Marca uma tarefa quando estiver feita.
   Passa o rato por cima dela para veres um lápis, que a muda, e um caixote do lixo, que a elimina também no Google.
+  O ícone de uma pessoa diz com quem é uma tarefa ou um evento, e a página dessa pessoa mostra-o.
 - **Com quem**, e o que **viste, leste, jogaste, ouviste ou fizeste**: junta uma pessoa ou um título.
 - **Inbox:** para o que te vem à cabeça. Fica à espera na [Inbox](#a-inbox) até o arrumares.
 

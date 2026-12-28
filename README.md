@@ -114,6 +114,7 @@ English and Portuguese, see the [wiki](https://github.com/pointspotdot/NotesBook
 |---|---|
 | [Getting started](docs/getting-started.md) | Installing, the first-run setup, and the first day |
 | [Questions](docs/questions.md) | Short answers to what people ask most |
+| [How to do each thing](docs/screens.md) | What each screen does on the PC, on the phone and in Obsidian |
 | [Using the notebook](docs/notebook.md) | The sections and their pages, Today, writing, images and PDFs |
 | [Google setup](docs/google-setup.md) | Your Google Cloud project and OAuth client, signing in, Workspace accounts |
 | [Linear](docs/linear.md) | Connecting it, your issues in the agenda and on a board, and changing them from here |

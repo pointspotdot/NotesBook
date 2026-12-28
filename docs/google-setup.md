@@ -104,7 +104,7 @@ While the app is in **Testing**, Google only lets test users sign in: first add 
 Auth Platform → Audience → Test users**, or the sign-in is refused with "Access blocked". A Workspace account may also
 need its admin (step 7).
 
-**Remove account** (same screen) first lists the calendars and task lists that use it, then revokes and deletes its
+**Remove**, beside the account on the same screen, first lists the calendars and task lists that use it, then revokes and deletes its
 sign-in and removes its settings. Nothing changes in Google or in the vault.
 
 ## 7. Workspace accounts: what the admin may need to allow
@@ -125,4 +125,4 @@ If you're the admin, you can do this yourself. Otherwise, send them the client I
 ## Starting over
 
 To remove NotesBook's access: <https://myaccount.google.com/permissions> → NotesBook → **Remove access**. Then, on the
-settings page, the account shows **Sign in needed**; or remove it there with **Remove account**.
+settings page, the account shows **Sign in needed**; or remove it there with **Remove**. The only account can't be removed; **Disconnect** signs it out.

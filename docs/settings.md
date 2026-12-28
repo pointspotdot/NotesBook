@@ -47,7 +47,7 @@ below are the same, in these places:
 - **Settings → Accounts**: what NotesBook connects to: **Google**, with its accounts, **Calendars** and
   **Tasks** inside, and **Linear**.
 - **Settings → Obsidian**: what is missing for Obsidian to open the same notes, and the **Vault check**.
-- **Settings → Habits**, **Settings → Notifications** and **Settings → Phone**.
+- **Settings → Habits**, **Settings → Weekly review**, **Settings → Notifications** and **Settings → Phone**.
 - **Settings → Advanced**: folders and notes, the media apps, General, moving to another PC and the log.
 - **Settings → Help**: the questions and these guides.
 
@@ -123,7 +123,7 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
 
 ![The Habits screen](images/habits.png)
 
-**Theme:** at the bottom of the sidebar, **System** (follows Windows), **Light** or **Dark**.
+**Theme:** in **Settings → Appearance** with the notebook, or at the bottom of the sidebar without it: **System** (follows Windows), **Light** or **Dark**.
 
 **The guide beside the screen:** in a wide window (maximized, say), each screen shows on its right what it does and
 the questions about it from these guides, like why calendars aren't listed on Calendars. Click a question to open it.
@@ -141,10 +141,11 @@ secret**.
 ## The vault check and Fix
 
 The vault check only reads. **Fix** shows exactly what it will add to which file, and changes nothing until you
-confirm. A fix only adds what's missing (properties at the end of a note's properties, a pair of markers with its
-heading, a missing template or note); it never changes, reorders or removes anything, never touches Obsidian's own
+confirm. Most fixes only add what's missing (properties at the end of a note's properties, a pair of markers with its
+heading, a missing template or note). A few change a line NotesBook wrote before, such as a list that gained a column, and the
+preview shows the line before and after. A fix never touches your own words or Obsidian's own
 settings (`.obsidian`), keeps a copy of each file it changes in `%LOCALAPPDATA%\notesbook-os\backups`, and refuses if
-the file changed since the preview. The one exception: a property name with a colon typed into it (`"goal:"`) can't be
+the file changed since the preview. A property name with a colon typed into it (`"goal:"`) can't be
 read, and its fix renames it, keeping the value.
 
 ## The tray icon
@@ -175,6 +176,7 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
 - one click on the icon, or **Open NotesBook**, brings the notebook forward as you left it, or opens it on Today;
 - **New note in the inbox…** saves the note and opens nothing: a notification says where it is, and clicking it opens
   the note;
+- **Restart NotesBook (updated)** is there when NotesBook changed while it was running;
 - what needs attention, and the morning summary, open in the notebook;
 - **Open Obsidian** opens the vault there, when this PC has Obsidian;
 - the day's note and Home aren't in the menu, as Today has them, and the log is in **Settings → Advanced → Log**. **Open log**
@@ -228,7 +230,7 @@ npm run startup:uninstall    # don't start at login any more, and remove the Sta
 
 NotesBook writes what it does to `notesbook-os.log` in `%LOCALAPPDATA%\notesbook-os`, one line each: the time, the
 level (`INFO`, `WARN` or `ERROR`) and the message. The settings page's **Log** screen shows its end. To open the whole
-file, use **Open log file** there, right-click the tray icon → **Open log**, or in PowerShell:
+file, use **Open log file** there, right-click the tray icon → **Open log** (with the notebook on, only while the service is stopped), or in PowerShell:
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\notesbook-os\notesbook-os.log" -Tail 50 -Wait
@@ -250,17 +252,18 @@ copy keeps its code until it restarts, so within a minute the tray icon offers *
 
 ## Moving to another PC
 
-On the General screen, **Export settings…** saves a file with every setting on the screens: accounts and calendars,
-task lists, vault structure, habits, apps, notifications, language, theme and the Google OAuth client ID. It has no
-Google sign-ins, and not this PC's vault and APK folders. The OAuth client secret is only in it when you tick **Include
+In **Settings → Advanced → Move to another PC** (without the notebook, on the General screen), **Export settings…** saves a
+file with the settings of the screens: accounts and calendars, task lists, vault structure, habits, apps, notifications,
+the language of the notes and the Google OAuth client ID. It has no Google sign-ins, no key for TMDB, IGDB or Linear, and not
+this PC's vault and APK folders. The order and the colours of the sections aren't in it either. The OAuth client secret is only in it when you tick **Include
 the Google OAuth client secret**: then keep the file like a password.
 
 The file also has the vault's Obsidian settings: the core plugins that are on, each community plugin (its version,
 whether it's on, and its settings) and Obsidian's own settings files. Values named like a password, token or key are
-written as `(hidden)`. The same list is under **Obsidian plugins** on the General screen.
+written as `(hidden)`. The same list is under **Obsidian plugins**, on the same screen.
 
-On the other PC, install NotesBook and go through the setup (the vault folder and the OAuth client). Then on the General
-screen, **Import settings…** and choose the file. Before anything changes, it shows:
+On the other PC, install NotesBook and go through the setup (the vault folder and the OAuth client). Then, in the
+same place, **Import settings…** and choose the file. Before anything changes, it shows:
 
 - which screens' settings it changes,
 - how this vault's Obsidian settings differ from the file's: core and community plugins that are off or not installed

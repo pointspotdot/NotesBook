@@ -6,6 +6,7 @@ The notebook opens on **Today**. From the top:
 - **Notes:** write about your day. It saves by itself.
 - **Agenda and Tasks:** your events and what's due, if you connected Google or [Linear](Linear). Tick a task when it's done.
   Point at it for a pencil, to change it, and a bin, to delete it in Google too.
+  The icon of a person says who a task or an event is with, and that person's page shows it.
 - **Who with**, and what you **watched, read, played, listened to or made**: add a person or a title.
 - **Inbox:** for what comes to mind. It waits in [the Inbox](#the-inbox) until you file it.
 

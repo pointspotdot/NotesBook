@@ -31,6 +31,7 @@ refreshes the agenda at its own pace.
   PC: choose what you did (watched a film, listened to a podcast, worked on a project…), then tap one of your titles or
   write a new one, and say if you finished it and how many stars it gets. This part folds too, and closed says how many there are.
 - **With:** the people the day has. Tap one to read their note. The **×** next to a name takes that person out of the day.
+  Under **From the events:** are the people the day's events are with: a tap says that they were there.
 - **Inbox:** at the end, a line says how many notes wait there, and opens [the Inbox](#the-inbox-and-the-weeks-page).
 - **Open in Obsidian**, the square with an arrow at the top right, opens the day's note there.
 - **+**, at the top right, adds a quick note for the inbox, a task (in one of your synced lists, with a day if you want), something you read, watched, played,
@@ -67,7 +68,7 @@ Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 
 ## The Inbox and the week's page
 
-**📥 Inbox** is the last one in **More**. It has everything that waits for its place, as on the PC: what you wrote down, and
+**📥 Inbox** is in **More**, below the sections. It has everything that waits for its place, as on the PC: what you wrote down, and
 the inbox of each association or job. **File** sends a note to a section, and to a folder of it when there are some; a name
 taken there gets a number. **Delete** sends it to the vault's trash, and **Undo** brings it back for a moment. The app does
 both at once, without waiting for the PC.
@@ -139,8 +140,8 @@ without a cover, the app draws one with its name. A copy that no note uses is de
 **The people's cards**, in the people section, start with the next birthdays. Each card has what the person's note says:
 the birthday, how you met, the last day you were together and what to remember, with a photo when the note has one from
 the vault. The pencil on the card fills in or changes the birthday and how you met; an open note has it in **⋯**. Tap the
-card to read the note. Under it are your **Days together**, all of them, and **In these notes** has the other
-notes that link to that person's.
+card to read the note. Under it are your **Days together**, the last ones with **Show all** for the rest, and **In these notes** has the other
+notes that link to that person's. What is **To do** with them comes first, to tick there, and then the **Next events**.
 
 **The crafts' section** starts with what you're making: each project's photo, what its note says about it, and the row
 you're on. **+** and **−** change the row in the note's **Where I left off**, and a tap on the number writes another;
@@ -270,8 +271,13 @@ you're looking at. It starts with today chosen, and then with the choice you las
 lately are folded at the end. Google has what you did once the vault has synced and the PC has refreshed.
 
 Tap a task's words, here and in **Today**, to change them or its day: **Today**, **Tomorrow**, **Next week** (its Monday),
-**No date**, or **Another day…** from the calendar. A task that repeats is changed in Google Tasks, and one written in
+**No date**, or **Another day…** from the calendar. A task that repeats is changed in Google Tasks: here a tap only says who it is **With**. One you ticked isn't changed
+either, and one written in
 another note is changed in that note. If a task's words, or its day, changed in Google too before the PC refreshed, Google's stay.
+
+**With**, below the day, says who the task is with: write a name and tap **Done** on the keyboard, or tap one that is
+offered. A tap on a name there takes it out. An event in **Today** opens the same with a tap. For what repeats, the names
+are there every time, unless you tick **Only this time**. Google isn't told.
 
 With [Linear](linear.md), **+** also makes an issue, and the section with the issues' notes shows them by state, to change
 their state, priority, date and person.
@@ -293,7 +299,7 @@ that does it, so the links to the note follow. Until then:
 
 When the PC can't do it, because the name is taken for example, the note stays as it was and says why. Nothing is
 deleted or written over. A day's note, and the notes NotesBook finds by their names, such as your habits note and your
-templates, don't have **⋯**. Neither does any note while NotesBook on the PC is an older version.
+templates, don't have these in **⋯**. Neither does any note while NotesBook on the PC is an older version.
 
 **A day's note** opens as the day does in **Today**, to tick its habits and fill in what's missing; the pencil writes in
 its notes. A task of a day more than two weeks back is ticked in its list: the PC no longer reads that day's.

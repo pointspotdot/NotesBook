@@ -28,6 +28,7 @@ For steps, workouts or sleep in your habits, also tap **Health Connect** in the 
 - **At the bottom** are **Home**, **Today**, the last section you opened, and **More**, with all of them.
 - **The Inbox** is in **More**, to file or delete what waits there. The week opens from **Home**.
 - **+** at the top adds a note, a task, something you read or watched, or someone you were with.
+- **Tap a task or an event** to say who it is with; a task's words and day change there too.
 - **The pencil** opens a note to write, and **✓** saves it.
 - **The gear** opens the settings.
 - **Help**, in **More**, answers most questions, also without internet.

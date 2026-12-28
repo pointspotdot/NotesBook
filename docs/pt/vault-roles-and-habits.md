@@ -7,7 +7,8 @@ ti: é a **estrutura do vault**, no ecrã **Pastas e notas** das definições. O
 
 ![O ecrã Pastas e notas](../images/structure.png)
 
-Os caminhos são relativos à pasta do vault, com `/` entre pastas. Os normais, para um vault novo:
+Os caminhos são relativos à pasta do vault, com `/` entre pastas. Estes são os que o NotesBook
+usa numa pasta que já tem notas. Um caderno feito na preparação tem outros, na língua dele e com emoji:
 
 | O quê | Normal | Para que serve |
 |---|---|---|
@@ -35,9 +36,11 @@ Os caminhos são relativos à pasta do vault, com `/` entre pastas. Os normais, 
 Um erro, como um caminho fora do vault ou um formato de nome sem o dia, é recusado ao lado do campo. Uma pasta ou um
 modelo que ainda não está no vault dá um ⚠️ que não impede de guardar; a verificação do vault também o mostra.
 
-O NotesBook **nunca cria pastas**: cria-as no Obsidian. **Corrigir**, na verificação do vault, cria os modelos e as
+O NotesBook só cria uma pasta quando escreve uma nota que vai para lá. As outras, como uma vazia para mais tarde, cria-las tu
+no Obsidian ou com **+ Novo separador**. **Corrigir**, na verificação do vault, cria os modelos e as
 notas de que ele precisa (os modelos da nota diária e dos eventos, a nota dos hábitos, a Home, os modelos das revisões
-e dos media), mostrando primeiro cada um. Os modelos das notas mensais escreve-los tu: qualquer nota serve, e
+e dos media), mostrando primeiro cada um. Os modelos das notas mensais vêm com a preparação, quando
+escolhes lá a Saúde. Se não, escreve-os tu: qualquer nota serve, e
 `{{date:MMMM YYYY}}` põe o mês.
 
 **Os modelos** são preenchidos como faz o plugin Templates do Obsidian: `{{title}}` é o nome da nota nova, `{{date}}`
@@ -61,7 +64,7 @@ que já existem continuarem a funcionar se mudares a língua mais tarde.
 ## Hábitos
 
 Cada hábito é uma **propriedade da nota diária**. O valor vem do que escreves na nota, da app do telemóvel (Health
-Connect), ou do registo de treino. Quem começa agora tem estes:
+Connect), ou do registo de treino. Estes são os habituais; a preparação pergunta quais queres:
 
 | Hábito | Propriedade | De onde vem | Feito quando |
 |---|---|---|---|

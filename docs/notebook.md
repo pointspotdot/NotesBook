@@ -1,5 +1,8 @@
 # Using the notebook
 
+For a short list of what each screen does, on the PC, on the phone and in Obsidian, see
+[How to do each thing](screens.md).
+
 NotesBook's window shows your vault as a notebook. The notes are the same files that Obsidian opens: nothing is copied
 or moved. To keep Obsidian as the only place for your notes, see
 [Only as a service, with Obsidian](settings.md#only-as-a-service-with-obsidian).
@@ -113,7 +116,7 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
   the status in each note. Only those with something in them are there. Click the name of a type or a status to fold it; it stays so. With more
   than one type, the buttons at the top show only one. An album has its artist below the title. The
   actual plays kept with your tabletop games are here too, with the game they play. **New note** asks what the title is (a
-  book, a film and so on) and puts it in **Want**; **Just a note** makes a plain one, listed under **Other notes**. In
+  book, a film and so on) and puts it in **Want**, except an artist, who has no status; **Just a note** makes a plain one, listed under **Other notes**. In
   the media folder's main note, the lists NotesBook writes (now, want, this week and so on) show their titles.
 - **Projects:** each card has where you left off, the last update and the next task. Change its status there, or choose
   **Add an update** to say what you did. A project that has stood still says for how many days. A new project can have a
@@ -133,6 +136,8 @@ still has. The day is at the right of each task, in red when it has passed.
 The pencil, which shows when you point at a task or reach it with the keyboard, changes its words and its day, here and in
 **Today**. A task that repeats (↻) is changed in Google Tasks, and one written in another note is changed in that note. If a task's words,
 or its day, changed in Google too before the update, Google's stay.
+
+The icon of a person, beside the pencil, says who the task is with: see [People](#people).
 
 **Old ones, still open** are from before today and are no longer in Google's lists. **Done lately** has what you ticked.
 
@@ -218,12 +223,25 @@ A card for each person, with the birthday, how you met and when you were last to
 Being together comes from **Who with**, on the Today page. Open a person to see all the days, and the notes that speak of
 them.
 
+A task or an event can be with someone too. Point at it, in **Today** or on the tasks' page, and click the icon of a person
+at its end: write a name and press **Enter**, or click the **×** beside one to take it out. For a task or an event that
+repeats, the names are there every time; tick **Only this time** when they aren't. The names show under it, and the
+person's page has what is **To do** with them, to tick there, and the **Next events**.
+
+- An event with someone isn't a day together yet. **Who with** offers the name, after **From the events:**, and one click
+  says that they were there.
+- **Next events** has today's, and the next times of the ones that repeat.
+- Google isn't told: the names stay in your notes. An issue in Linear is [given to someone](linear.md#giving-an-issue-to-someone-else)
+  instead, and a task written in another note is changed in that note.
+- In Obsidian, it's `@[[Ana]]` after the words of the task or the event.
+
 ## An association or a job
 
 The page **Area** starts with what is coming, day by day. Then come the projects and the roles, each with its notes, and at
 the end what went by and what you wrote, together: the buttons there show only the events, the meetings, the texts or the
 ideas. Each part is a folder: `Events`, `Meetings`, `Projects`, `Roles`, `Writing`, `Ideas` and `Inbox`. Only the ones that
-exist show. **+ New** makes an event, a meeting, a text or an idea.
+exist show. **+ New** makes an event, a meeting, a text or an idea. When there is only one of these folders, the
+button has its name.
 
 The **+** beside a role makes something for it: a note, which goes to the role's folder, or a task, written under **To do**
 in the role's own note. The role then says how many are open. In Obsidian it is the same folder and the same note, and the
@@ -265,9 +283,11 @@ write here goes to the day's note, and ticked tasks go to Google at the next upd
 - **Agenda and Tasks:** click the title to fold a part, and again to open it. Folded, it says how many events are still on
   or to come, or how many tasks are left to do. What you watched, read and played folds too. NotesBook keeps them as you
   left them.
-- **Who with:** the people you were with. A name without a note can get one there, or stay as only a name.
+- **Who with:** the people you were with. A name without a note can get one there, or stay as only a name. The people in
+  the day's events are offered beside them.
 - **Watched, read, played, listened, made:** choose what it was and write the title. A new title gets its own note, and its
-  cover comes at the next update. Tick **Finished** to give it stars. For an actual play, say if you
+  cover comes at the next update. Tick **Finished** to give it stars; a film has it ticked already, and an
+  album has its stars at once. For an actual play, say if you
   watched it or listened to it and which game it is: its note goes with that game. The two small buttons show the titles as cards or as
   a list.
 - **Inbox:** for what comes to mind. Write it now, and file it later: the link beside it says how many notes wait, and
@@ -335,7 +355,11 @@ when the cursor is there. What you write is saved a moment after you stop, and t
   Obsidian.
   **Show everything** shows the note's text as it is in the file.
 
-At the end of a note are the ones it links to.
+The keys, while you write: **Alt+Enter** opens the link where the cursor is, **Tab** and **Shift+Tab** move a line of a list in
+and out, and in a table **Tab** goes to the next cell and **Enter** to the one below.
+
+At the end of a note, except in Today, are the ones it links to. If the note was renamed or deleted somewhere else while you
+wrote, **Put it back** makes it again with your text, and **Let it go** leaves it.
 
 ## Pictures, PDFs and files
 
@@ -343,13 +367,14 @@ At the end of a note are the ones it links to.
 - **A PDF:** choose **⋯** → **+ PDF**, and one from your vault or from this PC. It opens beside the note, so you can read and
   write at the same time. The four small icons above it put it to the left or right of the note, above it or below it, and the
   notebook keeps your choice. Drag the line between the two to give one more room. Write the page you are on in **On page**, and **Open book** goes back to it.
+  The book can also take the full page, and **Keep beside the notes** brings it back.
 
 - **Any other file:** drag it into the text, or choose **⋯** → **+ File**: a document, a spreadsheet, a recording. Its
   link opens it in the program your PC has for it. A program, or a kind of file NotesBook doesn't know, is only shown in
   its folder.
 
-NotesBook keeps a copy in your vault, in a `_files` folder beside the note, so Obsidian has it too. A file can have up to
-300 MB. If your vault goes to your phone, so do the files in it.
+NotesBook keeps a copy in your vault, in a `_files` folder beside the note, so Obsidian has it too. A picture can have
+up to 50 MB, and any other file up to 300 MB. If your vault goes to your phone, so do the files in it.
 
 ## Another name or place for a note, or deleting it
 
@@ -370,7 +395,8 @@ because NotesBook finds them by it: the daily notes, the templates, the reviews,
 
 ## Searching
 
-The box at the top looks in the names and the text of all your notes. Accents and capitals don't matter, and with
+The box at the top looks in the names and the text of your notes, but not in your templates or the files the
+phone app writes, and shows up to 60. Accents and capitals don't matter, and with
 several words it finds the notes that have all of them.
 
 **Settings** has a box of its own, which looks in the settings and in the help.

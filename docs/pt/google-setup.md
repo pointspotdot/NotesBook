@@ -109,7 +109,7 @@ Enquanto a app está em **Testing**, a Google só deixa iniciar sessão a utiliz
 endereço da conta em **Google Auth Platform → Audience → Test users**, ou o início de sessão é recusado com "Access
 blocked" ("Acesso bloqueado"). Uma conta do Workspace pode também precisar do administrador (passo 7).
 
-**Remover conta** (no mesmo ecrã) mostra primeiro os calendários e as listas de tarefas que a usam, e depois revoga e
+**Remover**, ao lado da conta no mesmo ecrã, mostra primeiro os calendários e as listas de tarefas que a usam, e depois revoga e
 apaga a sessão e remove as definições dela. Nada muda na Google nem no vault.
 
 ## 7. Contas do Workspace: o que o administrador pode ter de permitir
@@ -131,4 +131,4 @@ passo 3.
 ## Começar do zero
 
 Para tirar o acesso do NotesBook: <https://myaccount.google.com/permissions> → NotesBook → **Remover acesso**. Depois,
-nas definições, a conta mostra **É preciso iniciar sessão**; ou remove-a lá com **Remover conta**.
+nas definições, a conta mostra **É preciso iniciar sessão**; ou remove-a lá com **Remover**. A única conta não se pode remover; **Desligar** termina a sessão dela.

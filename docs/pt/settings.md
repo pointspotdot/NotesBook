@@ -48,7 +48,7 @@ abaixo são os mesmos, nestes sítios:
 - **Definições → Contas**: aquilo a que o NotesBook se liga: o **Google**, com as contas, os **Calendários** e as
   **Tarefas** lá dentro, e o **Linear**.
 - **Definições → Obsidian**: o que falta para o Obsidian abrir as mesmas notas, e a **Verificação do vault**.
-- **Definições → Hábitos**, **Definições → Avisos** e **Definições → Telemóvel**.
+- **Definições → Hábitos**, **Definições → Revisão da semana**, **Definições → Avisos** e **Definições → Telemóvel**.
 - **Definições → Avançado**: as pastas e notas, as apps de media, o Geral, mudar de PC e o registo.
 - **Definições → Ajuda**: as perguntas e estes guias.
 
@@ -131,7 +131,7 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
 
 ![O ecrã Hábitos](../images/habits.png)
 
-**Tema:** no fundo da lista dos ecrãs, **Sistema** (segue o Windows), **Claro** ou **Escuro**.
+**Tema:** em **Definições → Aspeto** com o caderno, ou no fundo da lista dos ecrãs sem ele: **Sistema** (segue o Windows), **Claro** ou **Escuro**.
 
 **O guia ao lado do ecrã:** numa janela larga (maximizada, por exemplo), cada ecrã mostra à direita o que faz e as
 perguntas sobre ele destes guias, como a razão por que os calendários não aparecem em Calendários. Clica numa pergunta
@@ -150,10 +150,11 @@ o segredo de cliente OAuth da Google**.
 ## A verificação do vault e Corrigir
 
 A verificação do vault só lê. **Corrigir** mostra exatamente o que vai juntar a que ficheiro, e não muda nada até
-confirmares. Só junta o que falta (propriedades no fim das propriedades de uma nota, um par de marcadores com o seu
-título, um modelo ou uma nota em falta); nunca muda, reordena nem tira nada, nunca mexe nas definições do próprio
+confirmares. Quase sempre só junta o que falta (propriedades no fim das propriedades de uma nota, um par de marcadores com o seu
+título, um modelo ou uma nota em falta). Algumas vezes muda uma linha que o NotesBook escreveu antes, como uma lista que ganhou
+uma coluna, e a pré-visualização mostra a linha antes e depois. Nunca mexe nas tuas palavras nem nas definições do próprio
 Obsidian (`.obsidian`), guarda uma cópia de cada ficheiro que muda em `%LOCALAPPDATA%\notesbook-os\backups`, e recusa
-se o ficheiro tiver mudado desde a pré-visualização. A única exceção: um nome de propriedade com dois pontos escritos
+se o ficheiro tiver mudado desde a pré-visualização. Um nome de propriedade com dois pontos escritos
 nele (`"goal:"`) não pode ser lido, e Corrigir muda-lhe o nome, mantendo o valor.
 
 ## O ícone junto ao relógio
@@ -188,6 +189,7 @@ caderno, o menu está em inglês):
 
 - um clique no ícone, ou **Abrir o NotesBook**, traz o caderno para a frente como o deixaste, ou abre-o no Hoje;
 - **Nova nota na Inbox…** guarda a nota e não abre nada: uma notificação diz onde ficou, e clicar nela abre a nota;
+- **Reiniciar o NotesBook (atualizado)** aparece quando o NotesBook mudou enquanto corria;
 - o que precisa de atenção e o resumo da manhã abrem no caderno;
 - **Abrir o Obsidian** abre lá o vault, quando este PC tem o Obsidian;
 - a nota do dia e a Home não estão no menu, porque o Hoje já as tem, e o registo está em **Definições → Avançado → Registo**.
@@ -244,7 +246,7 @@ npm run startup:uninstall    # deixar de arrancar com a sessão, e tirar a entra
 
 O NotesBook escreve o que faz em `notesbook-os.log`, em `%LOCALAPPDATA%\notesbook-os`, uma linha de cada vez: a hora,
 o nível (`INFO`, `WARN` ou `ERROR`) e a mensagem. O ecrã **Registo**, nas definições, mostra o fim dele. Para abrir o
-ficheiro todo, usa lá **Abrir o ficheiro do registo**, o botão direito no ícone → **Open log**, ou no PowerShell:
+ficheiro todo, usa lá **Abrir o ficheiro do registo**, o botão direito no ícone → **Abrir o registo** (com o caderno ligado, só enquanto o serviço está parado), ou no PowerShell:
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\notesbook-os\notesbook-os.log" -Tail 50 -Wait
@@ -268,17 +270,18 @@ NotesBook (updated)**.
 
 ## Mudar para outro PC
 
-No ecrã Geral, **Exportar definições…** guarda um ficheiro com todas as definições dos ecrãs: contas e calendários,
-listas de tarefas, estrutura do vault, hábitos, apps, notificações, língua, tema e o ID de cliente OAuth da Google.
-Não tem as sessões da Google, nem as pastas do vault e do APK deste PC. O segredo de cliente OAuth só lá está quando
+Em **Definições → Avançado → Mudar de PC** (sem o caderno, no ecrã Geral), **Exportar definições…** guarda um ficheiro com as
+definições dos ecrãs: contas e calendários, listas de tarefas, estrutura do vault, hábitos, apps, notificações, a língua
+das notas e o ID de cliente OAuth da Google. Não tem as sessões da Google, nem as chaves do TMDB, do IGDB ou do Linear, nem as
+pastas do vault e do APK deste PC. A ordem e as cores dos separadores também não vão. O segredo de cliente OAuth só lá está quando
 marcas **Incluir o segredo de cliente OAuth da Google**: nesse caso, guarda o ficheiro como uma palavra-passe.
 
 O ficheiro tem também as definições do Obsidian do vault: os plugins de base que estão ligados, cada plugin da
 comunidade (a versão, se está ligado, e as definições dele) e os ficheiros de definições do próprio Obsidian. Os
 valores com nome de palavra-passe, token ou chave são escritos como `(hidden)`. A mesma lista está em **Plugins do
-Obsidian**, no ecrã Geral.
+Obsidian**, no mesmo ecrã.
 
-No outro PC, instala o NotesBook e passa pela preparação (a pasta do vault e o cliente OAuth). Depois, no ecrã Geral, **Importar
+No outro PC, instala o NotesBook e passa pela preparação (a pasta do vault e o cliente OAuth). Depois, no mesmo sítio, **Importar
 definições…** e escolhe o ficheiro. Antes de mudar alguma coisa, mostra:
 
 - as definições de que ecrãs vai mudar,

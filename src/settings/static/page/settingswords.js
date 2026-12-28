@@ -600,6 +600,7 @@ export const PAGE = {
   'The Google project NotesBook signs in through.': 'O projeto Google por onde o NotesBook inicia sessão.',
   'The everyday things in the Android app, and why it asks for each permission.': 'As coisas do dia a dia na app para Android, e para que é cada permissão.',
   'Installing the Android app, and how the vault reaches the phone.': 'Instalar a app no Android, e como o vault chega ao telemóvel.',
+  'Each screen, on the PC, on the phone and in Obsidian.': 'Cada ecrã, no PC, no telemóvel e no Obsidian.',
   'Every screen, one by one, and the icon next to the clock.': 'Todos os ecrãs, um a um, e o ícone junto ao relógio.',
   'Where NotesBook keeps each thing, and how habits are counted.': 'Onde o NotesBook guarda cada coisa, e como se contam os hábitos.',
   'What NotesBook writes in your vault, and when.': 'O que o NotesBook escreve no teu vault, e quando.',
