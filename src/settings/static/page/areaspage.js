@@ -239,8 +239,8 @@ function taskLinks(tasks, alone) {
 }
 
 /**
- * `shell`: what notebook.js does for a page: puts it in place, and its top with the new note.
- * @param {{ turnTo: Function, folderTop: Function }} shell
+ * `shell`: what notebook.js does for a page: puts it in place, its top with the new note, and the tabs.
+ * @param {{ turnTo: Function, folderTop: Function, tabs: Function }} shell
  */
 export async function showArea(folder, mine, shell) {
   const body = el('div', {});
@@ -250,7 +250,10 @@ export async function showArea(folder, mine, shell) {
   const sortIn = (a) => async (notes, place) => {
     let last;
     try {
-      for (const note of notes) last = await ask('/api/notebook/sort', { divider: folder, area: a.folder, note: note.note, to: place.folder });
+      for (const note of notes) {
+        last = await ask('/api/notebook/sort', { divider: folder, area: a.folder, note: note.note, to: place.folder });
+        book.waiting--;
+      }
     } catch (e) {
       // Those that went are there: the page says what is left.
       if (last) await draw();
@@ -273,6 +276,7 @@ export async function showArea(folder, mine, shell) {
     /** @type {AreaPage} */
     const p = await ask(`/api/notebook/area?folder=${encodeURIComponent(folder)}`);
     if (mine !== turn) return null;
+    shell.tabs(`in:${folder}`); // the Inbox says how many wait, and some may have just been filed
     const alone = p.areas.length === 1;
     const tasks = taskLinks(p.tasks, alone);
     const withCards = p.areas.find((a) => a.projects.length);

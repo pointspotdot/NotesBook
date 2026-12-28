@@ -433,7 +433,7 @@ async function showFolder(folder, mine) {
   if (kind === 'issues') return showIssues(folder, mine, { turnTo, folderTop });
   if (kind === 'sheets') return showSheets(folder, mine);
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
-  if (kind === 'area') return showArea(folder, mine, { turnTo, folderTop });
+  if (kind === 'area') return showArea(folder, mine, { turnTo, folderTop, tabs });
   if (kind === 'systems') return showGames(folder, mine, { turnTo, showFile });
   if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile });
   if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });

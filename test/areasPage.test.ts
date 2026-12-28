@@ -16,6 +16,8 @@ const app = await import('../src/settings/static/page/notebookapp.js');
 
 const place = (globalThis as any).location as { hash: string };
 let sent: [string, any][];
+/** What the Inbox's tab says waits. */
+let inTab = 0;
 let answers: Record<string, any>;
 beforeEach(() => {
   sent = [];
@@ -42,10 +44,11 @@ const area = (more: Partial<Area> = {}): Area => ({
 });
 async function draw(areas: Area[], page: Partial<AreaPage> = {}, more: object = {}): Promise<FakeElement> {
   answers['/api/notebook/area'] = { areas, others: [], tasks: [], ...page };
-  app.setBook({ language: 'en', readOnly: false, dividers: [{ folder: D, name: D, colour: 2 }, { folder: 'Tasks', name: 'Tasks', kind: 'tasks' }], own: [], closed: [], lists: [], ...more });
+  app.setBook({ language: 'en', readOnly: false, dividers: [{ folder: D, name: D, colour: 2 }, { folder: 'Tasks', name: 'Tasks', kind: 'tasks' }], own: [], closed: [], lists: [], waiting: 5, ...more });
   await showArea(D, app.nextTurn(), {
     turnTo: (_on: string, _colour: string, ...content: any[]) => body.replaceChildren(...content.flat().filter(Boolean)),
     folderTop: () => 'top',
+    tabs: () => { inTab = app.book.waiting; },
   });
   return body;
 }
@@ -104,6 +107,7 @@ test('those with a day are filed together among the events', async () => {
   await box.querySelector('form')!.happens('submit');
   await new Promise((r) => setTimeout(r, 5));
   assert.ok(box.open && box.textContent.includes('Try again.'));
+  assert.equal(inTab, 4, 'one of them is still waiting');
   assert.equal(page.all('.to-place').length, 1);
   const one = await draw([area({ coming: [tea], inbox: [tea] })]);
   assert.ok(!one.textContent.includes(w.fileAll(1, 'Events')), 'one alone has its own button');
