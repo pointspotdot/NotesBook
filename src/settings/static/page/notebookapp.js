@@ -41,3 +41,15 @@ export async function ask(url, sent) {
   if (!res.ok) throw new Error(w[got.error] ?? got.error);
   return got;
 }
+
+/** Keeps an image next to a note, and gives what its link says. */
+export async function keepImage(note, file) {
+  if (!/^image\//.test(file.type)) throw new Error(w.onlyImages);
+  if (file.size > 50_000_000) throw new Error(w.imageTooBig);
+  // What is pasted has no name of its own.
+  const name = file.name === 'image.png' ? '' : file.name;
+  const res = await fetch(`/api/notebook/add-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+  const got = await res.json().catch(() => ({ error: w.expired }));
+  if (!res.ok) throw new Error(w[got.error] ?? got.error);
+  return got.image;
+}

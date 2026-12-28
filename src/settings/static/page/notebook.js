@@ -15,15 +15,16 @@ import { asksOf, left } from './notefilters.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
 import { recipeFacts, recipeIn, scaled, servesOf } from './recipes.js';
 import { aboveWeek, weekParts } from './week.js';
-import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
+import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
 import { showProjects } from './projectspage.js';
 import { project, statePick } from './projectparts.js';
+import { aboutCraft, leftOff, noteCraft, patternButton, photoButton } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
 import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
 
@@ -107,18 +108,6 @@ function cardsOrList(name, box) {
     // When it can't be kept, it's still as chosen until the window closes.
     ask('/api/notebook/going', { page: name, going }).catch(() => {});
   });
-}
-
-/** Keeps an image next to a note, and gives what its link says. */
-async function keepImage(note, file) {
-  if (!/^image\//.test(file.type)) throw new Error(w.onlyImages);
-  if (file.size > 50_000_000) throw new Error(w.imageTooBig);
-  // What is pasted has no name of its own.
-  const name = file.name === 'image.png' ? '' : file.name;
-  const res = await fetch(`/api/notebook/add-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
-  const got = await res.json().catch(() => ({ error: w.expired }));
-  if (!res.ok) throw new Error(w[got.error] ?? got.error);
-  return got.image;
 }
 
 /** The images shown in a text; what sounds or moves, which Obsidian plays there; and what has a file's ending. */
@@ -693,14 +682,6 @@ async function showShelf(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), tabs.dom, bar.dom, body,
     kinds.length ? null : el('p', { class: 'soft', text: w.emptyShelf }),
     s.others.length ? [el('h2', { text: w.otherNotes }), ...s.others.map(chapter)] : null);
-}
-
-/** A note's picture; with none, or when it can't be had (no internet), what `instead` gives. */
-function picture(cover, cls, instead) {
-  if (!cover) return instead();
-  const none = () => img.replaceWith(instead());
-  const img = el('img', { class: cls, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', src: cover.url ?? `/api/notebook/image?image=${encodeURIComponent(cover.image)}`, on: { error: none, load: () => img.naturalWidth < 10 && none() } });
-  return img;
 }
 
 /** `says`: what is said below it, in place of its stars, its day or whose it is. */
@@ -1307,17 +1288,17 @@ function gameMaker(folder, s, says) {
   return { button, form };
 }
 
-/** Opens an oracle beside the page or, in a narrow window, on its own. */
-function showOracle(oracle, folder) {
-  if (roomBeside.matches) openBeside(oracle.note ?? oracle.book, undefined, folder);
-  else location.hash = oracle.note ? to.note(oracle.note) : to.book(oracle.book);
+/** Opens a note or a PDF beside the page or, in a narrow window, on its own: an oracle, a pattern. */
+function showFile(file, folder) {
+  if (roomBeside.matches) openBeside(file.note ?? file.book, undefined, folder);
+  else location.hash = file.note ? to.note(file.note) : to.book(file.book);
 }
 
 /** A game's oracle: a button that opens it or, for one played alone without any, one to choose it. */
 function gameOracle(folder, s, g, change) {
   if (!g.oracle || (g.oracle === 'ask' && book.readOnly)) return '';
   if (g.oracle !== 'ask') {
-    return el('div', { class: 'oracle' }, el('button', { type: 'button', class: 'plain', text: w.openOracle, on: { click: () => showOracle(g.oracle, folder) } }));
+    return el('div', { class: 'oracle' }, el('button', { type: 'button', class: 'plain', text: w.openOracle, on: { click: () => showFile(g.oracle, folder) } }));
   }
   const says = el('p', { class: 'status bad', role: 'status' });
   const { pick, ready } = oraclePick(folder, s.folder);
@@ -1372,131 +1353,6 @@ function system(folder, s, today, change) {
 
 // --- Things made by hand -------------------------------------------------------------------------------------
 
-/**
- * The row a project is on and what to remember, as its note says: `now` is { row, remember }. Each click counts, even
- * before the last one was written. `saved` is awaited after each change, for a note on the page to show it.
- */
-function leftOff(note, now, saved = async () => {}) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  let waiting = 0;
-  let before = Promise.resolve();
-  const set = (next) => {
-    now = next;
-    if (document.activeElement !== row) row.value = now.row ?? '';
-    if (document.activeElement !== remember) remember.value = now.remember;
-    count.hidden = now.row === null;
-  };
-  const send = (sent) => {
-    waiting++;
-    says.textContent = '';
-    before = before.then(async () => {
-      try {
-        const { craft } = await ask('/api/notebook/left-off', { note, ...sent });
-        waiting--;
-        if (!waiting && craft) set(craft);
-        await saved();
-      } catch (e) {
-        waiting--;
-        set(now);
-        says.textContent = e instanceof TypeError ? w.failed : e.message;
-      }
-    });
-    return before;
-  };
-  const step = (by) => {
-    // Shown at once, as the note will say it.
-    const n = /\d+/.exec(row.value);
-    const next = String(Math.max(0, Number(n?.[0] ?? 0) + by));
-    row.value = n ? row.value.slice(0, n.index) + next + row.value.slice(n.index + n[0].length) : next;
-    void send({ by });
-  };
-  const off = book.readOnly;
-  const field = (name, key, attrs) => {
-    const input = el('input', { type: 'text', 'aria-label': name, disabled: off, ...attrs, on: {
-      change: () => input.value.trim() !== (now[key] ?? '') && send({ [key]: input.value }),
-      keydown: (e) => e.key === 'Enter' && input.blur(),
-    } });
-    return input;
-  };
-  const row = field(w.row, 'row', { maxlength: 60, class: 'number' });
-  const remember = field(w.remember, 'remember', { maxlength: 300, placeholder: w.rememberWhat });
-  const button = (by, text, label) => el('button', { type: 'button', class: 'button', text, 'aria-label': label, disabled: off, on: { click: () => step(by) } });
-  const count = el('div', { class: 'count' }, el('span', { class: 'soft small', text: w.row }), button(-1, '−', w.rowBack), row, button(1, '+', w.rowOn));
-  set(now);
-  const rest = [el('label', { class: 'remember' }, el('span', { class: 'soft small', text: w.remember }), remember), says];
-  return { count, rest, dom: () => el('div', { class: 'left-off' }, count, rest), set };
-}
-
-/** Opens what a project follows: a web page in the browser, a note or a PDF beside the page. */
-function openPattern(pattern, folder) {
-  if (pattern.url) return void window.open(pattern.url, '_blank', 'noopener');
-  if (roomBeside.matches) openBeside(pattern.note ?? pattern.book, undefined, folder);
-  else location.hash = pattern.note ? to.note(pattern.note) : to.book(pattern.book);
-}
-const patternButton = (pattern, folder, cls) => (!pattern ? null : pattern.text !== undefined ? el('span', { class: 'soft small', text: pattern.text })
-  : el('button', { type: 'button', class: cls, text: w.openPattern, title: pattern.name ?? pattern.url, on: { click: () => openPattern(pattern, folder) } }));
-
-/** At the top of a project's own note: the row, which stays in sight with the title (`count`), and what the project is (`dom`). */
-function noteCraft(note, mine, saved, found) {
-  const count = el('div', { class: 'left-off', hidden: true });
-  const dom = el('section', { class: 'sheet-top', hidden: true });
-  let part = null;
-  let was = '';
-  async function refresh() {
-    const { craft } = await ask(`/api/notebook/craft?note=${encodeURIComponent(note)}`).catch(() => ({}));
-    if (mine !== turn || craft === undefined) return;
-    dom.hidden = count.hidden = !craft;
-    found(Boolean(craft));
-    if (!craft) return void (was = '');
-    const { row, remember, ...is } = craft;
-    const now = JSON.stringify(is);
-    if (part) part.set(craft);
-    if (part && was === now) return;
-    was = now;
-    if (!part) {
-      part = leftOff(note, craft, saved);
-      count.append(part.count);
-    }
-    const says = el('p', { class: 'status bad', role: 'status' });
-    const change = async (url, sent) => {
-      await ask(url, { note, ...sent });
-      await saved();
-      await refresh();
-    };
-    const about = aboutCraft(is);
-    dom.replaceChildren(...[
-      is.cover ? el('span', { class: 'photo' }, picture(is.cover, '', () => '')) : null,
-      el('div', { class: 'inside' },
-        about ? el('p', { class: 'soft', text: about }) : null,
-        el('div', { class: 'left-off' }, part.rest),
-        el('div', { class: 'inline' }, statePick(is, is.state, (state) => change('/api/notebook/project', { state }), (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; }),
-          patternButton(is.pattern, topOf(note), 'button main'), photoButton(note, (image) => change('/api/notebook/photo', { image }), says)),
-        says),
-    ].filter(Boolean));
-  }
-  return { count, dom, refresh };
-}
-
-/** What a project is, in a line. */
-const aboutCraft = (p) => [p.craft, p.tools, p.materials, p.forWhom && w.forWhom(p.forWhom), p.finished ? w.finishedOn(shortDay(localDay(p.finished))) : p.started && w.since(shortDay(localDay(p.started))), p.days > 1 && w.daysOn(p.days)].filter(Boolean).join(' · ');
-
-/** The button that keeps a photo of a project; `put(image)` writes it in its note. */
-function photoButton(note, put, says) {
-  if (book.readOnly) return null;
-  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp,image/avif', hidden: true, on: { change: async () => {
-    const [photo] = file.files;
-    file.value = '';
-    if (!photo) return;
-    says.textContent = '';
-    try {
-      await put(await keepImage(note, photo));
-    } catch (e) {
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-    }
-  } } });
-  return [file, el('button', { type: 'button', class: 'button small', text: w.addPhoto, on: { click: () => file.click() } })];
-}
-
 /** A project on the go: its photo, the row it's on, and its pattern at hand. */
 function craftCard(p, folder, change) {
   const says = el('p', { class: 'status bad', role: 'status' });
@@ -1514,7 +1370,7 @@ function craftCard(p, folder, change) {
       p.leftOff.length ? el('div', { class: 'part' }, p.leftOff.map((l) => el('span', { text: l }))) : null,
       p.update ? el('div', { class: 'part' }, el('span', { class: 'soft small', text: `${w.lastUpdate} · ${day(p.update.date)}` }), el('span', { text: p.update.text })) : null,
       el('div', { class: 'foot' }, statePick(p, p.state, (state) => change('/api/notebook/project', p.note, { state }), wrong),
-        el('span', { class: 'inline' }, patternButton(p.pattern, folder, 'button small'), photoButton(p.note, (image) => change('/api/notebook/photo', p.note, { image }), says))),
+        el('span', { class: 'inline' }, patternButton(p.pattern, folder, 'button small', showFile), photoButton(p.note, (image) => change('/api/notebook/photo', p.note, { image }), says))),
       says));
 }
 
@@ -2294,7 +2150,7 @@ function noteOracle(note, mine, saved) {
           await saved();
           await refresh();
           choose.hidden = true;
-          if (now.oracle && now.oracle !== 'ask') showOracle(now.oracle, topOf(note));
+          if (now.oracle && now.oracle !== 'ask') showFile(now.oracle, topOf(note));
           line.querySelector('button')?.focus();
         } catch (e) {
           wrong(e);
@@ -2304,7 +2160,7 @@ function noteOracle(note, mine, saved) {
       choose.replaceChildren(pick, use);
       await ready().then(() => pick.focus(), wrong);
     } }] : [];
-    line.replaceChildren(...(there ? [el('button', { type: 'button', class: 'button main', text: w.openOracle, on: { click: () => showOracle(oracle, topOf(note)) } })] : []));
+    line.replaceChildren(...(there ? [el('button', { type: 'button', class: 'button main', text: w.openOracle, on: { click: () => showFile(oracle, topOf(note)) } })] : []));
   }
   return { dom: el('div', { class: 'reading' }, line, choose, says), refresh, more: () => more };
 }
@@ -2553,13 +2409,13 @@ async function showNote(note, mine) {
     tidyFor = now;
     body.tidy(everything ? null : { title, leftOff: leftOffAbove, days, draw: daysDrawn, part: book.linear && !book.readOnly ? NEW_COMMENT : '' });
   };
-  const craft = noteCraft(note, mine, () => live?.sync(), (is) => {
+  const craft = noteCraft(note, mine, { showFile, saved: async () => live?.sync(), found: (is) => {
     leftOffAbove = is;
     tidy();
     if (!fields) return;
     fields.said = is ? CRAFT_SAYS : [];
     fields.again();
-  });
+  } });
   const person = aboutPerson(note, mine);
   const recipe = d?.kind === 'recipes' ? recipeTop(note) : null;
   const comment = issueComment(note);

@@ -33,6 +33,14 @@ export const sheet = (n, { dated = true } = {}) => el('li', { class: 'sheet' },
   el('div', { class: 'says' }, n.lines.length ? n.lines.map((l) => el('p', { class: l.as ?? null, text: `${SIGNS[l.as] ?? ''}${l.text}` })) : el('p', { class: 'soft', text: w.emptySheet }), n.cut && !n.lines.at(-1).text.endsWith('…') ? el('p', { class: 'soft', text: '…' }) : null),
   dated ? el('span', { class: 'soft small', text: when(n.changed) }) : null);
 
+/** A note's picture; with none, or when it can't be had (no internet), what `instead` gives. */
+export function picture(cover, cls, instead) {
+  if (!cover) return instead();
+  const none = () => img.replaceWith(instead());
+  const img = el('img', { class: cls, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', src: cover.url ?? `/api/notebook/image?image=${encodeURIComponent(cover.image)}`, on: { error: none, load: () => img.naturalWidth < 10 && none() } });
+  return img;
+}
+
 /** A part of a section, with its notes. */
 export function chapter(ch) {
   const ul = el('ul', { class: 'list' }, ch.notes.slice(0, SHOWN).map((n) => row(n)));
