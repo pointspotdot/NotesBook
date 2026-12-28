@@ -553,7 +553,7 @@ export const TEXTS: Record<Language, Texts> = {
       ambiguous: (title, who) => `Há mais de um «${title}»: escreve ${who} na propriedade «autor» ou o ano em «ano», e o NotesBook procura outra vez.`,
       ambiguousPodcast: (title, who) => `Há mais de um «${title}»: escreve ${who} na propriedade «autor», e o NotesBook procura outra vez.`,
       noArtist: (name, several) => (several ? `Há mais de um artista chamado «${name}»` : `Nenhum artista encontrado com o nome «${name}»`) + ': podes escrever tu a capa e a sinopse nas propriedades.',
-      notFound: (title, who) => `Nada encontrado para «${title}»: confirma que o nome da nota é o título (numa só língua), ou escreve ${who} na propriedade «autor».`,
+      notFound: (title, who) => `Nada encontrado para «${title}»: confirma que o nome da nota é o título (numa só língua), escreve ${who} na propriedade «autor», ou põe a página dele em «link».`,
     },
     columns: { media: 'Media', days: 'Dias', day: 'Dia', withWhom: 'Com quem', title: 'Título', type: 'Tipo', genre: 'Género', status: 'Estado', since: 'Desde', rating: 'Avaliação', finished: 'Acabado', link: 'Link' },
 
@@ -835,7 +835,7 @@ export const TEXTS: Record<Language, Texts> = {
       ambiguous: (title, who) => `More than one "${title}": write ${who} in the "creator" property or the year in "year", and NotesBook looks again.`,
       ambiguousPodcast: (title, who) => `More than one "${title}": write ${who} in the "creator" property, and NotesBook looks again.`,
       noArtist: (name, several) => (several ? `More than one artist called "${name}"` : `No artist found called "${name}"`) + ': you can write the cover and the synopsis in the properties yourself.',
-      notFound: (title, who) => `Nothing found for "${title}": check that the note's name is the title (in one language), or write ${who} in the "creator" property.`,
+      notFound: (title, who) => `Nothing found for "${title}": check that the note's name is the title (in one language), write ${who} in the "creator" property, or put its page in "link".`,
     },
     columns: { media: 'Media', days: 'Days', day: 'Day', withWhom: 'Who with', title: 'Title', type: 'Type', genre: 'Genre', status: 'Status', since: 'Since', rating: 'Rating', finished: 'Finished', link: 'Link' },
 
