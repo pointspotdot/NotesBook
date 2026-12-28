@@ -9,6 +9,7 @@
 //   blue:  something is ready (this week's review, a new version)
 
 import { availableUpdates, checkForUpdates, PC_VERSION, type ReleaseInfo, type UpdateCheck } from './updates.ts';
+import { backupLate, readBackups } from './backup.ts';
 import { ensurePhoneApk, type PhoneApk, phoneApkText } from './phoneApk.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, promises as fs } from 'node:fs';
@@ -20,7 +21,7 @@ import { vaultFile } from './vault/roles.ts';
 import { findSection } from './vault/sections.ts';
 import { phoneOnly, STREAK_FROM, type StreakAtRisk, streaksAtRisk, streakWindow } from './streakRisk.ts';
 
-export const ATTENTION_KINDS = ['refreshFailed', 'signIn', 'warnings', 'phoneFiles', 'phoneSync', 'streak', 'review', 'vaultCheck', 'update'] as const;
+export const ATTENTION_KINDS = ['refreshFailed', 'signIn', 'warnings', 'phoneFiles', 'phoneSync', 'streak', 'review', 'vaultCheck', 'backup', 'update'] as const;
 export type AttentionKind = (typeof ATTENTION_KINDS)[number];
 export type AttentionLevel = 'blue' | 'amber' | 'red';
 
@@ -34,6 +35,7 @@ export const ATTENTION_KIND_INFO: Record<AttentionKind, { label: string; level: 
   streak: { label: "A habit's streak is at risk today", level: 'amber', detail: "Late in the day, a habit done some days in a row and not yet today, like \"Read: 12 days in a row, today is left\". A habit from the phone waits for the phone's sync of today." },
   review: { label: "This week's review is ready", level: 'blue', detail: 'From the day and hour you chose and through the day after, until its checklist is ticked. The phone app notifies you too.' },
   vaultCheck: { label: 'The vault check found something to fix', level: 'amber', detail: 'Checked once an hour; Vault check on this page shows what, and fixes most of it.' },
+  backup: { label: "The vault's backup isn't being made", level: 'amber', detail: 'With a backup folder chosen: the copies have failed for more than two days, or the first one did.' },
   update: { label: 'A new version is available', level: 'blue', detail: "For this PC or the phone app. The check itself is the switch below." },
 };
 
@@ -78,6 +80,8 @@ export interface AttentionInput {
   review?: string;
   /** The vault check's ⚠️ items (titles). */
   vaultProblems?: string[];
+  /** The day of the last backup (YYYY-MM-DD) when they fail, '' when there was never one (backupLate). */
+  backup?: string;
   /** Newer versions than the ones installed (updates.ts). */
   updates?: { pc?: ReleaseInfo; phone?: ReleaseInfo };
   /** The new phone app, already in the APK folder (phoneApk.ts): the phone opens it from there, not from a link. */
@@ -115,6 +119,7 @@ export function attentionItems(a: AttentionInput): AttentionItem[] {
     const n = a.vaultProblems.length;
     add('vaultCheck', `vault-check:${short([...a.vaultProblems].sort().join('\n'))}`, `The vault check found ${n} ${n === 1 ? 'thing' : 'things'} to fix`, { screen: 'vault' });
   }
+  if (a.backup !== undefined) add('backup', `backup:${a.backup}`, a.backup ? `The last backup of the vault is from ${a.backup}` : 'The vault could not be backed up', { screen: 'general/backup' });
   if (a.updates?.pc) add('update', `update:pc:${a.updates.pc.version}`, `NotesBook ${a.updates.pc.version} is available`, { screen: 'overview' });
   if (a.updates?.phone) {
     const id = `update:phone:${a.updates.phone.apkVersion}`;
@@ -151,11 +156,11 @@ export async function readAttentionInputs(
   now: Date,
   fetchImpl?: typeof fetch,
   warn?: (message: string) => void,
-): Promise<Pick<AttentionInput, 'phone' | 'review' | 'updates' | 'phoneApk' | 'streaks'> & { updateCheck: UpdateCheck | null }> {
+): Promise<Pick<AttentionInput, 'phone' | 'review' | 'updates' | 'phoneApk' | 'streaks' | 'backup'> & { updateCheck: UpdateCheck | null }> {
   const off = c.notifications.off;
   const updateCheck = await checkForUpdates(c.stateDir, c.notifications.updateChecks !== false, now, fetchImpl);
   const phoneVersion = updateCheck?.latest?.apkUrl && existsSync(c.vaultPath) ? (await readPhoneStatus(c, now, c.phoneStaleHours)).version : undefined;
-  const out: Pick<AttentionInput, 'phone' | 'review' | 'updates' | 'phoneApk' | 'streaks'> & { updateCheck: UpdateCheck | null } = { updateCheck, updates: availableUpdates(updateCheck, PC_VERSION, phoneVersion) };
+  const out: Pick<AttentionInput, 'phone' | 'review' | 'updates' | 'phoneApk' | 'streaks' | 'backup'> & { updateCheck: UpdateCheck | null } = { updateCheck, updates: availableUpdates(updateCheck, PC_VERSION, phoneVersion) };
   // A new phone app: into the APK folder, which syncs to the phone (checked against the release's SHA-256).
   if (out.updates?.phone && !c.notifications.off.includes('update')) out.phoneApk = await ensurePhoneApk(out.updates.phone, c.apkFolder, fetchImpl, warn);
   if (!(off.includes('phoneFiles') && off.includes('phoneSync')) && existsSync(c.vaultPath)) {
@@ -163,6 +168,7 @@ export async function readAttentionInputs(
     const files = phoneFilesStuck(await phoneFilesLastChange(c, now), status, now, c.phoneFilesStaleHours);
     out.phone = { status, files, staleHours: c.phoneStaleHours, filesStaleHours: c.phoneFilesStaleHours };
   }
+  if (!off.includes('backup')) out.backup = backupLate(c, await readBackups(c.stateDir), now);
   if (!off.includes('review')) out.review = await pendingReview(c, now);
   if (!off.includes('streak') && existsSync(c.vaultPath) && streakWindow(now, c.notifications.streakFrom ?? STREAK_FROM)) {
     // A habit from the phone only: once the phone has synced today.

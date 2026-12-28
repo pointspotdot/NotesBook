@@ -100,7 +100,7 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
   how many are shown. A kind's own setting is in its row (the phone's two thresholds, a streak at risk's days and
   time, the daily update check). The last
   group is the tray's Windows notifications and the morning summary.
-- **General:** the vault folder, the language of what NotesBook writes, the refresh interval, the tray icon,
+- **General:** the vault folder, its **Backup** (see A backup of the vault, below), the language of what NotesBook writes, the refresh interval, the tray icon,
   **Vault sync** and its **Sync now command** (how the vault reaches the phone: see [Phone app](phone-app.md)), the APK
   folder, and the Google OAuth client (the secret shows **set** or **not set**; it can be replaced, never shown). Below
   them, **Export settings** and **Import settings** (see Moving to another PC, below), and the vault's Obsidian
@@ -252,12 +252,36 @@ The version you have is in **Settings → Start**, in the notebook. To check wit
 Running NotesBook from a clone of the repository, **Update now** isn't offered: update with `git pull`. The running
 copy keeps its code until it restarts, so within a minute the tray icon offers **Restart NotesBook (updated)**.
 
+## A backup of the vault
+
+In **Settings → Advanced → Backup** (without the notebook, on the General screen), write a **Backup folder**, such as
+`D:\Backups`, and save. The first copy is made at once, and then one a day, with the first refresh of the day. While there is
+no folder, there are no copies.
+
+Each copy is a folder with the day in its name, `My vault 2026-12-28`, with everything the vault had: notes, images, files,
+the trash and Obsidian's settings. Git's and Syncthing's own folders (`.git`, `.stversions`) aren't in it, nor what a link to
+another place leads to.
+
+- **Where:** another disk is best, since a copy on the same one is lost with it. The folder has to be outside the vault. A disk
+  you plug in now and then works too: the copy is made when it is there.
+- **How many:** the newest 14, or the number in **Copies to keep**. The older ones are deleted; nothing else in that folder is
+  ever touched. If the vault suddenly has less than half of the files, the last copy from before that is kept too.
+- **How much room:** the notes are copied each day. On a disk formatted as NTFS, an image or a PDF that hasn't changed takes
+  up room only once, though each copy shows it.
+- **When it fails**, the same screen says why, and NotesBook tries again every hour. After two days without a copy, it warns you
+  as it does of anything else that needs you.
+
+**To get a note back**, open the folder of a day before you lost it, and copy the note to its place in the vault. To look around
+first, open that folder in Obsidian, with **Open folder as vault**. Don't move or change what is in a copy: copy from it.
+
+Your settings and sign-ins aren't in the vault, so they aren't in the copies: see the next part.
+
 ## Moving to another PC
 
 In **Settings → Advanced → Move to another PC** (without the notebook, on the General screen), **Export settings…** saves a
 file with the settings of the screens: accounts and calendars, task lists, vault structure, habits, apps, notifications,
 the language of the notes and the Google OAuth client ID. It has no Google sign-ins, no key for TMDB, IGDB or Linear, and not
-this PC's vault and APK folders. The order and the colours of the sections aren't in it either. The OAuth client secret is only in it when you tick **Include
+this PC's vault, APK and backup folders. The order and the colours of the sections aren't in it either. The OAuth client secret is only in it when you tick **Include
 the Google OAuth client secret**: then keep the file like a password.
 
 The file also has the vault's Obsidian settings: the core plugins that are on, each community plugin (its version,
@@ -271,7 +295,7 @@ same place, **Import settings…** and choose the file. Before anything changes,
 - how this vault's Obsidian settings differ from the file's: core and community plugins that are off or not installed
   here, and each setting that differs.
 
-**Import** replaces NotesBook's settings with the file's. This PC keeps its vault and APK folders, and its own OAuth
+**Import** replaces NotesBook's settings with the file's. This PC keeps its vault, APK and backup folders, and its own OAuth
 client secret unless the file has one. The previous settings are kept as `config.json.bak`. Importing never changes
 Obsidian's settings: change what it lists in Obsidian. Then sign in to each Google account on the Google screen.
 

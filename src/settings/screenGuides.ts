@@ -20,6 +20,7 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
   templates: { sections: [['questions', 'How do I make a template of my own?'], ['questions', 'How do I make new notes start from a template?']] },
   advanced: { sections: [['questions', "Something isn't working. Where do I start?"], ['questions', 'How do I move to another PC?']] },
   'general/phone': { sections: [['questions', "Why isn't a note on my phone yet?"], ['phone-app', 'How the vault reaches the phone']] },
+  'general/backup': { sections: [['questions', 'How do I keep a backup of my notes?'], ['settings', 'A backup of the vault']] },
   'general/move': { sections: [['questions', 'How do I move to another PC?'], ['settings', 'Moving to another PC']] },
   welcome: {
     label: 'Getting started',

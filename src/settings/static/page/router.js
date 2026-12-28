@@ -8,7 +8,7 @@ import { renderWelcome } from './welcome.js';
 import { refreshAccounts } from './accounts.js';
 import { renderCalendars } from './calendars.js';
 import { renderLists } from './tasks.js';
-import { loadObsidianPlugins, renderGeneral } from './general.js';
+import { loadBackupState, loadObsidianPlugins, renderGeneral } from './general.js';
 import { renderNotifications } from './notifications.js';
 import { renderStructure } from './structure.js';
 import { renderApps } from './apps.js';
@@ -72,6 +72,7 @@ export function show(screen, sub) {
   if (screen === 'accounts') refreshAccounts();
   if (screen === 'vault') loadVaultCheck();
   if (screen === 'general') loadObsidianPlugins();
+  if (screen === 'general') loadBackupState();
   if (screen === 'phone') loadPhone();
   if (screen === 'log') startLog();
   if (screen === 'help') showHelp(sub);

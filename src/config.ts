@@ -5,6 +5,7 @@ import { parsePropertyNames, propertiesFor } from './vault/propertyNames.ts';
 import { DEFAULT_HABITS, type HabitDef, validateHabits } from './habits.ts';
 import { type AppLink, validateApps } from './apps.ts';
 import { ATTENTION_KINDS, type AttentionKind, DEFAULT_NOTIFICATIONS, type NotificationSettings } from './attention.ts';
+import { BACKUP_KEEP } from './backup.ts';
 import { minutesOf } from './morning.ts';
 import os from 'node:os';
 import path from 'node:path';
@@ -120,6 +121,10 @@ export interface Config {
   phoneFilesStaleHours: number;
   /** Where the settings page copies the phone app's APK (outside the vault). */
   apkFolder: string;
+  /** Where a copy of the vault is made each day (backup.ts), outside it; left out: none is made. */
+  backupFolder?: string;
+  /** How many of those copies are kept. Always set by validateConfig. */
+  backupKeep?: number;
   /** How the vault travels between this PC and the phone (see vaultSync.ts). Left out: Syncthing. */
   vaultSync: VaultSyncMethod;
   /** The command the phone app runs to send its files to the PC ("plugin:command"); empty: the method's own. */
@@ -315,6 +320,13 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     else if (vaultPath && isInside(apkFolder, vaultPath)) err('apkFolder', 'The APK folder must be outside the vault.');
   }
 
+  const backupFolder = typeof raw.backupFolder === 'string' ? raw.backupFolder.trim() : '';
+  if (raw.backupFolder !== undefined && typeof raw.backupFolder !== 'string') err('backupFolder', '"backupFolder" must be text.');
+  if (backupFolder) {
+    if (!path.isAbsolute(backupFolder)) err('backupFolder', 'The backup folder must be a full path, like D:\\Backups.');
+    else if (vaultPath && isInside(backupFolder, vaultPath)) err('backupFolder', 'The backup folder must be outside the vault.');
+  }
+
   const vaultSync: VaultSyncMethod =
     raw.vaultSync === undefined ? 'syncthing'
     : FORMER_SYNC_METHODS.includes(raw.vaultSync) ? 'other'
@@ -357,6 +369,8 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     phoneStaleHours: num(raw.phoneStaleHours, 'phoneStaleHours', 12, 1),
     phoneFilesStaleHours: num(raw.phoneFilesStaleHours, 'phoneFilesStaleHours', 6, 1),
     apkFolder,
+    ...(backupFolder ? { backupFolder } : {}),
+    backupKeep: num(raw.backupKeep, 'backupKeep', BACKUP_KEEP, 1),
     vaultSync,
     syncCommand,
     language,

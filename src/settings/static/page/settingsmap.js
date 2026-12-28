@@ -13,7 +13,7 @@ export const ENTRIES = [
   { id: 'review', at: 'structure/review', holds: ['structure/review'] },
   { id: 'notifications', at: 'notifications', holds: ['notifications'] },
   { id: 'phone', at: 'phone', holds: ['phone', 'general/phone'], tabs: true },
-  { id: 'advanced', at: 'advanced', holds: ['advanced', 'structure', 'apps', 'general', 'general/move', 'log'] },
+  { id: 'advanced', at: 'advanced', holds: ['advanced', 'structure', 'apps', 'general', 'general/backup', 'general/move', 'log'] },
   { id: 'help', at: 'help', holds: ['help'] },
 ];
 
@@ -34,7 +34,7 @@ export function withOwn(dividers, own) {
 export const OWN = ['settings', 'look', 'templates', 'obsidian', 'advanced'];
 
 /** The parts of a screen that open alone, and the group of it each one is. */
-export const PARTS = { 'structure/review': 'review', 'general/phone': 'phone', 'general/move': 'move' };
+export const PARTS = { 'structure/review': 'review', 'general/phone': 'phone', 'general/backup': 'backup', 'general/move': 'move' };
 
 /** The places inside another one, and which: Google's calendars and tasks are with its accounts. */
 export const INSIDE = { calendars: 'accounts', tasks: 'accounts' };

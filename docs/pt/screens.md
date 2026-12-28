@@ -282,6 +282,7 @@ Estão em **Mais** → **Definições**. A maior parte só há no PC, e a últim
 | **Avançado** → **Pastas e notas** | Onde o NotesBook encontra cada coisa no teu vault | As mesmas pastas |
 | **Avançado** → **Apps de media** | As tuas páginas no StoryGraph e noutros, e as chaves para as capas de filmes e jogos | As ligações no Início |
 | **Avançado** → **Geral** | O vault, a língua do que é escrito, de quanto em quanto tempo se atualiza | As notas |
+| **Avançado** → **Cópia de segurança** | A pasta para onde o vault é copiado uma vez por dia, e quantas cópias ficam | Uma cópia abre no Obsidian como um vault |
 | **Avançado** → **Mudar de PC** | **Exportar definições…** e **Importar definições…** | — |
 | **Avançado** → **Registo** | O que o NotesBook fez, com uma procura | — |
 

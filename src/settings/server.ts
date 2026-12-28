@@ -47,6 +47,7 @@ import { applyFixes, previewFixes } from './fixes.ts';
 import { readLogTail } from './logTail.ts';
 import { logPath } from '../log.ts';
 import { checkVault } from './vaultCheck.ts';
+import { readBackups } from '../backup.ts';
 import { applyImport, exportSettings, previewImport, readObsidianSettings } from './transfer.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -398,8 +399,11 @@ export class SettingsPage {
         return json(200, await readSettings(deps.configPath));
       case route === 'POST /api/settings': {
         const before = body?.part === 'habits' ? (await readSettings(deps.configPath)).habits : [];
+        const folder = body?.part === 'general' ? config().backupFolder : undefined;
         const r = await saveSettings(deps.configPath, body ?? {});
         if (r.ok && body?.part === 'habits') await this.heatmapsOf(before, config());
+        // A backup folder just chosen gets its first copy now, and says whether it worked.
+        if (r.ok && body?.part === 'general' && config().backupFolder !== folder) deps.refresh();
         return json(r.ok ? 200 : (r as any).conflict ? 409 : 400, r);
       }
       case route === 'POST /api/settings/export':
@@ -413,6 +417,13 @@ export class SettingsPage {
         const r = await applyImport(deps.configPath, body?.file, String(body?.version ?? ''));
         if (r.ok) deps.refresh();
         return json(r.ok ? 200 : (r as any).conflict ? 409 : 400, r);
+      }
+      case route === 'GET /api/backup': {
+        const c = config();
+        const s = await readBackups(c.stateDir);
+        const here = (dir: string) => c.backupFolder !== undefined && path.resolve(dir).toLowerCase() === path.resolve(c.backupFolder).toLowerCase();
+        const last = s.copies.filter((x) => here(path.dirname(x.dir)) && x.vault.toLowerCase() === path.resolve(c.vaultPath).toLowerCase()).at(-1);
+        return json(200, { folder: c.backupFolder ?? '', making: Boolean(s.making), last: last ?? null, failed: s.failed && here(s.failed.folder) ? s.failed : null });
       }
       case route === 'GET /api/obsidian':
         return json(200, await readObsidianSettings(config().vaultPath));

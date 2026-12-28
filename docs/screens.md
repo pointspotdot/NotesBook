@@ -282,6 +282,7 @@ They are under **More** → **Settings**. Most are only on the PC, and the last 
 | **Advanced** → **Folders and notes** | Where NotesBook finds each thing in your vault | The same folders |
 | **Advanced** → **Media apps** | Your pages on StoryGraph and others, and the keys for covers of films and games | The links in Home |
 | **Advanced** → **General** | The vault, the language of what is written, how often it refreshes | The notes |
+| **Advanced** → **Backup** | The folder where the vault is copied once a day, and how many copies are kept | A copy opens in Obsidian as a vault |
 | **Advanced** → **Move to another PC** | **Export settings…** and **Import settings…** | — |
 | **Advanced** → **Log** | What NotesBook did, with a search | — |
 

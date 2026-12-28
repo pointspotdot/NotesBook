@@ -31,6 +31,8 @@ export const GENERAL_FIELDS = [
   'apkFolder',
   'vaultSync',
   'syncCommand',
+  'backupFolder',
+  'backupKeep',
 ] as const;
 
 /** The Notifications screen's settings: the notifications block and the phone's thresholds. */

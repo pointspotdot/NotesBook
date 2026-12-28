@@ -681,6 +681,7 @@ li > .links { padding: 4px 4px 14px; }
 .screens[data-part="review"] :is(#screen-structure > :is(h1, p.muted), #structure-form > .group:not([data-group="review"]), .group[data-group="review"] > summary) { display: none; }
 .screens:not([data-part=""]) #screen-general > :is(h1, p.muted), .screens:not([data-part=""]) .group-tools { display: none; }
 .screens[data-part="phone"] :is(#general-form > .group:not([data-group="phone"]), #screen-general > .group) { display: none; }
+.screens[data-part="backup"] :is(#general-form > .group:not([data-group="backup"]), #screen-general > .group) { display: none; }
 .screens[data-part="move"] #screen-general > :not(#general-move) { display: none; }
 /* The first page: how things are, and what to do. */
 .screens .verdict { margin-top: 18px; padding: 16px 20px; border: 1px solid var(--line); border-left: 5px solid var(--warn); border-radius: 8px; }
