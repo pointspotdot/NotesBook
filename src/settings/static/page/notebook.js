@@ -16,7 +16,7 @@ import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage } from './notebookapp.js';
 import { locale, localDay, shortDay, when, two, dayOf, longDay } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
-import { failed, row, folded, months, monthGrid, emptyDay, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, folding, workedDays } from './notebookparts.js';
+import { failed, row, folded, months, monthGrid, emptyDay, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -35,6 +35,7 @@ import { aboutPerson } from './personparts.js';
 import { habitField } from './habitparts.js';
 import { daysCameUp } from './deckparts.js';
 import { noteOracle } from './gameparts.js';
+import { fileDialog } from './filedialog.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -105,19 +106,6 @@ function turnTo(on, cls, ...content) {
   // Every page with covers or cards can be a list too, and stays as it was left.
   const top = on.startsWith('in:') && page.querySelector('.shelf, .projects, .person-cards, .made, .sheets, .cards-here') && !page.querySelector('.show-as') && page.querySelector('.top > h1');
   if (top) top.parentNode.after(el('div', { class: 'view-as' }, cardsOrList(on.slice(3), page)));
-}
-
-/** For a page, or a part of one, whose covers and cards the style turns into lines. */
-function cardsOrList(name, box) {
-  const now = () => (book.lists.includes(name) ? 'list' : 'cards');
-  const draw = () => box.classList.toggle('as-list', now() === 'list');
-  draw();
-  return chooseAs(now, (going) => {
-    book.lists = [...book.lists.filter((p) => p !== name), ...(going === 'list' ? [name] : [])];
-    draw();
-    // When it can't be kept, it's still as chosen until the window closes.
-    ask('/api/notebook/going', { page: name, going }).catch(() => {});
-  });
 }
 
 /** The images shown in a text; what sounds or moves, which Obsidian plays there; and what has a file's ending. */
@@ -589,33 +577,6 @@ const DAYS_AHEAD = 3;
 /** The notes named on a project or a role before the rest is asked for. */
 const NAMED = 4;
 const WENT_BY = { events: '📅', meetings: '💬', writing: '✍️', ideas: '💡' };
-
-/** Asks where notes go, or only whether they do when the place is known. */
-function fileDialog(title, notes, places, sort, first) {
-  const says = el('p', { class: 'status bad', role: 'alert' });
-  const where = places.length > 1 ? el('select', {}, places.map((p, i) => el('option', { value: i, text: p.name, selected: p.folder === first }))) : null;
-  const go = el('button', { class: 'button main', text: notes.length > 1 ? w.fileAll(notes.length, places[0].name) : w.fileIt });
-  const cancel = el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } });
-  const submit = async (e) => {
-    e.preventDefault();
-    if (go.disabled) return;
-    go.disabled = cancel.disabled = true;
-    try {
-      const found = await sort(notes, places[where?.value ?? 0]);
-      box.close();
-      found();
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-      go.disabled = cancel.disabled = false;
-    }
-  };
-  const box = el('dialog', { class: 'sure place-note', 'aria-label': title, on: { cancel: (e) => go.disabled && e.preventDefault(), close: () => box.remove() } },
-    el('h2', { text: title }), el('form', { on: { submit } },
-      where ? el('label', {}, w.fileWhere, where) : [el('p', { text: w.fileAllText(places[0].name) }), el('ul', { class: 'to-file' }, notes.map((n) => el('li', { text: n.date ? `${shortDay(localDay(n.date))} · ${n.name}` : n.name })))],
-      says, el('div', { class: 'choices' }, go, cancel)));
-  page.append(box); // where the notebook's own look is
-  box.showModal();
-}
 
 function area(folder, a, tasks, asCards, sort, added) {
   const says = el('p', { class: 'status bad', role: 'status' });

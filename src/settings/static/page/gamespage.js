@@ -7,7 +7,7 @@ import { el } from './core.js';
 import { ask, book, problem, turn, w } from './notebookapp.js';
 import { dayOf, localDay, shortDay, when } from './notebookdates.js';
 import { colour, divider, nameOf, to } from './notebooklinks.js';
-import { chapter, folded, row } from './notebookparts.js';
+import { chapter, creating, folded, row } from './notebookparts.js';
 import { project } from './projectparts.js';
 import { oracleChooser, oraclePick } from './gameparts.js';
 
@@ -27,22 +27,8 @@ const BOOKS = 3;
 /** @param {Dated} n */
 const datedRow = (n) => row(n, { when: n.date ? shortDay(localDay(n.date)) : when(n.changed), under: [n.cancelled && w.cancelled, n.time, n.place].filter(Boolean).join(' · ') });
 
-/** A form that makes a note and opens it; `save` can't be pressed twice, and what fails is told to `wrong`. */
-function making(wrong, url, sent, ...fields) {
-  const save = el('button', { class: 'button main', text: w.create });
-  return el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    wrong('');
-    try {
-      location.hash = to.note((await ask(url, sent())).note) ?? '';
-    } catch (err) {
-      wrong(problem(err));
-    }
-    save.disabled = false;
-  } } }, fields, save);
-}
+/** Asks for a note to be made, and opens it. */
+const made = async (what, sent) => { location.hash = to.note((await ask(`/api/notebook/${what}`, sent)).note) ?? ''; };
 
 /**
  * What a button opens: a name, a day when it has one, and Create. One at a time.
@@ -54,7 +40,7 @@ function maker(makes, says) {
   let on = null;
   const title = el('input', { type: 'text', maxlength: 80, 'aria-label': w.noteName, placeholder: w.noteName, autocomplete: 'off' });
   const day = el('input', { type: 'date', 'aria-label': w.itsDay, title: w.itsDay });
-  const form = making((why) => { says.textContent = why; }, '/api/notebook/add-play', () => ({ ...on?.sent, title: title.value, date: on?.day === undefined ? '' : day.value }), title, day);
+  const form = creating(says, () => made('add-play', { ...on?.sent, title: title.value, date: on?.day === undefined ? '' : day.value }), title, day);
   const buttons = makes.map((m) => {
     const b = el('button', { type: 'button', class: 'button small', text: `+ ${m.name}`, 'aria-label': m.label ?? null, 'aria-expanded': 'false', on: { click: () => {
       on = on === m ? null : m;
@@ -81,7 +67,7 @@ function gameMaker(folder, s, says) {
   const play = el('select', { 'aria-label': w.howPlayed, on: { change: () => { oracle.hidden = play.value !== 'solo'; } } }, ['solo', 'campaign'].map((x) => el('option', { value: x, text: w.plays[x] })));
   const { pick, ready } = oraclePick(folder, s.folder);
   const oracle = el('label', { class: 'small' }, w.oracle, pick);
-  const form = making((why) => { says.textContent = why; }, '/api/notebook/add-game', () => ({ divider: folder, system: s.folder, title: title.value, play: play.value, oracle: pick.value }), title, play, oracle);
+  const form = creating(says, () => made('add-game', { divider: folder, system: s.folder, title: title.value, play: play.value, oracle: pick.value }), title, play, oracle);
   const button = el('button', { type: 'button', class: 'button small', text: `+ ${w.game}`, 'aria-label': `${w.game}: ${s.name}`, 'aria-expanded': 'false', on: { click: async () => {
     form.hidden = !form.hidden;
     button.setAttribute('aria-expanded', String(!form.hidden));

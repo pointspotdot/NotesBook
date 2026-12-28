@@ -81,9 +81,16 @@ export class FakeElement {
     node.parent = this.parent;
     this.parent!.childNodes.splice(this.parent!.childNodes.indexOf(this) + 1, 0, node);
   }
-  replaceWith(node: FakeElement) {
-    this.after(node);
+  replaceWith(...nodes: FakeElement[]) {
+    for (const node of nodes.reverse()) this.after(node);
     this.remove();
+  }
+  /** A window of its own, for a dialog. */
+  open = false;
+  showModal() { this.open = true; }
+  close() {
+    this.open = false;
+    void this.happens('close');
   }
   focus() { document.activeElement = this; }
   blur() { document.activeElement = null; }

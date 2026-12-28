@@ -80,6 +80,19 @@ export function chooseAs(now, chosen, ways = ['cards', 'list']) {
   return choose;
 }
 
+/** For a page, or a part of one, whose covers and cards the style turns into lines. */
+export function cardsOrList(name, box) {
+  const now = () => (book.lists.includes(name) ? 'list' : 'cards');
+  const draw = () => box.classList.toggle('as-list', now() === 'list');
+  draw();
+  return chooseAs(now, (going) => {
+    book.lists = [...book.lists.filter((p) => p !== name), ...(going === 'list' ? [name] : [])];
+    draw();
+    // When it can't be kept, it's still as chosen until the window closes.
+    ask('/api/notebook/going', { page: name, going }).catch(() => {});
+  });
+}
+
 /** The way to the folder's board in Obsidian, or a button that makes it. */
 export function boardLink(folder, p) {
   if (!p.board && (book.readOnly || !p.groups.length)) return [];
@@ -308,6 +321,27 @@ export function asking(label, send, ...fields) {
     if (!form.hidden) /** @type {HTMLElement | null} */ (form.querySelector('input:not([type="date"]), select'))?.focus();
   } } });
   return { button, form, wrong };
+}
+
+/**
+ * A hidden form with "Create", that a button of the page opens; `send` does what it's for, once at a time.
+ * @param {HTMLElement} says where it says what went wrong
+ * @param {() => Promise<void>} send
+ */
+export function creating(says, send, ...fields) {
+  const save = el('button', { class: 'button main', text: w.create });
+  return el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
+    e.preventDefault();
+    if (save.disabled) return;
+    save.disabled = true;
+    says.textContent = '';
+    try {
+      await send();
+    } catch (err) {
+      says.textContent = problem(err);
+    }
+    save.disabled = false;
+  } } }, fields, save);
 }
 
 /** A number of the notes' as the language writes it: 0,9 in Portuguese. */
