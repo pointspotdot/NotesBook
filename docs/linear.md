@@ -105,7 +105,8 @@ app doesn't have the list of people: it offers the names your issues already hav
 ## A note for each issue, and a board
 
 This is off until you turn it on: in **Settings → Accounts → Linear**, choose **Make them** beside
-**A note for each issue**. At the next refresh, a `Linear` folder in your vault gets:
+**A note for each issue**. At the next refresh, a `Linear` folder in your vault (`📋 Linear`, where
+the other folders have icons) gets:
 
 - **A note for each open issue** assigned to you, and for each one you made and gave to someone else. Its properties say
   the title, the status (`state`), the team, who it is assigned to, when it is due and its priority.

@@ -15,7 +15,7 @@ import { texts } from './i18n.ts';
 import { DONE_TYPES, LinearAuthError, type LinearIssue, type LinearState, PRIORITIES, safeLinearUrl } from './linear.ts';
 import { notFound, personNamed } from './linearPeople.ts';
 import { yaml } from './mediaDetails.ts';
-import { isDate } from './notebook.ts';
+import { entries, folderLabel, isDate } from './notebook.ts';
 import { boardIn } from './notebookFilters.ts';
 import { vaultNotes } from './projects.ts';
 import type { State } from './state.ts';
@@ -29,6 +29,12 @@ type Ctx = Pick<RefreshContext, 'config' | 'io' | 'log' | 'state' | 'now' | 'lin
 export const DONE_SHOWN = 14;
 
 export const tidy = (folder: string) => folder.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+
+/** The folder for them when they are turned on: the one there from before, or a new one, with an icon where the others have theirs. */
+export async function issuesFolder(vaultPath: string): Promise<string> {
+  const folders = (await entries(vaultPath)).filter((e) => e.isDirectory()).map((e) => e.name);
+  return folders.find((f) => folderLabel(f).name.toLowerCase() === 'linear') ?? (folders.some((f) => folderLabel(f).icon) ? '📋 Linear' : 'Linear');
+}
 
 /** A property's value as it is said: Obsidian may write it with other quotes than ours. */
 export const said = (text: string, key: string) => (readProperty(text, key) ?? '').trim().replace(/\\(["\\])/g, '$1').replaceAll("''", "'");
@@ -304,7 +310,7 @@ async function keepBoard(ctx: Ctx, kept: NonNullable<State['linear']>, issues: L
     const next = text === null ? null : withColumns(text, add);
     if (text !== null && next !== text && !(await io.update(file, text, next!, 'columns'))) return;
   } else if (!kept.board) {
-    const rel = `${kept.folder}/${path.posix.basename(kept.folder)}.base`;
+    const rel = `${kept.folder}/${folderLabel(path.posix.basename(kept.folder)).name}.base`;
     if (await io.create(vaultFile(config.vaultPath, rel), issueBoard(kept.folder, add, texts(config.language).board))) log.info(`Created ${rel}: the issues' board`);
   }
   kept.board = true;

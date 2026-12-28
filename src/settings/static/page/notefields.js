@@ -137,6 +137,9 @@ export function withShape(yaml, body, template) {
   return { yaml: [...yaml.split('\n').filter((l, i, all) => l || i < all.length - 1), ...news.map((l) => `${l.split(':')[0]}: `)].join('\n'), body: adds.length ? [top, ...mine].flat().join('\n') : body, adds };
 }
 
+/** A field's name as it is read: without the _, and with the accents that NotesBook's own names leave out (`fieldNames`). */
+export const fieldSaid = (name, w) => (Object.hasOwn(w.fieldNames, name.toLowerCase()) ? w.fieldNames[name.toLowerCase()] : name).replaceAll('_', ' ');
+
 /** Whether a field can have this name, as in the templates (templateMaker.ts). */
 export const isFieldName = (name) => /^[\p{L}_][\p{L}\p{N}_ -]*$/u.test(name) && name.length <= 40;
 
@@ -165,7 +168,7 @@ export function noteFields({ words, readOnly, set, add, addType }) {
   let shown = '';
   let last = null;
   let all = false;
-  const stars = (f) => el('div', { class: 'stars', role: 'group', 'aria-label': f.name.replaceAll('_', ' ') }, el('span', { text: f.name.replaceAll('_', ' ') }), el('span', { class: 'five' }, [1, 2, 3, 4, 5].map((n) => {
+  const stars = (f) => el('div', { class: 'stars', role: 'group', 'aria-label': fieldSaid(f.name, w) }, el('span', { text: fieldSaid(f.name, w) }), el('span', { class: 'five' }, [1, 2, 3, 4, 5].map((n) => {
     const given = Number(f.value);
     const says = n === given ? w.noStars : w.stars(n);
     return el('button', { type: 'button', 'data-key': `${f.name} ${n}`, class: n <= given ? 'on' : '', disabled: readOnly, title: says, 'aria-label': says, text: n <= given ? '★' : '☆', on: { click: () => set(f.name, n === given ? '' : String(n)) } });
@@ -207,7 +210,7 @@ export function noteFields({ words, readOnly, set, add, addType }) {
             : el('input', { type: f.kind, value: f.value, autocomplete: 'off', ...attrs });
         if (input.type === 'text') input.defaultValue = f.value;
         const web = f.kind === 'text' && /^https?:\/\/\S+$/.test(f.value) ? el('a', { href: f.value, target: '_blank', rel: 'noopener noreferrer', text: w.openLink }) : null;
-        return el('label', { class: f.kind === 'check' ? 'tick' : '' }, el('span', {}, (this.known.types && w.projectFields[f.name]) || f.name.replaceAll('_', ' '), web), input);
+        return el('label', { class: f.kind === 'check' ? 'tick' : '' }, el('span', {}, (this.known.types && w.projectFields[f.name]) || fieldSaid(f.name, w), web), input);
       }), ...[waits ? el('button', { type: 'button', class: 'plain', text: w.allFields, on: { click: () => {
         all = true;
         this.again();

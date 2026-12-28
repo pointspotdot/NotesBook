@@ -106,7 +106,8 @@ baixo. A app do telemóvel não tem a lista de pessoas: propõe os nomes que as 
 ## Uma nota para cada issue, e um quadro
 
 Está desligado até o ligares: em **Definições → Contas → Linear**, escolhe **Criar** ao lado de **Uma nota
-para cada issue**. Na atualização seguinte, uma pasta `Linear` no teu vault recebe:
+para cada issue**. Na atualização seguinte, uma pasta `Linear` no teu vault (`📋 Linear`, se
+as outras pastas tiverem ícones) recebe:
 
 - **Uma nota para cada issue aberta** atribuída a ti, e para cada uma que criaste e deste a outra pessoa. As propriedades
   dizem o título, o estado (`state`), a equipa, a quem está atribuída, para quando é e a prioridade.

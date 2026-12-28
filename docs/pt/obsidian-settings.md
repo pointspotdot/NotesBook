@@ -82,7 +82,7 @@ só junta isso depois de confirmares, e guarda primeiro uma cópia de cada fiche
 - **A nota dos hábitos** (`Habits.md`), com os objetivos dos hábitos e os limites dos níveis como propriedades, e um
   bloco Heatmap Tracker para cada hábito de caixa de marcar ou de número.
 - **A nota Home** (`Home.md`), os modelos da revisão semanal e dos media, e a nota principal dos media.
-- **A pasta das tarefas** (`Tasks`), para as notas das listas de tarefas. Se faltar a nota de uma lista, o NotesBook
+- **A pasta das tarefas** (`Tasks`, ou `✅ Tarefas` num caderno feito aqui), para as notas das listas de tarefas. Se faltar a nota de uma lista, o NotesBook
   cria-a.
 - **Cada pasta que a regra de um calendário usa.** O NotesBook nunca cria pastas: cria-as no Obsidian.
 - **Os modelos das notas mensais** (`Templates/Health month.md`, `Templates/Training month.md`): escreve-os tu;

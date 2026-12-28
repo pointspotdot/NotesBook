@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 // @ts-expect-error: a page's module, plain JavaScript.
-import { fieldsIn, offersIn, withField, withNewField } from '../src/settings/static/page/notefields.js';
+import { fieldSaid, fieldsIn, offersIn, withField, withNewField } from '../src/settings/static/page/notefields.js';
+// @ts-expect-error: a page's module, plain JavaScript.
+import { WORDS } from '../src/settings/static/page/notebookwords.js';
 
 const yaml = 'serves: \nstatus: to try\nmade_on: \ntried: false\nfrom: "a: b"\ntags:\n  - one\naliases: [x]\nlast: 2026-12-05';
 const body = '# Soup\n\n%% status: to try, made, favourite · made_on: YYYY-MM-DD %%\n\ntext, status: a, b\n';
@@ -60,4 +62,12 @@ test('the fields of the examples the phone app reads too (NoteFieldsTest.kt)', (
 
 test('what NotesBook writes in a note isn’t a field to fill in', () => {
   assert.deepEqual(fieldsIn('date: 2026-12-05\nmood: good', '', { own: ['date'] }).map((f: { name: string }) => f.name), ['mood']);
+});
+
+test('a field is read without the _, and with the accents NotesBook leaves out of its own names', () => {
+  assert.equal(fieldSaid('Avaliacao', WORDS.pt), 'avaliação');
+  assert.equal(fieldSaid('objetivo_agua', WORDS.pt), 'objetivo água');
+  assert.equal(fieldSaid('word_goal', WORDS.en), 'word goal');
+  assert.equal(fieldSaid('inicio', WORDS.en), 'inicio', 'a name in another language stays');
+  assert.equal(fieldSaid('constructor', WORDS.pt), 'constructor');
 });
