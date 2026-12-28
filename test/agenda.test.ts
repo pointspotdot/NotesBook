@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dayTasks, eventTitle, type GoogleTask, type NoteState, eventsForDay, inlineText, markProcessed, readTicks, renderAgenda, sectionKey, showTask, userChanges } from '../src/agenda.ts';
+import { type CalendarEvent, dayTasks, eventTitle, eventsOnce, type GoogleTask, type NoteState, eventsForDay, inlineText, markProcessed, readTicks, renderAgenda, sectionKey, showTask, userChanges } from '../src/agenda.ts';
 import { localDate, taskDueDate } from '../src/dates.ts';
 
 const today = '2026-11-30';
@@ -25,6 +25,23 @@ test('due dates are not shifted by the local time zone', () => {
     if (saved === undefined) delete process.env.TZ;
     else process.env.TZ = saved;
   }
+});
+
+test('an event that is there twice is one: the same title, start and end, in two calendars or in one', () => {
+  const at = (title: string, calendar: string, from = 18, to = 19, more: Partial<CalendarEvent> = {}): CalendarEvent => ({
+    title, calendar, allDay: false, start: new Date(2026, 10, 30, from), end: new Date(2026, 10, 30, to), ...more,
+  });
+  const allDay = (title: string, calendar: string, endDate: string): CalendarEvent => ({ title, calendar, allDay: true, startDate: today, endDate });
+  const said = (events: CalendarEvent[], first?: (e: CalendarEvent) => boolean) => eventsOnce(events, first).map((e) => `${e.id ?? ''} ${e.title} · ${e.calendar}${e.note ? ` · ${e.note}` : ''}`.trim());
+  assert.deepEqual(said([at('Yoga', 'personal'), at('Lunch', 'personal', 13, 14), at(' yoga ', 'personal'), at('Yoga', 'Book Club')]), ['Yoga · personal, Book Club', 'Lunch · personal']);
+  // Another hour, another end, or an all-day one: another event.
+  assert.equal(eventsOnce([at('Yoga', 'personal'), at('Yoga', 'personal', 20, 21), at('Yoga', 'personal', 18, 20), allDay('Yoga', 'personal', '2026-12-01'), allDay('Yoga', 'personal', '2026-12-02')]).length, 5);
+  // Without a title nothing says they are the same.
+  assert.equal(eventsOnce([at('', 'personal'), at(' ', 'work')]).length, 2);
+  // The note of any of them; and the one asked for first, whose people are known.
+  const two = [at('Yoga', 'personal', 18, 19, { id: 'a' }), at('Yoga', 'work', 18, 19, { id: 'b', note: 'Inbox/Yoga.md' })];
+  assert.deepEqual(said(two), ['a Yoga · personal, work · Inbox/Yoga.md']);
+  assert.deepEqual(said(two, (e) => e.id === 'b'), ['b Yoga · personal, work · Inbox/Yoga.md']);
 });
 
 test('shows open tasks due today or earlier, not later or undated', () => {

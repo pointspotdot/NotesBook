@@ -964,6 +964,19 @@ test("a birthday is among the day's events, read back as one, and in the morning
   assert.ok((await read()).includes('anos]] @[[Rui]] · *Aniversários*'), await read());
 });
 
+test('an event twice in the calendar is in the day once, and keeps who it is with whichever comes first', async () => {
+  const one = (id: string) => ({ id, title: 'Reunião', allDay: false, start: new Date(2026, 10, 30, 18), end: new Date(2026, 10, 30, 19) });
+  google.events_ = [one('e1')];
+  await run();
+  await fs.writeFile(notePath(), (await read()).replace('Reunião · ', 'Reunião @[[Rui]] · '));
+  google.events_ = [one('e0'), one('e1')];
+  const report: { warnings: string[]; needsSignIn: string[]; today?: DaySummary } = { warnings: [], needsSignIn: [] };
+  await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report });
+  assert.equal((await read()).split('Reunião').length, 2, await read());
+  assert.ok((await read()).includes('Reunião @[[Rui]] · *Personal*'), await read());
+  assert.equal(report.today?.events, 1);
+});
+
 test("next week's birthdays are in the weekly review, on their day", async () => {
   await withReview();
   await withPerson('Ana', '02/12');
@@ -1200,6 +1213,7 @@ test('in the first week of a month, the month before gets its review, from the v
   google.events_ = [
     { title: 'A', allDay: false, start: new Date(2026, 10, 3, 9), end: new Date(2026, 10, 3, 10) },
     { title: 'B', allDay: false, start: new Date(2026, 10, 3, 18), end: new Date(2026, 10, 3, 19) },
+    { title: 'B', allDay: false, start: new Date(2026, 10, 3, 18), end: new Date(2026, 10, 3, 19) }, // twice: counted once
     { title: 'C', allDay: true, startDate: '2026-11-20', endDate: '2026-11-21' },
   ];
   google.tasks_.push(

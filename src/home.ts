@@ -19,7 +19,7 @@ import { type Texts, texts } from './i18n.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Config } from './config.ts';
-import { type CalendarEvent, eventsForDay, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, noteLink, progressCards, projectLines } from './agenda.ts';
+import { type CalendarEvent, eventsForDay, eventsOnce, type GoogleTask, inlineText, linkAlias, type MediaNow, mediaLines, noteLink, progressCards, projectLines } from './agenda.ts';
 import { addDays, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
@@ -480,7 +480,7 @@ export async function readGoogleDays(
       return { events, tasks, read: false };
     }
   }
-  return { events, tasks, read: true };
+  return { events: eventsOnce(events), tasks, read: true };
 }
 
 /**

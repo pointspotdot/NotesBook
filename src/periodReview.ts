@@ -17,7 +17,7 @@
 import { type Cycle, daysBetween, type PeriodSpan, periodRanges, periodsIn, readCycle } from './cycle.ts';
 import type { Language } from './config.ts';
 import { texts } from './i18n.ts';
-import { type CalendarEvent, cellCover, inlineText, noteLink } from './agenda.ts';
+import { type CalendarEvent, cellCover, eventsOnce, inlineText, noteLink } from './agenda.ts';
 import { type CalendarDay, dayCards, habitCircle } from './home.ts';
 import { addDays, localDate, startOfLocalDay } from './dates.ts';
 import { AuthError } from './google/errors.ts';
@@ -401,21 +401,19 @@ async function periodEventStarts(ctx: RefreshContext, p: Period, authFailed: Set
   const { config, google, log } = ctx;
   const from = startOfLocalDay(p.dates[0]);
   const to = startOfLocalDay(addDays(p.dates.at(-1)!, 1));
-  const starts: string[] = [];
+  const events: CalendarEvent[] = [];
   for (const account of config.accounts) {
     if (authFailed.has(account.key)) return undefined;
     try {
       for (const cal of account.calendars.filter((c) => c.agenda)) {
-        for (const e of (await google.events(account.key, cal.id, from, to)) as Omit<CalendarEvent, 'calendar'>[]) {
-          starts.push(e.allDay ? e.startDate! : localDate(e.start!));
-        }
+        for (const e of await google.events(account.key, cal.id, from, to)) events.push({ ...e, calendar: cal.name });
       }
     } catch (e) {
       if (!(e instanceof AuthError)) log.warn(`Could not read the events of ${p.key} for "${account.key}": ${(e as Error).message}`);
       return undefined;
     }
   }
-  return starts;
+  return eventsOnce(events).map((e) => (e.allDay ? e.startDate! : localDate(e.start!)));
 }
 
 /** A task Google says was completed: its list, and the day (YYYY-MM-DD, local) it was completed. */
