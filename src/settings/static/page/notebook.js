@@ -25,10 +25,11 @@ import { showCrafts } from './craftspage.js';
 import { showRecipes } from './recipespage.js';
 import { letSleep, showCook } from './cookpage.js';
 import { showShelf } from './shelfpage.js';
+import { showPeople } from './peoplepage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf, onShelf } from './titleparts.js';
-import { aboutPerson, birthdayText, inDays } from './personparts.js';
+import { aboutPerson } from './personparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -444,7 +445,7 @@ async function showFolder(folder, mine) {
   if (kind === 'systems') return showSystems(folder, mine);
   if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile });
   if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });
-  if (kind === 'people') return showPeople(folder, mine);
+  if (kind === 'people') return showPeople(folder, mine, { turnTo });
   if (kind === 'spirit') return showSpirit(folder, mine);
   if (kind === 'misc') return showMisc(folder, mine);
   if (kind === 'recipes') return showRecipes(folder, mine, { turnTo });
@@ -1181,77 +1182,6 @@ async function showMisc(folder, mine) {
   }, close() {}, get stuck() { return Boolean(!adding.form.hidden && text.isConnected && text.value.trim()); } });
 }
 const lockedSheet = (l) => el('li', { class: 'sheet locked-sheet' }, el('a', { class: 'title', href: obsidian(l.file), text: l.name }), el('div', { class: 'says' }, el('p', { class: 'soft', text: `🔒 ${w.lockedNote}` })), el('span', { class: 'soft small', text: w.openObsidian }));
-
-/** The birthday and how you met, to fill in or to change; `extra` goes before them. */
-function personForm(label, send, value = {}, ...extra) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const field = (name, said, most) => el('input', { type: 'text', 'aria-label': name, placeholder: name, value: said ?? '', maxlength: most, autocomplete: 'off' });
-  const birthday = field(w.birthdayField, value.birthday, 40);
-  const met = field(w.howMet, value.met, 200);
-  const save = el('button', { class: 'button main', text: label });
-  const form = el('form', { class: 'inline adding person-form', on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    says.textContent = '';
-    try {
-      await send({ birthday: birthday.value, met: met.value });
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    save.disabled = false;
-  } } }, extra, birthday, met, save, says);
-  return form;
-}
-
-async function showPeople(folder, mine) {
-  const body = el('div', {});
-  const name = el('input', { type: 'text', 'aria-label': w.personName, placeholder: w.personName, maxlength: 80, autocomplete: 'off' });
-  const adding = personForm(w.create, async (sent) => { location.hash = to.note((await ask('/api/notebook/add-person', { name: name.value, ...sent })).note); }, {}, name);
-  adding.hidden = true;
-  const add = book.readOnly ? null : el('button', { type: 'button', class: 'button main', text: w.addPerson, 'aria-expanded': 'false', on: { click: () => {
-    adding.hidden = !adding.hidden;
-    add.setAttribute('aria-expanded', String(!adding.hidden));
-    if (!adding.hidden) name.focus();
-  } } });
-  const draw = async () => {
-    const { people, notes } = await ask('/api/notebook/people');
-    if (mine !== turn) return false;
-    const soon = people.filter((p) => p.next).sort((a, b) => a.next.date.localeCompare(b.next.date)).slice(0, 5);
-    const card = (p) => {
-      const li = el('li', { class: 'person-card', 'data-note': p.note });
-      const edit = book.readOnly ? null : el('button', { type: 'button', class: 'plain', text: w.changeIt, 'aria-label': `${w.changeIt}: ${p.name}`, on: { click: () => {
-        const form = personForm(w.save, async (sent) => {
-          await ask('/api/notebook/person', { note: p.note, ...sent });
-          if (await draw()) [...body.querySelectorAll('[data-note]')].find((x) => x.dataset.note === p.note)?.querySelector('.plain').focus();
-        }, p);
-        form.append(el('button', { type: 'button', class: 'plain', text: w.cancel, on: { click: () => {
-          form.replaceWith(facts);
-          edit.hidden = false;
-          edit.focus();
-        } } }));
-        facts.replaceWith(form);
-        edit.hidden = true;
-        form.querySelector('input').focus();
-      } } });
-      const facts = el('div', { class: 'person-facts' },
-        p.birthday ? el('p', { text: `🎂 ${birthdayText(p)}` }) : null, p.met ? el('p', { text: p.met }) : null,
-        p.last ? el('p', { class: 'soft' }, `${w.lastTogether} `, el('a', { href: to.note(p.last.note), text: shortDay(localDay(p.last.date)) })) : null,
-        p.remember.length ? el('p', { class: 'soft person-says', text: p.remember.join(' · ') }) : null);
-      li.append(...[el('span', { class: 'person-face' }, picture(p.cover, '', () => el('span', { 'aria-hidden': 'true', text: Array.from(p.name)[0].toUpperCase() }))),
-        el('div', { class: 'person-body' }, el('a', { class: 'title', href: to.note(p.note), text: p.name }), facts), edit].filter(Boolean));
-      return li;
-    };
-    body.replaceChildren(...[
-      notes.length ? el('p', { class: 'about' }, notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
-      soon.length ? el('section', {}, el('h2', { text: w.birthdays }), el('ul', { class: 'next-birthdays' }, soon.map((p) => el('li', {}, el('a', { href: to.note(p.note), text: p.name }), el('span', { class: 'soft', text: ` · ${inDays(p.next.date)}${p.next.turns ? ` · ${w.turns(p.next.turns)}` : ''}` }))))) : null,
-      people.length ? el('ul', { class: 'person-cards' }, people.map(card)) : el('p', { class: 'soft', text: w.noPeople }),
-    ].filter(Boolean));
-    return true;
-  };
-  if (!(await draw())) return;
-  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), add), adding, body);
-}
 
 /** Who was there today: the day's names, and a line to add one. */
 function withPart(date, mine, other = false) {
