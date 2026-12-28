@@ -51,10 +51,17 @@ test('the page: a card a person, with the last day together; the guide and the f
   assert.equal((await dividerPages(c)).find((d) => d.folder === P)!.kind, 'people');
   const p = await readPeople(c, NOW);
   assert.deepEqual(p.people, [
-    { note: `${P}/Ana.md`, name: 'Ana', birthday: '17/11/1990', next: { date: '2027-11-17', turns: 37 }, met: 'At school: second year', remember: ['Likes tea', 'Ferns'], last: { date: '2027-03-05', note: 'Daily/2027-03-05.md' } },
+    { note: `${P}/Ana.md`, name: 'Ana', birthday: '17/11/1990', on: '11-17', next: { date: '2027-11-17', turns: 37 }, met: 'At school: second year', remember: ['Likes tea', 'Ferns'], last: { date: '2027-03-05', note: 'Daily/2027-03-05.md' } },
     { note: `${P}/Old friends/Bia.md`, name: 'Bia', birthday: '', met: '', remember: [], last: { date: '2027-03-05', note: 'Daily/2027-03-05.md' } },
   ]);
   assert.equal(p.notes.length, 2);
+});
+
+test('one born on 29 February has that birthday in any year', async () => {
+  const note = `${P}/Leo.md`;
+  await write(note, '---\nbirthday: 29/02/2000\n---\n');
+  const { person } = (await readPerson(c, note, await read(note), NOW))!;
+  assert.deepEqual([person.on, person.next], ['02-29', { date: '2028-02-29', turns: 28 }]);
 });
 
 test('a person’s note: the days together, and the notes that speak of them', async () => {

@@ -1191,9 +1191,10 @@ const lockedSheet = (l) => el('li', { class: 'sheet locked-sheet' }, el('a', { c
 
 /** "17 November", with the year when it's said. */
 function birthdayText(p) {
-  if (!p.next) return p.birthday;
+  if (!p.on) return p.birthday;
   const year = /\d{4}/.exec(p.birthday)?.[0];
-  return localDay(year ? `${year}${p.next.date.slice(4)}` : p.next.date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
+  // Without a year, one that has a 29 February.
+  return localDay(`${year ?? 2000}-${p.on}`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
 }
 const inDays = (date) => (daysTo(date) < 14 ? new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(daysTo(date), 'day') : shortDay(localDay(date)));
 
