@@ -12,6 +12,7 @@ import { type Config, type TaskListConfig } from '../src/config.ts';
 import { PT_LAYOUT, myRoles, ptHabits } from './helpers.ts';
 import type { GoogleApi, TaskChange } from '../src/google/api.ts';
 import type { Log } from '../src/log.ts';
+import { dailyNotePath } from '../src/vault/layout.ts';
 import { type State, emptyState } from '../src/state.ts';
 import { refresh } from '../src/sync.ts';
 import { VaultIO } from '../src/vault/io.ts';
@@ -71,6 +72,11 @@ class FakeTasks implements GoogleApi {
     if (this.failWrites) throw new Error('unavailable');
     this.writes.push(`${account} patch ${taskId} ${JSON.stringify(f)}`);
     this.apply(this.lists[listId].tasks.find((t) => t.id === taskId)!, f);
+  }
+  async deleteTask(account: string, listId: string, taskId: string) {
+    if (this.failWrites) throw new Error('unavailable');
+    this.writes.push(`${account} delete ${taskId}`);
+    this.lists[listId].tasks = this.lists[listId].tasks.filter((t) => t.id !== taskId);
   }
   async setTaskDone(account: string, listId: string, taskId: string, done: boolean) {
     await this.patchTask(account, listId, taskId, { done });
@@ -208,6 +214,77 @@ test('in the mirror note: ticking, editing the text and date, and a new line all
   assert.equal(luz.due, '2026-12-04T00:00:00.000Z');
   assert.equal(google.find('Nova tarefa')?.due, '2026-12-07T00:00:00.000Z');
   assert.match(await mirror(), /^- \[ \] Nova tarefa 📅 2026-12-07 %%t\d+%%\n- \[x\] Pagar luz e água 📅 2026-12-04 %%t\d+%%\n$/);
+});
+
+test('- [-] in the mirror note deletes the task in Google; while Google refuses, it stays marked', async () => {
+  google.add('L_tarefas', 'Pagar luz', { notes: 'Fatura' });
+  google.add('L_tarefas', 'Outra');
+  await run();
+  await edit(`${T}/Tarefas.md`, '- [ ] Pagar luz', '- [-] Pagar luz');
+  google.failWrites = true;
+  assert.ok((await run()).some((w) => w.includes('por enviar')));
+  assert.match(await mirror(), /- \[-\] Pagar luz %%t\d+%%\n    > Fatura\n/);
+  google.failWrites = false;
+  google.writes = [];
+  await run();
+  assert.deepEqual(google.writes, ['personal delete g1']);
+  assert.match(await mirror(), /^- \[ \] Outra %%t\d+%%\n$/);
+  await run();
+  assert.deepEqual(google.writes, ['personal delete g1'], 'nothing more to send');
+});
+
+test('- [-] in the day deletes the task, of a synced list or not, and waits for Google', async () => {
+  const due = '2026-12-01T00:00:00.000Z';
+  google.add('L_tarefas', 'Pagar luz', { due });
+  google.add('L_cs', 'Só no dia', { due });
+  await run();
+  const day = path.relative(vault, dailyNotePath(config, '2026-12-01'));
+  await fs.mkdir(path.dirname(path.join(vault, day)), { recursive: true });
+  await write(day, DAILY_TEMPLATE);
+  await run();
+  await edit(day, '- [ ] Pagar luz', '- [-] Pagar luz');
+  await edit(day, '- [ ] Só no dia', '- [-] Só no dia');
+  google.failWrites = true;
+  await run();
+  assert.match(await read(day), /- \[-\] Pagar luz/);
+  assert.match(await read(day), /- \[-\] Só no dia/);
+  google.failWrites = false;
+  google.writes = [];
+  await run();
+  assert.deepEqual(google.writes.sort(), ['personal delete g1', 'work delete g2']);
+  assert.doesNotMatch(await read(day), /Pagar luz|Só no dia/);
+  assert.equal(await mirror(), '');
+});
+
+test('- [-] on a task that repeats or has subtasks deletes nothing: the box goes back as it was', async () => {
+  google.add('L_casa', 'Lavar');
+  const parent = google.add('L_tarefas', 'Mudança');
+  google.add('L_tarefas', 'Caixas', { parent: parent.id });
+  await run();
+  await edit(`${T}/Casa.md`, '- [ ] Lavar', '- [-] Lavar');
+  await edit(`${T}/Tarefas.md`, '- [ ] Mudança', '- [-] Mudança');
+  google.writes = [];
+  const said = await run();
+  assert.deepEqual(google.writes, []);
+  assert.ok(said.some((w) => w.includes('"Lavar" repete-se')) && said.some((w) => w.includes('"Mudança" tem subtarefas')));
+  assert.match(await mirror('Casa'), /^- \[ \] Lavar/);
+  assert.match(await mirror(), /^- \[ \] Mudança/);
+});
+
+test('- [-] on a line with #gtask/, there or in the list: it stays cancelled, and unmarked is a new task', async () => {
+  await write('Projetos/Casa.md', '- [ ] Pintar #gtask/tarefas\n- [-] Nunca enviada #gtask/tarefas\n');
+  await run();
+  assert.equal(google.find('Nunca enviada'), undefined);
+  await edit(`${T}/Tarefas.md`, '- [ ] Pintar', '- [-] Pintar');
+  await run();
+  assert.equal(google.find('Pintar'), undefined);
+  assert.equal(await read('Projetos/Casa.md'), '- [-] Pintar #gtask/tarefas\n- [-] Nunca enviada #gtask/tarefas\n');
+  assert.equal(await others(), '');
+  await run();
+  assert.equal(google.find('Pintar'), undefined);
+  await edit('Projetos/Casa.md', '- [-] Pintar', '- [ ] Pintar');
+  await run();
+  assert.ok(google.find('Pintar'));
 });
 
 test('deleting a line in the mirror note completes the task, and it is not listed again', async () => {

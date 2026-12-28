@@ -89,6 +89,7 @@ class FakeGoogle implements GoogleApi {
     throw new Error('not used');
   }
   async patchTask() {}
+  async deleteTask() {}
 }
 
 class FakeLinear implements LinearApi {

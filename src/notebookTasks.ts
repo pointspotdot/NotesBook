@@ -7,7 +7,7 @@ import type { AgendaTask } from './agenda.ts';
 import type { Config } from './config.ts';
 import { localDate } from './dates.ts';
 import { plain, todayNote } from './notebook.ts';
-import { noteAgenda, taskTicked } from './notebookDay.ts';
+import { noteAgenda, taskMarked, taskTicked } from './notebookDay.ts';
 import { NoteError } from './noteEditor.ts';
 import { parseTaskLine, updateTaggedLine } from './tasks/lines.ts';
 import { MIRROR, OTHERS } from './tasks/sync.ts';
@@ -56,8 +56,12 @@ const FROM = / · \[\[([^|\]]+)\|([^\]]*)\]\]$/;
 /** The tasks in a list's note. */
 export function listTasks(note: string, list: string): PageTask[] {
   const out: PageTask[] = [];
+  // One marked `- [-]` only waits for the refresh to delete it.
+  let leaving = false;
   for (const line of findSection(note, MIRROR)?.lines ?? []) {
     const t = /^\s/.test(line) ? null : parseTaskLine(line);
+    if (t) leaving = t.cancelled === true;
+    if (leaving) continue;
     if (t?.title) {
       out.push({ ...(t.id ? { id: t.id } : {}), title: plain(t.title), list, ...(t.due ? { due: t.due } : {}), checked: t.checked,
         ...(plain(t.title) !== t.title ? { raw: t.title } : {}), ...(t.recurring ? { repeats: true } : {}) });
@@ -70,7 +74,7 @@ export function listTasks(note: string, list: string): PageTask[] {
   for (const line of findSection(note, OTHERS)?.lines ?? []) {
     const t = parseTaskLine(line);
     const from = t && FROM.exec(t.title);
-    if (t?.id && from) out.push({ id: t.id, title: plain(t.title.slice(0, from.index)), list, checked: t.checked, from: { note: `${from[1]}.md`, name: from[2] } });
+    if (t?.id && from && !t.cancelled) out.push({ id: t.id, title: plain(t.title.slice(0, from.index)), list, checked: t.checked, from: { note: `${from[1]}.md`, name: from[2] } });
   }
   return out;
 }
@@ -135,15 +139,20 @@ const known = (c: Where, key: unknown) => {
 };
 
 /** The list's note with a task ticked or not. */
-export function listTicked(note: string, id: unknown, title: unknown, checked: unknown): string {
+export const listTicked = (note: string, id: unknown, title: unknown, checked: unknown): string =>
+  listMarked(note, id, title, typeof checked === 'boolean' ? (checked ? 'x' : ' ') : undefined);
+
+/** The same, with any mark: `-` for the refresh to delete it in Google. */
+export function listMarked(note: string, id: unknown, title: unknown, mark: 'x' | ' ' | '-' | undefined): string {
   for (const name of [MIRROR, OTHERS]) {
     const lines = findSection(note, name)?.lines ?? [];
     const at = lines.findIndex((l) => {
       const t = /^\s/.test(l) ? null : parseTaskLine(l);
-      return t?.id && t.id === id && plain(t.title.replace(FROM, '')) === title;
+      return t?.id && t.id === id && !t.cancelled && plain(t.title.replace(FROM, '')) === title;
     });
-    if (at < 0 || typeof checked !== 'boolean') continue;
-    lines[at] = lines[at].replace(/^([-*+] )\[[ xX]\]/, `$1[${checked ? 'x' : ' '}]`);
+    if (at < 0 || !mark) continue;
+    if (mark === '-' && parseTaskLine(lines[at])!.recurring) throw new NoteError('This task repeats: it is deleted in Google Tasks.');
+    lines[at] = lines[at].replace(/^([-*+] )\[[ xX]\]/, `$1[${mark}]`);
     return replaceSection(note, name, lines)!;
   }
   throw new NoteError('This task has just changed in the note. Try again.');
@@ -206,6 +215,31 @@ export async function tickInDay(c: Where, body: any, day: string, edit: Edit, pa
     if (!there) continue;
     return void (await edit(note, (t) => listTicked(t, body.id, there.title, body.checked)).catch(expected));
   }
+}
+
+/** Marks a task to be deleted in Google by the refresh, in its list and in the day; without a list, from the day. */
+export async function deleteTask(c: Where, body: any, now: Date, edit: Edit): Promise<void> {
+  const day = todayNote(c, now);
+  const inDay = async () => noteAgenda(await read(c, day), localDate(now), '00:00')?.tasks.find((t) => t.id === body?.id);
+  const repeats = 'This task repeats: it is deleted in Google Tasks.';
+  if (body?.list) {
+    await edit(known(c, body.list), (t) => listMarked(t, body.id, body.title, '-'));
+    const there = await inDay();
+    if (there) await edit(day, (t) => taskMarked(t, body.id, there.title, '-')).catch(expected);
+    return;
+  }
+  const there = await inDay();
+  if (there?.recurring) throw new NoteError(repeats);
+  // The list first: it knows of a task that repeats, which the day may not say.
+  for (const l of c.taskLists) {
+    const note = mirrorNote(c.vault, l.note);
+    const listed = there && listTasks(await read(c, note), l.key).find((t) => t.id === body.id);
+    if (!listed) continue;
+    if (listed.repeats) throw new NoteError(repeats);
+    await edit(note, (t) => listMarked(t, body.id, listed.title, '-')).catch(expected);
+    break;
+  }
+  await edit(day, (t) => taskMarked(t, body?.id, body?.title, '-'));
 }
 
 /** The second place only follows the first, which has the tick: the refresh joins them. */

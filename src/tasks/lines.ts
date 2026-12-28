@@ -7,7 +7,7 @@
 // The service only ever changes the checkbox, the #gtask/ tag, the 📅 date and the %%tN%% ID.
 // Everything else on the line is the task's title, kept exactly as written and in place.
 
-const CHECKBOX = /^(\s*[-*+] \[)([ xX])(\] ?)(.*)$/;
+const CHECKBOX = /^(\s*[-*+] \[)([ xX-])(\] ?)(.*)$/;
 const ID = /\s*%%(t\d+)%%\s*$/;
 const TAG = /(^|\s)#gtask\/([A-Za-z0-9_-]+)(?=\s|$)/;
 const DATE = /(^|\s)\u{1F4C5}\s?(\d{4}-\d{2}-\d{2})(?=\s|$)/u;
@@ -15,6 +15,8 @@ const RECURRING = /(^|\s)\u{1F501}(?=\s|$)/u;
 
 export interface TaskLine {
   checked: boolean;
+  /** `- [-]`: to be deleted in Google. */
+  cancelled?: true;
   title: string;
   due: string | null;
   id: string | null;
@@ -40,7 +42,7 @@ export function parseTaskLine(line: string): TaskLine | null {
   const due = DATE.exec(body)?.[2] ?? null;
   const recurring = RECURRING.test(body);
   const title = cut(cut(cut(body, TAG), DATE), RECURRING).trim();
-  return { checked: m[2] !== ' ', title, due, id, tag, recurring };
+  return { checked: /x/i.test(m[2]), ...(m[2] === '-' ? { cancelled: true as const } : {}), title, due, id, tag, recurring };
 }
 
 /**
@@ -49,7 +51,7 @@ export function parseTaskLine(line: string): TaskLine | null {
  */
 export function updateTaggedLine(
   line: string,
-  change: { checked?: boolean; due?: string | null; id?: string; title?: string },
+  change: { checked?: boolean; due?: string | null; id?: string; title?: string; cancelled?: boolean },
 ): string {
   const m = CHECKBOX.exec(line.replace(/\r$/, ''));
   if (!m) return line;
@@ -75,7 +77,7 @@ export function updateTaggedLine(
     }
     if (change.id && !parsed.id) body = body.replace(/\s+$/, '') + ` %%${change.id}%%`;
   }
-  const newMark = change.checked === undefined ? mark : change.checked ? 'x' : ' ';
+  const newMark = change.cancelled ? '-' : change.checked === undefined ? mark : change.checked ? 'x' : ' ';
   const eol = line.endsWith('\r') ? '\r' : '';
   return `${open}${newMark}${close}${body}${eol}`;
 }
@@ -85,9 +87,17 @@ export function inline(s: string): string {
   return s.replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
 }
 
+/** A tagged line whose task was deleted: without its ID, so taking the `-` out makes a new task of it. */
+export function deletedLine(line: string): string {
+  const eol = line.endsWith('\r') ? '\r' : '';
+  return updateTaggedLine(line, { cancelled: true }).replace(/\r$/, '').replace(ID, '') + eol;
+}
+
 export interface MirrorTask {
   id: string;
   checked: boolean;
+  /** Waits to be deleted in Google. */
+  cancelled?: boolean;
   title: string;
   due: string | null;
   recurring: boolean;
@@ -98,7 +108,7 @@ export interface MirrorTask {
 /** A task in a mirror note, with its notes as an indented quote. */
 export function mirrorLines(t: MirrorTask): string[] {
   const head =
-    `- [${t.checked ? 'x' : ' '}] ${inline(t.title)}` +
+    `- [${t.cancelled ? '-' : t.checked ? 'x' : ' '}] ${inline(t.title)}` +
     (t.due ? ` \u{1F4C5} ${t.due}` : '') +
     (t.recurring ? ' \u{1F501}' : '') +
     ` %%${t.id}%%`;

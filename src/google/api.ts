@@ -31,6 +31,8 @@ export interface GoogleApi {
   getTask(account: string, listId: string, taskId: string): Promise<GoogleTask | null>;
   insertTask(account: string, listId: string, fields: { title: string; due: string | null; done: boolean }): Promise<GoogleTask>;
   patchTask(account: string, listId: string, taskId: string, fields: TaskChange): Promise<void>;
+  /** Deletes a task for good; one already gone is no error. */
+  deleteTask(account: string, listId: string, taskId: string): Promise<void>;
 }
 
 /** A change to a task. `due` is a calendar date (YYYY-MM-DD), or null to clear it. */
@@ -214,6 +216,10 @@ export function googleApi(client: OAuthClient): GoogleApi {
 
     async patchTask(account, listId, taskId, fields) {
       await call(account, taskUrl(listId, taskId), { method: 'PATCH', body: JSON.stringify(taskBody(fields)) });
+    },
+
+    async deleteTask(account, listId, taskId) {
+      await orGone(call(account, taskUrl(listId, taskId), { method: 'DELETE' }));
     },
   };
 }

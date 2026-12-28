@@ -7,9 +7,10 @@ import { after, before, test } from 'node:test';
 import { renderAgenda } from '../src/agenda.ts';
 import { noteAgenda } from '../src/notebookDay.ts';
 import { NoteError } from '../src/noteEditor.ts';
-import { addToList, changeInList, listAdded, listChanged, listedTasks, listTasks, tasksNow, listTicked, readTaskPage, taskPage, tickInDay, tickInList } from '../src/notebookTasks.ts';
+import { addToList, changeInList, deleteTask, listAdded, listChanged, listedTasks, listTasks, tasksNow, listTicked, readTaskPage, taskPage, tickInDay, tickInList } from '../src/notebookTasks.ts';
 import { parseTaskLine, updateTaggedLine } from '../src/tasks/lines.ts';
-import { DEFAULT_ROLES } from '../src/vault/roles.ts';
+import { todayNote } from '../src/notebook.ts';
+import { DEFAULT_ROLES, mirrorNote } from '../src/vault/roles.ts';
 
 const TODAY = '2026-12-23';
 const now = new Date(2026, 11, 23, 10);
@@ -34,6 +35,33 @@ test("a list's note is read with its details and the tasks written in other note
   assert.deepEqual(all[0], { id: 't1', title: 'Call Sam', list: 'home', due: '2026-12-20', checked: false, details: 'Bring the papers\n\n- [ ] not a task', raw: 'Call [[Sam|Sam]]' });
   assert.deepEqual(all.at(-1), { id: 't10', title: 'Buy wool', list: 'home', checked: false, from: { note: 'Projects/Scarf.md', name: 'Scarf' } });
   assert.equal(all.length, 11);
+});
+
+test('a deleted task is marked in its list and in the day, and no longer shown; one that repeats is not', async () => {
+  const vault = await fs.mkdtemp(path.join(os.tmpdir(), 'notesbook-delete-'));
+  try {
+    const c = { vaultPath: vault, vault: DEFAULT_ROLES, taskLists: [{ key: 'home', account: 'personal', listId: 'L', note: 'Home', recurring: false }] };
+    const files = new Map([[mirrorNote(c.vault, 'Home'), NOTE], [todayNote(c, now), agenda]]);
+    for (const [note, text] of files) {
+      await fs.mkdir(path.dirname(path.join(vault, note)), { recursive: true });
+      await fs.writeFile(path.join(vault, note), text);
+    }
+    const edit = async (note: string, to: (t: string) => string) => fs.writeFile(path.join(vault, note), to(await fs.readFile(path.join(vault, note), 'utf8')));
+    const [list, day] = await Promise.all([...files.keys()].map(async (note) => () => fs.readFile(path.join(vault, note), 'utf8')));
+    await deleteTask(c, { list: 'home', id: 't1', title: 'Call Sam' }, now, edit);
+    assert.match(await list(), /^- \[-\] Call \[\[Sam\|Sam\]\] 📅 2026-12-20 %%t1%%$/m);
+    assert.match(await day(), /- \[-\] Call .*%%t1%%/);
+    const all = listTasks(await list(), 'home');
+    assert.equal(all[0].id, 't2');
+    assert.equal(all[0].details, undefined, "the deleted one's details are not another's");
+    await deleteTask(c, { list: 'home', id: 't10', title: 'Buy wool' }, now, edit);
+    assert.match(await list(), /^- \[-\] Buy wool · /m);
+    await assert.rejects(deleteTask(c, { list: 'home', id: 't4', title: '🍽️🫧' }, now, edit), NoteError);
+    await assert.rejects(deleteTask(c, { id: 't4', title: '🍽️🫧' }, now, edit), NoteError);
+    assert.match(await list(), /- \[ \] 🍽️🫧 📅 2026-12-23/);
+  } finally {
+    await fs.rm(vault, { recursive: true, force: true });
+  }
 });
 
 test('what Google no longer lists goes under the newest of its title, or apart when there is none', () => {

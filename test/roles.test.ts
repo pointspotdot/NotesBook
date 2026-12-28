@@ -95,6 +95,7 @@ const google: GoogleApi = {
     throw new Error('not used');
   },
   async patchTask() {},
+  async deleteTask() {},
 };
 
 let vault: string;

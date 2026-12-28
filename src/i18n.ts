@@ -326,6 +326,8 @@ export interface Texts {
   taskListMove: (title: string, key: string) => string;
   taskBothChanged: (title: string, what: 'text' | 'date') => string;
   taskRepeats: (title: string) => string;
+  taskDeleteRepeats: (title: string) => string;
+  taskDeleteSubtasks: (title: string) => string;
   unknownTaskId: (note: string, id: string) => string;
   invalidSettings: (message: string) => string;
 
@@ -475,7 +477,7 @@ export const TEXTS: Record<Language, Texts> = {
     mirrorComment: (key) =>
       `%% Uma lista do Google Tasks, sincronizada pelo NotesBook. Entre os marcadores "tarefas":\n` +
       `marcar, editar o texto ou a data (📅 AAAA-MM-DD), escrever uma linha nova (cria a tarefa) ou apagar uma\n` +
-      `(conclui-a). Noutras notas: - [ ] tarefa #gtask/${key} %%`,
+      `(conclui-a); - [-] elimina a tarefa no Google. Noutras notas: - [ ] tarefa #gtask/${key} %%`,
     fromOtherNotes: 'De outras notas',
     reviewChecklist: ['## Esvaziar', '- [ ] Inbox: mover cada nota para o seu lugar, ou apagar', '', '## Próxima semana', '- [ ] Alguma coisa com prazo?', '', '## Pessoal', '- [ ] Olhar para os hábitos'],
     kitTemplate: [
@@ -609,6 +611,8 @@ export const TEXTS: Record<Language, Texts> = {
     taskListMove: (t, k) => `mudar uma tarefa de lista não é possível: "${t}" fica em #gtask/${k}`,
     taskBothChanged: (t, w) => `tarefa "${t}": ${w === 'text' ? 'o texto' : 'a data'} mudou no Google e no cofre; ficou a versão do Google`,
     taskRepeats: (t) => `"${t}" repete-se: altera o texto e a data no Google Tasks`,
+    taskDeleteRepeats: (t) => `"${t}" repete-se: elimina-a no Google Tasks`,
+    taskDeleteSubtasks: (t) => `"${t}" tem subtarefas: elimina-a no Google Tasks`,
     unknownTaskId: (n, id) => `tarefa com um ID desconhecido na nota "${n}": ${id}`,
     invalidSettings: (m) => `definições inválidas, a usar as últimas válidas: ${m}`,
 
@@ -755,7 +759,7 @@ export const TEXTS: Record<Language, Texts> = {
     mirrorComment: (key) =>
       `%% A Google Tasks list, synced by NotesBook. Between the "tarefas" markers:\n` +
       `tick, edit the text or the date (📅 YYYY-MM-DD), write a new line (creates the task) or delete one\n` +
-      `(completes it). In other notes: - [ ] task #gtask/${key} %%`,
+      `(completes it); - [-] deletes the task in Google. In other notes: - [ ] task #gtask/${key} %%`,
     fromOtherNotes: 'From other notes',
     reviewChecklist: ['## Clear out', '- [ ] Inbox: move each note to its place, or delete it', '', '## Next week', '- [ ] Anything with a deadline?', '', '## Personal', '- [ ] Look at the habits'],
     kitTemplate: [
@@ -889,6 +893,8 @@ export const TEXTS: Record<Language, Texts> = {
     taskListMove: (t, k) => `a task can't move to another list: "${t}" stays in #gtask/${k}`,
     taskBothChanged: (t, w) => `task "${t}": the ${w} changed in Google and in the vault; Google's version was kept`,
     taskRepeats: (t) => `"${t}" repeats: change its text and date in Google Tasks`,
+    taskDeleteRepeats: (t) => `"${t}" repeats: delete it in Google Tasks`,
+    taskDeleteSubtasks: (t) => `"${t}" has subtasks: delete it in Google Tasks`,
     unknownTaskId: (n, id) => `task with an unknown ID in note "${n}": ${id}`,
     invalidSettings: (m) => `settings not valid, using the last valid ones: ${m}`,
 

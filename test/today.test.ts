@@ -72,6 +72,12 @@ test("overdue tasks apart; a task ticked in the note since the refresh shows as 
   assert.deepEqual(g.dueToday.map((t) => [t.title, t.checked]), [['Water the plants', true]]);
 });
 
+test("a task marked to be deleted since the refresh isn't shown", async () => {
+  await write(dailyNotePath(config, TODAY), '%% vault-sync:start agenda %%\n> - [-] Water the plants · *Home* %%t1%%\n%% vault-sync:end agenda %%\n');
+  const g = (await read(day())).google!;
+  assert.ok(![...g.overdue, ...g.dueToday].some((t) => t.title === 'Water the plants'));
+});
+
 test("without a read of today (just started, or after midnight), no events or tasks: never yesterday's", async () => {
   assert.equal((await read()).google, null);
   assert.equal((await read(day(), new Date(2026, 11, 1, 0, 5))).google, null);

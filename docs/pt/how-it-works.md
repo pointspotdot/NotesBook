@@ -214,6 +214,11 @@ tarefas:
 - **Na lista:** marca, edita o texto ou a data `📅`, **escreve uma linha nova** (passa a tarefa na Google), ou **apaga
   uma linha** (a tarefa fica concluída na Google). As tarefas criadas na Google aparecem aqui: primeiro as abertas,
   por data, depois as concluídas nos últimos 7 dias.
+- **Eliminar uma tarefa:** escreve `- [-]` em vez de `- [ ]`, na lista, na agenda do dia ou numa linha com etiqueta. A
+  atualização seguinte elimina-a na Google, sem perguntar, e tira a linha; uma linha com etiqueta fica na tua nota, como
+  `- [-]`. No caderno, cada tarefa tem um caixote do lixo, que pergunta primeiro. Sem internet, o sinal espera. Uma
+  tarefa que se sabe que se repete, ou que tem subtarefas, não é eliminada: a linha de estado avisa, e isso faz-se no
+  Google Tasks. A Google não diz ao NotesBook que tarefas se repetem, por isso marca as listas delas como recorrentes.
 - **Tarefas com etiqueta** em qualquer outro sítio do vault:
   `- [ ] Call [[Alex]] about the boiler #gtask/home 📅 2026-12-05`. Nestas linhas o NotesBook só muda a caixa e a data,
   e junta o ID escondido no fim. Tudo o resto é o título da tarefa, tal como o escreveste. Tirar a etiqueta conclui a
