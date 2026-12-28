@@ -167,6 +167,7 @@ test("a Home's calendar section is filled from the daily notes, the agenda's cal
       return [
         { id: 'e1', title: 'Dentist', allDay: false, start: new Date(2026, 11, 23, 10), end: new Date(2026, 11, 23, 11) },
         { id: 'e2', title: 'Book Club', allDay: false, start: new Date(2026, 11, 23, 19), end: new Date(2026, 11, 23, 21) },
+        { id: 'e5', title: 'Book Club', allDay: false, start: new Date(2026, 11, 23, 19), end: new Date(2026, 11, 23, 21) }, // twice: counted once
         { id: 'e3', title: 'Holiday', allDay: true, startDate: '2026-12-25', endDate: '2026-12-26' },
         { id: 'e4', title: 'Lunch', allDay: false, start: new Date(2026, 11, 21, 13), end: new Date(2026, 11, 21, 14) },
       ];

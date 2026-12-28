@@ -62,6 +62,9 @@ day's events and its tasks side by side (with the snippet: two columns, one on a
   1, 2, 4… minutes.
 - **Events** that are over are struck through, and the next one is marked ▶, as of the last refresh. An event with a
   note links to it.
+- **An event that is there twice** is shown and counted once, here, in the Home and in the reviews: the same title, start
+  and end, in one calendar or in two. With two, the line has both names: `Yoga · *personal, Book Club*`. Nothing changes
+  in Google Calendar.
 - **Birthdays** in the notes of your people folder are among the events on their day, with 🎂 and the age when the note
   has the year: `**all day** · [[People/Ana|🎂 Ana turns 34]] · *Birthdays*`. Nothing goes to Google Calendar. When one of
   your calendars has that birthday as an all-day event already, with the same name, only that one shows.

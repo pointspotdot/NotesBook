@@ -184,6 +184,27 @@ export interface GoogleTask {
   parent?: string;
 }
 
+/**
+ * The events with each one once: the same title, start and end is one event, whether it is in two calendars or twice in
+ * one (a series made again over the old one). The one kept is the first that `first` says yes to (the one whose people are
+ * known), or the first; it has the note of any of them, and the names of all their calendars. Events without a title stay
+ * apart: nothing says they are the same.
+ */
+export function eventsOnce(events: CalendarEvent[], first: (e: CalendarEvent) => boolean = () => false): CalendarEvent[] {
+  const same = new Map<string, CalendarEvent[]>();
+  events.forEach((e, i) => {
+    const title = e.title.replace(/\s+/g, ' ').trim().toLowerCase();
+    const when = e.allDay ? [e.startDate, e.endDate] : [e.start!.getTime(), e.end!.getTime()];
+    const key = JSON.stringify(title ? [title, ...when] : i);
+    same.set(key, [...(same.get(key) ?? []), e]);
+  });
+  return [...same.values()].map((all) => {
+    if (all.length === 1) return all[0];
+    const note = all.find((e) => e.note)?.note;
+    return { ...(all.find(first) ?? all[0]), calendar: [...new Set(all.map((e) => e.calendar))].join(', '), ...(note ? { note } : {}) };
+  });
+}
+
 export function eventsForDay(events: CalendarEvent[], today: string): CalendarEvent[] {
   const dayStart = startOfLocalDay(today);
   const dayEnd = startOfLocalDay(addDays(today, 1));

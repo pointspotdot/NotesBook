@@ -17,6 +17,7 @@ import {
   type GoogleTask,
   baseline,
   eventsForDay,
+  eventsOnce,
   markProcessed,
   readTicks,
   patchAgenda,
@@ -632,7 +633,7 @@ async function refreshAgenda(
   if ((await io.read(file)) === null) return undefined;
 
   // Read Google first. A failure other than sign-in (e.g. offline) skips this refresh of the agenda.
-  const events: CalendarEvent[] = [];
+  const read: CalendarEvent[] = [];
   const tasks: FetchedTask[] = [];
   const dayStart = startOfLocalDay(today);
   const dayEnd = startOfLocalDay(addDays(today, 1));
@@ -655,7 +656,7 @@ async function refreshAgenda(
           accountTasks.push({ ...t, account: account.key, listId: list.id, listTitle: list.title });
         }
       }
-      events.push(...accountEvents);
+      read.push(...accountEvents);
       tasks.push(...accountTasks);
     } catch (e) {
       if (e instanceof AuthError) {
@@ -668,6 +669,7 @@ async function refreshAgenda(
     }
   }
   if (!io.dryRun) delete state.googleOfflineSince;
+  const events = eventsOnce(read, ({ whoKeys: k }) => Boolean(k && (state.who?.[k.one] ?? (k.all && state.who?.[k.all]))));
   const birthdays = await birthdayEvents(ctx, [today], events);
   // For the morning summary: what's on today, as read now; only when every account could be read (one that needs to
   // sign in would make a busy day look empty).

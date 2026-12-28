@@ -66,6 +66,9 @@ e as tarefas lado a lado (com o snippet: duas colunas, uma no telemóvel ou numa
   ao fim de 1, 2, 4… minutos.
 - **Os eventos** que já acabaram ficam riscados, e o próximo tem um ▶, à hora da última atualização. Um evento com
   nota tem uma ligação para ela.
+- **Um evento que lá está duas vezes** aparece e conta uma só, aqui, na Home e nas revisões: o mesmo título, início e
+  fim, num só calendário ou em dois. Com dois, a linha traz os dois nomes: `Ioga · *personal, Book Club*`. Nada muda no
+  Google Calendar.
 - **Os aniversários** que estão nas notas da pasta das pessoas aparecem entre os eventos do seu dia, com 🎂 e a idade
   quando a nota tem o ano: `**dia todo** · [[Pessoas/Ana|🎂 Ana faz 34 anos]] · *Aniversários*`. Nada vai para o Google
   Calendar. Se um dos teus calendários já tiver esse aniversário como evento de dia todo, com o mesmo nome, só aparece esse.

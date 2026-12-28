@@ -15,7 +15,7 @@
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
 import { birthdayEvents } from './birthdays.ts';
-import { type CalendarEvent, cellCover, eventTitle, eventsForDay, inlineText, noteLink } from './agenda.ts';
+import { type CalendarEvent, cellCover, eventTitle, eventsForDay, eventsOnce, inlineText, noteLink } from './agenda.ts';
 import { addUpdate, projectActions, projectAfter, projectsInProgress, staleProjects, type Update } from './projects.ts';
 import { promises as fs } from 'node:fs';
 import { addDays, ddmm, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
@@ -446,13 +446,13 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
 
   // Next week's events, from the calendars shown in the agenda.
   const monday = addDays(sunday, 1);
-  const events: CalendarEvent[] = [];
+  const read: CalendarEvent[] = [];
   for (const account of leaveOut.includes('next') ? [] : config.accounts) {
     if (authFailed.has(account.key)) continue;
     try {
       for (const cal of account.calendars.filter((c) => c.agenda)) {
         for (const e of await google.events(account.key, cal.id, startOfLocalDay(monday), startOfLocalDay(addDays(monday, 7)))) {
-          events.push({ ...e, calendar: cal.name, note: await eventNotePath(ctx, account.key, cal.id, e) });
+          read.push({ ...e, calendar: cal.name, note: await eventNotePath(ctx, account.key, cal.id, e) });
         }
       }
     } catch (e) {
@@ -461,6 +461,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
       return;
     }
   }
+  const events = eventsOnce(read);
   if (!leaveOut.includes('next')) events.push(...(await birthdayEvents(ctx, Array.from({ length: 7 }, (_, i) => addDays(monday, i)), events)));
   const seen = new Set<CalendarEvent>();
   const nextWeek = Array.from({ length: 7 }, (_, i) => {
