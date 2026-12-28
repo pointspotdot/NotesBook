@@ -36,6 +36,8 @@ import { showWeek } from './weekpage.js';
 import { showToday } from './todaypage.js';
 import { showNotePage } from './notepage.js';
 import { typeDialog } from './typedialog.js';
+import { bookBeside } from './bookbeside.js';
+import { showBook } from './bookpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { ICONS } from './titleparts.js';
 import { project } from './projectparts.js';
@@ -104,7 +106,7 @@ function turnTo(on, cls, ...content) {
 }
 
 /** Where a note is written, with what it asks of the page. `mine` is null for a note that stays when the page turns. */
-const writing = (label, note, says, mine) => new NoteBox({ label, task: w.toDo, mark: w.marked, ...forWriting(note, says, mine, openBook) });
+const writing = (label, note, says, mine) => new NoteBox({ label, task: w.toDo, mark: w.marked, ...forWriting(note, says, mine, beside.openBook) });
 
 for (const type of ['dragover', 'drop']) addEventListener(type, (e) => {
   if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files') || e.target.closest?.('input[type="file"]')) return;
@@ -176,8 +178,8 @@ async function showFolder(folder, mine) {
   if (kind === 'sheets') return showSheets(folder, mine);
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
   if (kind === 'area') return showArea(folder, mine, { turnTo, folderTop, tabs });
-  if (kind === 'systems') return showGames(folder, mine, { turnTo, showFile });
-  if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile });
+  if (kind === 'systems') return showGames(folder, mine, { turnTo, showFile: beside.showFile });
+  if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile: beside.showFile });
   if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });
   if (kind === 'people') return showPeople(folder, mine, { turnTo });
   if (kind === 'spirit') return showSpirit(folder, mine, { turnTo, folderTop, again: () => route(true) });
@@ -208,18 +210,6 @@ async function showSheets(folder, mine) {
   const bar = filterBar(folder, got, draw);
   draw();
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
-}
-
-/** Opens a PDF beside the page or, in a narrow window, on its own. With `stay`, one that is open already stays on the page it's on. */
-function openBook(file, at, folder, stay = false) {
-  if (!roomBeside.matches) location.hash = to.book(file, at);
-  else openBeside(file, stay && held.book?.file === file ? undefined : at, folder);
-}
-
-/** Opens a note or a PDF beside the page or, in a narrow window, on its own: an oracle, a pattern. */
-function showFile(file, folder) {
-  if (roomBeside.matches) openBeside(file.note ?? file.book, undefined, folder);
-  else location.hash = file.note ? to.note(file.note) : to.book(file.book);
 }
 
 const LOOK_FROM = 12;
@@ -271,153 +261,13 @@ async function showMisc(folder, mine) {
 }
 const lockedSheet = (l) => el('li', { class: 'sheet locked-sheet' }, el('a', { class: 'title', href: obsidian(l.file), text: l.name }), el('div', { class: 'says' }, el('p', { class: 'soft', text: `🔒 ${w.lockedNote}` })), el('span', { class: 'soft small', text: w.openObsidian }));
 
-const reader = (file, at) => el('iframe', { title: file.split('/').at(-1).replace(/\.pdf$/i, ''), src: `/api/notebook/book?book=${encodeURIComponent(file)}#${at ? `page=${at}&` : ''}view=FitH` });
-
-// --- A book beside the notes ---------------------------------------------------------------------------------
-// It stays open while going from note to note of its divider, until it's closed.
-
-const beside = $('#beside');
-const between = $('#between');
-/** In a narrow window a book takes the whole page. */
-const roomBeside = matchMedia('(min-width: 1001px)');
-/** What is open there: a PDF and a note, one of each at most, so that a game's rules and its oracle are both at hand. */
-const held = { book: null, note: null };
-/** The one of them in sight: { file, at, folder, title, dom }, `folder` being the divider it's kept with. */
-let kept = null;
-
-/** A note to read beside another one: written on its own page. */
-function leaf(note) {
-  const title = note.split('/').at(-1).replace(/\.md$/i, '');
-  const says = el('p', { class: 'status bad', role: 'status' });
+/** What is open beside the notes: a PDF, or a note to read. */
+const beside = bookBeside($('#beside'), $('#between'), $('main'), (title, note, says) => {
   const box = writing(title, note, says, null);
   box.tidy({ title });
   box.readOnly = true;
-  const refresh = async () => {
-    try {
-      const { text } = await ask(`/api/notebook/note?note=${encodeURIComponent(note)}`);
-      if (text === null) throw new Error(w.notThere);
-      says.textContent = '';
-      box.replace(edits(box.value, noteParts(text).body));
-    } catch (e) {
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-    }
-  };
-  return { file: note, title, refresh, dom: el('div', { class: 'leaf', tabindex: 0, 'aria-label': title, role: 'region' }, says, box.dom), close: () => box.destroy() };
-}
-
-/** Opens a PDF or a note beside the page. Without `at`, a PDF open already stays where it is. */
-function openBeside(file, at, folder) {
-  const kind = /\.pdf$/i.test(file) ? 'book' : 'note';
-  if (held[kind]?.file !== file || (at !== undefined && held[kind].at !== at)) {
-    letGo(kind);
-    const frame = kind === 'book' ? reader(file, at) : null;
-    held[kind] = frame ? { file, at, title: frame.title, dom: frame } : leaf(file);
-    beside.append(held[kind].dom);
-  }
-  held[kind].folder = folder;
-  kept = held[kind];
-  placeBeside();
-}
-
-function letGo(kind) {
-  held[kind]?.close?.();
-  held[kind]?.dom.remove();
-  held[kind] = null;
-}
-
-/** Shows it on the pages of its divider, and only there; hidden, a PDF keeps the page it was on. */
-function placeBeside() {
-  const [, kind, ...rest] = shownHash.split('/');
-  const what = decodeURIComponent(rest.join('/'));
-  // A note isn't shown beside itself.
-  const here = Object.values(held).filter((x) => x && ((kind === 'in' && what === x.folder) || (kind === 'note' && topOf(what) === x.folder && what !== x.file)));
-  if (!here.includes(kept)) kept = here[0] ?? kept;
-  const on = here.length > 0 && roomBeside.matches;
-  beside.hidden = between.hidden = !on;
-  if (!on) return;
-  beside.className = `paper ${divider(kept.folder) ? colour(kept.folder) : colour('/today')}`;
-  beside.setAttribute('aria-label', kept.title);
-  for (const x of Object.values(held)) if (x) x.dom.hidden = x !== kept;
-  beside.querySelector('.bar')?.remove();
-  beside.prepend(el('div', { class: 'bar' },
-    here.length > 1 ? el('span', { class: 'both' }, here.map((x) => el('button', { type: 'button', text: x.title, title: x.title, 'aria-pressed': String(x === kept), on: { click: () => {
-      kept = x;
-      placeBeside();
-      beside.querySelector('[aria-pressed="true"]').focus();
-    } } }))) : el('strong', { text: kept.title }),
-    el('span', { class: 'sides', role: 'group', 'aria-label': w.sideOfNote }, SIDES.map((s) => el('button', { type: 'button', class: s, title: w.sides[s], 'aria-label': w.sides[s], 'aria-pressed': String(s === side), on: { click: () => {
-      toSide(s);
-      for (const b of beside.querySelectorAll('.sides button')) b.setAttribute('aria-pressed', String(b.classList.contains(s)));
-    } } }))),
-    el('a', { href: kept === held.book ? to.book(kept.file, kept.at) : to.note(kept.file), text: w.wholePage }),
-    el('button', { type: 'button', text: w.closeBook, on: { click: () => {
-      letGo(kept === held.book ? 'book' : 'note');
-      kept = null;
-      placeBeside();
-      page.focus({ preventScroll: true });
-    } } })));
-  void kept.refresh?.();
-}
-roomBeside.addEventListener('change', placeBeside);
-
-/** Where it opens, seen from the note. Only the layout changes: a PDF moved in the page would be read again from its start. */
-const SIDES = ['left', 'right', 'top', 'bottom'];
-let side = 'right';
-function toSide(to) {
-  side = SIDES.includes(to) ? to : 'right';
-  beside.parentElement.dataset.side = side;
-  between.setAttribute('aria-orientation', upright() ? 'vertical' : 'horizontal');
-  localStorage.setItem('bookSide', side);
-}
-/** Whether the two are side by side, with the line between them upright. */
-const upright = () => side === 'left' || side === 'right';
-toSide(localStorage.getItem('bookSide'));
-
-/** The book's part of the room, in %. */
-function share(percent) {
-  const n = Math.round(Math.min(75, Math.max(25, percent)));
-  beside.parentElement.style.setProperty('--share', n / 100);
-  between.setAttribute('aria-valuenow', n);
-  localStorage.setItem('bookShare', n);
-}
-share(Number(localStorage.getItem('bookShare')) || 50);
-between.addEventListener('pointerdown', (e) => {
-  between.setPointerCapture(e.pointerId);
-  document.body.classList.add('moving');
+  return { dom: box.dom, show: (text) => box.replace(edits(box.value, noteParts(text).body)), close: () => box.destroy() };
 });
-between.addEventListener('pointermove', (e) => {
-  if (!between.hasPointerCapture(e.pointerId)) return;
-  const [a, b] = [beside.getBoundingClientRect(), $('main').getBoundingClientRect()];
-  const [from, to, at] = upright() ? [Math.min(a.left, b.left), Math.max(a.right, b.right), e.clientX] : [Math.min(a.top, b.top), Math.max(a.bottom, b.bottom), e.clientY];
-  const before = ((at - from) / (to - from)) * 100;
-  share(side === 'left' || side === 'top' ? before : 100 - before);
-});
-between.addEventListener('lostpointercapture', () => document.body.classList.remove('moving'));
-between.addEventListener('keydown', (e) => {
-  const way = (upright() ? { ArrowLeft: -5, ArrowRight: 5 } : { ArrowUp: -5, ArrowDown: 5 })[e.key];
-  if (!way) return;
-  e.preventDefault();
-  share(Number(between.getAttribute('aria-valuenow')) + (side === 'left' || side === 'top' ? way : -way));
-});
-
-/** A PDF of the vault, in the browser's own reader. */
-function showBook(what) {
-  // The path comes whole or with its page after it.
-  const at = /^(.*\.pdf)(?:\/(\d+))?$/i.exec(what);
-  if (!at) throw new Error(w.notThere);
-  const folder = topOf(at[1]);
-  const d = divider(folder);
-  const from = beforeBook.startsWith('#/note/') ? beforeBook : d ? to.folder(folder) : '#/today';
-  const name = from.startsWith('#/note/') ? decodeURIComponent(from.slice(7)).split('/').at(-1).replace(/\.md$/i, '') : d ? nameOf(d) : w.today;
-  turnTo(d ? `in:${folder}` : 'today', `book ${d ? colour(folder) : colour('/today')}`,
-    el('div', { class: 'top' }, el('a', { class: 'plain', href: from, text: `← ${name}` }), el('span', { class: 'inline' },
-      d && roomBeside.matches ? el('button', { class: 'button small', type: 'button', text: w.besideNotes, on: { click: () => {
-        openBeside(at[1], at[2], folder);
-        location.hash = from;
-      } } }) : null,
-      el('a', { class: 'button small', href: obsidian(at[1]), text: w.openObsidian }))),
-    reader(at[1], at[2]));
-}
 
 /** From a note to its divider's page, or to Today. */
 function wayBack(note) {
@@ -454,7 +304,7 @@ async function showNote(note, mine) {
   if (mine !== turn) return;
   if (place.date && wholeDay !== note) return showToday(mine, noteShell(place), { note, date: place.date });
   if (place.week && wholeDay !== note) return showWeek(note, mine, text, noteShell(place));
-  showNotePage(note, mine, { text, place, days }, daysIn, { ...noteShell(place), showFile, openBook });
+  showNotePage(note, mine, { text, place, days }, daysIn, { ...noteShell(place), showFile: beside.showFile, openBook: beside.openBook });
 }
 
 async function showFound(query, mine) {
@@ -886,7 +736,7 @@ async function route(again = false) {
   // A book opened from the note doesn't take its way back.
   else if (kindOf(hash) !== 'book' && hash !== fromHome) fromHome = '';
   shownHash = hash;
-  placeBeside();
+  beside.place(hash);
   const [, kind, ...rest] = hash.split('/');
   const what = decodeURIComponent(rest.join('/'));
   if (kind !== 'find') find.value = '';
@@ -900,7 +750,7 @@ async function route(again = false) {
     if (kind === 'in') await showFolder(what, mine);
     else if (kind === 'note') await showNote(what, mine);
     else if (kind === 'cook') await showCook(what, mine, { turnTo });
-    else if (kind === 'book') showBook(what);
+    else if (kind === 'book') showBook(what, beforeBook, { turnTo, beside });
     else if (kind === 'find') await showFound(what, mine);
     else if (inSettings(kind)) await showSettings(kind, what, mine);
     else if (kind === 'home') await showGlance(mine, { turnTo });

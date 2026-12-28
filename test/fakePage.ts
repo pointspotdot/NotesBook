@@ -51,12 +51,15 @@ export class FakeElement {
   set selectedIndex(at: number) { this.value = this.options[at]?.value ?? ''; }
   get textContent(): string { return this.childNodes.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
   set textContent(text: string) { this.replaceChildren(...(text === '' ? [] : [String(text)])); }
+  get title(): string { return this.attributes.get('title') ?? ''; }
+  set title(text: string) { this.attributes.set('title', text); }
   get type(): string { return this.attributes.get('type') ?? ''; }
   get id(): string { return this.attributes.get('id') ?? ''; }
   set id(name: string) { this.attributes.set('id', name); }
   get hidden(): boolean { return this.attributes.has('hidden'); }
   set hidden(is: boolean) { if (is) this.attributes.set('hidden', ''); else this.attributes.delete('hidden'); }
   get isConnected(): boolean { return this === body || (this.parent?.isConnected ?? false); }
+  get parentElement(): FakeElement | null { return this.parent; }
   get previousElementSibling(): FakeElement | null { const all = this.parent?.children ?? []; return all[all.indexOf(this) - 1] ?? null; }
   /** Read only: the data- attributes. */
   get dataset(): Record<string, string | undefined> { return Object.fromEntries([...this.attributes].filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5), v])); }
@@ -79,6 +82,11 @@ export class FakeElement {
       if (n instanceof FakeElement) { n.remove(); n.parent = this; }
       this.childNodes.push(n instanceof FakeElement ? n : String(n));
     }
+  }
+  prepend(node: FakeElement) {
+    node.remove();
+    node.parent = this;
+    this.childNodes.unshift(node);
   }
   replaceChildren(...nodes: (FakeElement | string)[]) {
     for (const c of this.children) c.parent = null;
@@ -137,6 +145,7 @@ export class FakeElement {
 
 export const body = new FakeElement('body');
 export const document = {
+  body,
   createElement: (tag: string) => new FakeElement(tag),
   querySelector: (s: string) => (s === '#page' ? body : body.querySelector(s)),
   activeElement: null as FakeElement | null,
