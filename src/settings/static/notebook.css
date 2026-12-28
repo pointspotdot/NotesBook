@@ -365,6 +365,7 @@ li > .links { padding: 4px 4px 14px; }
   .my-apps ul { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; padding: 0; list-style: none; }
   .my-apps { margin-top: 18px; padding: 8px; border-radius: 10px; background: var(--hover); font-size: 15px; }
   .my-apps a { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  .my-apps img { width: 20px; height: 20px; border-radius: 4px; object-fit: contain; }
   .my-apps a:hover { background: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
   .glances { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .glance-month { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }

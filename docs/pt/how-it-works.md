@@ -609,7 +609,8 @@ desde quando, cada projeto com 🧶 e o dia da última atualização.
 ```
 
 Por baixo dos cartões, as tuas contas em apps de media (o ecrã **Apps**) estão numa linha, cada uma depois do ícone do
-seu tipo.
+seu site. O NotesBook pede-o ao próprio site, de três em três meses, pela página inicial e nunca pelo endereço do teu
+perfil, e guarda-o em `_files/apps`, ao pé dos media. Se um site não o tiver, ou recusar, fica o emoji do tipo.
 
 **As áreas na Home:** um cartão para cada área, quatro por fila, com quantas notas mudaram na pasta da área (com as
 subpastas) nos últimos 7 dias, ou, quando nenhuma mudou, 💤 e o dia da última alteração. Lista as áreas no ficheiro de

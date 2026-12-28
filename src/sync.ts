@@ -36,6 +36,7 @@ import { updateHealthNotes } from './healthMonth.ts';
 import { updateTrainingLogs } from './trainingMonth.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { type Project, projectsInProgress } from './projects.ts';
+import { updateAppIcons } from './appIcons.ts';
 import { updateApps } from './apps.ts';
 import { detailKeys, mediaNotes, updateMediaNotes } from './mediaDetails.ts';
 import type { MediaNow } from './agenda.ts';
@@ -157,6 +158,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await followProjects(ctx);
   } catch (e) {
     log.warn(`Projects' finish days not updated: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await updateAppIcons(ctx);
+  } catch (e) {
+    log.warn(`The apps' icons not updated: ${(e as Error).stack ?? e}`);
   }
   try {
     await updateMediaNotes(ctx);

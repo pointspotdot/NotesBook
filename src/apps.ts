@@ -3,6 +3,7 @@
 // `apps` list). The service writes them, grouped by type, into the media hub's "accounts" section, so the Home can
 // embed them (![[🎬 Media#As minhas contas]]). A hub without the markers is never written to.
 
+import { appIcons, siteOf } from './appIcons.ts';
 import type { Language } from './config.ts';
 import { inAnyLanguage, TEXTS, texts } from './i18n.ts';
 import { inlineText } from './agenda.ts';
@@ -65,24 +66,36 @@ export function isWebUrl(url: string): boolean {
 /** An address that can go in a Markdown link as it is: spaces and parentheses would end it. */
 const linkTarget = (url: string) => new URL(url).href.replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'));
 
+/** The sites' own icons, by site: each one's path in the vault (appIcons.ts). */
+export type Icons = ReadonlyMap<string, string>;
+const NONE: Icons = new Map();
+/** An app's link in a note, after its site's icon or, without one, after `emoji`. */
+const appLink = (a: { name: string; url: string }, icons: Icons, emoji = '') => {
+  const icon = icons.get(siteOf(a.url));
+  return `${icon ? `![[${icon}|18]] ` : emoji && `${emoji} `}[${inlineText(a.name)}](${linkTarget(a.url)})`;
+};
+
 /** The accounts section's lines: one per type that has apps, in the order of APP_TYPES. */
-export function renderApps(apps: AppLink[], language: Language = 'pt'): string[] {
+export function renderApps(apps: AppLink[], language: Language = 'pt', icons: Icons = NONE): string[] {
   const tx = texts(language);
   const lines: string[] = [];
   for (const t of APP_TYPES) {
     const of = apps.filter((a) => a.type === t);
-    if (of.length) lines.push(`- ${tx.appTypes[t]}: ${of.map((a) => `[${inlineText(a.name)}](${linkTarget(a.url)})`).join(' · ')}`);
+    if (of.length) lines.push(`- ${tx.appTypes[t]}: ${of.map((a) => appLink(a, icons)).join(' · ')}`);
   }
   return lines.length ? lines : [tx.noAccounts];
 }
 
-/** The accounts on one line, each after its type's icon ("📚 [StoryGraph](…) · 📺 [Trakt](…)"); '' for none. */
-export function appsLine(apps: AppLink[], language: Language = 'pt'): string {
-  return appsByType(apps, language).map((a) => `${a.icon} [${inlineText(a.name)}](${linkTarget(a.url)})`).join(' · ');
+/** The accounts on one line, each after its site's icon, or its type's ("📚 [StoryGraph](…) · 📺 [Trakt](…)"); '' for none. */
+export function appsLine(apps: AppLink[], language: Language = 'pt', icons: Icons = NONE): string {
+  return appsByType(apps, language).map((a) => appLink(a, icons, a.icon)).join(' · ');
 }
 
 export interface AppShown {
+  /** Its type's emoji. */
   icon: string;
+  /** Its site's own icon, in the vault, when there is one. */
+  image?: string;
   name: string;
   url: string;
 }
@@ -100,7 +113,7 @@ export async function updateApps(ctx: Pick<RefreshContext, 'config' | 'io' | 'lo
   const file = vaultFile(config.vaultPath, config.vault.mediaHub);
   const text = await io.read(file);
   if (text === null) return;
-  const next = replaceSection(text, ACCOUNTS, renderApps(config.apps, config.language));
+  const next = replaceSection(text, ACCOUNTS, renderApps(config.apps, config.language, await appIcons(config)));
   if (next === null || next === text) return;
   if (await io.update(file, text, next, 'accounts')) log.info(`Updated ${config.vault.mediaHub}: the accounts`);
 }

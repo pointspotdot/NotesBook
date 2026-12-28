@@ -578,7 +578,9 @@ with its cover, status and since when, each project with 🧶 and its last updat
 %% vault-sync:end progress %%
 ```
 
-Under the cards, your accounts on media apps (the **Apps** screen) are on one line, each after its type's icon.
+Under the cards, your accounts on media apps (the **Apps** screen) are on one line, each after the icon of its
+site. NotesBook asks the site itself for it, once every three months, by its front page and never by your profile's
+address, and keeps it in `_files/apps`, beside your media. Where a site has none, or refuses, there's the type's emoji.
 
 **The areas in the Home:** a card for each area, four in a row, with how many notes changed in the area's folder
 (subfolders included) in the last 7 days, or, when none did, 💤 and the day of its last change. List the areas in the
