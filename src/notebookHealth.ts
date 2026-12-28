@@ -11,7 +11,7 @@ import { CYCLE_DAYS, type Cycle, cycleDay, cycleLine, cycleOn, daysBetween, type
 import { addDays, localDate } from './dates.ts';
 import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
 import { followedTask, taskTickedIn } from './habitTasks.ts';
-import { type PlannedWorkout, planSet, planWeek, readPlan, weekOf } from './healthPlan.ts';
+import { type PlannedWorkout, currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf } from './healthPlan.ts';
 import { type HealthDay, healthDays, healthHabits, trainingEntries } from './healthMonth.ts';
 import { texts } from './i18n.ts';
 import { yaml } from './mediaDetails.ts';
@@ -289,7 +289,7 @@ export interface HealthPage {
   month: HealthMonth;
   medication: { note: string; now: Table | null; changes: { date: string; text: string }[] } | null;
   /** `plan`: its workouts, with those done this week (healthPlan.ts). */
-  routine: { note: string; words: string[]; plan: PlannedWorkout[] } | null;
+  routine: { note: string; words: string[]; plan: PlannedWorkout[]; /** The block being done, and the one to come. */ block?: string; next?: string } | null;
   goals: { note: string; table: Table | null } | null;
   appointments: { coming: Appointment[]; past: Appointment[]; /** The name of the calendar they go to. */ calendar?: string };
   /** The divider's own notes and what doesn't fit anywhere else. */
@@ -442,6 +442,19 @@ export async function planChange(c: Config, body: any): Promise<{ note: string; 
   return { note: await createIn(c, dir, name, () => text), change };
 }
 
+function blocksIn(text: string): { block?: string; next?: string } {
+  const [block, next] = [currentBlock(text), nextBlock(text)];
+  return { ...(block ? { block } : {}), ...(next ? { next } : {}) };
+}
+
+/** The plan's next block, started: it goes under Current, and what was there under Before. */
+export async function planStart(c: Config, body: any, now: Date): Promise<{ note: string; change: (text: string) => string }> {
+  const divider = await mustBeDivider(c, body?.divider);
+  const note = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  if (!note) throw new NoteError(CHANGED);
+  return { note, change: (text) => planNext(text, body.next, localDate(now)) };
+}
+
 /** A workout of the plan, done: its entry in the training log, with its exercises to correct there. */
 export async function planDone(c: Config, body: any, now: Date): Promise<{ note: string; change: (text: string) => string }> {
   const today = localDate(now);
@@ -510,7 +523,7 @@ export async function readHealth(c: Config, folder: string, month: unknown, now:
     ...(cycle?.periods.length ? { cycle: cycleLine(cycleDay(cycle, today), today, t) } : {}),
     month: await readHealthMonth(c, month, now),
     medication: medication ? { note: medication, now: tableIn(inPart(medText, HEADS.current)), changes: trainingEntries(medText).filter((e) => e.routine).map((e) => ({ date: e.date, text: e.routine })).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5) } : null,
-    routine: routines ? { note: routines, words: wordsIn(inPart(routineText, HEADS.current)).filter((l) => !/:$/.test(l)).slice(0, 8), plan: planWeek(readPlan(routineText), await weekEntries(c, today), today) } : null,
+    routine: routines ? { note: routines, words: wordsIn(inPart(routineText, HEADS.current)).filter((l) => !/:$/.test(l)).slice(0, 8), plan: planWeek(readPlan(routineText), await weekEntries(c, today), today), ...blocksIn(routineText) } : null,
     goals: goals ? { note: goals, table: tableIn(withoutAsides(goalText).split(/\r?\n/)) } : null,
     appointments: {
       coming: appointments.filter((a) => a.date >= today).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '')),

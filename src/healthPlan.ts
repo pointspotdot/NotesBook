@@ -6,6 +6,12 @@
 //   - Squats · 3 × 10 · 20 kg
 //
 // A workout done from the plan goes in the training log, like any other.
+//
+// A plan in blocks has the ones to come under "Next blocks", each a heading with its workouts one level below:
+//
+//   ### Block 2 · Stronger
+//   #### Monday · Legs
+//   - Squats · 4 × 8
 
 import type { Config } from './config.ts';
 import { addDays } from './dates.ts';
@@ -13,6 +19,8 @@ import { NoteError } from './noteEditor.ts';
 import { eolOf, oneLine, partOf, withoutAsides } from './noteParts.ts';
 
 export const CURRENT = /^(current|now|atual|agora)$/i;
+const NEXT = /^(next blocks?|blocos? seguintes?|pr[óo]ximos? blocos?)$/i;
+const BEFORE = /^(before|previous|past|anterior(es)?|antes)$/i;
 const DAYS = { en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], pt: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] };
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
@@ -81,6 +89,86 @@ export function planSet(text: string, body: any, language: Config['language']): 
   let end = part.to;
   while (end > part.from && !lines[end - 1].trim()) end--;
   return swap(end, part.to, ['', ...made]);
+}
+
+// --- A plan in blocks ----------------------------------------------------------------------------------------
+
+const levelOf = (line: string) => /^(#{1,6})\s/.exec(line)?.[1].length ?? 0;
+/** The lines with their headings moved, so that the highest is at `to`. */
+function moved(lines: string[], to: number): string[] {
+  const by = to - Math.min(...lines.map(levelOf).filter(Boolean));
+  return lines.map((l) => (levelOf(l) ? '#'.repeat(Math.min(6, levelOf(l) + by)) + l.slice(levelOf(l)) : l));
+}
+const trimmed = (lines: string[]) => lines.slice(Math.max(0, lines.findIndex((l) => l.trim())), lines.findLastIndex((l) => l.trim()) + 1);
+
+/** The first block to come that has workouts in it, and the lines it takes. */
+function blockAt(text: string): { name: string; from: number; to: number } | null {
+  const seen = withoutAsides(text);
+  const part = partOf(seen, NEXT);
+  if (!part) return null;
+  const current = partOf(seen, CURRENT);
+  // One part inside the other isn't a plan in blocks: moving a block would lose its place.
+  if (current && part.from <= current.to && current.from <= part.to && part.from - 1 !== current.to && current.from - 1 !== part.to) return null;
+  const { lines, to } = part;
+  for (let at = part.from; at < to; at++) {
+    const level = levelOf(lines[at]);
+    if (!level) continue;
+    let end = at + 1;
+    while (end < to && !(levelOf(lines[end]) && levelOf(lines[end]) <= level)) end++;
+    if (lines.slice(at + 1, end).some(levelOf)) return { name: lines[at].replace(/^#+\s+/, '').replace(/\s+#*\s*$/, ''), from: at, to: end };
+    at = end - 1;
+  }
+  return null;
+}
+export const nextBlock = (text: string): string | null => blockAt(text)?.name ?? null;
+
+const BOLD = /^\*\*(.+)\*\*$/;
+/** Where the block being done says its name: a line in bold before the workouts of Current, which starting a block writes. */
+function nameAt(lines: string[]): number {
+  const first = lines.findIndex(levelOf);
+  return lines.slice(0, first < 0 ? lines.length : first).findIndex((l) => BOLD.test(l.trim()));
+}
+export function currentBlock(text: string): string | null {
+  const part = partOf(withoutAsides(text), CURRENT);
+  const lines = part ? part.lines.slice(part.from, part.to) : [];
+  const at = nameAt(lines);
+  return at < 0 ? null : BOLD.exec(lines[at].trim())![1];
+}
+
+/**
+ * The note with the next block under Current, and what was there under Before, the newest first: nothing is thrown away.
+ * `was`: the block's name as the page shows it, so that a second click doesn't start another.
+ */
+export function planNext(text: string, was: unknown, today: string): string {
+  const block = blockAt(text);
+  if (!block || block.name !== was) throw new NoteError('This was changed in the meantime. Open the page again.');
+  let lines = text.split(/\r?\n/);
+  const find = (is: RegExp) => partOf(lines.join('\n'), is);
+  const [, ...its] = lines.splice(block.from, block.to - block.from);
+
+  // In the note's own language, which needn't be the settings'.
+  const part = find(CURRENT);
+  const pt = /atual|agora|seguinte|pr[óo]ximo/i.test(lines[(part ?? find(NEXT)!).from - 1]);
+  const level = part ? levelOf(lines[part.from - 1]) : 2;
+  const old = part ? trimmed(lines.slice(part.from, part.to).filter((l) => !/^(since|desde):\s*$/i.test(l.trim()))) : [];
+  const first = its.findIndex(levelOf);
+  const said = trimmed(its.slice(0, first));
+  const now = [`${pt ? 'Desde' : 'Since'}: ${today}`, '', `**${block.name}**`, '', ...(said.length ? [...said, ''] : []), ...trimmed(moved(its.slice(first), Math.max(3, level + 1))), ''];
+  if (part) lines.splice(part.from, part.to - part.from, ...now);
+  else lines.splice(find(NEXT)!.from - 1, 0, `## ${pt ? 'Atual' : 'Current'}`, ...now);
+
+  if (old.length) {
+    const at = nameAt(old);
+    const title = at < 0 ? `${pt ? 'Até' : 'Until'} ${today}` : BOLD.exec(old[at].trim())![1];
+    if (at >= 0) old.splice(at, old[at + 1]?.trim() === '' ? 2 : 1);
+    const before = find(BEFORE);
+    const under = before ? levelOf(lines[before.from - 1]) : 2;
+    const kept = [`${'#'.repeat(Math.min(6, under + 1))} ${title}`, ...trimmed(old.some(levelOf) ? moved(old, under + 2) : old), ''];
+    if (before) lines.splice(before.from, 0, ...kept);
+    else lines = [...lines.slice(0, lines.findLastIndex((l) => l.trim()) + 1), '', `## ${pt ? 'Anteriores' : 'Before'}`, ...kept];
+  }
+  if (/\n$/.test(text) && lines.at(-1)) lines.push('');
+  return lines.join(eolOf(text));
 }
 
 /** The week of a day, Monday first. */

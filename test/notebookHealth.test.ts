@@ -8,7 +8,7 @@ import { healthInput, renderHealth } from '../src/healthMonth.ts';
 import { afterEach, beforeEach, test } from 'node:test';
 import { type Config, validateConfig } from '../src/config.ts';
 import { dividerPages, search } from '../src/notebook.ts';
-import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, periodDays, planChange, planDone, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
+import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, periodDays, planChange, planDone, planStart, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
 import { cycleDay, cycleOf } from '../src/cycle.ts';
 import { notesbookFileContent } from '../src/vault/notesbookFile.ts';
 import { phoneFiles } from '../src/vault/roles.ts';
@@ -286,4 +286,15 @@ test('a workout of the plan goes in the training log with its exercises, once a 
   assert.equal(readEntries(log).length, 3);
   assert.throws(() => done.change(log), /already/);
   await assert.rejects(planDone(c, { divider: H, name: 'Arms', date: '2027-03-10' }, NOW));
+});
+
+test('the next block of the plan is started from the page', async () => {
+  const note = `${H}/Training/Routines.md`;
+  await write(note, '## Current\n### Monday · Legs\n\n## Next blocks\n### Block 2\n#### Friday · Back\n- Rows\n');
+  assert.deepEqual([(await readHealth(c, H, '', NOW)).routine?.next, (await readHealth(c, H, '', NOW)).routine?.block], ['Block 2', undefined]);
+  const start = await planStart(c, { divider: H, next: 'Block 2' }, NOW);
+  assert.equal(start.note, note);
+  await write(note, start.change(await fs.readFile(path.join(vault, note), 'utf8')));
+  const { routine } = await readHealth(c, H, '', NOW);
+  assert.deepEqual([routine?.block, routine?.next, routine?.plan], ['Block 2', undefined, [{ days: [5], name: 'Back', exercises: ['Rows'] }]]);
 });

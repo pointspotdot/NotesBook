@@ -962,6 +962,8 @@ li > .links { padding: 4px 4px 14px; }
   .plan .done .plan-sign { color: var(--done); font-weight: 700; }
   .plan .said-lines { margin-left: 30px; }
   .plan-does { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px 30px; }
+  .starts-block { margin-top: 12px; }
+  .next-block .plan-does { margin-left: 0; }
   .workout-form textarea { flex-basis: 100%; box-sizing: border-box; width: 100%; font: inherit; }
   .day-boxes { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; border: 0; }
   .day-box { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; }

@@ -60,6 +60,8 @@ data class HealthPage(
     val own: MonthNote? = null, val medication: Medication? = null, val coming: List<Appointment> = emptyList(), val past: List<Appointment> = emptyList(),
     val routine: Routine? = null, val goals: Goals? = null,
     val ticks: List<HabitTicks> = emptyList(), val course: Course? = null, val plan: List<PlannedWorkout> = emptyList(),
+    /** The plan's block being done, and the one to come. */
+    val block: String? = null, val nextBlock: String? = null,
 ) {
     /** The notes that have a place of their own on the page. */
     val placed get() = listOfNotNull(medication?.note, routine?.note, goals?.note) + coming.map { it.path } + past.map { it.path }

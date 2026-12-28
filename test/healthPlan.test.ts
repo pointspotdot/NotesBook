@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { cycleOf } from '../src/cycle.ts';
 import { taskTickedIn } from '../src/habitTasks.ts';
 import { compared, courseAt, planLogged } from '../src/notebookHealth.ts';
-import { planSet, planWeek, readPlan, weekOf } from '../src/healthPlan.ts';
+import { currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf } from '../src/healthPlan.ts';
 
 const NOTE = '# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n';
 
@@ -31,6 +31,44 @@ test('one is added, changed and taken out; the rest of the note stays', () => {
 test('a plan changed meanwhile, or a workout with no name, is refused', () => {
   assert.throws(() => planSet(NOTE, { at: 0, was: 'Arms', name: 'x' }, 'en'), /changed/);
   assert.throws(() => planSet(NOTE, { name: ' ' }, 'en'), /name/);
+});
+
+const BLOCKS = '# Routines\n\n## Current\nSince: 2027-02-08\n\n**Block 1 · Start**\n\n### Monday · Legs\n- Squats · 3 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 2 · Stronger\nWeeks 5 to 8\n\n#### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n#### Friday · Back\n- Rows · 4 × 8\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 0\n#### Sunday · Walk\n';
+
+const BLOCK_NOTES = [
+  BLOCKS, BLOCKS.replaceAll('\n', '\r\n'), planNext(BLOCKS, 'Block 2 · Stronger', '2027-02-10'), NOTE,
+  '# Rotinas\n\n## Blocos seguintes\n### Bloco 1\n#### Segunda · Pernas\n- Agachamento\n',
+  '## 💪 Atual\nDesde: \n### Terça · Costas\n- Remada\n\n## Próximos blocos\n### Uma ideia\n### Bloco 2 ##\nSem pressa.\n\n#### Sexta · Pernas\n- Agachamento',
+  '## Previous\n\n## Next block\n### Block 2\n#### Legs\n##### Warm up\n- Walk\n\n## Now\n%% **Not a name** %%\nMine.\n',
+  '# Next blocks\n## Block 2\n### Legs\n- Squats\n\n# Current\n**Block 1**\n## Notes\n### Arms\n',
+  '%%\n## Next blocks\n### Block 2\n#### Legs\n%%\n', '## Current\n### Next blocks\n#### Block 2\n##### Legs\n', '',
+];
+
+test('the next block of a plan goes under Current, and the one there under Before', () => {
+  assert.deepEqual([currentBlock(BLOCKS), nextBlock(BLOCKS)], ['Block 1 · Start', 'Block 2 · Stronger']);
+  const second = planNext(BLOCKS, 'Block 2 · Stronger', '2027-03-08');
+  assert.equal(second, '# Routines\n\n## Current\nSince: 2027-03-08\n\n**Block 2 · Stronger**\n\nWeeks 5 to 8\n\n### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n### Friday · Back\n- Rows · 4 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 1 · Start\nSince: 2027-02-08\n\n#### Monday · Legs\n- Squats · 3 × 8\n\n### Block 0\n#### Sunday · Walk\n');
+  assert.deepEqual(readPlan(second), [{ days: [1], name: 'Legs', exercises: ['Squats · 4 × 8'] }, { days: [5], name: 'Back', exercises: ['Rows · 4 × 8'] }]);
+  const third = planNext(second, 'Block 3', '2027-04-05');
+  assert.deepEqual([currentBlock(third), nextBlock(third), readPlan(third).map((x) => x.name)], ['Block 3', null, ['Run']]);
+  assert.throws(() => planNext(third, 'Block 3', '2027-04-05'), /changed/);
+  assert.throws(() => planNext(second, 'Block 2 · Stronger', '2027-03-08'), /changed/, 'a second click starts no other');
+  assert.equal(planNext(BLOCKS.replaceAll('\n', '\r\n'), 'Block 2 · Stronger', '2027-03-08'), second.replaceAll('\n', '\r\n'));
+});
+
+test('a plan in blocks with no Current or Before yet, in the language of the note', () => {
+  const note = '# Rotinas\n\n## Blocos seguintes\n### Bloco 1\n#### Segunda · Pernas\n- Agachamento\n';
+  const first = planNext(note, 'Bloco 1', '2027-03-08');
+  assert.equal(first, '# Rotinas\n\n## Atual\nDesde: 2027-03-08\n\n**Bloco 1**\n\n### Segunda · Pernas\n- Agachamento\n\n## Blocos seguintes\n');
+  const more = planNext('## Atual\nDesde: \n### Terça · Costas\n- Remada\n\n## Próximos blocos\n### Bloco 2\n#### Sexta · Pernas\n', 'Bloco 2', '2027-03-08');
+  assert.ok(more.endsWith('## Próximos blocos\n\n## Anteriores\n### Até 2027-03-08\n#### Terça · Costas\n- Remada\n'), more);
+  // Nothing to keep: no Before.
+  assert.ok(!planNext(`## Atual\nDesde:\n\n${note}`, 'Bloco 1', '2027-03-08').includes('Anteriores'));
+});
+
+test('no block to start: none written, no workouts in it, or only in an aside', () => {
+  for (const text of [NOTE, '## Next blocks\n', '## Next blocks\n### Block 2\n- Squats\n', '%%\n## Next blocks\n### Block 2\n#### Legs\n%%\n', '## Current\n### Next blocks\n#### Block 2\n##### Legs\n']) assert.equal(nextBlock(text), null, text);
+  assert.equal(nextBlock('## Next blocks\n### An idea\nLater.\n### Block 2\n#### Legs\n'), 'Block 2');
 });
 
 test('what of the plan is done this week, Monday to Sunday', () => {
@@ -61,6 +99,10 @@ test('the plan, the cycle and the followed tasks, which the phone app has to do 
     sets: PLANS.flatMap((text) => cases.flatMap((to) => (['en', 'pt'] as const).map((language) => ({ text, language, to, after: tried(() => planSet(text, to, language)) })))),
     weeks: ['2027-03-10', '2027-03-14', '2027-03-15'].map((today) => ({ today, text: NOTE, log: '### 2027-03-11 · Legs\n\n### 2027-03-10 · legs\nEnergy: 4/5\n\n### 2027-03-07 · Whole body\n', done: planWeek(readPlan(NOTE), [{ date: '2027-03-11', routine: 'Legs' }, { date: '2027-03-10', routine: 'legs', energy: 4 }, { date: '2027-03-07', routine: 'Whole body' }], today).map((w) => w.done ?? null) })),
     logged: LOGS.flatMap((text) => [{ name: 'Legs', exercises: ['Squats · 3 × 10', 'Lunges'] }, { name: 'Rest', exercises: [] }].flatMap((workout) => (['en', 'pt'] as const).map((language) => ({ text, language, workout, day: language === 'en' ? 12 : null, after: tried(() => planLogged(text, '2027-03-10', workout, language === 'en' ? 12 : undefined, language)) })))),
+    blocks: BLOCK_NOTES.map((text) => {
+      const next = nextBlock(text);
+      return { text, today: '2027-03-08', block: currentBlock(text), next, after: tried(() => planNext(text, next ?? 'Block 2', '2027-03-08')) };
+    }),
     cycles: cycles.map((days) => ({ days, today: '2027-03-10', course: courseAt(cycleOf(days), '2027-03-10') })),
     compared: [2, 3].map((n) => {
       const days = ['2027-03-01', '2027-03-02', '2027-03-03'].slice(0, n), slept = [6.5, 7, 7.75, 8, 8.5, 6, 7.25].map((sleep, i) => ({ date: `2027-02-2${i + 5}`, sleep })).map((d, i) => (i > 3 ? { ...d, date: `2027-03-0${i - 3}` } : d)).concat([4, 5, 6].map((i) => ({ date: `2027-03-0${i}`, sleep: 7 + i / 10 })));

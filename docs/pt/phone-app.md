@@ -225,7 +225,8 @@ Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
   escreve no Health Connect.
 - **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**. Toca
   num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**, **Mudar** e **Tirar**
-  escrevem na nota, que também podes editar no Obsidian.
+  escrevem na nota, que também podes editar no Obsidian. Num plano [em blocos](notebook.md#um-plano-de-treinos-em-blocos),
+  **Passar ao bloco seguinte** muda para o próximo, depois de perguntar, e guarda o antigo na nota.
 
 **Objetivos** mostra a tabela da nota dos objetivos, quando o separador tem uma.
 

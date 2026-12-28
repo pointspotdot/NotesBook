@@ -17,6 +17,8 @@ data class PlannedWorkout(val workout: PlanWorkout, val done: LocalDate?, val en
  */
 object HealthPlan {
     private val CURRENT = Regex("^(current|now|atual|agora)$")
+    private val NEXT = Regex("^(next blocks?|blocos? seguintes?|pr[oó]ximos? blocos?)$")
+    private val BEFORE = Regex("^(before|previous|past|anterior(es)?|antes)$")
     private val DAYS = mapOf(
         false to listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"),
         true to listOf("Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"),
@@ -65,6 +67,88 @@ object HealthPlan {
         var end = part.to
         while (end > part.from && lines[end - 1].isBlank()) end--
         return swap(end, part.to, listOf("") + made)
+    }
+
+    // --- A plan in blocks ---
+
+    private val LEVEL = Regex("""^(#{1,6})\s""")
+    private val BOLD = Regex("""^\*\*(.+)\*\*$""")
+    private fun level(line: String) = LEVEL.find(line)?.groupValues?.get(1)?.length ?: 0
+    private fun trimmed(lines: List<String>) = lines.dropWhile(String::isBlank).dropLastWhile(String::isBlank)
+    /** The lines with their headings moved, so that the highest is at [to]. */
+    private fun moved(lines: List<String>, to: Int): List<String> {
+        val by = to - (lines.map(::level).filter { it > 0 }.minOrNull() ?: return lines)
+        return lines.map { l -> level(l).let { if (it > 0) "#".repeat(minOf(6, it + by)) + l.drop(it) else l } }
+    }
+
+    private class Block(val name: String, val from: Int, val to: Int)
+
+    /** The first block to come that has workouts in it. */
+    private fun block(text: String): Block? {
+        val seen = HealthNotes.withoutAsides(text)
+        val part = HealthNotes.part(seen, NEXT) ?: return null
+        // One part inside the other isn't a plan in blocks: moving a block would lose its place.
+        val current = HealthNotes.part(seen, CURRENT)
+        if (current != null && part.from <= current.to && current.from <= part.to && part.from - 1 != current.to && current.from - 1 != part.to) return null
+        var at = part.from
+        while (at < part.to) {
+            val high = level(part.lines[at])
+            if (high == 0) { at++; continue }
+            val end = (at + 1 until part.to).firstOrNull { level(part.lines[it]) in 1..high } ?: part.to
+            if (part.lines.subList(at + 1, end).any { level(it) > 0 }) return Block(part.lines[at].replace(Regex("""^#+\s+"""), "").replace(Regex("""\s+#*\s*$"""), ""), at, end)
+            at = end
+        }
+        return null
+    }
+
+    /** The name of the block to come; null: there is none to start. */
+    fun nextBlock(text: String): String? = block(text)?.name
+
+    /** Where the block being done says its name: a line in bold before the workouts of Current. */
+    private fun nameAt(lines: List<String>) = lines.takeWhile { level(it) == 0 }.indexOfFirst { BOLD.containsMatchIn(it.trim()) }
+    private fun nameIn(line: String) = BOLD.find(line.trim())!!.groupValues[1]
+    fun currentBlock(text: String): String? {
+        val part = HealthNotes.part(HealthNotes.withoutAsides(text), CURRENT) ?: return null
+        val lines = part.lines.subList(part.from, part.to)
+        return nameAt(lines).takeIf { it >= 0 }?.let { nameIn(lines[it]) }
+    }
+
+    /** The note with the next block, called [was], under Current, and what was there under Before: nothing is thrown away. */
+    fun next(text: String, was: String, today: LocalDate): String {
+        val block = block(text)?.takeIf { it.name == was } ?: throw Refused(Refusal.NOTE_CHANGED)
+        val lines = HealthNotes.lines(text).toMutableList()
+        fun find(heading: Regex) = HealthNotes.part(lines.joinToString("\n"), heading)
+        val its = lines.subList(block.from + 1, block.to).toList()
+        lines.subList(block.from, block.to).clear()
+
+        // In the note's own language, which needn't be the settings'.
+        val part = find(CURRENT)
+        val pt = Regex("atual|agora|seguinte|pr[óo]ximo", RegexOption.IGNORE_CASE).containsMatchIn(lines[(part ?: find(NEXT)!!).from - 1])
+        val high = part?.let { level(lines[it.from - 1]) } ?: 2
+        val old = part?.let { p -> trimmed(lines.subList(p.from, p.to).filter { !Regex("""^(since|desde):\s*$""", RegexOption.IGNORE_CASE).containsMatchIn(it.trim()) }) }.orEmpty().toMutableList()
+        val first = its.indexOfFirst { level(it) > 0 }
+        val said = trimmed(its.take(first))
+        val now = listOf("${if (pt) "Desde" else "Since"}: $today", "", "**${block.name}**", "") + (if (said.isEmpty()) said else said + "") + trimmed(moved(its.drop(first), maxOf(3, high + 1))) + ""
+        if (part != null) {
+            lines.subList(part.from, part.to).clear()
+            lines.addAll(part.from, now)
+        } else lines.addAll(find(NEXT)!!.from - 1, listOf(if (pt) "## Atual" else "## Current") + now)
+
+        if (old.isNotEmpty()) {
+            val at = nameAt(old)
+            val title = if (at < 0) "${if (pt) "Até" else "Until"} $today" else nameIn(old[at])
+            if (at >= 0) repeat(if (old.getOrNull(at + 1)?.isBlank() == true) 2 else 1) { old.removeAt(at) }
+            val before = find(BEFORE)
+            val under = before?.let { level(lines[it.from - 1]) } ?: 2
+            val kept = listOf("#".repeat(minOf(6, under + 1)) + " $title") + trimmed(moved(old, under + 2)) + ""
+            if (before != null) lines.addAll(before.from, kept)
+            else {
+                while (lines.lastOrNull()?.isBlank() == true) lines.removeAt(lines.lastIndex)
+                lines.addAll(listOf("", if (pt) "## Anteriores" else "## Before") + kept)
+            }
+        }
+        if (text.endsWith("\n") && lines.lastOrNull()?.isNotEmpty() == true) lines += ""
+        return lines.joinToString(HealthNotes.eol(text))
     }
 
     fun monday(today: LocalDate): LocalDate = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
