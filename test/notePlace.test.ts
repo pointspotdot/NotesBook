@@ -172,6 +172,20 @@ test('the same place changes nothing; without folders to choose from, it says wh
   assert.equal(said(), 'No.');
 });
 
+test('nothing is asked over another page, when the note was left meanwhile', async () => {
+  for (const text of [app.w.moveNote, app.w.deleteNote]) {
+    items().find((x) => x.text === text)!.run();
+    app.nextTurn();
+    await settled();
+    assert.equal(dialog(), null, text);
+  }
+  answers['/api/notebook/links-to'] = new Error('No.');
+  items().find((x) => x.text === app.w.deleteNote)!.run();
+  app.nextTurn();
+  await settled();
+  assert.equal(said(), undefined);
+});
+
 test('to the Archive, and back to the section it came from', async () => {
   let box = await asked(app.w.archiveNote);
   await box.querySelector('form')!.happens('submit');

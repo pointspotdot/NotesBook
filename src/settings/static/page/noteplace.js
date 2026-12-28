@@ -24,8 +24,23 @@ export const inInbox = (note) => Boolean(book.inbox) && !divider(topOf(note)) &&
 /** @param {string} note */
 export const titleOf = (note) => (note.split('/').at(-1) ?? '').replace(/\.md$/i, '');
 
-/** Says here what a dialog that didn't open failed with. */
 const failedHere = (err) => sayHere(problem(err), true);
+
+/**
+ * Reads what a dialog needs before it opens, and opens it: not over another page, when this one was left meanwhile.
+ * @template T
+ * @param {Promise<T>} reads
+ * @param {(got: T) => void} open
+ */
+async function openWith(reads, open) {
+  const mine = turn;
+  try {
+    const got = await reads;
+    if (mine === turn) open(got);
+  } catch (err) {
+    if (mine === turn) failedHere(err);
+  }
+}
 
 /**
  * @param {string} note
@@ -44,10 +59,10 @@ export function placeItems(note, place, back, route) {
     send: () => ['back-note', { note }], then: to.note, done: () => w.noteIsBack(name) }) };
   return [
     { text: w.renameNote, run: () => renameDialog(note, name, route) },
-    { text: w.moveNote, run: () => void moveDialog(note, name, route).catch(failedHere) },
+    { text: w.moveNote, run: () => void openWith(ask('/api/notebook/note-folders'), (all) => moveDialog(note, name, all, route)) },
     ...(place.archived ? [] : [archive]),
     ...(place.from ? [putBack] : []),
-    { text: w.deleteNote, run: () => void deleteDialog(note, name, back, route).catch(failedHere) },
+    { text: w.deleteNote, run: () => void openWith(ask(`/api/notebook/links-to?note=${encodeURIComponent(note)}`), ({ count }) => deleteDialog(note, name, count, back, route)) },
   ];
 }
 
@@ -60,10 +75,8 @@ function renameDialog(note, name, route) {
   input.select();
 }
 
-/** Its section, and a folder in it when it has any. @param {string} note @param {string} name @param {Route} route */
-async function moveDialog(note, name, route) {
-  /** @type {Folders[]} */
-  const all = await ask('/api/notebook/note-folders');
+/** Its section, and a folder in it when it has any. @param {string} note @param {string} name @param {Folders[]} all @param {Route} route */
+function moveDialog(note, name, all, route) {
   const now = note.split('/').slice(0, -1).join('/');
   const inner = el('select', { name: 'inside' });
   const folders = el('label', {}, w.noteFolder, inner);
@@ -80,9 +93,8 @@ async function moveDialog(note, name, route) {
     send: () => (inner.value === now ? null : ['move-note', { note, folder: inner.value }]), then: to.note, done: () => w.noteMoved(name) });
 }
 
-/** To the vault's trash, with a way back for a moment. @param {string} note @param {string} name @param {{ hash: string }} back @param {Route} route */
-async function deleteDialog(note, name, back, route) {
-  const { count } = await ask(`/api/notebook/links-to?note=${encodeURIComponent(note)}`);
+/** To the vault's trash, with a way back for a moment. @param {string} note @param {string} name @param {number} count how many notes link to it @param {{ hash: string }} back @param {Route} route */
+function deleteDialog(note, name, count, back, route) {
   const undo = ({ trash }) => async () => {
     try {
       await ask('/api/notebook/undo-delete', { note, trash });
