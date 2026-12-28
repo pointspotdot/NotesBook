@@ -543,3 +543,32 @@ test('a cover no longer at its address is looked for again; with no other, or a 
   await run(there, later(42));
   assert.deepEqual(there.asked, ['HEAD https://img.example/there.jpg']);
 });
+
+test("a book's cover comes from its link's page first, and the rest from the sites; a podcast's from the sites", async () => {
+  const note = (type: string) => `---\ntipo: ${type}\nlink: "https://books.example/1"\n---\n# Um rio\n${CARD}`;
+  const book = { ...EARTHSEA, title: 'Um rio', author_name: ['Ana Exemplo'] };
+  await fs.writeFile(file('Um rio.md'), note('livro'));
+  await run(pagesWeb({ 'https://books.example/1': PAGE }, [[/openlibrary\.org\/search/, { docs: [book] }]]));
+  let text = await fs.readFile(file('Um rio.md'), 'utf8');
+  assert.match(text, /^capa: "https:\/\/img\.example\/a\?x=1&y=2"$/m);
+  assert.match(text, /^paginas: 183$/m);
+  assert.match(text, /^autor: Ana Exemplo$/m);
+
+  // The page has none: the site's.
+  state = emptyState();
+  await fs.writeFile(file('Um rio.md'), note('livro'));
+  await run(pagesWeb({}, [[/openlibrary\.org\/search/, { docs: [book] }]]));
+  assert.match(await fs.readFile(file('Um rio.md'), 'utf8'), /^capa: "https:\/\/covers\.openlibrary\.org/m);
+
+  // The sites can't be reached: the page's cover is kept all the same.
+  state = emptyState();
+  await fs.writeFile(file('Um rio.md'), note('livro'));
+  await run(pagesWeb({ 'https://books.example/1': PAGE }, [[/openlibrary|googleapis/, new Error('no internet')]]));
+  text = await fs.readFile(file('Um rio.md'), 'utf8');
+  assert.match(text, /^capa: "https:\/\/img\.example\//m);
+
+  state = emptyState();
+  await fs.writeFile(file('Um rio.md'), note('podcast'));
+  await run(pagesWeb({ 'https://books.example/1': PAGE }, [[/itunes/, { results: [{ collectionName: 'Um rio', artistName: 'Ana Exemplo', artworkUrl600: 'https://img.example/square.jpg' }] }]]));
+  assert.match(await fs.readFile(file('Um rio.md'), 'utf8'), /^capa: "https:\/\/img\.example\/square\.jpg"$/m);
+});

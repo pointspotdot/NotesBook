@@ -511,8 +511,9 @@ from, and under them what it's about.
     [Wikipedia](https://www.wikipedia.org) says of them (in the vault's language first, then English); no key. Of several
     with the name, the one followed far more than the others.
 
-  When these have no cover or synopsis, NotesBook reads the page in the note's `link`, such as the book's page on
-  StoryGraph or on its publisher's site, and takes the cover the page gives for sharing. It does so only when the page's
+  A book's cover comes first from the page in the note's `link`, such as its page on StoryGraph or on its publisher's
+  site: it is the edition you have. The sites above fill in the rest, and give the cover when the page has none. For the
+  other types, the page is read only when those sites have no cover or synopsis. NotesBook uses a page only when the page's
   title starts with the note's name. Artists' notes are left out.
 
   Like the Google client secret, the keys never leave the settings file, not even in an export. A site that can't

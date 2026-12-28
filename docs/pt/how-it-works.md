@@ -541,8 +541,9 @@ temporadas, das plataformas) e do género, com uma ligação para o sítio de on
     [Wikipedia](https://www.wikipedia.org) diz deles (primeiro na língua do vault, depois em inglês); sem chave. De
     vários com o mesmo nome, o que tem muito mais seguidores do que os outros.
 
-  Quando nenhum destes tem capa ou sinopse, o NotesBook lê a página que está em `link` na nota, como a do livro no
-  StoryGraph ou no site da editora, e usa a capa que a página dá para partilhar. Só o faz quando o título da página
+  A capa de um livro vem primeiro da página que está em `link` na nota, como a dele no StoryGraph ou no site da editora:
+  é a edição que tens. Os sites acima preenchem o resto, e dão a capa quando a página não a tem. Nos outros tipos, a
+  página só é lida quando esses sites não têm capa ou sinopse. O NotesBook só usa uma página quando o título da página
   começa pelo nome da nota. As notas de artistas ficam de fora.
 
   Como o segredo de cliente da Google, as chaves nunca saem do ficheiro de definições, nem numa exportação. Um site a
