@@ -33,6 +33,7 @@ import { ICONS, iconOf, onShelf } from './titleparts.js';
 import { aboutPerson } from './personparts.js';
 import { habitField } from './habitparts.js';
 import { daysCameUp } from './deckparts.js';
+import { noteOracle, oraclePick } from './gameparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -851,21 +852,6 @@ async function showSystems(folder, mine) {
   turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), make.buttons), make.form, says, filed, body);
 }
 
-/** A box to choose an oracle from: a simple one made here, what the vault has, or none. `ready` fills it, once. */
-function oraclePick(folder, system) {
-  const pick = el('select', { 'aria-label': w.oracle });
-  let asked = null;
-  const ready = () => (asked ??= ask(`/api/notebook/oracles?folder=${encodeURIComponent(folder)}&system=${encodeURIComponent(system)}`).then((o) => {
-    const group = (label, list) => (list.length ? el('optgroup', { label }, list.map((x) => el('option', { value: x.at, text: x.name }))) : null);
-    pick.replaceChildren(...[o.simple ? el('option', { value: 'new', text: w.simpleOracle }) : null, group(w.notesHere, o.notes), group('PDFs', o.pdfs), el('option', { value: 'none', text: w.noOracle })].filter(Boolean));
-    pick.selectedIndex = 0;
-  }).catch((e) => {
-    asked = null;
-    throw e;
-  }));
-  return { pick, ready };
-}
-
 /** The button that makes a game, and its form. */
 function gameMaker(folder, s, says) {
   const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
@@ -1328,51 +1314,6 @@ function reading(note, mine, saved) {
   return { dom, refresh, more: () => (book.readOnly || !now ? [] : [{ text: now.book || now.lost ? w.changePdf : w.addPdf, run: chooser }]) };
 }
 
-/** The oracle of a note's game: a button that opens it beside the note and, in the game's own note or while there is none, one to choose it. */
-function noteOracle(note, mine, saved) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const line = el('div', { class: 'line' });
-  const choose = el('div', { class: 'inline', hidden: true });
-  let now = null;
-  let more = [];
-  const wrong = (e) => { if (mine === turn) says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  async function refresh() {
-    const got = await ask(`/api/notebook/note-oracle?note=${encodeURIComponent(note)}`).catch(() => null);
-    if (mine !== turn || !got || JSON.stringify(got) === JSON.stringify(now)) return;
-    now = got;
-    choose.hidden = true;
-    const { oracle, game } = now;
-    const there = oracle && oracle !== 'ask';
-    const change = !book.readOnly && game && (oracle === 'ask' || (there && game.own));
-    more = change ? [{ text: there ? w.changeOracle : `+ ${w.oracle}`, run: async () => {
-      choose.hidden = !choose.hidden;
-      says.textContent = '';
-      if (choose.hidden) return;
-      const { pick, ready } = oraclePick(game.divider, game.system);
-      const use = el('button', { type: 'button', class: 'button main', text: w.useIt, on: { click: async () => {
-        if (!pick.value) return;
-        use.disabled = true;
-        try {
-          await ask('/api/notebook/oracle', { ...game, oracle: pick.value });
-          if (mine !== turn) return;
-          await saved();
-          await refresh();
-          choose.hidden = true;
-          if (now.oracle && now.oracle !== 'ask') showFile(now.oracle, topOf(note));
-          line.querySelector('button')?.focus();
-        } catch (e) {
-          wrong(e);
-        }
-        use.disabled = false;
-      } } });
-      choose.replaceChildren(pick, use);
-      await ready().then(() => pick.focus(), wrong);
-    } }] : [];
-    line.replaceChildren(...(there ? [el('button', { type: 'button', class: 'button main', text: w.openOracle, on: { click: () => showFile(oracle, topOf(note)) } })] : []));
-  }
-  return { dom: el('div', { class: 'reading' }, line, choose, says), refresh, more: () => more };
-}
-
 /** From a note to its divider's page, or to Today. */
 const isTemplate = (note) => Boolean(book.templatesFolder) && note.normalize('NFC').startsWith(`${book.templatesFolder.normalize('NFC')}/`);
 const inInbox = (note) => Boolean(book.inbox) && !divider(topOf(note)) && note.normalize('NFC').startsWith(`${book.inbox.normalize('NFC')}/`);
@@ -1605,7 +1546,7 @@ async function showNote(note, mine) {
   const question = el('section', { class: 'ask', hidden: true });
   const links = el('div', {});
   const pdf = reading(note, mine, () => live?.sync());
-  const oracle = noteOracle(note, mine, () => live?.sync());
+  const oracle = noteOracle(note, mine, () => live?.sync(), showFile);
   // What the page shows by itself isn't said again in the text, until everything is asked for.
   let everything = Boolean(place.date || place.week);
   let days = found;
