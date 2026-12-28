@@ -215,7 +215,7 @@ Abre o **Lixo**, em **Mais** (também no telemóvel), e escolhe **Repor**. Se es
 ### Como faço uma cópia de segurança das minhas notas?
 
 Em **Definições → Avançado → Cópia de segurança**, escreve uma pasta, noutro disco se puderes, e guarda. O NotesBook copia para
-lá o vault inteiro uma vez por dia, e fica com as 14 cópias mais recentes. Para recuperar uma nota, abre a pasta de um dia
+lá o vault inteiro uma vez por dia, com as definições dele, e fica com as 14 cópias mais recentes. Para recuperar uma nota, abre a pasta de um dia
 anterior e copia a nota para o vault. [Uma cópia de segurança do vault](settings.md#uma-cópia-de-segurança-do-vault) diz mais.
 
 ### Como mudo para outro PC?

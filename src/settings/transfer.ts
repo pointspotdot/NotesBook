@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Moving the settings to another PC: an export file with NotesBook's settings and, to compare, the vault's Obsidian
-// settings (its core plugins, community plugins and each plugin's settings).
+// settings (its core plugins, community plugins and each plugin's settings). Each day's backup of the vault has one too.
 //
 // What stays on each PC: the vault folder, the APK folder, the backup folder and the state folder (paths on this PC), and the Google
 // sign-ins (never in the settings). The OAuth client secret is only in the file when asked for. Importing replaces
-// NotesBook's settings and keeps this PC's own; it never writes Obsidian's settings: it lists how this vault's differ.
+// NotesBook's settings, and the sections' order, colours, pages and templates, and keeps this PC's own; it never writes Obsidian's settings: it lists how this vault's differ.
 
 import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { type FieldError, validateConfig } from '../config.ts';
+import { localDataDir } from '../paths.ts';
+import { type SectionSettings, importSections, sectionSettings, withSections } from '../notebook.ts';
 import { PC_VERSION } from '../updates.ts';
 import { PARTS, type Part, type SaveResult, checkVaultPath, editSettings, hash, partOf } from './save.ts';
 
@@ -57,6 +59,8 @@ export interface SettingsExport {
   includesClientSecret: boolean;
   /** NotesBook's settings, without LOCAL_FIELDS (and without the client secret unless included). */
   settings: Record<string, unknown>;
+  /** The sections' order, colours, pages and templates (notebook.ts). Older versions' files don't have them. */
+  sections?: SectionSettings;
   /** The vault's Obsidian settings, or null when the vault has no .obsidian folder. */
   obsidian: ObsidianSettings | null;
 }
@@ -136,8 +140,14 @@ export async function readObsidianSettings(vault: string): Promise<ObsidianSetti
   return { corePlugins: corePlugins.sort(), plugins, files };
 }
 
-/** The export file's content, from the settings file and its vault. */
-export async function exportSettings(configPath: string, opts: { includeClientSecret?: boolean; now?: Date } = {}): Promise<SettingsExport> {
+/** This PC's state folder, also when the settings have problems: an import may be what puts them right. */
+export async function stateDirOf(configPath: string): Promise<string> {
+  const { stateDir } = JSON.parse(await fs.readFile(configPath, 'utf8'));
+  return typeof stateDir === 'string' && stateDir ? stateDir : localDataDir();
+}
+
+/** The export file's content, from the settings file and its vault, and the sections' from `stateDir`. */
+export async function exportSettings(configPath: string, opts: { stateDir?: string; includeClientSecret?: boolean; now?: Date } = {}): Promise<SettingsExport> {
   const raw = JSON.parse(await fs.readFile(configPath, 'utf8'));
   const settings = structuredClone(raw);
   for (const k of LOCAL_FIELDS) delete settings[k];
@@ -150,6 +160,7 @@ export async function exportSettings(configPath: string, opts: { includeClientSe
     version: PC_VERSION,
     includesClientSecret,
     settings,
+    ...(opts.stateDir ? { sections: await sectionSettings(opts.stateDir) } : {}),
     obsidian: typeof raw.vaultPath === 'string' ? await readObsidianSettings(raw.vaultPath) : null,
   };
 }
@@ -238,7 +249,7 @@ export interface ImportPreview {
 }
 
 /** What importing `data` would do, without doing it. */
-export async function previewImport(configPath: string, data: unknown): Promise<ImportPreview | { ok: false; error: string }> {
+export async function previewImport(configPath: string, data: unknown, stateDir?: string): Promise<ImportPreview | { ok: false; error: string }> {
   const parsed = parseExport(data);
   if ('error' in parsed) return { ok: false, error: parsed.error };
   const local = JSON.parse(await fs.readFile(configPath, 'utf8'));
@@ -248,6 +259,7 @@ export async function previewImport(configPath: string, data: unknown): Promise<
   if ((local.theme ?? 'system') !== (next.theme ?? 'system')) changes.push('Theme');
   if ((local.tray ?? true) !== (next.tray ?? true) && !changes.includes('General')) changes.push('General');
   if (((local.notesIn ?? 'notesbook') !== (next.notesIn ?? 'notesbook') || (local.openIn ?? 'window') !== (next.openIn ?? 'window')) && !changes.includes('General')) changes.push('General');
+  if (stateDir && parsed.file.sections && differingPaths(await sectionSettings(stateDir), await withSections(stateDir, parsed.file.sections)).length) changes.push('Sections');
   const here = typeof local.vaultPath === 'string' ? await readObsidianSettings(local.vaultPath) : null;
   return {
     ok: errors.length === 0,
@@ -263,15 +275,18 @@ export async function previewImport(configPath: string, data: unknown): Promise<
 
 /**
  * Imports `data`: NotesBook's settings become the file's, keeping this PC's own (the previous file is kept as
- * config.json.bak). Refused if the settings file changed since `version` (from previewImport).
+ * config.json.bak), and the sections' in `stateDir` too. Refused if the settings file changed since `version` (from
+ * previewImport).
  */
-export async function applyImport(configPath: string, data: unknown, version: string): Promise<SaveResult | { ok: false; error: string }> {
+export async function applyImport(configPath: string, data: unknown, version: string, stateDir?: string): Promise<SaveResult | { ok: false; error: string }> {
   const parsed = parseExport(data);
   if ('error' in parsed) return { ok: false, error: parsed.error };
-  return editSettings(configPath, (raw) => {
+  const saved = await editSettings(configPath, (raw) => {
     if (hash(raw) !== version) return 'conflict';
     const { next } = importedSettings(raw, parsed.file);
     for (const k of Object.keys(raw)) delete raw[k];
     Object.assign(raw, next);
   });
+  if (saved.ok && stateDir && parsed.file.sections) await importSections(stateDir, parsed.file.sections);
+  return saved;
 }

@@ -74,7 +74,7 @@ export function renderGeneral() {
         tr`The agenda, event notes, the review and the warnings, from the next refresh. Notes already written keep their text, and the event notes' property names don't change.`)),
     group('backup', tr`Backup`, () => g.backupFolder?.trim() || tr`Off`,
       field(tr`Backup folder`, 'backupFolder', text('backupFolder', s.backupFolder ?? ''),
-        tr`Once a day, the whole vault is copied to a new folder in this one. Choose another disk if you can: a copy on the same one is lost with it. Outside the vault; empty: no copies.`),
+        tr`Once a day, the whole vault and these settings are copied to a new folder in this one. Choose another disk if you can: a copy on the same one is lost with it. Outside the vault; empty: no copies.`),
       field(tr`Copies to keep`, 'backupKeep', keep, tr`The oldest are deleted when there are more.`),
       el('p', { class: 'hint', id: 'backup-state' })),
     group('service', tr`Service`, () => tr`Every ${g.refreshMinutes ?? 5} min · tray icon ${g.tray === false ? tr`off` : tr`on`}`,
@@ -166,8 +166,14 @@ export async function importSettingsFile(file) {
   if (!(await confirmDialog(tr`Import these settings?`, body, tr`Import`))) return;
   const r = await api('POST', '/api/settings/import', { file: data, version: v.version });
   if (r.status === 200) {
+    const text = tr`Imported. Sign in to each Google account on this PC if the Google screen asks. The service uses the settings at its next refresh.`;
+    // The notebook starts again with the file's sections and language, and says it then.
+    if (v.changes.includes('Sections') && $('#own-look')) {
+      sessionStorage.setItem('said', JSON.stringify({ text, left: [] }));
+      return location.reload();
+    }
     await loadAll();
-    showToast(tr`Imported. Sign in to each Google account on this PC if the Google screen asks. The service uses the settings at its next refresh.`);
+    showToast(text);
   } else if (r.status === 409) {
     showToast(tr`Not imported: the settings were changed elsewhere meanwhile. Try again.`, 'err');
   } else {

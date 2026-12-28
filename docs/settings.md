@@ -268,20 +268,24 @@ another place leads to.
   ever touched. If the vault suddenly has less than half of the files, the last copy from before that is kept too.
 - **How much room:** the notes are copied each day. On a disk formatted as NTFS, an image or a PDF that hasn't changed takes
   up room only once, though each copy shows it.
+- **The settings:** each copy also has NotesBook's, in `NotesBook settings.json`: the same file as **Export settings…** (see
+  Moving to another PC, below), without the OAuth client secret.
 - **When it fails**, the same screen says why, and NotesBook tries again every hour. After two days without a copy, it warns you
   as it does of anything else that needs you.
 
 **To get a note back**, open the folder of a day before you lost it, and copy the note to its place in the vault. To look around
 first, open that folder in Obsidian, with **Open folder as vault**. Don't move or change what is in a copy: copy from it.
 
-Your settings and sign-ins aren't in the vault, so they aren't in the copies: see the next part.
+**To get everything back**, on a new PC say, copy a day's folder to where the vault should be, open it in Obsidian, go through
+NotesBook's setup with that folder, and choose its `NotesBook settings.json` in **Import settings…**. The sign-ins, the OAuth client secret and
+the keys for TMDB, IGDB and Linear are never in the copies: sign in and type those again.
 
 ## Moving to another PC
 
 In **Settings → Advanced → Move to another PC** (without the notebook, on the General screen), **Export settings…** saves a
 file with the settings of the screens: accounts and calendars, task lists, vault structure, habits, apps, notifications,
-the language of the notes and the Google OAuth client ID. It has no Google sign-ins, no key for TMDB, IGDB or Linear, and not
-this PC's vault, APK and backup folders. The order and the colours of the sections aren't in it either. The OAuth client secret is only in it when you tick **Include
+the language of the notes, the Google OAuth client ID, and the sections' order, colours, pages and templates. It has no Google sign-ins, no key for TMDB, IGDB or Linear, and not
+this PC's vault, APK and backup folders. The OAuth client secret is only in it when you tick **Include
 the Google OAuth client secret**: then keep the file like a password.
 
 The file also has the vault's Obsidian settings: the core plugins that are on, each community plugin (its version,
@@ -296,7 +300,7 @@ same place, **Import settings…** and choose the file. Before anything changes,
   here, and each setting that differs.
 
 **Import** replaces NotesBook's settings with the file's. This PC keeps its vault, APK and backup folders, and its own OAuth
-client secret unless the file has one. The previous settings are kept as `config.json.bak`. Importing never changes
+client secret unless the file has one. The previous settings are kept as `config.json.bak`, and the sections' as `notebook.json.bak` in the state folder. Importing never changes
 Obsidian's settings: change what it lists in Obsidian. Then sign in to each Google account on the Google screen.
 
 From a clone of the repository, the same with:

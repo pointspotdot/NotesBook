@@ -34,7 +34,7 @@ import { loadState, saveState } from './state.ts';
 import { refresh } from './sync.ts';
 import { VaultIO } from './vault/io.ts';
 import { vaultFile } from './vault/roles.ts';
-import { applyImport, exportSettings, previewImport } from './settings/transfer.ts';
+import { applyImport, exportSettings, previewImport, stateDirOf } from './settings/transfer.ts';
 import { addTaskLists } from './settings/save.ts';
 import { vaultRescans } from './syncthing.ts';
 
@@ -117,8 +117,9 @@ function openBrowser(url: string): void {
 async function settingsCommand(configPath: string, args: Args): Promise<void> {
   const [action, file] = args.positional;
   if (!file || (action !== 'export' && action !== 'import')) throw new Error('Usage: settings export <file> [--with-secret] | settings import <file> [--dry-run]');
+  const stateDir = await stateDirOf(configPath);
   if (action === 'export') {
-    const out = await exportSettings(configPath, { includeClientSecret: args.withSecret });
+    const out = await exportSettings(configPath, { stateDir, includeClientSecret: args.withSecret });
     await fs.writeFile(file, JSON.stringify(out, null, 2) + '\n');
     const plugins = out.obsidian?.plugins.length ?? 0;
     console.log(`Settings written to ${file}, with the settings of ${plugins} Obsidian plugin${plugins === 1 ? '' : 's'}.`);
@@ -131,7 +132,7 @@ async function settingsCommand(configPath: string, args: Args): Promise<void> {
   } catch (e) {
     throw new Error(`Could not read ${file}: ${(e as Error).message}`);
   }
-  const p = await previewImport(configPath, data);
+  const p = await previewImport(configPath, data, stateDir);
   if ('error' in p) throw new Error(p.error);
   console.log(`Settings exported ${p.exportedAt}. Changes: ${p.changes.length ? p.changes.join(', ') : 'none'}.`);
   for (const n of p.notes) console.log(`Note: ${n}`);
@@ -141,7 +142,7 @@ async function settingsCommand(configPath: string, args: Args): Promise<void> {
   }
   if (!p.ok) throw new Error(`Not imported: ${p.errors.map((e) => e.message).join(' ')}`);
   if (args.dryRun) return void console.log('[dry-run] Nothing was changed.');
-  const r = await applyImport(configPath, data, p.version);
+  const r = await applyImport(configPath, data, p.version, stateDir);
   if (!r.ok) throw new Error('error' in r ? r.error : 'conflict' in r && r.conflict ? 'The settings changed while importing: try again.' : `Not imported: ${r.errors.map((e) => e.message).join(' ')}`);
   console.log(`Imported. The previous settings are kept as ${configPath}.bak. Sign in to each Google account on this PC if it asks.`);
 }

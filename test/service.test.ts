@@ -331,6 +331,9 @@ test('with a backup folder, the vault is copied after the refresh, once; a noteb
   const s = (await start({ now: () => new Date(2026, 11, 28, 9) }))!;
   for (let i = 0; i < 100 && !logs.some((l) => l.startsWith('Backup of the vault')); i++) await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(await fs.readdir(copies), ['NotesBook 2026-12-28']);
+  const file = JSON.parse(await fs.readFile(path.join(copies, 'NotesBook 2026-12-28', 'NotesBook settings.json'), 'utf8'));
+  assert.deepEqual([file.kind, file.settings.oauth.clientSecret, file.settings.backupFolder], ['notesbook-settings', undefined, undefined]);
+  assert.ok(file.settings.oauth.clientId && file.sections);
   await callService(path.join(dir, 'state'), 'POST', '/refresh');
   await s.refreshed();
   await s.stop();

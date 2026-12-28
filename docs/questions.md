@@ -215,7 +215,7 @@ Open **Trash**, behind **More** (on the phone too), and choose **Put back**. If 
 ### How do I keep a backup of my notes?
 
 In **Settings → Advanced → Backup**, write a folder, on another disk if you can, and save. NotesBook copies the whole vault to
-it once a day and keeps the newest 14 copies. To get a note back, open the folder of an earlier day and copy the note to your
+it once a day, with its own settings, and keeps the newest 14 copies. To get a note back, open the folder of an earlier day and copy the note to your
 vault. [A backup of the vault](settings.md#a-backup-of-the-vault) says more.
 
 ### How do I move to another PC?

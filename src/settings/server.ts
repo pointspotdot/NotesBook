@@ -48,7 +48,7 @@ import { readLogTail } from './logTail.ts';
 import { logPath } from '../log.ts';
 import { checkVault } from './vaultCheck.ts';
 import { readBackups } from '../backup.ts';
-import { applyImport, exportSettings, previewImport, readObsidianSettings } from './transfer.ts';
+import { applyImport, exportSettings, previewImport, readObsidianSettings, stateDirOf } from './transfer.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(here, '..', '..');
@@ -408,13 +408,13 @@ export class SettingsPage {
       }
       case route === 'POST /api/settings/export':
         // The client secret only when asked for (a POST: only the page itself can ask).
-        return json(200, await exportSettings(deps.configPath, { includeClientSecret: body?.includeClientSecret === true, now }));
+        return json(200, await exportSettings(deps.configPath, { stateDir: await stateDirOf(deps.configPath), includeClientSecret: body?.includeClientSecret === true, now }));
       case route === 'POST /api/settings/import/preview': {
-        const r = await previewImport(deps.configPath, body?.file);
+        const r = await previewImport(deps.configPath, body?.file, await stateDirOf(deps.configPath));
         return json('error' in r ? 400 : 200, r);
       }
       case route === 'POST /api/settings/import': {
-        const r = await applyImport(deps.configPath, body?.file, String(body?.version ?? ''));
+        const r = await applyImport(deps.configPath, body?.file, String(body?.version ?? ''), await stateDirOf(deps.configPath));
         if (r.ok) deps.refresh();
         return json(r.ok ? 200 : (r as any).conflict ? 409 : 400, r);
       }

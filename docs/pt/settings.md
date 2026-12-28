@@ -286,6 +286,8 @@ leva uma ligação para outro sítio.
   dessa pasta se mexe. Se o vault ficar de repente com menos de metade dos ficheiros, a última cópia de antes disso também fica.
 - **Quanto espaço:** as notas são copiadas todos os dias. Num disco NTFS, uma imagem ou um PDF que não mudou só ocupa espaço uma
   vez, embora apareça em todas as cópias.
+- **As definições:** cada cópia tem também as do NotesBook, em `NotesBook settings.json`: o mesmo ficheiro que **Exportar
+  definições…** guarda (vê Mudar para outro PC, abaixo), sem o segredo de cliente OAuth.
 - **Quando falha**, o mesmo ecrã diz porquê, e o NotesBook volta a tentar de hora a hora. Ao fim de dois dias sem cópia, avisa-te
   como de tudo o que precisa de ti.
 
@@ -293,14 +295,17 @@ leva uma ligação para outro sítio.
 primeiro o que lá está, abre essa pasta no Obsidian, com **Open folder as vault**. Não mudes nem tires nada de uma cópia: copia
 a partir dela.
 
-As tuas definições e sessões não estão no vault, por isso não vão nas cópias: vê a parte seguinte.
+**Para recuperar tudo**, num PC novo, por exemplo, copia a pasta de um dia para onde o vault deve ficar, abre-a no Obsidian,
+passa pela preparação do NotesBook com essa pasta, e escolhe o `NotesBook settings.json` dela em **Importar definições…**. As
+sessões, o segredo de cliente OAuth e as chaves do TMDB, do IGDB e do Linear nunca vão nas cópias: inicia sessão e escreve-as
+outra vez.
 
 ## Mudar para outro PC
 
 Em **Definições → Avançado → Mudar de PC** (sem o caderno, no ecrã Geral), **Exportar definições…** guarda um ficheiro com as
 definições dos ecrãs: contas e calendários, listas de tarefas, estrutura do vault, hábitos, apps, notificações, a língua
-das notas e o ID de cliente OAuth da Google. Não tem as sessões da Google, nem as chaves do TMDB, do IGDB ou do Linear, nem as
-pastas do vault, do APK e das cópias deste PC. A ordem e as cores dos separadores também não vão. O segredo de cliente OAuth só lá está quando
+das notas, o ID de cliente OAuth da Google, e a ordem, as cores, as páginas e os modelos dos separadores. Não tem as sessões da Google, nem as chaves do TMDB, do IGDB ou do Linear, nem as
+pastas do vault, do APK e das cópias deste PC. O segredo de cliente OAuth só lá está quando
 marcas **Incluir o segredo de cliente OAuth da Google**: nesse caso, guarda o ficheiro como uma palavra-passe.
 
 O ficheiro tem também as definições do Obsidian do vault: os plugins de base que estão ligados, cada plugin da
@@ -317,7 +322,7 @@ definições…** e escolhe o ficheiro. Antes de mudar alguma coisa, mostra:
 
 **Importar** substitui as definições do NotesBook pelas do ficheiro. Este PC mantém as suas pastas do vault, do APK e das
 cópias, e o seu segredo de cliente OAuth, a não ser que o ficheiro traga um. As definições anteriores ficam em
-`config.json.bak`. Importar nunca muda as definições do Obsidian: muda no Obsidian o que ele listar. Depois inicia
+`config.json.bak`, e as dos separadores em `notebook.json.bak`, na pasta do estado. Importar nunca muda as definições do Obsidian: muda no Obsidian o que ele listar. Depois inicia
 sessão em cada conta no ecrã Google.
 
 A partir de um clone do repositório, o mesmo com:
