@@ -11,7 +11,8 @@ data class DeckPlace(val note: String, val group: String, val suit: String?)
 data class DeckFolder(val folder: String, val name: String, val kind: String, val habit: String?, val notes: List<DeckPlace>)
 
 /** What the draws' page needs of the PC, which knows the decks and their order (src/notebookSpirit.ts). [keys]: the days' properties, each with its habit's. */
-data class SpiritFolders(val decks: List<DeckFolder>, val keys: List<Pair<String, String>>, val wheel: String?, val practices: String?, val study: String?) {
+data class SpiritFolders(val decks: List<DeckFolder>, val keys: List<Pair<String, String>>, val wheel: String?, val practices: String?, val study: String?,
+    /** What is celebrated, for the notes that don't say it. */ val about: Map<String, String> = emptyMap()) {
     companion object {
         fun of(said: Any?, inside: (String) -> Boolean): SpiritFolders? {
             val s = said as? Map<*, *> ?: return null
@@ -26,6 +27,7 @@ data class SpiritFolders(val decks: List<DeckFolder>, val keys: List<Pair<String
                 },
                 (s["keys"] as? List<*>).orEmpty().mapNotNull { k -> (k as? List<*>)?.filterIsInstance<String>()?.takeIf { it.size == 2 }?.let { it[0] to it[1] } },
                 path(s, "wheel"), path(s, "practices"), path(s, "study"),
+                (s["about"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String && inside(k)) k to v else null }.toMap(),
             )
         }
     }
@@ -35,6 +37,7 @@ data class SpiritFolders(val decks: List<DeckFolder>, val keys: List<Pair<String
 data class SpiritNote(
     val path: String, val guide: Boolean, val sign: String, val cover: String?, /** When a sabbat is, as written. */ val whenSaid: String, val celebrated: String?,
     val date: LocalDate?, val type: String, val moon: String, /** What's being studied; null without the line for it. */ val studying: String?,
+    /** The note's first paragraph. */ val about: String = "",
 )
 
 /** A rune or a card, and on how many days it was drawn. */
@@ -45,8 +48,8 @@ data class Deck(val folder: String, val name: String, val kind: String, val all:
     val whole get() = all.size >= (mapOf("runes" to 24, "tarot" to 78)[kind] ?: Int.MAX_VALUE)
 }
 /** [year]: the one a celebration written today is most likely of. */
-data class Sabbat(val path: String, val name: String, val next: LocalDate?, val around: Boolean, val year: Int, val said: String, val last: String?)
-data class Practice(val path: String, val name: String, val date: LocalDate?, val type: String, val moon: String)
+data class Sabbat(val path: String, val name: String, val next: LocalDate?, val around: Boolean, val year: Int, val said: String, val last: String?, /** What is celebrated. */ val about: String)
+data class Practice(val path: String, val name: String, val date: LocalDate?, val type: String, val moon: String, val about: String)
 data class SpiritPage(val decks: List<Deck>, val wheel: List<Sabbat>?, val practices: List<Practice>?, /** The last changed first. */ val study: List<String>?, /** The note with the line, and what it says. */ val studying: Pair<String, String>?) {
     /** The notes that have a place of their own on the page. */
     val placed get() = decks.flatMap { d -> d.all.map { it.path } } + wheel.orEmpty().map { it.path } + practices.orEmpty().map { it.path } + study.orEmpty()
@@ -65,7 +68,7 @@ object Spirit {
     private val CELEBRATIONS = Regex("^(celebrations?|celebracao|celebracoes)$")
     private val STUDYING = Regex("""^(\s*[-*+]\s+(?:Studying|Estudo agora|A estudar)\s*:)[ \t]*(.*)$""", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
     private val READINGS = Regex("^(readings?|spreads?|tiragens|tiragem|leituras?)$")
-    private val AROUND = Regex("around|about|cerca|solst|equin|~", RegexOption.IGNORE_CASE)
+    private val AROUND = Regex("around|about|cerca|volta de|solst|equin|~", RegexOption.IGNORE_CASE)
     private val A_DAY = Regex("""\d{1,2}(?:[/.-]\d{1,2}|(?: de)? \p{L}{3,})""")
 
     fun read(path: String, text: String, dateKey: String?, coverKey: String?): SpiritNote {
@@ -79,6 +82,7 @@ object Spirit {
             part?.let { p -> seen.subList(p.from, p.to).firstNotNullOfOrNull { Regex("""^###\s+(\d{4}.*)$""").find(it) } }?.let { DayNote.plain(it.groupValues[1]) },
             Regex("""\d{4}-\d{2}-\d{2}""").find(Games.name(path))?.value?.let(Crafts::date) ?: Crafts.date(dateKey?.let { said(listOf(it)) }.orEmpty().take(10)),
             said(listOf("type")), said(MOONS), STUDYING.find(HealthNotes.withoutAsides(text).replace("\r\n", "\n"))?.let { it.groupValues[2].trim() },
+            HealthNotes.about(text),
         )
     }
 
@@ -125,12 +129,12 @@ object Spirit {
                     its.take(8).map { DrawnDay(it.first, it.second) }, its.firstOrNull()?.third ?: d.habit,
                 )
             },
-            f.wheel?.let { w -> inside(w).filter { '/' !in it.path.removePrefix("$w/") }.map { sabbat(it, today) }.sortedWith(compareBy<Sabbat> { it.next ?: LocalDate.MAX }.thenComparator { a, b -> ScreenText.natural(a.name, b.name) }) },
+            f.wheel?.let { w -> inside(w).filter { '/' !in it.path.removePrefix("$w/") }.map { sabbat(it, today, it.about.ifEmpty { f.about[it.path].orEmpty() }) }.sortedWith(compareBy<Sabbat> { it.next ?: LocalDate.MAX }.thenComparator { a, b -> ScreenText.natural(a.name, b.name) }) },
             f.practices?.let { p ->
                 fun day(n: SpiritNote) = n.date ?: java.time.Instant.ofEpochMilli(changed[n.path] ?: 0).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                 inside(p).sortedWith(compareByDescending<SpiritNote> { day(it) }.thenComparing({ it.path }, last)).map { n ->
                     val name = Games.name(n.path)
-                    Practice(n.path, n.date?.let { name.replace("$it", "").replace(Regex("""^[\s_.–-]+|[\s_–-]+$"""), "") }?.ifEmpty { null } ?: name, n.date, n.type, n.moon)
+                    Practice(n.path, n.date?.let { name.replace("$it", "").replace(Regex("""^[\s_.–-]+|[\s_–-]+$"""), "") }?.ifEmpty { null } ?: name, n.date, n.type, n.moon, n.about)
                 }
             },
             f.study?.let { s -> notes.map { it.path }.filter { it.startsWith("$s/") }.sortedWith(last) },
@@ -138,9 +142,9 @@ object Spirit {
         )
     }
 
-    private fun sabbat(n: SpiritNote, today: LocalDate): Sabbat {
+    private fun sabbat(n: SpiritNote, today: LocalDate, about: String): Sabbat {
         val next = A_DAY.findAll(n.whenSaid).firstNotNullOfOrNull { People.next(it.value, today) }?.date
-        return Sabbat(n.path, Games.label(Games.name(n.path)), next, AROUND.containsMatchIn(n.whenSaid), (next ?: today).year - if (next != null && next > today.plusDays(14)) 1 else 0, n.whenSaid, n.celebrated)
+        return Sabbat(n.path, Games.label(Games.name(n.path)), next, AROUND.containsMatchIn(n.whenSaid), (next ?: today).year - if (next != null && next > today.plusDays(14)) 1 else 0, n.whenSaid, n.celebrated, about)
     }
 
     // --- Writing ----------------------------------------------------------------------------------------------------------------

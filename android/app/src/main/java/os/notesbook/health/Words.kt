@@ -12,7 +12,7 @@ data class SpiritWords(
     val runes: String, val lately: String, val aett: (String) -> String, val cameUp: (Int) -> String, val count: String, val daysDrawn: String, val notDrawn: String,
     val suits: Map<String, String>, val none: Map<String, String>, val keep: (String) -> String,
     val wheel: String, val next: String, val around: String, val addCelebration: String, val sabbat: String, val year: String, val whatDid: String,
-    val practices: String, val practiceKind: String, val study: String, val studying: String,
+    val practices: String, val practiceKind: String, val study: String, val studying: String, val celebrations: String, val whatItIs: String,
 )
 
 /** What the page of an association or a job says. */
@@ -321,7 +321,7 @@ data class Words(
                 mapOf("major" to "Major arcana", "wands" to "Wands", "cups" to "Cups", "swords" to "Swords", "pentacles" to "Pentacles"),
                 mapOf("runes" to "No runes yet: each one is a note here.", "other" to "Nothing here yet: each one is a note.", "cards" to "No cards yet: each one is a note here."),
                 { "To keep what you draw each day, make a habit of the text type called “$it” on the PC." },
-                "Wheel of the year", "Next", "around", "+ Celebration", "Which sabbat", "Year", "What I did", "Practices", "Type (optional)", "Study", "Studying",
+                "Wheel of the year", "Next", "around", "+ Celebration", "Which sabbat", "Year", "What I did", "Practices", "Type (optional)", "Study", "Studying", "Celebrations", "What it is, in a line or two (optional)",
             ),
             AreaWords(
                 "Nothing with a day ahead.", "Inbox", "Projects", "Roles", mapOf("events" to "Past events", "meetings" to "Meetings", "writing" to "Writing", "ideas" to "Ideas"),
@@ -455,7 +455,7 @@ data class Words(
                 mapOf("major" to "Arcanos maiores", "wands" to "Paus", "cups" to "Copas", "swords" to "Espadas", "pentacles" to "Ouros"),
                 mapOf("runes" to "Ainda sem runas: cada uma é uma nota aqui.", "other" to "Ainda sem nada: cada coisa é uma nota aqui.", "cards" to "Ainda sem cartas: cada uma é uma nota aqui."),
                 { "Para guardar o que tiras em cada dia, cria no PC um hábito do tipo texto chamado “$it”." },
-                "Roda do ano", "A seguir", "por volta de", "+ Celebração", "Que sabbat", "Ano", "O que fiz", "Práticas", "Tipo (opcional)", "Estudo", "A estudar",
+                "Roda do ano", "A seguir", "por volta de", "+ Celebração", "Que sabbat", "Ano", "O que fiz", "Práticas", "Tipo (opcional)", "Estudo", "A estudar", "Celebrações", "O que é, numa linha ou duas (opcional)",
             ),
             AreaWords(
                 "Nada com data pela frente.", "Inbox", "Projetos", "Papéis", mapOf("events" to "Eventos passados", "meetings" to "Reuniões", "writing" to "Escrita", "ideas" to "Ideias"),

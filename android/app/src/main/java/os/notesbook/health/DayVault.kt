@@ -1068,13 +1068,13 @@ class DayVault(private val context: Context, private val tree: Uri) {
     }
 
     /** Makes a note of one of the kinds the divider's page makes, in its folder. Returns its path. */
-    fun create(make: Make, title: String, date: LocalDate): String = synchronized(LOCK) {
+    fun create(make: Make, title: String, date: LocalDate, about: String = ""): String = synchronized(LOCK) {
         val template = make.templateText ?: make.template?.let { read(it) ?: throw NoTemplate() }.orEmpty()
         val dir = folder(make.folder)
         val now = LocalTime.now()
         val name = free(dir, make.name(title, date))
         if (make.once && name != title) throw NameTaken()
-        writeNew(dir, name, make.text(template, name, date, now, layout?.dateFormat, layout?.timeFormat))
+        writeNew(dir, name, HealthNotes.withAbout(make.text(template, name, date, now, layout?.dateFormat, layout?.timeFormat), about))
         return "${make.folder}/$name.md"
     }
 

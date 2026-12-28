@@ -2371,7 +2371,7 @@ function deckPart(d, all, today, choices, changed) {
   // A sign, or its picture, or its first letter.
   const face = (x) => picture(x.sign ? null : x.cover, 'card-face', () => el('span', { class: 'rune-sign', text: x.sign || x.name.replace(/^\d+\W+/, '')[0] || x.name[0] }));
   return [
-    el('h2', { text: d.kind === 'runes' ? w.runes : d.name }), card, wrong,
+    card, wrong,
     d.habit || book.readOnly ? null : el('p', { class: 'soft small' }, `${w.keepDrawn(d.name)} `, el('a', { href: '#/habits', text: w.toHabits })),
     lately.length ? el('p', { class: 'runes-lately' }, el('span', { class: 'soft small', text: w.runesLately }), lately.map((x) => el('a', { href: to.note(x.day), 'aria-label': `${shortDay(localDay(x.date))}: ${its.get(x.note).name}` },
       el('span', { class: 'soft small', text: shortDay(localDay(x.date)) }), ` ${[its.get(x.note).sign, its.get(x.note).name].filter(Boolean).join(' ')}`))) : null,
@@ -2392,7 +2392,7 @@ async function showSpirit(folder, mine) {
   const says = el('p', { class: 'status', role: 'status' });
   const typed = keepsTyped(says);
   const input = (name, attrs = {}) => el('input', { type: 'text', maxlength: 200, 'aria-label': name, placeholder: name, autocomplete: 'off', ...attrs });
-  const part = (name, ...inside) => el('section', {}, el('h2', { text: name }), ...inside);
+  const others = (name, ...inside) => el('section', {}, el('h2', { text: name }), ...inside);
 
   const drawnFrom = p.decks.map(() => el('section', {}));
   const drawDecks = ([{ decks }, today, choices]) => decks.forEach((d, i) => drawnFrom[i]?.replaceChildren(...deckPart(d, decks, today, choices, async () => {
@@ -2406,6 +2406,7 @@ async function showSpirit(folder, mine) {
   };
   const [date, moon, kind, title] = [el('input', { type: 'date', 'aria-label': w.itsDay, title: w.itsDay, value: dayOf(new Date()), required: true }),
     el('select', { 'aria-label': w.moonPhase, title: w.moonPhase }, p.moon.names.map((n) => el('option', { value: n, text: `🌙 ${n}` }))), input(w.practiceKind, { maxlength: 60 }), input(w.practiceName, { maxlength: 80 })];
+  const what = input(w.practiceAbout, { maxlength: 1000, class: 'what-it-is' });
   moon.selectedIndex = p.moon.today;
   date.addEventListener('change', async () => {
     const on = date.value;
@@ -2413,8 +2414,8 @@ async function showSpirit(folder, mine) {
     if (said && date.value === on) moon.selectedIndex = said.phase;
   });
   const practice = asking(w.addPractice, async () => {
-    location.hash = to.note((await ask('/api/notebook/add-practice', { divider: folder, title: title.value, date: date.value, type: kind.value, moon: moon.value })).note);
-  }, title, date, kind, moon);
+    location.hash = to.note((await ask('/api/notebook/add-practice', { divider: folder, title: title.value, date: date.value, type: kind.value, moon: moon.value, about: what.value })).note);
+  }, title, date, kind, moon, what);
 
   // The sabbat most likely being written about: the one that has just been, or is about to be.
   const near = p.wheel?.length ? p.wheel.reduce((a, b) => (nearness(b) < nearness(a) ? b : a)) : null;
@@ -2429,25 +2430,55 @@ async function showSpirit(folder, mine) {
 
   const sheetName = input(w.noteName, { maxlength: 80 });
   const studied = asking(w.addStudy, async () => { location.hash = to.note((await ask('/api/notebook/add-study', { divider: folder, title: sheetName.value })).note); }, sheetName);
-  const few = (all, how2) => {
-    const list = el('ul', { class: 'list' }, all.slice(0, SHOWN).map(how2));
+  const few = (all, how2, cls = 'list') => {
+    const list = el('ul', { class: cls }, all.slice(0, SHOWN).map(how2));
     const more = all.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(all.length), on: { click: () => {
       list.append(...all.slice(SHOWN).map(how2));
       more.remove();
     } } }) : null;
     return all.length ? [list, more] : [];
   };
+  // Which day it is, how far away the next one is, and what is celebrated; the whole line opens its note.
+  const day = (s) => (s.next ? `${s.around ? `${w.around} ` : ''}${localDay(s.next).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}` : s.when);
+  const told = (n, says, about, last, next) => el('li', { class: next ? 'next' : null }, el('div', { class: 'each-top' }, el('a', { class: 'title', href: to.note(n.note), text: n.name }), el(next ? 'strong' : 'span', { class: next ? 'small' : 'soft small', text: says })),
+    about ? el('p', { text: about }) : null, last ? el('span', { class: 'soft small', text: last }) : null);
+  const offered = (p.wheel ?? []).filter((s) => s.offered);
+  const failed = el('p', { class: 'status bad', role: 'status' });
+  const keepAbout = offered.length && !book.readOnly ? el('div', { class: 'keep-about' }, el('button', { type: 'button', class: 'button small', text: w.keepAbout(offered.length), on: { click: async (e) => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    failed.textContent = '';
+    try {
+      for (const s of offered) await ask('/api/notebook/explain', { note: s.note });
+      await again();
+    } catch (err) {
+      failed.textContent = err instanceof TypeError ? w.failed : err.message;
+      button.disabled = false;
+    }
+  } } }), el('p', { class: 'soft small', text: w.keepAboutWhy }), failed) : null;
+
+  const parts = [
+    ...p.decks.map((d, i) => [d.folder, d.kind === 'runes' ? w.runes : d.name, drawnFrom[i]]),
+    p.wheel && ['wheel', w.celebrations, el('section', {}, el('ol', { class: 'each-one' }, p.wheel.map((s, i) => (i === 0 && s.next ? told(s, `${w.nextUp} · ${day(s)} · ${w.toGo(daysTo(s.next))}`, s.about, s.last, true) : told(s, day(s), s.about, s.last)))),
+      p.wheel.length ? [celebrated.button, celebrated.form, celebrated.wrong] : null, keepAbout)],
+    p.practices && ['practices', w.practices, el('section', {}, ...few(p.practices, (n) => told({ ...n, name: n.name.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') || n.name }, [n.date ? shortDay(localDay(n.date)) : when(n.changed), n.type, n.moon && `🌙 ${n.moon}`].filter(Boolean).join(' · '), n.about), 'each-one'), practice.button, practice.form, practice.wrong)],
+    (p.study || p.studying) && ['study', w.study, el('section', {}, p.studying && (p.studying.text || !book.readOnly) ? el('label', { class: 'studying' }, el('span', { class: 'soft', text: w.studying }), typed.field(w.studying, p.studying.text, async (value, was) => {
+      await ask('/api/notebook/studying', { note: p.studying.note, value, was });
+    })) : null, says, ...few(p.study ?? [], (n) => row(n)), p.study ? [studied.button, studied.form, studied.wrong] : null)],
+  ].filter(Boolean);
+  // All of them are on the page, one showing: what is being typed in one stays while another is looked at.
+  const body = el('div', { id: 'parts', role: 'tabpanel' }, parts.map(([, , dom]) => dom));
+  const go = (key) => {
+    shown.set(folder, key);
+    parts.forEach(([k, , dom]) => { dom.hidden = k !== key; });
+    tabs.show(key);
+  };
+  const tabs = tabLine(w.whichPart, body, parts, go);
+  if (parts.length) go(parts.some(([k]) => k === shown.get(folder)) ? shown.get(folder) : parts[0][0]);
   turnTo(`in:${folder}`, colour(folder), folderTop(folder),
     p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
-    ...drawnFrom,
-    p.wheel ? part(w.wheel, el('ol', { class: 'wheel' }, p.wheel.map((s, i) => el('li', { class: i === 0 && s.next ? 'next' : '' }, el('a', { class: 'title', href: to.note(s.note), text: s.name }),
-      i === 0 && s.next ? el('strong', { class: 'small', text: `${w.nextUp} · ${s.around ? `${w.around} ` : ''}${localDay(s.next).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })} · ${w.toGo(daysTo(s.next))}` }) : el('span', { class: 'soft small', text: s.next ? `${s.around ? `${w.around} ` : ''}${localDay(s.next).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}` : s.when }),
-      s.last ? el('span', { class: 'small', text: s.last }) : null))), p.wheel.length ? [celebrated.button, celebrated.form, celebrated.wrong] : null) : null,
-    p.practices ? part(w.practices, ...few(p.practices, (n) => row({ ...n, name: n.name.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') || n.name }, { when: n.date ? shortDay(localDay(n.date)) : when(n.changed), under: [n.type, n.moon && `🌙 ${n.moon}`].filter(Boolean).join(' · ') })), practice.button, practice.form, practice.wrong) : null,
-    p.study || p.studying ? part(w.study, p.studying && (p.studying.text || !book.readOnly) ? el('label', { class: 'studying' }, el('span', { class: 'soft', text: w.studying }), typed.field(w.studying, p.studying.text, async (value, was) => {
-      await ask('/api/notebook/studying', { note: p.studying.note, value, was });
-    })) : null, says, ...few(p.study ?? [], (n) => row(n)), p.study ? [studied.button, studied.form, studied.wrong] : null) : null,
-    p.others.length ? part(w.otherNotes, el('ul', { class: 'list' }, p.others.map((n) => row(n)))) : null);
+    tabs.dom, body,
+    p.others.length ? others(w.otherNotes, el('ul', { class: 'list' }, p.others.map((n) => row(n)))) : null);
   live = typed.live;
 }
 const nearness = (s) => (s.next ? Math.min(daysTo(s.next), 365 - daysTo(s.next)) : 999);

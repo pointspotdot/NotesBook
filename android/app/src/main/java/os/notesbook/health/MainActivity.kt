@@ -3120,29 +3120,35 @@ class MainActivity : ComponentActivity() {
     private fun spirit(v: Notes, s: SpiritPage) {
         fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
         val w = words.spirit
-        for (d in s.decks) if (folding("deck ${d.folder}", if (d.kind == "runes") w.runes else d.name, 0)) deck(v, s, d, ::open)
-        s.wheel?.let { all ->
-            heading(w.wheel)
+        val parts = s.decks.map { (it.folder as String?) to (if (it.kind == "runes") w.runes else it.name) } + listOfNotNull(
+            ("wheel" to w.celebrations).takeIf { s.wheel != null }, ("practices" to w.practices).takeIf { s.practices != null }, ("study" to w.study).takeIf { s.study != null || s.studying != null },
+        )
+        if (parts.isEmpty()) return
+        val now = onlyKind?.takeIf { k -> parts.any { it.first == k } } ?: parts[0].first
+        tabs(parts, now) { onlyKind = it; redraw(v) }
+        // What is celebrated or done, and what it is; all of it opens the note.
+        fun told(says: String, name: String, about: String, last: String?, path: String, first: Boolean = false) = page.addView(noteRow(says, name) { open(path) }.apply {
+            (getChildAt(1) as TextView).setTypeface(null, Typeface.BOLD)
+            if (first) (getChildAt(0) as TextView).setTextColor(C.accent)
+            if (about.isNotEmpty()) addView(text(about, 15f).apply { setLineSpacing(0f, 1.15f) }, column(2))
+            last?.let { addView(text(it, 13f, soft), column(2)) }
+        }, column(4))
+        s.decks.find { it.folder == now }?.let { deck(v, s, it, ::open) }
+        if (now == "wheel") s.wheel?.let { all ->
             for ((i, x) in all.withIndex()) {
                 val first = i == 0 && x.next != null
                 val day = x.next?.let { n -> (if (x.around) "${w.around} " else "") + shortDay(n) }
-                val says = if (first) "${w.next} · $day · ${words.inDays(java.time.temporal.ChronoUnit.DAYS.between(v.today, x.next))}" else day ?: x.said
-                page.addView(noteRow(says, x.name) { open(x.path) }.apply {
-                    if (first) { (getChildAt(0) as TextView).setTextColor(C.accent); (getChildAt(1) as TextView).setTypeface(null, Typeface.BOLD) }
-                    x.last?.let { addView(text(it, 13f, soft)) }
-                }, column())
+                told(if (first) "${w.next} · $day · ${words.inDays(java.time.temporal.ChronoUnit.DAYS.between(v.today, x.next))}" else day ?: x.said, x.name, x.about, x.last, x.path, first)
             }
             s.near(v.today)?.let { near -> page.addView(Flow(this, dp(8)).apply { addView(pill(w.addCelebration, w.addCelebration) { askCelebration(all, near) }) }, column(8)) }
         }
-        s.practices?.let { all ->
-            heading(w.practices)
+        if (now == "practices") s.practices?.let { all ->
             some("practices ${v.divider.folder}", all, 6, v) { few ->
-                for (p in few) page.addView(noteRow(listOf(p.date?.let(::shortDay).orEmpty(), p.type, if (p.moon.isEmpty()) "" else "🌙 ${p.moon}").filter(String::isNotEmpty).joinToString(" · "), p.name) { open(p.path) }, column())
+                for (p in few) told(listOf(p.date?.let(::shortDay).orEmpty(), p.type, if (p.moon.isEmpty()) "" else "🌙 ${p.moon}").filter(String::isNotEmpty).joinToString(" · "), p.name, p.about, null, p.path)
             }
             v.divider.makes.find { it.kind == "practice" }?.let { m -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, m, w.practices)) }, column(8)) }
         }
-        if (s.study != null || s.studying != null) {
-            heading(w.study)
+        if (now == "study") {
             s.studying?.let { (note, now) ->
                 page.addView(text(w.studying, 14f, soft), column(8))
                 page.addView(typedBox("studying $note", w.studying, now, many = false) { vault, says -> vault.changeNote(note) { Spirit.withStudying(it, says, now) } }, column(4))
@@ -4503,9 +4509,11 @@ class MainActivity : ComponentActivity() {
         // What else is asked, and the property it goes in.
         val more = mapOf("appointment" to ("specialty" to words.specialty), "practice" to ("type" to words.spirit.practiceKind))[m.kind]
         val specialty = more?.let { (_, says) -> field().apply { hint = says } }
+        val about = if (m.kind == "practice") field().apply { hint = words.spirit.whatItIs } else null
         val below = if (specialty == null) day.takeIf { m.dated } else LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(specialty, column())
+            about?.let { addView(it, column(10)) }
             addView(day, column(10))
             phase?.let { addView(it, column(6)) }
         }
@@ -4516,7 +4524,7 @@ class MainActivity : ComponentActivity() {
             val its = specialty?.text?.toString()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
             val what = if (its.isEmpty()) m else m.copy(set = m.set + (more!!.first to DayNote.yaml(its)))
             lifecycleScope.launch {
-                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(what, title, date) } }
+                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(what, title, date, about?.text?.toString().orEmpty()) } }
                     .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it, writing = true)) }
             }
         }

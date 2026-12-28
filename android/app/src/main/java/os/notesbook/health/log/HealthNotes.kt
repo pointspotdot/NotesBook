@@ -48,6 +48,42 @@ object HealthNotes {
     /** The text with its asides blank: an example in one isn't an entry, and the places stay the same. */
     internal fun withoutAsides(text: String) = ASIDE.replace(text) { it.value.replace(Regex("[^\r\n]"), " ") }
 
+    /** Where a note's own text starts: after its properties and its title. */
+    private fun bodyFrom(lines: List<String>): Int {
+        val end = if (lines[0].trim() == "---") (1 until lines.size).firstOrNull { lines[it].trim() == "---" } ?: -1 else -1
+        val first = (end + 1 until lines.size).firstOrNull { lines[it].isNotBlank() }
+        return if (first != null && Regex("^#\\s").containsMatchIn(lines[first])) first + 1 else end + 1
+    }
+    private const val MOST = 300
+    private val PART = Regex("""^\s*(#{1,6}\s|```|~~~)""")
+    private val NO_PARAGRAPH = Regex("""^\s*([-*+]\s|\d+[.)]\s|>|\||!\[|<|-{3,}\s*$|[\p{L}\w -]+::)""")
+    private val MARKS = Regex("""^(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|[>|<]+\s*|!(?=\[))+""")
+
+    /** What a note says it is about: its first paragraph, when it comes before any other heading; as on the PC (src/noteParts.ts). */
+    fun about(text: String): String {
+        val lines = lines(withoutAsides(text))
+        val said = mutableListOf<String>()
+        for (l in lines.drop(bodyFrom(lines))) {
+            if (PART.containsMatchIn(l)) break
+            // A list, a quote, a table, a picture or a field isn't a paragraph.
+            if (l.isNotBlank() && !NO_PARAGRAPH.containsMatchIn(l)) said += l.trim() else if (said.isNotEmpty()) break
+        }
+        val whole = DayNote.plain(said.joinToString(" "))
+        return if (whole.length > MOST) whole.take(MOST - 1).trimEnd() + "…" else whole
+    }
+
+    /** The note with this as its first paragraph; all it had stays below. */
+    fun withAbout(text: String, about: String): String {
+        // What would make it a heading, a list or a quote goes.
+        val says = about.replace(Regex("\\s+"), " ").trim().take(1000).replace("%%", "%").replace(MARKS, "")
+        if (says.isEmpty()) return text
+        val lines = lines(text)
+        val at = bodyFrom(lines)
+        val rest = lines.drop(at).dropWhile(String::isBlank)
+        val titled = at > 0 && Regex("^#\\s").containsMatchIn(lines[at - 1])
+        return (lines.take(at) + (if (titled) listOf("") else emptyList()) + says + (if (rest.isEmpty()) listOf("") else listOf("") + rest)).joinToString(eol(text))
+    }
+
     internal class NotePart(val lines: MutableList<String>, val from: Int, val to: Int)
     internal fun part(text: String, heading: Regex): NotePart? {
         val seen = lines(withoutAsides(text))
