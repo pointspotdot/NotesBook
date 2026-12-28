@@ -344,7 +344,8 @@ aspeto das da Home:
 - **🎯 Hábitos:** cada hábito num relance, um sinal por dia num mês (como na revisão semanal) ou uma barra por mês num
   ano, tão alta como a parte dos dias feitos (· num mês sem notas diárias). Depois os dias feitos, a média num hábito
   de número, e a maior série de dias feitos, como "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · no máximo 6 dias seguidos" (num hábito
-  com meta semanal, as semanas inteiras do período que a cumpriram, e a maior série delas);
+  com meta semanal, as semanas inteiras do período que a cumpriram, e a maior série delas). Quando as tuas notas
+  diárias começaram a meio do período, os dias contam a partir da primeira, e os números no topo dizem desde quando;
 - **✅ Tarefas feitas:** as tarefas concluídas no período, por lista, de todas as contas que sincronizam tarefas (num
   ano, também o mês com mais). Uma tarefa marcada numa nota conta depois de ter sido enviada à Google; sem nenhuma
   conta a sincronizar tarefas, esta parte não existe;

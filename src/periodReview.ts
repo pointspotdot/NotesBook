@@ -104,6 +104,8 @@ export interface PeriodInput {
    * paths without .md), and how many of its daily notes have something written; left out, no cards.
    */
   cards?: { days: CalendarDay[]; written: number; monthNotes?: Record<string, string> };
+  /** The day the daily notes began, when it was after the period's first: its days count from there. */
+  since?: string;
   /** A month's periods, and the cycle each one that started in it closed (cycle.ts): when the vault reads the cycle. */
   cycle?: { periods: PeriodSpan[]; cycles: number[] };
 }
@@ -140,24 +142,27 @@ export function yearStrip(dates: string[], days: HabitDay[], notes: (string | nu
       out += '·';
       continue;
     }
-    const share = idx.filter((i) => days[i].done).length / idx.length;
+    // As in the days counted: one of rest, not done, doesn't lower it.
+    const counted = countedDays(idx.map((i) => days[i]));
+    const share = counted ? idx.filter((i) => days[i].done).length / counted : 0;
     out += BARS[Math.min(BARS.length - 1, Math.max(0, Math.ceil(share * BARS.length) - 1))];
   }
   return out;
 }
 
-/** Each habit over the period, from its daily notes (null: no note that day). */
-export function periodHabits(p: Period, habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>): PeriodInput['habits'] {
+/** Each habit over the period, from its daily notes (null: no note that day); the days before `since` don't count. */
+export function periodHabits(p: Period, habits: HabitDef[], notes: (string | null)[], thresholds: Map<string, number>, since = p.dates[0]): PeriodInput['habits'] {
+  const from = Math.max(0, p.dates.indexOf(since));
   return habits.map((h) => {
     const days = habitDays(h, notes, thresholds, p.dates);
     return {
       name: h.name,
       done: days.filter((d) => d.done).length,
-      days: countedDays(days),
+      days: countedDays(days.slice(from)),
       strip: p.kind === 'year' ? yearStrip(p.dates, days, notes) : habitStrip(h, days),
       average: habitAverage(h, days),
       best: bestStreak(days),
-      ...(h.perWeek ? { weeks: periodWeeks(h.perWeek, p.dates, days) } : {}),
+      ...(h.perWeek ? { weeks: periodWeeks(h.perWeek, p.dates.slice(from), days.slice(from)) } : {}),
     };
   });
 }
@@ -194,6 +199,8 @@ function cardCell(label: string, note: string | undefined, d: { habits?: number;
     count('✅', d.tasks),
   ].filter(Boolean).join('<br>');
 }
+
+const CARDS_IN_ROW = 6;
 
 /** A month's days as cards, a row a week from Monday (the days before the 1st and after the last, empty). */
 function monthCards(days: CalendarDay[], t: ReturnType<typeof texts>): string[] {
@@ -237,7 +244,7 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
   const numbers = [
     ...(tasksDone !== undefined ? [`✅ ${t.tasksDone(tasksDone)}`] : []),
     ...(r.events ? [`📅 ${t.events(r.events.count)}`] : []),
-    ...(r.cards ? [t.daysWritten(r.cards.written, p.dates.length)] : []),
+    ...(r.cards ? [`${t.daysWritten(r.cards.written, p.dates.length - (r.since ? p.dates.indexOf(r.since) : 0))}${r.since ? ` ${t.since(t.dayMonth(r.since))}` : ''}`] : []),
   ];
   const title = year ? p.key : `${t.monthsLong[Number(p.key.slice(5, 7)) - 1]} ${p.key.slice(0, 4)}`;
   out.push(`> [!calendar] 📊 ${title}`);
@@ -307,7 +314,11 @@ export function renderPeriodReview(p: Period, r: PeriodInput, language: Language
       const cover = cellCover(x.cover);
       return `${cover ? `${cover}<br>` : ''}**${cell(noteLink(x.note, x.name))}**<br>*${inlineText(x.type)}*`;
     });
-    out.push(q(`|${'  |'.repeat(cards.length)}`), q(`|${':-:|'.repeat(cards.length)}`), q(`| ${cards.join(' | ')} |`));
+    // A year has many: rows of them, that can be read without the snippet too (it leaves the empty cells out).
+    const wide = Math.min(CARDS_IN_ROW, cards.length);
+    while (cards.length % wide) cards.push('');
+    out.push(q(`|${'  |'.repeat(wide)}`), q(`|${':-:|'.repeat(wide)}`));
+    for (let i = 0; i < cards.length; i += wide) out.push(q(`| ${cards.slice(i, i + wide).join(' | ')} |`));
   }
 
   if (r.sessions?.length) {
@@ -492,7 +503,6 @@ export async function makePeriodReviews(ctx: Pick<RefreshContext, 'config' | 'io
   return out;
 }
 
-/** Fills each review's section (from makePeriodReviews). */
 /** A month's periods, and the cycle that ended with each one that started in it (from the one before). */
 export function monthCycle(c: Cycle, from: string, to: string): NonNullable<PeriodInput['cycle']> {
   const periods = periodsIn(c, from, to);
@@ -504,11 +514,24 @@ export function monthCycle(c: Cycle, from: string, to: string): NonNullable<Peri
   return { periods, cycles };
 }
 
+/** How long without a daily note before a period says that they began in it, and not that some days had none. */
+const BEFORE = 90;
+
+/** The day the daily notes began, when that was inside the period, after its first day. */
+export async function notesBegan(p: Period, notes: (string | null)[], noteOn: (date: string) => Promise<string | null>): Promise<string | undefined> {
+  const first = notes.findIndex((n) => n !== null);
+  if (first <= 0) return undefined;
+  const before = await Promise.all(Array.from({ length: BEFORE }, (_, i) => noteOn(addDays(p.dates[0], -1 - i))));
+  return before.some((n) => n !== null) ? undefined : p.dates[first];
+}
+
+/** Fills each review's section (from makePeriodReviews). */
 export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Period; rel: string }[], authFailed: Set<string>): Promise<void> {
   const { config, io, log } = ctx;
   const done = due.length ? await tasksDoneSince(ctx, due.map((d) => d.period.dates[0]).sort()[0], authFailed) : null;
   for (const { period, rel } of due) {
     const notes = await Promise.all(period.dates.map((d) => io.read(dailyNotePath(config, d))));
+    const since = await notesBegan(period, notes, (d) => io.read(dailyNotePath(config, d)));
     const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
     const starts = await periodEventStarts(ctx, period, authFailed);
     // The cards: each day's note, habits and project from the vault; its events and tasks done from what's read above.
@@ -531,7 +554,8 @@ export async function fillPeriodReviews(ctx: RefreshContext, due: { period: Peri
     const lines = renderPeriodReview(period, {
       ...(cycle ? { cycle: monthCycle(cycle, period.dates[0], period.dates.at(-1)!) } : {}),
       cards: { days, written: notes.filter(journalWritten).length, monthNotes },
-      habits: periodHabits(period, config.habits, notes, thresholds),
+      habits: periodHabits(period, config.habits, notes, thresholds, since),
+      ...(since ? { since } : {}),
       tasks: done && periodTasks(period, done),
       projects: await periodProjects(period, config, io),
       making: madeIn(period.dates, notes),

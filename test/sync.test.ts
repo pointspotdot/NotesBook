@@ -1209,9 +1209,9 @@ test('in the first week of a month, the month before gets its review, from the v
   await run();
   const file = path.join(vault, REVIEWS, '2026-11 Revisão.md');
   const text = await fs.readFile(file, 'utf8');
-  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n> [!calendar] 📊 Novembro 2026\n> ✅ 1 tarefa feita · 📅 3 eventos · ✍️ 0/30 dias escritos\n> 🔥 Dias mais cheios · ter 03/11 (2)\n>\n> | seg |'), text);
+  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n> [!calendar] 📊 Novembro 2026\n> ✅ 1 tarefa feita · 📅 3 eventos · ✍️ 0/7 dias escritos desde 24/11\n> 🔥 Dias mais cheios · ter 03/11 (2)\n>\n> | seg |'), text);
   assert.ok(text.includes('> [!tip|strips] 🎯 Hábitos\n> - Ler `'), text);
-  assert.ok(text.includes('` 2/30 · no máximo 2 dias seguidos\n'), text);
+  assert.ok(text.includes('` 2/7 · no máximo 2 dias seguidos\n'), text);
   assert.ok(text.includes('> [!todo|done] ✅ Tarefas feitas · 1\n> - Personal · 1\n'), text);
   assert.ok(text.includes('> - ▶️ Começados · [[Projects/Scarf|Scarf]]\n> - 🏁 Acabados · [[Projects/Hat|Hat]]\n> - ⏳ Em curso agora · 1\n'), text);
   assert.ok(text.includes('> Nada registado\n%% vault-sync:end review %%\n\n## O que correu bem\n'), text);

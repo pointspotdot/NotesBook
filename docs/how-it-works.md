@@ -322,7 +322,8 @@ in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippe
 - **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
   a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
   average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row" (for a habit
-  with a weekly goal, the whole weeks in the period that met it, and the longest run of them);
+  with a weekly goal, the whole weeks in the period that met it, and the longest run of them). When your daily notes
+  began inside the period, the days count from the first one, and the numbers at the top say since when;
 - **✅ Tasks done:** the tasks completed in the period, by list, from every account that syncs tasks (for a year, also
   the month with the most). A task ticked in a note counts once it has been sent to Google; with no account syncing
   tasks, there's no such part;
