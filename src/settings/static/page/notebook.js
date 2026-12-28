@@ -18,7 +18,7 @@ import { locale, localDay, shortDay, when, two, dayOf, longDay } from './noteboo
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
 import { failed, row, folded, months, monthGrid, emptyDay, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sureTo, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
-import { seeList, showTasks } from './taskspage.js';
+import { showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
 import { showProjects } from './projectspage.js';
 import { showCrafts } from './craftspage.js';
@@ -28,6 +28,7 @@ import { showShelf } from './shelfpage.js';
 import { showPeople } from './peoplepage.js';
 import { showSpirit } from './spiritpage.js';
 import { showGames } from './gamespage.js';
+import { showArea } from './areaspage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf, onShelf } from './titleparts.js';
@@ -41,8 +42,6 @@ import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
 import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
 
-/** Of each part of an area. */
-const FEW = 6;
 const screens = $('#screens');
 const find = $('#find');
 let more = false;
@@ -434,7 +433,7 @@ async function showFolder(folder, mine) {
   if (kind === 'issues') return showIssues(folder, mine, { turnTo, folderTop });
   if (kind === 'sheets') return showSheets(folder, mine);
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
-  if (kind === 'area') return showArea(folder, mine);
+  if (kind === 'area') return showArea(folder, mine, { turnTo, folderTop });
   if (kind === 'systems') return showGames(folder, mine, { turnTo, showFile });
   if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile });
   if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });
@@ -529,210 +528,6 @@ async function showSheets(folder, mine) {
   const bar = filterBar(folder, got, draw);
   draw();
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
-}
-
-/** An association, a job: what's coming, its projects and roles, what happened and what was written. */
-async function showArea(folder, mine) {
-  const body = el('div', {});
-  const filed = el('p', { class: 'soft just-filed', role: 'status', tabindex: -1 });
-  const draw = async () => {
-    const p = await ask(`/api/notebook/area?folder=${encodeURIComponent(folder)}`);
-    if (mine !== turn) return false;
-    const alone = p.areas.length === 1;
-    const tasks = p.tasks.map((t) => el('a', { href: tasksPage() ? to.folder(tasksPage().folder) : '#/today', text: `${p.tasks.length > 1 || !alone ? `${t.name}: ` : `${w.tasks}: `}${w.toDoCount(t.open)}`, on: { click: () => { seeList(t.list); } } }));
-    const withCards = p.areas.find((a) => a.projects.length);
-    body.replaceChildren(...[
-      alone ? null : el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), tasks.length ? el('p', { class: 'at-a-glance' }, tasks) : null),
-      ...p.areas.map((a) => area(folder, a, alone ? tasks : null, a === withCards && cardsOrList(folder, body), async (notes, place) => {
-        let last;
-        try {
-          for (const note of notes) last = await ask('/api/notebook/sort', { divider: folder, area: a.folder, note: note.note, to: place.folder });
-        } catch (e) {
-          // Those that went are there: the page says what is left.
-          if (last) await draw();
-          throw e;
-        }
-        filed.replaceChildren(...(notes.length > 1 ? [w.filedAll(notes.length, place.name)] : [`${w.filed(place.name)} `, el('a', { href: to.note(last.note), text: notes[0].name })]));
-        await draw();
-        // Once the window has closed, which gives the focus back to what is not there any more.
-        return () => (filed.querySelector('a') ?? filed).focus();
-      }, async (role, note) => {
-        await draw();
-        filed.replaceChildren(`${w.taskAdded} `, el('a', { href: to.note(note), text: role }));
-        filed.querySelector('a').focus();
-      })),
-      ...(p.others.length ? [p.areas.length ? el('h2', { text: w.otherNotes }) : null, ...p.others.map(chapter)] : []),
-      p.areas.length || p.others.length ? null : el('p', { class: 'soft', text: w.empty }),
-    ].filter(Boolean));
-    return p;
-  };
-  const p = await draw();
-  if (!p) return;
-  turnTo(`in:${folder}`, colour(folder), p.areas.length ? null : folderTop(folder), filed, body);
-}
-const tasksPage = () => book.dividers.find((d) => d.kind === 'tasks');
-
-/** The days shown before the rest is asked for. */
-const DAYS_AHEAD = 3;
-/** The notes named on a project or a role before the rest is asked for. */
-const NAMED = 4;
-const WENT_BY = { events: '📅', meetings: '💬', writing: '✍️', ideas: '💡' };
-
-function area(folder, a, tasks, asCards, sort, added) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const waiting = new Set(a.inbox.map((n) => n.note));
-  const files = !book.readOnly && a.places.length > 0;
-  const fileOne = (n, small) => el('button', { type: 'button', class: small ? 'plain to-place' : 'button', text: w.fileIn, 'aria-label': w.file(n.name), on: { click: () => fileDialog(w.file(n.name), [n], a.places, sort, n.date && a.eventsIn) } });
-  /** Notes as small links, the first few and the rest when asked for. */
-  const named = (list) => {
-    const link = (n) => el('a', { href: to.note(n.note), text: n.name });
-    const box = el('div', { class: 'named' }, list.slice(0, NAMED).map(link));
-    if (list.length > NAMED) {
-      const all = el('button', { type: 'button', class: 'plain', text: w.moreNotes(list.length - NAMED), on: { click: () => {
-        all.replaceWith(...list.slice(NAMED).map(link));
-        box.children[NAMED].focus();
-      } } });
-      box.append(all);
-    }
-    return list.length ? box : null;
-  };
-
-  // What's coming, once each, by day.
-  const days = Map.groupBy(a.coming, (n) => n.date);
-  const today = dayOf(new Date());
-  const oneDay = ([date, list]) => {
-    const d = localDay(date);
-    const part = (o) => d.toLocaleDateString(locale(), o).replace('.', '');
-    return el('li', {},
-      el('div', { class: `date${date === today ? ' now' : ''}`, role: 'img', 'aria-label': d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }) }, el('span', { text: date === today ? w.today.toLowerCase() : part({ weekday: 'short' }).slice(0, 3) }), el('strong', { text: d.getDate() }), el('span', { text: part({ month: 'short' }) })),
-      el('ul', {}, list.map((n) => el('li', { class: n.cancelled ? 'cancelled' : '' },
-        n.time ? el('span', { class: 'soft time', text: n.time }) : null,
-        el('span', { class: 'what' }, el('a', { href: to.note(n.note), text: n.name }), [n.cancelled && w.cancelled, n.place].some(Boolean) ? el('span', { class: 'soft small', text: [n.cancelled && w.cancelled, n.place].filter(Boolean).join(' · ') }) : null),
-        files && waiting.has(n.note) ? fileOne(n, true) : null))));
-  };
-  const all = [...days];
-  const ahead = el('ul', { class: 'ahead' }, all.slice(0, DAYS_AHEAD).map(oneDay));
-  const rest = all.slice(DAYS_AHEAD);
-  const further = rest.length ? el('button', { type: 'button', class: 'plain', text: w.moreComing(rest.flatMap(([, l]) => l).length), on: { click: () => {
-    ahead.append(...rest.map(oneDay));
-    further.remove();
-    ahead.children[DAYS_AHEAD].querySelector('a').focus();
-  } } }) : null;
-  const toEvents = a.coming.filter((n) => waiting.has(n.note));
-  const events = a.places.find((p) => p.folder === a.eventsIn);
-  const fileAll = files && events && toEvents.length > 1 ? el('button', { type: 'button', class: 'button', text: w.fileAll(toEvents.length, events.name), on: { click: () => fileDialog(w.fileAll(toEvents.length, events.name), toEvents, [events], sort) } }) : null;
-
-  // Only what isn't said above already.
-  const left = a.inbox.filter((n) => !a.coming.some((x) => x.note === n.note));
-  const inbox = left.length ? el('section', {}, el('h2', {}, w.inbox, el('span', { class: 'soft', text: ` ${left.length}` })), el('ul', { class: 'list' }, left.map((n) =>
-    el('li', {}, el('div', { class: 'row' }, el('div', { class: 'name' }, el('a', { href: to.note(n.note), text: n.name }), n.date ? el('span', { class: 'around', text: shortDay(localDay(n.date)) }) : null), files ? fileOne(n) : null))))) : null;
-
-  const title = (c) => (c.note ? el('a', { class: 'title', href: to.note(c.note), text: c.name }) : el('span', { class: 'title', text: c.name }));
-  const projects = a.projects.length ? el('section', {}, el('div', { class: 'top' }, el('h2', { text: w.kinds.projects }), asCards || null), el('ul', { class: 'projects' }, a.projects.map((c) => el('li', { class: 'project' },
-    title(c), c.says ? el('span', { class: 'serif', text: c.says }) : null, named(c.notes),
-    el('div', { class: 'foot soft small' }, el('span', { text: c.changed ? w.changed(when(c.changed)) : w.empty })))))) : null;
-  const roles = a.roles.length ? el('section', {}, el('h2', { text: w.roles }), el('ul', { class: 'roles' }, a.roles.map((c) => {
-    const [plus, adds] = book.readOnly ? [] : roleAdder(folder, a.folder, c, added);
-    return el('li', {},
-      el('div', {}, title(c), c.says ? el('span', { class: 'soft small', text: c.says }) : null, c.toDo ? el('span', { class: 'soft small to-do', text: w.toDoCount(c.toDo) }) : null),
-      named(c.notes) ?? el('span'), plus, adds);
-  }))) : null;
-
-  // What went by and what was written, together, the last one first.
-  const kinds = Object.keys(WENT_BY).filter((k) => a[k].length);
-  const names = { events: w.pastEvents, meetings: w.meetings, writing: w.writing, ideas: w.ideas };
-  const at = (n) => n.date ?? dayOf(new Date(n.changed));
-  const went = kinds.flatMap((kind) => a[kind].map((n) => ({ ...n, kind }))).sort((x, y) => at(y).localeCompare(at(x)));
-  const past = el('div', {});
-  let only = '';
-  const drawPast = () => {
-    const list = went.filter((n) => !only || n.kind === only);
-    const line = (n) => row(n, { before: el('span', { class: 'kind', role: 'img', 'aria-label': names[n.kind], text: WENT_BY[n.kind] }), when: n.date ? shortDay(localDay(n.date)) : when(n.changed), under: [n.cancelled && w.cancelled, n.says].filter(Boolean).join(' · ') });
-    const ul = el('ul', { class: 'list went-by' }, list.slice(0, FEW).map(line));
-    const more = list.length > FEW ? el('button', { type: 'button', class: 'plain', text: w.showAll(list.length), on: { click: () => {
-      ul.append(...list.slice(FEW).map(line));
-      more.remove();
-      ul.children[FEW].querySelector('a').focus();
-    } } }) : null;
-    past.replaceChildren(...[ul, more].filter(Boolean));
-  };
-  drawPast();
-  const pick = kinds.length > 1 ? el('div', { class: 'choices of-lists', role: 'group', 'aria-label': w.wentBy }, ['', ...kinds].map((k) =>
-    el('button', { type: 'button', class: 'button', value: k, 'aria-pressed': String(!k), on: { click: () => {
-      only = k;
-      for (const b of pick.children) b.setAttribute('aria-pressed', String(b.value === k));
-      drawPast();
-    } } }, el('span', { text: k ? names[k] : w.allOfThem }), el('span', { class: 'soft', text: k ? a[k].length : went.length })))) : null;
-
-  // One button to make any of them.
-  const kind = el('select', { 'aria-label': w.whatKind, hidden: a.makes.length < 2, on: { change: () => fits() } }, a.makes.map((k) => el('option', { value: k, text: w.makes[k] })));
-  const name = el('input', { type: 'text', maxlength: 80, 'aria-label': w.noteName, placeholder: w.noteName, autocomplete: 'off' });
-  const day = el('input', { type: 'date', 'aria-label': w.itsDay, title: w.itsDay });
-  const fits = () => { day.hidden = kind.value !== 'events' && kind.value !== 'meetings'; };
-  fits();
-  const save = el('button', { class: 'button main', text: w.create });
-  const form = el('form', { class: 'inline adding', hidden: true, 'aria-label': w.newOne, on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    try {
-      location.hash = to.note((await ask('/api/notebook/add-note', { divider: folder, area: a.folder, kind: kind.value, title: name.value, date: day.value })).note);
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    save.disabled = false;
-  } } }, kind, name, day, save);
-  const make = book.readOnly || !a.makes.length ? null : el('button', { type: 'button', class: 'button', text: `+ ${a.makes.length > 1 ? w.newOne : w.makes[a.makes[0]]}`, 'aria-expanded': 'false', on: { click: () => {
-    form.hidden = !form.hidden;
-    make.setAttribute('aria-expanded', String(!form.hidden));
-    says.textContent = '';
-    if (!form.hidden) name.focus();
-  } } });
-
-  const glance = [a.coming.length ? el('span', { text: w.comingCount(a.coming.length) }) : null, ...(tasks ?? [])].filter(Boolean);
-  const own = [...(a.main ? [{ note: a.main, name: w.aboutIt }] : []), ...a.notes];
-  return el('section', { class: 'area' },
-    el('div', { class: 'top' }, el('div', {}, el(tasks ? 'h1' : 'h2', { class: 'its-name', text: a.name || nameOf(divider(folder)) }), glance.length ? el('p', { class: 'at-a-glance soft' }, glance) : null), make),
-    form, says, named(own),
-    el('section', {}, el('div', { class: 'top' }, el('h2', { text: w.coming }), fileAll), a.coming.length ? [ahead, further] : el('p', { class: 'soft', text: w.noneComing })),
-    inbox, projects, roles,
-    went.length ? el('section', {}, el('h2', { text: w.wentBy }), pick, past) : null);
-}
-
-/** The button of a role and what it opens: a note for its folder, or a task for its own note. */
-function roleAdder(divider, area, role, added) {
-  const says = el('p', { class: 'soft', role: 'status' });
-  const kind = el('select', { 'aria-label': w.whatKind, hidden: !role.folder, on: { change: () => fits() } }, ['note', 'task'].map((k) => el('option', { value: k, text: w.roleMakes[k] })));
-  if (!role.folder) kind.value = 'task';
-  const name = el('input', { type: 'text', maxlength: 300, autocomplete: 'off' });
-  const fits = () => {
-    const ask = kind.value === 'task' ? w.whatToDo : w.noteName;
-    says.textContent = '';
-    name.placeholder = ask;
-    name.setAttribute('aria-label', ask);
-  };
-  fits();
-  const save = el('button', { class: 'button main', text: w.create });
-  const form = el('form', { class: 'inline adding', hidden: true, 'aria-label': w.newIn(role.name), on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    try {
-      const { note } = await ask('/api/notebook/add-to-role', { divider, area, role: role.folder ?? role.note, kind: kind.value, title: name.value });
-      if (kind.value === 'note') location.hash = to.note(note);
-      else await added(role.name, note);
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    save.disabled = false;
-  } } }, kind, name, save, says);
-  const plus = el('button', { type: 'button', class: 'button plus', text: '+', title: w.newIn(role.name), 'aria-label': w.newIn(role.name), 'aria-expanded': 'false', on: { click: () => {
-    form.hidden = !form.hidden;
-    plus.setAttribute('aria-expanded', String(!form.hidden));
-    says.textContent = '';
-    if (!form.hidden) name.focus();
-  } } });
-  return [plus, form];
 }
 
 /** Opens a note or a PDF beside the page or, in a narrow window, on its own: an oracle, a pattern. */
