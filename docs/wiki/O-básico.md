@@ -5,6 +5,7 @@ O caderno abre no **Hoje**. De cima para baixo:
 - **Hábitos:** clica num para o marcares, ou para escreveres o número.
 - **Notas:** escreve sobre o teu dia. Guarda-se sozinho.
 - **Agenda e Tarefas:** os teus eventos e o que há para fazer, se ligaste o Google ou o [Linear](O-Linear). Marca uma tarefa quando estiver feita.
+  Passa o rato por cima dela para veres um lápis, que a muda, e um caixote do lixo, que a elimina também no Google.
 - **Com quem**, e o que **viste, leste, jogaste, ouviste ou fizeste**: junta uma pessoa ou um título.
 - **Inbox:** para o que te vem à cabeça. Fica à espera na [Inbox](#a-inbox) até o arrumares.
 
@@ -17,7 +18,8 @@ O NotesBook segue o modo claro ou escuro do Windows. Para ficares sempre com um 
 ## Início
 
 O **Início** mostra tudo de relance: o que está em curso, o mês, há quantos dias seguidos cumpres cada hábito, e o que
-escreveste neste dia noutros anos.
+escreveste neste dia noutros anos. As apps que usas, como o StoryGraph, ficam a um clique, cada uma com o seu ícone:
+adiciona-as em **Definições → Avançado → Apps de media**.
 
 ![O Início](images/home-pt.png)
 
@@ -40,7 +42,7 @@ e **Eliminar** manda-a para o lixo. Quando não há nada à espera, a Inbox est�
 ## Os separadores
 
 Ao lado há um separador para cada pasta do teu vault, cada um com uma página à sua medida. A **Media** é uma estante de
-capas:
+capas. O NotesBook procura a capa e os dados de cada livro, álbum ou podcast pelo título:
 
 ![A estante](images/media-pt.png)
 
