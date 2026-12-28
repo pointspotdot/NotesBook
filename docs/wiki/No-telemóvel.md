@@ -28,14 +28,14 @@ pede.
 
 - **Em baixo** estão o **Início**, o **Hoje**, o último separador que abriste, e o **Mais**, com todos.
 - A **Inbox** está no **Mais**, para arrumares ou eliminares o que lá espera. A semana abre a partir do **Início**.
-- O **+**, no topo, junta uma nota, uma tarefa, alguma coisa que leste ou viste, ou alguém com quem estiveste.
+- O **+**, no topo, adiciona uma nota, uma tarefa, alguma coisa que leste ou viste, ou alguém com quem estiveste.
 - O **lápis** abre uma nota para escreveres, e o **✓** guarda.
 - A **roda dentada** abre as definições.
 - A **Ajuda**, no **Mais**, responde a quase tudo, também sem internet.
 - **Para apontares alguma coisa depressa**, partilha-a de qualquer app com a **Inbox do NotesBook**, ou põe o widget no ecrã
   principal.
 
-Algumas coisas só existem no PC, como ler um PDF ao lado de uma nota ou adicionar um tipo de projeto. Quando
+Algumas coisas só existem no PC, como ler um PDF ao lado de uma nota, adicionar um tipo de projeto ou eliminar uma tarefa. Quando
 atualizares o NotesBook no PC, atualiza também a app.
 
 ## O que pede, e para quê

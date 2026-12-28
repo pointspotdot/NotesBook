@@ -12,6 +12,8 @@ Open today's note. NotesBook has already made it.
 
 - **Habits** are at the top: tick a box, or write a number.
 - **The agenda** has your events and tasks. Tick a task, and it's done in Google or Linear too.
+- **To delete a Google task**, write `- [-]` instead of `- [ ]`. It is deleted in Google without asking. One that repeats is
+  deleted in Google Tasks.
 - **What you read or watched** goes in the lists at the top, as a link: `[[Dune]]`. A new title gets its own note.
 - **Your own words** go below the agenda.
 

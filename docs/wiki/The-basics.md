@@ -5,6 +5,7 @@ The notebook opens on **Today**. From the top:
 - **Habits:** click one to tick it, or to write its number.
 - **Notes:** write about your day. It saves by itself.
 - **Agenda and Tasks:** your events and what's due, if you connected Google or [Linear](Linear). Tick a task when it's done.
+  Point at it for a pencil, to change it, and a bin, to delete it in Google too.
 - **Who with**, and what you **watched, read, played, listened to or made**: add a person or a title.
 - **Inbox:** for what comes to mind. It waits in [the Inbox](#the-inbox) until you file it.
 
@@ -17,7 +18,8 @@ NotesBook follows Windows' light or dark mode. To keep one of them, go to **Sett
 ## Home
 
 **Home** shows everything at a glance: what is in progress, the month, how many days in a row you've kept each habit, and
-what you wrote on this day in other years.
+what you wrote on this day in other years. The apps you use, such as StoryGraph, are one click away, each with its own icon:
+add them in **Settings → Advanced → Media apps**.
 
 ![Home](images/home-en.png)
 
@@ -39,7 +41,8 @@ It is made on Sunday. To choose another day, or what it has, go to **Settings �
 
 ## The sections
 
-On the side is a section for each folder of your vault, each with a page that suits it. **Media** is a shelf of covers:
+On the side is a section for each folder of your vault, each with a page that suits it. **Media** is a shelf of covers.
+NotesBook looks up the cover and the details of each book, album or podcast by its title:
 
 ![The shelf](images/media-en.png)
 

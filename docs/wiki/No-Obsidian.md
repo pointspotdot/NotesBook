@@ -12,6 +12,8 @@ Abre a nota de hoje. O NotesBook já a criou.
 
 - **Os hábitos** estão no topo: marca uma caixa, ou escreve um número.
 - **A agenda** tem os teus eventos e tarefas. Marca uma tarefa, e fica feita também no Google ou no Linear.
+- **Para eliminares uma tarefa do Google**, escreve `- [-]` em vez de `- [ ]`. É eliminada no Google sem perguntar. Uma que se
+  repete elimina-se no Google Tasks.
 - **O que leste ou viste** vai para as listas no topo, como ligação: `[[Dune]]`. Um título novo recebe a sua nota.
 - **As tuas palavras** vão por baixo da agenda.
 

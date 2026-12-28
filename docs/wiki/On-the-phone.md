@@ -33,7 +33,7 @@ For steps, workouts or sleep in your habits, also tap **Health Connect** in the 
 - **Help**, in **More**, answers most questions, also without internet.
 - **To write something down quickly**, share it from any app to **NotesBook inbox**, or put the widget on your home screen.
 
-Some things are only on the PC, such as reading a PDF beside a note or adding a type of project. When you update NotesBook on
+Some things are only on the PC, such as reading a PDF beside a note, adding a type of project or deleting a task. When you update NotesBook on
 the PC, update the app too.
 
 ## What it asks for, and why
