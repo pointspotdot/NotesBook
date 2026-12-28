@@ -10,8 +10,8 @@ This repository is public. CONTRIBUTING.md covers running, testing and the commi
   Examples use neutral names: `personal`, `work`, `Book Club`, `C:\Users\YOU\...`, fake IDs like `abc123`.
 - No secrets: OAuth client IDs and secrets, tokens, signing keys or `release.properties`. Test values are obvious
   fakes (`GOCSPX-super-secret-value`).
-- Screenshots come only from the example vault made by plain `npm run dev:vault` (a made-up account), never from a
-  real vault and never from one made with `--real-google`, whose screens show real accounts and email addresses.
+- Screenshots come only from `npm run pictures` (a made-up notebook) or from the example vault made by plain
+  `npm run dev:vault` (a made-up account), never from a real vault and never from one made with `--real-google`, whose screens show real accounts and email addresses.
   `npm run dev:vault` warns when the example setup holds real accounts.
 - The maintainer's own words to keep out are listed in `CLAUDE.local.md`, which is not committed. Before each
   commit, search the staged changes for them (`git diff --cached`) and for the kinds above.

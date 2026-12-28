@@ -86,8 +86,10 @@ any of them has a new version. Read what changed before merging it.
 - **A secret kept on the PC** (a sign-in, an API key) goes through `src/secrets.ts`, encrypted for the Windows user:
   never a plain JSON file.
 - **User-facing docs** are in `docs/` (they're also the settings page's Help; a new guide goes in `HELP_DOCS` in
-  `src/settings/server.ts`). Screenshots go in `docs/images`, taken only from the example setup that plain
-  `npm run dev:vault` makes (a made-up account), never from a `--real-google` one.
+  `src/settings/server.ts`). When a screen in a picture changes, `npm run pictures` takes the pictures of `docs/images`
+  and `docs/wiki/images` again, from a made-up notebook (`scripts/pictures/notes.ts`): look at each one that changed
+  before committing it. Any other screenshot comes only from the example setup that plain `npm run dev:vault` makes (a
+  made-up account), never from a `--real-google` one.
 - **Building the app and the installer, the signing key, releases:**
   [docs/dev/building-and-releasing.md](docs/dev/building-and-releasing.md).
 

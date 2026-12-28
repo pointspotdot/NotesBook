@@ -20,6 +20,7 @@
     "startup:uninstall": "node scripts/startup.ts uninstall",
     "tasks:lists": "node scripts/task-lists.ts",
     "dev:vault": "node scripts/dev-vault.ts",
+    "pictures": "node scripts/pictures.ts",
     "build:installer": "node scripts/build-installer.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc",
