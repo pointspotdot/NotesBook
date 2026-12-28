@@ -1657,7 +1657,7 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             addView(text(p.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
             // Read as a day, it's said like the others; otherwise, as it was written.
-            val birthday = p.next?.let { n -> n.date.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM" else "d MMMM", words.locale)) } ?: p.birthday
+            val birthday = p.on?.let { on -> on.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM" else "d MMMM", words.locale)) } ?: p.birthday
             if (birthday.isNotEmpty()) addView(text("🎂 $birthday", 15f), column(3))
             if (p.met.isNotEmpty()) addView(text(p.met, 15f), column(3))
             p.last?.let { addView(text("${words.lastTogether}: ${shortDay(it)}", 14f, soft), column(3)) }

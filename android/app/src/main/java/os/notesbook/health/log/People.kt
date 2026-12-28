@@ -3,6 +3,7 @@ package os.notesbook.health.log
 
 import java.text.Normalizer
 import java.time.LocalDate
+import java.time.MonthDay
 
 /** The next birthday, today's included, and the age it brings when the year is known. */
 data class NextBirthday(val date: LocalDate, val turns: Int?)
@@ -14,6 +15,8 @@ data class Person(
     val last: LocalDate? = null,
 ) {
     val name get() = path.substringAfterLast('/').dropLast(3)
+    /** The birthday's own day: on 29 February, `next` is another in most years. */
+    val on: MonthDay? get() = People.day(birthday)?.first
 }
 
 /** What the rest of the vault says of a person: the days together, the newest first, and the other notes that link to theirs, the last changed first. */
@@ -36,7 +39,7 @@ object People {
     private fun date(year: Int, month: Int, day: Int) = runCatching { LocalDate.of(year, month, day) }.getOrNull()
 
     /** "17/11/2024" (the day first), "17/11", "2024-11-17", "--11-17", "17 November 2024", "17 de novembro". */
-    fun next(said: String, today: LocalDate): NextBirthday? {
+    fun day(said: String): Pair<MonthDay, Int?>? {
         val t = said.trim()
         val iso = Regex("""^(?:(\d{4})|-)-(\d{1,2})-(\d{1,2})$""").find(t)?.groupValues
         val short = Regex("""^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?$""").find(t)?.groupValues
@@ -51,8 +54,13 @@ object People {
             else -> return null
         }
         if (date(year ?: 2000, month, day) == null) return null
+        return MonthDay.of(month, day) to year
+    }
+
+    fun next(said: String, today: LocalDate): NextBirthday? {
+        val (born, year) = day(said) ?: return null
         // On 29 February, the 28th in the other years.
-        val on = (today.year..today.year + 1).map { date(it, month, day) ?: LocalDate.of(it, month, 28) }.first { it >= today }
+        val on = (today.year..today.year + 1).map { born.atYear(it) }.first { it >= today }
         return NextBirthday(on, year?.takeIf { on.year > it }?.let { on.year - it })
     }
 

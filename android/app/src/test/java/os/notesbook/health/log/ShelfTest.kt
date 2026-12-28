@@ -127,6 +127,14 @@ class PeopleTest {
         assertEquals(2, read)
     }
 
+    @Test fun `one born on 29 February has that birthday in any year`() {
+        val leo = People.person("People/Leo.md", "---\nbirthday: 29/02/2000\n---\n", "People", null, LocalDate.of(2026, 1, 10))!!
+        assertEquals(java.time.MonthDay.of(2, 29), leo.on)
+        assertEquals(NextBirthday(LocalDate.of(2026, 2, 28), 26), leo.next)
+        assertEquals(LocalDate.of(2028, 2, 29), People.next("29/2", LocalDate.of(2027, 3, 1))!!.date)
+        assertEquals(null, People.day("in spring"))
+    }
+
     @Test fun `the next birthdays, the nearest first`() {
         val all = listOf("1/5", "", "20/3", "13/3").mapIndexed { i, b -> Person("$i.md", b, People.next(b, today), "", emptyList()) }
         assertEquals(listOf("2", "0", "3"), People.soon(all).map { it.name })
