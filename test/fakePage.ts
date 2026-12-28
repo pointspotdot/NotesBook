@@ -119,6 +119,7 @@ export class FakeElement {
     void this.happens('close');
   }
   focus() { document.activeElement = this; }
+  click() { void this.happens('click'); }
   blur() { document.activeElement = null; }
   select() {}
   scrollIntoView() {}

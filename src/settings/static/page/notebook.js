@@ -16,7 +16,7 @@ import { dropDown } from './dropdown.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
 import { when } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colour, obsidian } from './notebooklinks.js';
-import { failed, row, asking, page, chapter, sheet, ON_SHELF, cardsOrList } from './notebookparts.js';
+import { failed, asking, page, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -35,15 +35,13 @@ import { showCalendar } from './calendarpage.js';
 import { showWeek } from './weekpage.js';
 import { showToday } from './todaypage.js';
 import { showNotePage } from './notepage.js';
-import { typeDialog } from './typedialog.js';
 import { bookBeside } from './bookbeside.js';
 import { showBook } from './bookpage.js';
 import { sayAfter } from './sectionforms.js';
 import { drawLook, readLook } from './lookpage.js';
-import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
-import { ICONS } from './titleparts.js';
-import { project } from './projectparts.js';
-import { titled } from './taskparts.js';
+import { folderTop } from './foldertop.js';
+import { showFound, showList, showSheets } from './listpage.js';
+import { showMisc } from './miscpage.js';
 
 const screens = $('#screens');
 const find = $('#find');
@@ -118,66 +116,13 @@ for (const type of ['dragover', 'drop']) addEventListener(type, (e) => {
 
 // --- Pages -------------------------------------------------------------------------------------------------
 
-/** A divider's title, with a button that asks for a new note's name. */
-function folderTop(folder, ...tools) {
-  const typed = divider(folder).kind === 'projects' && !book.readOnly ? typePick(folder) : null;
-  const titled = divider(folder).kind === 'shelf' && !book.readOnly ? titlePick() : null;
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const name = el('input', { type: 'text', 'aria-label': w.noteName, placeholder: w.noteName, maxlength: 80 });
-  const form = el('form', { class: 'inline', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    try {
-      location.hash = to.note((await ask('/api/notebook/new', { folder, title: name.value, ...(typed?.value ? { type: typed.value } : {}), ...(titled && titled.value !== PLAIN ? { kind: titled.value } : {}) })).note);
-    } catch (err) {
-      says.textContent = err.message;
-    }
-  } } }, name, typed, titled, el('button', { class: 'button main', text: w.create }));
-  const start = el('button', { type: 'button', class: 'button main', text: w.newNote, 'aria-expanded': 'false', on: { click: () => {
-    form.hidden = !form.hidden;
-    start.setAttribute('aria-expanded', String(!form.hidden));
-    if (!form.hidden) name.focus();
-  } } });
-  return [el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), ...tools, book.readOnly ? null : start), ...(book.readOnly ? [] : [form]), says];
-}
-
-/** On a shelf, a new note that isn't a title: its hub, or a list. */
-const PLAIN = 'note';
-/** What a new title on a shelf is: it has to be said, as only a note with a type is among the covers. */
-const titlePick = () => el('select', { 'aria-label': w.titleKind, required: true }, el('option', { value: '', text: w.titleKind }),
-  Object.entries(w.oneMedia).map(([k, text]) => el('option', { value: k, text: `${ICONS[k]} ${text}` })), el('option', { value: PLAIN, text: w.justNote }));
-
-/** The kinds a new project can be, and the way to one more. */
-function typePick(folder) {
-  const pick = el('select', { 'aria-label': w.projectType });
-  let shapes = [];
-  let was = '';
-  const draw = (types, now = '') => {
-    pick.replaceChildren(el('option', { value: '', text: w.noType }), ...types.map((t) => el('option', { value: t.name, text: t.name })), el('option', { value: '+', 'data-add': 'yes', text: w.addTypeHere }));
-    pick.value = was = now;
-  };
-  const read = async (now) => {
-    const got = await ask(`/api/notebook/project-types?folder=${encodeURIComponent(folder)}`);
-    shapes = got.shapes;
-    draw(got.types, now);
-  };
-  draw([]);
-  void read('').catch(() => {});
-  pick.addEventListener('change', async () => {
-    if (!pick.selectedOptions[0]?.dataset.add) return void (was = pick.value);
-    pick.value = was;
-    if (!shapes.length) await read(was).catch(() => {});
-    typeDialog(folder, shapes, (type) => read(type.name).then(() => pick.focus()));
-  });
-  return pick;
-}
-
 async function showFolder(folder, mine) {
   const kind = divider(folder)?.kind;
   if (kind === 'calendar') return showCalendar(folder, mine, { turnTo, folderTop });
   if (kind === 'shelf') return showShelf(folder, mine, { turnTo, folderTop });
   if (kind === 'projects') return showProjects(folder, mine, { turnTo, folderTop });
   if (kind === 'issues') return showIssues(folder, mine, { turnTo, folderTop });
-  if (kind === 'sheets') return showSheets(folder, mine);
+  if (kind === 'sheets') return showSheets(folder, mine, { turnTo, folderTop });
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
   if (kind === 'area') return showArea(folder, mine, { turnTo, folderTop, tabs });
   if (kind === 'systems') return showGames(folder, mine, { turnTo, showFile: beside.showFile });
@@ -185,83 +130,10 @@ async function showFolder(folder, mine) {
   if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });
   if (kind === 'people') return showPeople(folder, mine, { turnTo });
   if (kind === 'spirit') return showSpirit(folder, mine, { turnTo, folderTop, again: () => route(true) });
-  if (kind === 'misc') return showMisc(folder, mine);
+  if (kind === 'misc') return showMisc(folder, mine, { turnTo });
   if (kind === 'recipes') return showRecipes(folder, mine, { turnTo });
-  const [list, got] = await Promise.all([ask(`/api/notebook/divider?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
-  if (mine !== turn) return;
-  const body = el('div', {});
-  const draw = () => body.replaceChildren(...chaptersLeft(list, bar).map(chapter));
-  const bar = filterBar(folder, got, draw);
-  draw();
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
+  return showList(folder, mine, { turnTo, folderTop });
 }
-
-async function showSheets(folder, mine) {
-  const [list, got] = await Promise.all([ask(`/api/notebook/sheets?folder=${encodeURIComponent(folder)}`), filtersOf(folder)]);
-  if (mine !== turn) return;
-  const body = el('div', { class: 'cards-here' });
-  const draw = () => body.replaceChildren(...chaptersLeft(list, bar).map((ch) => {
-    const ul = el('ul', { class: 'sheets' }, ch.notes.slice(0, ON_SHELF).map((n) => sheet(n)));
-    const all = ch.notes.length > ON_SHELF ? el('button', { type: 'button', class: 'plain', text: w.showAll(ch.notes.length), on: { click: () => {
-      ul.append(...ch.notes.slice(ON_SHELF).map((n) => sheet(n)));
-      all.remove();
-      ul.children[ON_SHELF].querySelector('a').focus();
-    } } }) : null;
-    return el('section', {}, ch.name ? el('h2', { text: ch.name }) : null, ul, all);
-  }));
-  const bar = filterBar(folder, got, draw);
-  draw();
-  turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
-}
-
-const LOOK_FROM = 12;
-/** Short notes to look things up in: what each one says, by name; an encrypted one is a lock that opens Obsidian. */
-async function showMisc(folder, mine) {
-  const read = (q = '') => ask(`/api/notebook/misc?folder=${encodeURIComponent(folder)}&q=${encodeURIComponent(q)}`);
-  const p = await read();
-  if (mine !== turn) return;
-  const all = el('div', {});
-  const draw = ({ groups }, q) => {
-    const shown = groups.filter((g) => g.notes.length || g.locked.length);
-    all.replaceChildren(...(shown.length ? shown.map((g) => el('section', {}, g.name ? el('h2', { text: g.name }) : null, el('ul', { class: 'sheets' }, g.notes.map((n) => sheet(n, { dated: false })), g.locked.map(lockedSheet)))) : [el('p', { class: 'soft', role: 'status', text: q ? w.none(q) : w.empty })]));
-  };
-  draw(p, '');
-  let asked = 0;
-  const look = p.all <= LOOK_FROM ? null : el('input', { type: 'text', role: 'searchbox', class: 'look-here', 'aria-label': w.lookHere, placeholder: w.lookHere, autocomplete: 'off', on: { input: async () => {
-    const now = ++asked;
-    const q = look.value.trim();
-    await new Promise((done) => setTimeout(done, 150));
-    if (now !== asked) return;
-    const found = await read(q).catch(() => null);
-    if (found && now === asked && mine === turn) draw(found, q);
-  } } });
-  let told = false;
-  const title = el('input', { type: 'text', 'aria-label': w.noteName, placeholder: w.noteName, maxlength: 80, autocomplete: 'off' });
-  const where = p.groups.length < 2 ? null : el('select', { 'aria-label': w.whichFolder }, p.groups.map((g) => el('option', { value: g.folder, text: g.name || nameOf(divider(folder)) })));
-  const text = el('textarea', { rows: 3, 'aria-label': w.text, placeholder: w.whatToKeep, maxlength: 20000, on: { input: () => { told = false; } } });
-  const adding = asking(w.addNote, async () => {
-    await ask('/api/notebook/add-misc', { divider: folder, folder: where?.value ?? folder, title: title.value, text: text.value });
-    title.value = text.value = '';
-    adding.button.click();
-    adding.button.focus();
-    if (look) look.value = '';
-    asked++;
-    const next = await read();
-    if (mine === turn) draw(next, '');
-  }, title, where, text);
-  if (adding.button) adding.button.className = 'button main';
-  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), adding.button), adding.form, adding.wrong,
-    p.guides.length ? el('p', { class: 'about' }, p.guides.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null, look, all);
-  // What was typed and not saved isn't lost by turning the page without a word.
-  setLive({ leave: async () => {
-    if (adding.form.hidden || told || !text.value.trim()) return true;
-    told = true;
-    adding.wrong.textContent = w.notKept;
-    text.focus();
-    return false;
-  }, close() {}, get stuck() { return Boolean(!adding.form.hidden && text.isConnected && text.value.trim()); } });
-}
-const lockedSheet = (l) => el('li', { class: 'sheet locked-sheet' }, el('a', { class: 'title', href: obsidian(l.file), text: l.name }), el('div', { class: 'says' }, el('p', { class: 'soft', text: `🔒 ${w.lockedNote}` })), el('span', { class: 'soft small', text: w.openObsidian }));
 
 /** What is open beside the notes: a PDF, or a note to read. */
 const beside = bookBeside($('#beside'), $('#between'), $('main'), (title, note, says) => {
@@ -307,14 +179,6 @@ async function showNote(note, mine) {
   if (place.date && wholeDay !== note) return showToday(mine, noteShell(place), { note, date: place.date });
   if (place.week && wholeDay !== note) return showWeek(note, mine, text, noteShell(place));
   showNotePage(note, mine, { text, place, days }, daysIn, { ...noteShell(place), showFile: beside.showFile, openBook: beside.openBook });
-}
-
-async function showFound(query, mine) {
-  const list = await ask(`/api/notebook/search?q=${encodeURIComponent(query)}`);
-  if (mine !== turn) return;
-  turnTo('find', 'settings', el('h1', { text: w.searchTitle }),
-    el('p', { class: 'soft', role: 'status', text: !list.length ? w.none(query) : list.length >= 60 ? w.foundMany(list.length) : w.found(list.length) }),
-    el('ul', { class: 'list' }, list.map((n) => row(n, { swatch: true }))));
 }
 
 /** One of the settings' screens. Appearance is always drawn: the settings' search finds the sections in it. */
@@ -414,7 +278,7 @@ async function route(again = false) {
     else if (kind === 'note') await showNote(what, mine);
     else if (kind === 'cook') await showCook(what, mine, { turnTo });
     else if (kind === 'book') showBook(what, beforeBook, { turnTo, beside });
-    else if (kind === 'find') await showFound(what, mine);
+    else if (kind === 'find') await showFound(what, mine, { turnTo });
     else if (inSettings(kind)) await showSettings(kind, what, mine);
     else if (kind === 'home') await showGlance(mine, { turnTo });
     else if (kind === 'inbox') await showInbox(mine, { turnTo, tabs });

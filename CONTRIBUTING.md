@@ -85,15 +85,16 @@ any of them has a new version. Read what changed before merging it.
   `cookpage.js`, `shelfpage.js`, `peoplepage.js`, `spiritpage.js`, `gamespage.js`, `areaspage.js`, `inboxpage.js`,
   `homepage.js`, `calendarpage.js`, `weekpage.js`, `todaypage.js` with `todaypeople.js` and `todaymedia.js`,
   `notepage.js` with `fieldparts.js`, `notepdf.js` and `notedrawn.js`, `bookpage.js` with `bookbeside.js`,
-  `lookpage.js` with `sectionrows.js` and `sectionforms.js`), with a function for each part. What pages share is in
-  `notebookapp.js` (the notebook, its words, the page shown, the requests), `notebookdates.js`, `notebooklinks.js` and
-  `notebookparts.js` (the pieces they are made of; `taskparts.js`, `linearparts.js`, `projectparts.js`,
-  `craftparts.js`, `recipeparts.js`, `titleparts.js`, `personparts.js`, `habitparts.js`, `deckparts.js` and
-  `gameparts.js` for theirs, `filterbar.js` above a list, `filedialog.js` to file notes, `inboxparts.js` to write one
-  down, `dropdown.js` for a menu, `notewriting.js` for what the box a note is written in does with the vault,
-  `noteplace.js` to rename, move or delete one, `typedialog.js` for another kind of project). These have
-  `// @ts-check` and their types in comments: `test/pageTypes.test.ts` checks those in `tsconfig.page.json`, and
-  `test/fakePage.ts` lets a test draw a page and click in it.
+  `lookpage.js` with `sectionrows.js` and `sectionforms.js`, `listpage.js`, `miscpage.js`), with a function for each
+  part. What pages share is in `notebookapp.js` (the notebook, its words, the page shown, the requests),
+  `notebookdates.js`, `notebooklinks.js` and `notebookparts.js` (the pieces they are made of; `taskparts.js`,
+  `linearparts.js`, `projectparts.js`, `craftparts.js`, `recipeparts.js`, `titleparts.js`, `personparts.js`,
+  `habitparts.js`, `deckparts.js` and `gameparts.js` for theirs, `foldertop.js` at the top of a section,
+  `filterbar.js` above a list, `filedialog.js` to file notes, `inboxparts.js` to write one down, `dropdown.js` for a
+  menu, `notewriting.js` for what the box a note is written in does with the vault, `noteplace.js` to rename, move or
+  delete one, `typedialog.js` for another kind of project). These have `// @ts-check` and their types in comments:
+  `test/pageTypes.test.ts` checks those in `tsconfig.page.json`, and `test/fakePage.ts` lets a test draw a page and
+  click in it.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
   uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).
