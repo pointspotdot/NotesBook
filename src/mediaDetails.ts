@@ -3,7 +3,7 @@
 // template has them; the vault check's Fix adds them to older notes) is looked up once by its name: books on Open
 // Library, or Google Books when Open Library has nothing or can't be reached (neither needs a key), films and series on TMDB
 // (with the key from the Apps screen), games on IGDB (with a Twitch app's client ID and secret, from the Apps screen
-// too), albums on MusicBrainz, the covers of tabletop games on Wikipedia (no key), podcasts on gpodder.net and musical artists on Deezer (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
+// too), albums on MusicBrainz, the covers of tabletop games on Wikipedia (no key), podcasts on Apple's directory or gpodder.net and musical artists on Deezer (listening.ts; no key). A site that can't be reached holds back only its own lookups, until a later refresh. What's found fills the note's empty properties (cover, author or
 // developer, year, pages, runtime, seasons or platforms, genre, link), never one you wrote. The card, between the markers, shows the
 // note's properties as they are, so a value you correct shows there at the next refresh. When the name matches more
 // than one title, or none, nothing is guessed: the card says so, and a year or an author written in the note tries
@@ -37,7 +37,7 @@ const SYNOPSIS_MAX = 600;
  * The lookups' version, part of what's remembered for each note: when it changes, notes already looked up are looked
  * up once more for what's new (2: the synopsis; 3: a book's synopsis or cover from Google Books when Open Library has
  * none; 4: a book's synopsis from Wikipedia when neither has one; 5: a book's other entries and
- * its translations on Open Library). Only empty properties are filled, so nothing
+ * its translations on Open Library, a podcast on Apple's directory, and an album's cover on Deezer). Only empty properties are filled, so nothing
  * written changes.
  */
 const LOOKUP_VERSION = '5';
@@ -74,7 +74,7 @@ export interface MediaQuery {
   creator?: string;
 }
 
-export type Http = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>;
+export type Http = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<any>; text?(): Promise<string> }>;
 
 /** A synopsis as the card shows it: one paragraph, without markup, cut to SYNOPSIS_MAX at a sentence's end. */
 export function synopsis(text: unknown): string | undefined {
@@ -109,6 +109,12 @@ export async function getJson(http: Http, url: string, headers: Record<string, s
   });
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return r.json();
+}
+
+export async function getText(http: Http, url: string): Promise<string> {
+  const r = await http(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(15_000) });
+  if (!r.ok || !r.text) throw new Error(`${new URL(url).host} answered ${r.status}`);
+  return r.text();
 }
 
 /**
@@ -561,7 +567,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
   let budget = LOOKUPS_PER_REFRESH;
   // The sites that couldn't be reached in this refresh: their notes wait for the next one, the others go on.
   const offline = new Set<string>();
-  const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : kind === 'music' ? 'musicbrainz' : kind === 'podcast' ? 'gpodder' : kind === 'artist' ? 'deezer' : 'tmdb');
+  const siteOf = (kind: MediaKind) => (kind === 'book' ? 'books' : kind === 'game' ? 'igdb' : kind === 'music' ? 'musicbrainz' : kind === 'podcast' ? 'podcasts' : kind === 'artist' ? 'deezer' : 'tmdb');
   for (const rel of await mediaNotes(config)) {
     const file = vaultFile(config.vaultPath, rel);
     const read = await io.read(file);
@@ -604,7 +610,7 @@ export async function updateMediaNotes(ctx: Pick<RefreshContext, 'config' | 'io'
         const r = kind === 'book' ? await lookUpBookAnywhere(q, config.language, http)
           : kind === 'game' ? await lookUpGame(q, config.igdbKey, state, http, now)
           : kind === 'music' ? await lookUpAlbum(q, http)
-          : kind === 'podcast' ? await lookUpPodcast(q, http)
+          : kind === 'podcast' ? await lookUpPodcast(q, http, config.language)
           : kind === 'artist' ? await lookUpArtist(q, config.language, http)
           : await lookUpScreen(q, config.tmdbKey, config.language, http);
         if ('found' in r) text = fillDetails(text, r.found, t) ?? text;
