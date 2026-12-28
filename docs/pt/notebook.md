@@ -452,13 +452,29 @@ Abre a nota e escolhe **⋯**:
   outras notas tiverem ligações para ela, diz quantas: essas ligações ficam, mas sem destino. As fotografias e os
   ficheiros dela ficam onde estão.
 
-O NotesBook nunca esvazia o lixo. Para recuperares uma nota mais tarde, tira-a de `.trash` no Explorador de Ficheiros: nem
-o Obsidian nem o caderno mostram essa pasta. O Obsidian também a usa, quando nas definições dele os ficheiros apagados vão
-para o lixo do vault.
+Para recuperares uma nota mais tarde, vê [O lixo](#o-lixo).
 
 Se já houver uma nota com esse nome nesse sítio, nada muda, e o caderno avisa. Algumas notas ficam com o nome e o sítio que
 têm, porque é por eles que o NotesBook as encontra: as notas do dia, os modelos, as revisões, a nota de um jogo de mesa e
 outras assim.
+
+## O lixo
+
+O **Lixo**, em **Mais**, tem as notas eliminadas, as últimas primeiro, e diz onde cada uma estava. Também está em
+**Definições → Avançado → Lixo**, mesmo para quando escreves as notas no Obsidian.
+
+- **Ler** mostra o que a nota diz, antes de decidires.
+- **Repor** leva-a para onde estava, e volta a fazer a pasta se já não existir. Se entretanto houver uma nota nova com o mesmo
+  nome, a que volta fica com um número: nada é escrito por cima. As ligações para ela voltam a funcionar.
+- **Repor em…** pede um separador ou uma pasta: o NotesBook não sabe onde a nota estava, por ter sido eliminada no Obsidian,
+  por exemplo, ou antes de o NotesBook guardar isso.
+
+As notas que eliminas no Obsidian também lá estão, quando nas definições dele os ficheiros apagados vão para o lixo do vault (a
+pasta `.trash`). O próprio Obsidian não mostra essa pasta. As imagens e os outros ficheiros eliminados no Obsidian não
+aparecem: tira-os de `.trash` no Explorador de Ficheiros.
+
+O NotesBook nunca esvazia o lixo. Para eliminares uma nota de vez, apaga-a de `.trash` no Explorador de Ficheiros. Os dois
+ficheiros pequenos que lá estão, `notesbook-from-pc.txt` e `notesbook-from-phone.txt`, dizem onde cada nota estava.
 
 ## Procurar
 

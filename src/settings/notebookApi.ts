@@ -31,7 +31,7 @@ import { isWeek, readWeek, weekProject } from '../notebookWeek.ts';
 import { boardIn, makeBase, readFilters } from '../notebookFilters.ts';
 import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
-import { deleteNote, linksTo, undoDelete } from '../notebookTrash.ts';
+import { deleteNote, linksTo, restoreNote, trashed, trashedText, undoDelete } from '../notebookTrash.ts';
 import { type ReadPage, addRecipe, readPage, readRecipes, shop, shoppingLists } from '../notebookRecipes.ts';
 import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
@@ -213,6 +213,12 @@ export class NotebookApi {
           return json(200, await (mode.alone ?? ((run) => run()))(() => deleteNote(c, body, now)));
         case 'POST /api/notebook/undo-delete':
           return json(200, await (mode.alone ?? ((run) => run()))(() => undoDelete(c, body)));
+        case 'GET /api/notebook/trash':
+          return json(200, await trashed(c));
+        case 'GET /api/notebook/trash-note':
+          return json(200, { text: await trashedText(c, asked('trash')) });
+        case 'POST /api/notebook/restore-note':
+          return json(200, await (mode.alone ?? ((run) => run()))(() => restoreNote(c, body)));
         case 'POST /api/notebook/rename-note':
         case 'POST /api/notebook/move-note':
         case 'POST /api/notebook/archive-note':

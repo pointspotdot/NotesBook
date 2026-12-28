@@ -1027,7 +1027,47 @@ class DayVault(private val context: Context, private val tree: Uri) {
         check(bin.name == Trash.FOLDER) { "The trash can't be made." }
         val name = shift(doc, parent, bin, doc.name.dropLast(3))
         KNOWN.keys.removeIf { it.endsWith(" $note") }
+        keepWhere(Trash.Was(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS), "$name.md", note))
         return name
+    }
+
+    /** Adds one to what this app deleted, and takes out those no longer in the trash. Without it, a note is only asked where it goes. */
+    private fun keepWhere(one: Trash.Was? = null) {
+        runCatching {
+            val bin = find(Trash.FOLDER) ?: return
+            val there = children(bin.id)
+            val file = there.find { it.name == Trash.KEPT }
+            val names = there.map { nfc(it.name) }.toSet()
+            val all = file?.let(::read).orEmpty().let(Trash::parse).filter { nfc(it.name) in names && it.name != one?.name } + listOfNotNull(one)
+            if (file == null && all.isEmpty()) return
+            val to = file ?: docs(DocumentsContract.createDocument(resolver, uri(bin), "application/octet-stream", Trash.KEPT) ?: return).single()
+            write(to, Trash.write(all))
+        }
+    }
+
+    /** The notes in the trash, whoever put them there. */
+    fun trashed(): List<Trash.Gone> {
+        val bin = find(Trash.FOLDER)?.takeIf { it.isFolder } ?: return emptyList()
+        val kept = children(bin.id).filter { !it.isFolder && Trash.keeps(it.name) }.flatMap { f -> Trash.parse(runCatching { read(f) }.getOrDefault("")) }
+        return Trash.list(notes(Trash.FOLDER).map { it.path.removePrefix("${Trash.FOLDER}/") }, kept)
+    }
+
+    /** What one says, to know it before it is put back. */
+    fun trashedText(path: String): String = read("${Trash.FOLDER}/$path") ?: throw NoSuchNote()
+
+    /** Puts one back in a [folder]: with a number after its name when that is taken there. Returns its path. */
+    fun restore(gone: Trash.Gone, folder: String): String = synchronized(LOCK) {
+        val doc = find("${Trash.FOLDER}/${gone.path}")?.takeIf { !it.isFolder } ?: throw NoSuchNote()
+        val from = find("${Trash.FOLDER}/${gone.path}".substringBeforeLast('/')) ?: throw NoSuchNote()
+        val dir = if (folder.isEmpty()) Doc(rootId, "", true) else folder(folder)
+        val free = free(dir, gone.name)
+        val got = shift(doc, from, dir, free)
+        fun at(name: String) = listOf(folder, "$name.md").filter(String::isNotEmpty).joinToString("/")
+        // An older one with its name is in the trash too: it takes its own back only here.
+        val back = got == free || find(at(got))?.let { runCatching { DocumentsContract.renameDocument(resolver, uri(it), "$free.md") }.isSuccess } == true
+        LISTED = null
+        keepWhere()
+        return at(if (back) free else got)
     }
 
     /** Takes it out of the trash, to where it was, if no other note has its place by now. */
@@ -1042,6 +1082,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         // An older one with its name is in the trash too: it takes its own back only here.
         if (got != title) find(listOf(here, "$got.md").filter(String::isNotEmpty).joinToString("/"))?.let { DocumentsContract.renameDocument(resolver, uri(it), "$title.md") }
         LISTED = null
+        keepWhere()
     }
 
     /** A divider's folders, its own first: where a new note can go. */

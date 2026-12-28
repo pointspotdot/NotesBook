@@ -132,6 +132,23 @@ data class RecipeWords(
     }
 }
 
+/** What the page of the deleted notes says. */
+data class TrashWords(
+    val trash: String, val text: String, val empty: String, val read: String, val back: String, val backIn: String, val close: String,
+    val was: (String, String) -> String, val unknown: String, val isBack: (String, String) -> String, val blank: String,
+) {
+    companion object {
+        val EN = TrashWords(
+            "Trash", "The notes deleted here, on the PC or in Obsidian, when its deleted files go to the vault's trash. NotesBook never empties it.", "There are no notes in the trash.",
+            "Read", "Put back", "Put back in…", "Close", { where, day -> "Was in $where · deleted $day" }, "Not deleted by NotesBook: choose where it goes.", { name, where -> "$name is back in $where." }, "This note is empty.",
+        )
+        val PT = TrashWords(
+            "Lixo", "As notas eliminadas aqui, no PC ou no Obsidian, se os ficheiros apagados dele forem para o lixo do vault. O NotesBook nunca o esvazia.", "Não há notas no lixo.",
+            "Ler", "Repor", "Repor em…", "Fechar", { where, day -> "Estava em $where · eliminada a $day" }, "Não foi eliminada pelo NotesBook: escolhe para onde vai.", { name, where -> "$name está de volta a $where." }, "Esta nota está vazia.",
+        )
+    }
+}
+
 /** The help, and what opens it. */
 data class HelpWords(val help: String, val hint: String, val none: (String) -> String, val here: String, val permissions: String) {
     companion object {
@@ -247,6 +264,7 @@ data class Words(
     val issue get() = if (this === PT) IssueWords.PT else IssueWords.EN
     val tabs get() = if (this === PT) TabWords.PT else TabWords.EN
     val visits get() = if (this === PT) VisitWords.PT else VisitWords.EN
+    val trash get() = if (this === PT) TrashWords.PT else TrashWords.EN
     val help get() = if (this === PT) HelpWords.PT else HelpWords.EN
     val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 
@@ -365,7 +383,7 @@ data class Words(
                 ),
                 "It changes once the PC is on and your vault has synced. Until then, you can't write in it here.", "Cancel the change",
                 "The PC has changed this note. The change still has to reach this phone.", { "The PC couldn't change this note. $it" }, "OK",
-                "Delete", { "Delete $it?" }, "The note goes to your vault's trash, the .trash folder, which NotesBook never empties. Its photos and files stay where they are.",
+                "Delete", { "Delete $it?" }, "The note goes to your vault's trash, the .trash folder, which NotesBook never empties: you can put it back from Trash, under More. Its photos and files stay where they are.",
                 { if (it == 1) "One note links to it: that link will lead nowhere." else "$it notes link to it: those links will lead nowhere." }, { "$it is in the vault's trash." }, "Undo",
             ),
             FileWords(
@@ -499,7 +517,7 @@ data class Words(
                 ),
                 "Muda quando o PC estiver ligado e o vault sincronizar. Até lá, não podes escrever nela aqui.", "Cancelar a mudança",
                 "O PC já mudou esta nota. Falta a mudança chegar a este telemóvel.", { "O PC não pôde mudar esta nota. $it" }, "Está bem",
-                "Eliminar", { "Eliminar $it?" }, "A nota vai para o lixo do teu vault, a pasta .trash, que o NotesBook nunca esvazia. As fotografias e os ficheiros dela ficam onde estão.",
+                "Eliminar", { "Eliminar $it?" }, "A nota vai para o lixo do teu vault, a pasta .trash, que o NotesBook nunca esvazia: podes repô-la a partir do Lixo, em Mais. As fotografias e os ficheiros dela ficam onde estão.",
                 { if (it == 1) "Uma nota tem uma ligação para ela, que fica sem destino." else "$it notas têm ligações para ela, que ficam sem destino." }, { "$it está no lixo do vault." }, "Anular",
             ),
             FileWords(

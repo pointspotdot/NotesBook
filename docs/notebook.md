@@ -447,11 +447,28 @@ Open the note and choose **⋯**:
 - **Delete:** the note goes to your vault's trash, the `.trash` folder, and **Undo** brings it back for a moment. If other
   notes link to it, it says how many: those links stay, and lead nowhere. Its photos and files stay where they are.
 
-NotesBook never empties the trash. To get a note back later, move it out of `.trash` in File Explorer: Obsidian and the
-notebook don't show that folder. Obsidian uses it too, when **Deleted files** in its settings is the vault's trash.
+To get a note back later, see [The trash](#the-trash).
 
 If there is already a note with that name there, nothing is changed, and it says so. Some notes keep their name and place,
 because NotesBook finds them by it: the daily notes, the templates, the reviews, a tabletop game's own note and the like.
+
+## The trash
+
+**Trash**, behind **More**, has the deleted notes, the last ones first, with where each one was. It is in
+**Settings → Advanced → Trash** too, also for when you write your notes in Obsidian.
+
+- **Read** shows what the note says, before you decide.
+- **Put back** takes it to where it was, and makes the folder again if it's gone. If there is a new note with its name by now,
+  the one that comes back gets a number: nothing is written over. The links to it work again.
+- **Put back in…** asks for a section or a folder: NotesBook doesn't know where the note was, because it was deleted in
+  Obsidian, for example, or before NotesBook kept that.
+
+The notes you delete in Obsidian are there too, when **Deleted files** in its settings is the vault's trash (the `.trash`
+folder). Obsidian itself doesn't show that folder. Pictures and other files deleted in Obsidian aren't listed: take them out of
+`.trash` in File Explorer.
+
+NotesBook never empties the trash. To delete a note for good, delete it from `.trash` in File Explorer. The two small files
+there, `notesbook-from-pc.txt` and `notesbook-from-phone.txt`, say where each note was.
 
 ## Searching
 

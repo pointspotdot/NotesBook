@@ -7,6 +7,7 @@ import { closeScreens, leaveScreen, openScreens, showAdvanced, showHome, showScr
 import { OWN, withOwn } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
+import { showTrash } from './trashpage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
 import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
@@ -97,7 +98,7 @@ function tabs(on) {
   // With nothing waiting, the Inbox is out of the way, with the folders behind "More".
   const tucked = Boolean(book.inbox) && !book.waiting;
   // The Settings are always behind "More", which is open while one of its pages is.
-  const inside = behind.some(isOn) || (tucked && on === 'inbox') || on === 'settings';
+  const inside = behind.some(isOn) || (tucked && on === 'inbox') || on === 'settings' || on === 'trash';
   const open = more || inside;
   const settings = tab('settings', '⚙️', w.settings, { href: '#/settings', 'aria-current': on === 'settings' ? 'page' : null });
   const all = tab('more', '⋯', open ? w.less : w.more, { 'aria-expanded': String(open), on: { click: () => {
@@ -110,6 +111,7 @@ function tabs(on) {
   const low = [
     ...(open ? behind.map(folder) : []),
     book.waiting || (tucked && open) ? inbox : null,
+    open ? tab('settings', '🗑️', w.places.trash, { href: '#/trash', 'aria-current': on === 'trash' ? 'page' : null }) : null,
     open ? settings : null,
     all,
   ].filter(Boolean);
@@ -4907,12 +4909,13 @@ async function showSettings(kind, sub, mine) {
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
   page.hidden = true;
   screens.hidden = false;
-  tabs('settings');
+  tabs(kind === 'trash' ? 'trash' : 'settings');
   showScreen(kind, sub, w);
   if (kind === 'look') sayAfter();
   if (kind === 'settings') await showHome(w);
   if (kind === 'advanced') showAdvanced(w);
   if (kind === 'obsidian') await showObsidian(w, book.readOnly);
+  if (kind === 'trash') await showTrash({ w, ask, book, nameOf, divider, when, to, here: () => mine === turn });
   if (kind === 'templates') await showTemplates({ w, ask, book, nameOf, to, here: () => mine === turn });
 }
 

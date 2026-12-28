@@ -178,6 +178,7 @@ import os.notesbook.health.log.Spirit
 import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
+import os.notesbook.health.log.Trash
 import java.io.File
 import java.text.Normalizer
 import java.time.Instant
@@ -239,6 +240,8 @@ class MainActivity : ComponentActivity() {
     private data class Helping(val linear: Boolean) : Shown
     /** What waits to be filed: in the vault's inbox (null without one), and in each area's. */
     private data class Inbox(val own: List<DayVault.Listed>?, val areas: List<DayVault.Waiting>) : Shown
+    /** The deleted notes. */
+    private data class Binned(val notes: List<Trash.Gone>) : Shown
     /** [makes]: whether the day's note can be made here. */
     private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
     private data class Day(val date: LocalDate, val note: String, val clock: String, val layout: DayLayout, val targets: Map<String, Double>, /** The name of its note, to go back to: null in Today. */ val from: String? = null,
@@ -634,7 +637,7 @@ class MainActivity : ComponentActivity() {
             waits = vault.waiting()
             // The search finds notes that are in no divider too: the inbox's, or in one turned off.
             val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
-            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
+            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == TRASH.folder) Binned(vault.trashed()) else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
         }
     } catch (e: Exception) {
         (if (at.folder == HELP.folder) Helping(false) else Problem(e.message ?: e.javaClass.simpleName)) to null
@@ -908,12 +911,13 @@ class MainActivity : ComponentActivity() {
         val fixed = all.filter { it.to == HOME || it.to == Place() }
         val finding = place.folder == FIND.folder || place.from == FIND
         val helping = place.folder == HELP.folder
-        val open = if (finding || helping) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
+        val binned = place.folder == TRASH.folder
+        val open = if (finding || helping || binned) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
         // An empty Inbox stays there only while it's open.
         val empty = (waits ?: 0) == 0
         if (open != null && open !in fixed && !(empty && open.to == INBOX)) prefs.lastSection = open.to.folder
-        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else if (helping) Tab("❓ ${words.help.help}", ink(0xD8D3C8, 0x45434A), HELP) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
-        val here = if (finding || helping) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
+        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else if (helping) Tab("❓ ${words.help.help}", ink(0xD8D3C8, 0x45434A), HELP) else if (binned) Tab("🗑️ ${words.trash.trash}", ink(0xD8D3C8, 0x45434A), TRASH) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
+        val here = if (finding || helping || binned) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
         for ((i, t) in (fixed + listOfNotNull(third)).withIndex()) tabs.addView(tab(t.label, t.colour, ink(0x2B2B31, 0xFFFFFF), here = t === here) {
             // Tapped where it's open already, it goes back to the start of its own page.
             if (t !== here) go(t.to) else if (place.note != null) back() else paperScroll.smoothScrollTo(0, 0)
@@ -948,6 +952,7 @@ class MainActivity : ComponentActivity() {
                 taps(t.colour, 8, if (isSelected) C.text else null) { dialog.dismiss(); go(t.to) }
             }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (c > 0) marginStart = dp(8) })
         }, column(if (r > 0) 8 else 0))
+        if (dividers.isNotEmpty()) whole.addView(row("🗑️  ${words.trash.trash}") { dialog.dismiss(); go(TRASH) }, column().apply { marginStart = dp(18); marginEnd = dp(12) })
         whole.addView(row("❓  ${words.help.help}") { dialog.dismiss(); help() }, column().apply { marginStart = dp(18); marginEnd = dp(12); bottomMargin = dp(8) })
         dialog.window?.setGravity(Gravity.BOTTOM)
         dialog.window?.attributes = dialog.window?.attributes?.apply { y = dp(40) }
@@ -1005,6 +1010,7 @@ class MainActivity : ComponentActivity() {
         if (v is Inbox) return inboxPage(v)
         if (v is Finding) return findPage()
         if (v is Helping) return helpPage(v)
+        if (v is Binned) return trashPage(v)
         if (v is Habits) return habitsPage(v)
         (v as? Day)?.from?.let(::backTo)
         dateHeading((v as? Day)?.date ?: LocalDate.now())
@@ -1014,7 +1020,7 @@ class MainActivity : ComponentActivity() {
             is Problem -> message("${words.cantRead}: ${v.why}", words.settings) { settings() }
             is NoNote -> if (v.makes) message(words.noNoteGit, words.makeDay) { change { it.createDay(v.date) } } else message(words.noNote, words.openObsidian) { openObsidian("obsidian://daily?vault=${ScreenText.encode(vaultName().orEmpty())}") }
             is Day -> day(v)
-            Finding, is Habits, is Helping, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
+            Finding, is Binned, is Habits, is Helping, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
         }
     }
 
@@ -2940,6 +2946,47 @@ class MainActivity : ComponentActivity() {
             busy(false)
             if (shown !is Inbox) return@launch
             if (links == 0) now() else sure(w.deleteAsk(name), "${w.deleteText}\n\n${w.deleteLinks(links)}", w.delete, ::now)
+        }
+    }
+
+    // --- The trash ----------------------------------------------------------------------------------------------------------------
+
+    /** The deleted notes: each to read, and to put back where it was, or in a folder when that isn't known. */
+    private fun trashPage(v: Binned) {
+        val w = words.trash
+        title("🗑️ ${w.trash}")
+        quiet(if (v.notes.isEmpty()) "${w.empty} ${w.text}" else w.text)
+        some("trash", v.notes, 30, v) { few -> for (n in few) page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            addView(text(n.name, 16f))
+            addView(text(n.was?.let { w.was(place(it.note.substringBeforeLast('/', "")), shortDay(it.at.atZone(java.time.ZoneId.systemDefault()).toLocalDate())) } ?: w.unknown, 13f, soft))
+            val back = if (n.was != null) w.back else w.backIn
+            addView(Flow(this@MainActivity, dp(8)).apply {
+                addView(pill(w.read, "${w.read}: ${n.name}") { readGone(n) })
+                addView(pill(back, "$back ${n.name}") { putBack(n) })
+            }, column(6))
+        }, column(4)) }
+    }
+
+    /** A folder as the person knows it: its section's name, and the folders in it. */
+    private fun place(folder: String) = if (folder.isEmpty()) words.loose else folder.split("/").let { f -> listOf(dividers.find { it.folder == f[0] }?.let(::title) ?: f[0]) + f.drop(1) }.joinToString(" / ")
+
+    private fun putBack(n: Trash.Gone) {
+        fun to(folder: String) {
+            var at = ""
+            change({ say(words.trash.isBack(at.substringAfterLast('/').dropLast(3), place(folder))) }) { at = it.restore(n, folder) }
+        }
+        if (n.was != null) to(n.was.note.substringBeforeLast('/', "")) else pickFolder(words.moves.moveTo(n.name), dividers.filter { it.folder.isNotEmpty() && !it.archive && it.kind != "tasks" }) { _, folder -> to(folder) }
+    }
+
+    private fun readGone(n: Trash.Gone) {
+        val uri = prefs.vaultUri ?: return
+        val w = words.trash
+        lifecycleScope.launch {
+            val says = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).trashedText(n.path) } }.onFailure(::sayWhy).getOrNull() ?: return@launch
+            if (shown !is Binned) return@launch
+            AlertDialog.Builder(this@MainActivity).setTitle(n.name).setMessage(says.trim().ifEmpty { w.blank }).setPositiveButton(if (n.was != null) w.back else w.backIn) { _, _ -> putBack(n) }.setNegativeButton(w.close, null).create().asPaper()
         }
     }
 
@@ -5299,6 +5346,7 @@ class MainActivity : ComponentActivity() {
         private val INBOX = Place("*inbox")
         private val HABITS = Place("*habits")
         private val HELP = Place("*help")
+        private val TRASH = Place("*trash")
         /** How long after the last letter the search begins, in milliseconds. */
         const val TYPING = 300L
         val COLOURS = listOf(

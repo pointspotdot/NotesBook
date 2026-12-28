@@ -251,6 +251,7 @@ More: [The Inbox](notebook.md#the-inbox) and [The week's page](notebook.md#the-w
 | Rename, move or archive | **⋯** | **⋯**; the PC does it at the next refresh | Rename or move the file |
 | Put it back from the Archive | **⋯** → **Put back** | The same | Move the file |
 | Delete | **⋯** → **Delete** | The same | Obsidian's own |
+| Get a deleted one back | **More** → **Trash** → **Put back** | The same | NotesBook's **Settings → Advanced → Trash** |
 
 - **When the note changed in two places**, NotesBook shows the two texts and asks which to keep, or both. If it was deleted
   somewhere else while you wrote, **Put it back** makes it again with your text, and **Let it go** leaves it deleted.
@@ -282,6 +283,7 @@ They are under **More** → **Settings**. Most are only on the PC, and the last 
 | **Advanced** → **Folders and notes** | Where NotesBook finds each thing in your vault | The same folders |
 | **Advanced** → **Media apps** | Your pages on StoryGraph and others, and the keys for covers of films and games | The links in Home |
 | **Advanced** → **General** | The vault, the language of what is written, how often it refreshes | The notes |
+| **Advanced** → **Trash** | The deleted notes, to read and put back; also behind **More** | Has the notes deleted in Obsidian, when they go to the vault's trash |
 | **Advanced** → **Backup** | The folder where the vault is copied once a day, and how many copies are kept | A copy opens in Obsidian as a vault |
 | **Advanced** → **Move to another PC** | **Export settings…** and **Import settings…** | — |
 | **Advanced** → **Log** | What NotesBook did, with a search | — |

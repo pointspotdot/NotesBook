@@ -251,6 +251,7 @@ Mais: [A Inbox](notebook.md#a-inbox) e [A página da semana](notebook.md#a-pági
 | Mudar o nome, mover ou arquivar | **⋯** | **⋯**; é o PC que o faz, na atualização seguinte | Muda o nome ou a pasta do ficheiro |
 | Tirá-la do Arquivo | **⋯** → **Voltar a pôr** | O mesmo | Muda o ficheiro de pasta |
 | Eliminar | **⋯** → **Eliminar** | O mesmo | Como no Obsidian |
+| Recuperar uma eliminada | **Mais** → **Lixo** → **Repor** | O mesmo | **Definições → Avançado → Lixo**, no NotesBook |
 
 - **Quando a nota mudou em dois sítios**, o NotesBook mostra os dois textos e pergunta qual fica, ou se ficam os dois. Se foi
   eliminada noutro lado enquanto escrevias, **Repor a nota** volta a criá-la com o teu texto, e **Deixar ir** deixa-a eliminada.
@@ -282,6 +283,7 @@ Estão em **Mais** → **Definições**. A maior parte só há no PC, e a últim
 | **Avançado** → **Pastas e notas** | Onde o NotesBook encontra cada coisa no teu vault | As mesmas pastas |
 | **Avançado** → **Apps de media** | As tuas páginas no StoryGraph e noutros, e as chaves para as capas de filmes e jogos | As ligações no Início |
 | **Avançado** → **Geral** | O vault, a língua do que é escrito, de quanto em quanto tempo se atualiza | As notas |
+| **Avançado** → **Lixo** | As notas eliminadas, para ler e repor; também em **Mais** | Tem as notas eliminadas no Obsidian, se forem para o lixo do vault |
 | **Avançado** → **Cópia de segurança** | A pasta para onde o vault é copiado uma vez por dia, e quantas cópias ficam | Uma cópia abre no Obsidian como um vault |
 | **Avançado** → **Mudar de PC** | **Exportar definições…** e **Importar definições…** | — |
 | **Avançado** → **Registo** | O que o NotesBook fez, com uma procura | — |

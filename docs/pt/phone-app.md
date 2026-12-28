@@ -314,8 +314,11 @@ nas notas. Uma tarefa de um dia com mais de duas semanas marca-se na lista dela:
 
 **Eliminar uma nota.** **Eliminar**, no mesmo **⋯**, leva-a para o lixo do vault, a pasta `.trash`, logo e mesmo com o PC
 desligado. **Anular** trá-la de volta durante uns momentos. Se outras notas tiverem ligações para ela, a app diz quantas:
-essas ligações ficam, mas sem destino. Nada esvazia o lixo: vê
-[Outro nome ou outro sítio para uma nota](notebook.md#outro-nome-ou-outro-sítio-para-uma-nota-ou-apagá-la).
+essas ligações ficam, mas sem destino.
+
+**Recuperar uma mais tarde.** **Mais** → **Lixo** tem as notas eliminadas, também as do PC: podes **Ler** uma, e **Repor** leva-a
+para onde estava, mesmo com o PC desligado. Quando não se sabe onde estava, **Repor em…** pergunta. Nada esvazia o lixo: vê
+[O lixo](notebook.md#o-lixo).
 
 Uma nota que pareça ser de quem conduz um jogo pergunta antes de abrir. Os separadores vêm do PC, no `NotesBook.json`:
 com um NotesBook mais antigo no PC, só aparece o Hoje.

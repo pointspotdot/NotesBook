@@ -310,8 +310,11 @@ its notes. A task of a day more than two weeks back is ticked in its list: the P
 
 **Deleting a note.** **Delete**, in the same **⋯**, takes it to the vault's trash, the `.trash` folder, at once and with the
 PC off too. **Undo** brings it back for a moment. If other notes link to it, the app says how many: those links stay, and
-lead nowhere. Nothing empties the trash: see
-[Another name or place for a note](notebook.md#another-name-or-place-for-a-note-or-deleting-it).
+lead nowhere.
+
+**Getting one back later.** **More** → **Trash** has the deleted notes, the PC's too: **Read** one, and **Put back** takes it to
+where it was, also with the PC off. When nobody knows where it was, **Put back in…** asks. Nothing empties the trash: see
+[The trash](notebook.md#the-trash).
 
 A note that looks like a game master's asks before it opens. The sections come from the PC, in `NotesBook.json`: with an
 older NotesBook there, only Today shows.
