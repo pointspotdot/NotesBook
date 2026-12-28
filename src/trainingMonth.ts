@@ -41,6 +41,20 @@ const phoneSessions = (date: string, p: PhoneDay | undefined): Session[] =>
 /** The title of the entry made for a day the phone recorded: its sessions, "Walking 17 min · Walking 31 min". */
 export const stubTitle = (sessions: Session[]) => sessions.map((s) => (s.minutes === undefined ? s.name : `${s.name} ${s.minutes} min`)).join(' · ');
 
+/**
+ * An entry's title split where the phone's sessions begin, which are all of the rest: `plan` is what is before them, the
+ * workout of the plan the record was joined to ("Legs · Strength training 45 min"), or ''. Null without the sessions.
+ */
+export function recordIn(title: string, sessions: string[]): { plan: string } | null {
+  const whole = (rest: string): boolean => sessions.some((s) => rest === s || (rest.startsWith(`${s} · `) && whole(rest.slice(s.length + 3))));
+  for (let at = 0; ; ) {
+    if (whole(title.slice(at))) return { plan: title.slice(0, Math.max(0, at - 3)) };
+    const next = title.indexOf(' · ', at);
+    if (next < 0) return null;
+    at = next + 3;
+  }
+}
+
 /** The month's sessions up to `today`: the phone's on the days it recorded, the log's on the others. */
 export function monthSessions(month: string, today: string, phone: Map<string, PhoneDay>, log: { date: string; routine: string }[]): Session[] {
   const out: Session[] = [];

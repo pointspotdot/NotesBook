@@ -222,7 +222,8 @@ Between the last 7 days and the month are three parts that work as on the PC:
 - **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**. Tap one to
   see its exercises. **I did this workout** puts it in the training log. **+ Workout**, **Change** and **Take out** write
   in the note, which you can also edit in Obsidian. For a plan [in blocks](notebook.md#a-training-plan-in-blocks), **Start
-  the next block** moves to the next one, after asking, and keeps the old one in the note.
+  the next block** moves to the next one, after asking, and keeps the old one in the note. To say that a workout this app
+  recorded was one of the plan, tap **Join to a workout of the plan…** in the month's list, [as on the PC](notebook.md#health).
 
 **Goals** shows the table of the goals' note, when the section has one.
 

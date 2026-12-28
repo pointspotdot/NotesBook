@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { cycleOf } from '../src/cycle.ts';
 import { taskTickedIn } from '../src/habitTasks.ts';
 import { compared, courseAt, planLogged } from '../src/notebookHealth.ts';
-import { currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf } from '../src/healthPlan.ts';
+import { currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf, workoutOf } from '../src/healthPlan.ts';
 
 const NOTE = '# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n';
 
@@ -74,6 +74,8 @@ test('no block to start: none written, no workouts in it, or only in an aside', 
 test('what of the plan is done this week, Monday to Sunday', () => {
   assert.deepEqual([weekOf('2027-03-10')[0], weekOf('2027-03-07')[0]], ['2027-03-08', '2027-03-01']);
   const log = [{ date: '2027-03-07', routine: 'Legs' }, { date: '2027-03-09', routine: 'legs', energy: 4 }];
+  assert.deepEqual(planWeek(readPlan(NOTE), [{ date: '2027-03-09', routine: 'Legs · Strength training 45 min' }, { date: '2027-03-09', routine: 'Legsize' }], '2027-03-10').map((w) => w.done), [{ date: '2027-03-09' }, undefined], 'joined to what the phone recorded');
+  assert.equal(workoutOf([{ name: 'Legs' }, { name: 'Legs · Heavy' }], 'Legs · heavy · Run 5 min')?.name, 'Legs · Heavy');
   assert.deepEqual(planWeek(readPlan(NOTE), log, '2027-03-10').map((w) => w.done), [{ date: '2027-03-09', energy: 4 }, undefined]);
   assert.deepEqual(planWeek(readPlan(NOTE), log, '2027-03-15').map((w) => w.done), [undefined, undefined]);
 });
@@ -97,7 +99,7 @@ test('the plan, the cycle and the followed tasks, which the phone app has to do 
   const got = JSON.parse(JSON.stringify({
     plans: PLANS.map((text) => ({ text, plan: readPlan(text) })),
     sets: PLANS.flatMap((text) => cases.flatMap((to) => (['en', 'pt'] as const).map((language) => ({ text, language, to, after: tried(() => planSet(text, to, language)) })))),
-    weeks: ['2027-03-10', '2027-03-14', '2027-03-15'].map((today) => ({ today, text: NOTE, log: '### 2027-03-11 · Legs\n\n### 2027-03-10 · legs\nEnergy: 4/5\n\n### 2027-03-07 · Whole body\n', done: planWeek(readPlan(NOTE), [{ date: '2027-03-11', routine: 'Legs' }, { date: '2027-03-10', routine: 'legs', energy: 4 }, { date: '2027-03-07', routine: 'Whole body' }], today).map((w) => w.done ?? null) })),
+    weeks: ['2027-03-10', '2027-03-14', '2027-03-15'].map((today) => ({ today, text: NOTE, log: '### 2027-03-11 · Legs\n\n### 2027-03-10 · legs · Run 30 min\nEnergy: 4/5\n\n### 2027-03-07 · Whole body\n', done: planWeek(readPlan(NOTE), [{ date: '2027-03-11', routine: 'Legs' }, { date: '2027-03-10', routine: 'legs · Run 30 min', energy: 4 }, { date: '2027-03-07', routine: 'Whole body' }], today).map((w) => w.done ?? null) })),
     logged: LOGS.flatMap((text) => [{ name: 'Legs', exercises: ['Squats · 3 × 10', 'Lunges'] }, { name: 'Rest', exercises: [] }].flatMap((workout) => (['en', 'pt'] as const).map((language) => ({ text, language, workout, day: language === 'en' ? 12 : null, after: tried(() => planLogged(text, '2027-03-10', workout, language === 'en' ? 12 : undefined, language)) })))),
     blocks: BLOCK_NOTES.map((text) => {
       const next = nextBlock(text);

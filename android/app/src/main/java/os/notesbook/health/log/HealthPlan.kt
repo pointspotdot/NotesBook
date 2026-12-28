@@ -153,11 +153,20 @@ object HealthPlan {
 
     fun monday(today: LocalDate): LocalDate = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
+    /**
+     * The workout of the plan an entry of the log is, by its title: the workout's name, alone or before what this app recorded
+     * ("Legs · Strength training 45 min"). With two that fit, the longer name.
+     */
+    fun workoutOf(plan: List<PlanWorkout>, title: String): PlanWorkout? {
+        val said = HealthNotes.fold(title).trim()
+        return plan.filter { w -> HealthNotes.fold(w.name).trim().let { said == it || said.startsWith("$it · ") } }.maxByOrNull { it.name.length }
+    }
+
     /** The plan with what of it is in the log this week. [log]: the training log's months of this week. */
     fun week(plan: List<PlanWorkout>, log: List<String>, today: LocalDate): List<PlannedWorkout> {
         val said = log.flatMap(Health::logged).filter { it.date in monday(today)..today }
         return plan.map { w ->
-            val last = said.filter { HealthNotes.fold(it.routine).trim() == HealthNotes.fold(w.name).trim() }.maxByOrNull { it.date }
+            val last = said.filter { e -> workoutOf(plan, e.routine)?.let { HealthNotes.fold(it.name).trim() } == HealthNotes.fold(w.name).trim() }.maxByOrNull { it.date }
             PlannedWorkout(w, last?.date, last?.energy)
         }
     }

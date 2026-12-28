@@ -914,6 +914,7 @@ li > .links { padding: 4px 4px 14px; }
   .workouts, .said-lines { margin: 0 0 10px; padding: 0; list-style: none; }
   .said-lines li { padding: 5px 0; overflow-wrap: anywhere; }
   .workout { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .plan-join { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0; }
   .workout-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   .energy { display: flex; align-items: center; gap: 4px; margin-left: auto; }
   .energy button { width: 32px; height: 32px; margin-left: 2px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: none; color: inherit; font-size: 14px; cursor: pointer; }

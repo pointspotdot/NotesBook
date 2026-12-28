@@ -2106,9 +2106,35 @@ async function showHealth(folder, mine) {
     const group = el('div', { class: 'energy', role: 'group', 'aria-label': w.energy }, el('span', { class: 'soft small', text: w.energy }), buttons);
     return group;
   };
+  // What the phone recorded and a workout of the plan, as one entry of the log.
+  const joins = (x) => {
+    const names = (p.routine?.plan ?? []).map((y) => y.name);
+    // A workout of the plan written by itself, on a day the phone recorded too.
+    const own = x.beside && names.find((y) => y.toLowerCase() === x.title.toLowerCase());
+    if (book.readOnly || !(own || (x.record && (names.length || x.plan)))) return null;
+    const says = el('span', { class: 'status bad', role: 'alert' });
+    const join = async (name, on) => {
+      on.disabled = true;
+      says.textContent = '';
+      try {
+        await ask('/api/notebook/plan-join', { divider: folder, date: x.date, n: x.n ?? 0, name, was: x.words });
+        await again();
+      } catch (e) {
+        on.disabled = false;
+        if (!own) on.value = x.plan ?? '';
+        says.textContent = e instanceof TypeError ? w.failed : e.message;
+      }
+    };
+    if (own) return el('div', { class: 'plan-join' }, el('button', { type: 'button', class: 'button small', text: w.joinRecord(x.beside), on: { click: (e) => void join(own, e.target) } }), says);
+    const pick = el('select', { 'aria-label': w.joinedTo, on: { change: () => void join(pick.value, pick) } },
+      el('option', { value: '', text: x.plan ? w.notJoined : w.joinPlan }), [...new Set([...(x.plan ? [x.plan] : []), ...names])].map((y) => el('option', { value: y, text: y })));
+    pick.value = x.plan ?? '';
+    return el('div', { class: 'plan-join' }, pick, says);
+  };
   const workout = (m) => (x) => el('li', { class: 'workout' },
     el('div', { class: 'workout-top' }, el('span', { class: 'soft', text: localDay(x.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) }), el('strong', { text: x.title || w.aWorkout }),
       !m.log ? null : book.readOnly ? (x.energy ? el('span', { class: 'soft', text: `${w.energy} ${x.energy}/5` }) : null) : energy(x)),
+    m.log ? joins(x) : null,
     m.log ? typed.field(w.howItWent, x.words, async (words, was) => {
       await ask('/api/notebook/training', { date: x.date, n: x.n ?? 0, words, was });
       x.n ??= 0;

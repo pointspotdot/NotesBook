@@ -180,6 +180,7 @@ What is **For the GM** stays closed until you open it. More: [Tabletop games](no
 |---|---|---|---|
 | Follow a task here | **+ Follow a task** | On the PC | — |
 | Say you did a workout of the plan | **I did this workout** | The same | A part in the training log |
+| Say a recorded workout was one of the plan | **Join to a workout of the plan…**, in the month's list | The same | The workout's name in the entry's heading, before what was recorded |
 | Change the plan | **+ Workout**, **Change** and **Take out** | The same | Under **Current**, in the routines' note |
 | Start the plan's next block | **Start the next block**, then **Start it** | The same | Move the block from **Next blocks** to **Current**, in the routines' note |
 | Say how a workout went | Its energy, from 1 to 5, and the words; the same number again takes it out | The same | In the training log |

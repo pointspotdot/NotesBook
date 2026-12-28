@@ -211,6 +211,12 @@ in Obsidian. The one used last comes first.
   that changes every few weeks, see [A training plan in blocks](#a-training-plan-in-blocks).
 - **The month:** each day with its workouts, steps and sleep. For each workout, choose the energy from 1 to 5 and write
   how it went: it goes to the training log.
+- **A workout of the plan that the phone recorded:** in the month's list, choose the plan's workout in **Join to a workout
+  of the plan…**. The two become one entry of the training log, with the workout's exercises, and the plan counts it as
+  done. If you had already chosen **I did this workout**, what you wrote there is kept: the button is then **Join to**, with
+  what the phone recorded, or the two entries become one. **Not from the plan** takes them apart. The day's whole record is
+  joined, also a walk on the same day. In Obsidian, write the workout's name in the entry's heading, before what the phone
+  recorded: `### 2026-12-09 · Legs · Strength training 45 min`.
 - **Notes for the month:** the measurements and how you felt, when you have a monthly note with those parts.
 - **Medication:** **+ Change** writes down what you started, stopped or changed, with its day.
 - **Appointments:** **+ Appointment** makes its note, with the day and, if you want, the hour, how long it takes and the

@@ -23,7 +23,7 @@ import { taskTickedIn } from './habitTasks.ts';
 import { type HabitDef, isDone, parseValue, PHONE_TYPES, readThresholds } from './habits.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { habitChips, type TodayHabit } from './home.ts';
-import { duration, monthSessions } from './trainingMonth.ts';
+import { duration, monthSessions, recordIn } from './trainingMonth.ts';
 import { addDays } from './dates.ts';
 import { type Cycle, cycleDay, cycleLine, type PeriodSpan, periodRanges, periodsIn, readCycle } from './cycle.ts';
 import { readProperty } from './vault/frontmatter.ts';
@@ -171,13 +171,16 @@ export async function healthDays(config: Config, io: Pick<RefreshContext['io'], 
     const p = phone.get(date);
     const s = sleep.get(date);
     const sessions = p?.sessions?.map((w) => `${w.name} ${w.minutes} min`) ?? [];
+    const own = training.filter((e) => e.date === date).map((e) => ({ routine: e.routine, record: recordIn(e.routine, sessions) }));
+    // A workout of the plan joined to the sessions is said with them.
+    const joined = own.find((e) => e.record?.plan)?.record?.plan;
     const note = notes ? notes[i] : await io.read(dailyNotePath(config, date));
     days.push({
       date,
       ...(note !== null ? { note: dailyNote(config.vault, date).replace(/\.md$/i, '') } : {}),
       // An entry made in the log for the phone's sessions (trainingMonth.ts) is those sessions, not one more; the phone
       // may have recorded others after it was made.
-      workouts: [...training.filter((e) => e.date === date && !(sessions.length && e.routine.split(' · ').every((s) => sessions.includes(s)))).map((e) => e.routine || '🏋️'), ...sessions],
+      workouts: [...own.filter((e) => !e.record).map((e) => e.routine || '🏋️'), ...sessions.map((s, n) => (joined && n === 0 ? `${joined} · ${s}` : s))],
       ...(p?.steps !== undefined ? { steps: p.steps } : {}),
       ...(s?.duration !== undefined ? { sleep: s.duration } : {}),
       ...(cycle?.days.has(date) ? { period: true } : {}),

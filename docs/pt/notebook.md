@@ -215,6 +215,12 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
   plano que muda de poucas em poucas semanas, vê [Um plano de treinos em blocos](#um-plano-de-treinos-em-blocos).
 - **O mês:** cada dia com os treinos, os passos e o sono. Em cada treino, escolhe a energia de 1 a 5 e escreve como correu:
   vai para o registo de treinos.
+- **Um treino do plano que o telemóvel registou:** na lista do mês, escolhe o treino do plano em **Unir a um treino do
+  plano…**. Os dois passam a ser uma só entrada do registo de treinos, com os exercícios do treino, e o plano conta-o como
+  feito. Se já tinhas escolhido **Fiz este treino**, o que lá escreveste fica: o botão é então **Unir a**, com o que o
+  telemóvel registou, ou as duas entradas passam a uma. **Não é do plano** volta a separá-los. Une-se tudo o que o telemóvel
+  registou nesse dia, também uma caminhada. No Obsidian, escreve o nome do treino no título da entrada, antes do que o
+  telemóvel registou: `### 2026-12-09 · Pernas · Strength training 45 min`.
 - **As notas do mês:** as medidas e como te sentiste, quando tens uma nota mensal com essas partes.
 - **Medicação:** **+ Mudança** aponta o que começaste, paraste ou mudaste, com o dia.
 - **Consultas:** **+ Consulta** cria a nota, com o dia e, se quiseres, a hora, a duração e o local. O que queres

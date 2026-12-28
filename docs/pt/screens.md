@@ -180,6 +180,7 @@ O que é **Para quem mestra** fica fechado até o abrires. Mais: [RPG de mesa](n
 |---|---|---|---|
 | Seguir aqui uma tarefa | **+ Seguir uma tarefa** | No PC | — |
 | Dizer que fizeste um treino do plano | **Fiz este treino** | O mesmo | Uma parte no registo de treino |
+| Dizer que um treino registado era do plano | **Unir a um treino do plano…**, na lista do mês | O mesmo | O nome do treino no título da entrada, antes do que foi registado |
 | Mudar o plano | **+ Treino**, **Mudar** e **Tirar** | O mesmo | Em **Atual**, na nota das rotinas |
 | Passar ao bloco seguinte do plano | **Passar ao bloco seguinte**, e depois **Começar** | O mesmo | Passar o bloco de **Blocos seguintes** para **Atual**, na nota das rotinas |
 | Dizer como correu um treino | A energia, de 1 a 5, e as palavras; o mesmo número outra vez tira-a | O mesmo | No registo de treino |

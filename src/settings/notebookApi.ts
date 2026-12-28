@@ -21,7 +21,7 @@ import { addMedia, dayMedia, newTitle } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
 import { sameTask } from '../habitTasks.ts';
 import { editSettings, tasksToFollow } from './save.ts';
-import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, planStart, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
+import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, planJoin, planStart, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
 import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { heatmaps } from '../notebookHeat.ts';
@@ -364,6 +364,10 @@ export class NotebookApi {
         }
         case 'POST /api/notebook/plan-done': {
           const { note, change: how } = await planDone(c, body, now);
+          return await change(note, how);
+        }
+        case 'POST /api/notebook/plan-join': {
+          const { note, change: how } = await planJoin(c, body, now);
           return await change(note, how);
         }
         case 'POST /api/notebook/plan-next': {

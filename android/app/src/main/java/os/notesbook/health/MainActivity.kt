@@ -2051,7 +2051,7 @@ class MainActivity : ComponentActivity() {
         else if (!m.log) quiet(words.noLog)
         val key = "workouts-${m.month}"
         val some = if (key in opened || m.workouts.size <= WORKOUTS + 1) m.workouts else m.workouts.take(WORKOUTS)
-        for (w in some) page.addView(workoutCard(w, m.log), column(10))
+        for (w in some) page.addView(workoutCard(w, m.log, h), column(10))
         if (some.size < m.workouts.size) page.addView(row("${words.showAll} (${m.workouts.size})", C.accent) { opened += key; redraw(v) }, column())
         h.goals?.let { g ->
             heading(words.goals)
@@ -2312,7 +2312,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** A workout, with how much energy there was for it and how it went, when there is a log to write that in. */
-    private fun workoutCard(w: LoggedWorkout, log: Boolean) = LinearLayout(this).apply {
+    private fun workoutCard(w: LoggedWorkout, log: Boolean, h: HealthPage) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(12), dp(12), dp(12))
         background = shape(Color.TRANSPARENT, 10, line)
@@ -2332,7 +2332,24 @@ class MainActivity : ComponentActivity() {
                 taps(if (n <= (w.energy ?: 0)) C.accent else Color.TRANSPARENT, 22, if (n <= (w.energy ?: 0)) null else edge) { changeWorkout(w, energy = if (n == w.energy) 0 else n) }
             }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
         }, column(8))
+        joins(w, h)?.let { addView(it, column(10)) }
         addView(typedBox("${w.date} ${w.n ?: 0}", words.howItWent, w.words, true) { v, says -> v.changeWorkout(w.date, w.n ?: 0, null, says, w.words, LocalDate.now()) }, column(10))
+    }
+
+    /** What was recorded and a workout of the plan, as one entry of the log: a button to join them, or to change that. */
+    private fun joins(w: LoggedWorkout, h: HealthPage): View? {
+        val note = h.routine?.note ?: return null
+        val names = h.plan.map { it.workout.name }
+        val c = words.course
+        fun join(name: String?) = change { it.joinPlan(note, w, name, LocalDate.now()) }
+        // A workout of the plan written by itself, on a day this app recorded too.
+        w.beside?.let { record -> return names.find { it.equals(w.title, ignoreCase = true) }?.let { own -> pill(c.joinRecord(record), c.joinRecord(record)) { join(own) } } }
+        if (w.record == null || (names.isEmpty() && w.plan == null)) return null
+        val choices = names.filter { it != w.plan }.map { it to it } + listOfNotNull(w.plan?.let { null to c.notJoined })
+        val says = w.plan?.let { "${c.joinedTo}: $it" } ?: c.joinPlan
+        return pill(says, "$says, ${w.title}") {
+            AlertDialog.Builder(this).setTitle(c.joinedTo).setItems(choices.map { it.second }.toTypedArray()) { _, i -> join(choices[i].first) }.setNegativeButton(words.cancel, null).create().asPaper()
+        }
     }
 
     private fun changeWorkout(w: LoggedWorkout, energy: Int) = change { it.changeWorkout(w.date, w.n ?: 0, energy, null, w.words, LocalDate.now()) }

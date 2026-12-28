@@ -34,7 +34,7 @@ class HealthTest {
             assertEquals(list(m["days"]).joinToString("\n", transform = ::plain), mine.days.joinToString("\n") { plain(mapOf("date" to it.date, "workouts" to it.workouts, "steps" to it.steps, "sleep" to it.sleep, "period" to it.period)) })
             assertEquals(listOf(m["sessions"], m["minutes"], m["before"], m["minutesBefore"]).map { (it as Number).toInt() } to m["log"], listOf(mine.sessions, mine.minutes, mine.before, mine.minutesBefore) to mine.log)
             assertEquals(list(m["workouts"]).joinToString("\n", transform = ::plain), mine.workouts.joinToString("\n") {
-                plain(mapOf("date" to it.date, "title" to it.title, "minutes" to it.minutes, "n" to it.n, "energy" to it.energy, "words" to it.words))
+                plain(mapOf("date" to it.date, "title" to it.title, "minutes" to it.minutes, "n" to it.n, "energy" to it.energy, "words" to it.words, "record" to it.record, "plan" to it.plan, "beside" to it.beside))
             })
         }
     }
@@ -43,6 +43,17 @@ class HealthTest {
         for (c in list(said["sets"])) {
             fun number(key: String) = (c[key] as? Number)?.toInt()
             val after = runCatching { Health.written(c["text"] as String, LocalDate.parse(c["date"] as String), number("n")!!, number("energy"), c["words"] as String?, c["was"] as? String ?: "", c["title"] as String?, c["language"] == "pt", number("cycle")) }
+            assertEquals(plain(c), c["after"], after.getOrNull())
+            if (c["after"] == null) assertEquals(Refusal.NOTE_CHANGED, (after.exceptionOrNull() as Refused).why)
+        }
+    }
+
+    @Test fun `a workout of the plan is joined to the record as on the PC`() {
+        val plan = list(said["plan"]).map { w -> PlanWorkout(emptyList(), w["name"] as String, (w["exercises"] as List<*>).map { it as String }) }
+        for (c in list(said["joins"])) {
+            val after = runCatching {
+                Health.joined(c["text"] as String, LocalDate.parse(c["date"] as String), (c["n"] as Number).toInt(), (c["name"] as String).ifEmpty { null }, c["was"] as String, plan, (c["sessions"] as List<*>).map { it as String }, c["language"] == "pt", (c["cycle"] as? Number)?.toInt())
+            }
             assertEquals(plain(c), c["after"], after.getOrNull())
             if (c["after"] == null) assertEquals(Refusal.NOTE_CHANGED, (after.exceptionOrNull() as Refused).why)
         }

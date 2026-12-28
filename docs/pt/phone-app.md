@@ -227,7 +227,8 @@ Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
 - **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**. Toca
   num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**, **Mudar** e **Tirar**
   escrevem na nota, que também podes editar no Obsidian. Num plano [em blocos](notebook.md#um-plano-de-treinos-em-blocos),
-  **Passar ao bloco seguinte** muda para o próximo, depois de perguntar, e guarda o antigo na nota.
+  **Passar ao bloco seguinte** muda para o próximo, depois de perguntar, e guarda o antigo na nota. Para dizeres que um
+  treino que esta app registou era do plano, toca em **Unir a um treino do plano…**, na lista do mês, [como no PC](notebook.md#saúde).
 
 **Objetivos** mostra a tabela da nota dos objetivos, quando o separador tem uma.
 

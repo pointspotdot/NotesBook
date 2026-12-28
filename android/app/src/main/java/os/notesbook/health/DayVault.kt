@@ -66,6 +66,7 @@ import os.notesbook.health.log.Health
 import os.notesbook.health.log.HealthNotes
 import os.notesbook.health.log.HealthPage
 import os.notesbook.health.log.HealthPlan
+import os.notesbook.health.log.LoggedWorkout
 import os.notesbook.health.log.PlanWorkout
 import os.notesbook.health.log.Cycle
 import os.notesbook.health.log.MoveRequest
@@ -679,6 +680,19 @@ class DayVault(private val context: Context, private val tree: Uri) {
         if (read(log) == null) throw Refused(Refusal.NO_LOG)
         val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), today)
         change(log) { Health.withPlanned(it, today, workout, l.written == "pt", cycle) }
+    }
+
+    /** A workout of the plan in [note] joined to what this app recorded that day, in one entry of the training log; without a [name], apart again. */
+    fun joinPlan(note: String, w: LoggedWorkout, name: String?, today: LocalDate) {
+        val l = layout!!
+        val h = l.health!!
+        val month = YearMonth.from(w.date)
+        val log = Health.file(h.training, month)
+        if (read(log) == null) throw Refused(Refusal.NO_LOG)
+        val plan = read(note)?.let(HealthPlan::read).orEmpty()
+        val sessions = Health.sessionsOf(Health.phoneLog(read(Health.file(h.log, month)).orEmpty())[w.date])
+        val cycle = if (h.cycleProperty == null && h.cycleFile == null) null else Health.cycleDay(periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today), w.date)
+        change(log) { Health.joined(it, w.date, w.n ?: 0, name, w.words, plan, sessions, l.written == "pt", cycle) }
     }
 
     /** Writes the energy or the words of a workout in the training log. A day only this app has gets its entry there first. */
