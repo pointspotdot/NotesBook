@@ -4,7 +4,7 @@
 // and what is typed straight into a note.
 
 import { $, el } from './core.js';
-import { ask, book, problem, w } from './notebookapp.js';
+import { ask, book, problem, turn, w } from './notebookapp.js';
 import { dayOf, locale, localDay, longDay, when } from './notebookdates.js';
 import { colour, obsidian, to } from './notebooklinks.js';
 
@@ -210,6 +210,46 @@ export function workedDays(days, withWhom = '') {
 
 /** The month each calendar was left on: coming back from a note finds it again. */
 export const months = new Map();
+
+/**
+ * The way from the month a page shows to another. Quick clicks each count, from the month asked for and not from the one
+ * still shown, and only the last answer is drawn.
+ * @template M
+ * @param {string} month the one shown
+ * @param {number} mine
+ * @param {object} page
+ * @param {(month: string) => Promise<M | null>} page.read null to stay on the one shown
+ * @param {(m: M, month: string) => void} page.draw
+ * @param {(e: unknown) => void} page.wrong
+ * @param {string} [page.last] the last month there is to go to
+ */
+export function monthSteps(month, mine, { read, draw, wrong, last }) {
+  let goal = month;
+  let asked = 0;
+  /** @param {string} to */
+  const go = async (to) => {
+    if (last && to > last) return;
+    const now = ++asked;
+    goal = to;
+    try {
+      const m = await read(to);
+      if (mine !== turn || now !== asked) return;
+      if (m === null) return void (goal = month);
+      month = to;
+      draw(m, to);
+    } catch (e) {
+      if (mine !== turn || now !== asked) return;
+      goal = month;
+      wrong(e);
+    }
+  };
+  /** @param {number} n */
+  const by = (n) => {
+    const [y, mo] = goal.split('-').map(Number);
+    return go(dayOf(new Date(y, mo - 1 + n, 1)).slice(0, 7));
+  };
+  return { go, by };
+}
 
 /** A month, Monday first. A day with a note opens it; one without says so, and offers to make it. */
 export function monthGrid(month, days, pickEmpty) {

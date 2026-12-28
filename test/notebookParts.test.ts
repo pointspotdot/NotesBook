@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { document, FakeElement } from './fakePage.ts';
 
 // @ts-expect-error: a page's module, plain JavaScript.
-const { firstOnes, folding, sheet, tabLine } = await import('../src/settings/static/page/notebookparts.js');
+const { firstOnes, folding, monthSteps, sheet, tabLine } = await import('../src/settings/static/page/notebookparts.js');
 // @ts-expect-error: a page's module, plain JavaScript.
 const app = await import('../src/settings/static/page/notebookapp.js');
 
@@ -63,4 +63,39 @@ test('a list as long as what it shows has no button for the rest', () => {
   const li = (n: number) => Object.assign(new FakeElement('li'), { textContent: String(n) });
   assert.equal(firstOnes(new FakeElement('ul'), [1, 2, 3], li, 3).length, 1);
   assert.equal(firstOnes(new FakeElement('ul'), [1, 2, 3, 4], li, 3).length, 2);
+});
+
+test('from month to month: what is asked for last is drawn, and clicks count from it', async () => {
+  const drawn: string[] = [];
+  const said: string[] = [];
+  const waiting = new Map<string, (x: string | null | Error) => void>();
+  const read = (month: string) => new Promise((yes, no) => waiting.set(month, (x) => (x instanceof Error ? no(x) : yes(x))));
+  const answer = async (month: string, x: string | null | Error = month) => {
+    waiting.get(month)!(x);
+    await new Promise((r) => setImmediate(r));
+  };
+  const steps = monthSteps('2026-02', app.nextTurn(), { read, draw: (m: string) => drawn.push(m), wrong: (e: Error) => said.push(e.message), last: '2026-03' });
+  steps.by(-1);
+  steps.by(-1);
+  await answer('2025-12');
+  await answer('2026-01');
+  assert.deepEqual(drawn, ['2025-12'], 'the first answer came too late');
+  steps.by(1);
+  await answer('2026-01', new Error('Try again.'));
+  steps.by(1);
+  await answer('2026-01', null);
+  steps.by(1);
+  await answer('2026-01');
+  assert.deepEqual([drawn, said], [['2025-12', '2026-01'], ['Try again.']], 'one that failed, or that was not to be, is not counted');
+  steps.by(-1);
+  steps.by(1);
+  await answer('2025-12', new Error('Too late.'));
+  assert.equal(said.length, 1);
+  waiting.clear();
+  steps.go('2026-03');
+  steps.by(1);
+  assert.deepEqual([...waiting.keys()], ['2026-03'], 'there is none after the last');
+  app.nextTurn();
+  await answer('2026-03');
+  assert.equal(drawn.at(-1), '2026-01', 'another page is shown');
 });

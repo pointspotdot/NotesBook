@@ -6,7 +6,7 @@ import { el } from './core.js';
 import { ask, book, turn, w } from './notebookapp.js';
 import { dayOf, localDay, longDay, monthName, shortDay } from './notebookdates.js';
 import { colour, topOf } from './notebooklinks.js';
-import { chapter, emptyDay, failed, monthGrid, months, row } from './notebookparts.js';
+import { chapter, emptyDay, failed, monthGrid, months, monthSteps, row } from './notebookparts.js';
 import { habitsLink } from './habitparts.js';
 
 /** @typedef {Awaited<ReturnType<typeof import('../../../notebook.ts').calendarMonth>>} Month */
@@ -25,30 +25,24 @@ export async function showCalendar(folder, mine, shell) {
   const thisMonth = dayOf(new Date()).slice(0, 7);
   const title = el('h2', { 'aria-live': 'polite' });
   const [grid, under, rest] = [el('div', {}), el('div', {}), el('div', {})];
-  let asked = 0;
-  /** @param {string} month */
-  const show = async (month) => {
-    const now = ++asked;
-    /** @type {Month} */
-    const m = await ask(`/api/notebook/month?folder=${encodeURIComponent(folder)}&month=${month}`);
-    if (mine !== turn || now !== asked) return false;
+  /** @param {string} month @returns {Promise<Month>} */
+  const read = (month) => ask(`/api/notebook/month?folder=${encodeURIComponent(folder)}&month=${month}`);
+  /** @param {Month} m @param {string} month */
+  const draw = (m, month) => {
     months.set(folder, month);
     title.textContent = monthName(month);
     back.disabled = month === thisMonth;
     grid.replaceChildren(monthGrid(month, m.days, (date) => under.replaceChildren(emptyDay(date))));
     under.replaceChildren();
     rest.replaceChildren(asList(m.days), ...(m.undated.length ? [el('h2', { text: w.otherNotes }), ...m.undated.map(chapter)] : []));
-    return true;
   };
-  /** @param {string} month */
-  const go = (month) => void show(month).catch((e) => under.replaceChildren(failed(e)));
-  const by = (n) => () => {
-    const [y, mo] = months.get(folder).split('-').map(Number);
-    go(dayOf(new Date(y, mo - 1 + n, 1)).slice(0, 7));
-  };
-  const arrow = (text, label, n) => el('button', { type: 'button', class: 'button arrow', 'aria-label': label, title: label, text, on: { click: by(n) } });
-  const back = el('button', { type: 'button', class: 'button', text: w.thisMonth, on: { click: () => go(thisMonth) } });
-  if (!(await show(months.get(folder) ?? thisMonth))) return;
+  const start = months.get(folder) ?? thisMonth;
+  const steps = monthSteps(start, mine, { read, draw, wrong: (e) => under.replaceChildren(failed(e)) });
+  const arrow = (text, label, n) => el('button', { type: 'button', class: 'button arrow', 'aria-label': label, title: label, text, on: { click: () => void steps.by(n) } });
+  const back = el('button', { type: 'button', class: 'button', text: w.thisMonth, on: { click: () => void steps.go(thisMonth) } });
+  const first = await read(start);
+  if (mine !== turn) return;
+  draw(first, start);
   shell.turnTo(`in:${folder}`, colour(folder), shell.folderTop(folder), topOf(book.today) === folder ? habitsLink('p') : null,
     el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, arrow('›', w.monthAfter, 1), back), grid, under, rest);
 }

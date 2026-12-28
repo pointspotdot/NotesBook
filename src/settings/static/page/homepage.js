@@ -6,7 +6,7 @@ import { el } from './core.js';
 import { ask, plans, problem, setBook, turn, w } from './notebookapp.js';
 import { dayOf, locale, longDay, monthName, weekDates } from './notebookdates.js';
 import { colour, to } from './notebooklinks.js';
-import { cardsOrList, folding } from './notebookparts.js';
+import { cardsOrList, folding, monthSteps } from './notebookparts.js';
 import { onShelf } from './titleparts.js';
 
 /**
@@ -140,48 +140,32 @@ function monthTable(m, today) {
  * @param {HomePage} h
  */
 function monthPart(h, mine) {
+  const thisMonth = h.today.slice(0, 7);
   const title = el('strong', { 'aria-live': 'polite' });
   const room = el('div', {});
   const says = el('p', { class: 'status bad', role: 'status' });
-  let asked = 0;
-  /** The month shown, and the one asked for: quick clicks count from it. */
-  let month = '';
-  let goal = '';
   /** @param {HomeMonth} m */
   const draw = (m) => {
-    month = goal = m.month;
-    title.textContent = monthName(month);
-    after.disabled = month >= h.today.slice(0, 7);
+    title.textContent = monthName(m.month);
+    after.disabled = m.month >= thisMonth;
     room.replaceChildren(monthTable(m, h.today));
   };
-  /** @param {string} to */
-  const go = async (to) => {
-    if (to > h.today.slice(0, 7)) return;
-    const now = ++asked;
-    goal = to;
-    try {
-      /** @type {HomeMonth} */
-      const m = await ask(`/api/notebook/home-month?month=${to}`);
-      if (mine !== turn || now !== asked) return;
+  const steps = monthSteps(h.month, mine, {
+    /** @returns {Promise<HomeMonth>} */
+    read: (month) => ask(`/api/notebook/home-month?month=${month}`),
+    draw: (m) => {
       says.textContent = '';
       homeAt = m.month;
       draw(m);
-    } catch (e) {
-      if (now !== asked) return;
-      goal = month;
-      says.textContent = problem(e);
-    }
-  };
-  /** @param {number} n */
-  const by = (n) => {
-    const [y, mo] = goal.split('-').map(Number);
-    return dayOf(new Date(y, mo - 1 + n, 1)).slice(0, 7);
-  };
-  const arrow = (text, label, n) => el('button', { type: 'button', class: 'plain heat-arrow', 'aria-label': label, title: label, text, on: { click: () => void go(by(n)) } });
+    },
+    wrong: (e) => { says.textContent = problem(e); },
+    last: thisMonth,
+  });
+  const arrow = (text, label, n) => el('button', { type: 'button', class: 'plain heat-arrow', 'aria-label': label, title: label, text, on: { click: () => void steps.by(n) } });
   const after = arrow('›', w.monthAfter, 1);
   draw(h);
   // Back from a note of another month: that month again.
-  if (homeAt && homeAt < month) void go(homeAt);
+  if (homeAt && homeAt < h.month) void steps.go(homeAt);
   const key = el('p', { class: 'glance-key soft' }, Object.entries(DAY_SIGNS).map(([s, sign]) => el('span', { text: `${sign} ${w.signs[s]}` })), h.records.length ? el('span', {}, bar(0.6), w.barMeans) : null);
   return folding('home-month', w.theMonth, 0, [el('div', { class: 'heat-top' }, arrow('‹', w.monthBefore, -1), title, after), room, says, key]).box;
 }

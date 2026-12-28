@@ -142,3 +142,23 @@ test('what is typed in the note of the month is saved, with what was there befor
   await box.happens('change');
   assert.deepEqual(sent, [['/api/notebook/month-note', { note: 'Health/Month.md', field: 'Weight', value: '61 kg', was: '60 kg' }]]);
 });
+
+test('quick clicks on the arrows of the month count each one, and never go past this month', async () => {
+  const page = await draw(health({ month: month({ month: '2020-03' }) }));
+  const title = () => page.querySelector('.month')!.querySelector('h2')!.textContent;
+  const [before, after] = page.querySelector('.month')!.all('button');
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => {
+    asked.push(url);
+    answers['/api/notebook/health-month'] = month({ month: url.split('month=')[1] });
+    return real(url);
+  }) as typeof fetch;
+  await Promise.all([before.happens('click'), before.happens('click')]);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(title(), 'January 2020');
+  await page.querySelector('.month')!.all('button')[2].happens('click');
+  asked.length = 0;
+  await after.happens('click');
+  assert.deepEqual(asked, []);
+});

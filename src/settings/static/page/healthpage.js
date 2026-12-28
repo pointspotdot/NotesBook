@@ -8,7 +8,7 @@ import { el } from './core.js';
 import { ask, book, problem, setLive, turn, w } from './notebookapp.js';
 import { dayOf, localDay, locale, longDay, monthName, shortDay } from './notebookdates.js';
 import { colour, to } from './notebooklinks.js';
-import { asking, emptyDay, failed, folded, habit, keepsTyped, monthGrid, months, row } from './notebookparts.js';
+import { asking, emptyDay, failed, folded, habit, keepsTyped, monthGrid, months, monthSteps, row } from './notebookparts.js';
 
 /**
  * @typedef {Awaited<ReturnType<typeof import('../../../notebookHealth.ts').readHealth>>} Health
@@ -231,24 +231,16 @@ function monthPart(page) {
     workouts.replaceChildren(...monthWorkouts(page, m));
     note.replaceChildren(...monthNote(page, m));
   };
-  let asked = 0;
-  const go = async (month) => {
-    const now = ++asked;
-    try {
-      if (!(await typed.settle())) return;
-      const m = await ask(`/api/notebook/health-month?month=${month}`);
-      if (mine === turn && now === asked) draw(m);
-    } catch (e) {
-      under.replaceChildren(failed(e));
-    }
-  };
-  const by = (n) => () => {
-    const [y, mo] = months.get(folder).split('-').map(Number);
-    void go(dayOf(new Date(y, mo - 1 + n, 1)).slice(0, 7));
-  };
-  const arrow = (text, label, n) => el('button', { type: 'button', class: 'button arrow', 'aria-label': label, title: label, text, on: { click: by(n) } });
+  const steps = monthSteps(page.p.month.month, mine, {
+    /** @returns {Promise<Month | null>} null when what was typed couldn't be kept */
+    read: async (month) => ((await typed.settle()) ? ask(`/api/notebook/health-month?month=${month}`) : null),
+    draw,
+    wrong: (e) => under.replaceChildren(failed(e)),
+    last: thisMonth,
+  });
+  const arrow = (text, label, n) => el('button', { type: 'button', class: 'button arrow', 'aria-label': label, title: label, text, on: { click: () => void steps.by(n) } });
   const after = arrow('›', w.monthAfter, 1);
-  const back = el('button', { type: 'button', class: 'button', text: w.thisMonth, on: { click: () => void go(thisMonth) } });
+  const back = el('button', { type: 'button', class: 'button', text: w.thisMonth, on: { click: () => void steps.go(thisMonth) } });
   draw(page.p.month);
   return { calendar: [el('div', { class: 'month' }, arrow('‹', w.monthBefore, -1), title, after, back), el('div', { class: 'health-month' }, grid), under], workouts, note };
 }
