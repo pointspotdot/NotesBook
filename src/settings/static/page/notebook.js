@@ -27,13 +27,14 @@ import { letSleep, showCook } from './cookpage.js';
 import { showShelf } from './shelfpage.js';
 import { showPeople } from './peoplepage.js';
 import { showSpirit } from './spiritpage.js';
+import { showGames } from './gamespage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf, onShelf } from './titleparts.js';
 import { aboutPerson } from './personparts.js';
 import { habitField } from './habitparts.js';
 import { daysCameUp } from './deckparts.js';
-import { noteOracle, oraclePick } from './gameparts.js';
+import { noteOracle } from './gameparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
@@ -446,7 +447,7 @@ async function showFolder(folder, mine) {
   if (kind === 'sheets') return showSheets(folder, mine);
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
   if (kind === 'area') return showArea(folder, mine);
-  if (kind === 'systems') return showSystems(folder, mine);
+  if (kind === 'systems') return showGames(folder, mine, { turnTo, showFile });
   if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile });
   if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });
   if (kind === 'people') return showPeople(folder, mine, { turnTo });
@@ -773,177 +774,10 @@ function roleAdder(divider, area, role, added) {
   return [plus, form];
 }
 
-/** What a button opens: a name, a day when it has one, and Create. One at a time. */
-function maker(makes, says) {
-  let on = null;
-  const title = el('input', { type: 'text', maxlength: 80, 'aria-label': w.noteName, placeholder: w.noteName, autocomplete: 'off' });
-  const day = el('input', { type: 'date', 'aria-label': w.itsDay, title: w.itsDay });
-  const save = el('button', { class: 'button main', text: w.create });
-  const form = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    try {
-      location.hash = to.note((await ask('/api/notebook/add-play', { ...on.sent, title: title.value, date: on.day === undefined ? '' : day.value })).note);
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    save.disabled = false;
-  } } }, title, day, save);
-  const buttons = makes.map((m) => {
-    const b = el('button', { type: 'button', class: 'button small', text: `+ ${m.name}`, 'aria-label': m.label ?? null, 'aria-expanded': 'false', on: { click: () => {
-      on = on === m ? null : m;
-      for (const x of buttons) x.setAttribute('aria-expanded', String(x === b && on === m));
-      form.hidden = !on;
-      day.hidden = m.day === undefined;
-      day.value = m.day ?? '';
-      title.value = m.title ?? '';
-      says.textContent = '';
-      if (on) title.focus();
-    } } });
-    return b;
-  });
-  return { buttons, form };
-}
-const datedRow = (n) => row(n, { when: n.date ? shortDay(localDay(n.date)) : when(n.changed), under: [n.cancelled && w.cancelled, n.time, n.place].filter(Boolean).join(' · ') });
-
-/** Tabletop games, a part for each system, the last used first. */
-async function showSystems(folder, mine) {
-  const body = el('div', {});
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const filed = el('p', { class: 'soft', role: 'status' });
-  const today = dayOf(new Date());
-  let ideas = false;
-  const draw = async () => {
-    const p = await ask(`/api/notebook/systems?folder=${encodeURIComponent(folder)}`);
-    if (mine !== turn) return false;
-    ideas = p.ideas;
-    body.replaceChildren(...[
-      p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
-      el('section', {}, el('h2', { text: w.coming }), p.coming.length ? el('ul', { class: 'list' }, p.coming.map(datedRow)) : el('p', { class: 'soft', text: w.noGames })),
-      p.toFile.length ? el('section', {}, el('h2', { text: w.toFile }), el('ul', { class: 'list' }, p.toFile.map((n) => {
-        const pick = el('select', { 'aria-label': w.file(n.name), on: { change: async () => {
-          const s = p.systems.find((x) => x.folder === pick.value);
-          pick.disabled = true;
-          try {
-            const { note } = await ask('/api/notebook/sort-play', { divider: folder, note: n.note, to: s.folder });
-            filed.replaceChildren(`${w.filed(s.name)} `, el('a', { href: to.note(note), text: n.name }));
-            await draw();
-            filed.querySelector('a').focus();
-          } catch (e) {
-            says.textContent = e instanceof TypeError ? w.failed : e.message;
-            pick.value = '';
-            pick.disabled = false;
-          }
-        } } }, el('option', { value: '', text: w.fileIn }), p.systems.map((s) => el('option', { value: s.folder, text: s.name })));
-        return el('li', {}, el('div', { class: 'row' }, el('div', { class: 'name' }, el('a', { href: to.note(n.note), text: n.name }), el('span', { class: 'around', text: shortDay(localDay(n.date)) })), book.readOnly ? null : pick));
-      }))) : null,
-      ...p.systems.map((s) => system(folder, s, today, change)),
-      ...(p.others.length ? p.others.map(chapter) : []),
-    ].filter(Boolean));
-    return true;
-  };
-  const change = async (url, note, sent) => {
-    await ask(url, { note, ...sent });
-    if (await draw()) [...body.querySelectorAll('.project')].find((x) => x.dataset.note === note)?.querySelector('a').focus();
-  };
-  if (!(await draw())) return;
-  const make = maker(ideas && !book.readOnly ? [{ name: w.makes.ideas, sent: { divider: folder, kind: 'idea' } }] : [], says);
-  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), make.buttons), make.form, says, filed, body);
-}
-
-/** The button that makes a game, and its form. */
-function gameMaker(folder, s, says) {
-  const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const title = el('input', { type: 'text', maxlength: 80, 'aria-label': w.gameName, placeholder: w.gameName, autocomplete: 'off' });
-  const play = el('select', { 'aria-label': w.howPlayed, on: { change: () => (oracle.hidden = play.value !== 'solo') } }, ['solo', 'campaign'].map((x) => el('option', { value: x, text: w.plays[x] })));
-  const { pick, ready } = oraclePick(folder, s.folder);
-  const oracle = el('label', { class: 'small' }, w.oracle, pick);
-  const save = el('button', { class: 'button main', text: w.create });
-  const form = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    says.textContent = '';
-    try {
-      location.hash = to.note((await ask('/api/notebook/add-game', { divider: folder, system: s.folder, title: title.value, play: play.value, oracle: pick.value })).note);
-    } catch (err) {
-      wrong(err);
-    }
-    save.disabled = false;
-  } } }, title, play, oracle, save);
-  const button = el('button', { type: 'button', class: 'button small', text: `+ ${w.game}`, 'aria-label': `${w.game}: ${s.name}`, 'aria-expanded': 'false', on: { click: async () => {
-    form.hidden = !form.hidden;
-    button.setAttribute('aria-expanded', String(!form.hidden));
-    says.textContent = '';
-    if (form.hidden) return;
-    title.focus();
-    await ready().catch(wrong);
-  } } });
-  return { button, form };
-}
-
 /** Opens a note or a PDF beside the page or, in a narrow window, on its own: an oracle, a pattern. */
 function showFile(file, folder) {
   if (roomBeside.matches) openBeside(file.note ?? file.book, undefined, folder);
   else location.hash = file.note ? to.note(file.note) : to.book(file.book);
-}
-
-/** A game's oracle: a button that opens it or, for one played alone without any, one to choose it. */
-function gameOracle(folder, s, g, change) {
-  if (!g.oracle || (g.oracle === 'ask' && book.readOnly)) return '';
-  if (g.oracle !== 'ask') {
-    return el('div', { class: 'oracle' }, el('button', { type: 'button', class: 'plain', text: w.openOracle, on: { click: () => showFile(g.oracle, folder) } }));
-  }
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const { pick, ready } = oraclePick(folder, s.folder);
-  const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const use = el('button', { type: 'button', class: 'button main', text: w.useIt, on: { click: async () => {
-    if (!pick.value) return;
-    use.disabled = true;
-    await change('/api/notebook/oracle', g.note, { divider: folder, system: s.folder, game: g.folder, oracle: pick.value }).catch(wrong);
-    use.disabled = false;
-  } } });
-  const line = el('div', { class: 'inline', hidden: true }, pick, use);
-  const add = el('button', { type: 'button', class: 'plain', text: `+ ${w.oracle}`, 'aria-expanded': 'false', on: { click: async () => {
-    line.hidden = !line.hidden;
-    add.setAttribute('aria-expanded', String(!line.hidden));
-    if (!line.hidden) await ready().then(() => pick.focus(), wrong);
-  } } });
-  return el('div', { class: 'oracle' }, add, line, says);
-}
-
-function system(folder, s, today, change) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const sent = { divider: folder, system: s.folder };
-  const make = maker(book.readOnly ? [] : [
-    ...s.games.map((g) => ({ name: s.games.length > 1 ? `${w.makes.session}: ${g.name}` : w.makes.session, label: `${w.makes.session}: ${g.name}`, title: g.next.title, day: g.next.dated ? today : undefined, sent: { ...sent, game: g.folder, kind: 'session' } })),
-    ...(s.games.length === 1 && s.games[0].makesCharacter ? [{ name: w.makes.character, label: `${w.makes.character}: ${s.games[0].name}`, sent: { ...sent, game: s.games[0].folder, kind: 'character' } }]
-      : s.makesCharacter ? [{ name: w.makes.character, label: `${w.makes.character}: ${s.name}`, sent: { ...sent, kind: 'character' } }] : []),
-    { name: 'One-shot', label: `One-shot: ${s.name}`, day: '', sent: { ...sent, kind: 'oneshot' } },
-  ], says);
-  const alone = s.games.length === 1 && s.games[0].note === s.note;
-  const game = book.readOnly || alone ? null : gameMaker(folder, s, says);
-  const books = el('ul', { class: 'list' });
-  const show = (all) => books.replaceChildren(...s.books.slice(0, all ? undefined : 3).map((b) => el('li', {}, el('a', { class: 'row', href: to.book(b.book) }, el('span', { class: 'name', text: b.name })))));
-  show(false);
-  const rest = s.books.length > 3 ? el('button', { type: 'button', class: 'plain', text: w.allBooks(s.books.length), on: { click: () => {
-    show(true);
-    rest.remove();
-    books.children[3].querySelector('a').focus();
-  } } }) : null;
-  const more = [
-    folded('One-shots', s.oneShots, datedRow), folded(w.characters, s.characters),
-    folded('Liveplays', s.liveplays, (n) => row(n, { under: n.status })),
-    folded(w.otherNotes, s.notes), folded(w.forGm, s.gm),
-  ].filter(Boolean);
-  return el('section', { class: 'system' },
-    el('div', { class: 'top' }, el('h2', {}, alone ? s.name : el('a', { href: to.note(s.note), text: s.name }), el('span', { class: 'soft small', text: ` ${w.lastUsed(when(`${s.used}T12:00:00`))}` })), el('div', { class: 'makes' }, make.buttons, game?.button)),
-    make.form, game?.form, says,
-    s.games.length ? el('ul', { class: 'projects' }, s.games.map((g) => project(g, g.state, change,
-      g.leftOff.length || g.state === 'finished' ? '' : el('span', { class: 'soft small', text: w.notLeft }),
-      folded(w.sessions, g.sessions, datedRow) ?? '', folded(w.characters, g.characters) ?? '', folded(w.otherNotes, g.notes) ?? '', folded(w.forGm, g.gm) ?? '', gameOracle(folder, s, g, change)))) : null,
-    s.books.length || more.length ? el('div', { class: 'pair' }, s.books.length ? el('section', {}, el('h3', { text: w.books }), books, rest) : null, more.length ? el('div', {}, more) : null) : null);
 }
 
 /** The notes that link to this one, each with the words around its link: a few, and the rest when asked. */

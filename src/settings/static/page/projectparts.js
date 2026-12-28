@@ -76,7 +76,7 @@ const toLinear = (p) => linearPick(w.toLinear, p.name, async () => (await ask('/
 /**
  * `extra`: what only a game has, after the rest; its status is then written as a game's.
  * @param {Project} p
- * @param {State} state
+ * @param {State | 'none'} state `none`: a game whose note doesn't say
  * @param {Change} change
  */
 export function project(p, state, change, ...extra) {
