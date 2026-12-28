@@ -20,7 +20,7 @@ import { writeDown } from './inboxparts.js';
 /**
  * What the lines of the page do.
  * @typedef {object} Page
- * @property {(work: () => Promise<unknown>) => Promise<void>} doing does something and reads the page again, or says what went wrong
+ * @property {(work: () => Promise<unknown>, n: Waiting) => Promise<void>} doing does something with a note and reads the page again, or says what went wrong
  * @property {() => Promise<void>} again
  * @property {(place: string, note: string, name: string) => void} went says where a note went
  * @property {() => void} toFiled puts the focus where that is said
@@ -40,8 +40,8 @@ const drop = (page, n) => page.doing(async () => {
   sayHere(w.noteDeleted(n.name), false, () => page.doing(async () => {
     await ask('/api/notebook/undo-delete', { note: n.note, trash });
     sayHere(w.noteIsBack(n.name));
-  }));
-});
+  }, n));
+}, n);
 
 /**
  * @param {Page} page
@@ -63,7 +63,7 @@ function ownLine(page, n) {
     el('button', { type: 'button', class: colour(d.folder), text: nameOf(d), on: { click: () => void page.doing(async () => {
       const { note } = await ask('/api/notebook/file', { note: n.note, folder: d.folder });
       page.went(nameOf(d), note, n.name);
-    }) } })));
+    }, n) } })));
   const where = el('button', { type: 'button', class: 'button', text: w.inboxFile, 'aria-label': `${w.fileIn} ${n.name}`, 'aria-expanded': 'false', on: { click: () => {
     places.hidden = !places.hidden;
     where.setAttribute('aria-expanded', String(!places.hidden));
@@ -109,11 +109,19 @@ export async function showInbox(mine, shell) {
 
   /** @type {Page} */
   const page = {
-    doing: async (work) => {
+    doing: async (work, n) => {
+      const links = () => [...body.querySelectorAll('.row')].map((r) => r.querySelector('a'));
+      const find = () => links().findIndex((a) => a?.getAttribute('href') === to.note(n.note));
+      const at = find();
       says.textContent = '';
       try {
         await work();
-        if (mine === turn) await page.again();
+        if (mine !== turn) return;
+        await page.again();
+        if (mine !== turn) return;
+        // The buttons are new: the focus goes to the note or, when it's gone, to the one that took its place.
+        const all = links();
+        (all[find()] ?? all[Math.min(Math.max(at, 0), all.length - 1)] ?? filed).focus();
       } catch (e) {
         says.textContent = problem(e);
       }

@@ -132,6 +132,33 @@ test('a note is deleted, which can be undone; when others link to it, it asks fi
   assert.equal(body.querySelector('.just-filed')!.textContent, '', 'what was filed before is not said any more');
 });
 
+test('the focus stays by what was filed or deleted', async () => {
+  const w = app.w;
+  const [kite, hat, bag] = [note('Kite'), note('Hat'), note('Bag')];
+  answers['/api/notebook/links-to'] = { count: 0 };
+  answers['/api/notebook/delete-note'] = { trash: 'x' };
+  const at = () => document.activeElement!.textContent;
+  waits([kite, hat, bag]);
+  await draw();
+  waits([kite, bag]);
+  await labelled(`${w.inboxDelete}: Hat`).happens('click');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(at(), 'Bag', 'the next one');
+  waits([kite]);
+  await labelled(`${w.inboxDelete}: Bag`).happens('click');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(at(), 'Kite', 'the one before, after the last');
+  waits([kite, bag]);
+  await body.querySelector('.said-here')!.saying('button', w.undo).happens('click');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(at(), 'Bag', 'the one that is back');
+  answers['/api/notebook/file'] = { note: 'Ideas/Bag.md' };
+  waits([]);
+  await body.all('.links')[1].saying('button', 'Ideas').happens('click');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(at(), `${w.filed('Ideas')} Bag`, 'what was done, with none left');
+});
+
 test('what is written down is sent, and kept when it fails', async () => {
   waits([]);
   await draw();
