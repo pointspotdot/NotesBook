@@ -43,9 +43,9 @@ function offered(d, all, choices) {
   return sharing.flatMap((s) => s.all.map((x) => linked.get(x.note) ?? { name: x.name, note: x.note, mark: x.sign || undefined, cover: x.cover, link: `[[${x.name}]]` }));
 }
 
-/** A sign, or its picture, or its first letter.
+/** A sign, or its picture, or its first letter; an emoji whole.
  * @param {Drawn} x */
-const face = (x) => picture(x.sign ? null : x.cover, 'card-face', () => el('span', { class: 'rune-sign', text: x.sign || x.name.replace(/^\d+\W+/, '')[0] || x.name[0] }));
+const face = (x) => picture(x.sign ? null : x.cover, 'card-face', () => el('span', { class: 'rune-sign', text: x.sign || Array.from(x.name.replace(/^\d+\W+/, '') || x.name)[0] }));
 
 /** @param {Drawn} x */
 const drawn = (x) => el('li', {}, el('a', { href: to.note(x.note), 'aria-label': x.days ? `${x.name}, ${w.cameUp(x.days)}` : x.name, title: x.days ? w.cameUp(x.days) : null },

@@ -60,11 +60,11 @@ const field = (page: FakeElement, name: string, tag = 'input') => page.all(tag).
 
 test('the runes in their groups, on how many days each one came up, and the last seven days', async () => {
   const w = app.w;
-  const page = await draw({ decks: [deck([rune('Fehu', { sign: 'ᚠ', group: 'Freyr', days: 2 }), rune('Algiz', { group: 'Hagal' })], {
+  const page = await draw({ decks: [deck([rune('Fehu', { sign: 'ᚠ', group: 'Freyr', days: 2 }), rune('Algiz', { group: 'Hagal' }), rune('🦊 Fox', { group: 'Hagal' })], {
     drawn: Array.from({ length: 8 }, (_, i) => ({ date: `2020-02-0${9 - i}`, day: `Daily/${i}.md`, note: 'Path/Runes/Fehu.md' })),
   })] });
   assert.deepEqual(page.all('.aett').map((x) => x.textContent), [w.aett('Freyr'), w.aett('Hagal')]);
-  assert.deepEqual(page.all('.rune-grid').map((x) => x.textContent), ['ᚠFehu×2', 'AAlgiz']);
+  assert.deepEqual(page.all('.rune-grid').map((x) => x.textContent), ['ᚠFehu×2', 'AAlgiz🦊🦊 Fox']);
   const lately = page.querySelector('.runes-lately')!.all('a');
   assert.deepEqual([lately.length, lately[0].textContent], [7, '9 Feb 2020 ᚠ Fehu']);
   assert.ok(page.textContent.includes(w.keepDrawn('Runes')), 'no habit keeps it yet');

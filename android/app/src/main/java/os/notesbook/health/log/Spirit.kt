@@ -41,7 +41,10 @@ data class SpiritNote(
 )
 
 /** A rune or a card, and on how many days it was drawn. */
-data class DrawnThing(val path: String, val name: String, val sign: String, val group: String, val suit: String?, val days: Int)
+data class DrawnThing(val path: String, val name: String, val sign: String, val group: String, val suit: String?, val days: Int) {
+    /** Its sign or its first letter; an emoji whole. */
+    val face get() = sign.ifEmpty { name.replace(Regex("""^\d+\W+"""), "").ifEmpty { name }.let { it.substring(0, it.offsetByCodePoints(0, minOf(1, it.length))) } }
+}
 data class DrawnDay(val date: LocalDate, val note: String)
 data class Deck(val folder: String, val name: String, val kind: String, val all: List<DrawnThing>, val lately: List<DrawnDay>, val habit: String?) {
     /** With all of them there, there is nothing to add. */

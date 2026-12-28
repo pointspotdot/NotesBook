@@ -3295,7 +3295,7 @@ class MainActivity : ComponentActivity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             Pictures.show(this@MainActivity, lifecycleScope, picture, dp(64), this) {}
         }, LinearLayout.LayoutParams(MATCH_PARENT, dp(88)))
-        else addView(text(x.sign.ifEmpty { x.name.replace(Regex("""^\d+\W+"""), "").ifEmpty { x.name }.take(1) }, 30f).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
+        else addView(text(x.face, 30f).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
         addView(text(x.name, 12f).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(2))
         addView(text(if (x.days > 0) "×${x.days}" else "", 12f, soft).apply { gravity = Gravity.CENTER })
     }
