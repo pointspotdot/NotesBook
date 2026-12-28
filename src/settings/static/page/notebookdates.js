@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// @ts-check
 // The notebook's days: from and to YYYY-MM-DD, and as they are said in its language.
 
 import { book } from './notebookapp.js';

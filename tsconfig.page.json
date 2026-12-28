@@ -1,0 +1,12 @@
+{
+  // The notebook's page scripts that TypeScript checks: plain JavaScript, with their types in comments. A page is added
+  // here when it gets a module of its own; what they import that isn't here is read for its types, and not checked.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "allowJs": true,
+    "noImplicitAny": false
+  },
+  "include": [],
+  "files": ["src/settings/static/page/healthpage.js"]
+}

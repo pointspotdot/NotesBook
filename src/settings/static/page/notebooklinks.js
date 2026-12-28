@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// @ts-check
 // The notebook's places: the addresses of its pages, and the sections with their names and colours.
 
 import { book, w } from './notebookapp.js';

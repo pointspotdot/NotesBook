@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// @ts-check
 // What every page of the notebook shares: the notebook as it was last read, its words, the page being shown, and the
 // requests to the service. Who imports `book`, `w`, `turn` or `live` always sees them as they are now; they change only here.
 
 import { WORDS } from './notebookwords.js';
 
-/** The notebook as the service gave it: its sections, their colours, whether it only reads… (GET /api/notebook) */
+/** The notebook as the service gave it: its sections, their colours, whether it only reads… (GET /api/notebook)
+ * @type {any} */
 export let book = null;
 /** The words, in the notebook's language. */
 export let w = WORDS.en;
-/** What is being written in the page shown, which must be saved before leaving it; null when there is nothing. */
+/** What is being written in the page shown, which must be saved before leaving it; null when there is nothing.
+ * @type {{ leave: () => Promise<boolean>, close: () => void, stuck: boolean, [more: string]: any } | null} */
 export let live = null;
 /** Which page is being shown: an answer that comes for an older one is dropped. */
 export let turn = 0;

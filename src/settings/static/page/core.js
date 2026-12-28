@@ -72,7 +72,10 @@ export const inbox = () => state.roles?.inboxFolder ?? 'Inbox';
 
 /**
  * Creates an element: el('div', { class: 'x', text: 'hi' }, child, …).
- * @returns {HTMLElement}
+ * @template {keyof HTMLElementTagNameMap} T
+ * @param {T} tag
+ * @param {Record<string, any>} attrs
+ * @returns {HTMLElementTagNameMap[T]}
  */
 export function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);

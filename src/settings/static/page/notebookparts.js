@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// @ts-check
 // The pieces that more than one of the notebook's pages is made of: a note in a list, a month, a habit, a small form,
 // and what is typed straight into a note.
 
 import { el } from './core.js';
-import { ask, book, w } from './notebookapp.js';
+import { ask, book, problem, w } from './notebookapp.js';
 import { dayOf, locale, longDay, when } from './notebookdates.js';
 import { colour, to } from './notebooklinks.js';
 
 export const failed = (e) => {
   console.error(e); // a mistake in the page says the same as no answer: this tells them apart
-  return el('p', { class: 'soft', text: e instanceof TypeError ? w.failed : e.message });
+  return el('p', { class: 'soft', text: problem(e) });
 };
 
 export const row = (n, extra = {}) => el('li', {}, el('a', { class: 'row', href: to.note(n.note) },
@@ -55,9 +56,9 @@ export function emptyDay(date) {
   return el('div', { class: 'empty-day' }, el('span', { role: 'status', text: `${longDay(date)}: ${w.noNoteYet}.` }),
     book.readOnly ? null : el('button', { type: 'button', class: 'button', text: w.makeDay, on: { click: async () => {
       try {
-        location.hash = to.note((await ask('/api/notebook/day', { date })).note);
+        location.hash = to.note((await ask('/api/notebook/day', { date })).note) ?? '';
       } catch (e) {
-        says.textContent = e instanceof TypeError ? w.failed : e.message;
+        says.textContent = problem(e);
       }
     } } }), says);
 }
@@ -65,6 +66,7 @@ export function emptyDay(date) {
 /** What is typed straight into a note, a field at a time: kept when it's left, and before the page is. */
 export function keepsTyped(says) {
   let saves = Promise.resolve();
+  /** @type {HTMLElement | null} */
   let wrong = null;
   let told = false;
   /** `save` is given the new text and the one before; `long` for one with lines. */
@@ -90,7 +92,7 @@ export function keepsTyped(says) {
           wrong = box;
           told = false;
           says.className = 'status bad';
-          says.textContent = e instanceof TypeError ? w.failed : e.message;
+          says.textContent = problem(e);
           box.after(says);
         }
       });
@@ -99,7 +101,8 @@ export function keepsTyped(says) {
   };
   /** False once for what couldn't be saved: the reason is next to it, and the text can still be copied. */
   const settle = async () => {
-    if (document.activeElement?.matches('.typed-here')) document.activeElement.blur();
+    const at = /** @type {HTMLElement | null} */ (document.activeElement);
+    if (at?.matches('.typed-here')) at.blur();
     await saves;
     if (!wrong?.isConnected || told) return true;
     told = true;
@@ -121,14 +124,14 @@ export function asking(label, send, ...fields) {
     try {
       await send();
     } catch (err) {
-      wrong.textContent = err instanceof TypeError ? w.failed : err.message;
+      wrong.textContent = problem(err);
     }
     save.disabled = false;
   } } }, fields, save);
   const button = book.readOnly ? null : el('button', { type: 'button', class: 'button small adds', text: label, 'aria-expanded': 'false', on: { click: () => {
     form.hidden = !form.hidden;
-    button.setAttribute('aria-expanded', String(!form.hidden));
-    if (!form.hidden) form.querySelector('input:not([type="date"]), select').focus();
+    button?.setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) /** @type {HTMLElement | null} */ (form.querySelector('input:not([type="date"]), select'))?.focus();
   } } });
   return { button, form, wrong };
 }
