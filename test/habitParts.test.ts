@@ -46,6 +46,8 @@ test('filled in, a card with the sign and the name; "Change" opens the field, an
     await page.saying('button', w.changeIt).happens('click');
     const field = page.querySelector('input')!;
     assert.deepEqual([field.value, document.activeElement, page.saying('button', w.save).hidden, page.querySelector('.told')], ['Fehu', field, false, null]);
+    await field.happens('change');
+    assert.equal(changes.length, 0, 'the same is not sent');
     field.value = 'Uruz';
     if (leave === 'cancel') await page.saying('button', w.cancel).happens('click');
     else await page.querySelector('form')!.happens('keydown', { key: 'Escape' });
