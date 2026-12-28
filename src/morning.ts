@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The morning summary: at a time of the user's choice (Notifications screen; off by default), the tray icon shows one
-// balloon with the day: today's events, the tasks due today and overdue, and how many things need attention. Clicking
-// it opens today's note.
+// balloon with the day: whose birthday it is, today's events, the tasks due today and overdue, and how many things
+// need attention. Clicking it opens today's note.
 //
 // It's built from what the day's refresh read (the agenda's events and tasks), so it waits for a refresh on that day
 // after the time. Shown once a day (the tray keeps the ids it showed), and only in the morning: from the time until
@@ -21,15 +21,17 @@ export interface DaySummary {
   /** Open tasks due today, and before today. */
   due: number;
   overdue: number;
+  /** Whose birthday it is, from the people's notes: "🎂 Ana turns 34". Left out when there's none. */
+  birthdays?: string[];
 }
 
 /** The day's events and open tasks, as the agenda read them. */
-export function daySummary(today: string, events: CalendarEvent[], tasks: { status: string; due?: string }[]): DaySummary {
+export function daySummary(today: string, events: CalendarEvent[], tasks: { status: string; due?: string }[], birthdays: string[] = []): DaySummary {
   const day = eventsForDay(events, today);
   const timed = day.filter((e) => !e.allDay && e.start).sort((a, b) => a.start!.getTime() - b.start!.getTime());
   const first = timed[0] ? { time: hhmm(timed[0].start!), title: timed[0].title } : day[0] ? { title: day[0].title } : undefined;
   const open = tasks.filter((t) => t.status !== 'completed' && t.due).map((t) => taskDueDate(t.due!));
-  return { date: today, events: day.length, ...(first ? { first } : {}), due: open.filter((d) => d === today).length, overdue: open.filter((d) => d < today).length };
+  return { date: today, events: day.length, ...(first ? { first } : {}), due: open.filter((d) => d === today).length, overdue: open.filter((d) => d < today).length, ...(birthdays.length ? { birthdays } : {}) };
 }
 
 /** "HH:MM" as minutes since midnight; undefined when it isn't a time. */
@@ -54,11 +56,18 @@ const shortTitle = (s: string) => {
   return t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t;
 };
 
+/** The birthdays, first: they are what the day has that can't be done late. Two at most, for the balloon's room. */
+const birthdayText = (d: DaySummary): string[] => {
+  const all = d.birthdays ?? [];
+  return all.length ? [`${all.slice(0, 2).map(shortTitle).join(', ')}${all.length > 2 ? ` +${all.length - 2}` : ''}.`] : [];
+};
+
 /** The same in Portuguese, for a notebook shown in it. */
 function morningTextPt(d: DaySummary, attention: number): string {
   const f = d.first;
   const tail = !f ? '' : f.time ? `, o primeiro às ${f.time}: ${shortTitle(f.title)}` : `: ${shortTitle(f.title)}`;
   return [
+    ...birthdayText(d),
     d.events ? `${plural(d.events, 'evento', 'eventos')} hoje${tail}.` : 'Nada no calendário hoje.',
     d.due || d.overdue ? `${plural(d.due, 'tarefa', 'tarefas')} para hoje${d.overdue ? `, ${plural(d.overdue, 'atrasada', 'atrasadas')}` : ''}.` : 'Nenhuma tarefa por fazer.',
     ...(attention ? [`${plural(attention, 'coisa precisa', 'coisas precisam')} de atenção.`] : []),
@@ -68,7 +77,7 @@ function morningTextPt(d: DaySummary, attention: number): string {
 /** The balloon's text. */
 export function morningText(d: DaySummary, attention: number, language: WindowLanguage = 'en'): string {
   if (language === 'pt') return morningTextPt(d, attention);
-  const parts: string[] = [];
+  const parts: string[] = birthdayText(d);
   if (!d.events) parts.push('Nothing on the calendar today.');
   else {
     const f = d.first;

@@ -66,6 +66,9 @@ e as tarefas lado a lado (com o snippet: duas colunas, uma no telemóvel ou numa
   ao fim de 1, 2, 4… minutos.
 - **Os eventos** que já acabaram ficam riscados, e o próximo tem um ▶, à hora da última atualização. Um evento com
   nota tem uma ligação para ela.
+- **Os aniversários** que estão nas notas da pasta das pessoas aparecem entre os eventos do seu dia, com 🎂 e a idade
+  quando a nota tem o ano: `**dia todo** · [[Pessoas/Ana|🎂 Ana faz 34 anos]] · *Aniversários*`. Nada vai para o Google
+  Calendar. Se um dos teus calendários já tiver esse aniversário como evento de dia todo, com o mesmo nome, só aparece esse.
 - **Pessoas:** `@[[Ana]]` a seguir ao título de um evento, `Dentista @[[Ana]] · *Personal*`, diz com quem é. O NotesBook
   mantém-no nessa linha, e dá-o às próximas vezes de um evento que se repete; `@1×` a seguir aos nomes deixa-os só para
   esta vez. Nada é escrito no Google Calendar, e os convidados de lá não são lidos. A pessoa não conta como tendo lá
@@ -292,8 +295,8 @@ escreve um resumo da semana, posto em dia até o domingo acabar, em caixas a que
   o dia. Só quando há alguma;
 - **🧹 Para arrumar:** a Inbox e a pasta de notas de cada calendário, com quantas notas esperam em cada uma, e as
   tarefas atrasadas de todas as contas sincronizadas;
-- **📅 Próxima semana:** uma linha por dia com os eventos (as horas, com ligação para as notas); um evento com o mesmo
-  título e as mesmas horas em quatro dias ou mais aparece uma vez, depois dos dias ("🔁 18:00–18:15 Call · todos os
+- **📅 Próxima semana:** uma linha por dia com os eventos (as horas, com ligação para as notas) e os aniversários; um evento
+  com o mesmo título e as mesmas horas em quatro dias ou mais aparece uma vez, depois dos dias ("🔁 18:00–18:15 Call · todos os
   dias");
 - **🧶 Projetos parados:** os projetos em curso cuja nota não muda há mais de 30 dias (vê [Projetos](projects.md)), os
   parados há mais tempo primeiro, cada um com a última atualização e onde paraste, um campo para escreveres uma

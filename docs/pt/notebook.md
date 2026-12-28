@@ -274,7 +274,8 @@ os títulos dos treinos em `###` dentro de **Atual**.
 ## Pessoas
 
 Um cartão para cada pessoa, com o aniversário, como se conheceram e a última vez que estiveram juntas. **+ Pessoa** cria um,
-e **Mudar** corrige-o. Os próximos aniversários estão no topo.
+e **Mudar** corrige-o. Os próximos aniversários estão no topo, e cada um aparece no seu dia na agenda de **Hoje**, no resumo
+da manhã e na revisão semanal da semana anterior.
 
 Os dias em comum vêm de **Com quem**, na página Hoje. Abre uma pessoa para veres todos os dias, e as notas que falam dela.
 

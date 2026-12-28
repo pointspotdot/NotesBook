@@ -271,7 +271,8 @@ headings at `###` under **Current**.
 ## People
 
 A card for each person, with the birthday, how you met and when you were last together. **+ Person** makes one, and
-**Change** corrects it. The next birthdays are at the top.
+**Change** corrects it. The next birthdays are at the top, and each one is in **Today**'s agenda on its day, in the morning
+summary and in the weekly review of the week before.
 
 Being together comes from **Who with**, on the Today page. Open a person to see all the days, and the notes that speak of
 them.

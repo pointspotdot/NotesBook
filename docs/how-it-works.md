@@ -62,6 +62,9 @@ day's events and its tasks side by side (with the snippet: two columns, one on a
   1, 2, 4… minutes.
 - **Events** that are over are struck through, and the next one is marked ▶, as of the last refresh. An event with a
   note links to it.
+- **Birthdays** in the notes of your people folder are among the events on their day, with 🎂 and the age when the note
+  has the year: `**all day** · [[People/Ana|🎂 Ana turns 34]] · *Birthdays*`. Nothing goes to Google Calendar. When one of
+  your calendars has that birthday as an all-day event already, with the same name, only that one shows.
 - **People:** `@[[Ana]]` after an event's title, `Dentist @[[Ana]] · *Personal*`, says who it's with. NotesBook keeps it
   on that line, and gives it to the next times of an event that repeats; `@1×` after the names keeps them for this time
   only. Nothing is written in Google Calendar, and its guests aren't read. The person doesn't count as having been there
@@ -275,7 +278,7 @@ styles like the Home's:
   its day. Only when there are some;
 - **🧹 To clear:** the inbox and each calendar's notes folder, with how many notes wait in each, and the overdue tasks
   from every synced account;
-- **📅 Next week:** a line a day with its events (their times, linked to their notes); an event with the same title
+- **📅 Next week:** a line a day with its events (their times, linked to their notes) and the birthdays; an event with the same title
   and times on four days or more is listed once, after the days ("🔁 18:00–18:15 Call · every day");
 - **🧶 Stalled projects:** the projects in progress whose note hasn't changed for more than 30 days (see
   [Projects](projects.md)), the longest first, each with its last update and where you left off, a field to write an

@@ -201,8 +201,8 @@ caderno, o menu está em inglês):
 Cada aviso amarelo ou vermelho mostra uma notificação do Windows, uma vez.
 
 **O resumo da manhã** (desligado, a não ser que o ligues em Notificações, onde se define a hora): uma vez por dia, uma
-notificação com o dia: quantos eventos há hoje e o primeiro, as tarefas para hoje e as atrasadas, e quantas coisas
-precisam de atenção. Clicar nela abre a nota de hoje. Vem com a primeira atualização depois da hora marcada, até ao
+notificação com o dia: quem faz anos, quantos eventos há hoje e o primeiro, as tarefas para hoje e as atrasadas, e
+quantas coisas precisam de atenção. Clicar nela abre a nota de hoje. Vem com a primeira atualização depois da hora marcada, até ao
 meio-dia (ou durante uma hora, quando a hora é 11:00 ou mais tarde), por isso um PC ligado às 10:00 ainda a recebe; um
 que esteja desligado toda a manhã não a tem nesse dia. Espera por uma atualização que consiga ler todas as contas,
 para que um problema de sessão não faça um dia cheio parecer vazio.

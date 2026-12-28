@@ -139,6 +139,14 @@ function finder(people: { note: string }[]) {
   return (who: { name: string; target?: string }) => (who.target && known.get(mediaKey(who.target))) || known.get(nameKey(who.name));
 }
 
+/** The people whose note says a birthday that could be read as a day. */
+export async function readBirthdays(c: Where): Promise<{ note: string; name: string; birthday: Birthday }[]> {
+  return (await peopleNotes(c)).flatMap(({ note, text }) => {
+    const birthday = birthdayIn(said(text, keyIn(text, BIRTHDAY)));
+    return birthday ? [{ note, name: nameOf(note), birthday }] : [];
+  });
+}
+
 export interface PersonCard {
   note: string;
   name: string;

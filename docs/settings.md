@@ -188,7 +188,7 @@ Hovering shows when it last refreshed and the most urgent item. Right-click:
 Each amber or red item shows a Windows notification once.
 
 **The morning summary** (off unless you turn it on, under Notifications, with its time): once a day, a notification
-with the day: how many events are on today and the first one, the tasks due today and overdue, and how many things need
+with the day: whose birthday it is, how many events are on today and the first one, the tasks due today and overdue, and how many things need
 attention. Clicking it opens today's note. It comes with the first refresh after its time, until noon (or for an hour,
 when the time is 11:00 or later), so a PC turned on at 10:00 still gets it; one that's off all morning gets none that
 day. It waits for a refresh that could read every account, so a sign-in problem doesn't make a busy day look empty.
