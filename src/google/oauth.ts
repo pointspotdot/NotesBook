@@ -24,6 +24,12 @@ export const SCOPES = [
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   'https://www.googleapis.com/auth/tasks',
 ];
+/** Asked for only from the account whose calendar gets the appointments (appointments.ts). */
+export const WRITE_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
+
+/** The permissions an account needs, by what the settings ask of it. */
+export const scopesFor = (account?: { calendars: { appointments?: string }[] }): string[] =>
+  account?.calendars.some((c) => c.appointments) ? [...SCOPES, WRITE_EVENTS] : SCOPES;
 
 export interface OAuthClient {
   clientId: string;
@@ -162,7 +168,7 @@ function openBrowser(url: string): void {
 }
 
 /** Interactive sign-in: opens the browser, waits for Google to redirect back, stores the tokens. */
-export async function signIn(client: OAuthClient, account: string, loginHint?: string, language: Language = 'pt'): Promise<void> {
+export async function signIn(client: OAuthClient, account: string, loginHint?: string, language: Language = 'pt', scopes = SCOPES): Promise<void> {
   const verifier = base64url(randomBytes(32));
   const challenge = base64url(createHash('sha256').update(verifier).digest());
   const state = base64url(randomBytes(16));
@@ -175,7 +181,7 @@ export async function signIn(client: OAuthClient, account: string, loginHint?: s
     client_id: client.clientId,
     redirect_uri: redirectUri,
     response_type: 'code',
-    scope: SCOPES.join(' '),
+    scope: scopes.join(' '),
     access_type: 'offline',
     prompt: 'consent',
     code_challenge: challenge,
@@ -232,7 +238,7 @@ export async function signIn(client: OAuthClient, account: string, loginHint?: s
     scopes: granted,
     signed_in_at: Date.now(),
   });
-  const missing = SCOPES.filter((s) => !granted.includes(s));
+  const missing = scopes.filter((s) => !granted.includes(s));
   if (missing.length) throw new Error(`Signed in, but not all permissions were granted (missing: ${missing.join(', ')}). Sign in again and allow every permission.`);
   console.log(`Account "${account}" signed in. Tokens saved in ${tokenPath(account)}`);
 }

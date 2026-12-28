@@ -26,7 +26,7 @@ import type { EventInfo } from '../events.ts';
 import { googleApi } from '../google/api.ts';
 import { calendarPreview } from './calendarPreview.ts';
 import { AuthError } from '../google/errors.ts';
-import { accessToken, clientProblems, disconnect, tokenInfo } from '../google/oauth.ts';
+import { accessToken, clientProblems, disconnect, scopesFor, tokenInfo } from '../google/oauth.ts';
 import { PageAccess, SESSION_COOKIE } from './access.ts';
 import { docTitle, renderMarkdown } from './markdown.ts';
 import { makeForGoogle } from '../newVault.ts';
@@ -178,7 +178,7 @@ async function googleGet(config: Config, account: string, url: string): Promise<
 
 const realAccounts = {
   check: (config: Config, account: string, needsSignIn: boolean) =>
-    checkAccount(account, { info: tokenInfo, token: (a, force) => accessToken(config.oauth, a, force) }, needsSignIn),
+    checkAccount(account, { info: tokenInfo, token: (a, force) => accessToken(config.oauth, a, force) }, needsSignIn, undefined, scopesFor(config.accounts.find((a) => a.key === account))),
   disconnect,
 };
 

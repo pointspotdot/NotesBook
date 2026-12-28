@@ -82,6 +82,8 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
   eventos para outro lado: **+ Regra de título**, por baixo de um calendário, junta uma, e ganha a primeira que
   corresponder; e **Pré-ver os próximos 14 dias** mostra onde ficaria a nota de cada evento que aí vem. Vê [Como
   funciona o NotesBook](how-it-works.md).
+  No topo, **Consultas** é o calendário para onde vão as consultas do separador da saúde, e o prefixo dos eventos delas:
+  vê [As consultas no calendário](how-it-works.md#as-consultas-no-calendário).
 - **Tarefas:** por baixo do título de cada conta (que se fecha, como em Calendários), o interruptor **Tarefas** e as
   listas de tarefas dela: sincronizada ou não, a etiqueta (`#gtask/<tag>`), a nota, e se se repete. Com as tarefas
   desligadas, as tarefas da conta não estão na agenda e nada é enviado para as listas dela. **Sincronizar listas

@@ -28,7 +28,7 @@ export const TESTING_TOKEN_DAYS = 7;
 const DAY = 86_400_000;
 
 /** The state from the token file and the service's last refresh, without asking Google. */
-export function accountState(key: string, info: TokenInfo, needsSignIn: boolean, now = Date.now()): AccountState {
+export function accountState(key: string, info: TokenInfo, needsSignIn: boolean, now = Date.now(), scopes = SCOPES): AccountState {
   if (!info.signedIn || needsSignIn) return { key, state: 'signin' };
   const dates: Partial<AccountState> = {};
   if (info.signedInAt !== undefined) {
@@ -38,7 +38,7 @@ export function accountState(key: string, info: TokenInfo, needsSignIn: boolean,
     if (expires > now) dates.expiresAt = new Date(expires).toISOString();
     if (info.estimated) dates.estimated = true;
   }
-  const missing = info.scopes ? SCOPES.filter((s) => !info.scopes!.includes(s)) : [];
+  const missing = info.scopes ? scopes.filter((s) => !info.scopes!.includes(s)) : [];
   if (missing.length) return { key, state: 'permission', missing, ...dates };
   return { key, state: 'connected', ...dates };
 }
@@ -53,9 +53,9 @@ export interface AccountDeps {
  * The state, checked with Google: the sign-in still works, and (for tokens saved by older versions)
  * which permissions it has.
  */
-export async function checkAccount(key: string, deps: AccountDeps, needsSignIn: boolean, now = Date.now()): Promise<AccountState> {
+export async function checkAccount(key: string, deps: AccountDeps, needsSignIn: boolean, now = Date.now(), scopes = SCOPES): Promise<AccountState> {
   const before = await deps.info(key);
-  const known = accountState(key, before, needsSignIn, now);
+  const known = accountState(key, before, needsSignIn, now, scopes);
   if (!before.signedIn) return known;
   try {
     await deps.token(key, before.scopes === undefined || needsSignIn);
@@ -63,12 +63,13 @@ export async function checkAccount(key: string, deps: AccountDeps, needsSignIn: 
     if (e instanceof AuthError) return { key, state: 'signin' };
     return { ...known, checkError: (e as Error).message };
   }
-  return accountState(key, await deps.info(key), false, now);
+  return accountState(key, await deps.info(key), false, now, scopes);
 }
 
 /** Readable names of permissions, for the page. */
 export const SCOPE_NAMES: Record<string, string> = {
   'https://www.googleapis.com/auth/calendar.events.readonly': 'See events on your calendars',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly': "See the list of Google calendars you're subscribed to",
+  'https://www.googleapis.com/auth/calendar.events': 'View and edit events on all your calendars',
   'https://www.googleapis.com/auth/tasks': 'Create, edit, organize and delete all your tasks',
 };

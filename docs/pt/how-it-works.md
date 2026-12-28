@@ -161,6 +161,34 @@ A descrição do evento, em texto simples.
   todas as notas.
 - **Apaga uma nota** e ela nunca mais é criada. Depois de um evento passar, a nota dele deixa de ser atualizada.
 
+## As consultas no calendário
+
+As consultas do separador da saúde também podem estar num calendário, nos dois sentidos. No ecrã **Calendários**, em
+**Consultas**, escolhe o calendário e como começam os seus eventos, por exemplo `Consulta:`. A Google pede-te então que
+deixes o NotesBook criar eventos: **Definições → Contas → Google → Contas**, **Dar permissão**. Sem um calendário
+escolhido, o NotesBook só lê os teus eventos.
+
+- **Do NotesBook para o calendário:** uma consulta de hoje em diante ganha um evento com o prefixo, o dia, a hora e o
+  local. Podes criá-la no PC, no telemóvel ou no Obsidian; é o PC que junta o evento, na atualização seguinte, depois de
+  a nota estar um minuto sem mudar. Sem hora, o evento fica para o dia todo; só com a hora de início, dura uma hora. O
+  que queres perguntar, e o resto da nota, nunca vão para a Google.
+- **Do calendário para o NotesBook:** um evento que comece com o prefixo ganha a sua nota, com o nome sem ele. O
+  calendário é lido um ano para a frente, uma vez por hora; as consultas que se repetem têm cada nota 14 dias antes.
+- **Depois disso**, o dia, a hora e o local são os do calendário: muda-os lá, e a nota acompanha. Se cancelares o
+  evento, a nota diz **cancelada** e guarda o que escreveste.
+- **Nada é apagado por ti:** sem a nota, o evento continua no calendário.
+
+No Obsidian, cria uma nota na pasta `Consultas` com estas propriedades. `calendario: não` deixa-a fora da Google; as
+outras é o NotesBook que as escreve.
+
+```markdown
+---
+date: 2027-01-14
+hora: 10:30–11:30
+local: Clínica do Largo
+---
+```
+
 ## Captura rápida
 
 Uma nota nova na Inbox, sem abrir primeiro o Obsidian:

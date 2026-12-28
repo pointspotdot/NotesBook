@@ -2178,12 +2178,17 @@ async function showHealth(folder, mine) {
   const nothing = () => el('p', { class: 'soft', text: w.emptySheet });
 
   const [visit, visitDay, specialty] = [input(w.whoWith, { maxlength: 80 }), day(''), input(w.specialty)];
+  const { coming, past, calendar } = p.appointments;
+  const hour = el('input', { type: 'time', 'aria-label': w.atHour, title: w.atHour, on: { input: () => { long.hidden = !hour.value; } } });
+  const long = el('select', { 'aria-label': w.howLong, title: w.howLong, hidden: true }, [15, 30, 45, 60, 90, 120, 180].map((n) => el('option', { value: n, text: w.minutesLong(n) })));
+  long.value = 60;
+  const place = input(w.atPlace, { maxlength: 200 });
+  const goes = calendar ? el('input', { type: 'checkbox', checked: true }) : null;
   const visiting = asking(w.addAppointment, async () => {
-    location.hash = to.note((await ask('/api/notebook/add-appointment', { divider: folder, title: visit.value, date: visitDay.value, specialty: specialty.value })).note);
-  }, visit, visitDay, specialty);
-  const appointment = (says2, key) => (a) => el('li', {}, el('a', { class: 'row', href: to.note(a.note) }, el('span', { class: 'name' }, a.name, a.specialty ? el('span', { class: 'around', text: a.specialty }) : null), el('span', { class: 'when', text: a.date ? shortDay(localDay(a.date)) : '' })),
+    location.hash = to.note((await ask('/api/notebook/add-appointment', { divider: folder, title: visit.value, date: visitDay.value, time: hour.value, minutes: Number(long.value), place: place.value, specialty: specialty.value, ...(goes ? { calendar: goes.checked } : {}) })).note);
+  }, visit, visitDay, hour, long, place, specialty, goes ? el('label', { class: 'goes' }, goes, w.inCalendar(calendar)) : null);
+  const appointment = (says2, key) => (a) => el('li', {}, el('a', { class: 'row', href: to.note(a.note) }, el('span', { class: 'name' }, a.name, a.specialty || a.time || a.place || a.cancelled ? el('span', { class: 'around', text: [a.cancelled ? w.wasCancelled : '', a.time, a.place, a.specialty].filter(Boolean).join(' · ') }) : null), el('span', { class: 'when', text: a.date ? shortDay(localDay(a.date)) : '' })),
     a[key].length ? el('div', { class: 'asks' }, el('span', { class: 'soft small', text: says2 }), el('ul', {}, a[key].map((x) => el('li', { text: x })))) : null);
-  const { coming, past } = p.appointments;
 
   // What the page changes is read again, with what is being typed elsewhere on it kept.
   const again = async () => { if (await typed.settle()) await route(true); };

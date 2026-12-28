@@ -18,12 +18,12 @@ export function buildPart(part) {
   if (part === 'calendars') {
     const value = {};
     accounts.forEach((acc, i) => {
-      const rows = state.calendarRows.filter((r) => r.account === acc.key && (r.agenda || r.notes.kind !== 'ignore' || r.titleRules.length));
+      const rows = state.calendarRows.filter((r) => r.account === acc.key && (r.agenda || r.notes.kind !== 'ignore' || r.titleRules.length || r.appointments !== undefined));
       value[acc.key] = rows.map((r, j) => {
         where[`accounts[${i}].calendars[${j}]`] = `cal:${r.account}:${r.id}`;
         const notes = r.notes.kind === 'folder' ? { folder: r.notes.folder, recurring: r.notes.recurring } : r.notes.kind;
         const titleRules = r.titleRules.map((t) => ({ match: t.match, text: t.text.trim(), folder: t.folder, ...(t.template.trim() ? { template: t.template.trim() } : {}), recurring: t.recurring }));
-        return { id: r.id, name: r.name, ...(r.agenda ? {} : { agenda: false }), notes, ...(titleRules.length ? { titleRules } : {}) };
+        return { id: r.id, name: r.name, ...(r.agenda ? {} : { agenda: false }), notes, ...(titleRules.length ? { titleRules } : {}), ...(r.appointments === undefined ? {} : { appointments: r.appointments.trim() }) };
       });
     });
     return { value, where };
@@ -151,7 +151,7 @@ export async function save(part) {
     }
     showToast(tr`Saved. The previous settings are kept as config.json.bak. The service uses them at its next refresh (within ${count(state.settings.refreshMinutes ?? 5, tr`minute`, tr`minutes`)}).`);
     state.vault = null; // the check depends on the settings (mirror notes, habits note, folders)
-    api('GET', '/api/accounts').then((a) => { state.accounts = a.data; renderAccounts(); }).catch(() => {});
+    api('GET', '/api/accounts').then((a) => { state.accounts = a.data; renderAccounts(); if (part === 'calendars' && !state.dirty.calendars) renderCalendars(); }).catch(() => {});
   } else if (r.status === 409) {
     bar.querySelector('.save').disabled = false;
     bar.querySelector('.save-status').textContent = tr`Not saved.`;

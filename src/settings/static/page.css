@@ -271,6 +271,8 @@ details.account-section > summary .account-summary { margin-left: auto; font-siz
 button.link { background: none; border: 0; padding: 2px 4px; color: var(--accent); font-size: 13px; }
 button.link:hover { text-decoration: underline; }
 table.calendars td { vertical-align: middle; }
+.appointments-line { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.appointments-line label { display: flex; flex-direction: column; gap: 4px; }
 table.calendars tr.calendar:has(+ tr.title-rules-row:not([hidden])) td { border-bottom: 0; }
 .notes-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .notes-line .rule { display: flex; flex-wrap: wrap; gap: 6px; }

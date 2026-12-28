@@ -14,7 +14,7 @@ import { type Config, NOTES_IN, reloadConfig, THEMES } from './config.ts';
 import { type ServiceStatus, serviceAnswers, startControl } from './control.ts';
 import { localDate } from './dates.ts';
 import { lockHolder, processExists, tryLock } from './lock.ts';
-import { type TokenInfo, tokenInfo } from './google/oauth.ts';
+import { scopesFor, type TokenInfo, tokenInfo } from './google/oauth.ts';
 import { type Log, logPath } from './log.ts';
 import { type PageDeps, REPO, SettingsPage } from './settings/server.ts';
 import { checkVault } from './settings/vaultCheck.ts';
@@ -219,7 +219,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     status.accountStates = await Promise.all(
       config.accounts.map(async (a) => {
         const info = await readTokenInfo(a.key).catch((): TokenInfo => ({ signedIn: false }));
-        return { key: a.key, state: accountState(a.key, info, status.needsSignIn.includes(a.key)).state };
+        return { key: a.key, state: accountState(a.key, info, status.needsSignIn.includes(a.key), undefined, scopesFor(a)).state };
       }),
     );
   };

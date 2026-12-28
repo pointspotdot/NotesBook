@@ -44,6 +44,16 @@ data class MoveWords(
 /** What the search in all the notes says. */
 data class FindWords(val find: String, val clear: String, val hint: String, val found: (Int) -> String, val first: (Int) -> String, val none: (String) -> String)
 
+/** What a new appointment asks. */
+data class VisitWords(val hour: String, val allDay: String, val howLong: String, val place: String, val inCalendar: (String) -> String) {
+    val minutes: (Int) -> String = { n -> if (n < 60) "$n min" else if (n % 60 == 0) "${n / 60} h" else "${n / 60} h ${n % 60}" }
+
+    companion object {
+        val EN = VisitWords("Hour", "all day", "How long", "Where (optional)", { "Add to the calendar $it" })
+        val PT = VisitWords("Hora", "o dia todo", "Duração", "Local (opcional)", { "Pôr no calendário $it" })
+    }
+}
+
 /** What a shelf's tabs say, and the search beside them. */
 data class TabWords(val recent: String, val lastDays: String, val yesterday: String, val finished: (String) -> String, val find: String, val findIn: (String) -> String, val none: String, val tab: String) {
     companion object {
@@ -233,6 +243,7 @@ data class Words(
     val week get() = if (this === PT) WeekWords.PT else WeekWords.EN
     val issue get() = if (this === PT) IssueWords.PT else IssueWords.EN
     val tabs get() = if (this === PT) TabWords.PT else TabWords.EN
+    val visits get() = if (this === PT) VisitWords.PT else VisitWords.EN
     val help get() = if (this === PT) HelpWords.PT else HelpWords.EN
     val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 

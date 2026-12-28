@@ -35,6 +35,8 @@ export interface State {
   lastWarnings: string[];
   /** Event notes (feature 2), by account/calendar/event ID. */
   eventNotes: Record<string, EventNoteState>;
+  /** When the appointments' calendar was last read a year ahead (appointments.ts), and which it was. */
+  appointmentsRead?: { of: string; at: string };
   /** Who the tasks and the events are with (whoWith.ts). */
   who?: WhoStore;
   /** The next events that repeat with someone (whoAhead.ts): what they were asked for, and when. */

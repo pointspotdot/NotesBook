@@ -168,15 +168,19 @@
   "make": {
    "kind": "appointment",
    "folder": "40 Health/Appointments",
-   "templateText": "---\ndate: \nspecialty: \n---\n# {{title}}\n\n## Questions to ask\n\n## What was said\n\n## Next steps\n",
+   "templateText": "---\ndate: \ntime: \nlocation: \nspecialty: \n---\n# {{title}}\n\n## Questions to ask\n\n## What was said\n\n## Next steps\n",
    "dated": true,
    "set": {
     "date": "{{date:YYYY-MM-DD}}"
+   },
+   "visit": {
+    "time": "time",
+    "place": "location"
    }
   },
   "date": "2027-03-12",
   "note": "40 Health/Appointments/2027-03-12 A new one.md",
-  "text": "---\ndate: 2027-03-12\nspecialty: \n---\n# 2027-03-12 A new one\n\n## Questions to ask\n\n## What was said\n\n## Next steps\n"
+  "text": "---\ndate: 2027-03-12\ntime: \nlocation: \nspecialty: \n---\n# 2027-03-12 A new one\n\n## Questions to ask\n\n## What was said\n\n## Next steps\n"
  },
  {
   "make": {

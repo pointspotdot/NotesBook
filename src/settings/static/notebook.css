@@ -268,10 +268,11 @@ label.line { cursor: pointer; }
 .extra { max-height: 320px; margin: 0 0 12px 30px; overflow: auto; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .adding input[type="text"] { flex: 1 1 200px; }
 .adding input[type="date"] { flex: 0 0 160px; }
+.adding input[type="time"] { flex: 0 0 120px; }
 .adding label { display: inline-flex; align-items: center; gap: 8px; }
 .oracle > .plain { margin-left: -8px; }
 .adding select, .inline select { min-width: 0; max-width: 100%; }
-input[type="date"] { height: 44px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: inherit; font: inherit; }
+input[type="date"], input[type="time"] { height: 44px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: inherit; font: inherit; }
 .fold { margin-top: 14px; }
 .fold > summary { min-height: 44px; display: list-item; padding: 10px 0; color: inherit; font-weight: 600; }
 
@@ -964,6 +965,8 @@ li > .links { padding: 4px 4px 14px; }
   .workout-form textarea { flex-basis: 100%; box-sizing: border-box; width: 100%; font: inherit; }
   .day-boxes { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; border: 0; }
   .day-box { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; }
+  .adding .goes { display: flex; flex: 1 1 100%; align-items: center; gap: 8px; }
+  .adding .goes input { flex: none; }
   .asks { padding: 0 4px 10px; }
   .asks ul { margin: 2px 0 0; padding-left: 20px; }
   .asks li { border: 0; }

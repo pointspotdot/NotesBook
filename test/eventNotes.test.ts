@@ -47,6 +47,9 @@ class FakeCalendar implements GoogleApi {
     this.asked.push(cal);
     return structuredClone((this.cals.get(cal) ?? []).filter((e) => whenStart(e.when) >= from.getTime() - 86_400_000 && whenStart(e.when) < to.getTime()));
   }
+  async insertEvent(): Promise<never> {
+    throw new Error('not used');
+  }
   async getEvent(_a: string, cal: string, id: string) {
     return structuredClone((this.cals.get(cal) ?? []).find((e) => e.id === id) ?? null);
   }

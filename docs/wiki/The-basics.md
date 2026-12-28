@@ -61,6 +61,9 @@ a type, choose **New note**, and in the list of types **+ Add a type…**.
 **Recipes** keeps your recipes, from a link or written by you, with a view to cook from:
 [how it works](https://github.com/pointspotdot/NotesBook/blob/main/docs/notebook.md#recipes).
 
+**Health** has your workouts and your appointments. The appointments can go to a Google calendar you choose, and come from it:
+[how it works](https://github.com/pointspotdot/NotesBook/blob/main/docs/how-it-works.md#appointments-in-the-calendar).
+
 To make a note, open its section and choose the button at the top.
 
 To turn sections on and off, rename them, change their order and colours, or make new ones, go to **Settings → Appearance → Sections**.

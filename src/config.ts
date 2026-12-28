@@ -40,6 +40,11 @@ export interface CalendarConfig {
   notes: NotesRule;
   /** Title rules (none: every event follows `notes`). Always set by validateConfig. */
   titleRules?: TitleRule[];
+  /**
+   * The appointments' calendar (one at most): what the events' titles start with, like "Appointment:". A new appointment
+   * of the health section becomes an event here, and an event here with the prefix gets its note there (appointments.ts).
+   */
+  appointments?: string;
 }
 
 export interface AccountConfig {
@@ -266,12 +271,16 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
         agenda: bool(c?.agenda, `accounts[${i}].calendars[${j}].agenda`, true),
         notes: notesRule(c?.notes, `accounts[${i}].calendars[${j}].notes`),
         titleRules: titleRules(c?.titleRules, `accounts[${i}].calendars[${j}].titleRules`),
+        ...(c?.appointments === undefined ? {} : { appointments: str(c.appointments, `accounts[${i}].calendars[${j}].appointments`).replace(/\s+/g, ' ') }),
       })),
     };
   });
   accounts.forEach((a, i) => {
     if (a.key && accounts.findIndex((b) => b.key === a.key) !== i) err(`accounts[${i}].key`, `Account keys must be different ("${a.key}").`);
   });
+
+  accounts.flatMap((a, i) => a.calendars.map((cal, j) => ({ cal, field: `accounts[${i}].calendars[${j}].appointments` }))).filter(({ cal }) => cal.appointments !== undefined)
+    .slice(1).forEach(({ field }) => err(field, 'Only one calendar can have the appointments.'));
 
   if (raw.taskLists !== undefined && !Array.isArray(raw.taskLists)) err('taskLists', '"taskLists" must be a list.');
   const taskLists: TaskListConfig[] = (Array.isArray(raw.taskLists) ? raw.taskLists : []).map((l: any, i: number) => {

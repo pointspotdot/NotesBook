@@ -15,6 +15,9 @@ import { type PlannedWorkout, planSet, planWeek, readPlan, weekOf } from './heal
 import { type HealthDay, healthDays, healthHabits, trainingEntries } from './healthMonth.ts';
 import { texts } from './i18n.ts';
 import { yaml } from './mediaDetails.ts';
+import { appointmentCalendar, hoursSaid } from './appointments.ts';
+import { yamlValue } from './events.ts';
+import type { PropertyNames } from './vault/propertyNames.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
 import { type NoteItem, byName, createIn, fold, folderLabel, isDate, mustBeDivider, newestFirst, said, windowLanguage } from './notebook.ts';
 import { inside, itemsOf, under, templateNamed } from './notebookArea.ts';
@@ -190,18 +193,45 @@ export function monthNoteSet(text: string, body: any): string {
   return p.lines.join(eol);
 }
 
-export interface Appointment extends NoteItem { date: string; specialty: string; questions: string[]; next: string[] }
+export interface Appointment extends NoteItem { date: string; /** As its note says it: "10:30–11:30". */ time?: string; place?: string; cancelled?: true; specialty: string; questions: string[]; next: string[] }
 
 const APPOINTMENT = /^(appointment|consulta)$/i;
-const appointmentText = (pt: boolean) => ['---', 'date: ', 'specialty: ', '---', '# {{title}}', '', ...(pt ? ['## Perguntas a fazer', '', '## O que foi dito', '', '## Próximos passos'] : ['## Questions to ask', '', '## What was said', '', '## Next steps']), ''].join('\n');
-const appointmentsIn = async (c: Config, divider: string) =>
+const appointmentText = (pt: boolean, names: PropertyNames) => ['---', 'date: ', `${names.eventTime}: `, `${names.eventPlace}: `, 'specialty: ', '---', '# {{title}}', '', ...(pt ? ['## Perguntas a fazer', '', '## O que foi dito', '', '## Próximos passos'] : ['## Questions to ask', '', '## What was said', '', '## Next steps']), ''].join('\n');
+/** The appointments' folder: the one there is, or the one to make. */
+export const appointmentsIn = async (c: Config, divider: string) =>
   (await inside(c.vaultPath, divider)).folders.find((f) => NAMES.appointments.test(label(f))) ?? `${divider}/${c.language === 'pt' ? 'Consultas' : 'Appointments'}`;
+
+/** The notes in a section's appointments. */
+const appointedIn = (notes: string[]) => notes.filter((n) => n.split('/').slice(0, -1).some((f) => NAMES.appointments.test(folderLabel(f.normalize('NFC')).name)));
+export const appointmentNotes = async (c: Pick<Config, 'vaultPath'>, divider: string) => appointedIn((await under(c.vaultPath, divider)).notes);
+
+/** An appointment's name, without its day, and its day: the note's `date`, or the one in its name. */
+export function appointmentName(note: string, text: string): { name: string; date: string } {
+  const file = path.posix.basename(note, '.md');
+  return {
+    name: file.replace(/^\d{4}-\d{2}-\d{2}[\s._-]*/, '') || file,
+    date: [(readProperty(text, 'date') ?? '').trim().slice(0, 10), file.slice(0, 10)].find(isDate) ?? '',
+  };
+}
+
+/** The text an appointment starts from: the vault's template, or NotesBook's own. */
+export async function appointmentTemplate(c: Config): Promise<string> {
+  const file = await templateNamed(c, APPOINTMENT);
+  return (file && (await read(c, file))) || appointmentText(c.language === 'pt', c.vault.propertyNames);
+}
 
 /** What addAppointment makes, for the phone app. */
 export async function healthMakes(c: Config, divider: string): Promise<Make[]> {
   const template = await templateNamed(c, APPOINTMENT);
-  return [{ kind: 'appointment', folder: await appointmentsIn(c, divider), ...(template ? { template } : { templateText: appointmentText(c.language === 'pt') }), dated: true, set: { date: '{{date:YYYY-MM-DD}}' } }];
+  return [{ kind: 'appointment', folder: await appointmentsIn(c, divider), ...(template ? { template } : { templateText: appointmentText(c.language === 'pt', c.vault.propertyNames) }), dated: true, set: { date: '{{date:YYYY-MM-DD}}' }, visit: visitAsks(c) }];
 }
+
+const notInCalendar = (c: Config) => (c.language === 'pt' ? 'não' : 'no');
+/** The properties an appointment's hour and place go in and, when there's a calendar for them, how its note says to stay out. */
+const visitAsks = (c: Config): NonNullable<Make['visit']> => {
+  const [names, to] = [c.vault.propertyNames, appointmentCalendar(c)];
+  return { time: names.eventTime, place: names.eventPlace, ...(to ? { calendar: { name: to.cal.name, key: names.eventCalendar, no: notInCalendar(c) } } : {}) };
+};
 
 /** Makes an appointment's note, its day first, from its template if there is one. Returns its path. */
 export async function addAppointment(c: Config, body: any, now: Date): Promise<string> {
@@ -210,12 +240,13 @@ export async function addAppointment(c: Config, body: any, now: Date): Promise<s
   if (!title) throw new NoteError('Give the note a name.');
   if (!isDate(body?.date)) throw new NoteError('Choose a day.');
   const dir = await appointmentsIn(c, divider);
-  const file = await templateNamed(c, APPOINTMENT);
-  const template = (file && (await read(c, file))) || appointmentText(c.language === 'pt');
+  const template = await appointmentTemplate(c);
+  const names = c.vault.propertyNames;
+  const [time, place, out] = [hoursSaid(body.time, body.minutes), oneLine(body.place), body.calendar === false && appointmentCalendar(c)];
   const formats = templateFormats(await fs.readFile(templatesJsonPath(c.vaultPath), 'utf8').catch(() => null));
   return createIn(c, dir, `${body.date} ${title}`, (name) => {
     const text = fillTemplate(template, { title: name, date: body.date, now, ...formats });
-    const values = { date: body.date as string, ...(oneLine(body.specialty) ? { specialty: yaml(oneLine(body.specialty)) } : {}) };
+    const values = { date: body.date as string, ...(time ? { [names.eventTime]: yamlValue(time) } : {}), ...(place ? { [names.eventPlace]: yamlValue(place) } : {}), ...(out ? { [names.eventCalendar]: notInCalendar(c) } : {}), ...(oneLine(body.specialty) ? { specialty: yaml(oneLine(body.specialty)) } : {}) };
     return setOrAddProperties(text, values) ?? `---\n${Object.entries(values).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n${text}`;
   });
 }
@@ -260,7 +291,7 @@ export interface HealthPage {
   /** `plan`: its workouts, with those done this week (healthPlan.ts). */
   routine: { note: string; words: string[]; plan: PlannedWorkout[] } | null;
   goals: { note: string; table: Table | null } | null;
-  appointments: { coming: Appointment[]; past: Appointment[] };
+  appointments: { coming: Appointment[]; past: Appointment[]; /** The name of the calendar they go to. */ calendar?: string };
   /** The divider's own notes and what doesn't fit anywhere else. */
   notes: NoteItem[];
   others: NoteItem[];
@@ -447,12 +478,13 @@ export async function readHealth(c: Config, folder: string, month: unknown, now:
   const roles = { medication: c.vault.medicationNote ? nfc(c.vault.medicationNote) : '' };
   const find = (what: 'medication' | 'routines' | 'goals') => all.notes.find((n) => what === 'medication' && nfc(n) === roles.medication) ?? all.notes.find((n) => NAMES[what].test(label(n)));
   const [medication, routines, goals] = [find('medication'), find('routines'), find('goals')];
-  const appointed = all.notes.filter((n) => n.split('/').slice(0, -1).some((f) => NAMES.appointments.test(folderLabel(nfc(f)).name)));
+  const appointed = appointedIn(all.notes);
+  const named = c.vault.propertyNames;
 
   const appointments = await Promise.all((await itemsOf(c.vaultPath, appointed)).map(async (n): Promise<Appointment> => {
     const text = (await read(c, n.note)) ?? '';
-    const date = [(readProperty(text, 'date') ?? '').trim().slice(0, 10), n.name.slice(0, 10)].find(isDate) ?? '';
-    return { ...n, name: n.name.replace(/^\d{4}-\d{2}-\d{2}[\s._-]*/, '') || n.name, date, specialty: said(text, 'specialty'), questions: wordsIn(inPart(text, HEADS.questions)).slice(0, 5), next: wordsIn(inPart(text, HEADS.next)).slice(0, 5) };
+    const [time, place] = [said(text, named.eventTime), said(text, named.eventPlace)];
+    return { ...n, ...appointmentName(n.note, text), ...(time ? { time } : {}), ...(place ? { place } : {}), ...(readProperty(text, named.eventStatus) === named.cancelled ? { cancelled: true as const } : {}), specialty: said(text, 'specialty'), questions: wordsIn(inPart(text, HEADS.questions)).slice(0, 5), next: wordsIn(inPart(text, HEADS.next)).slice(0, 5) };
   }));
 
   // The files of a month, by their names in the settings.
@@ -481,8 +513,9 @@ export async function readHealth(c: Config, folder: string, month: unknown, now:
     routine: routines ? { note: routines, words: wordsIn(inPart(routineText, HEADS.current)).filter((l) => !/:$/.test(l)).slice(0, 8), plan: planWeek(readPlan(routineText), await weekEntries(c, today), today) } : null,
     goals: goals ? { note: goals, table: tableIn(withoutAsides(goalText).split(/\r?\n/)) } : null,
     appointments: {
-      coming: appointments.filter((a) => a.date >= today).sort((a, b) => a.date.localeCompare(b.date)),
+      coming: appointments.filter((a) => a.date >= today).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '')),
       past: appointments.filter((a) => a.date < today).sort((a, b) => b.date.localeCompare(a.date)),
+      ...(appointmentCalendar(c) ? { calendar: appointmentCalendar(c)!.cal.name } : {}),
     },
     notes: (await itemsOf(c.vaultPath, own.notes.filter((n) => others.includes(n)))).sort((a, b) => Number(isHub(b)) - Number(isHub(a)) || byName(a.name, b.name)),
     others: (await itemsOf(c.vaultPath, others.filter((n) => !own.notes.includes(n)))).sort(newestFirst),

@@ -145,7 +145,7 @@ test('an appointment comes from its template, its day first, in the folder there
   const body = { divider: H, title: 'Physio', date: '2027-04-02', specialty: 'Back: lower' };
   const note = await addAppointment(c, body, NOW);
   assert.equal(note, `${H}/Appointments/2027-04-02 Physio.md`);
-  assert.match(await fs.readFile(path.join(vault, note), 'utf8'), /^---\ndate: 2027-04-02\nspecialty: "Back: lower"\n---\n# 2027-04-02 Physio\n\n## Questions to ask/);
+  assert.match(await fs.readFile(path.join(vault, note), 'utf8'), /^---\ndate: 2027-04-02\ntime: \nlocation: \nspecialty: "Back: lower"\n---\n# 2027-04-02 Physio\n\n## Questions to ask/);
   await fs.rm(path.join(vault, H, 'Appointments'), { recursive: true });
   await write('Templates/Appointment.md', '---\ndate: \nspecialty: \n---\n# {{title}}\nMine\n');
   assert.match(await fs.readFile(path.join(vault, await addAppointment(c, body, NOW)), 'utf8'), /\nMine\n$/);

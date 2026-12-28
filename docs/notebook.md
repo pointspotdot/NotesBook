@@ -212,7 +212,9 @@ in Obsidian. The one used last comes first.
   how it went: it goes to the training log.
 - **Notes for the month:** the measurements and how you felt, when you have a monthly note with those parts.
 - **Medication:** **+ Change** writes down what you started, stopped or changed, with its day.
-- **Appointments:** **+ Appointment** makes its note. What you want to ask shows here until the day comes.
+- **Appointments:** **+ Appointment** makes its note, with the day and, if you want, the hour, how long it takes and the
+  place. What you want to ask shows here until the day comes. They can also be in Google Calendar: see
+  [Appointments in the calendar](how-it-works.md#appointments-in-the-calendar).
 
 These pages show what is written and nothing more: they don't say what it means for your health. The files the phone
 app writes can't be edited, so they don't open.

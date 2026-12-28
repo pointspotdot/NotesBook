@@ -13,8 +13,20 @@ data class Make(
     val kind: String, val folder: String, val group: String? = null, val template: String? = null, val templateText: String? = null,
     val dated: Boolean = false, val title: String? = null, val once: Boolean = false,
     val set: Map<String, String> = emptyMap(), val day: List<String> = emptyList(), val need: Map<String, String> = emptyMap(), val fill: Map<String, String> = emptyMap(),
-    val moonKey: String? = null, val moonNames: List<String> = emptyList(),
+    val moonKey: String? = null, val moonNames: List<String> = emptyList(), val visit: Visit? = null,
 ) {
+    /** The properties an appointment's hour and place go in and, when there is a calendar for them, its name and what keeps a note out of it. */
+    data class Visit(val time: String, val place: String, val calendar: String?, val calendarKey: String?, val no: String?) {
+        fun values(from: LocalTime?, minutes: Int, where: String, inCalendar: Boolean): Map<String, String> = buildMap {
+            if (from != null) put(time, DayNote.yaml("%02d:%02d–%02d:%02d".format(java.util.Locale.ROOT, from.hour, from.minute, from.plusMinutes(minutes.toLong()).hour, from.plusMinutes(minutes.toLong()).minute)
+                .let { if (from.plusMinutes(minutes.toLong()) > from) it else it.substringBefore('–') }))
+            val its = where.replace(Regex("\\s+"), " ").trim()
+            if (its.isNotEmpty()) put(place, DayNote.yaml(its))
+            if (!inCalendar && calendarKey != null && no != null) put(calendarKey, no)
+        }
+    }
+
+
     /** The note's text, from its template's; the same the PC would write. */
     fun text(template: String, name: String, date: LocalDate, now: LocalTime, dateFormat: String?, timeFormat: String?): String {
         fun filled(s: String) = NoteText.fill(s, name, date.atTime(now), dateFormat, timeFormat)
@@ -62,6 +74,10 @@ data class Make(
                 m["template"] as? String, m["templateText"] as? String, m["dated"] == true, m["title"] as? String, m["once"] == true,
                 says("set"), (m["day"] as? List<*>).orEmpty().filterIsInstance<String>(), says("need"), says("fill"),
                 moon?.get("key") as? String, (moon?.get("names") as? List<*>).orEmpty().filterIsInstance<String>(),
+                (m["visit"] as? Map<*, *>)?.let { v ->
+                    val to = v["calendar"] as? Map<*, *>
+                    Visit(v["time"] as? String ?: return@let null, v["place"] as? String ?: return@let null, to?.get("name") as? String, to?.get("key") as? String, to?.get("no") as? String)
+                },
             )
         }
     }

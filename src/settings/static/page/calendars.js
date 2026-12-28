@@ -12,13 +12,16 @@ export function folderSelect(value, onChange) {
   return sel;
 }
 
+/** Only asked for where the appointments go. */
+const WRITE_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
+
 export function accountNotice(key, what) {
   const a = state.accounts.find((x) => x.key === key);
   const g = state.google[key] ?? {};
   const err = what === 'calendars' ? g.calendars?.error : g.taskLists?.error;
   const link = () => el('a', { href: '#/accounts', text: tr`Accounts` });
   if (a?.state === 'signin' || err === 'sign-in') return el('p', { class: 'notice' }, tr`This account must sign in before its ${what} can be listed (`, link(), ').');
-  if (err === 'permission' || (what === 'calendars' && a?.state === 'permission')) {
+  if (err === 'permission' || (what === 'calendars' && a?.state === 'permission' && a.missing?.some((m) => m !== WRITE_EVENTS))) {
     return el('p', { class: 'notice' }, tr`To list all of this account's ${what}, grant the missing permission (`, link(), tr`). Until then, only those already in the settings are shown.`);
   }
   if (err) return el('p', { class: 'notice', text: tr`Could not list the ${what}: ${said(err)}` });
@@ -40,6 +43,29 @@ export function accountSection(key, summary, foldedSet) {
       summary ? el('span', { class: 'muted account-summary', text: summary }) : null));
   sec.addEventListener('toggle', () => (sec.open ? foldedSet.delete(key) : foldedSet.add(key)));
   return sec;
+}
+
+/** Where the health section's appointments go, and what their events start with. */
+function appointmentsBox() {
+  const rows = state.calendarRows;
+  const chosen = rows.find((r) => r.appointments !== undefined);
+  const id = (r) => `${r.account} ${r.id}`;
+  const redraw = () => { box.replaceWith(appointmentsBox()); markDirty('calendars'); };
+  const which = el('select', { id: 'appointments-calendar', on: { change: (e) => {
+    const prefix = chosen?.appointments ?? `${tr`Appointment`}:`;
+    for (const r of rows) r.appointments = id(r) === e.target.value ? prefix : undefined;
+    redraw();
+    $('#appointments-calendar').focus();
+  } } }, el('option', { value: '', text: tr`None` }), rows.map((r) => el('option', { value: id(r), text: (state.settings.accounts ?? []).length > 1 ? `${r.name} · ${r.account}` : r.name })));
+  which.value = chosen ? id(chosen) : '';
+  const prefix = chosen && el('input', { type: 'text', maxlength: 40, value: chosen.appointments, 'data-field': `cal:${chosen.account}:${chosen.id}:appointments`, on: { input: (e) => { chosen.appointments = e.target.value; markDirty('calendars'); } } });
+  const lacks = chosen && state.accounts.find((a) => a.key === chosen.account)?.missing?.includes(WRITE_EVENTS);
+  const box = el('section', { class: 'card appointments' }, el('h2', { text: tr`Appointments` }),
+    el('p', { class: 'muted', text: tr`An appointment you add to the health section becomes an event in this calendar, and an event here that starts with the prefix gets its note there.` }),
+    el('div', { class: 'appointments-line' }, el('label', {}, tr`Calendar`, which), prefix ? el('label', {}, tr`Events start with`, prefix) : null),
+    chosen ? el('p', { class: 'hint', text: tr`This also sends the appointments already written from today on. The day, the hour and the place are then changed in the calendar.` }) : null,
+    lacks ? el('p', { class: 'notice' }, tr`Google must let NotesBook add events to this account first: use Grant permission in `, el('a', { href: '#/accounts', text: tr`Accounts` }), '.') : null);
+  return box;
 }
 
 export function renderCalendars() {
@@ -132,6 +158,7 @@ export function renderCalendars() {
   const any = state.calendarRows.length > 0;
   $('.savebar[data-part="calendars"]').hidden = !any && !state.dirty.calendars;
   if (!any) return;
+  box.prepend(appointmentsBox());
   box.append(
     el('p', { class: 'hint', text: tr`Title rules apply when a note is made: notes already made stay where they are.` }),
     el('button', { type: 'button', text: tr`Preview the next 14 days`, on: { click: previewCalendars } }),

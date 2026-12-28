@@ -184,6 +184,8 @@ What is **For the GM** stays closed until you open it. More: [Tabletop games](no
 | Write down the period | **+ Period**, with the first and last day; **Take these days out** | The same | The property of the cycle, in each day |
 | Write down medication | **+ Change** | The same | In the medication note |
 | Keep an appointment | **+ Appointment**, and what **To ask** | The same | A note among the appointments |
+| Have it in Google Calendar too | **Settings → Accounts → Google → Calendars**, **Appointments**; then **Add to the calendar** in each one | **Add to the calendar**, once chosen on the PC | The note's day goes to the calendar by itself |
+| Change its day, hour or place | In Google Calendar, when it is there; otherwise in the note | The same | The same |
 
 The steps, the sleep and the workouts come from the phone. **Goals** are read from the habits note. More:
 [Health](notebook.md#health).

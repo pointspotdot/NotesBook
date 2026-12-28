@@ -88,6 +88,9 @@ class FakeTasks implements GoogleApi {
   async upcomingEvents() {
     return [];
   }
+  async insertEvent(): Promise<never> {
+    throw new Error('not used');
+  }
   async getEvent() {
     return null;
   }

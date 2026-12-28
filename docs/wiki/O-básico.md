@@ -61,6 +61,9 @@ tipo, escolhe **Nova nota** e, na lista dos tipos, **+ Adicionar tipo…**.
 As **Receitas** guardam as tuas receitas, a partir de uma ligação ou escritas por ti, com uma vista para cozinhar:
 [como funciona](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/notebook.md#receitas).
 
+A **Saúde** tem os teus treinos e as tuas consultas. As consultas podem ir para um calendário do Google à tua escolha, e vir dele:
+[como funciona](https://github.com/pointspotdot/NotesBook/blob/main/docs/pt/how-it-works.md#as-consultas-no-calendário).
+
 Para criares uma nota, abre o separador dela e escolhe o botão no topo.
 
 Para ligares e desligares separadores, mudares-lhes o nome, a ordem e as cores, ou criares outros, vai a **Definições → Aspeto → Separadores**.
