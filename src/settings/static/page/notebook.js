@@ -23,8 +23,9 @@ import { showHealth } from './healthpage.js';
 import { seeList, showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
 import { showProjects } from './projectspage.js';
-import { project, statePick } from './projectparts.js';
-import { aboutCraft, leftOff, noteCraft, patternButton, photoButton } from './craftparts.js';
+import { showCrafts } from './craftspage.js';
+import { project } from './projectparts.js';
+import { noteCraft } from './craftparts.js';
 import { itsLink, itsPage } from './linearparts.js';
 import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
 
@@ -531,7 +532,7 @@ async function showFolder(folder, mine) {
   if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
   if (kind === 'area') return showArea(folder, mine);
   if (kind === 'systems') return showSystems(folder, mine);
-  if (kind === 'crafts') return showCrafts(folder, mine);
+  if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile });
   if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });
   if (kind === 'people') return showPeople(folder, mine);
   if (kind === 'spirit') return showSpirit(folder, mine);
@@ -1349,127 +1350,6 @@ function system(folder, s, today, change) {
       g.leftOff.length || g.state === 'finished' ? '' : el('span', { class: 'soft small', text: w.notLeft }),
       folded(w.sessions, g.sessions, datedRow) ?? '', folded(w.characters, g.characters) ?? '', folded(w.otherNotes, g.notes) ?? '', folded(w.forGm, g.gm) ?? '', gameOracle(folder, s, g, change)))) : null,
     s.books.length || more.length ? el('div', { class: 'pair' }, s.books.length ? el('section', {}, el('h3', { text: w.books }), books, rest) : null, more.length ? el('div', {}, more) : null) : null);
-}
-
-// --- Things made by hand -------------------------------------------------------------------------------------
-
-/** A project on the go: its photo, the row it's on, and its pattern at hand. */
-function craftCard(p, folder, change) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const none = () => el('span', { class: 'photo none', 'aria-hidden': 'true', text: '🧶' });
-  const day = (d) => shortDay(localDay(d));
-  const about = aboutCraft(p);
-  return el('li', { class: 'project craft', 'data-note': p.note },
-    el('a', { class: 'photo', href: to.note(p.note), tabindex: -1, 'aria-hidden': 'true' }, picture(p.cover, '', none)),
-    el('div', { class: 'inside' },
-      el('a', { class: 'title', href: to.note(p.note), text: p.name }),
-      about ? el('span', { class: 'soft small', text: about }) : null,
-      p.still ? el('span', { class: 'still', text: w.still(p.still) }) : null,
-      leftOff(p.note, p).dom(),
-      p.leftOff.length ? el('div', { class: 'part' }, p.leftOff.map((l) => el('span', { text: l }))) : null,
-      p.update ? el('div', { class: 'part' }, el('span', { class: 'soft small', text: `${w.lastUpdate} · ${day(p.update.date)}` }), el('span', { text: p.update.text })) : null,
-      el('div', { class: 'foot' }, statePick(p, p.state, (state) => change('/api/notebook/project', p.note, { state }), wrong),
-        el('span', { class: 'inline' }, patternButton(p.pattern, folder, 'button small', showFile), photoButton(p.note, (image) => change('/api/notebook/photo', p.note, { image }), says))),
-      says));
-}
-
-/** The buttons that make a project, a pattern or an idea, and their form. `start(pattern)` opens the project's for a pattern. */
-function craftMaker(folder, p, says) {
-  let on = null;
-  const known = [...new Set([...p.crafts, ...w.someCrafts])];
-  const list = el('datalist', { id: 'crafts-known' }, known.map((c) => el('option', { value: c })));
-  const input = (name, attrs = {}) => el('input', { type: 'text', maxlength: 80, 'aria-label': name, placeholder: name, autocomplete: 'off', ...attrs });
-  const title = input(w.noteName);
-  const craft = input(w.whichCraft, { list: 'crafts-known' });
-  const whom = input(w.forWho);
-  const url = input(w.patternUrl, { maxlength: 300 });
-  const pattern = el('select', { 'aria-label': w.pattern, on: { change: () => {
-    url.hidden = pattern.value !== 'url';
-    const chosen = p.patterns.find((x) => x.at === pattern.value);
-    if (chosen?.craft && !craft.value) craft.value = chosen.craft;
-    if (!url.hidden) url.focus();
-  } } }, el('option', { value: '', text: w.noPattern }), el('option', { value: 'url', text: w.fromWeb }), p.patterns.length ? el('optgroup', { label: w.patterns }, p.patterns.map((x) => el('option', { value: x.at, text: x.name }))) : null);
-  const save = el('button', { class: 'button main', text: w.create });
-  const form = el('form', { class: 'inline adding', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    says.textContent = '';
-    const web = !url.hidden;
-    try {
-      location.hash = to.note((await ask('/api/notebook/add-craft', { divider: folder, kind: on, title: title.value, ...(on === 'idea' ? {} : { craft: craft.value, url: web ? url.value : '' }), ...(on === 'project' ? { for: whom.value, pattern: web ? '' : pattern.value } : {}) })).note);
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    save.disabled = false;
-  } } }, title, craft, whom, pattern, url, save, list);
-  const show = (kind) => {
-    on = kind;
-    for (const [k, b] of buttons) b.setAttribute('aria-expanded', String(k === on));
-    form.hidden = !on;
-    craft.hidden = on === 'idea';
-    whom.hidden = pattern.hidden = on !== 'project';
-    url.hidden = on !== 'pattern' && !(on === 'project' && pattern.value === 'url');
-    says.textContent = '';
-    if (on) title.focus();
-  };
-  const buttons = new Map((book.readOnly ? [] : p.makes).map((k) => [k, el('button', { type: 'button', class: 'button small', text: `+ ${w.craftKinds[k]}`, 'aria-expanded': 'false', on: { click: () => show(on === k ? null : k) } })]));
-  const start = buttons.has('project') ? (x) => {
-    pattern.value = x.at;
-    craft.value = x.craft;
-    title.value = x.name;
-    show('project');
-    form.scrollIntoView({ block: 'center' });
-    title.select();
-  } : null;
-  return { buttons: [...buttons.values()], form, start };
-}
-
-/** Crafts: what is on the go, with the row it's on, what is waiting, what is finished, and what to start from. */
-async function showCrafts(folder, mine) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const body = el('div', {});
-  const change = async (url, note, sent) => {
-    await ask(url, { note, ...sent });
-    if (await draw()) [...body.querySelectorAll('[data-note]')].find((x) => x.dataset.note === note)?.querySelector('a:not([tabindex])').focus();
-  };
-  let make = null;
-  const draw = async () => {
-    const p = await ask(`/api/notebook/crafts?folder=${encodeURIComponent(folder)}`);
-    if (mine !== turn) return false;
-    make ??= craftMaker(folder, p, says);
-    const by = (...states) => p.projects.filter((x) => states.includes(x.state));
-    const [now, waiting, finished] = [by('now'), by('other', 'paused'), by('finished')];
-    const part = (name, all, inside) => (all.length ? el('section', {}, el('h2', {}, name, el('span', { class: 'soft', text: ` ${all.length}` })), inside) : null);
-    const gallery = el('ul', { class: 'cards made' });
-    const done = (x) => el('li', { 'data-note': x.note }, el('a', { href: to.note(x.note) },
-      el('span', { class: 'photo' }, picture(x.cover, '', () => el('span', { class: 'thumb', 'aria-hidden': 'true', text: '🧶' }))),
-      el('span', { class: 'title', text: x.name }), el('span', { class: 'soft by', text: [x.finished && shortDay(localDay(x.finished)), x.craft].filter(Boolean).join(' · ') })),
-      statePick(x, x.state, (state) => change('/api/notebook/project', x.note, { state }), (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; }));
-    gallery.append(...finished.slice(0, SHOWN).map(done));
-    const all = finished.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(finished.length), on: { click: () => {
-      gallery.append(...finished.slice(SHOWN).map(done));
-      all.remove();
-      gallery.children[SHOWN].querySelector('a').focus();
-    } } }) : null;
-    body.replaceChildren(...[
-      p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
-      part(w.states.now, now, el('ul', { class: 'projects crafts' }, now.map((x) => craftCard(x, folder, change)))) ?? el('p', { class: 'soft', text: w.noProjectsOn }),
-      part(w.waitingOnes, waiting, el('ul', { class: 'projects' }, waiting.map((x) => project(x, x.state, change)))),
-      part(w.states.finished, finished, [gallery, all]),
-      p.patterns.length || p.materials.length ? el('div', { class: 'pair' },
-        part(w.patterns, p.patterns, el('ul', { class: 'list' }, p.patterns.map((x) => el('li', {}, el('div', { class: 'row' },
-          el('div', { class: 'name' }, el('a', { href: /\.pdf$/i.test(x.at) ? to.book(x.at) : to.note(x.at), text: x.name }), el('span', { class: 'around', text: [x.craft, x.difficulty, x.designer].filter(Boolean).join(' · ') })),
-          make.start ? el('button', { type: 'button', class: 'plain small', text: w.startIt, 'aria-label': `${w.startIt}: ${x.name}`, on: { click: () => make.start(x) } }) : null))))),
-        part(w.materials, p.materials, el('ul', { class: 'list' }, p.materials.map((n) => row(n))))) : null,
-      part(w.ideas, p.ideas, el('ul', { class: 'sheets' }, p.ideas.slice(0, SHOWN).map((n) => sheet(n)))),
-      ...p.others.map(chapter),
-    ].flat().filter(Boolean));
-    return true;
-  };
-  if (!(await draw())) return;
-  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), el('div', { class: 'makes' }, make.buttons)), make.form, says, body);
 }
 
 /**

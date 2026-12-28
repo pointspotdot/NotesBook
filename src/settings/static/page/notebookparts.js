@@ -41,6 +41,18 @@ export function picture(cover, cls, instead) {
   return img;
 }
 
+/** The first ones of a long list, in `ul`, and the button that shows the rest and goes to the first of them. */
+export function firstOnes(ul, items, draw) {
+  ul.append(...items.slice(0, SHOWN).map((i) => draw(i)));
+  if (items.length <= SHOWN) return [ul];
+  const all = el('button', { type: 'button', class: 'plain', text: w.showAll(items.length), on: { click: () => {
+    ul.append(...items.slice(SHOWN).map((i) => draw(i)));
+    all.remove();
+    ul.children[SHOWN].querySelector('a')?.focus();
+  } } });
+  return [ul, all];
+}
+
 /** A part of a section, with its notes. */
 export function chapter(ch) {
   const ul = el('ul', { class: 'list' }, ch.notes.slice(0, SHOWN).map((n) => row(n)));

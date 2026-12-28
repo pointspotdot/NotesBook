@@ -8,5 +8,5 @@
     "noImplicitAny": false
   },
   "include": [],
-  "files": ["src/settings/static/page/craftparts.js", "src/settings/static/page/healthpage.js", "src/settings/static/page/taskspage.js", "src/settings/static/page/issuespage.js", "src/settings/static/page/projectparts.js", "src/settings/static/page/projectspage.js", "src/settings/static/page/taskparts.js", "src/settings/static/page/linearparts.js"]
+  "files": ["src/settings/static/page/craftparts.js", "src/settings/static/page/craftspage.js", "src/settings/static/page/healthpage.js", "src/settings/static/page/taskspage.js", "src/settings/static/page/issuespage.js", "src/settings/static/page/projectparts.js", "src/settings/static/page/projectspage.js", "src/settings/static/page/taskparts.js", "src/settings/static/page/linearparts.js"]
 }

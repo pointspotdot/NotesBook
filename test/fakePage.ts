@@ -85,6 +85,7 @@ export class FakeElement {
   }
   focus() { document.activeElement = this; }
   blur() { document.activeElement = null; }
+  select() {}
   scrollIntoView() {}
   setCustomValidity() {}
   reportValidity() { return true; }

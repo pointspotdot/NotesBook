@@ -5,25 +5,19 @@
 import { el } from './core.js';
 import { ask, turn, w } from './notebookapp.js';
 import { colour } from './notebooklinks.js';
-import { SHOWN, boardLink, chapter } from './notebookparts.js';
+import { boardLink, chapter, firstOnes } from './notebookparts.js';
 import { project } from './projectparts.js';
 
 /** @typedef {Awaited<ReturnType<typeof import('../../../notebook.ts').projects>> & { board?: string | null }} Projects */
 
 /**
- * The projects of a status: the first ones, and the rest when asked for.
+ * The projects of a status.
  * @param {Projects['groups'][number]} g
  * @param {import('./projectparts.js').Change} change
  */
 function group(g, change) {
-  const cards = (items) => items.map((i) => project(i, g.state, change));
-  const ul = el('ul', { class: 'projects' }, cards(g.items.slice(0, SHOWN)));
-  const all = g.items.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(g.items.length), on: { click: () => {
-    ul.append(...cards(g.items.slice(SHOWN)));
-    all?.remove();
-    ul.children[SHOWN].querySelector('a')?.focus();
-  } } }) : null;
-  return el('section', {}, el('h2', {}, g.state === 'other' ? g.status : w.states[g.state], el('span', { class: 'soft', text: ` ${g.items.length}` })), ul, all);
+  return el('section', {}, el('h2', {}, g.state === 'other' ? g.status : w.states[g.state], el('span', { class: 'soft', text: ` ${g.items.length}` })),
+    firstOnes(el('ul', { class: 'projects' }), g.items, (i) => project(i, g.state, change)));
 }
 
 /**
