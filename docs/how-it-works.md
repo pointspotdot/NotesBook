@@ -480,7 +480,8 @@ from, and under them what it's about.
   the ones without one, under **Books, films, series, games, TTRPGs, music, podcasts and artists have a card** (an ℹ️), and its Fix adds it.
 - **Looked up once,** by the note's name, a few notes each refresh:
   - books on [Open Library](https://openlibrary.org), or on [Google Books](https://books.google.com) when Open
-    Library has nothing or can't be reached (some networks block it); neither needs a key. Many Open Library books
+    Library has nothing or can't be reached (some networks block it); neither needs a key. A translation
+    is found by its own title, and gets the original's author and first year. Many Open Library books
     have no description: then the synopsis (and a missing cover) comes from Google Books, and failing that from the
     book's article on [Wikipedia](https://www.wikipedia.org) (its summary, when the article names the author; in the
     vault's language first, then English). Google lists editions:

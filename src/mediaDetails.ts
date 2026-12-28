@@ -36,10 +36,11 @@ const SYNOPSIS_MAX = 600;
 /**
  * The lookups' version, part of what's remembered for each note: when it changes, notes already looked up are looked
  * up once more for what's new (2: the synopsis; 3: a book's synopsis or cover from Google Books when Open Library has
- * none; 4: a book's synopsis from Wikipedia when neither has one). Only empty properties are filled, so nothing
+ * none; 4: a book's synopsis from Wikipedia when neither has one; 5: a book's other entries and
+ * its translations on Open Library). Only empty properties are filled, so nothing
  * written changes.
  */
-const LOOKUP_VERSION = '4';
+const LOOKUP_VERSION = '5';
 
 /** The kinds with a looked-up card, in the order of the card's texts. */
 export type MediaKind = 'book' | 'film' | 'series' | 'game' | 'music' | 'podcast' | 'artist';
@@ -220,7 +221,7 @@ export async function lookUpTtrpg(title: string, http: Http): Promise<Lookup> {
 async function lookUpBookSites(q: MediaQuery, language: Language, http: Http): Promise<Lookup> {
   let open: Lookup | null = null;
   try {
-    open = await lookUpBook(q, http);
+    open = await lookUpBook(q, http, language);
   } catch {
     // Google Books next.
   }
@@ -242,25 +243,82 @@ async function lookUpBookSites(q: MediaQuery, language: Language, http: Http): P
   }
 }
 
-/** A book on Open Library: cover, author, first year, pages, and its page. */
-export async function lookUpBook(q: MediaQuery, http: Http): Promise<Lookup> {
-  const params = new URLSearchParams({ title: q.title, fields: 'key,title,author_name,first_publish_year,cover_i,number_of_pages_median,edition_count', limit: '20' });
-  if (q.creator) params.set('author', q.creator);
-  const data = await getJson(http, `https://openlibrary.org/search.json?${params}`);
-  let docs: any[] = (data.docs ?? []).filter((d: any) => norm(d.title ?? '') === norm(q.title));
-  if (q.year) docs = docs.filter((d) => String(d.first_publish_year) === q.year);
-  if (!docs.length) return { none: true };
-  const d = pick(docs, (x) => x.edition_count ?? 0);
-  if (!d) return { ambiguous: true };
-  // The description is the work's, a second request; without it, the rest is still found.
+/** An author's name as it is compared: the old spellings of a surname are the same (Queiroz, Queirós). */
+const authorWords = (name: string) => norm(name).replace(/z\b/g, 's').split(' ').filter(Boolean);
+/** Whether two names are one author's: all the words of the shorter are in the other ("Eça de Queirós", "José Maria de Eça de Queirós"). */
+export function sameAuthor(a: string, b: string): boolean {
+  const [few, many] = [authorWords(a), authorWords(b)].sort((x, y) => x.length - y.length);
+  return few.length > 0 && few.every((w) => many.includes(w));
+}
+
+const called = (x: any, q: MediaQuery) => norm(x?.title ?? '') === norm(q.title);
+/** The edition with the note's title: a translation's, when the entry has the original's. */
+const editionIn = (d: any, q: MediaQuery) => (d.editions?.docs ?? []).find((e: any) => called(e, q));
+const authorsOf = (d: any): string[] => (d.author_name ?? []).filter((n: string) => !/^\[.*\]$/.test(n));
+
+/** The entries of the one book these say it is, the one with the most editions first. */
+function bookIn(entries: any[], q: MediaQuery): any[] | { none: true } | { ambiguous: true } {
+  const count = (d: any): number => d.edition_count ?? 0;
+  const unique = [...new Map(entries.map((d) => [d.key ?? JSON.stringify(d), d])).values()];
+  let docs = unique.filter((d) => called(d, q) || editionIn(d, q)).filter((d) => !q.creator || !authorsOf(d).length || authorsOf(d).some((n) => sameAuthor(n, q.creator!)));
+  // Entries that don't say who wrote it only count when there are no others.
+  if (docs.some((d) => authorsOf(d).length)) docs = docs.filter((d) => authorsOf(d).length);
+  const books: any[][] = [];
+  for (const d of docs.sort((a, b) => count(b) - count(a))) {
+    const same = books.find(([lead]) => authorsOf(lead).length && authorsOf(d).some((n) => sameAuthor(n, authorsOf(lead)[0])));
+    if (same) same.push(d);
+    else books.push([d]);
+  }
+  const found = q.year ? books.filter((b) => b.some((d) => String(d.first_publish_year) === q.year)) : books;
+  if (!found.length) return { none: true };
+  return pick(found, (b) => b.reduce((n, d) => n + count(d), 0)) ?? { ambiguous: true };
+}
+
+/** The cover with the note's title on it, or else any of the book's. */
+const coverIn = (book: any[], q: MediaQuery): number | undefined =>
+  book.map((d) => editionIn(d, q)?.cover_i).find(Boolean) ?? (book.find((d) => called(d, q) && d.cover_i) ?? book.find((d) => d.cover_i))?.cover_i;
+
+/**
+ * A book on Open Library: cover, author, first year, pages, and its page. It keeps some books in several entries, more so
+ * the ones in Portuguese, and a translation often only as an edition of the original: the entries by one author are one
+ * book, and an entry is also known by the title of its edition. What is told comes from the entry with the most
+ * editions, and the cover from the edition with the note's title when it has one.
+ */
+export async function lookUpBook(q: MediaQuery, http: Http, language: Language = 'en'): Promise<Lookup> {
+  const search = async (by: Record<string, string>): Promise<any[]> => {
+    const params = new URLSearchParams({
+      ...by, lang: language, limit: '20',
+      fields: 'key,title,author_name,first_publish_year,cover_i,number_of_pages_median,edition_count,editions,editions.title,editions.cover_i',
+    });
+    return (await getJson(http, `https://openlibrary.org/search.json?${params}`)).docs ?? [];
+  };
+  const words = [q.title, q.creator ?? ''].join(' ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+  const byTitle = await search({ title: q.title, ...(q.creator ? { author: q.creator } : {}) });
+  let book = bookIn(byTitle, q);
+  // By title it only looks at the entries' own titles; the search of everything also looks at their editions'.
+  if (!Array.isArray(book) || !coverIn(book, q)) {
+    const all = await search({ q: words }).catch((e) => {
+      if (Array.isArray(book)) return [];
+      throw e;
+    });
+    book = bookIn([...byTitle, ...all], q);
+  }
+  if (!Array.isArray(book)) return book;
+  const its: any[] = book;
+  const first = (key: string) => its.map((d) => d[key]).find(Boolean);
+  const [d] = its;
+  const cover = coverIn(its, q);
+  const year = first('first_publish_year');
+  const pages = first('number_of_pages_median');
+  // The description is the work's, one more request; without it, the rest is still found.
   const work = d.key ? await getJson(http, `https://openlibrary.org${d.key}.json`).catch(() => null) : null;
   return {
     found: {
       synopsis: synopsis(work?.description),
-      cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : undefined,
-      creator: d.author_name?.slice(0, 2).join(', ') || undefined,
-      year: d.first_publish_year ? String(d.first_publish_year) : undefined,
-      pages: d.number_of_pages_median ? String(d.number_of_pages_median) : undefined,
+      cover: cover ? `https://covers.openlibrary.org/b/id/${cover}-M.jpg` : undefined,
+      creator: authorsOf(d).slice(0, 2).join(', ') || undefined,
+      year: year ? String(year) : undefined,
+      pages: pages ? String(pages) : undefined,
       link: d.key ? `https://openlibrary.org${d.key}` : undefined,
     },
   };
