@@ -218,7 +218,7 @@ Between the last 7 days and the month are three parts that work as on the PC:
   show here too, without being habits; choose them there.
 - **Cycle** shows the day you are on, when the next period is likely and the last ones, when the settings on the PC read
   the cycle. **+ Period** writes the days in their daily notes, or takes them out. Use it when the app that has your
-  period doesn't write it to Health Connect.
+  period doesn't write it to Health Connect, as Samsung Health doesn't.
 - **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**. Tap one to
   see its exercises. **I did this workout** puts it in the training log. **+ Workout**, **Change** and **Take out** write
   in the note, which you can also edit in Obsidian. For a plan [in blocks](notebook.md#a-training-plan-in-blocks), **Start

@@ -419,7 +419,9 @@ Está desligado até o ligares (Pastas e notas, Ciclo). Os dias do período vêm
   que siga o ciclo tem de os escrever lá) para `YYYY-MM Period (phone).md`, uma linha por dia como
   `- 2026-12-03 · period 1 · flow 2`. Precisa de mais um acesso do Health Connect (menstruação): abre a app e
   permite-o em Settings, como para os dados de um hábito novo; até lá o resto sincroniza na mesma, e o resultado diz
-  que o período não foi lido.
+  que o período não foi lido. **O Samsung Health não partilha o período** com o Health Connect: regista os dias com
+  **+ Período**, na página da saúde, ou nas notas diárias. Cada sincronização lê os últimos 7 dias, por isso regista assim
+  também os mais antigos.
 
 Um dia conta se um dos dois o tiver. Um período é uma série desses dias (com até dois dias em falta pelo meio, ainda é
 o mesmo); o ciclo são os dias do início de um período ao início do seguinte, em média nos últimos seis (só os de 15 a

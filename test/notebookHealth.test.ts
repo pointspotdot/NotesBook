@@ -282,8 +282,11 @@ test('the cycle in full, from the days written by hand', async () => {
   c.vault.dailyFormat = 'YYYY-MM-DD';
   c.vault.dailyFolder = 'Daily';
   assert.deepEqual((await readHealth(c, H, '', NOW)).course, { property: 'period', bleeding: 0, periods: [] });
+  c.vault.cycle.phone = true;
+  assert.equal((await readHealth(c, H, '', NOW)).course?.phoneHasNone, true, 'the phone is asked, and has none');
   for (const d of ['2027-02-01', '2027-02-02', '2027-03-01', '2027-03-02', '2027-03-03']) await write(`Daily/${d}.md`, '---\nperiod: true\n---\n');
   const { course } = await readHealth(c, H, '', NOW);
+  assert.equal(course?.phoneHasNone, undefined, 'said no more once there is one, also by hand');
   assert.deepEqual([course?.day, course?.length, course?.next, course?.bleeding, course?.periods], [10, 28, '2027-03-29', 3, [{ start: '2027-03-01', end: '2027-03-03' }, { start: '2027-02-01', end: '2027-02-02' }]]);
   assert.deepEqual(periodDays({ from: '2027-02-27', to: '2027-03-01' }, '2027-03-10'), ['2027-02-27', '2027-02-28', '2027-03-01']);
   for (const [from, to] of [['2027-03-10', '2027-03-11'], ['2027-03-05', '2027-03-04'], ['2027-02-01', '2027-02-20'], ['', '']]) assert.throws(() => periodDays({ from, to }, '2027-03-10'));

@@ -223,7 +223,7 @@ Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
   do PC também aparecem, sem serem hábitos; escolhem-se lá.
 - **Ciclo** mostra o dia em que estás, quando deve vir o próximo período e os últimos, quando as definições no PC leem o
   ciclo. **+ Período** escreve os dias nas notas diárias, ou tira-os. Usa-o quando a app que tem o teu período não o
-  escreve no Health Connect.
+  escreve no Health Connect, como o Samsung Health.
 - **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**. Toca
   num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**, **Mudar** e **Tirar**
   escrevem na nota, que também podes editar no Obsidian. Num plano [em blocos](notebook.md#um-plano-de-treinos-em-blocos),

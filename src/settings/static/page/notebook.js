@@ -2260,6 +2260,7 @@ async function showHealth(folder, mine) {
     await ask('/api/notebook/period', { from: first.value, to: last.value, ...(had.value ? { off: true } : {}) });
     await again();
   }, had, el('label', { class: 'dated' }, el('span', { text: w.firstDay }), first), el('label', { class: 'dated' }, el('span', { text: w.lastDay }), last));
+  period.form.classList.add('period-form');
   const span = (x) => (x.start === x.end ? shortDay(localDay(x.start)) : `${shortDay(localDay(x.start))} – ${shortDay(localDay(x.end))}`);
   const lateDays = c?.next && c.next < dayOf(new Date()) ? Math.round((localDay(dayOf(new Date())) - localDay(c.next)) / 86_400_000) : 0;
   const bar = () => {
@@ -2275,6 +2276,7 @@ async function showHealth(folder, mine) {
     c.day ? el('p', { class: 'cycle-now' }, el('strong', { text: c.periodDay ? w.periodDay(c.periodDay) : w.cycleDay(c.day) }), c.next ? el('span', { class: 'soft', text: ` · ${w.nextOne(shortDay(localDay(c.next)))}${lateDays ? ` (${w.lateBy(lateDays)})` : ''}` }) : null) : null,
     c.day && c.length ? bar() : null,
     c.periods.length ? el('p', { class: 'soft small', text: `${w.lastOnes}: ${[...c.periods.map(span), ...(c.length ? [w.cyclesOf(c.length)] : [])].join(' · ')}` }) : el('p', { class: 'soft', text: w.noPeriods }),
+    c.phoneHasNone ? el('p', { class: 'soft small', text: w.phoneHasNone }) : null,
     c.length ? null : el('p', { class: 'soft small', text: w.needTwo }),
     // Only with both to look at: one alone says nothing.
     both.every(Boolean) ? el('ul', { class: 'went' }, both) : null,

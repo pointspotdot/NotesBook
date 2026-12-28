@@ -395,6 +395,8 @@ Off until you turn it on (Folders and notes, Cycle). The days of the period come
   the cycle must write them there) into `YYYY-MM Period (phone).md`, a line a day like
   `- 2026-12-03 · period 1 · flow 2`. It needs one more Health Connect access (menstruation): open the app and allow it
   in Settings, as for a new habit's data; until then the rest still syncs, and the result says the period wasn't read.
+  **Samsung Health doesn't share the period** with Health Connect: write its days with **+ Period** on the health page, or
+  in the daily notes. Each sync reads the last 7 days, so write older ones that way too.
 
 A day counts if either has it. A period is a run of those days (up to two days missing in it is still the same one);
 the cycle is the days from one period's start to the next, on average over the last six (only those of 15 to 60

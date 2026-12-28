@@ -176,7 +176,7 @@ data class PeriodSpan(val start: LocalDate, val end: LocalDate)
 /** Averages; none with fewer than three days to go by. */
 data class HowItWent(val sleep: Double?, val energy: Double?)
 /** Where the cycle is today. [length]: the average one, in days. [bleeding]: the days of this one's period. [periods]: the last ones, the newest first. */
-data class Course(val day: Int?, val periodDay: Int?, val next: LocalDate?, val length: Int?, val bleeding: Int, val periods: List<PeriodSpan>, val during: HowItWent? = null, val others: HowItWent? = null, /** Whether its days can be written. */ val writes: Boolean = false)
+data class Course(val day: Int?, val periodDay: Int?, val next: LocalDate?, val length: Int?, val bleeding: Int, val periods: List<PeriodSpan>, val during: HowItWent? = null, val others: HowItWent? = null, /** Whether its days can be written. */ val writes: Boolean = false, /** Health Connect is asked for the period, and there is none anywhere. */ val phoneHasNone: Boolean = false)
 
 /** The cycle, as src/cycle.ts works it out on the PC. */
 object Cycle {

@@ -626,7 +626,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
             val days = periodDays(today.minusDays(Health.CYCLE_DAYS - 1), today)
             val months = generateSequence(YearMonth.from(days.minOrNull() ?: today)) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(today) }.toList()
             val went = if (days.isEmpty()) null else Cycle.compared(days, months.map { Health.sleep(text(h.sleep)(it)) }.fold(emptyMap()) { a, b -> a + b }, months.flatMap { Health.logged(text(h.training)(it)) }.mapNotNull { e -> e.energy?.let { e.date to it } }, today)
-            Cycle.course(days, today).copy(during = went?.first, others = went?.second, writes = h.cycleProperty != null)
+            Cycle.course(days, today).copy(during = went?.first, others = went?.second, writes = h.cycleProperty != null, phoneHasNone = days.isEmpty() && h.cycleFile != null)
         }
         return HealthPage(
             Health.days((6L downTo 0L).map(today::minusDays), text(h.log), text(h.sleep), text(h.training)),

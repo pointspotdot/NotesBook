@@ -954,8 +954,11 @@ li > .links { padding: 4px 4px 14px; }
   .cycle-bar .on { background: light-dark(#c2456f, #dc6b91); }
   .cycle-bar .now { outline: 2px solid var(--ink); outline-offset: 1px; }
   .went li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
-  .dated { display: flex; flex-direction: column; font-size: 13px; }
-  .dated input { flex: none !important; }
+  /* The days of the period: what to do, the two days side by side, then Save. */
+  .period-form { max-width: 380px; }
+  .period-form select { flex: 1 0 100%; }
+  .period-form .dated { display: flex; flex: 1 1 140px; flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; }
+  .period-form .dated input { flex: none; box-sizing: border-box; width: 100%; }
   .plan > li { border-bottom: 1px solid var(--line); }
   .plan summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 0; cursor: pointer; list-style: none; }
   .plan-name strong { color: var(--ink); }

@@ -378,6 +378,8 @@ export interface Course {
   periods: PeriodSpan[];
   during?: HowItWent;
   others?: HowItWent;
+  /** The phone is asked for the period, and there is none anywhere: the app that has it may not share it. */
+  phoneHasNone?: true;
 }
 
 const LEAST = 3;
@@ -390,7 +392,7 @@ export function courseAt(cycle: Cycle, today: string): Course {
 async function courseOf(c: Config, files: VaultIO, cycle: Cycle, today: string): Promise<Course> {
   const property = c.vault.cycle.property?.trim();
   const out: Course = { ...(property ? { property } : {}), ...courseAt(cycle, today) };
-  if (!cycle.periods.length) return out;
+  if (!cycle.periods.length) return { ...out, ...(c.vault.cycle.phone ? { phoneHasNone: true as const } : {}) };
   // From the first period on: before it, a day without one may only be a day nobody wrote down.
   const dates = Array.from({ length: CYCLE_DAYS }, (_, i) => addDays(today, i - CYCLE_DAYS + 1)).filter((d) => d >= cycle.periods[0].start);
   const days = await healthDays(c, files, dates, dates.map(() => null), cycle);

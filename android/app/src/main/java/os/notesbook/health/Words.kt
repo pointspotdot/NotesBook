@@ -209,6 +209,7 @@ data class CourseWords(
     val plan: String, val addWorkout: String, val change: String, val takeOut: String, val takeOutAsk: (String) -> String, val didIt: String, val name: String, val exercises: String, val doneOf: (Int, Int) -> String, val doneOn: (String) -> String, val anyDay: String, val planDays: String, val noExercises: String,
     val nextBlock: String, val nextBlockSays: (String) -> String, val startBlock: String,
     val joinPlan: String = "Join to a workout of the plan…", val joinedTo: String = "Workout of the plan", val notJoined: String = "Not from the plan", val joinRecord: (String) -> String = { "Join to $it" },
+    val phoneHasNone: String = "Nothing about it in Health Connect. Samsung Health doesn’t share the period there: write its days here instead.",
 ) {
     companion object {
         val EN = CourseWords(
@@ -225,6 +226,7 @@ data class CourseWords(
             "Plano de treinos", "+ Treino", "Mudar", "Tirar", { "Tirar $it do plano? O que está no registo de treinos fica." }, "Fiz este treino", "Nome do treino", "Um exercício em cada linha, como: Agachamento · 3 × 10 · 20 kg", { n, of -> "$n de $of ${if (n == 1) "feito" else "feitos"} esta semana" }, { "feito $it" }, "Qualquer dia", "Dias da semana", "Ainda sem exercícios.",
             "Passar ao bloco seguinte", { "“$it” passa a ser o plano atual. Os treinos que tens agora vão para “Anteriores”, na mesma nota." }, "Começar",
             "Unir a um treino do plano…", "Treino do plano", "Não é do plano", { "Unir a $it" },
+            "Não há nada sobre ele no Health Connect. O Samsung Health não partilha o período: regista os dias aqui.",
         )
     }
 }
