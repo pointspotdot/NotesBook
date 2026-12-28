@@ -32,7 +32,7 @@ export const ATTENTION_KIND_INFO: Record<AttentionKind, { label: string; level: 
   phoneFiles: { label: "The phone's files haven't reached this PC", level: 'amber', detail: 'With background sync on, after the hours set below. The phone app notifies you too.' },
   phoneSync: { label: "The phone app hasn't synced", level: 'amber', detail: 'Its last sync is older than the hours set below.' },
   streak: { label: "A habit's streak is at risk today", level: 'amber', detail: "Late in the day, a habit done some days in a row and not yet today, like \"Read: 12 days in a row, today is left\". A habit from the phone waits for the phone's sync of today." },
-  review: { label: "This week's review is ready", level: 'blue', detail: 'On Sunday from 06:00 and on Monday, until its checklist is ticked. The phone app notifies you too.' },
+  review: { label: "This week's review is ready", level: 'blue', detail: 'From the day and hour you chose and through the day after, until its checklist is ticked. The phone app notifies you too.' },
   vaultCheck: { label: 'The vault check found something to fix', level: 'amber', detail: 'Checked once an hour; Vault check on this page shows what, and fixes most of it.' },
   update: { label: 'A new version is available', level: 'blue', detail: "For this PC or the phone app. The check itself is the switch below." },
 };

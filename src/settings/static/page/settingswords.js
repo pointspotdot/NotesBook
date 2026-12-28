@@ -936,7 +936,7 @@ export const SERVICE = {
   'A habit\'s streak is at risk today': 'A sequência de um hábito está em risco hoje',
   'Late in the day, a habit done some days in a row and not yet today, like "Read: 12 days in a row, today is left". A habit from the phone waits for the phone\'s sync of today.': 'Ao fim do dia, um hábito feito vários dias seguidos e ainda não hoje, como "Ler: 12 dias seguidos, falta hoje". Um hábito do telemóvel espera pela sincronização de hoje.',
   'This week\'s review is ready': 'A revisão desta semana está pronta',
-  'On Sunday from 06:00 and on Monday, until its checklist is ticked. The phone app notifies you too.': 'Ao domingo a partir das 06:00 e à segunda-feira, até a lista dela estar toda marcada. A app do telemóvel também te avisa.',
+  'From the day and hour you chose and through the day after, until its checklist is ticked. The phone app notifies you too.': 'A partir do dia e da hora que escolheste, e no dia seguinte, até a lista dela estar toda marcada. A app do telemóvel também te avisa.',
   'The vault check found something to fix': 'A verificação do vault encontrou coisas por corrigir',
   'Checked once an hour; Vault check on this page shows what, and fixes most of it.': 'Verifica-se uma vez por hora; Verificação do vault mostra o quê, e corrige a maior parte.',
   'A new version is available': 'Há uma versão nova',
