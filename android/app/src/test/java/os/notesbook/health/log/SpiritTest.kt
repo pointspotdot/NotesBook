@@ -41,6 +41,11 @@ class SpiritTest {
         assertEquals(p.placed.size, p.placed.toSet().size)
     }
 
+    @Test fun `a card without a sign has its first letter, or its emoji whole`() {
+        fun face(name: String, sign: String = "") = DrawnThing("Cards/$name.md", name, sign, "", null, 0).face
+        assertEquals(listOf("ᚠ", "T", "🦊", ""), listOf(face("Fehu", "ᚠ"), face("00 The Fool"), face("🦊 Fox"), face("")))
+    }
+
     @Test fun `a note's days are the PC's`() {
         for (d in maps(said["drawn"])) assertEquals("${d["note"]}", d["days"], Spirit.drawnDays(d["note"] as String, own.keys.toList(), folders, days, today)?.map { "$it" })
     }

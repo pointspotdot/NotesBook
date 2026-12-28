@@ -1657,7 +1657,7 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             addView(text(p.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
             // Read as a day, it's said like the others; otherwise, as it was written.
-            val birthday = p.next?.let { n -> n.date.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM" else "d MMMM", words.locale)) } ?: p.birthday
+            val birthday = p.on?.let { on -> on.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM" else "d MMMM", words.locale)) } ?: p.birthday
             if (birthday.isNotEmpty()) addView(text("🎂 $birthday", 15f), column(3))
             if (p.met.isNotEmpty()) addView(text(p.met, 15f), column(3))
             p.last?.let { addView(text("${words.lastTogether}: ${shortDay(it)}", 14f, soft), column(3)) }
@@ -3295,7 +3295,7 @@ class MainActivity : ComponentActivity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             Pictures.show(this@MainActivity, lifecycleScope, picture, dp(64), this) {}
         }, LinearLayout.LayoutParams(MATCH_PARENT, dp(88)))
-        else addView(text(x.sign.ifEmpty { x.name.replace(Regex("""^\d+\W+"""), "").ifEmpty { x.name }.take(1) }, 30f).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
+        else addView(text(x.face, 30f).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
         addView(text(x.name, 12f).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(2))
         addView(text(if (x.days > 0) "×${x.days}" else "", 12f, soft).apply { gravity = Gravity.CENTER })
     }

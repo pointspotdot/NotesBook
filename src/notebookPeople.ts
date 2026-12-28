@@ -150,8 +150,10 @@ export async function readBirthdays(c: Where): Promise<{ note: string; name: str
 export interface PersonCard {
   note: string;
   name: string;
-  /** As written; `next` when it could be read as a day. */
+  /** As written; the next two when it could be read as a day. */
   birthday: string;
+  /** MM-DD: on 29 February, `next` is another day in most years. */
+  on?: string;
   next?: { date: string; turns?: number };
   met: string;
   remember: string[];
@@ -164,7 +166,7 @@ function cardOf(note: string, text: string, today: string): PersonCard {
   const birthday = said(text, keyIn(text, BIRTHDAY));
   const day = birthdayIn(birthday);
   const remember = inPart(text, REMEMBER).map((l) => plain(l.replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?/, '').replace(/^#+\s+/, ''))).filter((l) => l && !/^!\[/.test(l));
-  return { note, name: nameOf(note), birthday, ...(day ? { next: nextBirthday(day, today) } : {}), met: said(text, keyIn(text, MET)), remember: remember.slice(0, 3) };
+  return { note, name: nameOf(note), birthday, ...(day ? { on: `${String(day.month).padStart(2, '0')}-${String(day.day).padStart(2, '0')}`, next: nextBirthday(day, today) } : {}), met: said(text, keyIn(text, MET)), remember: remember.slice(0, 3) };
 }
 
 export async function readPeople(c: C, now: Date): Promise<{ people: PersonCard[]; notes: NoteItem[] }> {

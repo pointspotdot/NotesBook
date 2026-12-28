@@ -29,7 +29,15 @@ const bare = (v) => {
   return /^'.*'$/.test(s) ? s.slice(1, -1).replaceAll("''", "'").trim() : s;
 };
 
-/** What the properties say of it: only the ones with a value. */
+/**
+ * A line of one of its parts, or a heading inside the part.
+ * @typedef {{ text?: string, head?: string, done?: boolean }} Line
+ */
+
+/**
+ * What the properties say of it: only the ones with a value.
+ * @returns {{ [what in keyof typeof KEYS]?: string }}
+ */
 export function recipeFacts(text) {
   const found = {};
   const its = new Map((HEAD.exec(text)?.[1] ?? '').split(/\r?\n/).flatMap((l) => {
@@ -53,6 +61,7 @@ const words = (s) => s
 /**
  * Its ingredients and steps, each { text } or, for a heading inside the part ("For the sauce"), { head }. An ingredient
  * ticked in the note has `done`.
+ * @returns {{ ingredients: Line[], steps: Line[] }}
  */
 export function recipeIn(text) {
   const out = { ingredients: [], steps: [] };
@@ -147,7 +156,10 @@ export function scaled(line, times, comma = false) {
   return text.slice(0, m.index) + m[1] + grow(m[2], m[3], m[4], m[6]) + m[5] + m[6] + text.slice(m.index + m[0].length);
 }
 
-/** How many it serves: the first number of "4 people" or "4-6"; null when it doesn't say. */
+/**
+ * How many it serves: the first number of "4 people" or "4-6"; null when it doesn't say.
+ * @returns {number | null}
+ */
 export function servesOf(said) {
   const n = Number(/\d+/.exec(said ?? '')?.[0]);
   return n > 0 && n <= 500 ? n : null;
