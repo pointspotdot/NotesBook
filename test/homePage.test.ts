@@ -149,3 +149,26 @@ test('the arrows go to other months, and Home comes back on the one it was left 
   await draw(home());
   assert.ok(!asked.some((u) => u.includes('home-month')), 'left on this month, it asks for no other');
 });
+
+test('quick clicks on an arrow count each one, and never go past this month', async () => {
+  const month = () => body.querySelector('.heat-top')!.querySelector('strong')!.textContent;
+  // The first answer comes after the second one.
+  let wait = 20;
+  const answer = (m: string) => new Promise((r) => setTimeout(() => r({ month: m, days: [] }), wait -= 8));
+  answers['/api/notebook/home-month'] = answer;
+  const page = await draw(home());
+  const [before, after] = page.all('.heat-arrow');
+  await Promise.all([before.happens('click'), before.happens('click')]);
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(month(), 'January 2027');
+  answers['/api/notebook/home-month'] = new Error('Try again.');
+  await before.happens('click');
+  answers['/api/notebook/home-month'] = (m: string) => ({ month: m, days: [] });
+  await after.happens('click');
+  assert.equal(month(), 'February 2027', 'what failed is not counted');
+  await before.happens('click');
+  asked = [];
+  await Promise.all([after.happens('click'), after.happens('click'), after.happens('click')]);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual([month(), asked.length], ['March 2027', 2]);
+});

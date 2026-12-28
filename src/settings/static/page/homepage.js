@@ -144,31 +144,37 @@ function monthPart(h, mine) {
   const room = el('div', {});
   const says = el('p', { class: 'status bad', role: 'status' });
   let asked = 0;
+  /** The month shown, and the one asked for: quick clicks count from it. */
   let month = '';
+  let goal = '';
   /** @param {HomeMonth} m */
   const draw = (m) => {
-    month = m.month;
+    month = goal = m.month;
     title.textContent = localDay(`${month}-01`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
     after.disabled = month >= h.today.slice(0, 7);
     room.replaceChildren(monthTable(m, h.today));
   };
-  /** @param {string} goal */
-  const go = async (goal) => {
+  /** @param {string} to */
+  const go = async (to) => {
+    if (to > h.today.slice(0, 7)) return;
     const now = ++asked;
+    goal = to;
     try {
       /** @type {HomeMonth} */
-      const m = await ask(`/api/notebook/home-month?month=${goal}`);
+      const m = await ask(`/api/notebook/home-month?month=${to}`);
       if (mine !== turn || now !== asked) return;
       says.textContent = '';
       homeAt = m.month;
       draw(m);
     } catch (e) {
+      if (now !== asked) return;
+      goal = month;
       says.textContent = problem(e);
     }
   };
   /** @param {number} n */
   const by = (n) => {
-    const [y, mo] = month.split('-').map(Number);
+    const [y, mo] = goal.split('-').map(Number);
     return dayOf(new Date(y, mo - 1 + n, 1)).slice(0, 7);
   };
   const arrow = (text, label, n) => el('button', { type: 'button', class: 'plain heat-arrow', 'aria-label': label, title: label, text, on: { click: () => void go(by(n)) } });
