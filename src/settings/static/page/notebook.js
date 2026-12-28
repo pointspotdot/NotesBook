@@ -20,8 +20,9 @@ import { locale, localDay, shortDay, when, two, dayOf, longDay, daysTo } from '.
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
 import { failed, row, folded, months, monthGrid, emptyDay, keepsTyped, asking, linkName, habit, page, SHOWN, chapter, sayHere, sureTo } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
+import { seeList, showTasks } from './taskspage.js';
 import { linearPick, issueChoices, newIssue, priorityPick, dayPick, itsLink, itsPage } from './linearparts.js';
-import { whoNames, whoWith, titled, listDot, taskWords, taskMark, dayTag, nearDays, pencil, bin } from './taskparts.js';
+import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
 
 /** Of each part of an area. */
 const FEW = 6;
@@ -549,7 +550,7 @@ async function showFolder(folder, mine) {
   if (kind === 'projects') return showProjects(folder, mine);
   if (kind === 'issues') return showIssues(folder, mine);
   if (kind === 'sheets') return showSheets(folder, mine);
-  if (kind === 'tasks') return showTasks(folder, mine);
+  if (kind === 'tasks') return showTasks(folder, mine, { turnTo });
   if (kind === 'area') return showArea(folder, mine);
   if (kind === 'systems') return showSystems(folder, mine);
   if (kind === 'crafts') return showCrafts(folder, mine);
@@ -1212,7 +1213,7 @@ async function showArea(folder, mine) {
     const p = await ask(`/api/notebook/area?folder=${encodeURIComponent(folder)}`);
     if (mine !== turn) return false;
     const alone = p.areas.length === 1;
-    const tasks = p.tasks.map((t) => el('a', { href: tasksPage() ? to.folder(tasksPage().folder) : '#/today', text: `${p.tasks.length > 1 || !alone ? `${t.name}: ` : `${w.tasks}: `}${w.toDoCount(t.open)}`, on: { click: () => { onlyList = t.list; } } }));
+    const tasks = p.tasks.map((t) => el('a', { href: tasksPage() ? to.folder(tasksPage().folder) : '#/today', text: `${p.tasks.length > 1 || !alone ? `${t.name}: ` : `${w.tasks}: `}${w.toDoCount(t.open)}`, on: { click: () => { seeList(t.list); } } }));
     const withCards = p.areas.find((a) => a.projects.length);
     body.replaceChildren(...[
       alone ? null : el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) }), tasks.length ? el('p', { class: 'at-a-glance' }, tasks) : null),
@@ -3044,164 +3045,6 @@ function agenda(g, date, again, other = false) {
 
 /** Whether anything fills the day's agenda: Google, or Linear's issues. */
 const plans = () => book.google || book.linear;
-
-/** Which list the tasks page was left on, and the list and the day of what is added. */
-let onlyList = '';
-let addsTo = '';
-let addsOn = 0;
-
-/** Every synced list together, by when it's due. What is ticked goes to the end of its part, and stays in it until the page is opened again. */
-async function showTasks(folder, mine) {
-  const [first, notes] = await Promise.all([ask('/api/notebook/tasks'), ask(`/api/notebook/divider?folder=${encodeURIComponent(folder)}`)]);
-  if (mine !== turn) return;
-  let p = first;
-  const names = new Map(p.lists.map((l) => [l.key, l.name]));
-  if (!names.has(onlyList)) onlyList = '';
-  if (!names.has(addsTo)) addsTo = p.lists[0]?.key ?? '';
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const wrong = (e) => { says.textContent = e instanceof TypeError ? w.failed : e.message; };
-  const body = el('div', {});
-  const line = (t, dated) => {
-    const day = (d) => shortDay(localDay(d));
-    const what = taskWords(t, names.get(t.list) ?? t.listName, t.list, t.repeats, [!t.id && ` · ${w.notSent}`]);
-    let top;
-    if (!t.id || book.readOnly) {
-      top = el('div', { class: `line${t.checked ? ' ticked' : ''}` }, taskMark(t), what);
-    } else {
-      const box = el('input', { type: 'checkbox', on: { change: async () => {
-        const checked = box.checked;
-        box.disabled = true;
-        try {
-          // One from a list without a note is only in the day.
-          await ask(`/api/notebook/${t.list ? 'tick' : 'task'}`, { date: p.date, list: t.list, id: t.id, title: t.title, checked });
-          t.checked = checked;
-          says.textContent = '';
-          count();
-          top.closest('ul').sorts?.();
-        } catch (e) {
-          box.checked = t.checked;
-          wrong(e);
-        }
-        box.disabled = false;
-        box.focus();
-        top.classList.toggle('ticked', t.checked);
-      } } });
-      box.checked = t.checked;
-      top = el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, what);
-    }
-    const opens = (name, inside) => {
-      inside.hidden = true;
-      const button = el('button', { type: 'button', class: 'plain', text: name, 'aria-label': `${name}: ${t.title}`, 'aria-expanded': 'false', on: { click: () => {
-        inside.hidden = !inside.hidden;
-        button.setAttribute('aria-expanded', String(!inside.hidden));
-      } } });
-      return [button, inside];
-    };
-    const more = [
-      t.older && opens(w.older(t.older.length), el('p', { class: 'extra soft', text: w.olderOf(t.older.map(day).join(' · ')) })),
-      t.details && opens(w.details, el('p', { class: 'extra' }, t.details.split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? el('a', { href: x, target: '_blank', rel: 'noopener noreferrer', text: x }) : x)))),
-    ].filter(Boolean);
-    return el('li', {}, el('div', { class: 'one task' }, top, itsPage(t), t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
-      t.id && !t.from && !t.url && !t.checked && !book.readOnly ? whoWith({ date: p.date, id: t.id, title: t.title }, t.title, t.with, t.repeats, async () => { p = await ask('/api/notebook/tasks'); says.textContent = ''; draw(); }) : null,
-      t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null,
-      t.id && !t.repeats && !t.url && !book.readOnly ? bin(t, (now) => { p = now; says.textContent = ''; draw(); }) : null, dated && t.due ? dayTag(t.due, dated === 'late') : null), more.map((m) => m[1]));
-  };
-  const group = (at) => {
-    const all = p[at].filter((t) => !onlyList || t.list === onlyList);
-    if (!all.length) return null;
-    const ul = el('ul', { class: 'tasks' }, all.map((t) => line(t, at === 'overdue' ? 'late' : at !== 'today')));
-    if (at !== 'old' && at !== 'done') {
-      const rows = [...ul.children];
-      // The ones done last, and the others as they were.
-      ul.sorts = () => ul.append(...[false, true].flatMap((done) => rows.filter((_, i) => all[i].checked === done)));
-      const n = el('span', { class: 'soft how-done' });
-      counts.push(() => {
-        const done = all.filter((t) => t.checked).length;
-        n.textContent = at === 'today' && done ? ` ${w.doneOf(done, all.length)}` : ` ${all.length - done || ''}`;
-      });
-      return el('section', {}, el('h2', {}, w.when[at], n), ul);
-    }
-    return el('details', { class: 'fold' }, el('summary', {}, w.when[at], el('span', { class: 'soft', text: ` ${all.length}` })), at === 'old' ? el('p', { class: 'soft small', text: w.oldText }) : null, ul);
-  };
-  let counts = [];
-  /** The numbers beside the names: what is still to do. */
-  const count = () => {
-    for (const c of counts) c();
-    const open = ['overdue', 'today', 'next', 'noDate'].flatMap((at) => p[at]).filter((t) => !t.checked);
-    for (const b of only.children) b.lastChild.textContent = open.filter((t) => !b.value || t.list === b.value).length || '';
-  };
-  const draw = () => {
-    counts = [];
-    const groups = ['overdue', 'today', 'next', 'noDate', 'old', 'done'].map(group).filter(Boolean);
-    body.replaceChildren(...(groups.length ? groups : [el('p', { class: 'soft', text: w.noTasksHere })]));
-    for (const b of only.children) b.setAttribute('aria-pressed', String(b.value === onlyList));
-    count();
-  };
-  const options = (on) => p.lists.map((l) => el('option', { value: l.key, selected: l.key === on, text: l.name }));
-  const only = el('div', { class: 'choices of-lists', role: 'group', 'aria-label': w.whichList }, [{ key: '', name: w.allLists }, ...p.lists].map((l) => el('button', { type: 'button', class: 'button small', value: l.key, on: { click: () => {
-    onlyList = l.key;
-    if (onlyList) list.value = addsTo = onlyList;
-    draw();
-  } } }, l.key ? listDot(l.key) : null, l.name, el('span', { class: 'soft' }))));
-  const make = newIssue();
-  const goes = issueChoices();
-  goes.box.hidden = true;
-  const LINEAR = 'linear:';
-  const list = el('select', { 'aria-label': w.toList, on: { change: () => {
-    goes.box.hidden = list.value !== LINEAR;
-    if (goes.box.hidden) addsTo = list.value;
-    else goes.read().catch(wrong);
-  } } }, options(addsTo), book.linear ? el('option', { value: LINEAR, text: 'Linear' }) : null);
-  const title = el('input', { type: 'text', maxlength: 500, 'aria-label': w.newTask, placeholder: w.newTask, autocomplete: 'off' });
-  const due = el('input', { type: 'date', 'aria-label': w.otherDay, hidden: true });
-  const days = el('select', { 'aria-label': w.dueOn, on: { change: () => {
-    due.hidden = days.value !== 'other';
-    if (!due.hidden) return due.focus();
-    addsOn = days.selectedIndex;
-  } } }, nearDays().map(([text], i) => el('option', { value: String(i), text })), el('option', { value: 'other', text: w.otherDay }));
-  days.selectedIndex = addsOn;
-  const add = el('button', { class: 'button main', text: w.addIt });
-  const form = el('form', { class: 'inline adding', on: { submit: async (e) => {
-    e.preventDefault();
-    if (add.disabled) return;
-    // Another day chosen and not written, or half written, isn't no day.
-    if (!due.hidden && !due.value) {
-      due.setCustomValidity(due.validity.badInput ? '' : w.chooseDay);
-      due.reportValidity();
-      due.setCustomValidity('');
-      return;
-    }
-    add.disabled = true;
-    try {
-      const day = due.hidden ? nearDays()[days.value][1] : due.value;
-      if (list.value === LINEAR) {
-        await goes.read();
-        const made = await make({ title: title.value, due: day, ...goes.chosen() });
-        title.value = due.value = '';
-        due.hidden = true;
-        days.selectedIndex = addsOn;
-        says.textContent = w.issueMade(made.issue);
-        add.disabled = false;
-        return void title.focus();
-      }
-      p = await ask('/api/notebook/add-task', { list: list.value, title: title.value, due: day });
-      if (onlyList && onlyList !== list.value) onlyList = '';
-      title.value = due.value = says.textContent = '';
-      due.hidden = true;
-      days.selectedIndex = addsOn;
-      draw();
-    } catch (err) {
-      wrong(err);
-    }
-    add.disabled = false;
-    title.focus();
-  } } }, title, list, goes.box, days, due, add);
-  form.classList.add('new-task');
-  draw();
-  turnTo(`in:${folder}`, colour(folder), el('div', { class: 'top' }, el('h1', { text: nameOf(divider(folder)) })), p.lists.length > 1 ? only : null,
-    book.readOnly || !p.lists.length ? null : form, says, body,
-    notes.length ? el('details', { class: 'fold' }, el('summary', { text: w.listNotes }), notes.map(chapter)) : null);
-}
 
 function tasks(g, change, again, past = false) {
   if (!plans()) return el('p', { class: 'soft', text: w.noGoogleTasks });

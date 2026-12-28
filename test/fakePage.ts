@@ -24,7 +24,8 @@ export class FakeElement {
   childNodes: (FakeElement | string)[] = [];
   parent: FakeElement | null = null;
   listeners = new Map<string, ((e: any) => unknown)[]>();
-  value = '';
+  validity = { badInput: false };
+  #value: string | undefined;
   checked = false;
   disabled = false;
   className = '';
@@ -35,6 +36,11 @@ export class FakeElement {
   }
   get children(): FakeElement[] { return this.childNodes.filter((c) => c instanceof FakeElement); }
   get options(): FakeElement[] { return this.all('option'); }
+  /** A select's is its chosen option's: the first, until another is. */
+  get value(): string { return this.#value ?? (this.tagName === 'SELECT' ? (this.options.find((o) => o.attributes.has('selected')) ?? this.options[0])?.value : undefined) ?? ''; }
+  set value(text: string) { this.#value = String(text); }
+  get selectedIndex(): number { return this.options.findIndex((o) => o.value === this.value); }
+  set selectedIndex(at: number) { this.value = this.options[at]?.value ?? ''; }
   get textContent(): string { return this.childNodes.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
   set textContent(text: string) { this.replaceChildren(...(text === '' ? [] : [String(text)])); }
   get hidden(): boolean { return this.attributes.has('hidden'); }
@@ -74,6 +80,9 @@ export class FakeElement {
   focus() { document.activeElement = this; }
   blur() { document.activeElement = null; }
   scrollIntoView() {}
+  setCustomValidity() {}
+  reportValidity() { return true; }
+  closest(selector: string): FakeElement | null { return fits(this, selector) ? this : this.parent?.closest(selector) ?? null; }
   matches(selector: string) { return fits(this, selector); }
   all(selector: string): FakeElement[] { return this.children.flatMap((c) => [...(fits(c, selector) ? [c] : []), ...c.all(selector)]); }
   querySelector(selector: string): FakeElement | null { return this.all(selector)[0] ?? null; }
