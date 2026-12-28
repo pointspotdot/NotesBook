@@ -12,9 +12,12 @@ import { ask, book, problem, turn, w } from './notebookapp.js';
  */
 export function writeDown(says, added) {
   const text = el('input', { type: 'text', 'aria-label': w.inboxHint, placeholder: w.inboxHint });
+  let sending = '';
   return el('form', { class: 'inline', on: { submit: async (e) => {
     e.preventDefault();
     const sent = text.value;
+    if (sent && sent === sending) return; // Enter twice is still one note
+    sending = sent;
     try {
       await ask('/api/notebook/inbox', { text: sent });
       says.textContent = '';
@@ -23,6 +26,7 @@ export function writeDown(says, added) {
     } catch (err) {
       says.textContent = problem(err);
     }
+    if (sending === sent) sending = '';
   } } }, text, el('button', { class: 'button', text: w.add }));
 }
 

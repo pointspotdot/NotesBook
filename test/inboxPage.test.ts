@@ -148,6 +148,23 @@ test('what is written down is sent, and kept when it fails', async () => {
   assert.ok(body.textContent.includes('Buy thread'));
 });
 
+test('Enter twice writes it down once; something else can be written meanwhile, and the same again later', async () => {
+  setBook();
+  const form = (inboxPart(app.nextTurn(), () => {}) as FakeElement).querySelector('form')!;
+  const text = form.querySelector('input')!;
+  const send = (what: string) => {
+    text.value = what;
+    return form.happens('submit');
+  };
+  await Promise.all([send('Milk'), send('Milk'), send('Bread')]);
+  await send('Milk');
+  assert.deepEqual(sent.map(([, x]) => x.text), ['Milk', 'Bread', 'Milk']);
+  answers['/api/notebook/inbox'] = new Error('It is full.');
+  await send('Tea');
+  await send('Tea');
+  assert.equal(sent.length, 5, 'what failed can be tried again');
+});
+
 test('on Today it says how many wait, one more with each', async () => {
   const w = app.w;
   setBook({ waiting: 1 });
