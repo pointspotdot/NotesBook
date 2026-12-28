@@ -273,6 +273,24 @@ test('a new note is asked for by its name, and opens', async () => {
   assert.deepEqual([its.form.hidden, start.getAttribute('aria-expanded'), document.activeElement], [true, 'false', null]);
 });
 
+test('a new note is made once, however many times it is asked for, and says why when it is not', async () => {
+  const its = top('list');
+  let go = () => {};
+  answers.new = async () => { await new Promise<void>((r) => { go = r; }); return new Error('There is one already.'); };
+  const first = its.form.happens('submit');
+  void its.form.happens('submit');
+  await settled();
+  assert.equal(sent.length, 1);
+  go();
+  await first;
+  assert.equal(its.says.textContent, 'There is one already.');
+  answers.new = new TypeError('Failed to fetch');
+  const second = its.form.happens('submit');
+  assert.equal(its.says.textContent, '');
+  await second;
+  assert.deepEqual([sent.length, its.says.textContent], [2, app.w.failed]);
+});
+
 test('a notebook that is only read has no new note', () => {
   top('projects', { readOnly: true });
   assert.deepEqual([body.all('button, form, select').length, body.querySelector('h1')!.textContent, read.length], [0, 'The garden', 0]);

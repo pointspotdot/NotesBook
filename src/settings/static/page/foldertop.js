@@ -3,7 +3,7 @@
 // The top of a section's page: its title, and the button that asks for a new note's name and, where it matters, its kind.
 
 import { el } from './core.js';
-import { ask, book, w } from './notebookapp.js';
+import { ask, book, problem, w } from './notebookapp.js';
 import { divider, nameOf, to } from './notebooklinks.js';
 import { ICONS } from './titleparts.js';
 import { typeDialog } from './typedialog.js';
@@ -54,15 +54,20 @@ export function folderTop(folder, ...tools) {
   const type = kind === 'projects' ? typePick(folder) : null;
   const media = kind === 'shelf' ? titlePick() : null;
   const name = el('input', { type: 'text', 'aria-label': w.noteName, placeholder: w.noteName, maxlength: 80 });
+  const create = el('button', { class: 'button main', text: w.create });
   const form = el('form', { class: 'inline', hidden: true, on: { submit: async (e) => {
     e.preventDefault();
+    if (create.disabled) return;
+    create.disabled = true;
+    says.textContent = '';
     try {
       const { note } = await ask('/api/notebook/new', { folder, title: name.value, ...(type?.value ? { type: type.value } : {}), ...(media && media.value !== PLAIN ? { kind: media.value } : {}) });
       location.hash = to.note(note) ?? '';
     } catch (err) {
-      says.textContent = /** @type {Error} */ (err).message;
+      says.textContent = problem(err);
     }
-  } } }, name, type, media, el('button', { class: 'button main', text: w.create }));
+    create.disabled = false;
+  } } }, name, type, media, create);
   const start = el('button', { type: 'button', class: 'button main', text: w.newNote, 'aria-expanded': 'false', on: { click: () => {
     form.hidden = !form.hidden;
     start.setAttribute('aria-expanded', String(!form.hidden));
