@@ -52,7 +52,7 @@ import { WITH_TEMPLATE, addFolders, chooseTemplate, dividerChoices, projectTextF
 import { doPhoneMoves } from '../phoneMoves.ts';
 import { addProjectType, projectTypes, shapes } from '../projectTypes.ts';
 import { copyTemplate, heatHabits, makeTemplate, ownTemplates } from '../templateMaker.ts';
-import { addToList, changeInList, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
+import { addToList, changeInList, deleteTask, readTaskPage, tickInDay, tickInList } from '../notebookTasks.ts';
 
 /** The biggest note that can be saved. */
 export const MAX_NOTE_REQUEST = 20_000_000;
@@ -609,6 +609,9 @@ export class NotebookApi {
           return json(200, await readTaskPage(c, now));
         case 'POST /api/notebook/change-task':
           await changeInList(c, body, edit);
+          return json(200, await readTaskPage(c, now));
+        case 'POST /api/notebook/delete-task':
+          await deleteTask(c, body, now, edit);
           return json(200, await readTaskPage(c, now));
         case 'POST /api/notebook/file':
           return json(200, { note: await notebook.fileNote(c, body?.note, body?.folder) });

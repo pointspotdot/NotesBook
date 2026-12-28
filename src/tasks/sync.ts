@@ -17,7 +17,8 @@ import { AuthError } from '../google/errors.ts';
 import { shortId } from '../state.ts';
 import type { RefreshContext } from '../sync.ts';
 import { findSection, replaceSection } from '../vault/sections.ts';
-import { type MirrorTask, type TaskLine, mirrorLines, mirrorSectionTasks, parseTaskLine, taggedLines, updateTaggedLine } from './lines.ts';
+import { type MirrorTask, type TaskLine, deletedLine, mirrorLines, mirrorSectionTasks, parseTaskLine, taggedLines, updateTaggedLine } from './lines.ts';
+import type { DayDeletes } from './deletes.ts';
 import { type TaskFields, mergeTask } from './merge.ts';
 
 export interface TaskBaseline extends TaskFields {
@@ -121,7 +122,9 @@ interface MirrorNote {
   others: Map<string, boolean>;
   /** What will be written. */
   model: (MirrorTask & { done: boolean; completed?: string })[];
-  othersModel: { id: string; done: boolean; title: string; due: string | null; note: string }[];
+  /** The ones marked `- [-]` there. */
+  othersCancelled: Set<string>;
+  othersModel: { id: string; done: boolean; cancelled?: boolean; title: string; due: string | null; note: string }[];
   /** Lines kept as they are (a new task not created yet, an unknown ID). */
   kept: string[];
   /** Tasks made in Google now, whose lines have no ID in the note yet. */
@@ -145,7 +148,7 @@ async function giveIds(mirror: MirrorNote, io: RefreshContext['io']): Promise<vo
   }
 }
 
-export async function syncTasks(ctx: RefreshContext, warnings: string[], authFailed: Set<string>): Promise<void> {
+export async function syncTasks(ctx: RefreshContext, warnings: string[], authFailed: Set<string>, deletes: DayDeletes = new Map()): Promise<void> {
   const { config, state, io, log, google, now } = ctx;
   const lists = config.taskLists;
   if (lists.length === 0) return;
@@ -163,6 +166,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
   // 1. Google. If a list can't be read, nothing is synced this time (no conclusions from half the data).
   const fromGoogle = new Map<string, { t: GoogleTask; list: TaskListConfig }>();
   let subtasks = 0;
+  const parents = new Set<string>();
   for (const list of lists) {
     if (authFailed.has(list.account)) return;
     let tasks: GoogleTask[];
@@ -177,6 +181,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       if (t.deleted) continue;
       if (t.parent) {
         subtasks++;
+        parents.add(t.parent);
         continue;
       }
       fromGoogle.set(shortId(state, { account: list.account, listId: list.listId, taskId: t.id }), { t, list });
@@ -214,11 +219,13 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       continue;
     }
     const others = new Map<string, boolean>();
+    const othersCancelled = new Set<string>();
     for (const l of secO.lines) {
       const t = parseTaskLine(l);
-      if (t?.id) others.set(t.id, t.checked);
+      if (t?.id && t.cancelled) othersCancelled.add(t.id);
+      else if (t?.id) others.set(t.id, t.checked);
     }
-    mirrors.set(list.key, { list, file, text, tasks: mirrorSectionTasks(secT.lines), others, model: [], othersModel: [], kept: [], made: [] });
+    mirrors.set(list.key, { list, file, text, tasks: mirrorSectionTasks(secT.lines), others, othersCancelled, model: [], othersModel: [], kept: [], made: [] });
   }
   const scan = await scanTagged(vault, [config.vault.tasksFolder, config.vault.templatesFolder]);
   if (!scan) {
@@ -229,6 +236,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
   const tagged = new Map<string, TaggedLine>();
   const newTagged: TaggedLine[] = [];
   for (const l of scan.lines) {
+    if (l.task.cancelled && !l.task.id) continue; // cancelled before it was ever a task, or deleted already
     if (!listByKey.has(l.task.tag!)) {
       warn(tx.unknownTag(l.task.tag!, l.path));
       continue;
@@ -238,7 +246,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     else tagged.set(l.task.id, l);
   }
 
-  const taggedUpdates: { line: TaggedLine; change: Parameters<typeof updateTaggedLine>[1] }[] = [];
+  const taggedUpdates: { line: TaggedLine; change: Parameters<typeof updateTaggedLine>[1]; deleted?: true }[] = [];
   const vanishedTitles = new Map<string, Set<string>>();
   let past = 0;
   let unsent = 0;
@@ -277,11 +285,13 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     if (base.home === 'mirror' && !mirror) continue; // can't see its home now: decide nothing
     const homeLine = base.home === 'mirror' ? mirror!.tasks.find((t) => t.id === id) : tagged.get(id)?.task;
     if (homeLine && base.home !== 'mirror') base.home = tagged.get(id)!.path; // the note was moved or renamed
+    // Marked `- [-]` in any of its places.
+    const cancelled = Boolean(homeLine?.cancelled || mirror?.othersCancelled.has(id) || deletes.has(id));
 
     let g = fromGoogle.get(id)?.t ?? null;
     if (!g) {
       // Not open, not completed in the last 7 days: look it up only if something depends on it.
-      const vaultChanged = homeLine && !same(lineFields(homeLine), base);
+      const vaultChanged = cancelled || (homeLine && !same(lineFields(homeLine), base));
       if (base.done && homeLine && !vaultChanged) {
         if (base.home === 'mirror') drop(id); // completed long ago: leaves the mirror note
         continue;
@@ -312,6 +322,33 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     }
     const gf = fieldsOf(g);
 
+    if (cancelled) {
+      const refused = isRecurring(list, g.title) || homeLine?.recurring ? tx.taskDeleteRepeats(g.title) : parents.has(g.id) ? tx.taskDeleteSubtasks(g.title) : null;
+      if (!refused) {
+        const ok = await send(`delete task ${id} ("${gf.title}"${gf.due ? `, ${gf.due}` : ''})`, () => google.deleteTask(ref.account, ref.listId, ref.taskId));
+        const line = base.home === 'mirror' ? undefined : tagged.get(id);
+        if (ok) {
+          deletes.delete(id);
+          if (line) taggedUpdates.push({ line, change: {}, deleted: true });
+          if (!io.dryRun) {
+            drop(id);
+            delete state.tasks[id];
+          }
+        } else {
+          // Not sent: it stays marked in its line, and is tried again.
+          deletes.set(id, deletes.get(id) ?? '');
+          if (base.home === 'mirror') mirror!.model.push({ id, ...gf, checked: gf.done, cancelled: true, recurring: false, notes: g.notes, completed: g.completed });
+          else if (line) {
+            taggedUpdates.push({ line, change: { cancelled: true } });
+            mirror?.othersModel.push({ id, ...gf, cancelled: true, note: line.path });
+          }
+        }
+        continue;
+      }
+      deletes.delete(id);
+      warn(refused);
+    }
+
     if (!homeLine) {
       // Its line was deleted, or its #gtask/ tag removed: complete it in Google, and stop syncing it.
       const ok = gf.done || (await send(`complete task ${id} ("${gf.title}"): its line was deleted`, () => google.patchTask(ref.account, ref.listId, ref.taskId, { done: true })));
@@ -322,6 +359,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
 
     // What the vault says; if the last write didn't reach the note, its old text isn't an edit.
     let home = lineFields(homeLine);
+    if (homeLine.cancelled) home.done = base.done; // refused above: as if not marked
     if (base.pendingVault && same(home, base.pendingVault)) home = { title: base.title, due: base.due, done: base.done };
     const otherTick = base.home !== 'mirror' ? mirror?.others.get(id) : undefined;
     const recurring = isRecurring(list, gf.title);
@@ -362,10 +400,10 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       if (line.id && (ts.tasks[line.id] || dropped.has(line.id))) continue;
       if (line.id) {
         warn(tx.unknownTaskId(list.note, line.id));
-        mirror.kept.push(...mirrorLines({ id: line.id, checked: line.checked, title: line.title, due: line.due, recurring: line.recurring }));
+        mirror.kept.push(...mirrorLines({ id: line.id, checked: line.checked, cancelled: line.cancelled, title: line.title, due: line.due, recurring: line.recurring }));
         continue;
       }
-      if (!line.title) continue;
+      if (!line.title || line.cancelled) continue;
       let created: GoogleTask | null = null;
       const ok = await send(`create task "${line.title}" in "${list.key}"`, async () => {
         created = await google.insertTask(list.account, list.listId, lineFields(line));
@@ -425,7 +463,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
     const tasks = [...mirror.model].sort(order).flatMap(mirrorLines);
     const others = [...mirror.othersModel]
       .sort(order)
-      .map((o) => `- [${o.done ? 'x' : ' '}] ${o.title.replace(/%+/g, '%')} · [[${o.note.replace(/\.md$/i, '')}|${path.basename(o.note, '.md')}]] %%${o.id}%%`);
+      .map((o) => `- [${o.cancelled ? '-' : o.done ? 'x' : ' '}] ${o.title.replace(/%+/g, '%')} · [[${o.note.replace(/\.md$/i, '')}|${path.basename(o.note, '.md')}]] %%${o.id}%%`);
     let next = replaceSection(mirror.text, MIRROR, [...tasks, ...mirror.kept])!;
     next = replaceSection(next, OTHERS, others)!;
     if (next === mirror.text) continue;
@@ -457,7 +495,7 @@ export async function syncTasks(ctx: RefreshContext, warnings: string[], authFai
       const current = parseTaskLine(lines[u.line.index] ?? '');
       // Only the line that was read: same ID (or, for a new task, still without one and the same title).
       if (!current || current.id !== u.line.task.id || current.title !== u.line.task.title) continue;
-      lines[u.line.index] = updateTaggedLine(lines[u.line.index], u.change);
+      lines[u.line.index] = u.deleted ? deletedLine(lines[u.line.index]) : updateTaggedLine(lines[u.line.index], u.change);
     }
     const next = lines.join('\n');
     if (next === text) continue;

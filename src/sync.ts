@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { type Texts, texts } from './i18n.ts';
 import {
+  keepCancelled,
   type AgendaDay,
   type AgendaTask,
   type CalendarEvent,
@@ -60,6 +61,7 @@ import { type DaySummary, daySummary } from './morning.ts';
 import { writeNotesbookFile } from './vault/notesbookFile.ts';
 import { savePhoneCovers } from './phoneCovers.ts';
 import { addNewTaskLists } from './tasks/newLists.ts';
+import { type DayDeletes, dayDeletes, deleteUnsynced } from './tasks/deletes.ts';
 import { syncTasks } from './tasks/sync.ts';
 import { hasConflictMarkers } from './vaultSync.ts';
 import { type LinearApi, type LinearIssue, LinearAuthError, safeLinearUrl, showIssue } from './linear.ts';
@@ -220,6 +222,14 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`The projects' Linear issues not updated: ${(e as Error).stack ?? e}`);
   }
 
+  // The tasks marked `- [-]` in the days: those still here at the end wait to be deleted.
+  const deletes = await dayDeletes(ctx, daysBack(today, config.tickLookbackDays));
+  try {
+    await deleteUnsynced(ctx, deletes, warnings, authFailed);
+  } catch (e) {
+    log.warn(`Tasks not deleted: ${(e as Error).stack ?? e}`);
+  }
+
   // Feature 3 after the agenda's ticks were sent, and before the agenda is filled, so all agree.
   try {
     await addNewTaskLists(ctx);
@@ -227,7 +237,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`New task lists not looked for: ${(e as Error).stack ?? e}`);
   }
   try {
-    await syncTasks(ctx, warnings, authFailed);
+    await syncTasks(ctx, warnings, authFailed, deletes);
   } catch (e) {
     log.warn(`Tasks not synced: ${(e as Error).stack ?? e}`);
   }
@@ -256,7 +266,7 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     log.warn(`Monthly or yearly review not made: ${(e as Error).stack ?? e}`);
   }
 
-  const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings, linear);
+  const tasks = await refreshAgenda(ctx, today, authFailed, unsent, warnings, linear, deletes);
   try {
     await updateIssueNotes(ctx, linear);
     await syncIssueTexts(ctx, linear, warnings, true);
@@ -581,6 +591,7 @@ async function refreshAgenda(
   unsent: string[],
   warnings: string[],
   linear: LinearRun,
+  deletes: DayDeletes,
 ): Promise<FetchedTask[] | undefined> {
   const { config, state, io, log, google } = ctx;
   const file = dailyNotePath(config, today);
@@ -710,7 +721,8 @@ async function refreshAgenda(
   const listed = dayListed(text);
   const projects = (await listProjects(ctx)).filter((p) => listed.has(nameKey(p.name)));
   const media = await listMediaNow(ctx, listed);
-  const lines = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects, media });
+  const agenda = renderAgenda({ today, now: ctx.now, events: eventsForDay(events, today), tasks: agendaTasks, kept, warnings: status, language: config.language, projects, media });
+  const lines = keepCancelled(agenda, deletes);
   // Unsent ticks keep their old value, so they stay pending.
   await writeAgenda(ctx, today, file, text, sec.lines, lines, (id, checked) => (pending.has(id) || !shown.has(id) ? (base?.ticks[id] ?? checked) : checked));
   return tasks;

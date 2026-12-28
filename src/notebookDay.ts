@@ -92,14 +92,18 @@ export function noteAgenda(note: string, today: string, clock: string): NoteAgen
 }
 
 /** The day's note with a task ticked or not. A refresh may have given its number to another: the title must be the same. */
-export function taskTicked(note: string, id: unknown, title: unknown, checked: unknown): string {
+export const taskTicked = (note: string, id: unknown, title: unknown, checked: unknown): string =>
+  taskMarked(note, id, title, typeof checked === 'boolean' ? (checked ? 'x' : ' ') : undefined);
+
+/** The same, with any mark: `-` for the refresh to delete it in Google. */
+export function taskMarked(note: string, id: unknown, title: unknown, mark: 'x' | ' ' | '-' | undefined): string {
   const lines = findSection(note, 'agenda')?.lines ?? [];
   const at = lines.findIndex((l) => {
     const m = TASK.exec(unquoted(l));
     return m && m[6] === id && titleOf(m[2]).title.trim() === String(title).replace(/\s+/g, ' ').replace(/%+/g, '%').trim();
   });
-  if (at < 0 || typeof checked !== 'boolean') throw new NoteError('This task has just changed in the note. Try again.');
-  lines[at] = lines[at].replace(/- \[[ xX]\]/, `- [${checked ? 'x' : ' '}]`);
+  if (at < 0 || !mark) throw new NoteError('This task has just changed in the note. Try again.');
+  lines[at] = lines[at].replace(/- \[[ xX]\]/, `- [${mark}]`);
   return replaceSection(note, 'agenda', lines)!;
 }
 

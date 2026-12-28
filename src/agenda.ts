@@ -20,7 +20,7 @@ import type { Project } from './projects.ts';
 // ---------------------------------------------------------------------------
 
 /** After the ID there can be someone to give a Linear issue to, just typed: "… %%t7%% @Ana" (linearPeople.ts). */
-const TASK_LINE = /^(?:> ?)*- \[([ xX])\] .*%%(t\d+)%%\s*(?:@[^%]*)?$/;
+const TASK_LINE = /^(?:> ?)*- \[([ xX-])\] .*%%(t\d+)%%\s*(?:@[^%]*)?$/;
 
 export interface Render {
   /** Hash of the section with all ticks cleared. */
@@ -38,10 +38,19 @@ export function readTicks(lines: string[]): Map<string, boolean> {
   const ticks = new Map<string, boolean>();
   for (const line of lines) {
     const m = TASK_LINE.exec(line);
-    if (m) ticks.set(m[2], m[1] !== ' ');
+    if (m && m[1] !== '-') ticks.set(m[2], m[1] !== ' ');
   }
   return ticks;
 }
+
+/** The task lines marked `- [-]`, to be deleted in Google, by short ID. */
+export function cancelledLines(lines: string[]): Map<string, string> {
+  return new Map([...taskLines(lines)].filter(([, line]) => /^(?:> ?)*- \[-\]/.test(line)));
+}
+
+/** The lines with these tasks still marked `- [-]`: their deletion hasn't reached Google yet. */
+export const keepCancelled = (lines: string[], ids: { has(id: string): boolean }): string[] =>
+  lines.map((l) => (ids.has(TASK_LINE.exec(l)?.[2] ?? '') ? l.replace(/^((?:> ?)*)- \[[ xX]\]/, '$1- [-]') : l));
 
 /** Task lines in the section, by short ID. */
 export function taskLines(lines: string[]): Map<string, string> {
@@ -54,7 +63,7 @@ export function taskLines(lines: string[]): Map<string, string> {
 }
 
 export function sectionKey(lines: string[]): string {
-  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX]\]/, '$1- [ ]').replace(/(%%t\d+%%)\s*@[^%]*$/, '$1') : l)).join('\n');
+  const cleared = lines.map((l) => (TASK_LINE.test(l) ? l.replace(/^((?:> ?)*)- \[[xX-]\]/, '$1- [ ]').replace(/(%%t\d+%%)\s*@[^%]*$/, '$1') : l)).join('\n');
   return createHash('sha1').update(cleared).digest('hex');
 }
 

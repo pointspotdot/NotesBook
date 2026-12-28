@@ -4496,11 +4496,9 @@ class MainActivity : ComponentActivity() {
                 shown?.let(::draw)
             }
         }
-        page.addView(if (!shows || folded) top else LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(top, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(showAs(key), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(6) })
-        }, column(14))
+        page.addView(top, column(14))
+        // Under the arrow, which stays at the edge as in every other part.
+        if (shows && !folded) page.addView(showAs(key), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
         return !folded
     }
 
@@ -4560,7 +4558,13 @@ class MainActivity : ComponentActivity() {
         // Shown on a day with none too: it's where they're added.
         if (folding("media", words.media, media.size, shows = media.isNotEmpty())) if (asList("media") && media.isNotEmpty()) {
             for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(DayNote.name(item), words.kinds[list], signOf(dayKinds[key], list), dayCovers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
-            page.addView(row("+ ${words.mediaAdd}", C.accent) { addMedia(d) }, column())
+            page.addView(text("+ ${words.add}", 16f, C.onAccent, Typeface.DEFAULT_BOLD).apply {
+                gravity = Gravity.CENTER
+                minHeight = dp(48)
+                setPadding(dp(22), dp(8), dp(22), dp(8))
+                contentDescription = words.mediaAdd
+                taps(C.accent, 24) { addMedia(d) }
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         } else {
             val cards = Flow(this, dp(10))
             for ((list, item) in media) cards.addView(card(d, list, item))

@@ -83,6 +83,7 @@ class FakeCalendar implements GoogleApi {
     throw new Error('not used');
   }
   async patchTask() {}
+  async deleteTask() {}
 }
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m);

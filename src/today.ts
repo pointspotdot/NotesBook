@@ -3,7 +3,7 @@
 // section say in Markdown. It only reads. Events and tasks are those of the last refresh that could read Google (kept
 // by the service, never on disk), or those in the day's note for a notebook that doesn't ask Google; everything else is read from the vault each time, so it's as the notes are now.
 
-import { type AgendaDay, type AgendaTask, type DayEvent, dayEvents, dayTasks, readTicks } from './agenda.ts';
+import { type AgendaDay, type AgendaTask, type DayEvent, cancelledLines, dayEvents, dayTasks, readTicks } from './agenda.ts';
 import type { Config } from './config.ts';
 import { localDate } from './dates.ts';
 import { linkedCards, valueLinks } from './dayNote.ts';
@@ -138,8 +138,11 @@ function noteView(note: string, listed: Map<string, PageTask>, today: string, no
 
 function googleView(day: AgendaDay, note: string | null, listed: Map<string, PageTask>, now: Date, uri: (note: string) => string): NonNullable<TodayView['google']> {
   // Ticked in the note since the refresh: shown as ticked already, before Google knows.
-  const ticks = readTicks((note === null ? null : findSection(note, 'agenda'))?.lines ?? []);
-  const { overdue, dueToday } = dayTasks(tasksNow(day.tasks.map((t) => ({ ...t, checked: ticks.get(t.id) ?? t.checked })), listed, day.date), day.date);
+  const lines = (note === null ? null : findSection(note, 'agenda'))?.lines ?? [];
+  const ticks = readTicks(lines);
+  // Marked `- [-]` since: no longer shown, though the refresh is still to delete it.
+  const leaving = cancelledLines(lines);
+  const { overdue, dueToday } = dayTasks(tasksNow(day.tasks.filter((t) => !leaving.has(t.id)).map((t) => ({ ...t, checked: ticks.get(t.id) ?? t.checked })), listed, day.date), day.date);
   const task = ({ id, ...t }: DayTask): TodayTask => (ticks.has(id) ? { id, ...t } : t);
   return {
     readAt: day.readAt.toISOString(),

@@ -3266,7 +3266,7 @@ function weekDrawn(p, note, again, wrong) {
       box.disabled = false;
     } } });
     const line = el('label', { class: 'line can' }, box, about);
-    return row(line, itsPage(t), t.list && !t.from ? pencil({ ...t, title: t.raw ?? t.title }, t.title, again) : null);
+    return row(line, itsPage(t), t.list && !t.from ? pencil({ ...t, title: t.raw ?? t.title }, t.title, again) : null, t.repeats || t.url ? null : bin(t, () => again()));
   };
   const clear = () => {
     const [notes, tasks] = p.now ? [p.now.notes, p.now.overdue] : [p.inboxes.reduce((n, i) => n + i.count, 0), p.overdue];
@@ -3598,6 +3598,23 @@ const pencil = (was, name, done) => {
   return button;
 };
 
+/** The bin of a Google task: asks first, then the refresh deletes it there. Not for one that repeats, nor for Linear's. `t`: { id, list, title }, without a list as the day has it. */
+const bin = (t, done) => {
+  const button = el('button', { type: 'button', class: 'pencil bin', title: w.inboxDelete, 'aria-label': `${w.inboxDelete}: ${t.title}`, on: { click: async () => {
+    if (!(await sureTo(w.deleteTask, [t.title, w.deleteTaskText], w.inboxDelete))) return button.focus();
+    button.disabled = true;
+    try {
+      const now = await ask('/api/notebook/delete-task', { list: t.list, id: t.id, title: t.said ?? t.title });
+      await done(now);
+      sayHere(w.taskDeleted(t.title));
+    } catch (e) {
+      sayHere(e instanceof TypeError ? w.failed : e.message);
+      button.disabled = false;
+    }
+  } } });
+  return button;
+};
+
 /** Which list the tasks page was left on, and the list and the day of what is added. */
 let onlyList = '';
 let addsTo = '';
@@ -3654,7 +3671,8 @@ async function showTasks(folder, mine) {
       t.details && opens(w.details, el('p', { class: 'extra' }, t.details.split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? el('a', { href: x, target: '_blank', rel: 'noopener noreferrer', text: x }) : x)))),
     ].filter(Boolean);
     return el('li', {}, el('div', { class: 'one task' }, top, itsPage(t), t.from ? el('a', { class: 'small', href: to.note(t.from.note), text: t.from.name }) : null, more.map((m) => m[0]),
-      t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null, dated && t.due ? dayTag(t.due, dated === 'late') : null), more.map((m) => m[1]));
+      t.id && t.list && !t.from && !t.checked && !book.readOnly ? pencil({ ...t, title: t.raw ?? t.title }, t.title, (now) => { p = now; says.textContent = ''; draw(); body.querySelector(`[data-key="pencil ${t.id}"]`)?.focus(); }) : null,
+      t.id && !t.repeats && !t.url && !book.readOnly ? bin(t, (now) => { p = now; says.textContent = ''; draw(); }) : null, dated && t.due ? dayTag(t.due, dated === 'late') : null), more.map((m) => m[1]));
   };
   const group = (at) => {
     const all = p[at].filter((t) => !onlyList || t.list === onlyList);
@@ -3760,7 +3778,8 @@ function tasks(g, change, again, past = false) {
     const box = el('input', { type: 'checkbox', 'data-key': `task ${t.id}`, on: { change: () => change('task', { id: t.id, title: t.said ?? t.title, checked: box.checked }, box) } });
     box.checked = t.checked;
     const line = el('label', { class: `line can${t.checked ? ' ticked' : ''}` }, box, about);
-    return row(line, itsPage(t), t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null);
+    return row(line, itsPage(t), t.pen ? pencil({ ...t.pen, id: t.id }, t.title, (_, from) => again(from)) : null,
+      past || t.recurring || t.pen?.repeats || t.url ? null : bin({ id: t.id, title: t.title, said: t.said }, () => again()));
   };
   if (!g.overdue.length && !g.dueToday.length) return el('p', { class: 'soft', text: w.noTasks });
   const head = (text, more = '') => el('p', { class: 'small task-head' }, el('strong', { text }), more && el('span', { class: 'soft', text: ` ${more}` }));
@@ -3998,7 +4017,7 @@ async function showInbox(mine) {
   };
   const drop = (n) => doing(async () => {
     const { count } = await ask(`/api/notebook/links-to?note=${encodeURIComponent(n.note)}`);
-    if (count && !(await confirmDialog({ title: w.deleteNoteAsk(n.name), text: `${w.deleteNoteText} ${w.deleteNoteLinks(count)}`, ok: w.inboxDelete, cancel: w.cancel }))) return;
+    if (count && !(await sureTo(w.deleteNoteAsk(n.name), [`${w.deleteNoteText} ${w.deleteNoteLinks(count)}`], w.inboxDelete))) return;
     const { trash } = await ask('/api/notebook/delete-note', { note: n.note });
     filed.replaceChildren();
     sayHere(w.noteDeleted(n.name), false, () => doing(async () => {
@@ -4804,6 +4823,17 @@ window.notesbookSave = () => {
   });
   return true;
 };
+
+/** Asks before what can't be undone, on the notebook's own pages: the settings' confirmDialog is only in their screens. */
+function sureTo(title, lines, ok) {
+  return new Promise((done) => {
+    const box = el('dialog', { class: 'sure', 'aria-label': title, on: { close: () => (box.remove(), done(box.returnValue === 'ok')) } },
+      el('h2', { text: title }), lines.map((text) => el('p', { text })),
+      el('form', { method: 'dialog', class: 'choices' }, el('button', { class: 'button', value: '', text: w.cancel }), el('button', { class: 'button main', value: 'ok', text: ok })));
+    page.append(box); // where the notebook's own look is
+    box.showModal();
+  });
+}
 
 function sureToClose() {
   return new Promise((done) => {
