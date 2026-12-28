@@ -158,7 +158,10 @@ function cardsOrList(name, box) {
     ask('/api/notebook/going', { page: name, going }).catch(() => {});
   });
 }
-const failed = (e) => el('p', { class: 'soft', text: e instanceof TypeError ? w.failed : e.message });
+const failed = (e) => {
+  console.error(e); // a mistake in the page says the same as no answer: this tells them apart
+  return el('p', { class: 'soft', text: e instanceof TypeError ? w.failed : e.message });
+};
 
 const row = (n, extra = {}) => el('li', {}, el('a', { class: 'row', href: to.note(n.note) },
   extra.before ?? null,
@@ -239,6 +242,8 @@ function askFiles(body, accept) {
   const file = el('input', { type: 'file', ...(accept ? { accept } : {}), multiple: true, on: { change: () => body.files([...file.files]) } });
   file.click();
 }
+
+const askImages = (body) => askFiles(body, 'image/png,image/jpeg,image/gif,image/webp,image/avif');
 
 /** Writes the time where the cursor is; Ctrl+; does it too. */
 const addTime = async (body, note) => body.write((await ask(`/api/notebook/stamp?note=${encodeURIComponent(note)}`)).text);
@@ -1893,7 +1898,7 @@ async function showCrafts(folder, mine) {
     } } }) : null;
     body.replaceChildren(...[
       p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
-      part(w.states.now, now, el('ul', { class: 'projects crafts' }, now.map((x) => craftCard(x, folder, change)))) ?? el('p', { class: 'soft', text: w.nothingOn }),
+      part(w.states.now, now, el('ul', { class: 'projects crafts' }, now.map((x) => craftCard(x, folder, change)))) ?? el('p', { class: 'soft', text: w.noProjectsOn }),
       part(w.waitingOnes, waiting, el('ul', { class: 'projects' }, waiting.map((x) => project(x, x.state, change)))),
       part(w.states.finished, finished, [gallery, all]),
       p.patterns.length || p.materials.length ? el('div', { class: 'pair' },
@@ -2176,7 +2181,7 @@ async function showHealth(folder, mine) {
   const cycle = c ? el('section', {}, el('h2', { text: w.cycle }),
     c.day ? el('p', { class: 'cycle-now' }, el('strong', { text: c.periodDay ? w.periodDay(c.periodDay) : w.cycleDay(c.day) }), c.next ? el('span', { class: 'soft', text: ` · ${w.nextOne(shortDay(localDay(c.next)))}${lateDays ? ` (${w.lateBy(lateDays)})` : ''}` }) : null) : null,
     c.day && c.length ? bar() : null,
-    c.periods.length ? el('p', { class: 'soft small', text: `${w.lastOnes}: ${[...c.periods.map(span), ...(c.length ? [w.about(c.length)] : [])].join(' · ')}` }) : el('p', { class: 'soft', text: w.noPeriods }),
+    c.periods.length ? el('p', { class: 'soft small', text: `${w.lastOnes}: ${[...c.periods.map(span), ...(c.length ? [w.cyclesOf(c.length)] : [])].join(' · ')}` }) : el('p', { class: 'soft', text: w.noPeriods }),
     c.length ? null : el('p', { class: 'soft small', text: w.needTwo }),
     // Only with both to look at: one alone says nothing.
     both.every(Boolean) ? el('ul', { class: 'went' }, both) : null,
@@ -2376,7 +2381,7 @@ async function showSpirit(folder, mine) {
     p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,
     ...drawnFrom,
     p.wheel ? part(w.wheel, el('ol', { class: 'wheel' }, p.wheel.map((s, i) => el('li', { class: i === 0 && s.next ? 'next' : '' }, el('a', { class: 'title', href: to.note(s.note), text: s.name }),
-      i === 0 && s.next ? el('strong', { class: 'small', text: `${w.nextOne} · ${s.around ? `${w.around} ` : ''}${localDay(s.next).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })} · ${w.toGo(daysTo(s.next))}` }) : el('span', { class: 'soft small', text: s.next ? `${s.around ? `${w.around} ` : ''}${localDay(s.next).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}` : s.when }),
+      i === 0 && s.next ? el('strong', { class: 'small', text: `${w.nextUp} · ${s.around ? `${w.around} ` : ''}${localDay(s.next).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })} · ${w.toGo(daysTo(s.next))}` }) : el('span', { class: 'soft small', text: s.next ? `${s.around ? `${w.around} ` : ''}${localDay(s.next).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}` : s.when }),
       s.last ? el('span', { class: 'small', text: s.last }) : null))), p.wheel.length ? [celebrated.button, celebrated.form, celebrated.wrong] : null) : null,
     p.practices ? part(w.practices, ...few(p.practices, (n) => row({ ...n, name: n.name.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') || n.name }, { when: n.date ? shortDay(localDay(n.date)) : when(n.changed), under: [n.type, n.moon && `🌙 ${n.moon}`].filter(Boolean).join(' · ') })), practice.button, practice.form, practice.wrong) : null,
     p.study || p.studying ? part(w.study, p.studying && (p.studying.text || !book.readOnly) ? el('label', { class: 'studying' }, el('span', { class: 'soft', text: w.studying }), typed.field(w.studying, p.studying.text, async (value, was) => {
@@ -2546,7 +2551,7 @@ function withPart(date, mine, other = false) {
     names.replaceChildren(...d.known.filter((n) => !inDay.has(n.toLowerCase())).map((n) => el('option', { value: n })));
     here.hidden = !d.today.length;
     here.replaceChildren(...d.today.map((x) => el('li', {}, x.note ? el('a', { href: to.note(x.note), text: x.name }) : x.name,
-      book.readOnly ? null : el('button', { type: 'button', class: 'take-out', 'aria-label': w.takeOut(x.name), title: w.takeOut(x.name), text: '×', on: { click: () => void send('without', { name: x.name }) } }))));
+      book.readOnly ? null : el('button', { type: 'button', class: 'take-out', 'aria-label': w.takeOutOfDay(x.name), title: w.takeOutOfDay(x.name), text: '×', on: { click: () => void send('without', { name: x.name }) } }))));
   };
   let makes = false;
   let sending = false;
@@ -2926,7 +2931,7 @@ function placeItems(note, place, back) {
     { text: w.renameNote, run: () => {
       const input = el('input', { type: 'text', name: 'name', value: name, maxlength: 120, required: true, autocomplete: 'off' });
       const now = () => input.value.trim();
-      placeDialog({ title: w.renameNote, text: w.renameNoteText, fields: [el('label', {}, w.noteName, input)], ok: w.save,
+      placeDialog({ title: w.renameNote, text: w.renameNoteText, fields: [el('label', {}, w.newName, input)], ok: w.save,
         send: () => (now() === name ? null : ['rename-note', { note, name: now() }]), then: to.note, done: () => w.noteRenamed(now()) });
       input.select();
     } },
@@ -3177,7 +3182,7 @@ async function showNote(note, mine) {
     return all.map((h) => ({ text: h.text, deep: h.level - top, run: () => body.goTo(h.at) }));
   });
   const more = dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
-    ...pdf.more(), ...oracle.more(), ...(book.readOnly || !fields ? [] : [{ text: w.addField, run: addField }]), ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askFiles(body, 'image/png,image/jpeg,image/gif,image/webp,image/avif') }, { text: w.addFile, run: () => askFiles(body) }, { text: w.addTime, run: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) }]),
+    ...pdf.more(), ...oracle.more(), ...(book.readOnly || !fields ? [] : [{ text: w.addField, run: addField }]), ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askImages(body) }, { text: w.addFile, run: () => askFiles(body) }, { text: w.addTime, run: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) }]),
     ...(live?.parts.yaml === null ? [] : [{ text: w.properties, on: !details.hidden, run: () => {
       details.hidden = !details.hidden;
       if (details.hidden) return;
@@ -4156,10 +4161,10 @@ async function showToday(mine, other = null) {
     return before;
   };
   const top = el('div', {}, dayTop(d, change, choices));
-  const plans = el('div', {}, dayPlans(d, change, (from) => again(from), past));
+  const planned = el('div', {}, dayPlans(d, change, (from) => again(from), past));
   // Leaving a field saves it: the day isn't drawn again under a click that is still being made.
   let held = false;
-  for (const part of [top, plans]) {
+  for (const part of [top, planned]) {
     part.addEventListener('pointerdown', () => {
       held = true;
       addEventListener('pointerup', () => setTimeout(() => { held = false; }, 50), { once: true });
@@ -4193,7 +4198,7 @@ async function showToday(mine, other = null) {
     other ? el('div', { class: 'head' }, el('div', { class: 'top' }, back, el('div', { class: 'tools' }, more)), el('div', { class: 'named' }, el('h1', { text: name }))) : el('h1', { text: name }), top, topSays,
     el('div', { class: 'top day-top' }, el('h2', { text: w.theDay }), text === null ? null : el('span', { class: 'inline' }, ...(book.readOnly ? [] : [el('button', { type: 'button', class: 'plain small', text: w.addTime, title: 'Ctrl+;', on: { click: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) } }),
       el('button', { type: 'button', class: 'plain small', text: w.addImage, on: { click: () => askImages(body) } })]), status)), question,
-    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, rest, plans, people?.box, media?.box, other || !(book.inbox || book.waiting) ? null : inboxPart(mine), links);
+    text === null ? el('p', { class: 'soft', text: w.noDay }) : el('div', { class: 'day-text' }, body.dom), says, rest, planned, people?.box, media?.box, other || !(book.inbox || book.waiting) ? null : inboxPart(mine), links);
   /** `from`: what was just changed here; none for the look every minute. */
   const again = async (from = null) => {
     const next = await ask(address).catch(() => null);
@@ -4204,10 +4209,10 @@ async function showToday(mine, other = null) {
     const typing = [...top.querySelectorAll('.chips form, form.open')].some((f) => !f.contains(from)) || (on !== from && top.contains(on) && on.matches('.said input') && on.value !== on.defaultSaid);
     // Not while a value is being typed or saved, unless it's what was saved; and the keyboard stays where it was.
     if (!typing && (from || !changing)) {
-      const key = (top.contains(on) || plans.contains(on)) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.ariaLabel)?.property}`);
+      const key = (top.contains(on) || planned.contains(on)) && (on.dataset.key ?? `habit ${next.habits.find((h) => h.name === on.ariaLabel)?.property}`);
       top.replaceChildren(...dayTop(next, change, choices));
-      plans.replaceChildren(...dayPlans(next, change, again, past));
-      if (key) [top, plans].flatMap((part) => [...part.querySelectorAll('[data-key]')]).find((x) => x.dataset.key === key)?.focus();
+      planned.replaceChildren(...dayPlans(next, change, again, past));
+      if (key) [top, planned].flatMap((part) => [...part.querySelectorAll('[data-key]')]).find((x) => x.dataset.key === key)?.focus();
     }
     void media?.show();
     void people?.show();

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { promises as fs, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { promises as fs, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -143,4 +144,20 @@ test("the window says it follows the display's scale before anything of it is ma
   assert.ok(said > 0);
   assert.ok(said < window.indexOf('EnableVisualStyles()') && said < window.indexOf('New-Object System.Windows.Forms.Form'));
   assert.match(window, /\$form\.Size = .*1280 \* \$scale.*900 \* \$scale/);
+});
+
+test("the pages' code calls only what there is: no name that is missing, defined twice, or hidden by another", () => {
+  const root = path.join(import.meta.dirname, '..');
+  const pages = path.join('src', 'settings', 'static', 'page');
+  const tsc = createRequire(import.meta.url).resolve('typescript/package.json').replace(/package\.json$/, 'bin/tsc');
+  const { stdout } = spawnSync(process.execPath, [
+    tsc, '--ignoreConfig', '--noEmit', '--allowJs', '--checkJs', '--strict', 'false', '--noImplicitAny', 'false', '--skipLibCheck', '--pretty', 'false',
+    '--target', 'esnext', '--module', 'esnext', '--moduleResolution', 'bundler', '--lib', 'esnext,dom,dom.iterable',
+    ...readdirSync(path.join(root, pages)).filter((f) => f.endsWith('.js')).map((f) => path.join(pages, f)),
+  ], { cwd: root, encoding: 'utf8' });
+  // The pages have no types, so most of what it says is of no use; that it says some of it shows that it ran.
+  assert.match(stdout, /page.notebook\.js\(\d+,\d+\): error TS2339/);
+  // Not callable, not found, used before it's there, defined twice.
+  const mistakes = stdout.split('\n').filter((l) => /^src.settings.static.page/.test(l) && /error TS(?:2349|2304|2552|2448|2454|2451|1117):/.test(l));
+  assert.deepEqual(mistakes, []);
 });

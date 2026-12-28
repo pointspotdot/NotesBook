@@ -70,7 +70,10 @@ export const SCREEN_NAMES = {
 /** The inbox folder, from Folders and notes: where calendar notes go by default. */
 export const inbox = () => state.roles?.inboxFolder ?? 'Inbox';
 
-/** Creates an element: el('div', { class: 'x', text: 'hi' }, child, …). */
+/**
+ * Creates an element: el('div', { class: 'x', text: 'hi' }, child, …).
+ * @returns {HTMLElement}
+ */
 export function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
