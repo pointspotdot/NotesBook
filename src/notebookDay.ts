@@ -10,6 +10,7 @@ import { dayLists, linkTarget } from './dailyMedia.ts';
 import { addDays, localDate } from './dates.ts';
 import { acceptsManual, combine, formatValue, type HabitDef, type HabitType, isAutomatic, manualProperty, parseValue, usersProperty } from './habits.ts';
 import { followedTask } from './habitTasks.ts';
+import { isDayOff, REST_PROPERTY } from './habitStats.ts';
 import { TEXTS } from './i18n.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
 import { type Cover, pictures } from './notebook.ts';
@@ -215,6 +216,15 @@ export function habitGiven(note: string, habits: HabitDef[], property: unknown, 
     if (final !== undefined && (value === undefined || combine(h.type, h.combine, [final, value]) !== value)) values[h.property] = '';
   }
   const next = setOrAddProperties(note, values);
+  if (next === null) throw new NoteError("The day's note has no properties to write this in.");
+  return next;
+}
+
+/** The day's note said to be a rest day for every habit, or not any more. */
+export function restGiven(note: string, rest: unknown): string {
+  if (typeof rest !== 'boolean') throw new NoteError('Say if it is a rest day.');
+  if (isDayOff(note) === rest) return note;
+  const next = setOrAddProperties(note, { [REST_PROPERTY]: String(rest) });
   if (next === null) throw new NoteError("The day's note has no properties to write this in.");
   return next;
 }

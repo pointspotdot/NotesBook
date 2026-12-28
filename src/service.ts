@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { accountState } from './accounts.ts';
 import { attentionItems, attentionLevel, phoneAttention, readAttentionInputs } from './attention.ts';
+import { backupDue, makeBackup, readBackups } from './backup.ts';
 import { type DaySummary, morningSummary } from './morning.ts';
 import { type Config, NOTES_IN, reloadConfig, THEMES } from './config.ts';
 import { type ServiceStatus, serviceAnswers, startControl } from './control.ts';
@@ -292,6 +293,14 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     page,
   );
 
+  // The vault's copy of the day, beside the refreshes: a large vault may take minutes the first time.
+  let backingUp: Promise<void> | undefined;
+  const backUp = async () => {
+    if (o.readOnly || backingUp || stopped || status.lastError || !backupDue(config, await readBackups(dir), now())) return;
+    backingUp = makeBackup(config, now(), o.log, () => stopped)
+      .then(() => updateAttention()).catch((e) => o.log.warn(`Backup: ${(e as Error).message}`)).finally(() => (backingUp = undefined));
+  };
+
   const writeStatus = (extra: object = {}) =>
     fs.writeFile(statusPath(dir), JSON.stringify({ ...status, ...extra }, null, 1)).catch(() => {});
 
@@ -299,6 +308,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     if (stopped) return;
     stopped = true;
     wake();
+    await backingUp;
     await control.close().catch(() => {});
     // A clean stop: the tray icon sees stoppedAt and closes (after a crash it stays, red).
     await writeStatus({ stoppedAt: new Date().toISOString() });
@@ -351,6 +361,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
       status.morning = morningSummary(config.notifications.morning, now(), dayRead, attention, language);
       status.lastRefresh = new Date().toISOString();
       if (!stopped) await writeStatus();
+      await backUp();
       refreshWaiters.splice(0).forEach((r) => r());
       if (stopped) break;
       await new Promise<void>((resolve) => {

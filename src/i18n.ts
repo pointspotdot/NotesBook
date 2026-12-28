@@ -16,6 +16,9 @@ export interface Texts {
 
   // The agenda
   noTitle: string;
+  /** The birthdays among the events: the name their calendar shows, and what each says; `turns` when the year is known. */
+  birthdays: string;
+  birthday: (name: string, turns?: number) => string;
   allDay: string;
   since: (dayMonth: string) => string;
   now: string;
@@ -348,6 +351,8 @@ export const TEXTS: Record<Language, Texts> = {
     weekdays: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
 
     noTitle: '(sem título)',
+    birthdays: 'Aniversários',
+    birthday: (name, turns) => (turns ? `${name} faz ${plural(turns, 'ano', 'anos')}` : `${name} faz anos`),
     allDay: 'dia todo',
     since: (d) => `desde ${d}`,
     now: 'agora',
@@ -635,6 +640,8 @@ export const TEXTS: Record<Language, Texts> = {
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 
     noTitle: '(no title)',
+    birthdays: 'Birthdays',
+    birthday: (name, turns) => (turns ? `${name} turns ${turns}` : `${name}'s birthday`),
     allDay: 'all day',
     since: (d) => `since ${d}`,
     now: 'now',

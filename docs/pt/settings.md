@@ -106,7 +106,7 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
   (azul), com a linha de cada um a dizer quantos aparecem. A definição própria de um tipo está na linha dele (os dois
   limites do telemóvel, os dias e a hora de uma sequência em risco, a procura diária de versões novas). O último grupo
   é o das notificações do Windows e do resumo da manhã.
-- **Geral:** a pasta do vault, a língua do que o NotesBook escreve, o intervalo entre atualizações, o ícone junto ao
+- **Geral:** a pasta do vault, a **Cópia de segurança** (vê Uma cópia de segurança do vault, abaixo), a língua do que o NotesBook escreve, o intervalo entre atualizações, o ícone junto ao
   relógio, a **Sincronização do vault** e o seu **Comando de sincronizar já** (como o vault chega ao telemóvel: vê
   [App do telemóvel](phone-app.md)), a pasta do APK, e o cliente OAuth da Google (o segredo mostra **definido** ou **por
   definir**; pode ser substituído, nunca mostrado). Por baixo, **Exportar definições** e **Importar definições** (vê
@@ -201,8 +201,8 @@ caderno, o menu está em inglês):
 Cada aviso amarelo ou vermelho mostra uma notificação do Windows, uma vez.
 
 **O resumo da manhã** (desligado, a não ser que o ligues em Notificações, onde se define a hora): uma vez por dia, uma
-notificação com o dia: quantos eventos há hoje e o primeiro, as tarefas para hoje e as atrasadas, e quantas coisas
-precisam de atenção. Clicar nela abre a nota de hoje. Vem com a primeira atualização depois da hora marcada, até ao
+notificação com o dia: quem faz anos, quantos eventos há hoje e o primeiro, as tarefas para hoje e as atrasadas, e
+quantas coisas precisam de atenção. Clicar nela abre a nota de hoje. Vem com a primeira atualização depois da hora marcada, até ao
 meio-dia (ou durante uma hora, quando a hora é 11:00 ou mais tarde), por isso um PC ligado às 10:00 ainda a recebe; um
 que esteja desligado toda a manhã não a tem nesse dia. Espera por uma atualização que consiga ler todas as contas,
 para que um problema de sessão não faça um dia cheio parecer vazio.
@@ -270,12 +270,37 @@ Se corres o NotesBook a partir de um clone do repositório, **Atualizar agora** 
 cópia que está a correr mantém o seu código até reiniciar, por isso, em menos de um minuto, o ícone oferece **Restart
 NotesBook (updated)**.
 
+## Uma cópia de segurança do vault
+
+Em **Definições → Avançado → Cópia de segurança** (sem o caderno, no ecrã Geral), escreve uma **Pasta das cópias**, como
+`D:\Backups`, e guarda. A primeira cópia é feita logo, e depois uma por dia, com a primeira atualização do dia. Enquanto não
+houver pasta, não há cópias.
+
+Cada cópia é uma pasta com o dia no nome, `O meu vault 2026-12-28`, com tudo o que o vault tinha: notas, imagens, ficheiros, o
+lixo e as definições do Obsidian. As pastas próprias do Git e do Syncthing (`.git`, `.stversions`) não vão, nem aquilo a que
+leva uma ligação para outro sítio.
+
+- **Onde:** o melhor é outro disco, porque uma cópia no mesmo perde-se com ele. A pasta tem de ficar fora do vault. Um disco que
+  só ligas de vez em quando também serve: a cópia é feita quando ele lá está.
+- **Quantas:** as 14 mais recentes, ou o número que estiver em **Cópias a guardar**. As mais antigas são apagadas; em mais nada
+  dessa pasta se mexe. Se o vault ficar de repente com menos de metade dos ficheiros, a última cópia de antes disso também fica.
+- **Quanto espaço:** as notas são copiadas todos os dias. Num disco NTFS, uma imagem ou um PDF que não mudou só ocupa espaço uma
+  vez, embora apareça em todas as cópias.
+- **Quando falha**, o mesmo ecrã diz porquê, e o NotesBook volta a tentar de hora a hora. Ao fim de dois dias sem cópia, avisa-te
+  como de tudo o que precisa de ti.
+
+**Para recuperar uma nota**, abre a pasta de um dia antes de a perderes, e copia a nota para o sítio dela no vault. Para veres
+primeiro o que lá está, abre essa pasta no Obsidian, com **Open folder as vault**. Não mudes nem tires nada de uma cópia: copia
+a partir dela.
+
+As tuas definições e sessões não estão no vault, por isso não vão nas cópias: vê a parte seguinte.
+
 ## Mudar para outro PC
 
 Em **Definições → Avançado → Mudar de PC** (sem o caderno, no ecrã Geral), **Exportar definições…** guarda um ficheiro com as
 definições dos ecrãs: contas e calendários, listas de tarefas, estrutura do vault, hábitos, apps, notificações, a língua
 das notas e o ID de cliente OAuth da Google. Não tem as sessões da Google, nem as chaves do TMDB, do IGDB ou do Linear, nem as
-pastas do vault e do APK deste PC. A ordem e as cores dos separadores também não vão. O segredo de cliente OAuth só lá está quando
+pastas do vault, do APK e das cópias deste PC. A ordem e as cores dos separadores também não vão. O segredo de cliente OAuth só lá está quando
 marcas **Incluir o segredo de cliente OAuth da Google**: nesse caso, guarda o ficheiro como uma palavra-passe.
 
 O ficheiro tem também as definições do Obsidian do vault: os plugins de base que estão ligados, cada plugin da
@@ -290,8 +315,8 @@ definições…** e escolhe o ficheiro. Antes de mudar alguma coisa, mostra:
 - em que diferem as definições do Obsidian deste vault das do ficheiro: plugins de base e da comunidade que aqui estão
   desligados ou por instalar, e cada definição diferente.
 
-**Importar** substitui as definições do NotesBook pelas do ficheiro. Este PC mantém as suas pastas do vault e do APK,
-e o seu segredo de cliente OAuth, a não ser que o ficheiro traga um. As definições anteriores ficam em
+**Importar** substitui as definições do NotesBook pelas do ficheiro. Este PC mantém as suas pastas do vault, do APK e das
+cópias, e o seu segredo de cliente OAuth, a não ser que o ficheiro traga um. As definições anteriores ficam em
 `config.json.bak`. Importar nunca muda as definições do Obsidian: muda no Obsidian o que ele listar. Depois inicia
 sessão em cada conta no ecrã Google.
 

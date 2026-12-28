@@ -318,3 +318,21 @@ test('a divider gets another name between two refreshes, and the next one has th
   while (seen.at(-1) !== 'Journal') await new Promise((r) => setTimeout(r, 10));
   assert.ok(!existsSync(path.join(vault, 'Daily')));
 });
+
+test('with a backup folder, the vault is copied after the refresh, once; a notebook that only reads makes none', async () => {
+  const copies = path.join(dir, 'Copies');
+  await fs.mkdir(path.join(dir, 'NotesBook'), { recursive: true });
+  await fs.writeFile(path.join(dir, 'NotesBook', 'Idea.md'), 'x');
+  await fs.writeFile(configPath, settings({ backupFolder: copies }));
+  const reads = (await start({ readOnly: true }))!;
+  await reads.stop();
+  assert.equal(existsSync(copies), false);
+
+  const s = (await start({ now: () => new Date(2026, 11, 28, 9) }))!;
+  for (let i = 0; i < 100 && !logs.some((l) => l.startsWith('Backup of the vault')); i++) await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(await fs.readdir(copies), ['NotesBook 2026-12-28']);
+  await callService(path.join(dir, 'state'), 'POST', '/refresh');
+  await s.refreshed();
+  await s.stop();
+  assert.equal(logs.filter((l) => l.startsWith('Backup of the vault')).length, 1);
+});

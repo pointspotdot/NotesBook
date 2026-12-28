@@ -943,6 +943,35 @@ test('on Sunday from 06:00 the review is made from its template and summarises t
   assert.ok(text.includes('> [!quote|progress] 🎬 Esta semana · 1\n> |  |\n> |:-:|\n> | **[[Dune]]**<br>1 dia |\n%% vault-sync:end review %%\n\n## Esvaziar\n'), text);
 });
 
+async function withPerson(name: string, birthday: string) {
+  config.vault.peopleFolder = 'Pessoas';
+  await fs.mkdir(path.join(vault, 'Pessoas'), { recursive: true });
+  await fs.writeFile(path.join(vault, 'Pessoas', `${name}.md`), `---\naniversario: ${birthday}\n---\n# ${name}\n`);
+}
+
+test("a birthday is among the day's events, read back as one, and in the morning's report; who it's with stays", async () => {
+  await withPerson('Ana', '30/11/1992');
+  const report: { warnings: string[]; needsSignIn: string[]; today?: DaySummary } = { warnings: [], needsSignIn: [] };
+  await refresh({ config, google, state, io: new VaultIO(false, () => {}), log: quietLog, now, report });
+  const line = '> - **dia todo** · [[Pessoas/Ana|🎂 Ana faz 34 anos]] · *Aniversários*';
+  assert.ok((await read()).includes(`${line}\n> - ▶ **18:00–19:00** · Reunião`), await read());
+  assert.deepEqual([report.today?.events, report.today?.birthdays], [1, ['🎂 Ana faz 34 anos']]);
+  const seen = noteAgenda(await read(), TODAY, '08:00')!.events[0];
+  assert.deepEqual([seen.state, seen.title, seen.note], ['allDay', '🎂 Ana faz 34 anos', 'Pessoas/Ana.md']);
+
+  await fs.writeFile(notePath(), (await read()).replace('anos]] · ', 'anos]] @[[Rui]] · '));
+  await run();
+  assert.ok((await read()).includes('anos]] @[[Rui]] · *Aniversários*'), await read());
+});
+
+test("next week's birthdays are in the weekly review, on their day", async () => {
+  await withReview();
+  await withPerson('Ana', '02/12');
+  now = new Date(2026, 10, 29, 6, 0);
+  await run();
+  assert.ok((await fs.readFile(reviewFile('2026-W48'), 'utf8')).includes('> - **qua 02/12** · [[Pessoas/Ana|🎂 Ana faz anos]]\n'));
+});
+
 test('the review lists the Linear issues finished in its week, and keeps them when Linear can’t be reached', async () => {
   await withReview();
   const l = withLinear();
@@ -1180,9 +1209,9 @@ test('in the first week of a month, the month before gets its review, from the v
   await run();
   const file = path.join(vault, REVIEWS, '2026-11 Revisão.md');
   const text = await fs.readFile(file, 'utf8');
-  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n> [!calendar] 📊 Novembro 2026\n> ✅ 1 tarefa feita · 📅 3 eventos · ✍️ 0/30 dias escritos\n> 🔥 Dias mais cheios · ter 03/11 (2)\n>\n> | seg |'), text);
+  assert.ok(text.startsWith('# 2026-11 Revisão\n\n%% vault-sync:start review %%\n> [!calendar] 📊 Novembro 2026\n> ✅ 1 tarefa feita · 📅 3 eventos · ✍️ 0/7 dias escritos desde 24/11\n> 🔥 Dias mais cheios · ter 03/11 (2)\n>\n> | seg |'), text);
   assert.ok(text.includes('> [!tip|strips] 🎯 Hábitos\n> - Ler `'), text);
-  assert.ok(text.includes('` 2/30 · no máximo 2 dias seguidos\n'), text);
+  assert.ok(text.includes('` 2/7 · no máximo 2 dias seguidos\n'), text);
   assert.ok(text.includes('> [!todo|done] ✅ Tarefas feitas · 1\n> - Personal · 1\n'), text);
   assert.ok(text.includes('> - ▶️ Começados · [[Projects/Scarf|Scarf]]\n> - 🏁 Acabados · [[Projects/Hat|Hat]]\n> - ⏳ Em curso agora · 1\n'), text);
   assert.ok(text.includes('> Nada registado\n%% vault-sync:end review %%\n\n## O que correu bem\n'), text);

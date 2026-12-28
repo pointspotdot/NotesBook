@@ -42,12 +42,13 @@ and [on the phone](phone-app.md#home-everything-at-a-glance).
 | To do this | On the PC | On the phone | In Obsidian |
 |---|---|---|---|
 | Tick a habit, or write its number | Click it | Tap it | The properties at the top of the note |
+| Say it's a rest day | **Rest day**, after the habits | The same | `rest: true`, in the properties |
 | Write about the day | In the text; it saves by itself | The box or the pencil, then **✓** | Below the agenda |
 | Write the time | **+ Time**, or **Ctrl+;** | The clock, while writing | The **Templates** plugin |
 | Add a picture | **+ Image**, or paste it | The paper clip, while writing | Paste it |
 | Tick a task | Its circle | Its circle | Its box, in the agenda |
 | Change a task's words or day | Point at it → the pencil | Tap its words | In the list's note |
-| Delete a task | Point at it → the bin | — | Write `- [-]` instead of `- [ ]` |
+| Delete a task | Point at it → the bin | Tap its words → **Delete** | Write `- [-]` instead of `- [ ]` |
 | Say who a task or an event is with | Point at it → the icon of a person | Tap it, then **With** | `@[[Ana]]`, after its words |
 | Say who you were with | **Who with**: a name and **Enter**; **×** takes it out | **+** → **Someone I was with**; **×** takes it out | A link in the property `with` |
 | Add a film, a book, a game, a project | Choose what you did, and the title | **Add**, or **+** | A link in `watching`, `reading`, `playing`, `listening` or `making` |
@@ -179,6 +180,7 @@ What is **For the GM** stays closed until you open it. More: [Tabletop games](no
 |---|---|---|---|
 | Follow a task here | **+ Follow a task** | On the PC | — |
 | Say you did a workout of the plan | **I did this workout** | The same | A part in the training log |
+| Say a recorded workout was one of the plan | **Join to a workout of the plan…**, in the month's list | The same | The workout's name in the entry's heading, before what was recorded |
 | Change the plan | **+ Workout**, **Change** and **Take out** | The same | Under **Current**, in the routines' note |
 | Start the plan's next block | **Start the next block**, then **Start it** | The same | Move the block from **Next blocks** to **Current**, in the routines' note |
 | Say how a workout went | Its energy, from 1 to 5, and the words; the same number again takes it out | The same | In the training log |
@@ -243,6 +245,7 @@ More: [The Inbox](notebook.md#the-inbox) and [The week's page](notebook.md#the-w
 | Write | Click in the text | The pencil, or tap the text twice | In the note |
 | Bold, italics, a list | **Ctrl+B**, **Ctrl+I**, `-` | The buttons above the keyboard | The same signs |
 | Tick a box | Click it, or **Ctrl+Enter** | Tap it | Click it |
+| See which notes link here | At the end of the note | The same | **Backlinks** |
 | Open a link while writing | **Alt+Enter**, or **Ctrl** and a click | After **✓** | **Ctrl** and a click |
 | Move in a list or a table | **Tab** and **Shift+Tab**; **Enter** goes to the cell below | — | Obsidian's own keys |
 | Fill in or add a field | The boxes at the top, and **+ Field** | **Fields**, and **⋯** → **+ Field** | The properties |
@@ -251,6 +254,7 @@ More: [The Inbox](notebook.md#the-inbox) and [The week's page](notebook.md#the-w
 | Rename, move or archive | **⋯** | **⋯**; the PC does it at the next refresh | Rename or move the file |
 | Put it back from the Archive | **⋯** → **Put back** | The same | Move the file |
 | Delete | **⋯** → **Delete** | The same | Obsidian's own |
+| Get a deleted one back | **More** → **Trash** → **Put back** | The same | NotesBook's **Settings → Advanced → Trash** |
 
 - **When the note changed in two places**, NotesBook shows the two texts and asks which to keep, or both. If it was deleted
   somewhere else while you wrote, **Put it back** makes it again with your text, and **Let it go** leaves it deleted.
@@ -282,6 +286,8 @@ They are under **More** → **Settings**. Most are only on the PC, and the last 
 | **Advanced** → **Folders and notes** | Where NotesBook finds each thing in your vault | The same folders |
 | **Advanced** → **Media apps** | Your pages on StoryGraph and others, and the keys for covers of films and games | The links in Home |
 | **Advanced** → **General** | The vault, the language of what is written, how often it refreshes | The notes |
+| **Advanced** → **Trash** | The deleted notes, to read and put back; also behind **More** | Has the notes deleted in Obsidian, when they go to the vault's trash |
+| **Advanced** → **Backup** | The folder where the vault is copied once a day, and how many copies are kept | A copy opens in Obsidian as a vault |
 | **Advanced** → **Move to another PC** | **Export settings…** and **Import settings…** | — |
 | **Advanced** → **Log** | What NotesBook did, with a search | — |
 

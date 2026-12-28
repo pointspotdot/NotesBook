@@ -23,7 +23,8 @@ Today's daily note is made for you, from your template. Open it from **Home**, o
 - **Habits** are the properties at the top. Tick a box, or write a number. The ones your phone fills in, such as the steps, you
   can leave.
 - **The agenda** has the day's events and tasks. Tick a task there, and it is done in Google Tasks or Linear too. An event
-  with a note has a link to it.
+  with a note has a link to it. A birthday is there on its day when the person's note has it in `birthday`, as `17/11` or
+  `17/11/1990`.
 - **What you read, watched, played or listened to** goes in the lists `reading`, `watching`, `playing` and `listening`. Write
   a link, such as `[[Dune]]`: if there is no note with that name, NotesBook makes one and looks up its cover and details.
 - **What you worked on** goes in `making`, as a link to the project.

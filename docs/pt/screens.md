@@ -42,12 +42,13 @@ e [no telemóvel](phone-app.md#início-tudo-de-relance).
 | Para isto | No PC | No telemóvel | No Obsidian |
 |---|---|---|---|
 | Marcar um hábito, ou escrever o número | Clica nele | Toca nele | As propriedades no topo da nota |
+| Dizer que é um dia de descanso | **Dia de descanso**, a seguir aos hábitos | O mesmo | `rest: true`, nas propriedades |
 | Escrever sobre o dia | No texto; guarda-se sozinho | A caixa ou o lápis, e depois **✓** | Por baixo da agenda |
 | Escrever a hora | **+ Hora**, ou **Ctrl+;** | O relógio, ao escrever | O plugin **Templates** |
 | Juntar uma imagem | **+ Imagem**, ou cola-a | O clipe, ao escrever | Cola-a |
 | Marcar uma tarefa | O círculo dela | O círculo dela | A caixa dela, na agenda |
 | Mudar o texto ou o dia de uma tarefa | Aponta para ela → o lápis | Toca no texto | Na nota da lista |
-| Eliminar uma tarefa | Aponta para ela → o caixote do lixo | — | Escreve `- [-]` em vez de `- [ ]` |
+| Eliminar uma tarefa | Aponta para ela → o caixote do lixo | Toca no texto → **Eliminar** | Escreve `- [-]` em vez de `- [ ]` |
 | Dizer com quem é uma tarefa ou um evento | Aponta para lá → o ícone de uma pessoa | Toca lá, e depois **Com** | `@[[Ana]]`, a seguir às palavras |
 | Dizer com quem estiveste | **Com quem**: um nome e **Enter**; o **×** tira-o | **+** → **Com quem estive**; o **×** tira-o | Uma ligação na propriedade `with` |
 | Juntar um filme, um livro, um jogo, um projeto | Escolhe o que fizeste, e o título | **Adicionar**, ou **+** | Uma ligação em `watching`, `reading`, `playing`, `listening` ou `making` |
@@ -179,6 +180,7 @@ O que é **Para quem mestra** fica fechado até o abrires. Mais: [RPG de mesa](n
 |---|---|---|---|
 | Seguir aqui uma tarefa | **+ Seguir uma tarefa** | No PC | — |
 | Dizer que fizeste um treino do plano | **Fiz este treino** | O mesmo | Uma parte no registo de treino |
+| Dizer que um treino registado era do plano | **Unir a um treino do plano…**, na lista do mês | O mesmo | O nome do treino no título da entrada, antes do que foi registado |
 | Mudar o plano | **+ Treino**, **Mudar** e **Tirar** | O mesmo | Em **Atual**, na nota das rotinas |
 | Passar ao bloco seguinte do plano | **Passar ao bloco seguinte**, e depois **Começar** | O mesmo | Passar o bloco de **Blocos seguintes** para **Atual**, na nota das rotinas |
 | Dizer como correu um treino | A energia, de 1 a 5, e as palavras; o mesmo número outra vez tira-a | O mesmo | No registo de treino |
@@ -243,6 +245,7 @@ Mais: [A Inbox](notebook.md#a-inbox) e [A página da semana](notebook.md#a-pági
 | Escrever | Clica no texto | O lápis, ou toca duas vezes no texto | Na nota |
 | Negrito, itálico, uma lista | **Ctrl+B**, **Ctrl+I**, `-` | Os botões por cima do teclado | Os mesmos sinais |
 | Marcar uma caixa | Clica nela, ou **Ctrl+Enter** | Toca nela | Clica nela |
+| Ver que notas ligam a esta | No fim da nota | O mesmo | **Backlinks** |
 | Abrir uma ligação enquanto escreves | **Alt+Enter**, ou **Ctrl** e um clique | Depois de **✓** | **Ctrl** e um clique |
 | Andar numa lista ou numa tabela | **Tab** e **Shift+Tab**; **Enter** passa à célula de baixo | — | As teclas do Obsidian |
 | Preencher ou juntar um campo | As caixas no topo, e **+ Campo** | **Campos**, e **⋯** → **+ Campo** | As propriedades |
@@ -251,6 +254,7 @@ Mais: [A Inbox](notebook.md#a-inbox) e [A página da semana](notebook.md#a-pági
 | Mudar o nome, mover ou arquivar | **⋯** | **⋯**; é o PC que o faz, na atualização seguinte | Muda o nome ou a pasta do ficheiro |
 | Tirá-la do Arquivo | **⋯** → **Voltar a pôr** | O mesmo | Muda o ficheiro de pasta |
 | Eliminar | **⋯** → **Eliminar** | O mesmo | Como no Obsidian |
+| Recuperar uma eliminada | **Mais** → **Lixo** → **Repor** | O mesmo | **Definições → Avançado → Lixo**, no NotesBook |
 
 - **Quando a nota mudou em dois sítios**, o NotesBook mostra os dois textos e pergunta qual fica, ou se ficam os dois. Se foi
   eliminada noutro lado enquanto escrevias, **Repor a nota** volta a criá-la com o teu texto, e **Deixar ir** deixa-a eliminada.
@@ -282,6 +286,8 @@ Estão em **Mais** → **Definições**. A maior parte só há no PC, e a últim
 | **Avançado** → **Pastas e notas** | Onde o NotesBook encontra cada coisa no teu vault | As mesmas pastas |
 | **Avançado** → **Apps de media** | As tuas páginas no StoryGraph e noutros, e as chaves para as capas de filmes e jogos | As ligações no Início |
 | **Avançado** → **Geral** | O vault, a língua do que é escrito, de quanto em quanto tempo se atualiza | As notas |
+| **Avançado** → **Lixo** | As notas eliminadas, para ler e repor; também em **Mais** | Tem as notas eliminadas no Obsidian, se forem para o lixo do vault |
+| **Avançado** → **Cópia de segurança** | A pasta para onde o vault é copiado uma vez por dia, e quantas cópias ficam | Uma cópia abre no Obsidian como um vault |
 | **Avançado** → **Mudar de PC** | **Exportar definições…** e **Importar definições…** | — |
 | **Avançado** → **Registo** | O que o NotesBook fez, com uma procura | — |
 

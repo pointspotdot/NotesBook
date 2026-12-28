@@ -23,11 +23,11 @@ import { taskTickedIn } from './habitTasks.ts';
 import { type HabitDef, isDone, parseValue, PHONE_TYPES, readThresholds } from './habits.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { habitChips, type TodayHabit } from './home.ts';
-import { duration, monthSessions } from './trainingMonth.ts';
+import { duration, monthSessions, recordIn } from './trainingMonth.ts';
 import { addDays } from './dates.ts';
 import { type Cycle, cycleDay, cycleLine, type PeriodSpan, periodRanges, periodsIn, readCycle } from './cycle.ts';
 import { readProperty } from './vault/frontmatter.ts';
-import { formatAverage } from './habitStats.ts';
+import { formatAverage, isRestDay } from './habitStats.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
 import { monthPeriod, periodHabits, type PeriodInput, REVIEW_DAYS } from './periodReview.ts';
 import type { RefreshContext } from './sync.ts';
@@ -171,13 +171,16 @@ export async function healthDays(config: Config, io: Pick<RefreshContext['io'], 
     const p = phone.get(date);
     const s = sleep.get(date);
     const sessions = p?.sessions?.map((w) => `${w.name} ${w.minutes} min`) ?? [];
+    const own = training.filter((e) => e.date === date).map((e) => ({ routine: e.routine, record: recordIn(e.routine, sessions) }));
+    // A workout of the plan joined to the sessions is said with them.
+    const joined = own.find((e) => e.record?.plan)?.record?.plan;
     const note = notes ? notes[i] : await io.read(dailyNotePath(config, date));
     days.push({
       date,
       ...(note !== null ? { note: dailyNote(config.vault, date).replace(/\.md$/i, '') } : {}),
       // An entry made in the log for the phone's sessions (trainingMonth.ts) is those sessions, not one more; the phone
       // may have recorded others after it was made.
-      workouts: [...training.filter((e) => e.date === date && !(sessions.length && e.routine.split(' · ').every((s) => sessions.includes(s)))).map((e) => e.routine || '🏋️'), ...sessions],
+      workouts: [...own.filter((e) => !e.record).map((e) => e.routine || '🏋️'), ...sessions.map((s, n) => (joined && n === 0 ? `${joined} · ${s}` : s))],
       ...(p?.steps !== undefined ? { steps: p.steps } : {}),
       ...(s?.duration !== undefined ? { sleep: s.duration } : {}),
       ...(cycle?.days.has(date) ? { period: true } : {}),
@@ -280,11 +283,10 @@ async function todayHabits(config: Config, io: Pick<RefreshContext['io'], 'read'
   const note = (await io.read(dailyNotePath(config, today))) ?? '';
   const { values: thresholds } = readThresholds(config.habits, await io.read(habitsNotePath(config)), '');
   const records = new Map((await readHabitRecords(config, io, today)).map((r) => [r.name, r]));
-  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
   return [...habits.map((h) => ({
     name: h.name,
     done: isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
-    rest: h.restDays?.includes(weekday) ?? false,
+    rest: isRestDay(h, note, today),
     streak: records.get(h.name)?.current ?? 0,
     weeks: records.get(h.name)?.weeks ?? false,
   })), ...followed.map((title) => ({ name: title, done: taskTickedIn(note, title) === true, rest: false, streak: 0, weeks: false }))];

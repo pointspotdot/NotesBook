@@ -25,7 +25,8 @@ note**, do Obsidian.
 - **Os hábitos** são as propriedades no topo. Marca uma caixa, ou escreve um número. Os que o telemóvel preenche, como os
   passos, podes deixar.
 - **A agenda** tem os eventos e as tarefas do dia. Marca lá uma tarefa, e fica feita também no Google Tasks ou no Linear. Um
-  evento com nota tem uma ligação para ela.
+  evento com nota tem uma ligação para ela. Um aniversário aparece lá no seu dia, quando a nota da pessoa o tem em
+  `birthday`, como `17/11` ou `17/11/1990`.
 - **O que leste, viste, jogaste ou ouviste** vai para as listas `reading`, `watching`, `playing` e `listening`. Escreve uma
   ligação, como `[[Dune]]`: se não houver uma nota com esse nome, o NotesBook cria-a e procura a capa e os detalhes.
 - **Aquilo em que trabalhaste** vai para `making`, como ligação para o projeto.

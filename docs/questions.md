@@ -207,6 +207,17 @@ or keep both.
 It adds to them, and leaves what you wrote as it is. Even so, keep a backup of your vault, as with anything you care
 about.
 
+### How do I get a deleted note back?
+
+Open **Trash**, behind **More** (on the phone too), and choose **Put back**. If you write in Obsidian, it is in
+**Settings → Advanced → Trash**. NotesBook never empties it. [The trash](notebook.md#the-trash) says more.
+
+### How do I keep a backup of my notes?
+
+In **Settings → Advanced → Backup**, write a folder, on another disk if you can, and save. NotesBook copies the whole vault to
+it once a day and keeps the newest 14 copies. To get a note back, open the folder of an earlier day and copy the note to your
+vault. [A backup of the vault](settings.md#a-backup-of-the-vault) says more.
+
 ### How do I move to another PC?
 
 **Settings → Advanced → Move to another PC** saves your settings to a file, and reads them on the new one. The vault

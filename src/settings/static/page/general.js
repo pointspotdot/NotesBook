@@ -5,9 +5,9 @@ import { $, api, confirmDialog, el, fmtTime, markDirty, SCREEN_NAMES, showToast,
 import { loadAll } from './load.js';
 import { pill } from './overview.js';
 
-export const GENERAL = ['vaultPath', 'refreshMinutes', 'tray', 'language', 'apkFolder', 'vaultSync', 'syncCommand'];
+export const GENERAL = ['vaultPath', 'refreshMinutes', 'tray', 'language', 'apkFolder', 'vaultSync', 'syncCommand', 'backupFolder', 'backupKeep'];
 /** The screen's groups, in order. */
-export const GROUPS = ['vault', 'service', 'phone', 'google'];
+export const GROUPS = ['vault', 'backup', 'service', 'phone', 'google'];
 export const LANGUAGE_NAMES = { en: 'English', pt: 'Português' };
 /** The groups open on the screen, kept while the page is open (as on Folders and notes). */
 const opened = new Set();
@@ -60,6 +60,10 @@ export function renderGeneral() {
     d.addEventListener('toggle', () => (d.open ? opened.add(id) : opened.delete(id)));
     return d;
   };
+  const keep = text('backupKeep', s.backupKeep ?? 14, 'number');
+  keep.min = '1';
+  keep.classList.add('narrow');
+  keep.removeAttribute('size');
   const setOrNot = (set) => (set ? tr`set` : tr`not set`);
   const groups = [
     group('vault', tr`Vault`, () => `${g.vaultPath?.trim() || tr`No vault folder`} · ${LANGUAGE_NAMES[g.language ?? 'en'] ?? g.language}`,
@@ -68,6 +72,11 @@ export function renderGeneral() {
         el('select', { on: { change: (e) => { g.language = e.target.value; changed(); } } },
           ...Object.entries(LANGUAGE_NAMES).map(([v, label]) => el('option', { value: v, text: label, selected: (s.language ?? 'en') === v }))),
         tr`The agenda, event notes, the review and the warnings, from the next refresh. Notes already written keep their text, and the event notes' property names don't change.`)),
+    group('backup', tr`Backup`, () => g.backupFolder?.trim() || tr`Off`,
+      field(tr`Backup folder`, 'backupFolder', text('backupFolder', s.backupFolder ?? ''),
+        tr`Once a day, the whole vault is copied to a new folder in this one. Choose another disk if you can: a copy on the same one is lost with it. Outside the vault; empty: no copies.`),
+      field(tr`Copies to keep`, 'backupKeep', keep, tr`The oldest are deleted when there are more.`),
+      el('p', { class: 'hint', id: 'backup-state' })),
     group('service', tr`Service`, () => tr`Every ${g.refreshMinutes ?? 5} min · tray icon ${g.tray === false ? tr`off` : tr`on`}`,
       field(tr`Refresh`, 'refreshMinutes', el('span', { class: 'inline-number' }, tr`Every `, (() => { const i = text('refreshMinutes', s.refreshMinutes ?? 5, 'number'); i.min = '1'; i.classList.add('narrow'); i.removeAttribute('size'); return i; })(), tr` minutes`),
         tr`How often the agenda, the calendars and the tasks are refreshed. The tray menu's Refresh now does it at once.`),
@@ -91,6 +100,22 @@ export function renderGeneral() {
       el('button', { type: 'button', class: 'link', text: tr`Fold all`, on: { click: () => setAll(false) } })),
     ...groups,
   );
+  void loadBackupState();
+}
+
+/** Under the backup's fields: the last copy, or why there is none. Read again while one is awaited and the line is in sight. */
+export async function loadBackupState() {
+  const r = await api('GET', '/api/backup');
+  const line = $('#backup-state');
+  if (!line || r.status !== 200) return;
+  const { folder, making, last, failed } = r.data;
+  const why = { unreachable: tr`the folder can't be reached or written in`, full: tr`the disk is full`, emptyVault: tr`the vault has no files` };
+  line.textContent = !folder ? '' : [
+    making ? tr`A copy is being made now.` : failed ? tr`The last try, ${fmtTime(failed.at)}, failed: ${why[failed.reason] ?? failed.message}. It tries again every hour.` : '',
+    last ? tr`Last copy: ${fmtTime(last.at)}, ${last.files} files, in ${last.dir}.` : making || failed ? '' : tr`The first copy is made in a moment.`,
+    last?.missed ? tr`${last.missed} files could not be read.` : '',
+  ].filter(Boolean).join(' ');
+  if (folder && (making || (!last && !failed))) setTimeout(() => line.offsetParent && loadBackupState(), 3000);
 }
 
 // --- Moving the settings to another PC ----------------------------------------------------------------------
@@ -132,7 +157,7 @@ export async function importSettingsFile(file) {
   if (!v.ok) return showToast(tr`Not imported: with this PC's folders, the file's settings have problems. ${v.errors.map((e) => said(e.message)).join(' ')}`, 'err');
   const body = [
     tr`Exported ${fmtTime(v.exportedAt)}. ${v.changes.length ? tr`It changes: ${v.changes.map(said).join(', ')}.` : tr`It changes nothing: the settings are the same.`}`,
-    tr`This PC keeps its vault and APK folders` + (v.includesClientSecret ? '.' : tr`, and its Google OAuth client secret.`) + tr` The previous settings are kept as config.json.bak.`,
+    tr`This PC keeps its vault, APK and backup folders` + (v.includesClientSecret ? '.' : tr`, and its Google OAuth client secret.`) + tr` The previous settings are kept as config.json.bak.`,
     ...v.notes,
     v.obsidian.length
       ? el('div', {}, el('p', { text: tr`This vault's Obsidian settings differ from the file's. Importing doesn't change them: change them in Obsidian if you want them the same.` }), el('ul', {}, v.obsidian.map(obsidianDifference)))

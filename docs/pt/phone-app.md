@@ -20,6 +20,7 @@ ser atualizada pelo PC, ao ritmo dele.
   título, mostra um quadrado para cada dia, desde as tuas primeiras notas (três anos no máximo); toca num para abrires o dia. Um que siga os teus media ou os trabalhos manuais, como a leitura, fica marcado assim que
   juntas um livro ao dia, e assim continua enquanto o livro lá estiver. Numa palavra, os nomes que servem, com o sinal, aparecem à medida que escreves. Quando a palavra é uma nota tua, como a runa que tiraste, um cartão por baixo mostra o sinal
   ou a imagem, o nome e o que a nota diz dela: toca no cartão para leres a nota, ou no hábito para a mudares.
+  **Dia de descanso**, a seguir a eles, é para um dia de doença ou uma viagem: um hábito por fazer nesse dia não interrompe a sequência.
 - **Notas:** o que escreveste sobre o dia, tal como o escreveste, à parte e com letra de livro. O lápis no topo abre-as para escreveres, com os mesmos botões de qualquer nota; os hábitos e a
   agenda ficam de fora.
 - **Agenda e tarefas:** como o PC as escreveu na nota da última vez. Risca uma tarefa e a caixa dela fica riscada na
@@ -226,7 +227,8 @@ Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
 - **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**. Toca
   num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**, **Mudar** e **Tirar**
   escrevem na nota, que também podes editar no Obsidian. Num plano [em blocos](notebook.md#um-plano-de-treinos-em-blocos),
-  **Passar ao bloco seguinte** muda para o próximo, depois de perguntar, e guarda o antigo na nota.
+  **Passar ao bloco seguinte** muda para o próximo, depois de perguntar, e guarda o antigo na nota. Para dizeres que um
+  treino que esta app registou era do plano, toca em **Unir a um treino do plano…**, na lista do mês, [como no PC](notebook.md#saúde).
 
 **Objetivos** mostra a tabela da nota dos objetivos, quando o separador tem uma.
 
@@ -274,7 +276,7 @@ Calendar: a app mostra os que estão na nota de cada dia.
 sem data. Cada lista tem a sua cor, a mesma do PC. Os botões em cima mostram só uma lista, e dizem quantas tarefas lhe
 faltam. O dia está à direita, a vermelho quando já passou, e **↻** marca uma tarefa que se repete.
 
-Toca no círculo para marcar uma tarefa: ela fica ali, riscada, até voltares a abrir a página. **+** junta uma nova, à
+Toca no círculo para marcar uma tarefa: ela passa para o fim da sua parte, riscada. Quando voltares a abrir a página, uma de outro dia já está nas feitas há pouco. **+** junta uma nova, à
 lista que estás a ver. Começa com hoje escolhido, e depois com a última escolha que fizeste. As antigas e as feitas há pouco estão dobradas no fim. O Google
 sabe do que fizeste quando o vault sincronizar e o PC atualizar.
 
@@ -282,6 +284,10 @@ Toca no texto de uma tarefa, aqui e no **Hoje**, para o mudares, ou ao dia dela:
 (a segunda-feira), **Sem data**, ou **Outro dia…** no calendário. Uma tarefa
 que se repete muda-se no Google Tasks: aqui, um toque só diz **Com** quem é. Uma já marcada também não se muda, e uma escrita noutra nota muda-se nessa nota. Se o texto da tarefa, ou o dia,
 também tiver mudado no Google antes de o PC atualizar, fica o do Google.
+
+**Eliminar**, na mesma janela, pergunta primeiro e tira a tarefa da lista. O Google elimina-a quando o vault sincronizar e o
+PC atualizar. Uma escrita noutra nota também se elimina aqui. Uma que se repete elimina-se no Google Tasks, e uma com
+subtarefas também: o PC avisa e volta a pô-la. Desmarca uma já feita para a eliminares.
 
 **Com**, por baixo do dia, diz com quem é a tarefa: escreve um nome e toca em **Concluído** no teclado, ou toca num dos
 sugeridos. Um toque num nome já lá posto tira-o. Um evento do **Hoje** abre o mesmo com um toque. No que se repete, os nomes
@@ -312,10 +318,16 @@ têm isto no **⋯**. Também nenhuma nota o tem enquanto o NotesBook do PC for 
 **A nota de um dia** abre como o dia no **Hoje**, para marcares os hábitos e preencheres o que falta; o lápis escreve
 nas notas. Uma tarefa de um dia com mais de duas semanas marca-se na lista dela: o PC já não lê a desse dia.
 
+**Notas que ligam a esta** estão no fim de uma nota, depois daquelas a que ela liga, cada uma com as palavras à volta da
+ligação. Da primeira vez a lista demora um pouco a aparecer, porque a app lê todas as notas.
+
 **Eliminar uma nota.** **Eliminar**, no mesmo **⋯**, leva-a para o lixo do vault, a pasta `.trash`, logo e mesmo com o PC
 desligado. **Anular** trá-la de volta durante uns momentos. Se outras notas tiverem ligações para ela, a app diz quantas:
-essas ligações ficam, mas sem destino. Nada esvazia o lixo: vê
-[Outro nome ou outro sítio para uma nota](notebook.md#outro-nome-ou-outro-sítio-para-uma-nota-ou-apagá-la).
+essas ligações ficam, mas sem destino.
+
+**Recuperar uma mais tarde.** **Mais** → **Lixo** tem as notas eliminadas, também as do PC: podes **Ler** uma, e **Repor** leva-a
+para onde estava, mesmo com o PC desligado. Quando não se sabe onde estava, **Repor em…** pergunta. Nada esvazia o lixo: vê
+[O lixo](notebook.md#o-lixo).
 
 Uma nota que pareça ser de quem conduz um jogo pergunta antes de abrir. Os separadores vêm do PC, no `NotesBook.json`:
 com um NotesBook mais antigo no PC, só aparece o Hoje.

@@ -12,7 +12,7 @@ const dirOf = (p: string) => p.split('/').slice(0, -1).join('/');
 const noMd = (p: string) => p.replace(/\.md$/i, '');
 
 /** The vault's files, to find the one a link leads to. */
-class Files {
+export class VaultFiles {
   private readonly byPath = new Map<string, string>();
   private readonly byName = new Map<string, string[]>();
   constructor(files: string[]) {
@@ -58,16 +58,16 @@ const decoded = (s: string) => {
 };
 
 export class NoteLinks {
-  private readonly before: Files;
-  private readonly after: Files;
+  private readonly before: VaultFiles;
+  private readonly after: VaultFiles;
   private readonly move: Move;
   private readonly alsoFolder: boolean;
 
   /** `files`: every file of the vault, with the note already in its new place. */
   constructor(files: string[], move: Move) {
     this.move = move;
-    this.after = new Files(files);
-    this.before = new Files(files.map((f) => (f === move.to ? move.from : f)));
+    this.after = new VaultFiles(files);
+    this.before = new VaultFiles(files.map((f) => (f === move.to ? move.from : f)));
     this.alsoFolder = this.after.hasFolder(noMd(move.from));
   }
 

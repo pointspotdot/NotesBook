@@ -49,4 +49,12 @@ class HomePageTest {
         val sugar = DayHabit("Sugar", "sugar", "sugar", "checkbox", "any", "unticked", null, null)
         assertEquals(listOf(2, 0), listOf("false", "true").map { HomePage.level(sugar, it, null) })
     }
+
+    @Test fun `a rest day is said in the note, and taken back`() {
+        assertEquals("---\nh: 1\nrest: true\n---\n", DayNote.withDayOff("---\nh: 1\n---\n", true))
+        assertEquals("---\nrest: false\n---\n", DayNote.withDayOff("---\nrest: true\n---\n", false))
+        assertEquals("---\nh: 1\n---\n", DayNote.withDayOff("---\nh: 1\n---\n", false))
+        assertEquals("---\nrest: true\n---\nWords", DayNote.withDayOff("Words", true))
+        assertEquals(true, HomePage.marks("---\nrest: true\n---\n", emptyList()).rest)
+    }
 }

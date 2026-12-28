@@ -12,7 +12,7 @@ import { validateConfig } from '../src/config.ts';
 
 import {
   periodMedia, periodProjects,
-  bestStreak, busiest, duePeriods, monthPeriod, periodHabits, periodNote, periodTasks, renderPeriodReview, yearPeriod, yearStrip,
+  bestStreak, busiest, duePeriods, monthPeriod, notesBegan, periodHabits, periodNote, periodTasks, renderPeriodReview, yearPeriod, yearStrip,
 } from '../src/periodReview.ts';
 import { noteRequirements, periodReviewTemplate } from '../src/settings/vaultRequirements.ts';
 import { ptHabits } from './helpers.ts';
@@ -43,6 +43,38 @@ test("a year's strip: a bar a month by its share of days done; · for a month wi
   const notes = year.dates.map((d) => (d.startsWith('2026-02') ? null : '---\nler: true\n---\n'));
   const days = year.dates.map((d) => ({ done: d.startsWith('2026-01') || (d.startsWith('2026-03') && Number(d.slice(8)) <= 15) }));
   assert.equal(yearStrip(year.dates, days, notes), '█·▄▁▁▁▁▁▁▁▁▁');
+});
+
+test('a rest day not done lowers no bar of the year', () => {
+  const year = yearPeriod('2026');
+  const days = year.dates.map((d) => (Number(d.slice(8)) <= 14 ? { done: true } : { done: false, rest: true }));
+  assert.equal(yearStrip(year.dates, days, year.dates.map(() => '')), '█'.repeat(12));
+});
+
+test('when the daily notes began inside the period, its days count from there', async () => {
+  const year = yearPeriod('2026');
+  const notes = year.dates.map((d) => (d < '2026-12-12' ? null : `---\nler: ${d < '2026-12-17'}\n---\n`));
+  const none = async () => null;
+  assert.equal(await notesBegan(year, notes, none), '2026-12-12');
+  assert.equal(await notesBegan(year, notes, async (d) => (d === '2025-12-20' ? '' : null)), undefined, 'there were some just before: the days without one count');
+  assert.equal(await notesBegan(year, year.dates.map(() => ''), none), undefined);
+  assert.equal(await notesBegan(year, year.dates.map(() => null), none), undefined);
+  const read = ptHabits().filter((h) => h.name === 'Ler');
+  const [h] = periodHabits(year, read, notes, new Map(), '2026-12-12');
+  assert.deepEqual([h.done, h.days, h.best, h.strip.length], [5, 20, 5, 12]);
+  assert.equal(periodHabits(year, read, notes, new Map())[0].days, 365);
+  const [weekly] = periodHabits(year, [{ ...read[0], perWeek: 3 }], notes, new Map(), '2026-12-12');
+  assert.deepEqual([weekly.weeks!.reached, weekly.weeks!.total], [1, 2], 'only the whole weeks since then');
+  const lines = renderPeriodReview(year, { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [], tasks: null, events: { count: 3, busiest: [] }, cards: { days: [], written: 4 }, since: '2026-12-12' }, 'en');
+  assert.equal(lines[1], '> 📅 3 events · ✍️ 4/20 days written since 12 Dec');
+});
+
+test('many titles are in rows of six', () => {
+  const items = Array.from({ length: 8 }, (_, i) => ({ note: `Media/T${i}`, name: `T${i}` }));
+  const lines = renderPeriodReview(yearPeriod('2026'), { habits: [], projects: { started: [], finished: [], inProgress: 0 }, media: [{ type: 'book', items }], tasks: null }, 'en');
+  const table = lines.filter((l) => l.startsWith('> |'));
+  assert.deepEqual(table.map((l) => l.split(/(?<!\\)\|/).length - 2), [6, 6, 6, 6]);
+  assert.equal(table[3], '> | **[[Media/T6\\|T6]]**<br>*book* | **[[Media/T7\\|T7]]**<br>*book* |  |  |  |  |');
 });
 
 test('the busiest days (or months), with 2 events or more, at most 3', () => {

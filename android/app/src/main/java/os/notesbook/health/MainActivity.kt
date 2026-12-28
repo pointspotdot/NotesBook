@@ -178,6 +178,8 @@ import os.notesbook.health.log.Spirit
 import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
+import os.notesbook.health.log.LinksHere
+import os.notesbook.health.log.Trash
 import java.io.File
 import java.text.Normalizer
 import java.time.Instant
@@ -239,6 +241,8 @@ class MainActivity : ComponentActivity() {
     private data class Helping(val linear: Boolean) : Shown
     /** What waits to be filed: in the vault's inbox (null without one), and in each area's. */
     private data class Inbox(val own: List<DayVault.Listed>?, val areas: List<DayVault.Waiting>) : Shown
+    /** The deleted notes. */
+    private data class Binned(val notes: List<Trash.Gone>) : Shown
     /** [makes]: whether the day's note can be made here. */
     private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
     private data class Day(val date: LocalDate, val note: String, val clock: String, val layout: DayLayout, val targets: Map<String, Double>, /** The name of its note, to go back to: null in Today. */ val from: String? = null,
@@ -318,7 +322,7 @@ class MainActivity : ComponentActivity() {
     private val opened = mutableSetOf<String>()
     /** The tab the shelf is on: a kind of title, or null for what was used lately. */
     private var onlyKind: String? = null
-    /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which keeps its place. */
+    /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which stays in its part. */
     private var onlyList: String? = null
     /** What is looked for in all the notes, what was found with it (null: still looking), and the looking itself. */
     private var finding = ""
@@ -357,6 +361,8 @@ class MainActivity : ComponentActivity() {
     /** What the vault says of the person whose note was last open. */
     private var aboutPerson: Pair<String, AboutPerson?>? = null
     /** The notes the one being read links to, by its note and its links. */
+    /** The notes that link to the open one, each with its day when it's a day's. */
+    private var linksHere: Pair<String, List<Pair<LinksHere.From, LocalDate?>>>? = null
     private var linked: Pair<Pair<String, List<String>>, List<String>>? = null
     private val goBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = back()
@@ -488,7 +494,7 @@ class MainActivity : ComponentActivity() {
         shown = next
         if (sameThing) redraw(next) else draw(next)
         (next as? Day)?.let(::findCovers)
-        (next as? Reading)?.let { findDrawn(it); findLinked(it); findPerson(it) }
+        (next as? Reading)?.let { findDrawn(it); findLinked(it); findPerson(it); findLinksHere(it) }
     }
 
     private fun findCovers(d: Day) {
@@ -532,6 +538,18 @@ class MainActivity : ComponentActivity() {
             val about = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).person(r.path, r.divider.folder, LocalDate.now()) }.getOrNull() }
             if (aboutPerson == r.path to about) return@launch
             aboutPerson = r.path to about
+            if (shown === r) redraw(r)
+        }
+    }
+
+    /** Every note is read for it too. */
+    private fun findLinksHere(r: Reading) {
+        val uri = prefs.vaultUri
+        if (r.parts == null || r.week != null || uri == null) return
+        lifecycleScope.launch {
+            val all = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { v -> v.linksHere(r.path).map { it to v.dayOf(it.note) } } }.getOrNull() } ?: return@launch
+            if (linksHere == r.path to all) return@launch
+            linksHere = r.path to all
             if (shown === r) redraw(r)
         }
     }
@@ -634,7 +652,7 @@ class MainActivity : ComponentActivity() {
             waits = vault.waiting()
             // The search finds notes that are in no divider too: the inbox's, or in one turned off.
             val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
-            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
+            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == TRASH.folder) Binned(vault.trashed()) else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
         }
     } catch (e: Exception) {
         (if (at.folder == HELP.folder) Helping(false) else Problem(e.message ?: e.javaClass.simpleName)) to null
@@ -908,12 +926,13 @@ class MainActivity : ComponentActivity() {
         val fixed = all.filter { it.to == HOME || it.to == Place() }
         val finding = place.folder == FIND.folder || place.from == FIND
         val helping = place.folder == HELP.folder
-        val open = if (finding || helping) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
+        val binned = place.folder == TRASH.folder
+        val open = if (finding || helping || binned) null else all.find { it.to.folder == place.folder } ?: all.find { it.to == INBOX && place.from == INBOX }
         // An empty Inbox stays there only while it's open.
         val empty = (waits ?: 0) == 0
         if (open != null && open !in fixed && !(empty && open.to == INBOX)) prefs.lastSection = open.to.folder
-        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else if (helping) Tab("❓ ${words.help.help}", ink(0xD8D3C8, 0x45434A), HELP) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
-        val here = if (finding || helping) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
+        val third = if (finding) Tab("🔍 ${words.find.find}", ink(0xD8D3C8, 0x45434A), FIND) else if (helping) Tab("❓ ${words.help.help}", ink(0xD8D3C8, 0x45434A), HELP) else if (binned) Tab("🗑️ ${words.trash.trash}", ink(0xD8D3C8, 0x45434A), TRASH) else open?.takeIf { it !in fixed } ?: all.find { it !in fixed && it.to.folder == prefs.lastSection && !(empty && it.to == INBOX) }
+        val here = if (finding || helping || binned) third else open ?: fixed.find { it.to == HOME && place.from == HOME } ?: fixed.last()
         for ((i, t) in (fixed + listOfNotNull(third)).withIndex()) tabs.addView(tab(t.label, t.colour, ink(0x2B2B31, 0xFFFFFF), here = t === here) {
             // Tapped where it's open already, it goes back to the start of its own page.
             if (t !== here) go(t.to) else if (place.note != null) back() else paperScroll.smoothScrollTo(0, 0)
@@ -948,6 +967,7 @@ class MainActivity : ComponentActivity() {
                 taps(t.colour, 8, if (isSelected) C.text else null) { dialog.dismiss(); go(t.to) }
             }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (c > 0) marginStart = dp(8) })
         }, column(if (r > 0) 8 else 0))
+        if (dividers.isNotEmpty()) whole.addView(row("🗑️  ${words.trash.trash}") { dialog.dismiss(); go(TRASH) }, column().apply { marginStart = dp(18); marginEnd = dp(12) })
         whole.addView(row("❓  ${words.help.help}") { dialog.dismiss(); help() }, column().apply { marginStart = dp(18); marginEnd = dp(12); bottomMargin = dp(8) })
         dialog.window?.setGravity(Gravity.BOTTOM)
         dialog.window?.attributes = dialog.window?.attributes?.apply { y = dp(40) }
@@ -1005,6 +1025,7 @@ class MainActivity : ComponentActivity() {
         if (v is Inbox) return inboxPage(v)
         if (v is Finding) return findPage()
         if (v is Helping) return helpPage(v)
+        if (v is Binned) return trashPage(v)
         if (v is Habits) return habitsPage(v)
         (v as? Day)?.from?.let(::backTo)
         dateHeading((v as? Day)?.date ?: LocalDate.now())
@@ -1014,7 +1035,7 @@ class MainActivity : ComponentActivity() {
             is Problem -> message("${words.cantRead}: ${v.why}", words.settings) { settings() }
             is NoNote -> if (v.makes) message(words.noNoteGit, words.makeDay) { change { it.createDay(v.date) } } else message(words.noNote, words.openObsidian) { openObsidian("obsidian://daily?vault=${ScreenText.encode(vaultName().orEmpty())}") }
             is Day -> day(v)
-            Finding, is Habits, is Helping, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
+            Finding, is Binned, is Habits, is Helping, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
         }
     }
 
@@ -2030,7 +2051,7 @@ class MainActivity : ComponentActivity() {
         else if (!m.log) quiet(words.noLog)
         val key = "workouts-${m.month}"
         val some = if (key in opened || m.workouts.size <= WORKOUTS + 1) m.workouts else m.workouts.take(WORKOUTS)
-        for (w in some) page.addView(workoutCard(w, m.log), column(10))
+        for (w in some) page.addView(workoutCard(w, m.log, h), column(10))
         if (some.size < m.workouts.size) page.addView(row("${words.showAll} (${m.workouts.size})", C.accent) { opened += key; redraw(v) }, column())
         h.goals?.let { g ->
             heading(words.goals)
@@ -2291,7 +2312,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** A workout, with how much energy there was for it and how it went, when there is a log to write that in. */
-    private fun workoutCard(w: LoggedWorkout, log: Boolean) = LinearLayout(this).apply {
+    private fun workoutCard(w: LoggedWorkout, log: Boolean, h: HealthPage) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(12), dp(12), dp(12))
         background = shape(Color.TRANSPARENT, 10, line)
@@ -2311,7 +2332,24 @@ class MainActivity : ComponentActivity() {
                 taps(if (n <= (w.energy ?: 0)) C.accent else Color.TRANSPARENT, 22, if (n <= (w.energy ?: 0)) null else edge) { changeWorkout(w, energy = if (n == w.energy) 0 else n) }
             }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
         }, column(8))
+        joins(w, h)?.let { addView(it, column(10)) }
         addView(typedBox("${w.date} ${w.n ?: 0}", words.howItWent, w.words, true) { v, says -> v.changeWorkout(w.date, w.n ?: 0, null, says, w.words, LocalDate.now()) }, column(10))
+    }
+
+    /** What was recorded and a workout of the plan, as one entry of the log: a button to join them, or to change that. */
+    private fun joins(w: LoggedWorkout, h: HealthPage): View? {
+        val note = h.routine?.note ?: return null
+        val names = h.plan.map { it.workout.name }
+        val c = words.course
+        fun join(name: String?) = change { it.joinPlan(note, w, name, LocalDate.now()) }
+        // A workout of the plan written by itself, on a day this app recorded too.
+        w.beside?.let { record -> return names.find { it.equals(w.title, ignoreCase = true) }?.let { own -> pill(c.joinRecord(record), c.joinRecord(record)) { join(own) } } }
+        if (w.record == null || (names.isEmpty() && w.plan == null)) return null
+        val choices = names.filter { it != w.plan }.map { it to it } + listOfNotNull(w.plan?.let { null to c.notJoined })
+        val says = w.plan?.let { "${c.joinedTo}: $it" } ?: c.joinPlan
+        return pill(says, "$says, ${w.title}") {
+            AlertDialog.Builder(this).setTitle(c.joinedTo).setItems(choices.map { it.second }.toTypedArray()) { _, i -> join(choices[i].first) }.setNegativeButton(words.cancel, null).create().asPaper()
+        }
     }
 
     private fun changeWorkout(w: LoggedWorkout, energy: Int) = change { it.changeWorkout(w.date, w.n ?: 0, energy, null, w.words, LocalDate.now()) }
@@ -2940,6 +2978,47 @@ class MainActivity : ComponentActivity() {
             busy(false)
             if (shown !is Inbox) return@launch
             if (links == 0) now() else sure(w.deleteAsk(name), "${w.deleteText}\n\n${w.deleteLinks(links)}", w.delete, ::now)
+        }
+    }
+
+    // --- The trash ----------------------------------------------------------------------------------------------------------------
+
+    /** The deleted notes: each to read, and to put back where it was, or in a folder when that isn't known. */
+    private fun trashPage(v: Binned) {
+        val w = words.trash
+        title("🗑️ ${w.trash}")
+        quiet(if (v.notes.isEmpty()) "${w.empty} ${w.text}" else w.text)
+        some("trash", v.notes, 30, v) { few -> for (n in few) page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            addView(text(n.name, 16f))
+            addView(text(n.was?.let { w.was(place(it.note.substringBeforeLast('/', "")), shortDay(it.at.atZone(java.time.ZoneId.systemDefault()).toLocalDate())) } ?: w.unknown, 13f, soft))
+            val back = if (n.was != null) w.back else w.backIn
+            addView(Flow(this@MainActivity, dp(8)).apply {
+                addView(pill(w.read, "${w.read}: ${n.name}") { readGone(n) })
+                addView(pill(back, "$back ${n.name}") { putBack(n) })
+            }, column(6))
+        }, column(4)) }
+    }
+
+    /** A folder as the person knows it: its section's name, and the folders in it. */
+    private fun place(folder: String) = if (folder.isEmpty()) words.loose else folder.split("/").let { f -> listOf(dividers.find { it.folder == f[0] }?.let(::title) ?: f[0]) + f.drop(1) }.joinToString(" / ")
+
+    private fun putBack(n: Trash.Gone) {
+        fun to(folder: String) {
+            var at = ""
+            change({ say(words.trash.isBack(at.substringAfterLast('/').dropLast(3), place(folder))) }) { at = it.restore(n, folder) }
+        }
+        if (n.was != null) to(n.was.note.substringBeforeLast('/', "")) else pickFolder(words.moves.moveTo(n.name), dividers.filter { it.folder.isNotEmpty() && !it.archive && it.kind != "tasks" }) { _, folder -> to(folder) }
+    }
+
+    private fun readGone(n: Trash.Gone) {
+        val uri = prefs.vaultUri ?: return
+        val w = words.trash
+        lifecycleScope.launch {
+            val says = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).trashedText(n.path) } }.onFailure(::sayWhy).getOrNull() ?: return@launch
+            if (shown !is Binned) return@launch
+            AlertDialog.Builder(this@MainActivity).setTitle(n.name).setMessage(says.trim().ifEmpty { w.blank }).setPositiveButton(if (n.was != null) w.back else w.backIn) { _, _ -> putBack(n) }.setNegativeButton(w.close, null).create().asPaper()
         }
     }
 
@@ -4045,6 +4124,20 @@ class MainActivity : ComponentActivity() {
             heading(words.link.linked)
             some("linked ${v.path}", all, 8, v) { few -> for (n in few) page.addView(row(n.substringAfterLast('/').dropLast(3), C.accent) { follow(v.path, n) }, column()) }
         }
+        // A person's note says it its own way, and a rune's its days.
+        if (week == null && aboutPerson?.takeIf { it.first == v.path }?.second == null) linksHere?.takeIf { it.first == v.path }?.second?.let { all ->
+            val drawn = daysDrawn?.takeIf { it.first == v.path }?.second.orEmpty()
+            val here = all.filter { (_, day) -> day == null || day !in drawn }.map { it.first }
+            if (here.isEmpty()) return@let
+            heading("${words.link.here} (${here.size})")
+            some("here ${v.path}", here, 8, v) { few -> for (n in few) {
+                val name = n.note.substringAfterLast('/').dropLast(3)
+                val section = dividers.filter { it.folder.isNotEmpty() && n.note.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length }?.let(::title)
+                page.addView((if (section == null) row(name) { openFrom(n.note) } else noteRow(section, name) { openFrom(n.note) }).also { r ->
+                    if (n.says.isNotEmpty()) (r as? LinearLayout)?.addView(text(n.says, 14f, soft).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END })
+                }, column())
+            } }
+        }
         (v.closed?.let(words.closed::getValue) ?: words.oddNote.takeIf { v.odd })?.let { page.addView(text(it, 14f, soft), column(20)) }
     }
 
@@ -4674,6 +4767,7 @@ class MainActivity : ComponentActivity() {
     private fun day(d: Day) {
         val chips = Flow(this, dp(8))
         for (h in d.layout.habits) chips.addView(chip(d, h))
+        if (chips.childCount > 0 && d.layout.habits.none { it.property == "rest" }) chips.addView(restChip(d))
         if (chips.childCount > 0) {
             page.addView(LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -4810,11 +4904,12 @@ class MainActivity : ComponentActivity() {
         // Its card says which one.
         // A ring to tick; what only the PC fills in has none, nor a border.
         val mine = h.input != null
-        return text((if (done) "✓ " else if (mine) "○ " else "") + h.name + (if (drawn(d, h).isEmpty()) shown else ""), 15f, if (done) C.ok else if (mine) C.text else soft).apply {
+        val rests = !done && HomePage.rests(h, d.date, HomePage.marks(d.note, emptyList()))
+        return text((if (done) "✓ " else if (rests) "💤 " else if (mine) "○ " else "") + h.name + (if (drawn(d, h).isEmpty()) shown else ""), 15f, if (done) C.ok else if (mine) C.text else soft).apply {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(44)
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            contentDescription = "${h.name}$shown, ${if (done) words.done else words.notDone}"
+            contentDescription = "${h.name}$shown, ${if (done) words.done else if (rests) words.view.rest else words.notDone}"
             taps(if (done) doneFill else if (mine) Color.TRANSPARENT else ink(0xF1ECE0, 0x33333B), 22, if (!mine) null else if (done) C.ok else edge) {
                 when {
                     h.input == null -> say(words.filledByPc)
@@ -4823,6 +4918,18 @@ class MainActivity : ComponentActivity() {
                     else -> askValue(d, h, target)
                 }
             }
+        }
+    }
+
+    /** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
+    private fun restChip(d: Day): View {
+        val on = DayNote.dayOff(d.note)
+        return text((if (on) "💤 " else "○ ") + words.view.rest, 15f, if (on) C.text else soft).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(44)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            contentDescription = "${words.view.rest}, ${if (on) words.fields.yes else words.fields.no}"
+            taps(if (on) ink(0xF1ECE0, 0x33333B) else Color.TRANSPARENT, 22, edge) { change { it.changeDay(d.date) { t -> DayNote.withDayOff(t, !on) } } }
         }
     }
 
@@ -5082,16 +5189,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun askWho(title: String, hint: String?, now: With?, repeats: Boolean, onSave: (With?) -> Unit) {
+    private fun askWho(title: String, hint: String?, now: With?, repeats: Boolean, other: Pair<String, () -> Unit>? = null, onSave: (With?) -> Unit) {
         val who = WhoPen(now, repeats)
-        ask("${words.with} · $title", hint, who.field, who.rest) { who.value().let { if (it != now) onSave(it) } }
+        ask("${words.with} · $title", hint, who.field, who.rest, other = other) { who.value().let { if (it != now) onSave(it) } }
     }
 
     /** Changes a task's words, its day and who it's with, in its list's note: the PC sends the first two to Google. */
     private fun editTask(t: ListTask) {
         val w = words.taskPen
-        if (t.from != null) return say(w.inNote(t.from))
-        if (t.repeats || t.list.isEmpty()) return askWho(t.title, w.repeats.takeIf { t.repeats }, t.with, t.repeats) { to -> change { it.taskWho(t, to) } }
+        val delete = w.delete to { sure(w.deleteAsk, "${t.title}\n\n${w.deleteText}", w.delete) { change({ say(w.deleted(t.title)) }) { it.deleteTask(t) } } }
+        if (t.from != null) return AlertDialog.Builder(this).setTitle(t.title).setMessage(w.inNote(t.from)).setNeutralButton(delete.first) { _, _ -> delete.second() }.setNegativeButton(words.cancel, null).create().asPaper()
+        if (t.repeats || t.list.isEmpty()) return askWho(t.title, w.repeats.takeIf { t.repeats }, t.with, t.repeats, delete.takeIf { !t.repeats }) { to -> change { it.taskWho(t, to) } }
         val who = WhoPen(t.with, false)
         val first = t.due?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         var due = first
@@ -5103,7 +5211,7 @@ class MainActivity : ComponentActivity() {
             addView(who.field, column())
             addView(who.rest, column(4))
         }
-        ask(w.title, null, title, more) {
+        ask(w.title, null, title, more, other = delete) {
             val with = who.value()
             if (title.text.toString() != t.raw || due != first || with != t.with)
                 change({ if (due != first) say(due?.let { w.moved(longDay(it)) } ?: w.dayless) }) { it.changeList(t.list) { note -> TaskPage.changed(note, t, title.text.toString(), due, with) } }
@@ -5202,7 +5310,7 @@ class MainActivity : ComponentActivity() {
         return row to ::fill
     }
 
-    private fun ask(title: String, hint: String?, field: EditText, below: View? = null, /** False keeps the window open, with what is wrong said in it. */ check: () -> Boolean = { true }, onSave: () -> Unit) {
+    private fun ask(title: String, hint: String?, field: EditText, below: View? = null, /** False keeps the window open, with what is wrong said in it. */ check: () -> Boolean = { true }, /** One more button, which closes the window. */ other: Pair<String, () -> Unit>? = null, onSave: () -> Unit) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(8), dp(22), 0)
@@ -5211,7 +5319,7 @@ class MainActivity : ComponentActivity() {
             below?.let { addView(it, column(8)) }
         }
         val dialog = AlertDialog.Builder(this).setTitle(title).setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton(words.save, null).setNegativeButton(words.cancel, null).create()
+            .setPositiveButton(words.save, null).setNegativeButton(words.cancel, null).apply { other?.let { (name, act) -> setNeutralButton(name) { _, _ -> act() } } }.create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.asPaper()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (check()) { dialog.dismiss(); onSave() } }
@@ -5299,6 +5407,7 @@ class MainActivity : ComponentActivity() {
         private val INBOX = Place("*inbox")
         private val HABITS = Place("*habits")
         private val HELP = Place("*help")
+        private val TRASH = Place("*trash")
         /** How long after the last letter the search begins, in milliseconds. */
         const val TYPING = 300L
         val COLOURS = listOf(

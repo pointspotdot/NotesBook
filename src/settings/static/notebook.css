@@ -159,6 +159,8 @@ a.row[href]:hover { background: var(--hover); }
 .chips li > button:hover { background: var(--hover); }
 .chips form input { width: 110px; height: 28px; padding: 0 8px; }
 .chips form button { padding: 2px 8px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; }
+.chips li.rest-day { border-style: dashed; }
+.chips li.rest-day.on { border-style: solid; background: var(--hover); }
 .chips li.done { border-color: var(--done); background: var(--done-bg); }
 .said { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 8px; }
 .said input { width: 220px; }
@@ -681,6 +683,7 @@ li > .links { padding: 4px 4px 14px; }
 .screens[data-part="review"] :is(#screen-structure > :is(h1, p.muted), #structure-form > .group:not([data-group="review"]), .group[data-group="review"] > summary) { display: none; }
 .screens:not([data-part=""]) #screen-general > :is(h1, p.muted), .screens:not([data-part=""]) .group-tools { display: none; }
 .screens[data-part="phone"] :is(#general-form > .group:not([data-group="phone"]), #screen-general > .group) { display: none; }
+.screens[data-part="backup"] :is(#general-form > .group:not([data-group="backup"]), #screen-general > .group) { display: none; }
 .screens[data-part="move"] #screen-general > :not(#general-move) { display: none; }
 /* The first page: how things are, and what to do. */
 .screens .verdict { margin-top: 18px; padding: 16px 20px; border: 1px solid var(--line); border-left: 5px solid var(--warn); border-radius: 8px; }
@@ -911,6 +914,7 @@ li > .links { padding: 4px 4px 14px; }
   .workouts, .said-lines { margin: 0 0 10px; padding: 0; list-style: none; }
   .said-lines li { padding: 5px 0; overflow-wrap: anywhere; }
   .workout { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .plan-join { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0; }
   .workout-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   .energy { display: flex; align-items: center; gap: 4px; margin-left: auto; }
   .energy button { width: 32px; height: 32px; margin-left: 2px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: none; color: inherit; font-size: 14px; cursor: pointer; }
@@ -1195,3 +1199,13 @@ li > .links { padding: 4px 4px 14px; }
   .person-facts:not(form) p:not(:first-child) { display: none; }
   .person-card > .plain { top: 4px; right: 0; }
 }
+/* The trash: each note's name and where it was, and what it says when asked. */
+.screens .trash-list { margin: 0 0 16px; padding: 0; list-style: none; }
+.screens .trash-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.screens .trash-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.screens .trash-name { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.screens .trash-name > span { display: block; }
+.screens .trash-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.screens .trash-text { max-height: 340px; margin: 10px 0 4px; padding: 12px 16px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: 15px/1.5 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.screens .trash-back:empty { display: none; }
+.screens .trash-back { outline: 0; }

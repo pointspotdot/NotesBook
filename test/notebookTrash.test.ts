@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { loadConfig } from '../src/config.ts';
-import { deleteNote, linksTo, undoDelete } from '../src/notebookTrash.ts';
+import { deleteNote, linksTo, restoreNote, trashed, trashedText, undoDelete } from '../src/notebookTrash.ts';
 
 const NOW = new Date(2026, 11, 23, 12);
 let dir: string;
@@ -65,4 +65,42 @@ test('what NotesBook finds by its name stays, and only the trash gives a note ba
   const wrong = [['../out.md', 'Wool.md'], ['.obsidian/a.md', 'Wool.md'], ['Ideas/a.md', '../Ideas/Wool.md'], ['Ideas/a.md', 'None.md'], ['Ideas\\..\\..\\a.md', 'Wool.md'], [undefined, 'Wool.md']];
   for (const [note, trash] of wrong) await assert.rejects(undoDelete(c(), { note, trash }), /not in the trash/);
   assert.equal(there('.trash/Wool.md'), true);
+});
+
+test('the trash says where each note was, and gives it back later, there or in another folder', async () => {
+  const text = await read('Ideas/Wool.md');
+  await deleteNote(c(), { note: 'Ideas/Wool.md' }, NOW);
+  await deleteNote(c(), { note: 'Crafts/Hat.md' }, new Date(2026, 11, 24, 12));
+  // The phone's, one Obsidian put there with its folder, and what isn't a note.
+  await write('.trash/Yarn 2.md', 'yarn');
+  await write('.trash/notesbook-from-phone.txt', '2026-12-25T10:00:00Z\tYarn 2.md\tCrafts/Yarn.md\nbroken\n2026-12-25T10:00:00Z\tWool.md\t../out.md\n');
+  await write('.trash/Old/Loose.md', 'loose');
+  await write('.trash/photo.png', 'x');
+  assert.deepEqual((await trashed(c())).map((n) => [n.name, n.trash, n.note]), [['Yarn', 'Yarn 2.md', 'Crafts/Yarn.md'], ['Hat', 'Hat.md', 'Crafts/Hat.md'], ['Wool', 'Wool.md', 'Ideas/Wool.md'], ['Loose', 'Old/Loose.md', null]]);
+  assert.equal(await trashedText(c(), 'Wool.md'), text);
+
+  await fs.rmdir(path.join(vault, 'Ideas'));
+  assert.deepEqual(await restoreNote(c(), { trash: 'Wool.md' }), { note: 'Ideas/Wool.md' });
+  assert.equal(await read('Ideas/Wool.md'), text);
+  assert.deepEqual(await restoreNote(c(), { trash: 'Yarn 2.md' }), { note: 'Crafts/Yarn.md' });
+  await assert.rejects(restoreNote(c(), { trash: 'Old/Loose.md' }), /Choose where/);
+  for (const folder of ['..', 'Templates', 'None', '']) await assert.rejects(restoreNote(c(), { trash: 'Old/Loose.md', folder }), /folder is not in the vault/, folder);
+  assert.deepEqual(await restoreNote(c(), { trash: 'Old/Loose.md', folder: 'Ideas' }), { note: 'Ideas/Loose.md' });
+  assert.deepEqual((await trashed(c())).map((n) => n.name), ['Hat']);
+  for (const trash of ['Wool.md', '../Ideas/Wool.md', 'photo.png', undefined]) {
+    await assert.rejects(restoreNote(c(), { trash }), /not in the trash/);
+    await assert.rejects(trashedText(c(), trash), /not in the trash/);
+  }
+});
+
+test('put back beside a new note with its name, it gets a number; a note of no folder goes back to none', async () => {
+  await write('Top.md', 'top');
+  for (const note of ['Ideas/Wool.md', 'Top.md']) await deleteNote(c(), { note }, NOW);
+  await write('Ideas/Wool.md', 'new');
+  assert.deepEqual(await restoreNote(c(), { trash: 'Wool.md' }), { note: 'Ideas/Wool 2.md' });
+  assert.equal(await read('Ideas/Wool.md'), 'new');
+  assert.deepEqual(await restoreNote(c(), { trash: 'Top.md' }), { note: 'Top.md' });
+  assert.deepEqual(await fs.readdir(path.join(vault, '.trash')), [], 'nothing of NotesBook’s is left there');
+  await fs.rmdir(path.join(vault, '.trash'));
+  assert.deepEqual(await trashed(c()), []);
 });

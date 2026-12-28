@@ -50,8 +50,8 @@ function all(language: 'en' | 'pt') {
 
 test("people's own words find the place, and the question", () => {
   const cases = {
-    en: { 'dark mode': 'look', colours: 'look', 'hide a divider': 'look', password: 'accounts', 'add account': 'accounts', google: 'accounts', linear: 'linear', 'api key': 'linear', reminders: 'notifications', android: 'phone', backup: 'general/move', templates: 'templates', syncthing: 'general/phone', errors: 'log', 'google calendar': 'calendars', streak: 'habits', phone: 'phone', language: 'look' },
-    pt: { 'modo escuro': 'look', cores: 'look', lingua: 'look', 'esconder separador': 'look', 'palavra-passe': 'accounts', 'juntar conta': 'accounts', google: 'accounts', linear: 'linear', 'chave api': 'linear', notificacoes: 'notifications', android: 'phone', 'cópia de segurança': 'general/move', modelos: 'templates', sincronizacao: 'general/phone', erros: 'log', calendario: 'calendars', telemovel: 'phone' },
+    en: { 'dark mode': 'look', colours: 'look', 'hide a divider': 'look', password: 'accounts', 'add account': 'accounts', google: 'accounts', linear: 'linear', 'api key': 'linear', reminders: 'notifications', android: 'phone', backup: 'general/backup', 'other computer': 'general/move', templates: 'templates', syncthing: 'general/phone', errors: 'log', 'google calendar': 'calendars', streak: 'habits', phone: 'phone', language: 'look' },
+    pt: { 'modo escuro': 'look', cores: 'look', lingua: 'look', 'esconder separador': 'look', 'palavra-passe': 'accounts', 'juntar conta': 'accounts', google: 'accounts', linear: 'linear', 'chave api': 'linear', notificacoes: 'notifications', android: 'phone', 'cópia de segurança': 'general/backup', 'outro computador': 'general/move', modelos: 'templates', sincronizacao: 'general/phone', erros: 'log', calendario: 'calendars', telemovel: 'phone' },
   };
   for (const language of ['en', 'pt'] as const) {
     const { places } = all(language);

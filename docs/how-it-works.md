@@ -62,11 +62,14 @@ day's events and its tasks side by side (with the snippet: two columns, one on a
   1, 2, 4… minutes.
 - **Events** that are over are struck through, and the next one is marked ▶, as of the last refresh. An event with a
   note links to it.
+- **Birthdays** in the notes of your people folder are among the events on their day, with 🎂 and the age when the note
+  has the year: `**all day** · [[People/Ana|🎂 Ana turns 34]] · *Birthdays*`. Nothing goes to Google Calendar. When one of
+  your calendars has that birthday as an all-day event already, with the same name, only that one shows.
 - **People:** `@[[Ana]]` after an event's title, `Dentist @[[Ana]] · *Personal*`, says who it's with. NotesBook keeps it
   on that line, and gives it to the next times of an event that repeats; `@1×` after the names keeps them for this time
   only. Nothing is written in Google Calendar, and its guests aren't read. The person doesn't count as having been there
   until you say so, in **Who with**.
-- **Tasks:** overdue first, then today's. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
+- **Tasks:** overdue first, then today's, and in each the ones done go to the end at the next refresh. 🔁 marks a task from a list synced as recurring. `%%t7%%` is a short task
   ID, hidden in reading view. Ticking works inside the callout, on the PC and the phone.
 - **In progress:** what the day is on, as small cards in one callout: the notes its lists link to. Media: the media
   notes in `reading`, `watching`, `playing` and `listening` (whatever their status: a book finished that day too), the
@@ -275,7 +278,7 @@ styles like the Home's:
   its day. Only when there are some;
 - **🧹 To clear:** the inbox and each calendar's notes folder, with how many notes wait in each, and the overdue tasks
   from every synced account;
-- **📅 Next week:** a line a day with its events (their times, linked to their notes); an event with the same title
+- **📅 Next week:** a line a day with its events (their times, linked to their notes) and the birthdays; an event with the same title
   and times on four days or more is listed once, after the days ("🔁 18:00–18:15 Call · every day");
 - **🧶 Stalled projects:** the projects in progress whose note hasn't changed for more than 30 days (see
   [Projects](projects.md)), the longest first, each with its last update and where you left off, a field to write an
@@ -319,7 +322,8 @@ in callouts the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippe
 - **🎯 Habits:** each habit at a glance, a character a day for a month (as in the weekly review) or a bar a month for
   a year, as high as the share of days done (· for a month with no daily notes). Then the days done, a number habit's
   average, and its longest run of days done, like "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · best 6 days in a row" (for a habit
-  with a weekly goal, the whole weeks in the period that met it, and the longest run of them);
+  with a weekly goal, the whole weeks in the period that met it, and the longest run of them). When your daily notes
+  began inside the period, the days count from the first one, and the numbers at the top say since when;
 - **✅ Tasks done:** the tasks completed in the period, by list, from every account that syncs tasks (for a year, also
   the month with the most). A task ticked in a note counts once it has been sent to Google; with no account syncing
   tasks, there's no such part;

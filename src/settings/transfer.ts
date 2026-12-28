@@ -2,7 +2,7 @@
 // Moving the settings to another PC: an export file with NotesBook's settings and, to compare, the vault's Obsidian
 // settings (its core plugins, community plugins and each plugin's settings).
 //
-// What stays on each PC: the vault folder, the APK folder and the state folder (paths on this PC), and the Google
+// What stays on each PC: the vault folder, the APK folder, the backup folder and the state folder (paths on this PC), and the Google
 // sign-ins (never in the settings). The OAuth client secret is only in the file when asked for. Importing replaces
 // NotesBook's settings and keeps this PC's own; it never writes Obsidian's settings: it lists how this vault's differ.
 
@@ -17,7 +17,7 @@ export const EXPORT_FORMAT = 1;
 
 /** Settings that belong to this PC: never exported, and an import keeps this PC's. */
 // The TMDB key is this PC's too: a secret, never written into an export file.
-export const LOCAL_FIELDS = ['vaultPath', 'apkFolder', 'stateDir', 'tmdbKey', 'igdbKey'] as const;
+export const LOCAL_FIELDS = ['vaultPath', 'apkFolder', 'backupFolder', 'stateDir', 'tmdbKey', 'igdbKey'] as const;
 
 /** What a value is replaced with when its name says it's a secret (a token, a password, a key). */
 export const HIDDEN = '(hidden)';

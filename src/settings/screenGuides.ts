@@ -18,8 +18,10 @@ export const SCREEN_GUIDES: Record<string, { label?: string; sections: Section[]
   obsidian: { sections: [['questions', 'How do I connect the notebook to Obsidian?'], ['obsidian', 'Your day'], ['obsidian', 'What you can type'], ['obsidian', 'What to leave alone'], ['obsidian-settings', 'What the notebook does, and what you do'], ['obsidian-settings', 'Community plugins']] },
   look: { sections: [['questions', 'How do I hide a section?'], ['notebook', 'The page of each section'], ['notebook', 'The sections'], ['questions', 'What can I do on each page?'], ['questions', "Why can't I find a folder among the sections?"]] },
   templates: { sections: [['questions', 'How do I make a template of my own?'], ['questions', 'How do I make new notes start from a template?']] },
+  trash: { sections: [['questions', 'How do I get a deleted note back?'], ['notebook', 'The trash']] },
   advanced: { sections: [['questions', "Something isn't working. Where do I start?"], ['questions', 'How do I move to another PC?']] },
   'general/phone': { sections: [['questions', "Why isn't a note on my phone yet?"], ['phone-app', 'How the vault reaches the phone']] },
+  'general/backup': { sections: [['questions', 'How do I keep a backup of my notes?'], ['settings', 'A backup of the vault']] },
   'general/move': { sections: [['questions', 'How do I move to another PC?'], ['settings', 'Moving to another PC']] },
   welcome: {
     label: 'Getting started',

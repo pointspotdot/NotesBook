@@ -182,11 +182,20 @@ export interface PlannedWorkout extends PlanWorkout {
   done?: { date: string; energy?: number };
 }
 
+/**
+ * The workout of the plan an entry of the log is, by its title: the workout's name, alone or before what the phone recorded
+ * ("Legs · Strength training 45 min"). With two that fit, the longer name.
+ */
+export function workoutOf<T extends { name: string }>(plan: T[], title: string): T | undefined {
+  const said = fold(title);
+  return plan.filter((w) => said === fold(w.name) || said.startsWith(`${fold(w.name)} · `)).sort((a, b) => b.name.length - a.name.length)[0];
+}
+
 /** The plan with what of it is in the log this week. */
 export function planWeek(plan: PlanWorkout[], entries: { date: string; routine: string; energy?: number }[], today: string): PlannedWorkout[] {
   const week = new Set(weekOf(today));
   return plan.map((w) => {
-    const last = entries.filter((e) => week.has(e.date) && e.date <= today && fold(e.routine) === fold(w.name)).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const last = entries.filter((e) => week.has(e.date) && e.date <= today && fold(workoutOf(plan, e.routine)?.name ?? '') === fold(w.name)).sort((a, b) => b.date.localeCompare(a.date))[0];
     return { ...w, ...(last ? { done: { date: last.date, ...(last.energy ? { energy: last.energy } : {}) } } : {}) };
   });
 }

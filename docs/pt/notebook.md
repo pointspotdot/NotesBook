@@ -131,7 +131,8 @@ Clica no nome de uma parte para a dobrares. Uma nota aberta a partir do Início 
 
 As listas que escolheste em **Definições → Contas → Google → Tarefas**, juntas: atrasadas, hoje, a seguir e sem data. Marca uma
 tarefa, ou escreve uma nova com a lista e o dia: **Hoje**, **Amanhã**, **Próxima semana** (a segunda-feira), **Sem data**
-ou **Outro dia**. As duas coisas vão para o Google na próxima atualização.
+ou **Outro dia**. As duas coisas vão para o Google na próxima atualização. Uma tarefa que marcas passa para o fim da sua
+parte, aqui e no **Hoje**.
 
 Cada lista tem uma cor, a mesma aqui e no **Hoje**. Os botões no topo mostram uma lista sozinha, com quantas tarefas ainda
 tem. O dia está à direita de cada tarefa, a vermelho quando já passou.
@@ -214,6 +215,12 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
   plano que muda de poucas em poucas semanas, vê [Um plano de treinos em blocos](#um-plano-de-treinos-em-blocos).
 - **O mês:** cada dia com os treinos, os passos e o sono. Em cada treino, escolhe a energia de 1 a 5 e escreve como correu:
   vai para o registo de treinos.
+- **Um treino do plano que o telemóvel registou:** na lista do mês, escolhe o treino do plano em **Unir a um treino do
+  plano…**. Os dois passam a ser uma só entrada do registo de treinos, com os exercícios do treino, e o plano conta-o como
+  feito. Se já tinhas escolhido **Fiz este treino**, o que lá escreveste fica: o botão é então **Unir a**, com o que o
+  telemóvel registou, ou as duas entradas passam a uma. **Não é do plano** volta a separá-los. Une-se tudo o que o telemóvel
+  registou nesse dia, também uma caminhada. No Obsidian, escreve o nome do treino no título da entrada, antes do que o
+  telemóvel registou: `### 2026-12-09 · Pernas · Strength training 45 min`.
 - **As notas do mês:** as medidas e como te sentiste, quando tens uma nota mensal com essas partes.
 - **Medicação:** **+ Mudança** aponta o que começaste, paraste ou mudaste, com o dia.
 - **Consultas:** **+ Consulta** cria a nota, com o dia e, se quiseres, a hora, a duração e o local. O que queres
@@ -274,7 +281,8 @@ os títulos dos treinos em `###` dentro de **Atual**.
 ## Pessoas
 
 Um cartão para cada pessoa, com o aniversário, como se conheceram e a última vez que estiveram juntas. **+ Pessoa** cria um,
-e **Mudar** corrige-o. Os próximos aniversários estão no topo.
+e **Mudar** corrige-o. Os próximos aniversários estão no topo, e cada um aparece no seu dia na agenda de **Hoje**, no resumo
+da manhã e na revisão semanal da semana anterior.
 
 Os dias em comum vêm de **Com quem**, na página Hoje. Abre uma pessoa para veres todos os dias, e as notas que falam dela.
 
@@ -340,7 +348,8 @@ O Hoje tem os hábitos, o texto da nota do dia, os eventos e as tarefas do dia, 
 escreves aqui vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atualização.
 
 - **Hábitos:** clica num para o marcares, ou para escreveres o número. O que tiras ou escreves em cada dia tem um campo só
-  dele.
+  dele. **Dia de descanso**, a seguir a eles, é para um dia de doença ou uma viagem: um hábito por fazer nesse dia não
+  interrompe a sequência. Clica outra vez para voltares atrás.
 - **O texto do dia:** as tuas notas sobre o dia, guardadas à medida que escreves.
 - **Agenda e Tarefas:** clica no título para fechares uma parte, e outra vez para a abrires. Fechada, diz quantos eventos
   ainda decorrem ou estão para vir, ou quantas tarefas faltam. O que viste, leste e jogaste também fecha. O NotesBook
@@ -420,7 +429,12 @@ o cursor está lá. O que escreves fica guardado um instante depois de parares, 
 As teclas, enquanto escreves: **Alt+Enter** abre a ligação onde está o cursor, **Tab** e **Shift+Tab** põem uma linha de uma lista
 mais para dentro ou para fora, e numa tabela **Tab** passa à célula seguinte e **Enter** à de baixo.
 
-No fim de uma nota, menos no Hoje, estão aquelas a que ela se liga. Se a nota mudou de nome ou foi eliminada noutro lado
+No fim de uma nota, menos no Hoje, estão aquelas a que ela se liga, e depois as **notas que ligam a esta**, cada uma com as
+palavras à volta da ligação: a nota de um cachecol aparece na da lã. Só contam as ligações que escreves, ou que pões numa
+propriedade, e não as das partes que o NotesBook preenche sozinho. A ficha de uma pessoa tem **Nestas notas** em vez disto. No
+Obsidian, o plugin **Backlinks** mostra o mesmo, sem nada para configurar: é um dos plugins principais dele.
+
+Se a nota mudou de nome ou foi eliminada noutro lado
 enquanto escrevias, **Repor a nota** volta a criá-la com o teu texto, e **Deixar ir** deixa-a assim.
 
 ## Imagens, PDFs e ficheiros
@@ -451,13 +465,29 @@ Abre a nota e escolhe **⋯**:
   outras notas tiverem ligações para ela, diz quantas: essas ligações ficam, mas sem destino. As fotografias e os
   ficheiros dela ficam onde estão.
 
-O NotesBook nunca esvazia o lixo. Para recuperares uma nota mais tarde, tira-a de `.trash` no Explorador de Ficheiros: nem
-o Obsidian nem o caderno mostram essa pasta. O Obsidian também a usa, quando nas definições dele os ficheiros apagados vão
-para o lixo do vault.
+Para recuperares uma nota mais tarde, vê [O lixo](#o-lixo).
 
 Se já houver uma nota com esse nome nesse sítio, nada muda, e o caderno avisa. Algumas notas ficam com o nome e o sítio que
 têm, porque é por eles que o NotesBook as encontra: as notas do dia, os modelos, as revisões, a nota de um jogo de mesa e
 outras assim.
+
+## O lixo
+
+O **Lixo**, em **Mais**, tem as notas eliminadas, as últimas primeiro, e diz onde cada uma estava. Também está em
+**Definições → Avançado → Lixo**, mesmo para quando escreves as notas no Obsidian.
+
+- **Ler** mostra o que a nota diz, antes de decidires.
+- **Repor** leva-a para onde estava, e volta a fazer a pasta se já não existir. Se entretanto houver uma nota nova com o mesmo
+  nome, a que volta fica com um número: nada é escrito por cima. As ligações para ela voltam a funcionar.
+- **Repor em…** pede um separador ou uma pasta: o NotesBook não sabe onde a nota estava, por ter sido eliminada no Obsidian,
+  por exemplo, ou antes de o NotesBook guardar isso.
+
+As notas que eliminas no Obsidian também lá estão, quando nas definições dele os ficheiros apagados vão para o lixo do vault (a
+pasta `.trash`). O próprio Obsidian não mostra essa pasta. As imagens e os outros ficheiros eliminados no Obsidian não
+aparecem: tira-os de `.trash` no Explorador de Ficheiros.
+
+O NotesBook nunca esvazia o lixo. Para eliminares uma nota de vez, apaga-a de `.trash` no Explorador de Ficheiros. Os dois
+ficheiros pequenos que lá estão, `notesbook-from-pc.txt` e `notesbook-from-phone.txt`, dizem onde cada nota estava.
 
 ## Procurar
 

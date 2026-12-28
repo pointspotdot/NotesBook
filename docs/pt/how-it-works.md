@@ -66,11 +66,14 @@ e as tarefas lado a lado (com o snippet: duas colunas, uma no telemóvel ou numa
   ao fim de 1, 2, 4… minutos.
 - **Os eventos** que já acabaram ficam riscados, e o próximo tem um ▶, à hora da última atualização. Um evento com
   nota tem uma ligação para ela.
+- **Os aniversários** que estão nas notas da pasta das pessoas aparecem entre os eventos do seu dia, com 🎂 e a idade
+  quando a nota tem o ano: `**dia todo** · [[Pessoas/Ana|🎂 Ana faz 34 anos]] · *Aniversários*`. Nada vai para o Google
+  Calendar. Se um dos teus calendários já tiver esse aniversário como evento de dia todo, com o mesmo nome, só aparece esse.
 - **Pessoas:** `@[[Ana]]` a seguir ao título de um evento, `Dentista @[[Ana]] · *Personal*`, diz com quem é. O NotesBook
   mantém-no nessa linha, e dá-o às próximas vezes de um evento que se repete; `@1×` a seguir aos nomes deixa-os só para
   esta vez. Nada é escrito no Google Calendar, e os convidados de lá não são lidos. A pessoa não conta como tendo lá
   estado até o dizeres, em **Com quem**.
-- **As tarefas:** primeiro as atrasadas, depois as de hoje. 🔁 marca uma tarefa de uma lista sincronizada como
+- **As tarefas:** primeiro as atrasadas, depois as de hoje, e em cada parte as feitas passam para o fim na próxima atualização. 🔁 marca uma tarefa de uma lista sincronizada como
   repetida. `%%t7%%` é um ID curto da tarefa, escondido na vista de leitura. Marcar funciona dentro da caixa, no PC e
   no telemóvel.
 - **Em curso:** o que o dia tem em mãos, em cartões pequenos numa só caixa: as notas a que as listas dele ligam. Os
@@ -292,8 +295,8 @@ escreve um resumo da semana, posto em dia até o domingo acabar, em caixas a que
   o dia. Só quando há alguma;
 - **🧹 Para arrumar:** a Inbox e a pasta de notas de cada calendário, com quantas notas esperam em cada uma, e as
   tarefas atrasadas de todas as contas sincronizadas;
-- **📅 Próxima semana:** uma linha por dia com os eventos (as horas, com ligação para as notas); um evento com o mesmo
-  título e as mesmas horas em quatro dias ou mais aparece uma vez, depois dos dias ("🔁 18:00–18:15 Call · todos os
+- **📅 Próxima semana:** uma linha por dia com os eventos (as horas, com ligação para as notas) e os aniversários; um evento
+  com o mesmo título e as mesmas horas em quatro dias ou mais aparece uma vez, depois dos dias ("🔁 18:00–18:15 Call · todos os
   dias");
 - **🧶 Projetos parados:** os projetos em curso cuja nota não muda há mais de 30 dias (vê [Projetos](projects.md)), os
   parados há mais tempo primeiro, cada um com a última atualização e onde paraste, um campo para escreveres uma
@@ -341,7 +344,8 @@ aspeto das da Home:
 - **🎯 Hábitos:** cada hábito num relance, um sinal por dia num mês (como na revisão semanal) ou uma barra por mês num
   ano, tão alta como a parte dos dias feitos (· num mês sem notas diárias). Depois os dias feitos, a média num hábito
   de número, e a maior série de dias feitos, como "Read `✓✓✓·✓✓✓·✓✓…` 18/30 · no máximo 6 dias seguidos" (num hábito
-  com meta semanal, as semanas inteiras do período que a cumpriram, e a maior série delas);
+  com meta semanal, as semanas inteiras do período que a cumpriram, e a maior série delas). Quando as tuas notas
+  diárias começaram a meio do período, os dias contam a partir da primeira, e os números no topo dizem desde quando;
 - **✅ Tarefas feitas:** as tarefas concluídas no período, por lista, de todas as contas que sincronizam tarefas (num
   ano, também o mês com mais). Uma tarefa marcada numa nota conta depois de ter sido enviada à Google; sem nenhuma
   conta a sincronizar tarefas, esta parte não existe;

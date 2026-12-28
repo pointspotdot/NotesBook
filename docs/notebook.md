@@ -130,7 +130,7 @@ Click a part's name to fold it. A note opened from Home has **← Home** to go b
 
 The lists you chose in **Settings → Accounts → Google → Tasks**, together: overdue, today, next and without a date. Tick a task,
 or write a new one with its list and its day: **Today**, **Tomorrow**, **Next week** (its Monday), **No date** or
-**Another day**. Both go to Google at the next update.
+**Another day**. Both go to Google at the next update. A task you tick goes to the end of its part, here and in **Today**.
 
 Each list has a colour, the same here and in **Today**. The buttons at the top show one list alone, with how many tasks it
 still has. The day is at the right of each task, in red when it has passed.
@@ -211,6 +211,12 @@ in Obsidian. The one used last comes first.
   that changes every few weeks, see [A training plan in blocks](#a-training-plan-in-blocks).
 - **The month:** each day with its workouts, steps and sleep. For each workout, choose the energy from 1 to 5 and write
   how it went: it goes to the training log.
+- **A workout of the plan that the phone recorded:** in the month's list, choose the plan's workout in **Join to a workout
+  of the plan…**. The two become one entry of the training log, with the workout's exercises, and the plan counts it as
+  done. If you had already chosen **I did this workout**, what you wrote there is kept: the button is then **Join to**, with
+  what the phone recorded, or the two entries become one. **Not from the plan** takes them apart. The day's whole record is
+  joined, also a walk on the same day. In Obsidian, write the workout's name in the entry's heading, before what the phone
+  recorded: `### 2026-12-09 · Legs · Strength training 45 min`.
 - **Notes for the month:** the measurements and how you felt, when you have a monthly note with those parts.
 - **Medication:** **+ Change** writes down what you started, stopped or changed, with its day.
 - **Appointments:** **+ Appointment** makes its note, with the day and, if you want, the hour, how long it takes and the
@@ -271,7 +277,8 @@ headings at `###` under **Current**.
 ## People
 
 A card for each person, with the birthday, how you met and when you were last together. **+ Person** makes one, and
-**Change** corrects it. The next birthdays are at the top.
+**Change** corrects it. The next birthdays are at the top, and each one is in **Today**'s agenda on its day, in the morning
+summary and in the weekly review of the week before.
 
 Being together comes from **Who with**, on the Today page. Open a person to see all the days, and the notes that speak of
 them.
@@ -338,6 +345,8 @@ Today has the habits, the text of the day's note, the day's events and tasks, an
 write here goes to the day's note, and ticked tasks go to Google at the next update.
 
 - **Habits:** click one to tick it, or to write its number. What you draw or write each day has a field of its own.
+  **Rest day**, after them, is for a day ill or a trip: a habit not done on it doesn't break its streak. Click it again to take
+  it back.
 - **The day's text:** your notes on the day, saved as you write.
 - **Agenda and Tasks:** click the title to fold a part, and again to open it. Folded, it says how many events are still on
   or to come, or how many tasks are left to do. What you watched, read and played folds too. NotesBook keeps them as you
@@ -417,7 +426,12 @@ when the cursor is there. What you write is saved a moment after you stop, and t
 The keys, while you write: **Alt+Enter** opens the link where the cursor is, **Tab** and **Shift+Tab** move a line of a list in
 and out, and in a table **Tab** goes to the next cell and **Enter** to the one below.
 
-At the end of a note, except in Today, are the ones it links to. If the note was renamed or deleted somewhere else while you
+At the end of a note, except in Today, are the ones it links to, and then the **notes that link here**, each with the words
+around the link: a scarf's note shows in the wool's. Only the links you write count, or put in a property, and not those in the
+parts NotesBook keeps filled in. A person's note has **In these notes** instead. In Obsidian, **Backlinks** shows the same, with
+nothing to set up: it is a core plugin.
+
+If the note was renamed or deleted somewhere else while you
 wrote, **Put it back** makes it again with your text, and **Let it go** leaves it.
 
 ## Pictures, PDFs and files
@@ -446,11 +460,28 @@ Open the note and choose **⋯**:
 - **Delete:** the note goes to your vault's trash, the `.trash` folder, and **Undo** brings it back for a moment. If other
   notes link to it, it says how many: those links stay, and lead nowhere. Its photos and files stay where they are.
 
-NotesBook never empties the trash. To get a note back later, move it out of `.trash` in File Explorer: Obsidian and the
-notebook don't show that folder. Obsidian uses it too, when **Deleted files** in its settings is the vault's trash.
+To get a note back later, see [The trash](#the-trash).
 
 If there is already a note with that name there, nothing is changed, and it says so. Some notes keep their name and place,
 because NotesBook finds them by it: the daily notes, the templates, the reviews, a tabletop game's own note and the like.
+
+## The trash
+
+**Trash**, behind **More**, has the deleted notes, the last ones first, with where each one was. It is in
+**Settings → Advanced → Trash** too, also for when you write your notes in Obsidian.
+
+- **Read** shows what the note says, before you decide.
+- **Put back** takes it to where it was, and makes the folder again if it's gone. If there is a new note with its name by now,
+  the one that comes back gets a number: nothing is written over. The links to it work again.
+- **Put back in…** asks for a section or a folder: NotesBook doesn't know where the note was, because it was deleted in
+  Obsidian, for example, or before NotesBook kept that.
+
+The notes you delete in Obsidian are there too, when **Deleted files** in its settings is the vault's trash (the `.trash`
+folder). Obsidian itself doesn't show that folder. Pictures and other files deleted in Obsidian aren't listed: take them out of
+`.trash` in File Explorer.
+
+NotesBook never empties the trash. To delete a note for good, delete it from `.trash` in File Explorer. The two small files
+there, `notesbook-from-pc.txt` and `notesbook-from-phone.txt`, say where each note was.
 
 ## Searching
 

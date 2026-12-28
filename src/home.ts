@@ -23,6 +23,7 @@ import { type CalendarEvent, eventsForDay, type GoogleTask, inlineText, linkAlia
 import { addDays, hhmm, localDate, startOfLocalDay, taskDueDate } from './dates.ts';
 import { AuthError } from './google/errors.ts';
 import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
+import { isRestDay } from './habitStats.ts';
 import { dayMaking } from './making.ts';
 import { monthlyNotes } from './monthlyNotes.ts';
 import type { Project } from './projects.ts';
@@ -300,7 +301,7 @@ export interface TodayHabit {
   name: string;
   /** Done today, by the habit's own "done when" rule. */
   done: boolean;
-  /** Today is one of its rest days. */
+  /** Today is one of its rest days, or the day's note says it's one for all. */
   rest: boolean;
   /** Its streak now (days, or weeks with a weekly goal); 0 for none. */
   streak: number;
@@ -310,11 +311,10 @@ export interface TodayHabit {
 /** Each habit on a day, from its note (null: there's none) and the habits' records (habitRecords.ts), for the streaks. */
 export function todayHabits(habits: HabitDef[], note: string | null, date: string, thresholds: Map<string, number>, records: HabitRecord[]): TodayHabit[] {
   const byName = new Map(records.map((r) => [r.name, r]));
-  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   return habits.map((h) => ({
     name: h.name,
     done: note !== null && isDone(h, parseValue(h.type, readProperty(note, h.property)), thresholds),
-    rest: h.restDays?.includes(weekday) ?? false,
+    rest: isRestDay(h, note, date),
     streak: byName.get(h.name)?.current ?? 0,
     weeks: byName.get(h.name)?.weeks ?? false,
   }));

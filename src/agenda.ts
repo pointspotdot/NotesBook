@@ -348,9 +348,9 @@ export function eventLine({ event: e, state, start, since, end }: DayEvent, t: T
   return state === 'over' ? `- ~~${text}~~` : state === 'next' ? `- ▶ ${text}` : `- ${text}`;
 }
 
-/** The day's tasks in order, those from before today apart. */
+/** The day's tasks in order, those from before today apart; in each, the ones done come last. */
 export function dayTasks<T extends AgendaTask>(tasks: T[], today: string): { overdue: T[]; dueToday: T[] } {
-  const sorted = [...tasks].sort((x, y) => x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
+  const sorted = [...tasks].sort((x, y) => Number(x.checked) - Number(y.checked) || x.due.localeCompare(y.due) || x.list.localeCompare(y.list) || x.title.localeCompare(y.title));
   return { overdue: sorted.filter((t) => t.due < today), dueToday: sorted.filter((t) => t.due >= today) };
 }
 

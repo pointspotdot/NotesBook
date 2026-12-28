@@ -11,7 +11,7 @@ import { CYCLE_DAYS, type Cycle, cycleDay, cycleLine, cycleOn, daysBetween, type
 import { addDays, localDate } from './dates.ts';
 import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
 import { followedTask, taskTickedIn } from './habitTasks.ts';
-import { type PlannedWorkout, currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf } from './healthPlan.ts';
+import { type PlannedWorkout, type PlanWorkout, currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf, workoutOf } from './healthPlan.ts';
 import { type HealthDay, healthDays, healthHabits, trainingEntries } from './healthMonth.ts';
 import { texts } from './i18n.ts';
 import { yaml } from './mediaDetails.ts';
@@ -24,7 +24,7 @@ import { inside, itemsOf, under, templateNamed } from './notebookArea.ts';
 import { NoteError } from './noteEditor.ts';
 import { eolOf, inPart, oneLine, partOf, typed, withoutAsides } from './noteParts.ts';
 import { monthPeriod } from './periodReview.ts';
-import { addStubs, monthSessions, previousMonth, stubTitle } from './trainingMonth.ts';
+import { addStubs, monthSessions, previousMonth, recordIn, stubTitle } from './trainingMonth.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { VaultIO } from './vault/io.ts';
 import { habitsNotePath } from './vault/layout.ts';
@@ -261,6 +261,11 @@ export interface Workout {
   n?: number;
   energy?: number;
   words: string;
+  /** What the phone recorded, when this is its entry; and the workout of the plan joined to it. */
+  record?: string;
+  plan?: string;
+  /** What the phone recorded that day, when no entry says it: a workout of the plan written by itself can get it. */
+  beside?: string;
 }
 
 export interface HealthMonth {
@@ -326,10 +331,18 @@ export async function readHealthMonth(c: Config, asked: unknown, now: Date): Pro
     const own = entries.filter((e) => e.date === date);
     const ofDay = sessions.filter((s) => s.date === date);
     const minutes = total(ofDay);
-    if (!own.length) return ofDay.length ? [{ date, title: stubTitle(ofDay), ...(minutes ? { minutes } : {}), words: '' }] : [];
-    // An entry made from the phone's sessions says all of them, also those recorded after it was made.
-    const fromPhone = own.length === 1 && (phone.get(date)?.sessions?.length ?? 0) > 0 && own[0].routine.split(' · ').every((p) => pieces(ofDay).includes(p));
-    return own.map((e, n) => ({ date, title: fromPhone ? stubTitle(ofDay) : e.routine, ...(minutes && own.length === 1 ? { minutes } : {}), n, ...(e.energy ? { energy: e.energy } : {}), words: e.words }));
+    const record = phone.get(date)?.sessions?.length ? stubTitle(ofDay) : undefined;
+    if (!own.length) return ofDay.length ? [{ date, title: stubTitle(ofDay), ...(minutes ? { minutes } : {}), words: '', ...(record ? { record } : {}) }] : [];
+    const splits = own.map((e) => (record ? recordIn(e.routine, pieces(ofDay)) : null));
+    return own.map((e, n) => {
+      const split = splits[n];
+      // An entry made from the phone's sessions says all of them, also those recorded after it was made.
+      const title = split && own.length === 1 ? [split.plan, record].filter(Boolean).join(' · ') : e.routine;
+      return {
+        date, title, ...(minutes && own.length === 1 ? { minutes } : {}), n, ...(e.energy ? { energy: e.energy } : {}), words: e.words,
+        ...(split ? { record } : record && !splits.some(Boolean) ? { beside: record } : {}), ...(split?.plan ? { plan: split.plan } : {}),
+      };
+    });
   });
   let own: MonthNote | null = null;
   for (const m of monthlyNotes(c, month)) {
@@ -471,10 +484,66 @@ export async function planDone(c: Config, body: any, now: Date): Promise<{ note:
 
 /** The log with a workout of the plan in it; once a day. */
 export function planLogged(text: string, date: string, workout: { name: string; exercises: string[] }, day: number | undefined, language: Config['language']): string {
-  if (readEntries(text).some((e) => e.date === date && e.routine === workout.name)) throw new NoteError('This workout is already in the log for this day.');
+  if (readEntries(text).some((e) => e.date === date && workoutOf([workout], e.routine))) throw new NoteError('This workout is already in the log for this day.');
   const next = addStubs(text, [{ date, title: workout.name, cycleDay: day }], texts(language));
   const n = readEntries(next).filter((e) => e.date === date).findIndex((e) => e.routine === workout.name);
   return workout.exercises.length ? trainingSet(next, { date, n, words: workout.exercises.map((e) => `- ${e}`).join('\n'), was: '' }, undefined, language) : next;
+}
+
+/**
+ * A workout of the plan joined to what the phone recorded that day, in one entry: "Legs · Strength training 45 min", with
+ * its exercises before what was written. Without a name, the two are apart again.
+ */
+export async function planJoin(c: Config, body: any, now: Date): Promise<{ note: string; change: (text: string) => string }> {
+  const today = localDate(now);
+  if (!isDate(body?.date) || body.date > today) throw new NoteError('Choose a day up to today.');
+  const divider = await mustBeDivider(c, body?.divider);
+  const note = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  const plan = note ? readPlan((await read(c, note)) ?? '') : [];
+  const month = body.date.slice(0, 7);
+  const log = trainingLogNote(c.vault, month);
+  if ((await read(c, log)) === null) throw new NoteError("This month's training log isn't there yet: it is made at the next refresh.");
+  const sessions = pieces((await phoneMonth(c, month)).get(body.date)?.sessions ?? []);
+  const cycle = await readCycle(c, io(), today);
+  return { note: log, change: (text) => planJoined(text, body, plan, sessions, cycle && cycleDay(cycle, body.date).day, c.language) };
+}
+
+/** The log with the `n`th entry of a day joined to the plan's workout `name`, or to none. `was`: its words, as the page showed them. */
+export function planJoined(text: string, body: any, plan: Pick<PlanWorkout, 'name' | 'exercises'>[], sessions: string[], day: number | undefined, language: Config['language']): string {
+  const n = Number(body?.n ?? 0);
+  const workout = body?.name ? plan.find((w) => w.name === body.name) : undefined;
+  if (!sessions.length || (body?.name && !workout)) throw new NoteError(CHANGED);
+  const record = sessions.join(' · ');
+  const ofDay = () => entriesAt(text).filter((x) => x.date === body.date);
+  if (!ofDay().length && n === 0) text = addStubs(text, [{ date: body.date, title: record, cycleDay: day }], texts(language));
+  const all = ofDay();
+  const e = all[n];
+  if (!e || !same(e.words, body.was)) throw new NoteError(CHANGED);
+  const is = (title: string, w?: { name: string }) => Boolean(w) && fold(title).trim() === fold(w!.name).trim();
+  const split = recordIn(e.routine, sessions);
+  // The record's own entry, or the plan's workout written by itself, which gets the record. No other is touched.
+  if (!split && !is(e.routine, workout)) throw new NoteError(CHANGED);
+  const list = (w?: Pick<PlanWorkout, 'exercises'>) => (w?.exercises.length ? typed(w.exercises.map((x) => `- ${x}`).join('\n')).join('\n') : '');
+  const named = language === 'pt' ? 'Energia' : 'Energy';
+  let words = e.words;
+  let energy = e.energy;
+  let other: (typeof all)[number] | undefined;
+  if (split && !is(split.plan, workout)) {
+    // The exercises of the workout it was joined to go with it, unless they were corrected.
+    const its = list(plan.find((w) => is(split.plan, w)));
+    if (its && `${words}\n`.startsWith(`${its}\n`)) words = words.slice(its.length).trim();
+    // The same workout said to be done, in an entry of its own: the two become one.
+    other = all.find((x) => x !== e && is(x.routine, workout));
+    const more = other?.energy && energy && other.energy !== energy ? `${named}: ${other.energy}/5` : '';
+    words = [other ? other.words : list(workout), more, words].filter(Boolean).join('\n');
+    energy ??= other?.energy;
+  }
+  const lines = text.split(/\r?\n/);
+  const said = e.energyAt >= 0 ? [lines[e.energyAt].replace(ENERGY, (_, before) => `${before}${energy ?? ''}`)] : energy ? [`${named}: ${energy}/5`] : [];
+  const entry = [`### ${e.date} · ${workout ? `${workout.name} · ` : ''}${record}`, ...said, ...(words ? words.split('\n') : []), ''];
+  const cuts = [{ at: e, to: entry }, ...(other ? [{ at: other, to: [] as string[] }] : [])].sort((a, b) => b.at.from - a.at.from);
+  for (const { at, to } of cuts) lines.splice(at.from, at.to - at.from, ...to);
+  return lines.join(eolOf(text));
 }
 
 export async function readHealth(c: Config, folder: string, month: unknown, now: Date): Promise<HealthPage> {

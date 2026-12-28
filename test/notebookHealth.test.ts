@@ -8,7 +8,7 @@ import { healthInput, renderHealth } from '../src/healthMonth.ts';
 import { afterEach, beforeEach, test } from 'node:test';
 import { type Config, validateConfig } from '../src/config.ts';
 import { dividerPages, search } from '../src/notebook.ts';
-import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, periodDays, planChange, planDone, planStart, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
+import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, periodDays, planChange, planDone, planJoin, planJoined, planStart, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
 import { cycleDay, cycleOf } from '../src/cycle.ts';
 import { notesbookFileContent } from '../src/vault/notesbookFile.ts';
 import { phoneFiles } from '../src/vault/roles.ts';
@@ -22,6 +22,8 @@ const write = async (note: string, text = '') => {
   await fs.writeFile(path.join(vault, note), text);
 };
 const LOG = '# Training\n\n%%\n### 2027-03-01 · Example\nEnergy: 3/5\n%%\n\n### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \n\n### 2027-03-05 · Routine A\nEnergy: 4/5\nHeavy, but fine.\n';
+
+const PLAN = [{ name: 'Legs', exercises: ['Squats · 3 × 10', 'Lunges'] }, { name: 'Rest', exercises: [] }];
 
 beforeEach(async () => {
   vault = await fs.mkdtemp(path.join(os.tmpdir(), 'nb-health-'));
@@ -84,8 +86,8 @@ test('the month: its workouts with what the log says of them, and the month befo
   const m = await readHealthMonth(c, '', NOW);
   assert.deepEqual([m.sessions, m.minutes, m.before], [4, 69, { month: '2027-02', sessions: 1, minutes: 0 }]);
   assert.deepEqual(m.workouts, [
-    { date: '2027-03-10', title: 'Walking 20 min', minutes: 20, words: '' },
-    { date: '2027-03-09', title: 'Walking 18 min · Walking 31 min', minutes: 49, n: 0, words: '' },
+    { date: '2027-03-10', title: 'Walking 20 min', minutes: 20, words: '', record: 'Walking 20 min' },
+    { date: '2027-03-09', title: 'Walking 18 min · Walking 31 min', minutes: 49, n: 0, words: '', record: 'Walking 18 min · Walking 31 min' },
     { date: '2027-03-05', title: 'Routine A', n: 0, energy: 4, words: 'Heavy, but fine.' },
   ]);
   assert.deepEqual(m.own?.fields, [{ name: 'Weight', value: '60 kg' }, { name: 'Measurements', value: '' }]);
@@ -159,9 +161,9 @@ test('the page the phone app has to make too', async () => {
   const at = (m: string) => ({ training: `${H}/Training/${m} Training.md`, log: `${H}/Phone/${m} Phone log.md`, sleep: `${H}/Phone/${m} Sleep (phone).md`, period: `${H}/Phone/${m} Period (phone).md` });
   const files: Record<string, string> = {
     [at('2027-03').training]: `${LOG}\n### 2027-03-05 - Second\n- Fine\n\n### 2027-03-02\nEnergia : 7 / 5\n\n## Notes\nx\n`,
-    [at('2027-02').training]: '### 2027-02-03 · Routine A\r\nEnergy: 2/5\r\n### 2027-02-28 · Swim · Extra\r\n',
+    [at('2027-02').training]: '### 2027-02-03 · Routine A\r\nEnergy: 2/5\r\n### 2027-02-28 · Swim · Extra\r\n### 2027-02-20 · Legs · Heavy · Run 30 min\r\n### 2027-02-19 · Legs\r\n### 2027-02-19 · Run 9 min\r\n',
     [at('2027-03').log]: '# Log\n\n### 2027-03-09\n- Steps: 9000\n- 09:00–09:18 · Walking · Health · 18 min\n- 18:00–18:31 · Walking · Health · 31 min\n\n### 2027-03-10\n- 08:00–08:20 · Walking · Fast · Health · 20 min\n- Steps: many\n### 2027-03-08\n- something else\n- Passos: 120\n## End\n- 08:00–08:20 · Walking · Health · 20 min\n',
-    [at('2027-02').log]: '### 2027-02-28\n- 07:00–07:40 · Swim · Health · 40 min\n- Steps: 5000\n',
+    [at('2027-02').log]: '### 2027-02-28\n- 07:00–07:40 · Swim · Health · 40 min\n- Steps: 5000\n### 2027-02-20\n- 07:00–07:30 · Run · Health · 30 min\n- 09:00–09:10 · Walking · Health · 10 min\n### 2027-02-19\n- 07:00–07:09 · Run · Health · 9 min\n',
     [at('2027-03').period]: '- 2027-03-02 · period 1 · flow 2\n- 2027-03-03 · no data\n- 2027-03-05 · period 1\n',
     [at('2027-03').sleep]: '- 2027-03-09 · duration 7.5 h\n- 2027-03-08 · no data\n- 2027-03-07 · last 3 · duration 6.25 h\n',
   };
@@ -181,6 +183,18 @@ test('the page the phone app has to make too', async () => {
     try { after = trainingSet(text, to, to.title, language, to.cycle); } catch { /* refused */ }
     return { text, language, ...to, after };
   })));
+  const day = '2027-03-09';
+  const alone = '### 2027-03-09 · Walking 18 min\nEnergy: /5 · Cycle: day \nSunny.\n';
+  const joins = [
+    LOG, LOG.replaceAll('\n', '\r\n'), '# T\n', `${alone}\n### 2027-03-09 · legs\nEnergy: 2/5\n- Squats · 50 kg\n\n### 2027-03-01 · Run\n`,
+    `### 2027-03-09 · Legs\nMine.\n\n${alone.replace('/5', '4/5')}`, '### 2027-03-09 · Legs · Walking 18 min\n- Squats · 3 × 10\n- Lunges\nSunny.\n## End\n', '### 2027-03-09 · Old · Walking 18 min\nEnergia: 3/5\n- Rows\n',
+  ].flatMap((text) => ['Legs', 'Rest', '', 'Gone'].flatMap((name) => [0, 1].flatMap((n) => (['en', 'pt'] as const).map((language) => {
+    const to = { date: day, n, name, was: readEntries(text).filter((e) => e.date === day)[n]?.words ?? '' };
+    const sessions = language === 'en' ? ['Walking 18 min'] : ['Walking 18 min', 'Run 5 min'];
+    let after: string | null = null;
+    try { after = planJoined(text, to, PLAN, sessions, language === 'pt' ? 12 : undefined, language); } catch { /* refused */ }
+    return { text, language, ...to, sessions, cycle: language === 'pt' ? 12 : null, after };
+  }))));
   const period = ['2027-01-03', '2027-01-04', '2027-01-07', '2027-02-01', '2027-02-04', '2027-02-08'];
   const got = JSON.parse(JSON.stringify({
     today: '2027-03-10', files, goals,
@@ -189,9 +203,9 @@ test('the page the phone app has to make too', async () => {
     months: months.map((m) => ({
       month: m.month, sessions: m.sessions, minutes: m.minutes, before: m.before.sessions, minutesBefore: m.before.minutes, log: m.log !== null,
       days: m.days.map((d) => ({ date: d.date, workouts: d.workouts, steps: d.steps ?? null, sleep: d.sleep ?? null, period: d.period ?? false })),
-      workouts: m.workouts.map((w) => ({ date: w.date, title: w.title, minutes: w.minutes ?? null, n: w.n ?? null, energy: w.energy ?? null, words: w.words })),
+      workouts: m.workouts.map((w) => ({ date: w.date, title: w.title, minutes: w.minutes ?? null, n: w.n ?? null, energy: w.energy ?? null, words: w.words, record: w.record ?? null, plan: w.plan ?? null, beside: w.beside ?? null })),
     })),
-    sets, period, cycle: Object.fromEntries(['2027-01-01', '2027-01-03', '2027-01-31', '2027-02-05', '2027-02-09', '2027-04-08', '2027-04-09'].map((d) => [d, cycleDay(cycleOf(period), d).day ?? null])),
+    sets, plan: PLAN, joins, period, cycle: Object.fromEntries(['2027-01-01', '2027-01-03', '2027-01-31', '2027-02-05', '2027-02-09', '2027-04-08', '2027-04-09'].map((d) => [d, cycleDay(cycleOf(period), d).day ?? null])),
   }));
   assert.ok(got.sets.some((x: any) => x.after === null) && got.months[0].workouts.length > 4);
   const file = new URL('./fixtures/health-page.json', import.meta.url);
@@ -286,6 +300,40 @@ test('a workout of the plan goes in the training log with its exercises, once a 
   assert.equal(readEntries(log).length, 3);
   assert.throws(() => done.change(log), /already/);
   await assert.rejects(planDone(c, { divider: H, name: 'Arms', date: '2027-03-10' }, NOW));
+});
+
+test("a workout of the plan is joined to the phone's record, in one entry, and taken apart again", async () => {
+  await write(`${H}/Training/Routines.md`, '## Current\n### Legs\n- Squats · 3 × 10\n- Lunges\n### Rest\n');
+  const file = `${H}/Training/2027-03 Training.md`;
+  const join = async (to: object) => {
+    const { note, change } = await planJoin(c, { divider: H, ...to }, NOW);
+    assert.equal(note, file);
+    await write(file, change(await fs.readFile(path.join(vault, file), 'utf8')));
+    return await readHealth(c, H, '', NOW);
+  };
+  // A day the log hasn't yet: its entry comes with the workout.
+  let page = await join({ date: '2027-03-10', name: 'Legs', was: '' });
+  assert.equal(await fs.readFile(path.join(vault, file), 'utf8'), LOG.replace('### 2027-03-09', '### 2027-03-10 · Legs · Walking 20 min\nEnergy: /5 · Cycle: day \n- Squats · 3 × 10\n- Lunges\n\n### 2027-03-09'));
+  assert.deepEqual(page.month.workouts[0], { date: '2027-03-10', title: 'Legs · Walking 20 min', minutes: 20, n: 0, words: '- Squats · 3 × 10\n- Lunges', record: 'Walking 20 min', plan: 'Legs' });
+  assert.deepEqual(page.routine?.plan.map((x) => x.done), [{ date: '2027-03-10' }, undefined], 'it counts as done');
+  assert.deepEqual([page.week.at(-1)?.workouts, page.month.sessions], [['Legs · Walking 20 min'], 4], 'and is one workout');
+  const done = await planDone(c, { divider: H, name: 'Legs', date: '2027-03-10' }, NOW);
+  assert.throws(() => done.change(`### 2027-03-10 · Legs · Walking 20 min\n`), /already/);
+  // Apart again, and as it was.
+  page = await join({ date: '2027-03-10', name: '', was: '- Squats · 3 × 10\n- Lunges' });
+  assert.deepEqual([page.month.workouts[0].title, page.month.workouts[0].words, page.routine?.plan[0].done], ['Walking 20 min', '', undefined]);
+  // Written by itself with "I did this workout", it gets the record.
+  await write(file, '### 2027-03-10 · Legs\nEnergy: 4/5\n- Squats · 50 kg\n');
+  assert.equal((await readHealthMonth(c, '', NOW)).workouts[0].beside, 'Walking 20 min');
+  await join({ date: '2027-03-10', name: 'Legs', was: '- Squats · 50 kg' });
+  assert.equal(await fs.readFile(path.join(vault, file), 'utf8'), '### 2027-03-10 · Legs · Walking 20 min\nEnergy: 4/5\n- Squats · 50 kg\n');
+  // Both already in the log: one entry, and nothing written is lost.
+  const both = '### 2027-03-10 · Walking 20 min\nEnergy: 3/5\nSunny.\n\n### 2027-03-10 · Legs\nEnergy: 4/5\n- Squats · 50 kg\n\n### 2027-03-01 · Run\n';
+  assert.equal(planJoined(both, { date: '2027-03-10', n: 0, name: 'Legs', was: 'Sunny.' }, PLAN, ['Walking 20 min'], undefined, 'en'), '### 2027-03-10 · Legs · Walking 20 min\nEnergy: 3/5\n- Squats · 50 kg\nEnergy: 4/5\nSunny.\n\n### 2027-03-01 · Run\n');
+  // Not another entry, not a day without a record, not after a change somewhere else.
+  assert.throws(() => planJoined(LOG, { date: '2027-03-05', name: 'Legs', was: 'Heavy, but fine.' }, PLAN, ['Run 5 min'], undefined, 'en'), /changed/);
+  assert.throws(() => planJoined(LOG, { date: '2027-03-05', name: 'Legs', was: 'Heavy, but fine.' }, PLAN, [], undefined, 'en'), /changed/);
+  assert.throws(() => planJoined(both, { date: '2027-03-10', name: 'Legs', was: 'Rain.' }, PLAN, ['Walking 20 min'], undefined, 'en'), /changed/);
 });
 
 test('the next block of the plan is started from the page', async () => {

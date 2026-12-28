@@ -16,12 +16,12 @@ import { NoteEditor, NoteError } from '../noteEditor.ts';
 import { addDays, localDate } from '../dates.ts';
 import * as notebook from '../notebook.ts';
 import { addToArea, addToRole, readArea, sortInArea } from '../notebookArea.ts';
-import { habitChoices, habitGiven, linkChosen, withTyped } from '../notebookDay.ts';
+import { habitChoices, habitGiven, linkChosen, restGiven, withTyped } from '../notebookDay.ts';
 import { addMedia, dayMedia, newTitle } from '../notebookMedia.ts';
 import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../notebookCrafts.ts';
 import { sameTask } from '../habitTasks.ts';
 import { editSettings, tasksToFollow } from './save.ts';
-import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, planStart, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
+import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, planJoin, planStart, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
 import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { heatmaps } from '../notebookHeat.ts';
@@ -31,7 +31,8 @@ import { isWeek, readWeek, weekProject } from '../notebookWeek.ts';
 import { boardIn, makeBase, readFilters } from '../notebookFilters.ts';
 import { knownFields } from '../notebookFields.ts';
 import { archiveNote, moveNoteTo, noteFolders, placeOf, putNoteBack, renameNote } from '../notebookMove.ts';
-import { deleteNote, linksTo, undoDelete } from '../notebookTrash.ts';
+import { linksHere } from '../noteBacklinks.ts';
+import { deleteNote, linksTo, restoreNote, trashed, trashedText, undoDelete } from '../notebookTrash.ts';
 import { type ReadPage, addRecipe, readPage, readRecipes, shop, shoppingLists } from '../notebookRecipes.ts';
 import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
@@ -207,12 +208,27 @@ export class NotebookApi {
           return json(200, { text: await notebook.stamp(c, asked('note'), now) });
         case 'GET /api/notebook/note-folders':
           return json(200, await noteFolders(c));
+        case 'GET /api/notebook/links-here': {
+          const note = asked('note');
+          const its = await linksHere(c, note);
+          // A person's note, and a rune's, say it their own way already.
+          const person = its.length && (await readPerson(c, note, (await this.editorFor(c).open(note)) ?? '', now));
+          if (person) return json(200, []);
+          const drawn = new Set((its.length ? await drawnDays(c, note, now) : null)?.map((d) => d.note));
+          return json(200, its.filter((n) => !drawn.has(n.note)));
+        }
         case 'GET /api/notebook/links-to':
           return json(200, { count: await linksTo(c, asked('note')) });
         case 'POST /api/notebook/delete-note':
           return json(200, await (mode.alone ?? ((run) => run()))(() => deleteNote(c, body, now)));
         case 'POST /api/notebook/undo-delete':
           return json(200, await (mode.alone ?? ((run) => run()))(() => undoDelete(c, body)));
+        case 'GET /api/notebook/trash':
+          return json(200, await trashed(c));
+        case 'GET /api/notebook/trash-note':
+          return json(200, { text: await trashedText(c, asked('trash')) });
+        case 'POST /api/notebook/restore-note':
+          return json(200, await (mode.alone ?? ((run) => run()))(() => restoreNote(c, body)));
         case 'POST /api/notebook/rename-note':
         case 'POST /api/notebook/move-note':
         case 'POST /api/notebook/archive-note':
@@ -348,6 +364,10 @@ export class NotebookApi {
         }
         case 'POST /api/notebook/plan-done': {
           const { note, change: how } = await planDone(c, body, now);
+          return await change(note, how);
+        }
+        case 'POST /api/notebook/plan-join': {
+          const { note, change: how } = await planJoin(c, body, now);
           return await change(note, how);
         }
         case 'POST /api/notebook/plan-next': {
@@ -545,6 +565,8 @@ export class NotebookApi {
           const given = (t: string) => habitGiven(t, c.habits, body.property, value);
           return await change(sameDay(), (t) => (old ? withTyped(c.habits.filter((h) => h.property === body.property), given(t)) : given(t)));
         }
+        case 'POST /api/notebook/rest':
+          return await change(sameDay(), (t) => restGiven(t, body?.rest));
         case 'POST /api/notebook/task':
           await tickInDay(c, body, sameDay(), edit, body.other === true && body.date !== localDate(now));
           return json(200, { ok: true });

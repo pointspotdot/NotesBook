@@ -375,3 +375,5 @@ table.log tr.log-err td { background: var(--errbg); }
 .habit-chip { padding: 3px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .habit-chip.done { border-color: var(--ok); }
 .habit-chip.done > :first-child { color: var(--ok); }
+/* A long path stays inside its box. */
+#backup-state { overflow-wrap: anywhere; }

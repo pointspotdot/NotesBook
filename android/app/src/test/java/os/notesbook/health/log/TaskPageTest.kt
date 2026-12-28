@@ -66,6 +66,28 @@ class TaskPageTest {
         assertEquals("Call Ann", words.second.title)
     }
 
+    @Test fun `a deleted task is marked for the PC and gone from the page, and its details with it`() {
+        val home = note("home")
+        val now = TaskPage.deleted(home, "t1", "Call Sam")
+        assertEquals(home.replaceFirst("- [ ] Call [[Sam|Sam]]", "- [-] Call [[Sam|Sam]]"), now)
+        val left = TaskPage.tasks(now, lists[0])!!
+        assertEquals(TaskPage.tasks(home, lists[0])!!.filter { it.id != "t1" }, left)
+        // The one above it doesn't get its details.
+        val second = "%% vault-sync:start tarefas %%\n- [ ] One %%t1%%\n- [-] Two %%t2%%\n    > Of two\n%% vault-sync:end tarefas %%\n"
+        assertEquals(listOf("One" to null), TaskPage.tasks(second, lists[0])!!.map { it.title to it.details })
+        assertEquals(true, "- [-] Buy wool · " in TaskPage.deleted(home, "t10", "Buy wool"))
+        assertEquals(Refusal.TASK_REPEATS, assertThrows(Refused::class.java) { TaskPage.deleted(home, "t4", "🍽️🫧") }.why)
+        assertEquals(Refusal.TASK_CHANGED, assertThrows(Refused::class.java) { TaskPage.deleted(home, "t1", "Another") }.why)
+    }
+
+    @Test fun `one that is only in the day is marked there, and not when it repeats`() {
+        val text = "%% vault-sync:start agenda %%\n> [!calendar] Today\n> - [ ] Water · *Garden* %%t1%%\n> - [ ] Sweep · *Garden* 🔁 %%t2%%\n%% vault-sync:end agenda %%\n"
+        val now = DayNote.withoutTask(text, "t1", "Water")
+        assertEquals(text.replace("- [ ] Water", "- [-] Water"), now)
+        assertEquals(listOf("t2"), DayNote.agenda(now, "")!!.tasks.map { it.id })
+        assertEquals(Refusal.TASK_REPEATS, assertThrows(Refused::class.java) { DayNote.withoutTask(text, "t2", "Sweep") }.why)
+    }
+
     @Test fun `a list has its place by its note, or by its name in Google`() {
         assertEquals(1, TaskPage.place(lists, "work", "Another name"))
         assertEquals(0, TaskPage.place(lists, null, "🏠: Home"))
@@ -79,7 +101,14 @@ class TaskPageTest {
         assertEquals(d("2027-01-04"), TaskPage.nearDays(d("2026-12-28"))[2])
     }
 
-    @Test fun `what is ticked while the page is open keeps its place`() {
+    @Test fun `the ones done are the last of their part`() {
+        fun t(id: String, due: String?, done: Boolean) = DayTask(id, id, "Garden", due, done)
+        val all = listOf(t("a", "20 Dec", true), t("b", "21 Dec", false), t("c", null, true), t("d", null, false))
+        assertEquals(listOf("b", "a", "d", "c"), TaskPage.inDay(all, emptyMap(), today).map { it.first.id })
+        assertEquals(listOf("b", "a"), TaskPage.of(emptyList(), emptyList(), all, today, setOf("a")).groups.getValue("overdue").map { it.id })
+    }
+
+    @Test fun `what is ticked while the page is open stays in its part`() {
         val home = TaskPage.ticked(note("home"), "t1", "Call Sam", true)
         fun ids(stay: Set<String>) = TaskPage.of(lists, TaskPage.tasks(home, lists[0])!!, day, today, stay).groups.mapValues { (_, all) -> all.map { it.id } }
         assertEquals(listOf("t1"), ids(setOf("t1"))["overdue"])

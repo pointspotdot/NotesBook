@@ -36,6 +36,12 @@ class DayNoteTest {
         assertEquals(emptyList<AppPage>(), AppPage.of(null))
     }
 
+    @Test fun `a birthday the PC wrote is an event of the whole day`() {
+        val text = "%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 1 evento\n> - **dia todo** · [[People/Ana|🎂 Ana faz 34 anos]] · *Aniversários*\n%% vault-sync:end agenda %%\n"
+        val event = DayNote.agenda(text, "12:00")!!.events.single()
+        assertEquals(listOf("dia todo", "🎂 Ana faz 34 anos", "Aniversários", false), listOf(event.time, event.title, event.calendar, event.over))
+    }
+
     @Test fun `any note's words, to read`() {
         val text = """
             ---

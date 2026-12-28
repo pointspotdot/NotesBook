@@ -44,7 +44,13 @@ data class PhoneDay(val steps: Int? = null, val sessions: List<PhoneSession> = e
 data class HealthDay(val date: LocalDate, val workouts: List<String>, val steps: Int?, /** Hours. */ val sleep: Double?, /** A day of the period. */ val period: Boolean = false)
 
 /** [n]: which of the day's entries it is in the training log; null while the log has none. */
-data class LoggedWorkout(val date: LocalDate, val title: String, val minutes: Int?, val n: Int?, val energy: Int?, val words: String)
+data class LoggedWorkout(
+    val date: LocalDate, val title: String, val minutes: Int?, val n: Int?, val energy: Int?, val words: String,
+    /** What this app recorded, when this is its entry; and the workout of the plan joined to it. */
+    val record: String? = null, val plan: String? = null,
+    /** What this app recorded that day, when no entry says it: a workout of the plan written by itself can get it. */
+    val beside: String? = null,
+)
 
 data class HealthMonth(
     val month: YearMonth, val sessions: Int, val minutes: Int, val before: Int, val minutesBefore: Int, val workouts: List<LoggedWorkout>,
@@ -134,11 +140,70 @@ object Health {
 
     /** The log with a workout of the plan in it, with its exercises to correct there; once a day. */
     fun withPlanned(text: String, date: LocalDate, workout: PlanWorkout, pt: Boolean, cycleDay: Int?): String {
-        if (entries(text).any { it.date == date && it.routine == workout.name }) throw Refused(Refusal.LOGGED)
+        if (entries(text).any { it.date == date && HealthPlan.workoutOf(listOf(workout), it.routine) != null }) throw Refused(Refusal.LOGGED)
         val next = withEntry(text, date, workout.name, pt, cycleDay)
         if (workout.exercises.isEmpty()) return next
         return written(next, date, entries(next).filter { it.date == date }.indexOfFirst { it.routine == workout.name }, null, workout.exercises.joinToString("\n") { "- $it" }, "", null, pt, null)
     }
+
+    /**
+     * An entry's title split where this app's [sessions] begin, which are all of the rest: what is before them is the workout
+     * of the plan the record was joined to ("Legs · Strength training 45 min"), or "". Null without the sessions.
+     */
+    internal fun recordIn(title: String, sessions: List<String>): String? {
+        fun whole(rest: String): Boolean = sessions.any { s -> rest == s || (rest.startsWith("$s · ") && whole(rest.substring(s.length + 3))) }
+        var at = 0
+        while (true) {
+            if (whole(title.substring(at))) return title.substring(0, maxOf(0, at - 3))
+            val next = title.indexOf(" · ", at)
+            if (next < 0) return null
+            at = next + 3
+        }
+    }
+
+    /**
+     * The log with the [n]th entry of a day joined to the plan's workout called [name], or to none: planJoined in
+     * src/notebookHealth.ts. [was]: its words, as the page showed them.
+     */
+    fun joined(text: String, date: LocalDate, n: Int, name: String?, was: String, plan: List<PlanWorkout>, sessions: List<String>, pt: Boolean, cycleDay: Int?): String {
+        val workout = name?.let { its -> plan.find { it.name == its } ?: throw Refused(Refusal.NOTE_CHANGED) }
+        if (sessions.isEmpty()) throw Refused(Refusal.NOTE_CHANGED)
+        val record = sessions.joinToString(" · ")
+        var log = text
+        if (n == 0 && entries(log).none { it.date == date }) log = withEntry(log, date, record, pt, cycleDay)
+        val all = entries(log).filter { it.date == date }
+        val e = all.getOrNull(n)?.takeIf { it.words == was.trim() } ?: throw Refused(Refusal.NOTE_CHANGED)
+        fun same(title: String, w: PlanWorkout?) = w != null && HealthNotes.fold(title).trim() == HealthNotes.fold(w.name).trim()
+        val split = recordIn(e.routine, sessions)
+        // The record's own entry, or the plan's workout written by itself, which gets the record. No other is touched.
+        if (split == null && !same(e.routine, workout)) throw Refused(Refusal.NOTE_CHANGED)
+        fun list(w: PlanWorkout?) = w?.exercises.orEmpty().let { x -> if (x.isEmpty()) "" else typed(x.joinToString("\n") { "- $it" }).joinToString("\n") }
+        val named = if (pt) "Energia" else "Energy"
+        var words = e.words
+        var energy = e.energy
+        var other: Entry? = null
+        if (split != null && !same(split, workout)) {
+            // The exercises of the workout it was joined to go with it, unless they were corrected.
+            val its = list(plan.find { same(split, it) })
+            if (its.isNotEmpty() && "$words\n".startsWith("$its\n")) words = words.substring(its.length).trim()
+            // The same workout said to be done, in an entry of its own: the two become one.
+            other = all.find { it !== e && same(it.routine, workout) }
+            val more = other?.energy?.takeIf { energy != null && it != energy }?.let { "$named: $it/5" }.orEmpty()
+            words = listOf(other?.words ?: list(workout), more, words).filter { it.isNotEmpty() }.joinToString("\n")
+            energy = energy ?: other?.energy
+        }
+        val lines = lines(log).toMutableList()
+        val said = if (e.energyAt >= 0) listOf(ENERGY.replace(lines[e.energyAt]) { it.groupValues[1] + (energy ?: "") }) else listOfNotNull(energy?.let { "$named: $it/5" })
+        val entry = listOf("### $date · ${workout?.let { "${it.name} · " }.orEmpty()}$record") + said + (if (words.isEmpty()) emptyList() else words.split("\n")) + ""
+        for ((at, to) in listOfNotNull(e to entry, other?.let { it to emptyList<String>() }).sortedByDescending { it.first.from }) {
+            repeat(at.to - at.from) { lines.removeAt(at.from) }
+            lines.addAll(at.from, to)
+        }
+        return lines.joinToString(if ("\r\n" in log) "\r\n" else "\n")
+    }
+
+    /** The titles of a day's sessions, those that have a name. */
+    fun sessionsOf(day: PhoneDay?): List<String> = day?.sessions.orEmpty().map(::title)
 
     /** The ticked habits' last seven days and this month's count. [value]: what a day says of one; null without its note. */
     fun ticks(habits: List<DayHabit>, today: LocalDate, value: (LocalDate, DayHabit) -> String?): List<HabitTicks> = habits.map { h ->
@@ -167,9 +232,10 @@ object Health {
             val own = entries(training(month))
             days.map { d ->
                 val said = phone[d]?.sessions.orEmpty().map(::title)
-                // An entry made for this app's sessions is those sessions, not one more.
-                val more = own.filter { e -> e.date == d && !(said.isNotEmpty() && e.routine.split(" · ").all { it in said }) }
-                HealthDay(d, more.map { it.routine.ifEmpty { UNNAMED } } + said, phone[d]?.steps, slept[d])
+                // An entry made for this app's sessions is those sessions, not one more; a workout of the plan joined to them is said with them.
+                val (made, more) = own.filter { it.date == d }.partition { recordIn(it.routine, said) != null }
+                val joined = made.firstNotNullOfOrNull { e -> recordIn(e.routine, said)?.takeIf { it.isNotEmpty() } }
+                HealthDay(d, more.map { it.routine.ifEmpty { UNNAMED } } + said.mapIndexed { i, s -> if (i == 0 && joined != null) "$joined · $s" else s }, phone[d]?.steps, slept[d])
             }
         }.sortedBy { it.date }
 
@@ -189,10 +255,16 @@ object Health {
         val workouts = days.reversed().flatMap { (date, did, own) ->
             val minutes = total(did).takeIf { it > 0 }
             val whole = did.joinToString(" · ") { it.first }
-            if (own.isEmpty()) return@flatMap if (did.isEmpty()) emptyList() else listOf(LoggedWorkout(date, whole, minutes, null, null, ""))
-            // An entry made from this app's sessions says all of them, also those recorded after it was made.
-            val made = own.size == 1 && phone[date]?.sessions.orEmpty().isNotEmpty() && own[0].routine.split(" · ").all { r -> did.any { it.first == r } }
-            own.mapIndexed { n, e -> LoggedWorkout(date, if (made) whole else e.routine, minutes.takeIf { own.size == 1 }, n, e.energy, e.words) }
+            val record = whole.takeIf { phone[date]?.sessions.orEmpty().isNotEmpty() }
+            if (own.isEmpty()) return@flatMap if (did.isEmpty()) emptyList() else listOf(LoggedWorkout(date, whole, minutes, null, null, "", record))
+            val splits = own.map { e -> if (record == null) null else recordIn(e.routine, did.map { it.first }) }
+            own.mapIndexed { n, e ->
+                val split = splits[n]
+                val plan = split?.takeIf { it.isNotEmpty() }
+                // An entry made from this app's sessions says all of them, also those recorded after it was made.
+                val title = if (split != null && own.size == 1) listOfNotNull(plan, record).joinToString(" · ") else e.routine
+                LoggedWorkout(date, title, minutes.takeIf { own.size == 1 }, n, e.energy, e.words, record.takeIf { split != null }, plan, record.takeIf { splits.all { it == null } })
+            }
         }
         return HealthMonth(month, days.sumOf { it.second.size }, days.sumOf { total(it.second) }, before.sumOf { it.second.size }, before.sumOf { total(it.second) }, workouts, training(month) != null,
             days(days.map { it.first }, log, sleep) { training(it).orEmpty() }.map { it.copy(period = it.date in period) }, notes)

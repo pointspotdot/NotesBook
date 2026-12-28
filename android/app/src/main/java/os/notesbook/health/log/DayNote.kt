@@ -12,7 +12,7 @@ import kotlin.math.roundToLong
 // test/fixtures/phone-day.json.
 
 /** Why a change can't be made in this note, for the screen to say. */
-enum class Refusal { LINE_SAYS_MORE, NOT_A_BIRTHDAY, NOT_BY_HAND, MOVING, NOT_A_NUMBER, NO_PROPERTIES, TASK_CHANGED, NO_MARKERS, TASK_SIGNS, EMPTY, NOTE_CHANGED, HALF_SECTION, OLD_TASK, KEPT_NAME, NOT_A_YEAR, NO_PROJECT, TWO_PROJECTS, NO_SYSTEM, TWO_PLAYS, NO_ENDING, IS_A_NOTE, NOT_LINKED, FIELD_THERE, BAD_DAYS, LOGGED, NO_LOG, ISSUE_SIGNS }
+enum class Refusal { LINE_SAYS_MORE, NOT_A_BIRTHDAY, NOT_BY_HAND, MOVING, NOT_A_NUMBER, NO_PROPERTIES, TASK_CHANGED, TASK_REPEATS, NO_MARKERS, TASK_SIGNS, EMPTY, NOTE_CHANGED, HALF_SECTION, OLD_TASK, KEPT_NAME, NOT_A_YEAR, NO_PROJECT, TWO_PROJECTS, NO_SYSTEM, TWO_PLAYS, NO_ENDING, IS_A_NOTE, NOT_LINKED, FIELD_THERE, BAD_DAYS, LOGGED, NO_LOG, ISSUE_SIGNS }
 
 class Refused(val why: Refusal) : Exception(why.name)
 
@@ -251,6 +251,11 @@ object DayNote {
         return set(text, values)
     }
 
+    /** Whether the day is a rest day for every habit, as the PC reads it (REST_PROPERTY, in src/habitStats.ts). */
+    fun dayOff(text: String) = property(text, "rest")?.trim()?.lowercase() in listOf("true", "yes")
+
+    fun withDayOff(text: String, on: Boolean) = if (dayOff(text) == on) text else withProperties(text, mapOf("rest" to on.toString())).also { if (dayOff(it) != on) throw Refused(Refusal.NO_PROPERTIES) }
+
     // --- The agenda and the tasks ------------------------------------------------------------------------------------
 
     private class Section(val start: Int, val end: Int, val eol: String)
@@ -324,7 +329,12 @@ object DayNote {
     }
 
     /** The note with a task ticked or not: the line with its number and its title, and only its box. */
-    fun withTask(text: String, id: String, title: String, checked: Boolean): String {
+    fun withTask(text: String, id: String, title: String, checked: Boolean) = marked(text, id, title, if (checked) 'x' else ' ')
+
+    /** The note with a task marked for the PC to delete it in Google, `- [-]`. */
+    fun withoutTask(text: String, id: String, title: String) = marked(text, id, title, '-')
+
+    private fun marked(text: String, id: String, title: String, mark: Char): String {
         val s = section(text, "agenda") ?: throw Refused(Refusal.TASK_CHANGED)
         var pos = s.start
         while (pos < s.end) {
@@ -333,8 +343,9 @@ object DayNote {
             val line = QUOTE.replaceFirst(raw, "")
             val m = TASK.find(WhoWith.split(line).first)
             if (m != null && m.groupValues[6] == id && titleText(m.groupValues[2]).trim() == title.trim()) {
+                if (mark == '-' && m.groupValues[5].isNotEmpty()) throw Refused(Refusal.TASK_REPEATS)
                 val box = pos + (raw.length - line.length) + "- [".length
-                return text.substring(0, box) + (if (checked) "x" else " ") + text.substring(box + 1)
+                return text.substring(0, box) + mark + text.substring(box + 1)
             }
             pos = nl + 1
         }

@@ -207,6 +207,17 @@ com os dois.
 Ele acrescenta, e deixa ficar o que escreveste. Mesmo assim, tem uma cópia de segurança do vault, como de tudo o que
 te importa.
 
+### Como recupero uma nota eliminada?
+
+Abre o **Lixo**, em **Mais** (também no telemóvel), e escolhe **Repor**. Se escreves no Obsidian, está em
+**Definições → Avançado → Lixo**. O NotesBook nunca o esvazia. [O lixo](notebook.md#o-lixo) diz mais.
+
+### Como faço uma cópia de segurança das minhas notas?
+
+Em **Definições → Avançado → Cópia de segurança**, escreve uma pasta, noutro disco se puderes, e guarda. O NotesBook copia para
+lá o vault inteiro uma vez por dia, e fica com as 14 cópias mais recentes. Para recuperar uma nota, abre a pasta de um dia
+anterior e copia a nota para o vault. [Uma cópia de segurança do vault](settings.md#uma-cópia-de-segurança-do-vault) diz mais.
+
 ### Como mudo para outro PC?
 
 **Definições → Avançado → Mudar de PC** guarda as tuas definições num ficheiro, e lê-as no PC novo. O vault copias tu,

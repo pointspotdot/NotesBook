@@ -7,6 +7,7 @@ import { closeScreens, leaveScreen, openScreens, showAdvanced, showHome, showScr
 import { OWN, withOwn } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
+import { showTrash } from './trashpage.js';
 import { NoteBox, signBefore } from './noteeditor.js';
 import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
@@ -97,7 +98,7 @@ function tabs(on) {
   // With nothing waiting, the Inbox is out of the way, with the folders behind "More".
   const tucked = Boolean(book.inbox) && !book.waiting;
   // The Settings are always behind "More", which is open while one of its pages is.
-  const inside = behind.some(isOn) || (tucked && on === 'inbox') || on === 'settings';
+  const inside = behind.some(isOn) || (tucked && on === 'inbox') || on === 'settings' || on === 'trash';
   const open = more || inside;
   const settings = tab('settings', '⚙️', w.settings, { href: '#/settings', 'aria-current': on === 'settings' ? 'page' : null });
   const all = tab('more', '⋯', open ? w.less : w.more, { 'aria-expanded': String(open), on: { click: () => {
@@ -110,6 +111,7 @@ function tabs(on) {
   const low = [
     ...(open ? behind.map(folder) : []),
     book.waiting || (tucked && open) ? inbox : null,
+    open ? tab('settings', '🗑️', w.places.trash, { href: '#/trash', 'aria-current': on === 'trash' ? 'page' : null }) : null,
     open ? settings : null,
     all,
   ].filter(Boolean);
@@ -2104,9 +2106,35 @@ async function showHealth(folder, mine) {
     const group = el('div', { class: 'energy', role: 'group', 'aria-label': w.energy }, el('span', { class: 'soft small', text: w.energy }), buttons);
     return group;
   };
+  // What the phone recorded and a workout of the plan, as one entry of the log.
+  const joins = (x) => {
+    const names = (p.routine?.plan ?? []).map((y) => y.name);
+    // A workout of the plan written by itself, on a day the phone recorded too.
+    const own = x.beside && names.find((y) => y.toLowerCase() === x.title.toLowerCase());
+    if (book.readOnly || !(own || (x.record && (names.length || x.plan)))) return null;
+    const says = el('span', { class: 'status bad', role: 'alert' });
+    const join = async (name, on) => {
+      on.disabled = true;
+      says.textContent = '';
+      try {
+        await ask('/api/notebook/plan-join', { divider: folder, date: x.date, n: x.n ?? 0, name, was: x.words });
+        await again();
+      } catch (e) {
+        on.disabled = false;
+        if (!own) on.value = x.plan ?? '';
+        says.textContent = e instanceof TypeError ? w.failed : e.message;
+      }
+    };
+    if (own) return el('div', { class: 'plan-join' }, el('button', { type: 'button', class: 'button small', text: w.joinRecord(x.beside), on: { click: (e) => void join(own, e.target) } }), says);
+    const pick = el('select', { 'aria-label': w.joinedTo, on: { change: () => void join(pick.value, pick) } },
+      el('option', { value: '', text: x.plan ? w.notJoined : w.joinPlan }), [...new Set([...(x.plan ? [x.plan] : []), ...names])].map((y) => el('option', { value: y, text: y })));
+    pick.value = x.plan ?? '';
+    return el('div', { class: 'plan-join' }, pick, says);
+  };
   const workout = (m) => (x) => el('li', { class: 'workout' },
     el('div', { class: 'workout-top' }, el('span', { class: 'soft', text: localDay(x.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) }), el('strong', { text: x.title || w.aWorkout }),
       !m.log ? null : book.readOnly ? (x.energy ? el('span', { class: 'soft', text: `${w.energy} ${x.energy}/5` }) : null) : energy(x)),
+    m.log ? joins(x) : null,
     m.log ? typed.field(w.howItWent, x.words, async (words, was) => {
       await ask('/api/notebook/training', { date: x.date, n: x.n ?? 0, words, was });
       x.n ??= 0;
@@ -2515,6 +2543,26 @@ function runeDays(note, mine) {
     const days = await ask(`/api/notebook/drawn?note=${encodeURIComponent(note)}`).catch(() => null);
     if (!days || mine !== turn) return;
     dom.replaceChildren(el('h2', {}, w.daysDrawn, days.length ? el('span', { class: 'soft', text: ` ${days.length}` }) : null), days.length ? daysDrawn({ days: days.map((d) => ({ ...d, with: [] })) }) : el('p', { class: 'soft', text: w.notDrawn }));
+  };
+  void show();
+  return dom;
+}
+
+/** The notes that link to this one, each with the words around its link: a few, and the rest when asked. */
+function linksHere(note, mine) {
+  const dom = el('section', { hidden: true });
+  const show = async () => {
+    const all = (await ask(`/api/notebook/links-here?note=${encodeURIComponent(note)}`).catch(() => [])).filter((n) => !closed(n.note));
+    if (!all.length || mine !== turn) return;
+    const line = (n) => row(n, { swatch: true, under: n.says });
+    const ul = el('ul', { class: 'list' }, all.slice(0, SHOWN).map(line));
+    const rest = all.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(all.length), on: { click: () => {
+      ul.append(...all.slice(SHOWN).map(line));
+      rest.remove();
+      ul.children[SHOWN].querySelector('a').focus();
+    } } }) : null;
+    dom.replaceChildren(...[el('h2', {}, w.linksHere, el('span', { class: 'soft', text: ` ${all.length}` })), ul, rest].filter(Boolean));
+    dom.hidden = false;
   };
   void show();
   return dom;
@@ -3346,7 +3394,7 @@ async function showNote(note, mine) {
   tidy();
   turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : colour('/today')}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
-      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, runeDays(note, mine), links);
+      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, runeDays(note, mine), links, isTemplate(note) ? null : linksHere(note, mine));
   live = new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
     changed: (whole, parts) => {
       if (parts.yaml === null) details.hidden = true;
@@ -3838,7 +3886,7 @@ let onlyList = '';
 let addsTo = '';
 let addsOn = 0;
 
-/** Every synced list together, by when it's due. A tick stays where it was until the page is opened again. */
+/** Every synced list together, by when it's due. What is ticked goes to the end of its part, and stays in it until the page is opened again. */
 async function showTasks(folder, mine) {
   const [first, notes] = await Promise.all([ask('/api/notebook/tasks'), ask(`/api/notebook/divider?folder=${encodeURIComponent(folder)}`)]);
   if (mine !== turn) return;
@@ -3865,6 +3913,7 @@ async function showTasks(folder, mine) {
           t.checked = checked;
           says.textContent = '';
           count();
+          top.closest('ul').sorts?.();
         } catch (e) {
           box.checked = t.checked;
           wrong(e);
@@ -3898,6 +3947,9 @@ async function showTasks(folder, mine) {
     if (!all.length) return null;
     const ul = el('ul', { class: 'tasks' }, all.map((t) => line(t, at === 'overdue' ? 'late' : at !== 'today')));
     if (at !== 'old' && at !== 'done') {
+      const rows = [...ul.children];
+      // The ones done last, and the others as they were.
+      ul.sorts = () => ul.append(...[false, true].flatMap((done) => rows.filter((_, i) => all[i].checked === done)));
       const n = el('span', { class: 'soft how-done' });
       counts.push(() => {
         const done = all.filter((t) => t.checked).length;
@@ -4130,11 +4182,19 @@ function folding(part, name, left, inside, beside = null, heading = 'h2') {
   draw();
   return { box: el('section', { class: 'folding' }, el('div', { class: 'top' }, el(heading, {}, button), beside), body), draw };
 }
+/** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
+function restDay(d, change) {
+  if (d.rest === undefined || (book.readOnly && !d.rest)) return null;
+  const inside = [el('span', { 'aria-hidden': 'true', text: d.rest ? '💤' : '○' }), w.rest];
+  if (book.readOnly) return el('li', { class: 'rest-day' }, inside);
+  const button = el('button', { type: 'button', 'data-key': 'rest', title: w.restSays, 'aria-pressed': String(d.rest), on: { click: () => change('rest', { rest: !d.rest }, button) } }, inside);
+  return el('li', { class: d.rest ? 'rest-day on' : 'rest-day' }, button);
+}
 function dayTop(d, change, choices) {
   const fields = d.habits.filter((h) => h.input === 'text' && (h.typed || !book.readOnly));
   const chips = d.habits.filter((h) => !fields.includes(h));
   return [
-    chips.length ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, change)), habitsLink('li')) : null,
+    chips.length ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, change)), restDay(d, change), habitsLink('li')) : restDay(d, change) && el('ul', { class: 'chips', 'aria-label': w.habits }, restDay(d, change)),
     ...fields.map((h) => habitField(h, change, choices)),
   ].filter(Boolean);
 }
@@ -4907,12 +4967,13 @@ async function showSettings(kind, sub, mine) {
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))));
   page.hidden = true;
   screens.hidden = false;
-  tabs('settings');
+  tabs(kind === 'trash' ? 'trash' : 'settings');
   showScreen(kind, sub, w);
   if (kind === 'look') sayAfter();
   if (kind === 'settings') await showHome(w);
   if (kind === 'advanced') showAdvanced(w);
   if (kind === 'obsidian') await showObsidian(w, book.readOnly);
+  if (kind === 'trash') await showTrash({ w, ask, book, nameOf, divider, when, to, here: () => mine === turn });
   if (kind === 'templates') await showTemplates({ w, ask, book, nameOf, to, here: () => mine === turn });
 }
 

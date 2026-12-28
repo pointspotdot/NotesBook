@@ -91,7 +91,7 @@ test("the export has the settings without this PC's folders and without the clie
   assert.equal(out.kind, EXPORT_KIND);
   assert.equal(out.exportedAt, '2026-12-07T10:00:00.000Z');
   assert.equal(out.includesClientSecret, false);
-  for (const k of ['vaultPath', 'apkFolder', 'stateDir']) assert.equal(k in out.settings, false, k);
+  for (const k of ['vaultPath', 'apkFolder', 'backupFolder', 'stateDir']) assert.equal(k in out.settings, false, k);
   assert.deepEqual(out.settings.oauth, { clientId: 'client-id' });
   assert.equal(out.settings.theme, 'dark');
   assert.equal(JSON.stringify(out).includes(SECRET), false);

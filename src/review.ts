@@ -14,6 +14,7 @@
 
 import type { Language } from './config.ts';
 import { type Texts, texts } from './i18n.ts';
+import { birthdayEvents } from './birthdays.ts';
 import { type CalendarEvent, cellCover, eventTitle, eventsForDay, inlineText, noteLink } from './agenda.ts';
 import { addUpdate, projectActions, projectAfter, projectsInProgress, staleProjects, type Update } from './projects.ts';
 import { promises as fs } from 'node:fs';
@@ -460,6 +461,7 @@ export async function fillReview(ctx: RefreshContext, rel: string, tasks: Review
       return;
     }
   }
+  if (!leaveOut.includes('next')) events.push(...(await birthdayEvents(ctx, Array.from({ length: 7 }, (_, i) => addDays(monday, i)), events)));
   const seen = new Set<CalendarEvent>();
   const nextWeek = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i);

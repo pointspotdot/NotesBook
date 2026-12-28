@@ -70,7 +70,8 @@ data class PenWords(val contents: String, val time: String, val byList: String, 
 
 /** Changing a task: its words and its day. */
 data class TaskWords(val change: (String) -> String, val title: String, val noDay: String, val repeats: String, val inNote: (String) -> String, val moved: (String) -> String, val dayless: String,
-    /** A day before today, by how many. */ val ago: (Long) -> String, val tomorrow: String, val nextWeek: String, val otherDay: String, val again: String, val doneOf: (Int, Int) -> String, val inLinear: (String) -> String)
+    /** A day before today, by how many. */ val ago: (Long) -> String, val tomorrow: String, val nextWeek: String, val otherDay: String, val again: String, val doneOf: (Int, Int) -> String, val inLinear: (String) -> String,
+    val delete: String, val deleteAsk: String, val deleteText: String, val deleted: (String) -> String)
 
 /** What files a note of the inbox. */
 data class InboxWords(val fileIn: String, val file: (String) -> String, val filed: (String) -> String)
@@ -79,12 +80,12 @@ data class InboxWords(val fileIn: String, val file: (String) -> String, val file
 data class WhoWords(val once: String, val fromEvents: String, val toDo: String, val next: String, val and: (String) -> String, /** Of an event, to change it. */ val change: (String) -> String)
 
 /** What is said of a note's links to others. */
-data class LinkWords(val linked: String, val none: (String) -> String)
+data class LinkWords(val linked: String, val here: String, val none: (String) -> String)
 
 /** What the bar below, the habits' page and the ways to show a page say. */
 data class ViewWords(
     val more: String, val history: String, val meaning: String, val thisYear: (Int) -> String, val noHabits: String,
-    val cards: String, val list: String,
+    val cards: String, val list: String, /** A day off, for every habit. */ val rest: String,
 )
 
 /** The fields at the top of a note. */
@@ -128,6 +129,23 @@ data class RecipeWords(
             "Com uma lista do Google Tasks sincronizada, o que falta pode ir para lá, para as compras.",
             { n, there, list -> listOf(if (n > 0) "$n ${if (n == 1) "acrescentado" else "acrescentados"} a $list. O PC envia-${if (n == 1) "o" else "os"} para o Google." else "", if (there > 0) "$there já lá ${if (there == 1) "estava" else "estavam"}." else "").filter(String::isNotEmpty).joinToString(" ") },
             "Esta nota ainda não tem ingredientes nem passos: vão por baixo dos títulos Ingredientes e Passos.", { "Abrir a receita em $it" },
+        )
+    }
+}
+
+/** What the page of the deleted notes says. */
+data class TrashWords(
+    val trash: String, val text: String, val empty: String, val read: String, val back: String, val backIn: String, val close: String,
+    val was: (String, String) -> String, val unknown: String, val isBack: (String, String) -> String, val blank: String,
+) {
+    companion object {
+        val EN = TrashWords(
+            "Trash", "The notes deleted here, on the PC or in Obsidian, when its deleted files go to the vault's trash. NotesBook never empties it.", "There are no notes in the trash.",
+            "Read", "Put back", "Put back in…", "Close", { where, day -> "Was in $where · deleted $day" }, "Not deleted by NotesBook: choose where it goes.", { name, where -> "$name is back in $where." }, "This note is empty.",
+        )
+        val PT = TrashWords(
+            "Lixo", "As notas eliminadas aqui, no PC ou no Obsidian, se os ficheiros apagados dele forem para o lixo do vault. O NotesBook nunca o esvazia.", "Não há notas no lixo.",
+            "Ler", "Repor", "Repor em…", "Fechar", { where, day -> "Estava em $where · eliminada a $day" }, "Não foi eliminada pelo NotesBook: escolhe para onde vai.", { name, where -> "$name está de volta a $where." }, "Esta nota está vazia.",
         )
     }
 }
@@ -190,6 +208,7 @@ data class CourseWords(
     val next: (String) -> String, val late: (Int) -> String, val lastOnes: String, val about: (Int) -> String, val needTwo: String, val during: String, val others: String, val energyIs: (String) -> String, val sleepIs: (String) -> String, val chooseProperty: String,
     val plan: String, val addWorkout: String, val change: String, val takeOut: String, val takeOutAsk: (String) -> String, val didIt: String, val name: String, val exercises: String, val doneOf: (Int, Int) -> String, val doneOn: (String) -> String, val anyDay: String, val planDays: String, val noExercises: String,
     val nextBlock: String, val nextBlockSays: (String) -> String, val startBlock: String,
+    val joinPlan: String = "Join to a workout of the plan…", val joinedTo: String = "Workout of the plan", val notJoined: String = "Not from the plan", val joinRecord: (String) -> String = { "Join to $it" },
 ) {
     companion object {
         val EN = CourseWords(
@@ -205,6 +224,7 @@ data class CourseWords(
             { "próximo período por volta de $it" }, { "$it ${if (it == 1) "dia" else "dias"} de atraso" }, "Os últimos", { "ciclos de cerca de $it dias" }, "O próximo calcula-se a partir de dois períodos.", "Durante o período", "Nos outros dias", { "energia nos treinos $it" }, { "sono $it" }, "Para registar aqui, escolhe a propriedade do período no PC, em Pastas e notas.",
             "Plano de treinos", "+ Treino", "Mudar", "Tirar", { "Tirar $it do plano? O que está no registo de treinos fica." }, "Fiz este treino", "Nome do treino", "Um exercício em cada linha, como: Agachamento · 3 × 10 · 20 kg", { n, of -> "$n de $of ${if (n == 1) "feito" else "feitos"} esta semana" }, { "feito $it" }, "Qualquer dia", "Dias da semana", "Ainda sem exercícios.",
             "Passar ao bloco seguinte", { "“$it” passa a ser o plano atual. Os treinos que tens agora vão para “Anteriores”, na mesma nota." }, "Começar",
+            "Unir a um treino do plano…", "Treino do plano", "Não é do plano", { "Unir a $it" },
         )
     }
 }
@@ -247,6 +267,7 @@ data class Words(
     val issue get() = if (this === PT) IssueWords.PT else IssueWords.EN
     val tabs get() = if (this === PT) TabWords.PT else TabWords.EN
     val visits get() = if (this === PT) VisitWords.PT else VisitWords.EN
+    val trash get() = if (this === PT) TrashWords.PT else TrashWords.EN
     val help get() = if (this === PT) HelpWords.PT else HelpWords.EN
     val recipe get() = if (this === PT) RecipeWords.PT else RecipeWords.EN
 
@@ -269,7 +290,7 @@ data class Words(
             "Saved. It reaches the PC's inbox with the next sync.", "Not saved",
             mapOf(
                 Refusal.NOT_BY_HAND to "The PC fills this one in.", Refusal.MOVING to "This note is waiting for the PC to change its name or place. Open it to cancel that.", Refusal.NOT_A_NUMBER to "This has to be a number.",
-                Refusal.NO_PROPERTIES to "Today's note has no properties to write this in.", Refusal.TASK_CHANGED to "The agenda has just changed. Look at it again.",
+                Refusal.NO_PROPERTIES to "Today's note has no properties to write this in.", Refusal.TASK_CHANGED to "The agenda has just changed. Look at it again.", Refusal.TASK_REPEATS to "This task repeats: it is deleted in Google Tasks.",
                 Refusal.NO_MARKERS to "This list's note has lost its markers. The vault check, on the PC, can put them back.",
                 Refusal.ISSUE_SIGNS to "An issue can't have 📅, #linear or #gtask in its words, or begin with a link to Linear.",
                 Refusal.TASK_SIGNS to "A task can't have 📅, 🔁 or #gtask in its text.", Refusal.EMPTY to "Write something first.", Refusal.NO_PROJECT to "There is no project in progress with this name.", Refusal.TWO_PROJECTS to "More than one project has this name.",
@@ -365,7 +386,7 @@ data class Words(
                 ),
                 "It changes once the PC is on and your vault has synced. Until then, you can't write in it here.", "Cancel the change",
                 "The PC has changed this note. The change still has to reach this phone.", { "The PC couldn't change this note. $it" }, "OK",
-                "Delete", { "Delete $it?" }, "The note goes to your vault's trash, the .trash folder, which NotesBook never empties. Its photos and files stay where they are.",
+                "Delete", { "Delete $it?" }, "The note goes to your vault's trash, the .trash folder, which NotesBook never empties: you can put it back from Trash, under More. Its photos and files stay where they are.",
                 { if (it == 1) "One note links to it: that link will lead nowhere." else "$it notes link to it: those links will lead nowhere." }, { "$it is in the vault's trash." }, "Undo",
             ),
             FileWords(
@@ -375,12 +396,13 @@ data class Words(
             StartWords("Start a project", "Craft (crochet, knitting…)", "Who it is for", { "Pattern: $it" }),
             FindWords("Search", "Clear", "Search your notes", { if (it == 1) "1 note" else "$it notes" }, { "The first $it notes" }, { "No notes with “$it”." }),
             PenWords("Contents", "Add the time", "Ticked by what you added to this day.", "Heading", "Bold", "Italics", "List", "List with boxes"),
-            LinkWords("Linked to", { "There is no other note called “$it” on this phone." }),
+            LinkWords("Linked to", "Notes that link here", { "There is no other note called “$it” on this phone." }),
             WhoWords("Only this time", "From the events:", "To do", "Next events", { "with $it" }, { "Who is $it with?" }),
             InboxWords("File in…", { "File $it in" }, { "Filed in $it." }),
             TaskWords({ "Change $it" }, "Change the task", "Without a day", "This task repeats: its words and days are changed in Google Tasks.", { "This task is written in $it: change it there." }, { "Now due $it." }, "Now without a day.",
-                { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }, { "Open in Linear: $it" }),
-            ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List"),
+                { if (it == 1L) "yesterday" else "$it days ago" }, "Tomorrow", "Next week", "Another day", "repeats", { n, all -> "$n of $all done" }, { "Open in Linear: $it" },
+                "Delete", "Delete this task?", "It is deleted in Google Tasks too, when the PC refreshes.", { "“$it” was deleted. It leaves Google Tasks when the PC refreshes." }),
+            ViewWords("More", "History", "A square is a day: full when the habit was done, pale when there was some of it. Tap one to open its day.", { if (it == 1) "1 day this year" else "$it days this year" }, "There are no habits yet. They are set on the PC.", "Cards", "List", "Rest day"),
             FieldWords("Fields", { "Fill in: $it" }, "yes", "no", "+ Field", "A new field", "Another one…", "Name of the field", "Kind",
                 mapOf(FieldKind.TEXT to "Text or a number", FieldKind.DAY to "Date", FieldKind.CHECK to "Yes or no"), "Only letters, numbers, spaces and dashes, starting with a letter.",
                 FilterWords("Any", "Last changed", "As usual", "Name", { f, stars -> if (stars) "$f, most first" else "$f, latest first" }, "Order", { "★".repeat(it) + if (it < 5) " or more" else "" }, "More filters", "No notes like that."),
@@ -403,7 +425,7 @@ data class Words(
             "Guardado. Chega à inbox do PC na próxima sincronização.", "Não ficou guardado",
             mapOf(
                 Refusal.NOT_BY_HAND to "Este é o PC que preenche.", Refusal.MOVING to "Esta nota está à espera de que o PC lhe mude o nome ou o sítio. Abre-a para cancelares isso.", Refusal.NOT_A_NUMBER to "Isto tem de ser um número.",
-                Refusal.NO_PROPERTIES to "A nota de hoje não tem propriedades onde escrever isto.", Refusal.TASK_CHANGED to "A agenda acabou de mudar. Vê outra vez.",
+                Refusal.NO_PROPERTIES to "A nota de hoje não tem propriedades onde escrever isto.", Refusal.TASK_CHANGED to "A agenda acabou de mudar. Vê outra vez.", Refusal.TASK_REPEATS to "Esta tarefa repete-se: elimina-se no Google Tasks.",
                 Refusal.NO_MARKERS to "A nota desta lista perdeu as marcas. A verificação do vault, no PC, pode repô-las.",
                 Refusal.ISSUE_SIGNS to "Uma issue não pode ter 📅, #linear ou #gtask no texto, nem começar por uma ligação ao Linear.",
                 Refusal.TASK_SIGNS to "Uma tarefa não pode ter 📅, 🔁 ou #gtask no texto.", Refusal.EMPTY to "Escreve alguma coisa primeiro.", Refusal.NO_PROJECT to "Não há nenhum projeto em curso com este nome.", Refusal.TWO_PROJECTS to "Há mais do que um projeto com este nome.",
@@ -499,7 +521,7 @@ data class Words(
                 ),
                 "Muda quando o PC estiver ligado e o vault sincronizar. Até lá, não podes escrever nela aqui.", "Cancelar a mudança",
                 "O PC já mudou esta nota. Falta a mudança chegar a este telemóvel.", { "O PC não pôde mudar esta nota. $it" }, "Está bem",
-                "Eliminar", { "Eliminar $it?" }, "A nota vai para o lixo do teu vault, a pasta .trash, que o NotesBook nunca esvazia. As fotografias e os ficheiros dela ficam onde estão.",
+                "Eliminar", { "Eliminar $it?" }, "A nota vai para o lixo do teu vault, a pasta .trash, que o NotesBook nunca esvazia: podes repô-la a partir do Lixo, em Mais. As fotografias e os ficheiros dela ficam onde estão.",
                 { if (it == 1) "Uma nota tem uma ligação para ela, que fica sem destino." else "$it notas têm ligações para ela, que ficam sem destino." }, { "$it está no lixo do vault." }, "Anular",
             ),
             FileWords(
@@ -509,12 +531,13 @@ data class Words(
             StartWords("Começar um projeto", "Técnica (crochet, tricot…)", "Para quem é", { "Receita: $it" }),
             FindWords("Procurar", "Limpar", "Procurar nas tuas notas", { if (it == 1) "1 nota" else "$it notas" }, { "As primeiras $it notas" }, { "Nenhuma nota com “$it”." }),
             PenWords("Índice", "Juntar a hora", "Marcado pelo que juntaste a este dia.", "Título", "Negrito", "Itálico", "Lista", "Lista com caixas"),
-            LinkWords("Ligada a", { "Não há outra nota chamada “$it” neste telemóvel." }),
+            LinkWords("Ligada a", "Notas que ligam a esta", { "Não há outra nota chamada “$it” neste telemóvel." }),
             WhoWords("Só desta vez", "Dos eventos:", "Por fazer", "Próximos eventos", { "com $it" }, { "Com quem é $it?" }),
             InboxWords("Arrumar em…", { "Arrumar $it em" }, { "Arrumada em $it." }),
             TaskWords({ "Mudar $it" }, "Mudar a tarefa", "Sem dia", "Esta tarefa repete-se: o texto e os dias mudam-se no Google Tasks.", { "Esta tarefa está escrita em $it: muda-a lá." }, { "Fica para $it." }, "Fica sem dia.",
-                { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }, { "Abrir no Linear: $it" }),
-            ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista"),
+                { if (it == 1L) "ontem" else "há $it dias" }, "Amanhã", "Próxima semana", "Outro dia", "repete-se", { n, all -> "$n de $all feitas" }, { "Abrir no Linear: $it" },
+                "Eliminar", "Eliminar esta tarefa?", "É eliminada também no Google Tasks, quando o PC atualizar.", { "«$it» foi eliminada. Sai do Google Tasks quando o PC atualizar." }),
+            ViewWords("Mais", "Histórico", "Um quadrado é um dia: cheio quando o hábito foi feito, claro quando houve alguma coisa. Toca num para abrires o dia.", { if (it == 1) "1 dia este ano" else "$it dias este ano" }, "Ainda não há hábitos. Definem-se no PC.", "Cartões", "Lista", "Dia de descanso"),
             FieldWords("Campos", { "Preencher: $it" }, "sim", "não", "+ Campo", "Um campo novo", "Outro…", "Nome do campo", "Tipo",
                 mapOf(FieldKind.TEXT to "Texto ou número", FieldKind.DAY to "Data", FieldKind.CHECK to "Sim ou não"), "Só letras, números, espaços e traços, a começar por uma letra.",
                 FilterWords("Qualquer", "Últimas mudadas", "A de sempre", "Nome", { f, stars -> if (stars) "$f, mais primeiro" else "$f, recentes primeiro" }, "Ordem", { "★".repeat(it) + if (it < 5) " ou mais" else "" }, "Mais filtros", "Nenhuma nota assim."),

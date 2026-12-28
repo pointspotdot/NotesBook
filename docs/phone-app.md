@@ -20,6 +20,7 @@ refreshes the agenda at its own pace.
   a square for each day, back to your first notes (three years at most); tap a square to open its day. One that follows your media or your crafts, such as reading, is ticked as soon as you add a book to the
   day, and stays so while the book is there. For a word, the names that fit, with their signs, come as you write. When the word is a note of yours, like the rune you drew, a card below shows its sign or picture, its name
   and what the note says of it: tap the card to read the note, or the habit to change it.
+  **Rest day**, after them, is for a day ill or a trip: a habit not done on it doesn't break its streak.
 - **Notes:** what you wrote about the day, as you wrote it, set apart in a book's letters. The pencil at the top opens it to write, with the same buttons as any note; the habits and the
   agenda stay out of the way.
 - **Agenda and tasks:** as the PC last wrote them in the note. Tick a task and its box is ticked in the note: Google has
@@ -221,7 +222,8 @@ Between the last 7 days and the month are three parts that work as on the PC:
 - **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**. Tap one to
   see its exercises. **I did this workout** puts it in the training log. **+ Workout**, **Change** and **Take out** write
   in the note, which you can also edit in Obsidian. For a plan [in blocks](notebook.md#a-training-plan-in-blocks), **Start
-  the next block** moves to the next one, after asking, and keeps the old one in the note.
+  the next block** moves to the next one, after asking, and keeps the old one in the note. To say that a workout this app
+  recorded was one of the plan, tap **Join to a workout of the plan…** in the month's list, [as on the PC](notebook.md#health).
 
 **Goals** shows the table of the goals' note, when the section has one.
 
@@ -270,7 +272,7 @@ app shows the ones in each day's note.
 date. Each list has its colour, the same as on the PC. The buttons at the top show only one list, and say how many tasks
 each still has. The day is at the right, in red when it has passed, and **↻** marks a task that repeats.
 
-Tap the circle to tick a task: it stays there, crossed out, until you open the page again. **+** adds one, to the list
+Tap the circle to tick a task: it goes to the end of its part, crossed out. When you open the page again, one of another day is with the ones done lately. **+** adds one, to the list
 you're looking at. It starts with today chosen, and then with the choice you last made. The old ones and the ones done
 lately are folded at the end. Google has what you did once the vault has synced and the PC has refreshed.
 
@@ -278,6 +280,10 @@ Tap a task's words, here and in **Today**, to change them or its day: **Today**,
 **No date**, or **Another day…** from the calendar. A task that repeats is changed in Google Tasks: here a tap only says who it is **With**. One you ticked isn't changed
 either, and one written in
 another note is changed in that note. If a task's words, or its day, changed in Google too before the PC refreshed, Google's stay.
+
+**Delete**, in the same window, asks first and takes the task out of its list. Google deletes it once the vault has synced
+and the PC has refreshed. One written in another note can be deleted here too. A task that repeats is deleted in Google
+Tasks, and one with subtasks as well: the PC says so and puts it back. Untick one that is done to delete it.
 
 **With**, below the day, says who the task is with: write a name and tap **Done** on the keyboard, or tap one that is
 offered. A tap on a name there takes it out. An event in **Today** opens the same with a tap. For what repeats, the names
@@ -308,10 +314,16 @@ templates, don't have these in **⋯**. Neither does any note while NotesBook on
 **A day's note** opens as the day does in **Today**, to tick its habits and fill in what's missing; the pencil writes in
 its notes. A task of a day more than two weeks back is ticked in its list: the PC no longer reads that day's.
 
+**Notes that link here** are at the end of a note, after the ones it links to, each with the words around its link. The list
+takes a moment to show the first time, because the app reads every note for it.
+
 **Deleting a note.** **Delete**, in the same **⋯**, takes it to the vault's trash, the `.trash` folder, at once and with the
 PC off too. **Undo** brings it back for a moment. If other notes link to it, the app says how many: those links stay, and
-lead nowhere. Nothing empties the trash: see
-[Another name or place for a note](notebook.md#another-name-or-place-for-a-note-or-deleting-it).
+lead nowhere.
+
+**Getting one back later.** **More** → **Trash** has the deleted notes, the PC's too: **Read** one, and **Put back** takes it to
+where it was, also with the PC off. When nobody knows where it was, **Put back in…** asks. Nothing empties the trash: see
+[The trash](notebook.md#the-trash).
 
 A note that looks like a game master's asks before it opens. The sections come from the PC, in `NotesBook.json`: with an
 older NotesBook there, only Today shows.

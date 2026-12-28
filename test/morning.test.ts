@@ -47,6 +47,12 @@ test("the text: events, tasks, attention; a quiet day says so", () => {
   assert.equal(morningText({ ...d, first: { time: '09:30', title: 'A very long meeting title that goes on and on and on' } }, 0).includes('the first at 09:30: A very long meeting title that goes on….'), true);
 });
 
+test('the birthdays come first, two at most by name', () => {
+  const d = { ...daySummary('2026-12-19', [], [], ['🎂 Ana turns 34']) };
+  assert.equal(morningText(d, 0), '🎂 Ana turns 34. Nothing on the calendar today. No tasks due.');
+  assert.equal(morningText({ ...d, birthdays: ['🎂 Ana faz 34 anos', '🎂 Rui faz anos', '🎂 Eva faz anos'] }, 0, 'pt'), '🎂 Ana faz 34 anos, 🎂 Rui faz anos +1. Nada no calendário hoje. Nenhuma tarefa por fazer.');
+});
+
 test('shown once a day: with a time set, in its window, after a refresh on that day', () => {
   const today = { date: '2026-12-19', events: 0, due: 0, overdue: 0 };
   assert.deepEqual(morningSummary('08:30', at(9), today, 0), { id: 'morning:2026-12-19', text: 'Nothing on the calendar today. No tasks due.' });

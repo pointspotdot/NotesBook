@@ -33,6 +33,7 @@ import { AuthError, GoogleError } from './google/errors.ts';
 import type { Log } from './log.ts';
 import { type State, findShortId, pruneState, shortId } from './state.ts';
 import type { VaultIO } from './vault/io.ts';
+import { birthdayEvents } from './birthdays.ts';
 import { eventKeys, keepWho, taskKeys, type WhoKeys, whoOf } from './whoWith.ts';
 import { updateWhoAhead } from './whoAhead.ts';
 import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, MEDIA_SOURCE_TYPES, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
@@ -667,9 +668,11 @@ async function refreshAgenda(
     }
   }
   if (!io.dryRun) delete state.googleOfflineSince;
+  const birthdays = await birthdayEvents(ctx, [today], events);
   // For the morning summary: what's on today, as read now; only when every account could be read (one that needs to
   // sign in would make a busy day look empty).
-  if (ctx.report && !config.accounts.some((a) => authFailed.has(a.key))) ctx.report.today = daySummary(today, events, tasks);
+  if (ctx.report && !config.accounts.some((a) => authFailed.has(a.key))) ctx.report.today = daySummary(today, events, tasks, birthdays.map((e) => e.title));
+  events.push(...birthdays);
 
   // Linear's issues: a failure only leaves its lines as they are (Google's part of the agenda is still refreshed).
   let issues: LinearIssue[] = [];
