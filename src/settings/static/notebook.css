@@ -334,6 +334,10 @@ details { margin: 8px 0 18px; }
 .filters select { max-width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; font-size: 14px; }
 .filters select.on { border-color: var(--link); background: var(--hover); color: var(--link); font-weight: 600; }
 .filters :is(select, button)[hidden] { display: none; }
+/* The search, a field and the order, side by side however narrow the page is. */
+.filters > .one-line { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 2fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+.one-line > * { box-sizing: border-box; width: 100%; min-width: 0; height: 38px; text-overflow: ellipsis; }
+.one-line input { padding: 0 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; font-size: 14px; }
 .filters > p { flex-basis: 100%; margin: 0; font-size: 14px; }
 .filters > p:empty { display: none; }
 .view-as { display: flex; justify-content: flex-end; margin-top: 10px; }
@@ -494,8 +498,10 @@ li > .links { padding: 4px 4px 14px; }
 
 /* A divider's shelves: every title is the same height, so that one board can be drawn under each row of covers. */
 @scope (#page) {
-  .kinds { margin: 14px 0 0; }
-  .kinds .button { min-height: 38px; padding: 0 14px; }
+  .title-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 14px 0 0; border-bottom: 1px solid var(--line); }
+  .title-tabs button { min-height: 42px; margin-bottom: -1px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font: inherit; cursor: pointer; }
+  .title-tabs button:hover { background: var(--hover); color: var(--ink); }
+  .title-tabs [aria-selected='true'] { border-bottom-color: var(--link); color: var(--ink); font-weight: 600; }
   .shelf { --board: light-dark(#c9a47a, #6b4d35); display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); margin: 0; padding: 0; list-style: none;
     background: linear-gradient(transparent 180px, var(--board) 180px 188px, light-dark(rgba(0, 0, 0, .10), rgba(0, 0, 0, .35)) 188px 191px, transparent 191px) 0 0 / 100% 264px; }
   .shelf li { height: 264px; min-width: 0; }

@@ -351,6 +351,23 @@ test('the media gallery: an ℹ️ with Fix, which makes the .base file next to 
   assert.deepEqual(preview.map((p) => p.path), ['Media/Media.base']);
   assert.equal((await applyFixes(config, [item.fix!], { 'Media/Media.base': preview[0].version }, backups)).ok, true);
   assert.equal(await fs.readFile(path.join(vault, 'Media', 'Media.base'), 'utf8'), mediaBase(config.vault, texts(config.language)));
-  const after = (await checkVault(config)).find((i) => i.title.startsWith('Media gallery'))!;
-  assert.equal(after.status, 'ok');
+  const gallery = async () => (await checkVault(config)).filter((i) => i.title.startsWith('Media gallery'));
+  assert.deepEqual((await gallery()).map((i) => i.status), ['ok', 'ok']);
+
+  // One from before the views for what is recent and for each type, saved by Obsidian and with a view of one's own: they're added after it.
+  const file = path.join(vault, 'Media', 'Media.base');
+  const whole = await fs.readFile(file, 'utf8');
+  const old = `${whole.slice(0, whole.indexOf('  - type: cards\n    name: "🕒')).replace(/name: "(.*)"/g, 'name: $1')}  - type: table\n    name: Mine\n`;
+  await fs.writeFile(file, old);
+  const views = (await gallery()).find((i) => i.fix)!;
+  assert.equal(views.status, 'info');
+  const seen = await previewFixes(config, [views.fix!]);
+  assert.equal((await applyFixes(config, [views.fix!], { 'Media/Media.base': seen[0].version }, backups)).ok, true);
+  const now = await fs.readFile(file, 'utf8');
+  assert.ok(now.startsWith(old));
+  assert.equal(now.match(/^ {2}- type: cards$/gm)!.length, 4 + 9);
+  assert.ok((await gallery()).every((i) => i.status === 'ok'));
+  // A file whose views aren't its last part is left alone.
+  await fs.writeFile(file, `${old}formulas:\n  x: 1\n`);
+  assert.ok((await gallery()).every((i) => !i.fix));
 });

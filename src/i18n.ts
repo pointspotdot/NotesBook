@@ -221,6 +221,8 @@ export interface Texts {
   mediaTypesPlural: string[];
   /** The media gallery's (Obsidian Bases) view of every title. */
   mediaAll: string;
+  /** The gallery's view of the last 7 days. */
+  mediaRecent: string;
   /** A media note's status values: want; now, by medium; done, by medium; dropped. */
   mediaStatus: { want: string; now: string[]; done: string[]; dropped: string };
   /** The Media template's line saying what its properties take, and its heading for your own words. */
@@ -522,6 +524,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaTypes: ['livro', 'filme', 'série', 'jogo', 'rpg', 'música', 'podcast', 'artista', 'outro'],
     mediaTypesPlural: ['livros', 'filmes', 'séries', 'jogos', 'rpgs', 'músicas', 'podcasts', 'artistas', 'outros'],
     mediaAll: '🗂️ Todos',
+    mediaRecent: '🕒 Recentes',
     mediaStatus: { want: 'quero', now: ['a ler', 'a ver', 'a jogar', 'a ouvir'], done: ['lido', 'visto', 'jogado', 'ouvido'], dropped: 'desisti' },
     mediaHint: '%% tipo: livro, filme, série, jogo (de vídeo), rpg (de mesa), música (um álbum), podcast, artista ou outro · genero: o que quiseres (poesia, terror…) · estado: quero; a ler, a ver, a jogar, a ouvir; lido, visto, jogado, ouvido; desisti · avaliacao: 1 a 5 · inicio, fim: AAAA-MM-DD %%',
     mediaThoughts: '## O que achei',
@@ -804,6 +807,7 @@ export const TEXTS: Record<Language, Texts> = {
     mediaTypes: ['book', 'film', 'series', 'game', 'ttrpg', 'music', 'podcast', 'artist', 'other'],
     mediaTypesPlural: ['books', 'films', 'series', 'games', 'ttrpgs', 'music', 'podcasts', 'artists', 'other'],
     mediaAll: '🗂️ All',
+    mediaRecent: '🕒 Recent',
     mediaStatus: { want: 'want', now: ['reading', 'watching', 'playing', 'listening'], done: ['read', 'watched', 'played', 'listened'], dropped: 'dropped' },
     mediaHint: '%% type: book, film, series, game (video game), ttrpg (tabletop roleplaying game), music (an album), podcast, artist or other · genre: anything (poetry, horror…) · status: want; reading, watching, playing, listening; read, watched, played, listened; dropped · rating: 1 to 5 · start, end: YYYY-MM-DD %%',
     mediaThoughts: '## What I thought',

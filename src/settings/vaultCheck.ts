@@ -208,9 +208,9 @@ export async function checkVault(config: Config): Promise<CheckItem[]> {
         a.missingBlocks.length
           ? {
               group: 'Notes and folders',
-              status: 'warn',
+              status: req.blocksOptional ? 'info' : 'warn',
               title,
-              detail: req.blocksTitle
+              detail: req.blocksOptional ? `Missing: ${a.missingBlocks.map((b) => b.property).join(', ')}. Fix adds each at the end of the file. The views it has stay as they are.` : req.blocksTitle
                 ? `Missing: ${a.missingBlocks.map((b) => b.property).join(', ')}. Fix adds a heading and a Dataview block for each, at the end.`
                 : `Missing: ${a.missingBlocks.map((b) => b.property).join(', ')}. Fix adds a heading and a Heatmap Tracker block for each, at the end.`,
               fix: fixId(req, 'blocks'),

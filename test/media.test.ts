@@ -77,7 +77,7 @@ test("the fix adds the block at the end of the user's Media template, once", () 
   assert.equal(analyse(r, fixed).missingBlocks.length, 0);
   assert.equal(plannedInsertions(r, fixed, { blocks: true }), null);
   // A hub that doesn't exist is created with the accounts' markers and both blocks.
-  assert.match(req('media-hub').create!, /^# 🎬 Media\n\n## As minhas contas\n%% vault-sync:start accounts %%\n%% vault-sync:end accounts %%\n\n## ▶️ Agora\n[\s\S]*\n## 📋 Quero\n[\s\S]*\n## 📅 Esta semana\n```dataview\n[\s\S]*\n## 🗓️ Este mês\n```dataview\n[\s\S]*\n## ⭐ Acabados este ano\n[\s\S]*\n## 🗂️ Por tipo\n```dataview\n/);
+  assert.match(req('media-hub').create!, /^# 🎬 Media\n\n## As minhas contas\n%% vault-sync:start accounts %%\n%% vault-sync:end accounts %%\n\n## 📅 Esta semana\n```dataview\n[\s\S]*\n## ▶️ Agora\n[\s\S]*\n## 📋 Quero\n[\s\S]*\n## 🗓️ Este mês\n```dataview\n[\s\S]*\n## ⭐ Acabados este ano\n[\s\S]*\n## 🗂️ Por tipo\n```dataview\n/);
 });
 
 test("the hub lists the media notes by status: now (any medium), wanted, finished this year; in the template's words", () => {

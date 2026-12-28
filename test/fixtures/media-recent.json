@@ -1,0 +1,20 @@
+{
+  "today": "2026-03-14",
+  "days": {
+    "2026-03-07": "---\nreading:\n  - \"[[Too Old]]\"\n---\n",
+    "2026-03-08": "---\nreading:\n  - \"[[Salt Roads]]\"\nwatching:\n  - \"[[Media/Series/Last Tram|the tram]]\"\n---\n",
+    "2026-03-12": "---\nmedia:\n  - \"[[Quay Talks]]\"\nplaying: []\n---\n",
+    "2026-03-14": "---\nreading:\n  - \"[[salt roads]]\"\nlistening:\n  - \"[[Night Tide - Ana Reis|Night Tide]]\"\n  - Just words\n---\n"
+  },
+  "titles": [
+    { "note": "Media/Books/Salt Roads.md", "own": ["2026-01-02"], "used": "2026-03-14" },
+    { "note": "Media/Series/Last Tram.md", "own": [], "used": "2026-03-08" },
+    { "note": "Media/Quay Talks.md", "own": ["2026-03-09", "2026-03-13"], "used": "2026-03-13" },
+    { "note": "Media/Music/Night Tide - Ana Reis.md", "own": ["2026-03-14"], "used": "2026-03-14" },
+    { "note": "Media/Started.md", "own": ["2026-03-08"], "used": "2026-03-08" },
+    { "note": "Media/Before.md", "own": ["2026-03-07"], "used": null },
+    { "note": "Media/Planned.md", "own": ["2026-03-15"], "used": null },
+    { "note": "Media/Too Old.md", "own": [], "used": null },
+    { "note": "Media/Just words.md", "own": [], "used": null }
+  ]
+}

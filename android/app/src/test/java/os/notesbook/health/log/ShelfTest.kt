@@ -16,7 +16,7 @@ class ShelfTest {
 
     @Test fun `a title is what has a type or a cover`() {
         val t = Shelf.title("Media/Salt Roads.md", note("type: Book", "status: reading", "creator: \"[[People/Ana Reis|Ana Reis]]\"", "started: 2026-03-02", "cover: https://covers.example/one.jpg"), words)
-        assertEquals(Title("Media/Salt Roads.md", "book", "now", "https://covers.example/one.jpg", "Ana Reis", null, LocalDate.of(2026, 3, 2)), t)
+        assertEquals(Title("Media/Salt Roads.md", "book", "now", "https://covers.example/one.jpg", "Ana Reis", null, LocalDate.of(2026, 3, 2), listOf(LocalDate.of(2026, 3, 2))), t)
         assertEquals("Salt Roads", t!!.name)
         assertEquals("series" to "none", Shelf.title("a.md", note("type: Série"), words)!!.let { it.kind to it.shelf })
         assertEquals("other", Shelf.title("a.md", note("cover: \"[[own.png]]\""), words)!!.kind)
@@ -26,7 +26,7 @@ class ShelfTest {
 
     @Test fun `an actual play is known by its type or its folder`() {
         val at = "RPG/Moonfall/Liveplays"
-        assertEquals(Title("a.md", "liveplay", "now", null, "Moonfall", null, LocalDate.of(2026, 3, 2)), Shelf.play("a.md", note("type: liveplay", "system: \"[[Moonfall]]\"", "status: watching", "start: 2026-03-02"), words))
+        assertEquals(Title("a.md", "liveplay", "now", null, "Moonfall", null, LocalDate.of(2026, 3, 2), listOf(LocalDate.of(2026, 3, 2))), Shelf.play("a.md", note("type: liveplay", "system: \"[[Moonfall]]\"", "status: watching", "start: 2026-03-02"), words))
         assertEquals("now" to null, Shelf.play("$at/Embers.md", note("status: watching"), words)!!.let { it.shelf to it.creator })
         assertNull(Shelf.play("$at/Liveplays.md", "What to look for.", words))
         assertNull(Shelf.play("$at/Emma.md", note("type: film"), words))
@@ -49,6 +49,24 @@ class ShelfTest {
 
     @Test fun `the day's list each kind goes in`() =
         assertEquals(listOf("reading", "watching", "watching", "playing", "playing", "watching", "listening", "listening", "listening", null), Shelf.KINDS.map(Shelf::list))
+
+    /** The PC is tested on the same file (test/recentMedia.test.ts). */
+    @Test fun `used lately, as on the PC`() {
+        val f = Json(java.io.File("../../test/fixtures/media-recent.json").readText()).document() as Map<*, *>
+        val days = f["days"] as Map<*, *>
+        val recent = Recent(LocalDate.parse(f["today"] as String)) { days["$it"] as String? }
+        for (t in f["titles"] as List<*>) (t as Map<*, *>).let {
+            assertEquals(it["note"] as String, it["used"], recent.used(it["note"] as String, (it["own"] as List<*>).map { d -> LocalDate.parse(d as String) })?.toString())
+        }
+    }
+
+    @Test fun `the last used come first, and words are found whatever their accents`() {
+        fun t(name: String, used: String?, creator: String? = null) = Title("$name.md", "book", "now", creator = creator, used = used?.let(LocalDate::parse))
+        val all = listOf(t("b", "2026-03-10"), t("Água", "2026-03-12", "Rui Sol"), t("a", "2026-03-10"), t("old", null))
+        assertEquals(listOf("Água", "a", "b"), Shelf.lately(all).map { it.name })
+        assertEquals(listOf("Água"), Shelf.found(all, " sol AGUA ").map { it.name })
+        assertEquals(4, Shelf.found(all, " ").size)
+    }
 
     @Test fun `the shelves' orders`() {
         fun t(name: String, day: String? = null) = Title("$name.md", "book", "now", day = day?.let(LocalDate::parse))

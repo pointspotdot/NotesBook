@@ -58,6 +58,8 @@ export interface BlockReq {
   marker?: string;
   /** The same marker line in other languages. */
   markerAliases?: string[];
+  /** Whether a file it isn't in can take it at its end; without this, any can. */
+  fits?: (text: string) => boolean;
 }
 
 export interface NoteReq {
@@ -71,6 +73,8 @@ export interface NoteReq {
   blocks?: BlockReq[];
   /** What the vault check calls the blocks (default: a heatmap for each habit). */
   blocksTitle?: string;
+  /** The blocks are a gallery's views, which it is as good without. */
+  blocksOptional?: true;
   /** The whole note, when it doesn't exist (undefined: not created by a fix). */
   create?: string;
   /** When missing is fine (the service creates it): an ℹ️ with this text instead of a ⚠️. */
@@ -192,9 +196,9 @@ export function noteRequirements(config: Config): NoteReq[] {
         path: slash(config.vault.mediaHub),
         properties: [],
         sections: [{ name: ACCOUNTS, place: 'underHeading', heading, headingAliases: ACCOUNTS_HEADINGS }],
-        blocks: [m.now, m.want, m.week, m.month, m.finished, m.byType],
+        blocks: [m.week, m.now, m.want, m.month, m.finished, m.byType],
         blocksTitle: "Media hub shows what you're on, what you want, this week's and this month's media, this year's finished, and all of it by type",
-        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...[m.now, m.want, m.week, m.month, m.finished, m.byType].flatMap((b) => b.lines)].join('\n') + '\n',
+        create: [`# ${noteName(config.vault.mediaHub)}`, '', heading, `%% vault-sync:start ${ACCOUNTS} %%`, `%% vault-sync:end ${ACCOUNTS} %%`, ...[m.week, m.now, m.want, m.month, m.finished, m.byType].flatMap((b) => b.lines)].join('\n') + '\n',
       },
       {
         id: 'media-base',
@@ -203,7 +207,10 @@ export function noteRequirements(config: Config): NoteReq[] {
         properties: [],
         sections: [],
         create: mediaBase(config.vault, t),
-        optional: `The covers in a grid, in Obsidian's Bases core plugin (Obsidian 1.9 or later, no Dataview needed): now, want, finished this year and all. Fix creates it next to the media hub; put ![[${mediaBasePath(config.vault).split('/').at(-1)}]] in the hub to show it there.`,
+        blocks: mediaBaseViews(t),
+        blocksTitle: 'Media gallery has a view for what is recent and one for each type',
+        blocksOptional: true,
+        optional: `The covers in a grid, in Obsidian's Bases core plugin (Obsidian 1.9 or later, no Dataview needed): now, want, finished this year, all, what you started or finished lately and one view for each type. Fix creates it next to the media hub; put ![[${mediaBasePath(config.vault).split('/').at(-1)}]] in the hub to show it there.`,
       },
     );
   }
@@ -326,6 +333,45 @@ export function mediaBlocks(roles: Config['vault'], t: Texts = TEXTS.pt): Record
   };
 }
 
+/** A view of the gallery: cards with each title's cover, its type and its stars. */
+function cardsView(t: Texts, title: string, filters: string[], sort: [string, 'ASC' | 'DESC'][]): string[] {
+  const k = mediaKeys(t);
+  return [
+    '  - type: cards',
+    `    name: ${title}`,
+    ...(filters.length ? ['    filters:', '      and:', ...filters] : []),
+    '    order:', '      - file.name', `      - note.${k.type}`, `      - note.${k.rating}`,
+    '    sort:', ...sort.flatMap(([p, d]) => [`      - property: ${p}`, `        direction: ${d}`]),
+    `    image: note.${t.mediaDetailKeys.cover}`,
+    '    imageFit: cover',
+    '    imageAspectRatio: 1.5',
+    '    cardSize: 160',
+  ];
+}
+
+const TYPE_ICONS = ['📖', '🎬', '📺', '🎮', '🎲', '🎵', '🎙️', '🎤'];
+/**
+ * The gallery's views that came after the first ones, each added to a gallery that hasn't it: what was started or
+ * finished in the last 7 days (a Base can't look in the days' lists: the hub's week does), and one for each type.
+ */
+export function mediaBaseViews(t: Texts = TEXTS.pt): BlockReq[] {
+  const k = mediaKeys(t);
+  const titled = (s: string) => (s.endsWith('rpgs') ? `${s.slice(0, -1).toUpperCase()}s` : s[0].toUpperCase() + s.slice(1));
+  const names = (x: Texts) => [x.mediaRecent, ...TYPE_ICONS.map((icon, i) => `${icon} ${titled(x.mediaTypesPlural[i])}`)];
+  const lately = (key: string) => ['            - and:', `                - 'note.${key}.isTruthy()'`, `                - 'date(note.${key}) >= today() - "6d"'`];
+  const filters = [['        - or:', ...lately(k.start), ...lately(k.end)], ...TYPE_ICONS.map((_, i) => [`        - 'note.${k.type} == ${JSON.stringify(t.mediaTypes[i])}'`])];
+  return names(t).map((name, i) => {
+    // Obsidian writes a name without quotes when it saves the file.
+    const said = Object.values(TEXTS).flatMap((x) => [JSON.stringify(names(x)[i]), names(x)[i], `'${names(x)[i]}'`]).map((n) => `    name: ${n}`);
+    return {
+      property: name, marker: said[0], markerAliases: said.slice(1),
+      lines: ['', ...cardsView(t, JSON.stringify(name), filters[i], i === 0 ? [[`note.${k.start}`, 'DESC']] : [[`note.${k.status}`, 'ASC'], ['file.name', 'ASC']])],
+      // Only where the views are the file's last part, written as here.
+      fits: (text) => text.match(/^\S.*$/gm)?.at(-1)?.trim() === 'views:' && /^ {2}- type:/m.test(text),
+    };
+  });
+}
+
 /** The media gallery's file: next to the media hub, with its name ("Media/Media.base"). */
 export const mediaBasePath = (roles: Pick<Config['vault'], 'mediaHub'>) => slash(roles.mediaHub).replace(/\.md$/i, '') + '.base';
 
@@ -337,23 +383,12 @@ export const mediaBasePath = (roles: Pick<Config['vault'], 'mediaHub'>) => slash
  */
 export function mediaBase(roles: Pick<Config['vault'], 'mediaFolder'>, t: Texts = TEXTS.pt): string {
   const k = mediaKeys(t);
-  const cover = t.mediaDetailKeys.cover;
   const st = t.mediaStatus;
   const c = t.columns;
   const q = (s: string) => JSON.stringify(s);
   const name = (heading: string) => q(heading.replace(/^#+ /, ''));
+  const view = (title: string, filters: string[], sort: [string, 'ASC' | 'DESC'][]) => cardsView(t, title, filters, sort);
   const anyOf = (values: string[], indent: string) => [`${indent}- or:`, ...values.map((v) => `${indent}    - 'note.${k.status} == ${q(v)}'`)];
-  const view = (title: string, filters: string[], sort: [string, 'ASC' | 'DESC'][]) => [
-    '  - type: cards',
-    `    name: ${title}`,
-    ...(filters.length ? ['    filters:', '      and:', ...filters] : []),
-    '    order:', '      - file.name', `      - note.${k.type}`, `      - note.${k.rating}`,
-    '    sort:', ...sort.flatMap(([p, d]) => [`      - property: ${p}`, `        direction: ${d}`]),
-    `    image: note.${cover}`,
-    '    imageFit: cover',
-    '    imageAspectRatio: 1.5',
-    '    cardSize: 160',
-  ];
   return [
     'filters:',
     '  and:',
@@ -375,6 +410,7 @@ export function mediaBase(roles: Pick<Config['vault'], 'mediaFolder'>, t: Texts 
       `        - 'date(note.${k.end}).year == today().year'`,
     ], [[`note.${k.end}`, 'DESC']]),
     ...view(q(t.mediaAll), [], [[`note.${k.type}`, 'ASC'], ['file.name', 'ASC']]),
+    ...mediaBaseViews(t).flatMap((b) => b.lines.slice(1)),
   ].join('\n') + '\n';
 }
 
@@ -500,7 +536,7 @@ export function analyse(req: NoteReq, text: string | null): Analysis {
     missingProperties: fm === 'unclosed' ? [] : req.properties.filter((p) => readProperty(text, p.key) === undefined),
     missingSections,
     missingBlocks: (req.blocks ?? []).filter((b) =>
-      b.marker ? ![b.marker, ...(b.markerAliases ?? [])].some((m) => text.split(/\r?\n/).includes(m)) : !heatmapProperties(text).has(b.property.normalize('NFC'))),
+      b.marker ? ![b.marker, ...(b.markerAliases ?? [])].some((m) => text.split(/\r?\n/).includes(m)) && (b.fits?.(text) ?? true) : !heatmapProperties(text).has(b.property.normalize('NFC'))),
     brokenSections,
   };
 }
