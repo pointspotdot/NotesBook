@@ -31,7 +31,9 @@ export class FakeElement {
   checked = false;
   disabled = false;
   className = '';
-  style = { setProperty() {} };
+  /** What the page sets of its style by itself. */
+  styles = new Map<string, string>();
+  style = { setProperty: (name: string, value: string) => void this.styles.set(name, value) };
 
   constructor(tag: string) {
     this.tagName = tag.toUpperCase();
@@ -44,6 +46,7 @@ export class FakeElement {
     this.#value = String(text);
     if (this.tagName === 'OPTION') this.attributes.set('value', this.#value);
   }
+  get selectedOptions(): FakeElement[] { return this.options.filter((o) => o.value === this.value).slice(0, 1); }
   get selectedIndex(): number { return this.options.findIndex((o) => o.value === this.value); }
   set selectedIndex(at: number) { this.value = this.options[at]?.value ?? ''; }
   get textContent(): string { return this.childNodes.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
@@ -113,6 +116,9 @@ export class FakeElement {
   querySelectorAll(selector: string) { return this.all(selector); }
   querySelector(selector: string): FakeElement | null { return this.all(selector)[0] ?? null; }
 
+  /** What the page itself says happened: as happens(), without waiting for it. */
+  dispatchEvent(e: Event) { for (const fn of this.listeners.get(e.type) ?? []) fn({ target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} }); }
+
   /** What a click, a change or a submit does, until it's all done. */
   async happens(name: string, more: object = {}): Promise<void> {
     const e: any = { target: this, currentTarget: this, preventDefault() {}, stopPropagation() {}, ...more };
@@ -134,6 +140,8 @@ export const document = {
   createElement: (tag: string) => new FakeElement(tag),
   querySelector: (s: string) => (s === '#page' ? body : body.querySelector(s)),
   activeElement: null as FakeElement | null,
+  /** What the editor's own code looks for as it's read. */
+  documentElement: { style: {} },
   listeners: new Map<string, ((e: any) => unknown)[]>(),
   addEventListener(name: string, fn: (e: any) => unknown) { this.listeners.set(name, [...(this.listeners.get(name) ?? []), fn]); },
   removeEventListener(name: string, fn: (e: any) => unknown) { this.listeners.set(name, (this.listeners.get(name) ?? []).filter((x) => x !== fn)); },

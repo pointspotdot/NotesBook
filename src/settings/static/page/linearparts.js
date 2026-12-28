@@ -169,3 +169,38 @@ export const itsPage = (t) => {
   const [button, box] = t.id && !t.checked && !book.readOnly && book.linear ? changeIssue(t) : [];
   return el('span', { class: 'in-linear' }, button, itsLink(t), box);
 };
+
+/** The part of an issue's note that is for writing a comment in Obsidian. */
+export const NEW_COMMENT = 'linear-new';
+
+/** Under an issue's note: a comment to send, in place of that part. `show(text)` is told what the note says now. @param {string} note */
+export function issueComment(note) {
+  const says = el('p', { class: 'status', role: 'status' });
+  const words = el('textarea', { rows: 3, 'aria-label': w.newComment, placeholder: w.newComment });
+  const send = el('button', { class: 'button main', text: w.sendComment });
+  let last = { said: '', id: '' };
+  const submit = async (e) => {
+    e.preventDefault();
+    const text = words.value.trim();
+    if (send.disabled || !text) return void words.focus();
+    send.disabled = true;
+    says.className = 'status';
+    says.textContent = '';
+    // Sent again after an error, it's the same comment.
+    if (last.said !== text) last = { said: text, id: crypto.randomUUID() };
+    try {
+      await ask('/api/notebook/linear-comment', { note, text, id: last.id });
+      last = { said: '', id: '' };
+      words.value = '';
+      says.textContent = w.commentSent;
+    } catch (err) {
+      says.className = 'status bad';
+      says.textContent = problem(err);
+    }
+    send.disabled = false;
+  };
+  const dom = el('form', { class: 'inline adding issue-comment', hidden: true, on: { submit } }, words, send, says);
+  /** @param {string} text */
+  const show = (text) => { dom.hidden = book.readOnly || !book.linear || !text.includes('%% vault-sync:start linear-comments %%'); };
+  return { dom, show };
+}

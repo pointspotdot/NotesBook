@@ -8,16 +8,15 @@ import { OWN, withOwn } from './settingsmap.js';
 import { showObsidian } from './connectobsidian.js';
 import { showTemplates } from './templatespage.js';
 import { showTrash } from './trashpage.js';
-import { NoteBox, signBefore } from './noteeditor.js';
+import { NoteBox } from './noteeditor.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { askFiles, askImages, forWriting, timed } from './notewriting.js';
 import { inInbox, isTemplate, placeItems } from './noteplace.js';
 import { dropDown } from './dropdown.js';
-import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w } from './notebookapp.js';
-import { locale, localDay, shortDay, when, two, dayOf } from './notebookdates.js';
+import { when, two } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian } from './notebooklinks.js';
-import { failed, row, asking, page, SHOWN, chapter, sheet, ON_SHELF, plainly, workedDays, cardsOrList } from './notebookparts.js';
+import { failed, row, asking, page, chapter, sheet, ON_SHELF, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
 import { showTasks } from './taskspage.js';
 import { showIssues } from './issuespage.js';
@@ -35,14 +34,11 @@ import { showGlance } from './homepage.js';
 import { showCalendar } from './calendarpage.js';
 import { showWeek } from './weekpage.js';
 import { showToday } from './todaypage.js';
+import { showNotePage } from './notepage.js';
+import { typeDialog } from './typedialog.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
-import { recipeTop } from './recipeparts.js';
 import { ICONS } from './titleparts.js';
-import { aboutPerson } from './personparts.js';
-import { daysCameUp } from './deckparts.js';
-import { noteOracle } from './gameparts.js';
 import { project } from './projectparts.js';
-import { noteCraft } from './craftparts.js';
 import { titled } from './taskparts.js';
 
 const screens = $('#screens');
@@ -56,9 +52,6 @@ let beforeBook = '';
 let fromHome = '';
 let cameFrom = '';
 let todayTimer;
-/** The part of a note that says where its project was left off. */
-const LEFT_OFF = /^#{1,6} +(?:where i left off|onde parei|onde fiquei)[ \t]*\n(?:(?!#{1,6} ).*\n?)*/im;
-
 const OWN_ICONS = { home: '🏠', today: '📖' };
 /** Where NotesBook opens: Today; with it turned off, Home. */
 const firstPage = () => (divider('/today').hidden && !divider('/home').hidden ? '#/home' : '#/today');
@@ -113,107 +106,6 @@ function turnTo(on, cls, ...content) {
 /** Where a note is written, with what it asks of the page. `mine` is null for a note that stays when the page turns. */
 const writing = (label, note, says, mine) => new NoteBox({ label, task: w.toDo, mark: w.marked, ...forWriting(note, says, mine, openBook) });
 
-/** The year each heatmap shows, by its property: drawing it again doesn't take it back. */
-const heatYears = new Map();
-/** A heatmap: a square for each day of a year, stronger the more there was, which opens its day. */
-function heatmap(heat) {
-  const thisYear = Number(heat.today.slice(0, 4));
-  const firstYear = Math.min(thisYear, Number(heat.days[0]?.date.slice(0, 4) ?? thisYear));
-  const number = (n) => n.toLocaleString(locale(), { maximumFractionDigits: 1 });
-  const said = (d) => `${localDay(d.date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.value === undefined ? w.nothingThere : d.value === true ? `✓ ${heat.name}` : typeof d.value === 'number' ? `${heat.name}: ${number(d.value)}` : d.value}`;
-  const byDate = new Map(heat.days.map((d) => [d.date, d]));
-  const title = el('strong', { 'aria-live': 'polite' });
-  const count = el('span', { class: 'soft' });
-  const says = el('div', { class: 'heat-says soft', 'aria-hidden': 'true' });
-  const room = el('div', { class: 'heat-room' });
-  const draw = (year) => {
-    heatYears.set(heat.property, year);
-    title.textContent = String(year);
-    before.disabled = year <= firstYear;
-    after.disabled = year >= thisYear;
-    const done = heat.days.filter((d) => d.done && d.date.startsWith(`${year}-`)).length;
-    count.textContent = [w.daysCounted(done), year === thisYear && heat.streak > 0 && `🔥 ${heat.streak}`].filter(Boolean).join(' · ');
-    count.title = year === thisYear && heat.streak > 0 ? w.inARow(heat.streak, heat.weeks) : '';
-    // A column for each week, from Monday; the first and the last are cut by the year.
-    const lead = (new Date(year, 0, 1).getDay() + 6) % 7;
-    const grid = el('div', { class: 'heat-grid', role: 'group', 'aria-label': `${heat.name} ${year}` });
-    const column = (n) => Math.floor((n + lead) / 7) + 1;
-    for (let m = 0; m < 12; m++) {
-      const at = Math.round((new Date(year, m, 1, 12) - new Date(year, 0, 1, 12)) / 86_400_000);
-      const name = el('span', { class: 'heat-month soft', text: new Date(year, m, 1).toLocaleDateString(locale(), { month: 'short' }).replace('.', '') });
-      name.style.setProperty('grid-column', `${column(at + 6)} / span 4`);
-      grid.append(name);
-    }
-    let last = null;
-    for (let n = 0; ; n++) {
-      const day = new Date(year, 0, 1 + n, 12);
-      if (day.getFullYear() !== year) break;
-      const date = dayOf(day);
-      const d = byDate.get(date);
-      const cell = d ? el('a', { class: `heat-day s${d.shade}`, href: to.note(d.note), tabindex: '-1', 'aria-label': said(d), 'data-date': date }) : el('span', { class: `heat-day${date > heat.today ? ' to-come' : ''}` });
-      if (date === heat.today) cell.classList.add('is-today');
-      cell.style.setProperty('grid-area', `${((n + lead) % 7) + 2} / ${column(n)}`);
-      if (d) last = cell;
-      grid.append(cell);
-    }
-    // One stop for Tab; the arrows go from day to day, and from week to week.
-    last?.setAttribute('tabindex', '0');
-    grid.addEventListener('keydown', (e) => {
-      const by = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
-      const from = e.target.dataset?.date;
-      if (!by || !from) return;
-      e.preventDefault();
-      const all = [...grid.querySelectorAll('a')];
-      const goal = localDay(from);
-      goal.setDate(goal.getDate() + by);
-      const next = by > 0 ? all.find((a) => a.dataset.date >= dayOf(goal)) : all.findLast((a) => a.dataset.date <= dayOf(goal));
-      if (!next) return;
-      e.target.setAttribute('tabindex', '-1');
-      next.setAttribute('tabindex', '0');
-      next.focus();
-    });
-    const tell = (e) => { says.textContent = e.target.ariaLabel && e.target.dataset?.date ? e.target.ariaLabel : ''; };
-    for (const type of ['pointerover', 'focusin']) grid.addEventListener(type, tell);
-    for (const type of ['pointerleave', 'focusout']) grid.addEventListener(type, () => { says.textContent = ''; });
-    room.replaceChildren(grid);
-    // Where there's no room for the whole year, the latest days are the ones in sight.
-    requestAnimationFrame(() => {
-      const end = grid.querySelector('.is-today') ?? last;
-      if (end) room.scrollLeft = end.offsetLeft - room.clientWidth + 40;
-    });
-  };
-  const arrow = (text, label, by) => el('button', { type: 'button', class: 'plain heat-arrow', 'aria-label': label, title: label, text, on: { click: () => draw(heatYears.get(heat.property) + by) } });
-  const before = arrow('‹', w.yearBefore, -1);
-  const after = arrow('›', w.yearAfter, 1);
-  const box = (shade, text) => el('span', { class: 'heat-key' }, el('span', { class: `heat-day s${shade}` }), text);
-  const key = heat.marks ? [box(1, `< ${number(heat.marks[0])}`), ...heat.marks.map((m, i) => box(1 + Math.round((3 * (i + 1)) / heat.marks.length), `${number(m)}+`))]
-    : heat.amount ? [el('span', { class: 'heat-key' }, w.less, [1, 2, 3, 4].map((s) => el('span', { class: `heat-day s${s}` })), w.more2)] : [];
-  draw(Math.min(thisYear, Math.max(firstYear, heatYears.get(heat.property) ?? thisYear)));
-  return el('div', { class: 'heatmap' }, el('div', { class: 'heat-top' }, before, title, after, count), room, el('div', { class: 'heat-foot soft' }, says, el('div', { class: 'heat-keys' }, key)));
-}
-
-/** A list of titles, in place of its code in the media hub: a table, in parts when it's by type. */
-function titlesDrawn({ columns, groups }) {
-  if (!groups.length) return el('span', { class: 'worked-days' }, el('span', { class: 'soft', text: w.emptyList }));
-  const part = (p) => {
-    const text = p.date ? shortDay(localDay(p.date)) : p.text;
-    return p.note ? el('a', { href: to.note(p.note), text }) : p.url ? el('a', { href: p.url, target: '_blank', rel: 'noreferrer', text }) : text;
-  };
-  return el('div', { class: 'wide-table titles' }, el('table', { class: 'plain-table' },
-    el('thead', {}, el('tr', {}, columns.map((c) => el('th', { scope: 'col', text: c })))),
-    groups.map((g) => el('tbody', {}, g.name ? el('tr', {}, el('th', { scope: 'rowgroup', colspan: columns.length, text: g.name })) : null,
-      g.rows.map((r) => el('tr', {}, r.map((parts) => el('td', {}, parts.flatMap((p, i) => [i ? ', ' : '', part(p)])))))))));
-}
-
-/** The days of a list, in place of its code in a note: a label for each, by month, with who was there. */
-function daysDrawn(list) {
-  if (list.heat) return heatmap(list.heat);
-  if (list.table) return titlesDrawn(list.table);
-  if (!list.days.length) return el('span', { class: 'worked-days' }, el('span', { class: 'soft', text: w.noDaysYet }));
-  return workedDays(list.days, list.withWhom);
-}
-
-// A file let go outside the text would open in place of the notebook.
 for (const type of ['dragover', 'drop']) addEventListener(type, (e) => {
   if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files') || e.target.closest?.('input[type="file"]')) return;
   e.preventDefault();
@@ -275,47 +167,6 @@ function typePick(folder) {
   return pick;
 }
 
-/** Asks for another kind of project: its name, and what its notes are like. `done(type)` when it's made. */
-function typeDialog(folder, shapes, done) {
-  const says = el('p', { class: 'status bad', role: 'alert' });
-  const name = el('input', { type: 'text', maxlength: 40, autocomplete: 'off', required: true });
-  const has = el('div', { class: 'shape', 'aria-live': 'polite' });
-  let shape = null;
-  // The name follows the shape until another is written.
-  let own = false;
-  name.addEventListener('input', () => { own = Boolean(name.value); });
-  const chips = (label, all) => (all.length ? [el('p', { class: 'soft small', text: label }), el('ul', { class: 'chips' }, all.map((x) => el('li', { text: x })))] : []);
-  const picks = shapes.map((s) => el('button', { type: 'button', class: 'button small', 'aria-pressed': 'false', text: s.name, on: { click: () => choose(s) } }));
-  const choose = (s) => {
-    shape = s;
-    for (const [i, b] of picks.entries()) b.setAttribute('aria-pressed', String(shapes[i] === s));
-    if (!own) name.value = s.id === 'simple' ? '' : s.name;
-    has.replaceChildren(...chips(w.shapeFields, s.fields), ...chips(w.leftOff, s.leftOff), ...chips(w.shapeParts, s.parts));
-  };
-  const go = el('button', { class: 'button main', text: w.addDivider });
-  const submit = async (e) => {
-    e.preventDefault();
-    if (go.disabled || !shape) return;
-    go.disabled = true;
-    try {
-      const made = await ask('/api/notebook/add-project-type', { folder, name: name.value, shape: shape.id });
-      box.close();
-      await done(made);
-    } catch (err) {
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-      go.disabled = false;
-    }
-  };
-  const box = el('dialog', { class: 'sure place-note add-type', 'aria-label': w.addType, on: { close: () => box.remove() } }, el('h2', { text: w.addType }),
-    el('form', { on: { submit } }, el('label', {}, w.typeName, name),
-      el('p', { class: 'soft', id: 'shapes-said', text: w.shapeOf }), el('div', { class: 'choices', role: 'group', 'aria-labelledby': 'shapes-said' }, picks), has,
-      el('p', { class: 'soft', text: w.typeText }), says, el('div', { class: 'choices' }, go, el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } }))));
-  page.append(box); // where the notebook's own look is
-  if (shapes.length) choose(shapes[0]);
-  box.showModal();
-  name.select();
-}
-
 async function showFolder(folder, mine) {
   const kind = divider(folder)?.kind;
   if (kind === 'calendar') return showCalendar(folder, mine, { turnTo, folderTop });
@@ -339,36 +190,6 @@ async function showFolder(folder, mine) {
   const bar = filterBar(folder, got, draw);
   draw();
   turnTo(`in:${folder}`, colour(folder), folderTop(folder), bar.dom, list.length ? body : el('p', { class: 'soft', text: w.empty }));
-}
-
-/** Under an issue's note: a comment to send, in place of the part of the note that is for writing one in Obsidian. */
-const NEW_COMMENT = 'linear-new';
-function issueComment(note) {
-  const says = el('p', { class: 'status', role: 'status' });
-  const words = el('textarea', { rows: 3, 'aria-label': w.newComment, placeholder: w.newComment });
-  const send = el('button', { class: 'button main', text: w.sendComment });
-  let last = { said: '', id: '' };
-  const dom = el('form', { class: 'inline adding issue-comment', hidden: true, on: { submit: async (e) => {
-    e.preventDefault();
-    const text = words.value.trim();
-    if (send.disabled || !text) return void words.focus();
-    send.disabled = true;
-    says.className = 'status';
-    says.textContent = '';
-    // Sent again after an error, it's the same comment.
-    if (last.said !== text) last = { said: text, id: crypto.randomUUID() };
-    try {
-      await ask('/api/notebook/linear-comment', { note, text, id: last.id });
-      last = { said: '', id: '' };
-      words.value = '';
-      says.textContent = w.commentSent;
-    } catch (err) {
-      says.className = 'status bad';
-      says.textContent = err instanceof TypeError ? w.failed : err.message;
-    }
-    send.disabled = false;
-  } } }, words, send, says);
-  return { dom, show: (text) => { dom.hidden = book.readOnly || !book.linear || !text.includes(`%% vault-sync:start linear-comments %%`); } };
 }
 
 async function showSheets(folder, mine) {
@@ -399,26 +220,6 @@ function openBook(file, at, folder, stay = false) {
 function showFile(file, folder) {
   if (roomBeside.matches) openBeside(file.note ?? file.book, undefined, folder);
   else location.hash = file.note ? to.note(file.note) : to.book(file.book);
-}
-
-/** The notes that link to this one, each with the words around its link: a few, and the rest when asked. */
-function linksHere(note, mine) {
-  const dom = el('section', { hidden: true });
-  const show = async () => {
-    const all = (await ask(`/api/notebook/links-here?note=${encodeURIComponent(note)}`).catch(() => [])).filter((n) => !closed(n.note));
-    if (!all.length || mine !== turn) return;
-    const line = (n) => row(n, { swatch: true, under: n.says });
-    const ul = el('ul', { class: 'list' }, all.slice(0, SHOWN).map(line));
-    const rest = all.length > SHOWN ? el('button', { type: 'button', class: 'plain', text: w.showAll(all.length), on: { click: () => {
-      ul.append(...all.slice(SHOWN).map(line));
-      rest.remove();
-      ul.children[SHOWN].querySelector('a').focus();
-    } } }) : null;
-    dom.replaceChildren(...[el('h2', {}, w.linksHere, el('span', { class: 'soft', text: ` ${all.length}` })), ul, rest].filter(Boolean));
-    dom.hidden = false;
-  };
-  void show();
-  return dom;
 }
 
 const LOOK_FROM = 12;
@@ -618,100 +419,6 @@ function showBook(what) {
     reader(at[1], at[2]));
 }
 
-/**
- * A note's PDF and the page the reading is on: a button that opens it beside the note, or a small one to give it a PDF.
- * `refresh` reads them again; `saved` is awaited after each change, for the note on the page to show it.
- */
-function reading(note, mine, saved) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const line = el('div', { class: 'line' });
-  const choose = el('section', { class: 'choose', hidden: true });
-  const dom = el('div', { class: 'reading' }, line, choose, says);
-  const here = `note=${encodeURIComponent(note)}`;
-  let now = null;
-  const open = () => {
-    openBook(now.book, now.page ? String(now.page) : undefined, topOf(note), true);
-  };
-  const doing = async (work) => {
-    says.textContent = '';
-    try {
-      await work();
-      if (mine !== turn) return false;
-      await saved();
-      await refresh();
-      return true;
-    } catch (e) {
-      if (mine === turn) says.textContent = e instanceof TypeError ? w.failed : e.message;
-      return false;
-    }
-  };
-  const close = () => {
-    choose.hidden = true;
-    choose.replaceChildren();
-  };
-  const given = async (work) => {
-    if (!(await doing(work))) return;
-    close();
-    if (now.book) open();
-    line.querySelector('button')?.focus();
-  };
-  const ownPdf = async (file) => {
-    if (!file) return;
-    if (file.size > 300_000_000) return void (says.textContent = w.pdfTooBig);
-    await given(async () => {
-      says.textContent = w.copying;
-      const res = await fetch(`/api/notebook/attach?${here}&name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file });
-      const got = await res.json().catch(() => ({ error: w.expired }));
-      if (!res.ok) throw new Error(w[got.error] ?? got.error);
-      says.textContent = '';
-    });
-  };
-  const chooser = async () => {
-    if (!choose.hidden) return close();
-    says.textContent = '';
-    try {
-      const all = await ask(`/api/notebook/pdfs?${here}`);
-      if (mine !== turn) return;
-      const list = el('ul', { class: 'list' });
-      const words = el('input', { type: 'text', 'aria-label': w.findPdf, placeholder: w.findPdf });
-      const show = () => {
-        const wanted = plainly(words.value).split(/\s+/).filter(Boolean);
-        const hits = all.filter((b) => wanted.every((x) => plainly(`${b.folder} ${b.name}`).includes(x)));
-        list.replaceChildren(...hits.slice(0, 6).map((b) => el('li', {}, el('button', { class: 'row', type: 'button', on: { click: () => given(() => ask('/api/notebook/source', { note, book: b.book })) } },
-          el('span', { class: 'name' }, b.name, el('span', { class: 'around', text: b.folder }))))), ...(hits.length > 6 ? [el('li', { class: 'soft small', text: w.morePdfs(hits.length - 6) })] : []), ...(hits.length ? [] : [el('li', { class: 'soft small', text: w.noPdfs })]));
-      };
-      words.addEventListener('input', show);
-      const file = el('input', { type: 'file', accept: '.pdf,application/pdf', hidden: true, on: { change: () => ownPdf(file.files[0]) } });
-      show();
-      choose.replaceChildren(...(all.length ? [words, list] : []), el('div', { class: 'choices' }, file,
-        el('button', { class: 'button small', type: 'button', text: w.fromPc, on: { click: () => file.click() } }),
-        now.book || now.lost ? el('button', { class: 'button small', type: 'button', text: w.withoutPdf, on: { click: () => given(() => ask('/api/notebook/source', { note, book: null })) } }) : null,
-        el('button', { class: 'plain', type: 'button', text: w.cancel, on: { click: close } })));
-      choose.hidden = false;
-      (all.length ? words : choose.querySelector('button')).focus();
-    } catch (e) {
-      says.textContent = e instanceof TypeError ? w.failed : e.message;
-    }
-  };
-  async function refresh() {
-    const got = await ask(`/api/notebook/reading?${here}`).catch(() => null);
-    if (mine !== turn || !got || JSON.stringify(got) === JSON.stringify(now)) return;
-    now = got;
-    // Not while a page is being typed.
-    if (line.contains(document.activeElement) && document.activeElement.matches('input')) document.activeElement.blur();
-    const page = el('input', { type: 'text', inputmode: 'numeric', maxlength: 5, value: now.page ?? '', 'aria-label': w.pageNow, disabled: book.readOnly, on: {
-      change: () => doing(() => ask('/api/notebook/page', { note, page: page.value.trim() })),
-      keydown: (e) => e.key === 'Enter' && page.blur(),
-    } });
-    line.replaceChildren(...[
-      now.book ? el('button', { class: 'button main', type: 'button', text: w.openBook, title: now.book, on: { click: open } }) : null,
-      now.lost ? el('span', { class: 'soft small', text: w.noBook(now.lost) }) : null,
-      now.reads ? el('label', { class: 'small' }, w.onPage, page, now.pages ? w.ofPages(now.pages, now.page && now.page <= now.pages ? Math.round((now.page / now.pages) * 100) : null) : null) : null,
-    ].filter(Boolean));
-  }
-  return { dom, refresh, more: () => (book.readOnly || !now ? [] : [{ text: now.book || now.lost ? w.changePdf : w.addPdf, run: chooser }]) };
-}
-
 /** From a note to its divider's page, or to Today. */
 function wayBack(note) {
   if (fromHome && fromHome === shownHash) return el('a', { class: 'plain', href: `#/${cameFrom}`, text: `← ${cameFrom === 'inbox' ? w.inbox : w.home}` });
@@ -721,36 +428,9 @@ function wayBack(note) {
   return el('a', { class: 'plain', href: d ? to.folder(d.folder) : '#/today', text: `← ${d ? nameOf(d) : w.today}` });
 }
 
-/** What a craft project's card says of its note's properties. */
-const CRAFT_SAYS = ['status', 'craft', 'tools', 'materials', 'for', 'started', 'finished', 'pattern'];
-
-/** Asks for one more field: one its kind of note has, or another. `add(name, value)` is false when the note can't take it. */
-function newField(offers, add) {
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const name = el('input', { type: 'text', maxlength: 40, autocomplete: 'off' });
-  const kind = el('select', {}, ['text', 'number', 'date', 'check'].map((k) => el('option', { value: k, text: w.fieldKinds[k] })));
-  const put = (what, value) => {
-    if (add(what, value)) box.close();
-    else says.textContent = w.fieldThere;
-  };
-  const submit = (e) => {
-    e.preventDefault();
-    const what = name.value.replace(/\s+/g, ' ').trim();
-    if (!isFieldName(what)) return void (says.textContent = w.fieldNameIs);
-    put(what, kind.value === 'check' ? 'false' : kind.value === 'date' ? dayOf(new Date()) : '');
-  };
-  const box = el('dialog', { class: 'sure place-note', 'aria-label': w.newField, on: { close: () => box.remove() } }, el('h2', { text: w.newField }),
-    offers.length ? el('div', { class: 'choices offers' }, offers.map((o) => el('button', { type: 'button', class: 'button small', text: `${o.kind === 'stars' ? '★ ' : ''}${fieldSaid(o.name, w)}`, on: { click: () => put(o.name, o.kind === 'check' ? 'false' : '') } }))) : null,
-    el('form', { on: { submit } }, el('label', {}, offers.length ? w.otherField : w.fieldName, name), el('label', {}, w.fieldKind, kind), says,
-      el('div', { class: 'choices' }, el('button', { class: 'button main', text: w.addDivider }), el('button', { type: 'button', class: 'button', text: w.cancel, on: { click: () => box.close() } }))));
-  page.append(box); // where the notebook's own look is
-  box.showModal();
-  if (!offers.length) name.focus();
-}
-
 /** The day's note shown as any other, with all that is in it. */
 let wholeDay = '';
-/** What a day's or a week's page needs of a note's; `place`: where the note is, when it's one opened as that. */
+/** What the page of a note, a day or a week needs of the notebook; `place`: where the note is, when it's one opened as that. */
 const noteShell = (place = null) => ({
   turnTo, wayBack, tabs, askImages, askFiles,
   writing: (name, note, says, mine) => timed(writing(name, note, says, mine), note, says),
@@ -762,186 +442,19 @@ const noteShell = (place = null) => ({
   },
   reload: () => void route(true),
   everyMinute: (run) => { todayTimer = setInterval(run, 60_000); },
-  keep: (its) => setLive(new LiveNote({ ...its, words: () => w, readOnly: book.readOnly })),
+  keep: (its) => setLive(new LiveNote({ split: noteParts, ...its, words: () => w, readOnly: book.readOnly })),
 });
 
+/** A note: a day's and a week's have pages of their own, until everything in them is asked for. */
 async function showNote(note, mine) {
   if (closed(note)) throw new Error(w.phoneOwn);
   const daysIn = () => ask(`/api/notebook/days?note=${encodeURIComponent(note)}`).catch(() => []);
-  const [{ text, place }, found] = await Promise.all([ask(`/api/notebook/note?place&note=${encodeURIComponent(note)}`), daysIn()]);
+  const [{ text, place }, days] = await Promise.all([ask(`/api/notebook/note?place&note=${encodeURIComponent(note)}`), daysIn()]);
   if (text === null) throw new Error(w.notThere);
   if (mine !== turn) return;
   if (place.date && wholeDay !== note) return showToday(mine, noteShell(place), { note, date: place.date });
   if (place.week && wholeDay !== note) return showWeek(note, mine, text, noteShell(place));
-  const folder = topOf(note);
-  const d = divider(folder);
-  const title = note.split('/').at(-1).replace(/\.md$/i, '');
-  const sign = signBefore(/^(?:---\r?\n[^]*?\n---\r?\n)?\s*# (.*)/.exec(text)?.[1] ?? '', title);
-  const back = wayBack(note);
-  const yaml = el('textarea', { class: 'properties', 'aria-label': w.properties, spellcheck: 'false', rows: 2 });
-  const details = el('section', { class: 'details', hidden: true }, el('span', { class: 'soft small', text: w.properties }), yaml);
-  const written = (next) => {
-    yaml.value = next;
-    yaml.dispatchEvent(new Event('input', { bubbles: true }));
-    yaml.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  // A tasks list's own properties are its list's, a day's are its habits, and a template's would be filled in for every note.
-  const fields = d && d.kind !== 'tasks' && !place.day ? noteFields({ words: () => w, readOnly: book.readOnly, set: (name, value) => {
-    written(withField(yaml.value, name, value));
-    if (name === 'category' && fields.known.types) offerShape(value);
-  }, add: () => addField(), addType: async () => {
-    const { shapes } = await ask(`/api/notebook/project-types?folder=${encodeURIComponent(folder)}`).catch(() => ({ shapes: [] }));
-    if (mine !== turn || !shapes.length) return;
-    typeDialog(folder, shapes, async (type) => {
-      const known = await ask(`/api/notebook/fields?note=${encodeURIComponent(note)}`).catch(() => null);
-      if (mine !== turn) return;
-      if (known) fields.known = known;
-      written(withField(yaml.value, 'category', type.name));
-      fields.show(yaml.value, live.body.value);
-      offerShape(type.name);
-      fields.focus('category');
-    });
-  } }) : null;
-  const joins = el('div', { class: 'joins', hidden: true });
-  /** After another kind is chosen: what its notes have and this one hasn't, to put in when asked. */
-  const offerShape = (type) => {
-    const its = fields.known.types.find((x) => x.name === type)?.text;
-    const adds = its ? withShape(yaml.value, body.value, its).adds : [];
-    joins.hidden = !adds.length;
-    if (!adds.length) return;
-    joins.replaceChildren(el('p', { text: w.shapeHas(type, adds.map((a) => (w.projectFields[a] ?? a).toLowerCase() === a.toLowerCase() ? a : w.projectFields[a])) }), el('div', { class: 'choices' },
-      el('button', { type: 'button', class: 'button small', text: w.joinShape, on: { click: () => {
-        const next = withShape(yaml.value, body.value, its);
-        live.write(next.yaml, next.body);
-        joins.hidden = true;
-        fields.show(next.yaml, next.body);
-        fields.focus('category');
-        void live.sync().then(async () => {
-          const now = await daysIn();
-          if (mine !== turn) return;
-          days = now;
-          tidy();
-          await helps();
-        });
-      } } }),
-      el('button', { type: 'button', class: 'plain', text: w.notNow, on: { click: () => {
-        joins.hidden = true;
-        fields.focus('category');
-      } } })));
-  };
-  const addField = () => {
-    const { yaml: now, body: text } = live.parts;
-    newField(offersIn(now === null ? null : yaml.value, text, fields.known), (name, value) => {
-      const next = live.begin() ? withNewField(yaml.value, name, value) : null;
-      if (next === null) return false;
-      written(next);
-      fields.show(next, text);
-      fields.focus(name);
-      return true;
-    });
-  };
-  let typeFor;
-  const know = async () => {
-    const type = /^(?:type|tipo|category):.*$/m.exec(yaml.value)?.[0] ?? '';
-    if (!fields || typeFor === type) return;
-    typeFor = type;
-    const known = await ask(`/api/notebook/fields?note=${encodeURIComponent(note)}`).catch(() => null);
-    if (mine !== turn || !known) return;
-    fields.known = known;
-    fields.again();
-  };
-  const status = el('span', { class: 'status', role: 'status' });
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const body = timed(writing(w.text, note, says, mine), note, says);
-  const question = el('section', { class: 'ask', hidden: true });
-  const links = el('div', {});
-  const pdf = reading(note, mine, () => live?.sync());
-  const oracle = noteOracle(note, mine, () => live?.sync(), showFile);
-  // What the page shows by itself isn't said again in the text, until everything is asked for.
-  let everything = Boolean(place.date || place.week);
-  let days = found;
-  let leftOffAbove = false;
-  let tidyFor;
-  const tidy = () => {
-    const now = JSON.stringify([everything, leftOffAbove, days]);
-    if (tidyFor === now) return;
-    tidyFor = now;
-    body.tidy(everything ? null : { title, leftOff: leftOffAbove, days, draw: daysDrawn, part: book.linear && !book.readOnly ? NEW_COMMENT : '' });
-  };
-  const craft = noteCraft(note, mine, { showFile, saved: async () => live?.sync(), found: (is) => {
-    leftOffAbove = is;
-    tidy();
-    if (!fields) return;
-    fields.said = is ? CRAFT_SAYS : [];
-    fields.again();
-  } });
-  const person = aboutPerson(note, mine);
-  const recipe = d?.kind === 'recipes' ? recipeTop(note) : null;
-  const comment = issueComment(note);
-  const helps = () => Promise.all([pdf.refresh(), oracle.refresh(), craft.refresh(), person.refresh(), know()]);
-  let readFor;
-  let daysFor = null;
-  let linkedFor = '';
-  const findLinks = async (whole) => {
-    const key = (whole.match(/\[\[[^\]]+/g) ?? []).join();
-    if (key === linkedFor) return;
-    linkedFor = key;
-    const found = key ? await ask('/api/notebook/links', { note, text: whole }).catch(() => []) : [];
-    const open = found.filter((l) => l.locked || !closed(l.note));
-    if (mine === turn && linkedFor === key) links.replaceChildren(...(open.length ? [el('h2', { text: w.linked }), el('div', { class: 'links' }, open.map((l) => (l.locked ? el('a', { class: colour(topOf(l.file)), href: obsidian(l.file), title: `${w.lockedNote} ${w.openObsidian}`, text: /^[🔒🔐]/u.test(l.name) ? l.name : `🔒 ${l.name}` }) : el('a', { class: colour(l.folder), href: to.note(l.note), text: l.name }))))] : []));
-  };
-  const contents = dropDown(w.contents, {}, () => {
-    const all = body.headings();
-    const top = Math.min(...all.map((h) => h.level));
-    return all.map((h) => ({ text: h.text, deep: h.level - top, run: () => body.goTo(h.at) }));
-  });
-  const more = dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
-    ...pdf.more(), ...oracle.more(), ...(book.readOnly || !fields ? [] : [{ text: w.addField, run: addField }]), ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askImages(body) }, { text: w.addFile, run: () => askFiles(body) }, { text: w.addTime, run: () => body.dispatchEvent(new Event('stamp', { cancelable: true })) }]),
-    ...(live?.parts.yaml === null ? [] : [{ text: w.properties, on: !details.hidden, run: () => {
-      details.hidden = !details.hidden;
-      if (details.hidden) return;
-      page.scrollTo(0, 0);
-      yaml.focus({ preventScroll: true });
-    } }]),
-    { text: w.showEverything, on: everything, run: () => {
-      if (place.date || place.week) {
-        wholeDay = '';
-        return void route(true);
-      }
-      everything = !everything;
-      tidy();
-    } },
-    { text: w.openObsidian, href: obsidian(note) },
-    ...(book.readOnly ? [] : placeItems(note, place, back, route)),
-  ]);
-  tidy();
-  turnTo(d ? `in:${folder}` : isTemplate(note) ? 'settings' : inInbox(note) ? 'inbox' : 'today', `note ${d ? colour(folder) : inInbox(note) ? 'inbox' : colour('/today')}`,
-    el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
-      el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom), details, fields?.dom, joins, body.dom, says, comment.dom, person.dom, daysCameUp(note, mine), links, isTemplate(note) ? null : linksHere(note, mine));
-  setLive(new LiveNote({ note, text, split: noteParts, body, yaml, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
-    changed: (whole, parts) => {
-      if (parts.yaml === null) details.hidden = true;
-      fields?.show(parts.yaml, parts.body);
-      recipe?.show(whole);
-      comment.show(whole);
-      contents.hidden = body.headings().length < 2;
-      void findLinks(whole);
-      const says = `${parts.yaml}\n${LEFT_OFF.exec(parts.body)?.[0] ?? ''}\n${/!\[.*/.exec(parts.body)?.[0] ?? ''}`;
-      if (readFor !== says) void helps();
-      readFor = says;
-      const lists = (parts.body.match(/^```(?:dataview|heatmap-tracker)[^]*?^```/gm) ?? []).join();
-      if (daysFor !== null && daysFor !== lists) void daysIn().then((now) => {
-        if (mine !== turn) return;
-        days = now;
-        tidy();
-      });
-      daysFor = lists;
-    } }));
-  body.addEventListener('change', () => {
-    void findLinks(live?.text() ?? '');
-    contents.hidden = body.headings().length < 2;
-  });
-  yaml.addEventListener('change', () => void live?.sync().then(helps));
+  showNotePage(note, mine, { text, place, days }, daysIn, { ...noteShell(place), showFile, openBook });
 }
 
 async function showFound(query, mine) {
