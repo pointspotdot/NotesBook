@@ -12,9 +12,8 @@ import { NoteBox, signBefore } from './noteeditor.js';
 import { agendaIn, besides, dayParts } from './dayparts.js';
 import { LiveNote, edits, noteParts } from './noteediting.js';
 import { fieldSaid, isFieldName, noteFields, offersIn, withField, withNewField, withShape } from './notefields.js';
-import { aboveWeek, weekParts } from './week.js';
 import { ask, book, live, nextTurn, setBook, setLanguage, setLive, turn, w, keepImage, plans } from './notebookapp.js';
-import { locale, localDay, shortDay, when, two, dayOf, longDay, weekDates } from './notebookdates.js';
+import { locale, localDay, shortDay, when, two, dayOf, longDay } from './notebookdates.js';
 import { closed, to, topOf, divider, nameOf, colourClass, OWN_COLOURS, colour, obsidian, noteOf } from './notebooklinks.js';
 import { failed, row, asking, habit, page, SHOWN, chapter, chooseAs, sayHere, sheet, picture, ON_SHELF, plainly, folding, workedDays, cardsOrList } from './notebookparts.js';
 import { showHealth } from './healthpage.js';
@@ -32,6 +31,7 @@ import { showArea } from './areaspage.js';
 import { showInbox } from './inboxpage.js';
 import { showGlance } from './homepage.js';
 import { showCalendar } from './calendarpage.js';
+import { showWeek } from './weekpage.js';
 import { chaptersLeft, filterBar, filtersOf } from './filterbar.js';
 import { recipeTop } from './recipeparts.js';
 import { ICONS, iconOf } from './titleparts.js';
@@ -42,7 +42,7 @@ import { noteOracle } from './gameparts.js';
 import { inboxPart } from './inboxparts.js';
 import { project } from './projectparts.js';
 import { noteCraft } from './craftparts.js';
-import { itsLink, itsPage } from './linearparts.js';
+import { itsPage } from './linearparts.js';
 import { whoNames, whoWith, titled, taskWords, taskMark, dayTag, pencil, bin } from './taskparts.js';
 
 const screens = $('#screens');
@@ -1015,6 +1015,19 @@ function newField(offers, add) {
 
 /** The day's note shown as any other, with all that is in it. */
 let wholeDay = '';
+/** What a week's page needs of a note's. */
+const weekShell = (place) => ({
+  turnTo, wayBack,
+  writing: (name, note, says, mine) => timed(writing(name, note, says, mine), note, says),
+  adds: (body) => [{ text: w.addImage, run: () => askImages(body) }, { text: w.addFile, run: () => askFiles(body) }],
+  places: (note, back) => placeItems(note, place, back),
+  more: (items) => dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, items),
+  whole: (note) => {
+    wholeDay = note;
+    void route(true);
+  },
+  keep: (its) => setLive(new LiveNote({ ...its, words: () => w, readOnly: book.readOnly })),
+});
 
 async function showNote(note, mine) {
   if (closed(note)) throw new Error(w.phoneOwn);
@@ -1023,7 +1036,7 @@ async function showNote(note, mine) {
   if (text === null) throw new Error(w.notThere);
   if (mine !== turn) return;
   if (place.date && wholeDay !== note) return showToday(mine, { note, date: place.date, place });
-  if (place.week && wholeDay !== note) return showWeek(note, mine, text, place);
+  if (place.week && wholeDay !== note) return showWeek(note, mine, text, weekShell(place));
   const folder = topOf(note);
   const d = divider(folder);
   const title = note.split('/').at(-1).replace(/\.md$/i, '');
@@ -1193,136 +1206,6 @@ async function showNote(note, mine) {
     contents.hidden = body.headings().length < 2;
   });
   yaml.addEventListener('change', () => void live?.sync().then(helps));
-}
-
-/** A habit's week: a mark for each day, as high as its number when it has one. */
-function weekMarks(strip) {
-  return el('span', { class: 'week-marks', 'aria-hidden': 'true' }, [...strip].map((s) => {
-    const high = '▁▂▃▄▅▆▇█'.indexOf(s);
-    const mark = el('span', { class: high >= 0 ? 'bar' : s === '✓' ? 'yes' : s === '-' ? 'rest' : '' });
-    if (high >= 0) mark.style.height = `${Math.round(((high + 1) / 8) * 16)}px`;
-    return mark;
-  }));
-}
-/** A line's words, with its links. */
-const linkedWords = (says) => says.map((p) => (p.note && to.note(`${p.note}.md`) ? el('a', { href: to.note(`${p.note}.md`), text: p.text }) : p.text));
-
-/** What the week's review says. `again` reads it again after a change, and `wrong` says what couldn't be done. */
-function weekDrawn(p, note, again, wrong) {
-  const today = dayOf(new Date());
-  const part = (name, ...inside) => el('section', {}, el('h2', {}, name), ...inside);
-  const day = (d) => {
-    const marks = [d.events && `📅 ${d.events}`, d.tasks && `✅ ${d.tasks}`, d.making && '🧶'].filter(Boolean);
-    const inside = [el('strong', { text: localDay(d.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric' }) }), el('span', { class: 'says', text: d.words ?? '' }), el('span', { class: 'soft small', text: marks.join('  ') })];
-    const href = d.date === today ? '#/today' : d.note && to.note(`${d.note}.md`);
-    return el('li', { 'aria-current': d.date === today ? 'date' : null }, href ? el('a', { href, 'aria-label': [longDay(d.date), d.words].filter(Boolean).join(': ') }, inside) : el('div', { class: 'soft' }, inside));
-  };
-
-  const late = (t) => {
-    const about = taskWords(t, t.listName, t.list, t.repeats);
-    const row = (...inside) => el('div', { class: 'one task' }, inside, dayTag(t.due, true));
-    if (!t.id || book.readOnly) return row(el('div', { class: 'line' }, taskMark(t), about), itsPage(t));
-    const box = el('input', { type: 'checkbox', on: { change: async () => {
-      box.disabled = true;
-      try {
-        await ask(`/api/notebook/${t.list ? 'tick' : 'task'}`, { date: p.now.date, list: t.list, id: t.id, title: t.title, checked: box.checked });
-        line.classList.toggle('ticked', box.checked);
-        wrong(null);
-      } catch (e) {
-        box.checked = !box.checked;
-        wrong(e);
-      }
-      box.disabled = false;
-    } } });
-    const line = el('label', { class: 'line can' }, box, about);
-    return row(line, itsPage(t), t.list && !t.from ? pencil({ ...t, title: t.raw ?? t.title }, t.title, again) : null, t.repeats || t.url ? null : bin(t, () => again()));
-  };
-  const clear = () => {
-    const [notes, tasks] = p.now ? [p.now.notes, p.now.overdue] : [p.inboxes.reduce((n, i) => n + i.count, 0), p.overdue];
-    const said = `${w.weekToClear}${notes + tasks.length ? ` · ${notes + tasks.length}` : ''}`;
-    return part(said, notes ? el('div', { class: 'one task' }, el('div', { class: 'line' }, el('span', { 'aria-hidden': 'true', text: '📥' }), el('span', { class: 'what', text: w.inboxWaits(notes) })), p.now ? el('a', { class: 'button', href: '#/inbox', text: w.inboxFile }) : null) : null,
-      ...tasks.map((t) => (p.now ? late(t) : el('div', { class: 'one task' }, el('div', { class: 'line' }, el('span', { 'aria-hidden': 'true', text: '⏰' }), taskWords(t, t.list)), el('span', { class: 'day-tag', text: t.due })))),
-      p.unread && !p.now ? el('p', { class: 'soft', text: p.unread }) : null, notes + tasks.length || p.unread ? null : el('p', { class: 'soft', text: w.weekAllClear }));
-  };
-
-  const project = (x) => {
-    const text = el('input', { type: 'text', maxlength: 500, 'aria-label': `${w.weekUpdate}: ${x.name}`, placeholder: w.weekUpdate, autocomplete: 'off' });
-    const act = async (action, from) => {
-      if (from.disabled) return;
-      from.disabled = true;
-      try {
-        await ask('/api/notebook/week-project', { note, project: x.note, action, ...(action === 'update' ? { text: text.value } : {}) });
-        wrong(null);
-        await again();
-      } catch (e) {
-        wrong(e);
-        from.disabled = false;
-      }
-    };
-    const button = (name, action) => el('button', { type: 'button', class: 'button', text: name, 'aria-label': `${name}: ${x.name}`, on: { click: (e) => void act(action, e.currentTarget) } });
-    const save = el('button', { class: 'button', text: w.save, 'aria-label': `${w.save}: ${x.name}` });
-    const does = x.did ? el('p', { class: 'soft did', text: `✓ ${x.did}` }) : x.asked ? el('p', { class: 'soft did', text: w.weekAsked }) : book.readOnly ? null
-      : [el('form', { class: 'inline', on: { submit: (e) => { e.preventDefault(); void act('update', save); } } }, text, save), el('div', { class: 'inline' }, button(w.weekPause, 'pause'), button(w.weekFinish, 'finish'))];
-    return el('li', {}, el('div', { class: 'named-project' }, el('a', { class: 'title', href: to.note(`${x.note}.md`), text: x.name }), el('span', { class: 'soft small', text: x.says })),
-      x.about.map((a) => el('p', { class: 'small' }, el('span', { class: 'soft', text: `${a.name}: ` }), a.text)), does);
-  };
-  const habits = p.habits.length ? part(w.habits, el('ul', { class: 'week-habits' }, p.habits.map((h) => el('li', {}, el('span', { class: 'name', text: h.name }), weekMarks(h.strip),
-    el('strong', { text: w.weekOf(h.done, h.of) }), h.more ? el('span', { class: 'soft small', text: h.more }) : null)))) : null;
-  const cards = p.cards.length ? part(w.weekCards, el('ul', { class: 'week-cards' }, p.cards.map((x) => {
-    const sign = () => el('span', { 'aria-hidden': 'true', text: ICONS[x.made ? 'project' : x.kind] ?? '🎬' });
-    const inside = [el('span', { class: 'photo' }, x.picture ? picture(x.picture, '', sign) : sign()), el('span', { class: 'about' }, el('strong', { text: x.name }), el('span', { class: 'soft small', text: x.says }))];
-    return el('li', {}, x.note && to.note(x.note) ? el('a', { href: to.note(x.note) }, inside) : el('div', {}, inside));
-  }))) : null;
-  return [
-    p.days.length ? part(w.weekDays, p.numbers.length ? el('p', { class: 'soft', text: p.numbers.join('  ·  ') }) : null, el('ul', { class: 'week-days' }, p.days.map(day))) : null,
-    p.issues.length ? part(`${w.weekIssues} · ${p.issues.length}`, p.issues.map((i) => el('div', { class: 'one task' }, el('div', { class: 'line' }, el('span', { 'aria-hidden': 'true', text: '☑️' }), el('span', { class: 'what' }, i.title, el('span', { class: 'soft small', text: ` ${i.issue}` }))), el('span', { class: 'day-tag', text: i.day }), itsLink({ url: i.url, title: `${i.issue} ${i.title}` })))) : null,
-    p.clears ? clear() : null,
-    p.stalled.length ? part(`${w.weekStalled} · ${p.stalled.length}`, el('ul', { class: 'week-projects' }, p.stalled.map(project))) : null,
-    habits || cards ? el('div', { class: habits && cards ? 'two' : '' }, habits, cards) : null,
-    p.next ? part(w.weekNext, p.next.length ? el('ul', { class: 'week-next' }, p.next.map((x) => el('li', {}, el('strong', { text: x.day ?? '' }), el('span', {}, linkedWords(x.says))))) : el('p', { class: 'soft', text: w.weekNoneNext })) : null,
-  ].filter(Boolean);
-}
-
-/** A week's review: what NotesBook gathered in it as a page, and the person's own text below, to write in. */
-async function showWeek(note, mine, text, place) {
-  const read = () => ask(`/api/notebook/week?note=${encodeURIComponent(note)}`);
-  const p = await read();
-  if (mine !== turn) return;
-  const folder = topOf(note);
-  const back = wayBack(note);
-  const says = el('p', { class: 'status bad', role: 'status' });
-  const status = el('span', { class: 'status', role: 'status' });
-  const question = el('section', { class: 'ask', hidden: true });
-  const body = timed(writing(w.weekOwn, note, says, mine), note, says);
-  const wrong = (e) => { says.textContent = !e ? '' : e instanceof TypeError ? w.failed : e.message; };
-  const top = el('div', { class: 'week' });
-  const again = async () => {
-    await live?.sync();
-    const next = await read().catch(() => null);
-    // Not while something is being written in it.
-    if (next && mine === turn && ![...top.querySelectorAll('input[type="text"]')].some((i) => i.value && !i.closest('li').querySelector('button:disabled'))) top.replaceChildren(...weekDrawn(next, note, again, wrong));
-  };
-  top.replaceChildren(...weekDrawn(p, note, again, wrong));
-  const showAll = () => {
-    wholeDay = note;
-    void route(true);
-  };
-  const more = dropDown('⋯', { 'aria-label': w.moreHere, title: w.moreHere }, () => [
-    ...(book.readOnly ? [] : [{ text: w.addImage, run: () => askImages(body) }, { text: w.addFile, run: () => askFiles(body) }]), { text: w.showEverything, run: showAll }, { text: w.openObsidian, href: obsidian(note) }, { text: w.weekSettings, href: '#/structure/review' },
-    ...(book.readOnly ? [] : placeItems(note, place, back))]);
-  const arrow = (its, sign, name) => (its ? el('a', { class: 'plain heat-arrow', href: to.note(its), 'aria-label': name, title: name, text: sign }) : el('span', { class: 'heat-arrow' }));
-  const rest = el('p', { class: 'soft', hidden: true }, `${w.weekAbove} `, el('button', { type: 'button', class: 'plain', text: w.showEverything, on: { click: showAll } }));
-  turnTo(divider(folder) ? `in:${folder}` : 'today', `note ${divider(folder) ? colour(folder) : colour('/today')}`,
-    el('div', { class: 'head' }, el('div', { class: 'top' }, back, el('div', { class: 'tools' }, more)),
-      el('div', { class: 'named week-named' }, arrow(p.before, '‹', w.weekBefore), el('div', {}, el('h1', { text: w.weekNumber(p.n) }), el('span', { class: 'soft', text: weekDates(p) })), arrow(p.after, '›', w.weekAfter))), question, rest, says, top,
-    el('div', { class: 'top day-top' }, el('h2', { text: w.weekOwn }), status), el('div', { class: 'day-text' }, body.dom));
-  let kept = '';
-  setLive(new LiveNote({ note, text, split: weekParts, body, status, ask: question, words: () => w, readOnly: book.readOnly, gone: () => (location.hash = back.hash),
-    changed: (whole, parts) => {
-      rest.hidden = !aboveWeek(whole);
-      if (kept && kept !== parts.before) void again();
-      kept = parts.before;
-    } }));
 }
 
 async function showFound(query, mine) {
