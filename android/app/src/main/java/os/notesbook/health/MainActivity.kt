@@ -57,7 +57,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,7 +86,6 @@ import os.notesbook.health.log.Sheets
 import os.notesbook.health.log.SheetsPage
 import os.notesbook.health.log.Seen
 import os.notesbook.health.log.Search
-import os.notesbook.health.log.FoundNote
 import os.notesbook.health.log.HomeDay
 import os.notesbook.health.log.HomePage
 import os.notesbook.health.log.DayLayout
@@ -192,6 +190,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private val prefs by lazy { Prefs(this) }
     override val context get() = this
+    override val scope get() = lifecycleScope
     override var words = Words.EN
         private set
     override lateinit var page: LinearLayout
@@ -214,8 +213,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private object NoVault : Shown
     private object OldPc : Shown
-    /** The search in all the notes: what it found comes to it by itself. */
-    private object Finding : Shown
     /** Every habit's days, and how long each has been kept up. */
     private data class Habits(val today: LocalDate, val marks: Map<LocalDate, DayMarks>, val records: List<HabitRecord>, val targets: Map<String, Double>, val layout: DayLayout) : Shown
     private data class Problem(val why: String) : Shown
@@ -284,6 +281,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val trashPage by lazy { TrashPage(this) }
     private val filing by lazy { Filing(this) }
     private val inboxPage by lazy { InboxPage(this, filing) }
+    private val findPage by lazy { FindPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -301,10 +299,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private var onlyKind: String? = null
     /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which stays in its part. */
     private var onlyList: String? = null
-    /** What is looked for in all the notes, what was found with it (null: still looking), and the looking itself. */
-    private var finding = ""
-    private var found: Pair<String, List<FoundNote>>? = null
-    private var looking: Job? = null
     /** What is looked for in the sheets. */
     private var lookFor = ""
     private val ticked = mutableSetOf<String>()
@@ -386,7 +380,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         words = Words.of(prefs.language)
-        savedInstanceState?.getStringArray(STATE_PLACE)?.let { place = Place(it[0], it[1], it[2] == "writing", it[3] != null, cooking = it[2] == "cooking", from = when (val from = it.getOrNull(4)) { null -> null; "home" -> HOME; "inbox" -> INBOX; "find" -> FIND; "habits" -> HABITS; "today" -> Place(); else -> Place(from.substringBefore('/', ""), from) }); finding = it.getOrNull(5).orEmpty() }
+        savedInstanceState?.getStringArray(STATE_PLACE)?.let { place = Place(it[0], it[1], it[2] == "writing", it[3] != null, cooking = it[2] == "cooking", from = when (val from = it.getOrNull(4)) { null -> null; "home" -> HOME; "inbox" -> INBOX; "find" -> FIND; "habits" -> HABITS; "today" -> Place(); else -> Place(from.substringBefore('/', ""), from) }); findPage.asked = it.getOrNull(5).orEmpty() }
         // The screen turned, or went dark: what was open stays open.
         savedInstanceState?.getStringArrayList(STATE_OPENED)?.let(opened::addAll)
         savedInstanceState?.getStringArray(STATE_PHOTO)?.let { photoFor = it[0]; photoGoes = Goes.valueOf(it[1] ?: "END"); writingAt = it[2]?.toInt() ?: -1 }
@@ -419,7 +413,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(STATE_OPENED, ArrayList(opened))
         outState.putStringArray(STATE_PHOTO, arrayOf(photoFor, photoGoes.name, "$writingAt"))
-        outState.putStringArray(STATE_PLACE, arrayOf(place.folder, place.note, if (place.writing) "writing" else if (place.cooking) "cooking" else null, if (place.text) "text" else null, when (place.from) { null -> null; HOME -> "home"; INBOX -> "inbox"; FIND -> "find"; HABITS -> "habits"; else -> place.from?.note ?: "today" }, finding))
+        outState.putStringArray(STATE_PLACE, arrayOf(place.folder, place.note, if (place.writing) "writing" else if (place.cooking) "cooking" else null, if (place.text) "text" else null, when (place.from) { null -> null; HOME -> "home"; INBOX -> "inbox"; FIND -> "find"; HABITS -> "habits"; else -> place.from?.note ?: "today" }, findPage.asked))
     }
 
     override fun onPause() {
@@ -744,11 +738,13 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
+    override suspend fun <T> inVault(what: (DayVault) -> T): Result<T>? {
+        val uri = prefs.vaultUri ?: return null
+        return withContext(Dispatchers.IO) { runCatching { what(DayVault(this@MainActivity, uri)) } }
+    }
+
     override fun <T : Any> look(what: (DayVault) -> T, then: (T) -> Unit) {
-        val uri = prefs.vaultUri ?: return
-        lifecycleScope.launch {
-            then(withContext(Dispatchers.IO) { runCatching { what(DayVault(this@MainActivity, uri)) } }.onFailure(::sayWhy).getOrNull() ?: return@launch)
-        }
+        lifecycleScope.launch { then(inVault(what)?.onFailure(::sayWhy)?.getOrNull() ?: return@launch) }
     }
 
     private fun sayWhy(problem: Throwable) = say(
@@ -862,6 +858,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
         Tab(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" "), ink(light, dark), Place(d.folder))
     } + listOfNotNull(waits?.let { n -> Tab("📥 ${words.area.inbox}" + if (n > 0) " · $n" else "", ink(0xC3BDB0, 0x5B574F), INBOX) })
 
+    override fun colourOf(folder: String) = allTabs().find { it.to.folder == folder }?.colour
+
     /** Below the page, all across it: Home, Today, the section that is open (or the last one that was), and the rest. */
     private fun showTabs() {
         tabs.removeAllViews()
@@ -965,7 +963,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v is Reading) return if (cooking) cookPage(v, v.recipe!!) else readingPage(v)
         if (v is Home) return homePage(v)
         if (v is Inbox) return inboxPage.show(v)
-        if (v is Finding) return findPage()
+        if (v is Finding) return findPage.show()
         if (v is Helping) return helpPage(v)
         if (v is Binned) return trashPage.show(v)
         if (v is Habits) return habitsPage(v)
@@ -2182,7 +2180,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         page.addView(text(listOfNotNull("● ${words.aWorkout}", words.monthLegend, "🩸 ${words.period}".takeIf { m.days.any { it.period } }).joinToString(" · "), 13f, soft), column(8))
     }
 
-    private fun sectionColour(v: Notes) = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent
+    private fun sectionColour(v: Notes) = colourOf(v.divider.folder) ?: C.accent
 
     private fun whole(n: Double) = java.text.NumberFormat.getIntegerInstance(words.locale).format(Math.round(n))
     private fun tenths(n: Double) = java.text.NumberFormat.getInstance(words.locale).apply { maximumFractionDigits = 1 }.format(n) + " h"
@@ -2201,7 +2199,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val room = dp(96)
         // Above the tallest bar, its number.
         val top = dp(20)
-        val colour = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent
+        val colour = colourOf(v.divider.folder) ?: C.accent
         page.addView(FrameLayout(this).apply {
             for ((mark, value) in marks) {
                 val y = top + room - (room * value / most).toInt()
@@ -2535,88 +2533,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     /** Opens the search, with nothing in it yet. */
     private fun find() {
-        looking?.cancel()
-        finding = ""
-        found = null
+        findPage.clear()
         go(FIND)
-    }
-
-    private fun findPage() {
-        title(words.find.find)
-        val said = text("", 14f, soft).apply { ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE) }
-        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val keys = getSystemService(InputMethodManager::class.java)
-        fun show() {
-            all.removeAllViews()
-            val asked = finding.trim()
-            val its = found?.takeIf { it.first == asked }?.second
-            said.text = when {
-                asked.isEmpty() -> ""
-                its == null -> words.reading
-                its.isEmpty() -> words.find.none(asked)
-                its.size >= Search.MOST -> words.find.first(its.size)
-                else -> words.find.found(its.size)
-            }
-            val colours = allTabs().associate { it.to.folder to it.colour }
-            for (n in its.orEmpty()) all.addView(foundRow(n, asked, colours), column(8))
-        }
-        /** [again]: the notes may have changed since the last time. */
-        fun look(after: Long, again: Boolean) {
-            val uri = prefs.vaultUri ?: return
-            val asked = finding.trim()
-            looking?.cancel()
-            if (asked.isEmpty()) return show()
-            looking = lifecycleScope.launch {
-                delay(after)
-                val its = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).search(asked, again) } }
-                // Something else is looked for by now, and its own answer is on the way.
-                if (asked != finding.trim() || shown !== Finding) return@launch
-                its.onFailure { said.text = "${words.cantRead}: ${it.message}" }.onSuccess { if (found != asked to it) { found = asked to it; show() } }
-            }
-        }
-        val box = field().apply {
-            hint = words.find.hint
-            inputType = InputType.TYPE_CLASS_TEXT
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setText(finding)
-            setSelection(finding.length)
-            setOnEditorActionListener { _, _, _ -> keys.hideSoftInputFromWindow(windowToken, 0); true }
-            doAfterTextChanged { if (finding != it.toString()) { finding = it.toString(); show(); look(TYPING, again = false) } }
-        }
-        val clear = barButton(R.drawable.ic_close, words.find.clear) { box.setText(""); box.requestFocus(); keys.showSoftInput(box, 0) }.apply { setColorFilter(C.text) }
-        fun fits() { clear.visibility = if (finding.isEmpty()) View.INVISIBLE else View.VISIBLE }
-        box.doAfterTextChanged { fits() }
-        fits()
-        page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(box, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(clear, LinearLayout.LayoutParams(dp(48), dp(48)))
-        }, column(8))
-        page.addView(said, column(6))
-        page.addView(all, column(4))
-        show()
-        look(0, again = true)
-        if (finding.isEmpty()) box.post { box.requestFocus(); keys.showSoftInput(box, 0) }
-    }
-
-    /** A note found: its name, where it is, and the words around what was looked for, which stand out. */
-    private fun foundRow(n: FoundNote, asked: String, colours: Map<String?, Int>) = LinearLayout(this).apply {
-        val folder = n.path.substringBefore('/', "")
-        val d = dividers.find { it.folder == folder } ?: Search.apart(folder)
-        fun marked(s: String) = SpannableString(s).apply { for (r in Search.places(Search.words(asked), s)) setSpan(StyleSpan(Typeface.BOLD), r.first, r.last + 1, 0) }
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(56)
-        setPadding(dp(16), dp(8), dp(8), dp(8))
-        taps(Color.TRANSPARENT, 4) {
-            currentFocus?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
-            fromHome(n.path, FIND)
-        }
-        foreground = stripe(colours[folder] ?: line, 4)
-        addView(text("", 16f).apply { text = marked(n.name) })
-        addView(text(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" "), 13f, soft))
-        if (n.around.isNotEmpty()) addView(text("", 14f, soft).apply { text = marked("…${n.around}…"); maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END }, column(2))
     }
 
     // --- Loose sheets, and short notes to look things up in ---------------------------------------------------------------------
@@ -2627,7 +2545,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         fun of(some: List<Sheet>, c: Chosen) = NoteFilters.left(some, facts, c, { it.path }, { it.name })
         val chosen = filters(v, facts, words.fields.filter.latest) { c -> p.groups.sumOf { of(it.sheets, c).size } }
         val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val colour = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: line
+        val colour = colourOf(v.divider.folder) ?: line
         fun draw() {
             all.removeAllViews()
             val groups = Sheets.found(p, lookFor).map { it.copy(sheets = of(it.sheets, chosen)) }.filter { it.sheets.isNotEmpty() || it.locked.isNotEmpty() }
@@ -2765,7 +2683,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(5), 0, dp(6))
-            background = shape(allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent, 8, if (date == LocalDate.now()) C.text else null)
+            background = shape(colourOf(v.divider.folder) ?: C.accent, 8, if (date == LocalDate.now()) C.text else null)
             val ink = ink(0x2B2B31, 0xFFFDF9)
             for ((s, size) in listOf((if (date == LocalDate.now()) words.today.lowercase(words.locale) else said("EEE").take(3)) to 13f, "${date.dayOfMonth}" to 20f, said("MMM").replace(".", "") to 13f)) addView(text(s, size, ink, if (size > 13f) Typeface.create("serif", Typeface.BOLD) else null).apply { gravity = Gravity.CENTER; includeFontPadding = false; setPadding(0, dp(1), 0, dp(1)) }, column())
             contentDescription = said("EEEE, d MMMM")
@@ -3623,7 +3541,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private fun dayCell(v: Notes, date: LocalDate, day: CalendarDay?, today: Boolean): View {
         val note = day?.note
-        val colour = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent
+        val colour = colourOf(v.divider.folder) ?: C.accent
         val dot = !day?.text.isNullOrEmpty() || !day?.others.isNullOrEmpty()
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5017,11 +4935,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    private fun field(): EditText = EditText(this).apply {
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        isSingleLine = true
-    }
-
     /** A name to offer, and the sign shown before it. */
     private class Offer(val name: String, val sign: String? = null)
 
@@ -5104,8 +5017,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         const val DAYS_AHEAD = 3
         const val NAMED = 4
         /** The dividers' colours, light and dark, in the PC's order (notebook.css). */
-        /** How long after the last letter the search begins, in milliseconds. */
-        const val TYPING = 300L
         val COLOURS = listOf(
             0xB3C0D6L to 0x4C5A70L, 0xE79AB0L to 0x8A4159L, 0xC9A184L to 0x74513AL, 0xF0A870L to 0x8A5424L, 0x93BB94L to 0x47694AL,
             0xE6BD66L to 0x7D6127L, 0x7FBDB8L to 0x2F6A66L, 0xBDA3D1L to 0x68507DL, 0x87B0D0L to 0x3C6280L, 0xB5B98CL to 0x5B5F36L,

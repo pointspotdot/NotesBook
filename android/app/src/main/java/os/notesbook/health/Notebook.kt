@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineScope
 import os.notesbook.health.log.Divider
 
 /** What is on the page now: nothing is redrawn while it stays the same. */
@@ -37,15 +38,23 @@ internal interface Notebook {
     val page: LinearLayout
     val dividers: List<Divider>
     val shown: Shown?
+    /** What is started here ends with the notebook. */
+    val scope: CoroutineScope
 
     /** Does something in the vault off the main thread, then shows the day as it is; `why` it couldn't be is said. */
     fun change(/** When it was. */ done: () -> Unit = {}, what: (DayVault) -> Unit)
+
+    /** Does something in the vault off the main thread, and gives what came of it; null without a vault. */
+    suspend fun <T> inVault(what: (DayVault) -> T): Result<T>?
 
     /** Reads something in the vault off the main thread, for [then]; `why` it couldn't be is said. */
     fun <T : Any> look(what: (DayVault) -> T, then: (T) -> Unit)
 
     /** The first [few], with a button for all of them; [show] draws them. */
     fun <T> some(key: String, all: List<T>, few: Int, v: Shown, show: (List<T>) -> Unit)
+
+    /** The colour of a divider, by its folder; null when no divider has it. */
+    fun colourOf(folder: String): Int?
 
     /** Opens a note of any divider, to come back to [from]. */
     fun fromHome(path: String, from: Place = HOME)

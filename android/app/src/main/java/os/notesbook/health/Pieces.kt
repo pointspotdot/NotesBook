@@ -11,12 +11,14 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -142,6 +144,11 @@ internal fun Context.paper(colour: Int, name: String, onTap: () -> Unit) = Linea
 internal fun Context.choice(all: List<String>, picked: Int = 0) = RadioGroup(this).apply {
     for ((i, name) in all.withIndex()) addView(RadioButton(this@choice).apply { id = i + 1; text = name; minHeight = dp(44); textSize = 16f })
     check(picked + 1)
+}
+
+internal fun Context.field(): EditText = EditText(this).apply {
+    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    isSingleLine = true
 }
 
 // --- Windows ------------------------------------------------------------------------------------------------------------
