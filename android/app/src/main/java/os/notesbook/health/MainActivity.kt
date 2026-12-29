@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -17,14 +18,9 @@ import android.text.InputType
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.TextPaint
-import android.text.style.BackgroundColorSpan
-import android.text.style.ClickableSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.LeadingMarginSpan
-import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -216,8 +212,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** Every habit's days, and how long each has been kept up. */
     private data class Habits(val today: LocalDate, val marks: Map<LocalDate, DayMarks>, val records: List<HabitRecord>, val targets: Map<String, Double>, val layout: DayLayout) : Shown
     private data class Problem(val why: String) : Shown
-    /** The help the app carries; [linear]: whether its issues are used. */
-    private data class Helping(val linear: Boolean) : Shown
     /** [makes]: whether the day's note can be made here. */
     private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
     private data class Day(val date: LocalDate, val note: String, val clock: String, val layout: DayLayout, val targets: Map<String, Double>, /** The name of its note, to go back to: null in Today. */ val from: String? = null,
@@ -282,6 +276,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val filing by lazy { Filing(this) }
     private val inboxPage by lazy { InboxPage(this, filing) }
     private val findPage by lazy { FindPage(this) }
+    private val helpPage by lazy { HelpPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -293,14 +288,12 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private var place = Place()
     /** How far down a divider's list was, to go back to from a note. */
     private var listAt = 0
-    /** The folders whose notes are all shown. */
-    private val opened = mutableSetOf<String>()
+    override val opened = mutableSetOf<String>()
     /** The tab the shelf is on: a kind of title, or null for what was used lately. */
     private var onlyKind: String? = null
     /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which stays in its part. */
     private var onlyList: String? = null
-    /** What is looked for in the sheets. */
-    private var lookFor = ""
+    override var lookFor = ""
     private val ticked = mutableSetOf<String>()
     /** The note a photo or a file is being chosen for, and where in it: the camera may close this app meanwhile. */
     private var photoFor: String? = null
@@ -548,8 +541,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    /** Opens what a link in a note names, to come back to the note from. */
-    private fun follow(note: String, link: String) {
+    override fun follow(note: String, link: String) {
         if (Rich.isWeb(link)) return openWeb(link)
         val uri = prefs.vaultUri ?: return
         val from = here()
@@ -562,48 +554,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
                     it == null && Attached.isFile(link) -> openNamed(note, Rich.name(link))
                     else -> say(words.link.none(Rich.name(link).substringAfterLast('/')))
                 }
-            }
-        }
-    }
-
-    /** Words with their bold, their links and the rest. */
-    private fun rich(note: String, s: Said): CharSequence = if (s.marks.isEmpty()) s.text else SpannableString(s.text).apply {
-        for (m in s.marks) {
-            fun put(span: Any) = setSpan(span, m.from, m.to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            when (m.look) {
-                Look.BOLD -> put(StyleSpan(Typeface.BOLD))
-                Look.ITALIC -> put(StyleSpan(Typeface.ITALIC))
-                Look.STRIKE -> put(StrikethroughSpan())
-                Look.HIGHLIGHT -> put(BackgroundColorSpan(ink(0xFBE7A1, 0x5C4B14)))
-                Look.CODE -> { put(TypefaceSpan("monospace")); put(BackgroundColorSpan(ColorUtils.setAlphaComponent(soft, 40))) }
-                Look.LINK -> put(object : ClickableSpan() {
-                    override fun onClick(widget: View) = follow(note, m.link)
-                    override fun updateDrawState(ds: TextPaint) { ds.color = C.accent; ds.isUnderlineText = true }
-                })
-            }
-        }
-    }
-
-    /** Its links open with a tap; the rest of it is still held to select, or taps what it is in. */
-    @android.annotation.SuppressLint("ClickableViewAccessibility")
-    private fun TextView.withLinks(): TextView = apply {
-        if ((text as? Spanned)?.getSpans(0, text.length, ClickableSpan::class.java).isNullOrEmpty()) return@apply
-        var down: ClickableSpan? = null
-        fun at(e: android.view.MotionEvent): ClickableSpan? {
-            val x = e.x - totalPaddingLeft + scrollX
-            val y = e.y.toInt() - totalPaddingTop + scrollY
-            val l = layout ?: return null
-            val row = l.getLineForVertical(y)
-            if (y < 0 || y > l.height || x < l.getLineLeft(row) || x > l.getLineRight(row)) return null
-            val i = l.getOffsetForHorizontal(row, x)
-            return (text as? Spanned)?.getSpans(i, i, ClickableSpan::class.java)?.firstOrNull()
-        }
-        setOnTouchListener { v, e ->
-            when (e.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> { down = at(e); down != null }
-                android.view.MotionEvent.ACTION_UP -> down?.let { if (at(e) === it) it.onClick(v); down = null; true } ?: false
-                android.view.MotionEvent.ACTION_CANCEL -> { down = null; false }
-                else -> down != null
             }
         }
     }
@@ -964,7 +914,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v is Home) return homePage(v)
         if (v is Inbox) return inboxPage.show(v)
         if (v is Finding) return findPage.show()
-        if (v is Helping) return helpPage(v)
+        if (v is Helping) return helpPage.show(v)
         if (v is Binned) return trashPage.show(v)
         if (v is Habits) return habitsPage(v)
         (v as? Day)?.from?.let(::backTo)
@@ -1211,63 +1161,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** Opens the help, at one of its subjects or at the start, to come back here from. */
     private fun help(topic: Int? = null) {
         go(HELP.copy(from = if (place.folder == HELP.folder) place.from else here()))
-        topic?.let { opened += "help $it"; helpAt = it }
-    }
-
-    /** The subject of the help to go down to, once. */
-    private var helpAt: Int? = null
-
-    /** The guide the app carries, in the notebook's language. */
-    private fun helpPage(v: Helping) {
-        val name = if (words === Words.PT) "pt" else "en"
-        val topics = Help.read(assets.open("help/$name.md").bufferedReader().use { it.readText() }, words === Words.PT)
-        title(words.help.help)
-        val box = field().apply {
-            hint = words.help.hint
-            inputType = InputType.TYPE_CLASS_TEXT
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setText(lookFor)
-            setSelection(lookFor.length)
-            setOnEditorActionListener { _, _, _ -> getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); true }
-        }
-        page.addView(box, column(8))
-        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        page.addView(all, column(8))
-        fun show() {
-            all.removeAllViews()
-            val asked = lookFor.trim()
-            if (asked.isEmpty()) said(all, topics[0].parts)
-            val its = Help.found(topics, asked).filter { v.linear || it != Help.LINEAR }
-            if (its.isEmpty()) all.addView(text(words.help.none(asked), 16f, soft), column(8))
-            for (i in its) {
-                val key = "help $i"
-                // The only one found is what was looked for.
-                val open = key in opened || asked.isNotEmpty() && its.size == 1
-                all.addView(row(topics[i].title) { if (!opened.remove(key)) opened += key; show() }.apply {
-                    typeface = Typeface.create("serif", Typeface.BOLD)
-                    textSize = 18f
-                    setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(if (open) R.drawable.ic_unfold else R.drawable.ic_fold)?.mutate()?.apply { setTint(C.text) }, null)
-                    ViewCompat.setAccessibilityHeading(this, true)
-                    ViewCompat.setStateDescription(this, if (open) words.unfolded else words.folded)
-                }, column(4))
-                if (i == helpAt) all.getChildAt(all.childCount - 1).let { row ->
-                    helpAt = null
-                    // After the page has gone to its top, as any that opens.
-                    paperScroll.post { paperScroll.post { paperScroll.scrollTo(0, android.graphics.Rect().also { paperScroll.offsetDescendantRectToMyCoords(row, it) }.top) } }
-                }
-                if (open) said(all, topics[i].parts)
-            }
-        }
-        box.doAfterTextChanged { if (lookFor != it.toString()) { lookFor = it.toString(); show() } }
-        show()
-    }
-
-    /** A subject's words, each paragraph apart. */
-    private fun said(to: LinearLayout, parts: List<Part>) {
-        for (p in parts) {
-            if (p.title.isNotEmpty()) to.addView(text(p.title, 16f, face = Typeface.DEFAULT_BOLD), column(16).apply { marginStart = dp(8) })
-            for (i in p.lines.indices) if (p.lines[i].isNotEmpty()) to.addView(text("", 16f).apply { setLineSpacing(dp(3).toFloat(), 1.1f); setTextIsSelectable(true); text = rich("", p.said(i)) }.withLinks(), column(if (i > 0 && p.lines[i - 1].isEmpty()) 14 else 6).apply { marginStart = dp(8); marginEnd = dp(8) })
-        }
+        topic?.let(helpPage::openAt)
     }
 
     private fun dividerPage(v: Notes) {
@@ -1319,6 +1213,9 @@ internal class MainActivity : ComponentActivity(), Notebook {
     }
 
     // --- The shelf ------------------------------------------------------------------------------------------------------------
+
+    // After the page has gone to its top, as any that opens.
+    override fun goDownTo(row: View) { paperScroll.post { paperScroll.post { paperScroll.scrollTo(0, Rect().also { paperScroll.offsetDescendantRectToMyCoords(row, it) }.top) } } }
 
     private fun redraw(v: Shown) { val at = paperScroll.scrollY; draw(v); if (at > 0) paperScroll.post { paperScroll.scrollTo(0, at); stayAt(at) } }
 

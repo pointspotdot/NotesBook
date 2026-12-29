@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Typeface
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -38,6 +39,10 @@ internal interface Notebook {
     val page: LinearLayout
     val dividers: List<Divider>
     val shown: Shown?
+    /** What was unfolded on this page, or is shown whole, by a name each part gives itself; another page starts without any. */
+    val opened: MutableSet<String>
+    /** What is looked for in this page, where it has a box for it; another page starts with nothing. */
+    var lookFor: String
     /** What is started here ends with the notebook. */
     val scope: CoroutineScope
 
@@ -58,6 +63,12 @@ internal interface Notebook {
 
     /** Opens a note of any divider, to come back to [from]. */
     fun fromHome(path: String, from: Place = HOME)
+
+    /** Opens what a link in a [note] names, to come back to the note from. */
+    fun follow(note: String, link: String)
+
+    /** Goes down to something just put on a page that opens. */
+    fun goDownTo(row: View)
 
     /** At the foot of the page for a while: what was done, and a button to undo it. */
     fun offerUndo(said: String, onUndo: () -> Unit)
