@@ -84,8 +84,6 @@ import os.notesbook.health.log.Said
 import os.notesbook.health.log.Rich
 import os.notesbook.health.log.WhoWith
 import os.notesbook.health.log.With
-import os.notesbook.health.log.WeekProject
-import os.notesbook.health.log.Weeks
 import os.notesbook.health.log.Look
 import os.notesbook.health.log.DayTask
 import os.notesbook.health.log.DayTaskList
@@ -258,6 +256,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val craftsPage by lazy { CraftsPage(this) }
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
+    private val weekPage by lazy { WeekPage(this, ::openFrom) { taskLine(it, dated = true, late = true) } }
     private val homePage by lazy { HomePage(this) }
     private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
@@ -1782,125 +1781,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }, column()) }
     }
 
-    // --- A week's review ----------------------------------------------------------------------------------------------------------
-
-    private fun wholeWeek(v: Reading) = "week ${v.path}" in opened
-
-    private fun weekTitle(v: DayVault.WeekNote) = page.addView(LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text(words.week.number(v.its.dates.n), 28f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) })
-            addView(text(words.weekRange(v.its.dates), 15f, soft))
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        // Beside each other, so that a tap on one after another goes on through the weeks.
-        for ((sign, says, to) in listOf(Triple("‹", words.week.before, v.before), Triple("›", words.week.after, v.after))) addView(text(sign, 26f, if (to == null) edge else C.accent).apply {
-            gravity = Gravity.CENTER
-            contentDescription = says
-            isEnabled = to != null
-            if (to != null) taps(Color.TRANSPARENT, 24) { go(place.copy(note = to, down = 0)) } else importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
-    })
-
-    /** What the PC gathered of the week, with what can be done about it. */
-    private fun weekPage(path: String, v: DayVault.WeekNote) {
-        val w = words.week
-        val its = v.its
-        if (its.days.isNotEmpty()) {
-            heading(w.days)
-            if (its.numbers.isNotEmpty()) page.addView(text(its.numbers.joinToString("  ·  "), 14f, soft), column(4))
-            for (d in its.days) page.addView(LinearLayout(this).apply {
-                minimumHeight = dp(52)
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), dp(6), dp(8), dp(6))
-                val name = d.date.format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3).replaceFirstChar { it.titlecase(words.locale) } + " ${d.date.dayOfMonth}"
-                addView(text(name, 15f, face = Typeface.DEFAULT_BOLD), LinearLayout.LayoutParams(dp(64), WRAP_CONTENT))
-                addView(text(v.words[d.date].orEmpty(), 15f, face = Typeface.SERIF).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                val has = listOfNotNull("📅${d.events}".takeIf { d.events > 0 }, "✅${d.tasks}".takeIf { d.tasks > 0 }, "🧶".takeIf { d.making }).joinToString(" ")
-                if (has.isNotEmpty()) addView(text(has, 13f, soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
-                val today = d.date == LocalDate.now()
-                if (today || d.note != null) taps(Color.TRANSPARENT, 8, if (today) C.accent else null) { if (today) go(Place()) else openFrom("${d.note}.md") }
-            }, column(2))
-        }
-        if (its.issues.isNotEmpty()) {
-            heading("${w.issues} · ${its.issues.size}")
-            for (i in its.issues) page.addView(noteRow("${i.issue} · ${i.day}", "☑️ ${i.title}") { openWeb(i.url) }, column())
-        }
-        if (its.clears) {
-            val notes = v.now?.notes ?: its.inboxes.sumOf { it.second }
-            val late = v.now?.late?.count { !it.checked } ?: its.overdue.size
-            heading(w.clear + if (notes + late > 0) " · ${notes + late}" else "")
-            if (notes > 0) page.addView(LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(56)
-                addView(text("📥 ${w.waits(notes)}", 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                if (v.now != null) addView(pill(w.file, "${w.file}: ${w.waits(notes)}") { go(INBOX) })
-            }, column())
-            if (v.now != null) for (t in v.now.late) taskLine(t, dated = true, late = true)
-            else for (t in its.overdue) page.addView(noteRow("${t.list} · ${t.due}", "⏰ ${t.title}") { }.apply { isClickable = false; background = null }, column())
-            if (v.now == null) its.unread?.let(::quiet)
-            if (notes + late == 0 && its.unread == null) quiet(w.allClear)
-        }
-        if (its.stalled.isNotEmpty()) {
-            heading("${w.stalled} · ${its.stalled.size}")
-            for (p in its.stalled) weekProject(path, p, v.acts)
-        }
-        if (its.habits.isNotEmpty()) {
-            heading(words.habits)
-            for (h in its.habits) page.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(6), 0, dp(6))
-                addView(LinearLayout(this@MainActivity).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(text(h.name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                    addView(text(h.strip.replace('✓', '●').replace('·', '○').replace('-', '–'), 14f, C.ok, Typeface.MONOSPACE).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
-                    addView(text(w.of(h.done, h.of), 15f, face = Typeface.DEFAULT_BOLD).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(dp(64), WRAP_CONTENT))
-                }, column())
-                if (h.more.isNotEmpty()) addView(text(h.more, 13f, soft))
-            }, column())
-        }
-        if (its.cards.isNotEmpty()) {
-            heading(w.cards)
-            for (c in its.cards) {
-                val note = c.note?.let(v.notes::get)
-                val list = if (c.made) "making" else kindList(note?.let(v.kinds::get) ?: "film")
-                page.addView(line(c.name, c.says.ifEmpty { null }, if (c.made) "🧶" else signOf(note?.let(v.kinds::get), list), note?.let(v.pictures::get), kindFill(list)) { note?.let(::openFrom) }.apply { isEnabled = note != null }, column())
-            }
-        }
-        its.next?.let { all ->
-            heading(w.next)
-            if (all.isEmpty()) quiet(w.noneNext)
-            for (n in all) page.addView(LinearLayout(this).apply {
-                setPadding(0, dp(6), 0, dp(6))
-                addView(text(n.day.orEmpty(), 15f, face = Typeface.DEFAULT_BOLD), LinearLayout.LayoutParams(if (n.day == null) 0 else dp(92), WRAP_CONTENT))
-                addView(text("", 15f).apply { text = rich(path, n.says) }.withLinks(), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            }, column())
-        }
-    }
-
-    /** What is asked here is ticked in the review's note, as one would by hand: the PC does it. */
-    private fun weekProject(path: String, p: WeekProject, acts: Boolean) {
-        val w = words.week
-        val note = p.note
-        page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            minimumHeight = dp(48)
-            setPadding(dp(8), dp(6), dp(8), dp(2))
-            if (note != null) taps(Color.TRANSPARENT, 8) { openFrom("$note.md") }
-            addView(text(p.name, 16f, face = Typeface.DEFAULT_BOLD))
-            addView(text(p.says, 14f, soft))
-        }, column(4))
-        for ((name, says) in p.about) page.addView(text("$name: $says", 14f, soft).apply { setPadding(dp(8), 0, dp(8), dp(2)) }, column())
-        if (p.did != null || p.asked != null) return page.addView(text(p.did?.let { "✓ $it" } ?: w.asked, 14f, soft).apply { setPadding(dp(8), dp(4), dp(8), dp(4)) }, column())
-        if (!acts || note == null) return
-        fun send(action: String, says: String = "") = change({ say(w.sent) }) { it.changeNote(path) { t -> Weeks.ask(t, note, action, says) ?: t } }
-        page.addView(Flow(this, dp(8)).apply {
-            addView(pill("+ ${words.addUpdate.removePrefix("+ ")}", "${words.addUpdate}: ${p.name}") { field().let { f -> ask(p.name, w.update, f) { f.text.toString().trim().takeIf(String::isNotEmpty)?.let { send("update", it) } } } })
-            addView(pill(w.pause, "${w.pause}: ${p.name}") { send("pause") })
-            addView(pill(w.finish, "${w.finish}: ${p.name}") { send("finish") })
-        }, column(4).apply { marginStart = dp(8); bottomMargin = dp(10) })
-    }
-
     /** A project or a role: how its note begins, and its other notes, the first few until the rest is asked for. */
     private fun areaCard(v: Notes, key: String, c: AreaCard, /** A project's has a frame. */ framed: Boolean, open: (String) -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -2322,11 +2202,14 @@ internal class MainActivity : ComponentActivity(), Notebook {
         taps(Color.TRANSPARENT, 8) { back() }
     }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
 
+    /** Whether a week's review is shown as it is written, and not as its page. */
+    private fun wholeWeek(v: Reading) = "week ${v.path}" in opened
+
     private fun readingPage(v: Reading) {
         backTo(title(v.divider))
         val name = v.path.substringAfterLast('/').dropLast(3)
         val week = v.week?.takeIf { !wholeWeek(v) }
-        if (week != null) weekTitle(week) else title(name)
+        if (week != null) weekPage.title(week) { go(place.copy(note = it, down = 0)) } else title(name)
         if (v.asked != null) asked(v.asked.first, v.asked.second)
         if (v.parts == null) return if (v.moving) Unit else quiet(words.gone)
         val area = if (v.asked == null) v.divider.areas.find { it.inInbox(v.path) } else null
@@ -2334,7 +2217,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         // A game of one day, played and still outside its system.
         if (v.game?.date?.let { it < LocalDate.now() } == true && v.path.substringBeforeLast('/', "") == v.divider.folder)
             page.addView(filing.pill(name) { filing.play(v.divider, v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
-        week?.let { weekPage(v.path, it) }
+        week?.let { weekPage.show(v.path, it) }
         val craft = v.craft
         if (craft != null) page.addView(craftsPage.card(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
         v.project?.let { page.addView(projectsPage.card(it, onOpen = null), column(10)) }
