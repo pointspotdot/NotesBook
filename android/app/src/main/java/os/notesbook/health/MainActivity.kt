@@ -97,7 +97,6 @@ import os.notesbook.health.log.Issues
 import os.notesbook.health.log.LinearLayout as Linear
 import os.notesbook.health.log.DayMarks
 import os.notesbook.health.log.HabitRecord
-import os.notesbook.health.log.AreaFolders
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Said
 import os.notesbook.health.log.Rich
@@ -222,8 +221,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private data class Problem(val why: String) : Shown
     /** The help the app carries; [linear]: whether its issues are used. */
     private data class Helping(val linear: Boolean) : Shown
-    /** What waits to be filed: in the vault's inbox (null without one), and in each area's. */
-    private data class Inbox(val own: List<DayVault.Listed>?, val areas: List<DayVault.Waiting>) : Shown
     /** [makes]: whether the day's note can be made here. */
     private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
     private data class Day(val date: LocalDate, val note: String, val clock: String, val layout: DayLayout, val targets: Map<String, Double>, /** The name of its note, to go back to: null in Today. */ val from: String? = null,
@@ -285,6 +282,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     override var dividers: List<Divider> = emptyList()
         private set
     private val trashPage by lazy { TrashPage(this) }
+    private val filing by lazy { Filing(this) }
+    private val inboxPage by lazy { InboxPage(this, filing) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -293,12 +292,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** Linear's teams and states, as the PC says them; null without it. */
     @Volatile private var linear: Linear? = null
 
-    /** Where the notebook is open: a divider's folder (null: Today), and the note of it being read, or written (a day's: filled in, as in Today; [text]: what is written in it). */
-    private data class Place(val folder: String? = null, val note: String? = null, val writing: Boolean = false, val text: Boolean = false, /** Opened from Today, from Home or from another note, which is where it goes back to. */ val from: Place? = null,
-        /** How far down that note was. */ val down: Int = 0, /** The recipe of the note, to cook from. */ val cooking: Boolean = false) {
-        /** Where to go back to from writing: the note, or the day's page. */
-        fun written() = if (!text) copy(writing = false) else if (folder == null) Place() else copy(writing = false, text = false)
-    }
     private var place = Place()
     /** How far down a divider's list was, to go back to from a note. */
     private var listAt = 0
@@ -971,7 +964,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v is Notes) { v.drawn?.let { dayDrawn = it }; return dividerPage(v) }
         if (v is Reading) return if (cooking) cookPage(v, v.recipe!!) else readingPage(v)
         if (v is Home) return homePage(v)
-        if (v is Inbox) return inboxPage(v)
+        if (v is Inbox) return inboxPage.show(v)
         if (v is Finding) return findPage()
         if (v is Helping) return helpPage(v)
         if (v is Binned) return trashPage.show(v)
@@ -990,8 +983,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     // --- Everything at a glance ------------------------------------------------------------------------------------------------
 
-    /** Opens a note of any divider, to come back here from. */
-    private fun fromHome(path: String, from: Place = HOME) {
+    override fun fromHome(path: String, from: Place) {
         val to = Place(path.substringBefore('/', ""), path, from = from)
         if (!ScreenText.gmOnly(path)) return go(to)
         AlertDialog.Builder(this).setMessage(words.gmAsk).setPositiveButton(words.gmOpen) { _, _ -> go(to) }.setNegativeButton(words.cancel, null).create().asPaper()
@@ -2512,7 +2504,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         heading(words.nextGames)
         if (g.coming.isEmpty()) quiet(words.noNextGames)
         for (n in g.coming) page.addView(noteRow(whenGame(n), n.name) { open(n.path) }, column())
-        if (g.toFile.isNotEmpty() && folding("games-to-file", words.toFile, g.toFile.size, folds = true)) for (n in g.toFile) page.addView(inboxRow(n.name, whenGame(n), { open(n.path) }) { filePlay(v.divider, n.path) }, column())
+        if (g.toFile.isNotEmpty() && folding("games-to-file", words.toFile, g.toFile.size, folds = true)) for (n in g.toFile) page.addView(filing.row(n.name, whenGame(n), { open(n.path) }) { filing.play(v.divider, n.path) }, column())
         for ((i, s) in g.systems.withIndex()) {
             // The first one is another key: one that was folded by hand stays so when the order changes.
             if (!folding("${if (i == 0) "system" else "system-below"} ${s.folder}", s.name, 0, folds = i > 0)) continue
@@ -2720,7 +2712,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
         if (a.left.isNotEmpty()) heading("${w.inbox} (${a.left.size})")
         some("${a.folder} inbox", a.left, 6, v) { few ->
-            for (n in few) page.addView(inboxRow(n.name, n.date?.let { whenGame(n, false) }, { open(n.path) }) { sortNote(n.path, a.folders) }, column())
+            for (n in few) page.addView(filing.row(n.name, n.date?.let { whenGame(n, false) }, { open(n.path) }) { filing.sort(n.path, a.folders) }, column())
         }
 
         if (a.projects.isNotEmpty()) {
@@ -2837,63 +2829,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             contentDescription = listOf(w.past.getValue(part), n.name, says, shortDay(day(n))).filter(String::isNotEmpty).joinToString(", ")
             taps(Color.TRANSPARENT, 8) { open(n.path) }
         }, column()) }
-    }
-
-    // --- What waits in an inbox -------------------------------------------------------------------------------------------------
-
-    /** A note to read, and beside it what files it. */
-    private fun inboxRow(name: String, says: String?, onOpen: () -> Unit, onFile: () -> Unit) = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(56)
-        addView(if (says == null) row(name, onTap = onOpen) else noteRow(says, name, onOpen), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(filePill(name, onFile), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
-    }
-
-    /** Everything that waits, by the inbox it's in: each note goes to its place, or to the trash. */
-    private fun inboxPage(v: Inbox) {
-        val w = words.week
-        title("📥 ${words.area.inbox}")
-        val own = v.own.orEmpty()
-        if (own.isEmpty() && v.areas.isEmpty()) return quiet(w.empty)
-        if (own.isNotEmpty()) {
-            if (v.areas.isNotEmpty()) heading("${w.own} (${own.size})")
-            some("inbox", own, 12, v) { few -> for (n in few) waitingNote(n) { fileNote(n.path) } }
-        }
-        for (a in v.areas) {
-            heading(listOf(title(a.divider), a.area.name).filter(String::isNotEmpty).joinToString(" / ") + " (${a.notes.size})")
-            some("inbox ${a.area.folder}", a.notes, 12, v) { few -> for (n in few) waitingNote(n) { sortNote(n.path, a.area) } }
-        }
-    }
-
-    private fun waitingNote(n: DayVault.Listed, onFile: () -> Unit) = page.addView(LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(row(n.name) { fromHome(n.path, INBOX) }, column())
-        addView(Flow(this@MainActivity, dp(8)).apply {
-            addView(pill(words.week.file, words.inbox.file(n.name), onFile))
-            lateinit var away: View
-            away = pill(words.week.delete, "${words.week.delete}: ${n.name}") { drop(n.path, n.name, away) }
-            addView(away)
-        }, column().apply { marginStart = dp(8); bottomMargin = dp(10) })
-        addView(View(this@MainActivity).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)))
-    }, column(4))
-
-    /** To the vault's trash, asking first only when other notes link to it. For a moment it can be undone. */
-    private fun drop(path: String, name: String, button: View) {
-        val uri = prefs.vaultUri ?: return
-        val w = words.moves
-        fun now() {
-            var bin = ""
-            change({ offerUndo(w.deleted(name)) { change { it.untrash(bin, path) } } }) { bin = it.trash(path) }
-        }
-        // Every note is looked through for links: the button shows it was tapped.
-        fun busy(on: Boolean) { button.isEnabled = !on; button.alpha = if (on) .5f else 1f }
-        lifecycleScope.launch {
-            busy(true)
-            val links = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).linksTo(path) }.getOrDefault(0) }
-            busy(false)
-            if (shown !is Inbox) return@launch
-            if (links == 0) now() else sure(w.deleteAsk(name), "${w.deleteText}\n\n${w.deleteLinks(links)}", w.delete, ::now)
-        }
     }
 
     // --- A week's review ----------------------------------------------------------------------------------------------------------
@@ -3021,26 +2956,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             addView(pill(w.finish, "${w.finish}: ${p.name}") { send("finish") })
         }, column(4).apply { marginStart = dp(8); bottomMargin = dp(10) })
     }
-
-    private fun filePill(name: String, onFile: () -> Unit) = pill(words.inbox.fileIn, words.inbox.file(name), onFile)
-
-    /** Files a note of the inbox in a section, or in a folder of it. */
-    private fun fileNote(path: String, done: () -> Unit = {}) =
-        pickFolder(words.inbox.file(path.substringAfterLast('/').dropLast(3)), dividers.filter { it.folder.isNotEmpty() && it.kind != "tasks" }) { d, to -> fileIn(path, to, title(d), done) }
-
-    /** Files a note of an area's inbox in another of its folders. */
-    private fun sortNote(path: String, a: AreaFolders, done: () -> Unit = {}) {
-        val uri = prefs.vaultUri ?: return
-        lifecycleScope.launch {
-            val folders = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { v -> a.places.filter(v::hasFolder).flatMap(v::folders) } } }.onFailure(::sayWhy).getOrNull() ?: return@launch
-            val names = folders.map { f -> f.removePrefix("${a.folder}/").split("/").joinToString(" / ", transform = Games::label) }
-            if (folders.isEmpty()) return@launch say(words.moves.only)
-            AlertDialog.Builder(this@MainActivity).setTitle(words.inbox.file(path.substringAfterLast('/').dropLast(3))).setItems(names.toTypedArray()) { _, i -> fileIn(path, folders[i], names[i], done) }
-                .setNegativeButton(words.cancel, null).create().asPaper()
-        }
-    }
-
-    private fun fileIn(path: String, to: String, name: String, done: () -> Unit) = change({ say(words.inbox.filed(name)); done() }) { it.file(path, to) }
 
     /** A project or a role: how its note begins, and its other notes, the first few until the rest is asked for. */
     private fun areaCard(v: Notes, key: String, c: AreaCard, /** A project's has a frame. */ framed: Boolean, open: (String) -> Unit) = LinearLayout(this).apply {
@@ -3227,17 +3142,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             val offered = offered(there, g)
             AlertDialog.Builder(this@MainActivity).setTitle("${words.oracle} · ${Games.label(Games.name(note))}")
                 .setItems(offered.map { it.second }.toTypedArray()) { _, i -> change { it.choose(note, all, g, offered[i].first) } }
-                .setNegativeButton(words.cancel, null).create().asPaper()
-        }
-    }
-
-    /** Files a game of one day in the system it was of. */
-    private fun filePlay(d: Divider, path: String, done: () -> Unit = {}) {
-        val uri = prefs.vaultUri ?: return
-        lifecycleScope.launch {
-            val systems = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { it.games(it.notes(d.folder), d.folder, LocalDate.now()).systems } } }.onFailure(::sayWhy).getOrNull() ?: return@launch
-            if (systems.isEmpty()) return@launch say(words.moves.only)
-            AlertDialog.Builder(this@MainActivity).setTitle(words.inbox.file(Games.name(path))).setItems(systems.map { it.name }.toTypedArray()) { _, i -> fileIn(path, systems[i].folder, systems[i].name, done) }
                 .setNegativeButton(words.cancel, null).create().asPaper()
         }
     }
@@ -3910,10 +3814,10 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v.asked != null) asked(v.asked.first, v.asked.second)
         if (v.parts == null) return if (v.moving) Unit else quiet(words.gone)
         val area = if (v.asked == null) v.divider.areas.find { it.inInbox(v.path) } else null
-        if (v.inbox || area != null) page.addView(filePill(name) { if (area != null) sortNote(v.path, area, ::back) else fileNote(v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+        if (v.inbox || area != null) page.addView(filing.pill(name) { if (area != null) filing.sort(v.path, area, ::back) else filing.note(v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         // A game of one day, played and still outside its system.
         if (v.game?.date?.let { it < LocalDate.now() } == true && v.path.substringBeforeLast('/', "") == v.divider.folder)
-            page.addView(filePill(name) { filePlay(v.divider, v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+            page.addView(filing.pill(name) { filing.play(v.divider, v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         week?.let { weekPage(v.path, it) }
         val craft = v.craft
         if (craft != null) page.addView(craftCard(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
@@ -4151,8 +4055,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private var undo: View? = null
 
-    /** At the foot of the page for a while: what was done, and a button to undo it. */
-    private fun offerUndo(said: String, onUndo: () -> Unit) {
+    override fun offerUndo(said: String, onUndo: () -> Unit) {
         val sheet = paperScroll.parent as FrameLayout
         fun away() { undo?.let(sheet::removeView); undo = null }
         away()
@@ -4174,9 +4077,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         sheet.addView(bar, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins(dp(12), 0, dp(12), dp(12)) })
         bar.postDelayed({ if (undo === bar) away() }, UNDO_FOR)
     }
-
-    private fun sure(title: String, what: String, yes: String, onYes: () -> Unit) =
-        AlertDialog.Builder(this).setTitle(title).setMessage(what).setPositiveButton(yes) { _, _ -> onYes() }.setNegativeButton(words.cancel, null).create().asPaper()
 
     private fun rename(v: Reading, name: String) {
         val to = field().apply { setText(name); setSelection(name.length) }
@@ -5204,13 +5104,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         const val DAYS_AHEAD = 3
         const val NAMED = 4
         /** The dividers' colours, light and dark, in the PC's order (notebook.css). */
-        /** The page of everything at a glance: no folder of the vault can have this name. */
-        private val HOME = Place("*home")
-        private val FIND = Place("*find")
-        private val INBOX = Place("*inbox")
-        private val HABITS = Place("*habits")
-        private val HELP = Place("*help")
-        private val TRASH = Place("*trash")
         /** How long after the last letter the search begins, in milliseconds. */
         const val TYPING = 300L
         val COLOURS = listOf(

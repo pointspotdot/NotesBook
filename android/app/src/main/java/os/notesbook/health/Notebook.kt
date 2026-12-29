@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package os.notesbook.health
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Typeface
@@ -12,6 +13,21 @@ import os.notesbook.health.log.Divider
 
 /** What is on the page now: nothing is redrawn while it stays the same. */
 internal sealed interface Shown
+
+/** Where the notebook is open: a divider's folder (null: Today), and the note of it being read, or written (a day's: filled in, as in Today; [text]: what is written in it). */
+internal data class Place(val folder: String? = null, val note: String? = null, val writing: Boolean = false, val text: Boolean = false, /** Opened from Today, from Home or from another note, which is where it goes back to. */ val from: Place? = null,
+    /** How far down that note was. */ val down: Int = 0, /** The recipe of the note, to cook from. */ val cooking: Boolean = false) {
+    /** Where to go back to from writing: the note, or the day's page. */
+    fun written() = if (!text) copy(writing = false) else if (folder == null) Place() else copy(writing = false, text = false)
+}
+
+/** The page of everything at a glance, and the others that are no folder's: none in the vault can have these names. */
+internal val HOME = Place("*home")
+internal val FIND = Place("*find")
+internal val INBOX = Place("*inbox")
+internal val HABITS = Place("*habits")
+internal val HELP = Place("*help")
+internal val TRASH = Place("*trash")
 
 /** What a page needs of the notebook it is in (MainActivity). */
 internal interface Notebook {
@@ -31,11 +47,17 @@ internal interface Notebook {
     /** The first [few], with a button for all of them; [show] draws them. */
     fun <T> some(key: String, all: List<T>, few: Int, v: Shown, show: (List<T>) -> Unit)
 
+    /** Opens a note of any divider, to come back to [from]. */
+    fun fromHome(path: String, from: Place = HOME)
+
+    /** At the foot of the page for a while: what was done, and a button to undo it. */
+    fun offerUndo(said: String, onUndo: () -> Unit)
+
     /** First the section, then the folder in it. */
     fun pickFolder(name: String, sections: List<Divider>, takes: (String) -> Boolean = { true }, onPick: (Divider, String) -> Unit)
 }
 
-/** A page of the notebook, in a class of its own: it is a Context too, so it uses the pieces (Pieces.kt) as they are. */
+/** A page of the notebook, or something several do, in a class of its own: it is a Context too, so it uses the pieces (Pieces.kt) as they are. */
 internal abstract class NotebookPage(notebook: Notebook) : ContextWrapper(notebook.context), Notebook by notebook
 
 // --- What the pages have in common --------------------------------------------------------------------------------------
@@ -46,6 +68,10 @@ internal fun Notebook.heading(s: String) = page.addView(context.serif(s, 18f), c
 internal fun Notebook.quiet(s: String) = page.addView(context.run { text(s, 15f, soft) }, context.column(8))
 
 private fun Context.serif(s: String, size: Float): TextView = text(s, size, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }
+
+/** Asks before doing something that can't be taken back at once. */
+internal fun Notebook.sure(title: String, what: String, yes: String, onYes: () -> Unit) =
+    AlertDialog.Builder(context).setTitle(title).setMessage(what).setPositiveButton(yes) { _, _ -> onYes() }.setNegativeButton(words.cancel, null).create().asPaper()
 
 internal fun Notebook.shortDay(d: LocalDate) = words.shortDay(d)
 internal fun Notebook.longDay(d: LocalDate) = words.longDay(d)
