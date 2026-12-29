@@ -47,6 +47,8 @@ internal interface Notebook {
     val shown: Shown?
     /** What was unfolded on this page, or is shown whole, by a name each part gives itself; another page starts without any. */
     val opened: MutableSet<String>
+    /** The one of its [tabs] this page is on, null for the first; another page starts on its first. */
+    var onlyKind: String?
     /** What is looked for in this page, where it has a box for it; another page starts with nothing. */
     var lookFor: String
     /** What is started here ends with the notebook. */
@@ -66,6 +68,9 @@ internal interface Notebook {
 
     /** The cards of this page, by their notes, in the order it opened with ([asOpened]). */
     var cardOrder: List<String>
+
+    /** What [draw] puts on the page goes in [box] instead, in place of what it had. */
+    fun within(box: LinearLayout, draw: () -> Unit)
 
     /** Draws the page. */
     fun draw(v: Shown)
@@ -148,4 +153,4 @@ internal fun Notebook.openToRead(d: Divider, n: DayVault.Listed) {
 
 internal fun Notebook.shortDay(d: LocalDate) = words.shortDay(d)
 internal fun Notebook.longDay(d: LocalDate) = words.longDay(d)
-internal fun Notebook.capital(s: String) = s.replaceFirstChar { it.titlecase(words.locale) }
+internal fun Notebook.capital(s: String) = words.capital(s)

@@ -26,3 +26,5 @@ fun Words.birthday(next: NextBirthday, today: LocalDate = LocalDate.now()): Stri
     val left = ChronoUnit.DAYS.between(today, next.date)
     return listOfNotNull(if (left < 14) inDays(left) else shortDay(next.date, today), next.turns?.let(turns)).joinToString(", ")
 }
+
+fun Words.capital(s: String): String = s.replaceFirstChar { it.titlecase(locale) }

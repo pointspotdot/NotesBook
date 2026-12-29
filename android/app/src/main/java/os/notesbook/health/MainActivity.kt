@@ -32,7 +32,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -57,7 +56,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.webkit.MimeTypeMap
 import os.notesbook.health.log.NoteFilters
-import os.notesbook.health.log.FilterField
 import os.notesbook.health.log.Facts
 import os.notesbook.health.log.Chosen
 import os.notesbook.health.log.Attached
@@ -268,6 +266,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val projectsPage by lazy { ProjectsPage(this) }
     private val craftsPage by lazy { CraftsPage(this) }
     private val recipesPage by lazy { RecipesPage(this) }
+    private val mediaPage by lazy { MediaPage(this) }
     private val cookPage by lazy { CookPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
@@ -281,8 +280,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** How far down a divider's list was, to go back to from a note. */
     private var listAt = 0
     override val opened = mutableSetOf<String>()
-    /** The tab the shelf is on: a kind of title, or null for what was used lately. */
-    private var onlyKind: String? = null
+    override var onlyKind: String? = null
     /** The only list the tasks' page shows, by its note, or null for all; and what was ticked there, which stays in its part. */
     private var onlyList: String? = null
     override var lookFor = ""
@@ -1112,7 +1110,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             ?: v.month?.let { m -> m.undated.toSet().let { none -> v.notes.map { it.path }.filter { it !in none } } }
         if (special == null) limits(v.divider)
         if (v.notes.isEmpty() && v.issues == null && v.sheets?.groups.isNullOrEmpty()) quiet(if (v.people != null) words.noPeople else if (v.recipes != null) words.recipe.empty else words.empty)
-        v.titles?.let { shelf(v, it) }
+        v.titles?.let { mediaPage.show(v.divider, it, v.pictures) }
         v.people?.let { peoplePage.show(v.divider, it, v.pictures, v.today) }
         v.month?.let { calendar(v, it) }
         v.crafts?.let { craftsPage.show(v.divider, it, v.pictures) }
@@ -1134,125 +1132,16 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (special != null) limits(v.divider)
     }
 
-    // --- The shelf ------------------------------------------------------------------------------------------------------------
-
     // After the page has gone to its top, as any that opens.
     override fun goDownTo(row: View) { paperScroll.post { paperScroll.post { paperScroll.scrollTo(0, Rect().also { paperScroll.offsetDescendantRectToMyCoords(row, it) }.top) } } }
 
     override fun redraw(v: Shown) { val at = paperScroll.scrollY; draw(v); if (at > 0) paperScroll.post { paperScroll.scrollTo(0, at); stayAt(at) } }
 
-    /**
-     * The titles, in tabs as on the PC: the ones used lately, and each kind by shelf, where what's finished or dropped
-     * starts folded. What is looked for on the first tab is found in all of them, and on a kind's only there.
-     */
-    private fun shelf(v: Notes, titles: List<Title>) {
-        val kinds = Shelf.KINDS.filter { k -> titles.any { it.kind == k } }
-        if (kinds.isEmpty()) return
-        val only = onlyKind?.takeIf { it in kinds }
-        tabs(listOf(null to words.tabs.recent) + kinds.map { it to words.titles.getValue(it) }, only) { onlyKind = it; redraw(v) }
-        val rated = titles.filter { it.rating != null }
-        val facts = Facts(if (rated.size > 1) listOf(FilterField(words.seen.rating, FieldKind.STARS)) else emptyList(), rated.associate { it.path to mapOf(words.seen.rating to "${it.rating}") })
-        val inside = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val find = field().apply {
-            hint = only?.let { words.tabs.findIn(words.titles.getValue(it)) } ?: words.tabs.find
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setText(lookFor)
-            setSelection(lookFor.length)
-        }
-        val chosen = oneLine(v, facts, find)
-        fun draw() = within(inside) {
-            val looking = lookFor.isNotBlank() || NoteFilters.on(facts, chosen).isNotEmpty()
-            var count = 0
-            fun left(some: List<Title>) = NoteFilters.left(Shelf.found(some, lookFor), facts, chosen, { it.path }, { it.name }).also { count += it.size }
-            fun part(key: String, name: String, some: List<Title>, says: ((Title) -> String?)? = null) {
-                if (some.isEmpty()) return
-                heading(name)
-                covers(v.pictures, key, some, folder = v.divider.folder, says = says) { openToRead(v.divider, it) }
-            }
-            val said = text("", 14f, soft).apply { ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE) }
-            if (looking) page.addView(said, column(8))
-            if (only != null) for (s in Shelf.SHELVES) {
-                val all = left(Shelf.sorted(s, titles.filter { it.shelf == s && it.kind == only }))
-                if (looking) part("found-$s", words.shelves.getValue(s), all)
-                else if (all.isNotEmpty() && folding("shelf-$s", words.shelves.getValue(s), all.size, folds = s == "done" || s == "dropped")) covers(v.pictures, "shelf-$s", all, folder = v.divider.folder) { openToRead(v.divider, it) }
-            } else if (looking) for (k in kinds) part("found-$k", words.titles.getValue(k), left(Shelf.SHELVES.flatMap { s -> Shelf.sorted(s, titles.filter { it.shelf == s && it.kind == k }) }))
-            else left(Shelf.lately(titles)).let { all -> if (all.isEmpty()) quiet(words.tabs.none) else part("recent", words.tabs.lastDays, all, ::usedOn) }
-            said.text = if (count == 0) words.fields.filter.none else words.find.found(count)
-        }
-        find.doAfterTextChanged { if (lookFor != it.toString()) { lookFor = it.toString(); draw() } }
-        draw()
-        page.addView(inside, column())
-    }
-
-    /** What [draw] puts on the page goes in [box] instead, in place of what it had. */
-    private fun within(box: LinearLayout, draw: () -> Unit) {
+    override fun within(box: LinearLayout, draw: () -> Unit) {
         val whole = page
         box.removeAllViews()
         page = box
         try { draw() } finally { page = whole }
-    }
-
-    /** The day a title was last used, and whether it was finished then. */
-    private fun usedOn(t: Title): String? = t.used?.let { d ->
-        val done = t.shelf == "done" && t.day == d
-        val day = when (d) {
-            LocalDate.now() -> words.today
-            LocalDate.now().minusDays(1) -> words.tabs.yesterday
-            // A long day's name doesn't fit beside "Finished" under a cover.
-            else -> d.format(DateTimeFormatter.ofPattern(if (done) "EEE" else "EEEE", words.locale))
-        }
-        if (done) words.tabs.finished(day) else capital(day)
-    }
-
-    /** One of these shows at a time: their names on a line, the one it is underlined. They scroll sideways when they don't fit. */
-    private fun tabs(all: List<Pair<String?, String>>, now: String?, onPick: (String?) -> Unit) {
-        val line = LinearLayout(this)
-        var on: View? = null
-        for ((key, name) in all) line.addView(text(name, 16f, if (key == now) C.text else soft, if (key == now) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply {
-            gravity = Gravity.CENTER
-            minHeight = dp(48)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            taps(Color.TRANSPARENT, 4) { if (key != now) onPick(key) }
-            isSelected = key == now
-            if (key == now) { on = this; foreground = under(C.accent) }
-            ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
-                override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
-                    super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.roleDescription = words.tabs.tab
-                }
-            })
-        })
-        page.addView(android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(line)
-            on?.let { chosen -> post { scrollTo((chosen.left - (width - chosen.width) / 2).coerceAtLeast(0), 0) } }
-        }, column(12))
-    }
-
-    /** The search, the stars and the order on one line, however narrow the phone is. What is chosen is given back. */
-    private fun oneLine(v: Notes, facts: Facts, find: EditText): Chosen {
-        val chosen = prefs.chosenIn(v.divider.folder)
-        val w = words.fields.filter
-        fun choose(c: Chosen) { prefs.choose(v.divider.folder, c); redraw(v) }
-        fun one(name: String, answers: List<Pair<String, String>>, onPick: (String) -> Unit) = AlertDialog.Builder(this).setTitle(name)
-            .setItems(answers.map { it.second }.toTypedArray()) { _, i -> onPick(answers[i].first) }.setNegativeButton(words.cancel, null).create().asPaper()
-        val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        line.addView(find, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        fun add(s: String, says: String, isOn: Boolean, onTap: () -> Unit) = line.addView(pill(s, says, onTap).apply {
-            isSelected = isOn
-            if (isOn) { setTextColor(paper); taps(C.text, 22, null, onTap) }
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
-        for (f in facts.fields) {
-            val now = chosen.by[f.name]?.takeIf { it in f.asks }
-            add("★ ${now?.let { if (it == "5") it else "$it+" } ?: "▾"}", "${f.name}: ${now?.let { w.stars(it.toInt()) } ?: w.any}", now != null) {
-                one(f.name, listOf("" to w.any) + f.asks.map { it to w.stars(it.toInt()) }) { a -> choose(chosen.copy(by = if (a.isEmpty()) chosen.by - f.name else chosen.by + (f.name to a))) }
-            }
-        }
-        val orders = listOf("" to w.shelf, "name" to w.byName) + facts.fields.map { "by:${it.name}" to w.by(it.name, true) }
-        val order = orders.find { it.first == chosen.sort } ?: orders[0]
-        add("↕", "${w.order}: ${order.second}", order != orders[0]) { one(w.order, orders) { choose(chosen.copy(sort = it)) } }
-        page.addView(line, column(12))
-        return chosen
     }
 
     // --- Health -------------------------------------------------------------------------------------------------------------------
