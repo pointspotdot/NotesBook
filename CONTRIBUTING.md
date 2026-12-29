@@ -96,8 +96,8 @@ any of them has a new version. Read what changed before merging it.
   `test/pageTypes.test.ts` checks those in `tsconfig.page.json`, and `test/fakePage.ts` lets a test draw a page and
   click in it.
 - **The phone app's notebook** (`MainActivity.kt`) is being taken apart too, a page at a time: each goes to a class of
-  its own (`TrashPage.kt`, `InboxPage.kt`, `FindPage.kt`, `HelpPage.kt`), a `NotebookPage`, which asks the notebook
-  only for what `Notebook.kt` says. The colours, texts, buttons and windows all pages are made of are in `Pieces.kt`,
+  its own (`HabitsPage.kt`, `InboxPage.kt`, `TrashPage.kt` and so on), a `NotebookPage`, which asks the notebook only
+  for what `Notebook.kt` says. The colours, texts, buttons and windows all pages are made of are in `Pieces.kt`,
   a note's bold and links in `RichText.kt`, how a day is said in `Dates.kt`, and what takes a note to its place in
   `Filing.kt`. What needs no screen goes in `log/` or `ScreenText.kt`, with tests.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each

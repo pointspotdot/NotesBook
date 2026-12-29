@@ -51,6 +51,9 @@ data class HomePage(
             else -> 0
         }
 
+        /** The first day drawn of a habit: the first with a note, but at least half a year of them and no further back than the runs are counted. */
+        fun firstDrawn(days: Set<LocalDate>, today: LocalDate): LocalDate = maxOf(minOf(days.minOrNull() ?: today, today.minusWeeks(25)), today.minusDays(DAYS))
+
         fun rests(h: DayHabit, date: LocalDate, m: DayMarks?) = m?.rest == true || date.dayOfWeek.value % 7 in h.restDays
 
         fun day(date: LocalDate, m: DayMarks, habits: List<DayHabit>, targets: Map<String, Double>): HabitDay {

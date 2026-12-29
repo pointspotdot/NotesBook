@@ -61,6 +61,12 @@ internal interface Notebook {
     /** The colour of a divider, by its folder; null when no divider has it. */
     fun colourOf(folder: String): Int?
 
+    /** Opens a place, [backTo] so far down it. */
+    fun go(to: Place, backTo: Int = 0)
+
+    /** Goes to where this page was opened from. */
+    fun back()
+
     /** Opens a note of any divider, to come back to [from]. */
     fun fromHome(path: String, from: Place = HOME)
 

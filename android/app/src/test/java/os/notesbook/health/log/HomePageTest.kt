@@ -57,4 +57,13 @@ class HomePageTest {
         assertEquals("---\nrest: true\n---\nWords", DayNote.withDayOff("Words", true))
         assertEquals(true, HomePage.marks("---\nrest: true\n---\n", emptyList()).rest)
     }
+
+    @Test fun `a habit's squares begin with the first note, within half a year and three`() {
+        val today = LocalDate.of(2026, 12, 28)
+        val half = today.minusWeeks(25)
+        assertEquals(half, HomePage.firstDrawn(emptySet(), today))
+        assertEquals(half, HomePage.firstDrawn(setOf(today.minusDays(3), today), today))
+        assertEquals(LocalDate.of(2026, 1, 5), HomePage.firstDrawn(setOf(today, LocalDate.of(2026, 1, 5)), today))
+        assertEquals(today.minusDays(HomePage.DAYS), HomePage.firstDrawn(setOf(LocalDate.of(2019, 1, 1)), today))
+    }
 }

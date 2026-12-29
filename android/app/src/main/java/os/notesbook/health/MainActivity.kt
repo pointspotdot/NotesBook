@@ -89,8 +89,6 @@ import os.notesbook.health.log.Help
 import os.notesbook.health.log.Issue
 import os.notesbook.health.log.Issues
 import os.notesbook.health.log.LinearLayout as Linear
-import os.notesbook.health.log.DayMarks
-import os.notesbook.health.log.HabitRecord
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Said
 import os.notesbook.health.log.Rich
@@ -209,8 +207,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private object NoVault : Shown
     private object OldPc : Shown
-    /** Every habit's days, and how long each has been kept up. */
-    private data class Habits(val today: LocalDate, val marks: Map<LocalDate, DayMarks>, val records: List<HabitRecord>, val targets: Map<String, Double>, val layout: DayLayout) : Shown
     private data class Problem(val why: String) : Shown
     /** [makes]: whether the day's note can be made here. */
     private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
@@ -277,6 +273,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val inboxPage by lazy { InboxPage(this, filing) }
     private val findPage by lazy { FindPage(this) }
     private val helpPage by lazy { HelpPage(this) }
+    private val habitsPage by lazy { HabitsPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -339,9 +336,9 @@ internal class MainActivity : ComponentActivity(), Notebook {
         go(place.copy(writing = true))
     }
 
-    private fun back() = if (place.folder == HELP.folder) go(place.from ?: Place(), backTo = place.from?.down ?: 0) else if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
+    override fun back() = if (place.folder == HELP.folder) go(place.from ?: Place(), backTo = place.from?.down ?: 0) else if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
 
-    private fun go(to: Place, backTo: Int = 0) {
+    override fun go(to: Place, backTo: Int) {
         if (to.note != null && place.note == null) listAt = paperScroll.scrollY
         if (to.folder != place.folder) { opened.clear(); onlyKind = null; onlyList = null; lookFor = ""; ticked.clear(); emptyDay = null }
         cardOrder = emptyList()
@@ -916,7 +913,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v is Finding) return findPage.show()
         if (v is Helping) return helpPage.show(v)
         if (v is Binned) return trashPage.show(v)
-        if (v is Habits) return habitsPage(v)
+        if (v is Habits) return habitsPage.show(v)
         (v as? Day)?.from?.let(::backTo)
         dateHeading((v as? Day)?.date ?: LocalDate.now())
         when (v) {
@@ -1011,13 +1008,12 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(40)
-                fun many(n: Int) = if (r.weeks) w.weeks(n) else w.days(n)
                 addView(text(r.name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 addView(LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.END
-                    addView(text(if (r.current > 0) "🔥 ${many(r.current)}" else w.noStreak, 15f, if (r.current > 0) C.text else soft).apply { gravity = Gravity.END })
-                    if (r.best > r.current) addView(text(w.best(many(r.best)), 13f, soft).apply { gravity = Gravity.END })
+                    addView(text(words.streak(r) ?: w.noStreak, 15f, if (r.current > 0) C.text else soft).apply { gravity = Gravity.END })
+                    words.bestStreak(r)?.let { addView(text(it, 13f, soft).apply { gravity = Gravity.END }) }
                 }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             }, column(6))
         }
@@ -1025,43 +1021,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         heading(w.before)
         if (v.home.before.isEmpty()) quiet(w.noneBefore)
         for ((date, path, says) in v.home.before) page.addView(noteRow("${date.year} · ${date.format(DateTimeFormatter.ofPattern("EEEE", words.locale))}", says) { fromHome(path) }, column(6))
-    }
-
-    // --- The habits ---------------------------------------------------------------------------------------------------------------
-
-    /** Each habit: how long it has been kept up, and a square for each day. */
-    private fun habitsPage(v: Habits) {
-        page.addView(text("‹ ${words.today}", 15f, C.accent).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(48)
-            taps(Color.TRANSPARENT, 8) { back() }
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        title("📊 ${words.habits}")
-        val habits = v.layout.habits
-        if (habits.none { it.heatmap }) return quiet(words.view.noHabits)
-        page.addView(text(words.view.meaning, 14f, soft), column(6))
-        val w = words.home
-        for ((i, h) in habits.withIndex()) {
-            if (!h.heatmap) continue
-            heading(h.name)
-            val target = v.targets[h.targetProperty] ?: h.targetDefault
-            val levels = v.marks.mapValues { (_, m) -> HomePage.level(h, m.values[i], target) }
-            val r = v.records[i]
-            fun many(n: Int) = if (r.weeks) w.weeks(n) else w.days(n)
-            val done = levels.count { (d, l) -> l == 2 && d.year == v.today.year }
-            page.addView(text(listOfNotNull(if (r.current > 0) "🔥 ${many(r.current)}" else null, if (r.best > r.current) w.best(many(r.best)) else null, words.view.thisYear(done)).joinToString(" · "), 14f, soft), column(2))
-            val first = maxOf(minOf(v.marks.keys.minOrNull() ?: v.today, v.today.minusWeeks(25)), v.today.minusDays(HomePage.DAYS))
-            page.addView(HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(DaySquares(this@MainActivity, first, v.today, levels, words.locale, mapOf(0 to line, 1 to ink(0xE9B5A2, 0x7A4334), 2 to C.accent), soft) { d ->
-                    v.layout.note(d)?.takeIf { v.marks.containsKey(d) }?.let { if (d == v.today) go(Place()) else fromHome(it, HABITS) } ?: say("${longDay(d)}: ${words.noNoteYet}")
-                }.apply { contentDescription = "${h.name}: ${words.view.thisYear(done)}" })
-                // The latest days are at the end.
-                addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
-                    override fun onLayoutChange(s: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) { removeOnLayoutChangeListener(this); scrollTo(getChildAt(0).width, 0) }
-                })
-            }, column(8))
-        }
     }
 
     // --- A list or cards ----------------------------------------------------------------------------------------------------------
