@@ -148,3 +148,4 @@ internal fun Notebook.openToRead(d: Divider, n: DayVault.Listed) {
 
 internal fun Notebook.shortDay(d: LocalDate) = words.shortDay(d)
 internal fun Notebook.longDay(d: LocalDate) = words.longDay(d)
+internal fun Notebook.capital(s: String) = s.replaceFirstChar { it.titlecase(words.locale) }

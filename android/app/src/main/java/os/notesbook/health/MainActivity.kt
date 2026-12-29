@@ -61,12 +61,8 @@ import os.notesbook.health.log.FilterField
 import os.notesbook.health.log.Facts
 import os.notesbook.health.log.Chosen
 import os.notesbook.health.log.Attached
-import os.notesbook.health.log.Capture
-import os.notesbook.health.log.Captures
-import os.notesbook.health.log.Recipe
-import os.notesbook.health.log.RecipeText
 import os.notesbook.health.log.Recipes
-import os.notesbook.health.log.RecipesPage
+import os.notesbook.health.log.AllRecipes
 import os.notesbook.health.log.Box
 import os.notesbook.health.log.InNote
 import os.notesbook.health.log.Closed
@@ -225,7 +221,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         /** On the crafts' page. */
         val crafts: AllCrafts? = null,
         /** On the recipes' page. */
-        val recipes: RecipesPage? = null,
+        val recipes: AllRecipes? = null,
         /** On the projects' page. */
         val projects: List<Project>? = null,
         /** On the games' page. */
@@ -252,7 +248,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         /** A day's go in where it's written, beside its words. */
         val takesFiles get() = parts != null && closed == null && !odd && !moving
     }
-    private data class RecipeNote(val facts: Map<String, String>, val its: RecipeText, val photo: Uri?)
     /** A note being written: [text] as it was opened, from the note as it said [base]. */
     private data class Writing(val folder: String?, val path: String, val base: String, val text: String, /** The day it's the text of. */ val day: DayText? = null) : Shown {
         /** The whole note, with what is written now. */
@@ -272,6 +267,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val peoplePage by lazy { PeoplePage(this) }
     private val projectsPage by lazy { ProjectsPage(this) }
     private val craftsPage by lazy { CraftsPage(this) }
+    private val recipesPage by lazy { RecipesPage(this) }
+    private val cookPage by lazy { CookPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -918,7 +915,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v is Writing) return writingPage(v)
         hideKeyboard()
         if (v is Notes) { v.drawn?.let { dayDrawn = it }; return dividerPage(v) }
-        if (v is Reading) return if (cooking) cookPage(v, v.recipe!!) else readingPage(v)
+        if (v is Reading) return if (cooking) cookPage.show(v.path, v.recipe!!, syncedLists) else readingPage(v)
         if (v is Home) return homePage(v)
         if (v is Inbox) return inboxPage.show(v)
         if (v is Finding) return findPage.show()
@@ -1119,7 +1116,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.people?.let { peoplePage.show(v.divider, it, v.pictures, v.today) }
         v.month?.let { calendar(v, it) }
         v.crafts?.let { craftsPage.show(v.divider, it, v.pictures) }
-        v.recipes?.let { recipes(v, it) }
+        v.recipes?.let { recipesPage.show(v.divider, it, v.facts, v.pictures) }
         v.projects?.let { projectsPage.show(v.divider, it) }
         v.issues?.let { issues(v, it) }
         v.games?.let { games(v, it) }
@@ -1131,7 +1128,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val rest = if (special == null) v.notes else special.toSet().let { s -> v.notes.filter { it.path !in s } }
         if ((v.health != null || v.spirit != null || v.area != null || !special.isNullOrEmpty()) && rest.any { it.folder == v.divider.folder }) heading(words.otherNotes)
         val facts = v.facts?.takeIf { special == null }
-        val chosen = facts?.let { f -> filters(v, f, words.fields.filter.latest) { c -> NoteFilters.left(rest, f, c, { it.path }, { it.name }).size } }
+        val chosen = facts?.let { f -> filters(v.divider, f, words.fields.filter.latest) { c -> NoteFilters.left(rest, f, c, { it.path }, { it.name }).size } }
         noteLists(v, rest) { some -> if (facts == null) some else NoteFilters.left(some, facts, chosen!!, { it.path }, { it.name }) }
         // Under the covers and the cards, which come first.
         if (special != null) limits(v.divider)
@@ -1256,296 +1253,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         add("↕", "${w.order}: ${order.second}", order != orders[0]) { one(w.order, orders) { choose(chosen.copy(sort = it)) } }
         page.addView(line, column(12))
         return chosen
-    }
-
-    /** Above a list: its fields to choose by, and the order, as on the PC. What is chosen stays for the next time; it's given back. */
-    private fun filters(v: Notes, facts: Facts, usual: String, count: (Chosen) -> Int): Chosen {
-        val chosen = prefs.chosenIn(v.divider.folder)
-        if (facts.fields.isEmpty()) return Chosen()
-        val w = words.fields
-        val on = NoteFilters.on(facts, chosen)
-        fun named(f: FilterField) = f.name.replace('_', ' ')
-        fun said(f: FilterField, a: String) = when (f.kind) { FieldKind.STARS -> w.filter.stars(a.toInt()); FieldKind.CHECK -> "${named(f)}: ${if (a == "true") w.yes else w.no}"; else -> a }
-        fun choose(c: Chosen) { prefs.choose(v.divider.folder, c); redraw(v) }
-        fun one(name: String, answers: List<Pair<String, String>>, onPick: (String) -> Unit) = AlertDialog.Builder(this).setTitle(name)
-            .setItems(answers.map { it.second }.toTypedArray()) { _, i -> onPick(answers[i].first) }.setNegativeButton(words.cancel, null).create().asPaper()
-        val row = Flow(this, dp(8))
-        fun add(s: String, says: String, isOn: Boolean, onTap: () -> Unit) = row.addView(pill(s, says, onTap).apply {
-            isSelected = isOn
-            if (isOn) { setTextColor(paper); taps(C.text, 22, null, onTap) }
-        })
-        val asked = facts.fields.filter { it.asks.isNotEmpty() }
-        val more = "filters ${v.divider.folder}"
-        for (f in if (more in opened || asked.drop(FILTERS).any { it in on }) asked else asked.take(FILTERS)) {
-            val now = chosen.by[f.name]?.takeIf { f in on }
-            add("${now?.let { said(f, it) } ?: named(f)} ▾", "${named(f)}: ${now?.let { said(f, it) } ?: w.filter.any}", now != null) {
-                one(named(f), listOf("" to w.filter.any) + f.asks.map { it to said(f, it) }) { a -> choose(chosen.copy(by = if (a.isEmpty()) chosen.by - f.name else chosen.by + (f.name to a))) }
-            }
-        }
-        if (row.childCount < asked.size) add(w.filter.more, w.filter.more, false) { opened += more; redraw(v) }
-        val orders = listOf("" to usual, "name" to w.filter.byName) + facts.fields.filter { it.kind == FieldKind.STARS || it.kind == FieldKind.DAY }.map { "by:${it.name}" to w.filter.by(named(it), it.kind == FieldKind.STARS) }
-        val order = orders.find { it.first == chosen.sort } ?: orders[0]
-        add("↕ ${order.second}", "${w.filter.order}: ${order.second}", false) { one(w.filter.order, orders) { choose(chosen.copy(sort = it)) } }
-        if (on.isNotEmpty()) add("✕ ${words.find.clear}", words.find.clear, false) { choose(chosen.copy(by = emptyMap())) }
-        page.addView(row, column(14))
-        if (on.isNotEmpty()) page.addView(text(count(chosen).let { if (it == 0) w.filter.none else words.find.found(it) }, 14f, soft), column(8))
-        return chosen
-    }
-
-    // --- Recipes ----------------------------------------------------------------------------------------------------------------
-
-    /** A card for each recipe, by status; and the links the PC is still to read. */
-    private fun recipes(v: Notes, p: RecipesPage) {
-        if (p.coming.isNotEmpty()) page.addView(text(words.recipe.coming(p.coming.map(Recipes::site).distinct().joinToString(", ")), 14f, soft).apply {
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = shape(Color.TRANSPARENT, 8, line)
-        }, column(14))
-        val facts = v.facts ?: Facts(emptyList(), emptyMap())
-        fun left(some: List<Recipe>, c: Chosen) = NoteFilters.left(some, facts, c, { it.path }, { it.name })
-        val chosen = filters(v, facts, words.fields.filter.latest) { left(p.all, it).size }
-        val wide = resources.configuration.screenWidthDp
-        val across = (wide / 180).coerceIn(2, 5)
-        val list = asList(v.divider.folder)
-        for ((name, all) in p.groups) {
-            val its = left(all, chosen)
-            val key = "recipes-$name"
-            if (its.isEmpty() || (name.isNotEmpty() || p.groups.size > 1) && !folding(key, capital(name.ifEmpty { words.noStatus }), its.size)) continue
-            val few = if (list) LIST_FEW else across * SHELF_ROWS
-            val some = if (key in opened) its else its.take(few)
-            fun open(r: Recipe) = openToRead(v.divider, DayVault.Listed(r.path, 0))
-            if (list) for (r in some) page.addView(line(r.name, listOfNotNull(aboutRecipe(r).takeIf(String::isNotEmpty), r.rating?.let("★"::repeat)).joinToString(" · "), recipeSign(v.divider), v.pictures[r.path], kindFill("making")) { open(r) }, column())
-            else for (row in some.chunked(across)) page.addView(LinearLayout(this).apply {
-                for (i in 0 until across) addView(row.getOrNull(i)?.let { r -> recipeCard(r, recipeSign(v.divider), v.pictures[r.path], wide / across) { open(r) } } ?: View(this@MainActivity),
-                    LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(12) })
-            }, column(10))
-            if (some.size < its.size) page.addView(row("${words.showAll} (${its.size})", C.accent) { opened += key; redraw(v) }, column())
-        }
-    }
-
-    private fun recipeSign(d: Divider) = d.icon.ifEmpty { "🍲" }
-    private fun aboutRecipe(r: Recipe) = listOf(r.dish, r.time).filter(String::isNotEmpty).joinToString(" · ")
-
-    private fun recipeCard(r: Recipe, sign: String, photo: Uri?, wide: Int, onOpen: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(0, 0, 0, dp(8))
-        contentDescription = listOfNotNull(r.name, aboutRecipe(r).takeIf(String::isNotEmpty), r.rating?.let(words.stars)).joinToString(", ")
-        taps(Color.TRANSPARENT, 8, onTap = onOpen)
-        addView(object : FrameLayout(this@MainActivity) {
-            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(w) * 3 / 4, MeasureSpec.EXACTLY))
-        }.apply {
-            background = shape(kindFill("making"), 8)
-            clipToOutline = true
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            val drawn = text(sign, 34f).apply { gravity = Gravity.CENTER }
-            addView(drawn, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            photo?.let { uri ->
-                val image = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-                addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(wide), image) { drawn.visibility = View.INVISIBLE }
-            }
-        }, column())
-        addView(text(r.name, 16f, face = Typeface.create("serif", Typeface.BOLD)).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(6))
-        aboutRecipe(r).takeIf(String::isNotEmpty)?.let { addView(text(it, 13f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, column(2)) }
-        r.rating?.let { addView(text("★".repeat(it), 13f, soft), column(2)) }
-    }
-
-    /** A recipe from a link, which the PC reads: this app has no access to the internet. Or by its name, which starts its note. */
-    private fun newRecipe(d: Divider, p: RecipesPage) {
-        val uri = prefs.vaultUri ?: return
-        val w = words.recipe
-        val said = field().apply { hint = w.said }
-        fun name() = DayNote.noteName(said.text.toString())
-        ask(w.new, w.how, said, check = { (Recipes.address(said.text.toString()) != null || name().isNotEmpty()).also { if (!it) say(words.refused.getValue(Refusal.EMPTY)) } }) {
-            val link = Recipes.address(said.text.toString())
-            if (link != null) Recipes.from(link, p.all)?.let { say(w.there(it.name)); return@ask go(Place(d.folder, it.path)) }
-            lifecycleScope.launch {
-                withContext(Dispatchers.IO) { runCatching {
-                    if (link == null) return@runCatching DayVault(this@MainActivity, uri).create(d, d.folder, name())
-                    val now = java.time.Instant.now()
-                    val vault = VaultWriter(this@MainActivity, uri)
-                    vault.writeCaptures(Captures.withNew(vault.readCaptures(), Capture(java.util.UUID.randomUUID().toString(), now.truncatedTo(java.time.temporal.ChronoUnit.SECONDS), "", link, d.folder), now))
-                    null
-                } }.onFailure(::sayWhy).onSuccess { note ->
-                    if (note != null) return@onSuccess go(Place(d.folder, note, writing = true))
-                    say(w.sent)
-                    shown = null
-                    load()
-                }
-            }
-        }
-    }
-
-    /** Above a recipe's note: its photo, the way to cook it, and the site it's from. */
-    private fun recipeTop(r: RecipeNote, name: String) {
-        r.photo?.let { uri ->
-            page.addView(ImageView(this).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                background = shape(kindFill("making"), 10)
-                clipToOutline = true
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(resources.configuration.screenWidthDp), this)
-            }, LinearLayout.LayoutParams(MATCH_PARENT, dp(200)).apply { topMargin = dp(12) })
-        }
-        val link = Recipes.address(r.facts["source"].orEmpty())
-        if (r.its.cooks || link != null) page.addView(Flow(this, dp(8)).apply {
-            if (r.its.cooks) addView(filled(words.recipe.cook, "${words.recipe.cook}: $name") { go(place.copy(cooking = true)) })
-            link?.let { addView(pill("${Recipes.site(it)} ↗", words.recipe.opens(Recipes.site(it))) { openWeb(it) }) }
-        }, column(12))
-    }
-
-    /** What was chosen and ticked while cooking: kept until the app closes, and never written in the note. */
-    private class Cooking(val its: RecipeText, val usual: Int?) {
-        var people = usual ?: 1
-        var times = 1.0
-        val has = its.ingredients.indices.filter { its.ingredients[it].done }.toMutableSet()
-        val did = mutableSetOf<Int>()
-    }
-
-    /** A recipe to cook from: large letters, for as many as are eating, and what is missing for the shopping. The screen stays on. */
-    private fun cookPage(v: Reading, r: RecipeNote) {
-        val w = words.recipe
-        val name = v.path.substringAfterLast('/').dropLast(3)
-        val usual = Recipes.servesOf(r.facts["serves"])
-        val now = COOKING[v.path]?.takeIf { it.its == r.its && it.usual == usual } ?: Cooking(r.its, usual).also { COOKING[v.path] = it }
-        page.addView(text("‹ ${w.toNote}", 15f, C.accent).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(48)
-            taps(Color.TRANSPARENT, 8) { back() }
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        title(name)
-        r.facts["time"]?.let { page.addView(text("${w.takes} $it", 16f, soft), column(2)) }
-        if (!r.its.cooks) return quiet(w.nothing)
-        if (r.its.ingredients.any { !it.head }) cookIngredients(r, now)
-        if (r.its.steps.any { !it.head }) cookSteps(r, now)
-    }
-
-    private fun cookIngredients(r: RecipeNote, now: Cooking) {
-        val w = words.recipe
-        val comma = words.locale.language == "pt"
-        heading(w.ingredients)
-        val amounts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val only = text(w.amountsOnly, 13f, soft)
-        val boxes = mutableListOf<Pair<Int, android.widget.CheckBox>>()
-        lateinit var send: TextView
-        fun missing() = boxes.filter { it.first !in now.has }.map { it.second.text.toString() }
-        fun count() {
-            val n = missing().size
-            send.text = w.send(n)
-            send.contentDescription = send.text
-            send.isEnabled = n > 0
-            send.alpha = if (n > 0) 1f else 0.5f
-        }
-        fun amount() {
-            for ((i, box) in boxes) box.text = Recipes.scaled(r.its.ingredients[i].text, now.times, comma)
-            only.visibility = if (now.times == 1.0) View.GONE else View.VISIBLE
-            count()
-        }
-        fun draw() {
-            amounts.removeAllViews()
-            amounts.addView(text(if (now.usual != null) w.serves else w.howMuch, 14f, soft))
-            amounts.addView(if (now.usual != null) LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                val many = text("${now.people}", 24f, face = Typeface.DEFAULT_BOLD).apply { gravity = Gravity.CENTER; minWidth = dp(56); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-                fun by(sign: String, says: String, n: Int) = text(sign, 26f, face = Typeface.DEFAULT_BOLD).apply {
-                    gravity = Gravity.CENTER
-                    contentDescription = says
-                    taps(Color.TRANSPARENT, 26, edge) {
-                        now.people = (now.people + n).coerceIn(1, 500)
-                        now.times = now.people.toDouble() / now.usual
-                        many.text = "${now.people}"
-                        amount()
-                    }
-                }
-                addView(by("−", w.fewer, -1), LinearLayout.LayoutParams(dp(52), dp(52)))
-                addView(many, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                addView(by("+", w.more, 1), LinearLayout.LayoutParams(dp(52), dp(52)))
-            } else Flow(this, dp(8)).apply {
-                for ((times, says) in listOf(0.5 to "½ ×", 1.0 to "1 ×", 2.0 to "2 ×", 3.0 to "3 ×", 4.0 to "4 ×")) {
-                    val on = now.times == times
-                    addView(pill(says, "${w.howMuch}: $says") { now.times = times; draw(); amount() }.apply {
-                        isSelected = on
-                        if (on) { setTextColor(paper); taps(C.text, 22) {} }
-                    })
-                }
-            }, column(6))
-        }
-        page.addView(amounts, column(8))
-        page.addView(only, column(8))
-        page.addView(text(w.tick, 14f, soft), column(12))
-        for ((i, l) in r.its.ingredients.withIndex()) {
-            if (l.head) { page.addView(text(l.text, 17f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14)); continue }
-            val box = android.widget.CheckBox(this).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                setTextColor(C.text)
-                buttonTintList = ColorStateList.valueOf(C.accent)
-                minHeight = dp(52)
-                setPadding(dp(8), dp(6), 0, dp(6))
-                isChecked = i in now.has
-                setOnCheckedChangeListener { _, on -> if (on) now.has += i else now.has -= i; count() }
-            }
-            boxes += i to box
-            page.addView(box, column())
-        }
-        val lists = syncedLists
-        val said = text("", 15f, soft).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
-        var to = Recipes.shopping(lists, prefs.shopping)
-        send = filled("") { to?.let { shop(it, missing(), said) } }
-        if (to == null) page.addView(text(w.noLists, 14f, soft), column(12)) else {
-            page.addView(send, column(14))
-            if (lists.size > 1) {
-                lateinit var which: TextView
-                which = pill("${to.name} ▾", "${w.whichList}: ${to.name}") {
-                    AlertDialog.Builder(this).setTitle(w.whichList).setItems(lists.map { it.name }.toTypedArray()) { _, i ->
-                        to = lists[i]
-                        which.text = "${lists[i].name} ▾"
-                        which.contentDescription = "${w.whichList}: ${lists[i].name}"
-                    }.setNegativeButton(words.cancel, null).create().asPaper()
-                }
-                page.addView(which, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
-            }
-            page.addView(said, column(8))
-        }
-        draw()
-        amount()
-    }
-
-    /** What is missing goes to the end of a list's note; the PC sends it to Google. */
-    private fun shop(list: DayTaskList, missing: List<String>, said: TextView) {
-        val uri = prefs.vaultUri ?: return
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { runCatching {
-                var added = 0
-                DayVault(this@MainActivity, uri).changeList(list.note) { note -> Recipes.withMissing(note, list, missing).let { (text, n) -> added = n; text } }
-                added
-            } }.onFailure(::sayWhy).onSuccess { added ->
-                prefs.shopping = list.note
-                said.text = words.recipe.sentTo(added, missing.distinct().size - added, list.name)
-                said.visibility = View.VISIBLE
-            }
-        }
-    }
-
-    private fun cookSteps(r: RecipeNote, now: Cooking) {
-        heading(words.recipe.steps)
-        var n = 0
-        for ((i, l) in r.its.steps.withIndex()) {
-            if (l.head) { n = 0; page.addView(text(l.text, 17f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14)); continue }
-            val number = text("${++n}", 20f, C.accent, Typeface.DEFAULT_BOLD)
-            val words = text(l.text, 20f).apply { setLineSpacing(0f, 1.2f) }
-            page.addView(LinearLayout(this).apply {
-                setPadding(dp(4), dp(12), dp(4), dp(12))
-                addView(number, LinearLayout.LayoutParams(dp(36), WRAP_CONTENT))
-                addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                fun show() {
-                    val did = i in now.did
-                    words.setTextColor(if (did) soft else C.text)
-                    words.paintFlags = if (did) words.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG else words.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
-                    ViewCompat.setStateDescription(this, if (did) this@MainActivity.words.done else this@MainActivity.words.notDone)
-                }
-                taps(Color.TRANSPARENT, 8) { if (!now.did.add(i)) now.did.remove(i); show() }
-                show()
-            }, column())
-        }
     }
 
     // --- Health -------------------------------------------------------------------------------------------------------------------
@@ -2137,7 +1844,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         for (g in p.guides) page.addView(row(Games.name(g)) { openToRead(v.divider, DayVault.Listed(g, 0)) }, column())
         val facts = v.facts ?: Facts(emptyList(), emptyMap())
         fun of(some: List<Sheet>, c: Chosen) = NoteFilters.left(some, facts, c, { it.path }, { it.name })
-        val chosen = filters(v, facts, words.fields.filter.latest) { c -> p.groups.sumOf { of(it.sheets, c).size } }
+        val chosen = filters(v.divider, facts, words.fields.filter.latest) { c -> p.groups.sumOf { of(it.sheets, c).size } }
         val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val colour = colourOf(v.divider.folder) ?: line
         fun draw() {
@@ -2879,8 +2586,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private fun monthOf(d: Divider) = months[d.folder] ?: YearMonth.now()
 
-    private fun capital(s: String) = s.replaceFirstChar { it.titlecase(words.locale) }
-
     /** A month, Monday first, and below it what was written in it, the latest first. */
     /** A month's name between the arrows to the ones next to it. */
     private fun monthTop(month: YearMonth, last: YearMonth?, goTo: (YearMonth) -> Unit) {
@@ -3138,7 +2843,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val craft = v.craft
         if (craft != null) page.addView(craftsPage.card(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
         v.project?.let { page.addView(projectsPage.card(it, onOpen = null), column(10)) }
-        v.recipe?.let { recipeTop(it, name) }
+        v.recipe?.let { recipesPage.top(it, name) { go(place.copy(cooking = true)) } }
         linear?.let { l -> v.issue?.let { issueTop(l, it) } }
         if (v.photos.isNotEmpty() && v.recipe == null) page.addView(craftsPage.photos(v.photos), column(12))
         // What a card says isn't said again.
@@ -4051,7 +3756,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private fun add() {
         val l = linear
-        (shown as? Notes)?.let { n -> return if (n.issues != null && l != null) newIssue(l) else if (n.tasks != null) taskOrIssue(n.tasks.lists, l) else if (n.recipes != null) newRecipe(n.divider, n.recipes) else newNote(n.divider) }
+        (shown as? Notes)?.let { n -> return if (n.issues != null && l != null) newIssue(l) else if (n.tasks != null) taskOrIssue(n.tasks.lists, l) else if (n.recipes != null) recipesPage.new(n.divider, n.recipes) else newNote(n.divider) }
         if (shown is Inbox) return quickNote()
         val d = shown as? Day ?: (shown as? Home)?.day ?: return
         val what = (listOf(words.quickNote, words.task, words.mediaAdd, words.withAdd) + listOfNotNull(words.issue.new.takeIf { l != null })).toTypedArray()
@@ -4284,7 +3989,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     // --- Obsidian -------------------------------------------------------------------------------------------------------------
 
     private companion object {
-        val COOKING = HashMap<String, Cooking>()
         /** The pages whose notes start, on the PC, each kind from its own template. */
         val OWN_KINDS = setOf("area", "systems", "crafts", "people")
         /** How long after the last key what is being written is kept, in ms; and a note short enough to go on from its end. */
@@ -4305,7 +4009,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         const val WORKOUTS = 5
         /** How many of a folder's notes show before "Show all". */
         const val FEW = 6
-        const val FILTERS = 3
         /** The days that are coming shown before the rest is asked for, and the notes named on a card; the PC has the same. */
         const val DAYS_AHEAD = 3
         const val NAMED = 4
