@@ -41,7 +41,7 @@ data class GameSystem(
     val alone get() = games.singleOrNull()?.project?.path == note
 }
 
-data class GamesPage(
+data class AllGames(
     val coming: List<DatedGame>,
     /** Games of days gone by that are still outside a system's folder. */
     val toFile: List<DatedGame>,
@@ -112,7 +112,7 @@ object Games {
     fun page(
         divider: String, notes: List<GameNote>, folders: List<String>, pdfs: List<String>, changed: Map<String, Long>,
         made: List<Pair<LocalDate, List<String>>>, played: Map<String, LocalDate>, today: LocalDate, stale: Int, find: (String) -> String?,
-    ): GamesPage {
+    ): AllGames {
         val natural = Comparator<String> { a, b -> ScreenText.natural(a, b) }
         val byPath = notes.associateBy { it.path }
         fun at(n: String) = changed[n] ?: 0L
@@ -200,7 +200,7 @@ object Games {
         val mine = notesIn(divider).map { dated(it) }.filter { it.date != null }
         val toFile = mine.filter { it.date!! < today }.sortedWith(latest)
         val soonest = compareBy<DatedGame>({ it.date }, { it.time }).thenComparator { a, b -> ScreenText.natural(a.name, b.name) }
-        return GamesPage(
+        return AllGames(
             (upcoming + mine.filter { it.date!! >= today }).sortedWith(soonest), toFile,
             systems.sortedWith(compareByDescending<Pair<GameSystem, Long>> { it.first.used }.thenByDescending { it.second }.thenComparator { a, b -> ScreenText.natural(a.first.name, b.first.name) }).map { it.first },
             (systems.flatMap { under(it.first.folder) } + mine.map { it.path }).toSet(),

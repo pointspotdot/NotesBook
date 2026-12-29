@@ -4,7 +4,9 @@ package os.notesbook.health
 import android.app.AlertDialog
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.Color
 import android.graphics.Typeface
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -17,6 +19,7 @@ import androidx.core.view.ViewCompat
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import os.notesbook.health.log.Divider
+import os.notesbook.health.log.Make
 
 /** What is on the page now: nothing is redrawn while it stays the same. */
 internal sealed interface Shown
@@ -108,6 +111,9 @@ internal interface Notebook {
     /** At the foot of the page for a while: what was done, and a button to undo it. */
     fun offerUndo(said: String, onUndo: () -> Unit)
 
+    /** Asks a new note's name, and its day when it has one, and opens it to write. */
+    fun make(d: Divider, m: Make)
+
     /** First the section, then the folder in it. */
     fun pickFolder(name: String, sections: List<Divider>, takes: (String) -> Boolean = { true }, onPick: (Divider, String) -> Unit)
 }
@@ -144,6 +150,21 @@ internal fun Notebook.ask(title: String, hint: String?, field: EditText, below: 
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (check()) { dialog.dismiss(); onSave() } }
     field.requestFocus()
 }
+
+/** One of some names to choose, on a button that says which. */
+internal fun Notebook.picker(title: String, names: List<String>, first: Int = 0, onPick: (Int) -> Unit) = context.run { text("$title: ${names[first]} ▾", 16f).apply {
+    var picked = first
+    gravity = Gravity.CENTER_VERTICAL
+    minHeight = dp(48)
+    setPadding(dp(14), dp(8), dp(14), dp(8))
+    taps(Color.TRANSPARENT, 8, edge) {
+        AlertDialog.Builder(context).setTitle(title).setSingleChoiceItems(names.toTypedArray(), picked) { dialog, i -> dialog.dismiss(); picked = i; text = "$title: ${names[i]} ▾"; onPick(i) }
+            .setNegativeButton(words.cancel, null).create().asPaper()
+    }
+} }
+
+/** Makes one of what a section makes, [of] a game or whatever it is for. */
+internal fun Notebook.makePill(d: Divider, m: Make, of: String) = words.makes.getValue(m.kind).let { context.pill("+ $it", "$it: $of") { make(d, m) } }
 
 /** Opens a note of a divider; what only the game master knows, only when that is wanted. */
 internal fun Notebook.openToRead(d: Divider, n: DayVault.Listed) {

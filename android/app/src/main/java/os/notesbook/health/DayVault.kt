@@ -18,7 +18,7 @@ import os.notesbook.health.log.Attached
 import os.notesbook.health.log.Box
 import os.notesbook.health.log.Closed
 import os.notesbook.health.log.Games
-import os.notesbook.health.log.GamesPage
+import os.notesbook.health.log.AllGames
 import os.notesbook.health.log.Make
 import os.notesbook.health.log.AreaPage
 import os.notesbook.health.log.Areas
@@ -816,7 +816,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
     }
 
     /** The games of a divider, by system. */
-    fun games(notes: List<Listed>, folder: String, today: LocalDate): GamesPage {
+    fun games(notes: List<Listed>, folder: String, today: LocalDate): AllGames {
         val l = layout!!
         val read = notes.together { n -> once("game ${l.event}", n) { Games.read(n.path, it, l.event) } }
         val files = all(folder)

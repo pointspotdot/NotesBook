@@ -48,3 +48,25 @@ internal fun Notebook.folding(key: String, name: String, left: Int, /** Whether 
     if (shows && !folded) page.addView(showAs(key), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
     !folded
 }
+
+/** A name in a [box] (the page, or a card) that opens and closes what comes under it, closed until it's tapped. True: it's open. */
+internal fun Notebook.smallFold(box: LinearLayout, key: String, name: String, count: Int): Boolean = context.run {
+    val open_ = key in opened
+    box.addView(LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(48)
+        // In a card, in line with its words.
+        setPadding(if (box === page) dp(8) else 0, 0, dp(4), 0)
+        addView(text(name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(text("$count", 14f, soft))
+        addView(ImageView(context).apply {
+            setImageDrawable(getDrawable(R.drawable.ic_fold)?.mutate()?.apply { setTint(soft) })
+            rotation = if (open_) 180f else 0f
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(6) })
+        contentDescription = "$name, $count"
+        ViewCompat.setStateDescription(this, if (open_) words.unfolded else words.folded)
+        taps(Color.TRANSPARENT, 8) { if (open_) opened -= key else opened += key; shown?.let(::redraw) }
+    }, column())
+    open_
+}

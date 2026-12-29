@@ -94,21 +94,17 @@ import os.notesbook.health.log.Look
 import os.notesbook.health.log.DayTask
 import os.notesbook.health.log.DayTaskList
 import os.notesbook.health.log.DayText
-import os.notesbook.health.log.Game
 import os.notesbook.health.log.Games
 import os.notesbook.health.log.GameNote
-import os.notesbook.health.log.GamesPage
+import os.notesbook.health.log.AllGames
 import os.notesbook.health.log.Make
 import os.notesbook.health.log.Divider
 import os.notesbook.health.log.Event
-import os.notesbook.health.log.NewGame
-import os.notesbook.health.log.NewGames
 import os.notesbook.health.log.FieldKind
 import os.notesbook.health.log.NoteField
 import os.notesbook.health.log.ProjectType
 import os.notesbook.health.log.NoteFields
 import os.notesbook.health.log.NoteText
-import os.notesbook.health.log.OracleChoice
 import os.notesbook.health.log.People
 import os.notesbook.health.log.AboutPerson
 import os.notesbook.health.log.NoteTable
@@ -223,7 +219,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         /** On the projects' page. */
         val projects: List<Project>? = null,
         /** On the games' page. */
-        val games: GamesPage? = null,
+        val games: AllGames? = null,
         /** On the Linear issues' page, with the words of those on their way there. */
         val issues: List<Issue>? = null, val coming: List<String> = emptyList(),
         /** On the page of an association or a job. */
@@ -267,6 +263,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val craftsPage by lazy { CraftsPage(this) }
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
+    private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
@@ -1117,7 +1114,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.recipes?.let { recipesPage.show(v.divider, it, v.facts, v.pictures) }
         v.projects?.let { projectsPage.show(v.divider, it) }
         v.issues?.let { issues(v, it) }
-        v.games?.let { games(v, it) }
+        v.games?.let { gamesPage.show(v.divider, it) }
         v.spirit?.let { spirit(v, it) }
         v.area?.let { areas(v, it) }
         v.sheets?.let { sheets(v, it) }
@@ -1684,41 +1681,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    // --- Tabletop games -------------------------------------------------------------------------------------------------------
-
-    /** What is coming, and the systems, the last used first: it's the one open; the others open with a tap. */
-    private fun games(v: Notes, g: GamesPage) {
-        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
-        heading(words.nextGames)
-        if (g.coming.isEmpty()) quiet(words.noNextGames)
-        for (n in g.coming) page.addView(noteRow(whenGame(n), n.name) { open(n.path) }, column())
-        if (g.toFile.isNotEmpty() && folding("games-to-file", words.toFile, g.toFile.size, folds = true)) for (n in g.toFile) page.addView(filing.row(n.name, whenGame(n), { open(n.path) }) { filing.play(v.divider, n.path) }, column())
-        for ((i, s) in g.systems.withIndex()) {
-            // The first one is another key: one that was folded by hand stays so when the order changes.
-            if (!folding("${if (i == 0) "system" else "system-below"} ${s.folder}", s.name, 0, folds = i > 0)) continue
-            page.addView(text("${words.lastUsed}: ${shortDay(s.used)}", 14f, soft), column())
-            val makes = Games.makes(v.divider.makes, s.folder, if (s.alone) emptyList() else s.games.map { it.folder })
-            // A new game, and what is of the system and of none of its games. A single game's own are in its card.
-            Flow(this, dp(8)).apply {
-                v.divider.newGames?.let { all -> all.systems.find { it.system == s.folder }?.let { g -> addView(pill("+ ${words.newGame}", "${words.newGame}: ${s.name}") { newGame(v.divider, all, g) }) } }
-                for (kind in if (s.alone) listOf("oneshot") else listOf("oneshot", "character")) makes.find { it.kind == kind }?.let { addView(makePill(v.divider, it, s.name)) }
-            }.takeIf { it.childCount > 0 }?.let { page.addView(it, column(8)) }
-            for (x in s.games) if (asList(v.divider.folder)) page.addView(line(x.name, listOfNotNull(words.states[x.project.state] ?: x.project.status, x.project.leftOff.firstOrNull()).filter(String::isNotEmpty).joinToString(" · "), null, null) { open(x.project.path) }, column()) else page.addView(gameCard(v, x, if (s.alone) makes else Games.makes(v.divider.makes, x.folder, s.games.map { it.folder })
-                // One just made here: the PC hasn't seen it yet.
-                .ifEmpty { v.divider.newGames?.systems?.find { it.system == s.folder }?.makes(x.folder.substringAfterLast('/')).orEmpty() }) { open(x.project.path) }, column(10))
-            // The system's own note: a single game's is its card's.
-            if (!s.alone) page.addView(row(words.aboutSystem(s.name)) { open(s.note) }, column(6))
-            fun files(name: String, all: List<Pair<String, String?>>, open: (String) -> Unit = ::open) = page.moreOf(v, "${s.folder} $name", name, all, open)
-            files(words.gameBooks, s.books.map { it to null }) { openFile(it) }
-            files("One-shots", s.oneShots.map { it.path to whenGame(it, false) })
-            // A single game's own are in its card.
-            files(words.characters, s.characters.map { it to null })
-            files("Liveplays", s.liveplays)
-            files(words.otherNotes, s.notes.map { it to null })
-            files(words.forGm, s.gm.map { it to null })
-        }
-    }
-
     // --- The search in all the notes ------------------------------------------------------------------------------------------
 
     /** Opens the search, with nothing in it yet. */
@@ -1820,7 +1782,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
         if (a.left.isNotEmpty()) heading("${w.inbox} (${a.left.size})")
         some("${a.folder} inbox", a.left, 6, v) { few ->
-            for (n in few) page.addView(filing.row(n.name, n.date?.let { whenGame(n, false) }, { open(n.path) }) { filing.sort(n.path, a.folders) }, column())
+            for (n in few) page.addView(filing.row(n.name, n.date?.let { words.whenGame(n, false) }, { open(n.path) }) { filing.sort(n.path, a.folders) }, column())
         }
 
         if (a.projects.isNotEmpty()) {
@@ -1890,7 +1852,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                     addView(text(n.name, 16f).apply { if (n.cancelled) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
                     listOfNotNull(words.cancelled.takeIf { n.cancelled }, n.place.ifEmpty { null }).joinToString(" · ").ifEmpty { null }?.let { addView(text(it, 13f, soft)) }
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                contentDescription = listOf(n.name, whenGame(n, false)).joinToString(", ")
+                contentDescription = listOf(n.name, words.whenGame(n, false)).joinToString(", ")
                 taps(Color.TRANSPARENT, 8) { open(n.path) }
             }, column())
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -2166,7 +2128,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         // A whole tarot is a long way down: each suit opens with a tap.
         val folded = d.all.size > 30 && groups.size > 1
         for ((group, all) in groups) {
-            if (folded) { if (!page.smallFold(v, "${d.folder} $group", group.ifEmpty { words.otherNotes }, all.size)) continue }
+            if (folded) { if (!smallFold(page, "${d.folder} $group", group.ifEmpty { words.otherNotes }, all.size)) continue }
             else if (group.isNotEmpty()) page.addView(text(group, 14f, soft).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14))
             val across = (resources.configuration.screenWidthDp / 90).coerceIn(4, 8)
             for (line in all.chunked(across)) page.addView(LinearLayout(this).apply {
@@ -2216,140 +2178,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             val pt = isPt()
             change { v -> v.changeNote(which.path) { Spirit.withCelebration(it, on, what, says, pt) } }
         }
-    }
-
-    private fun whenGame(n: DatedGame, system: Boolean = true) =
-        listOfNotNull(words.cancelled.takeIf { n.cancelled }, n.date?.let(::shortDay), n.time, n.place, n.system.takeIf { system }).filter(String::isNotEmpty).joinToString(" · ")
-
-    /** One of some names to choose, on a button that says which. */
-    private fun picker(title: String, names: List<String>, first: Int = 0, onPick: (Int) -> Unit) = text("$title: ${names[first]} ▾", 16f).apply {
-        var picked = first
-        gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(48)
-        setPadding(dp(14), dp(8), dp(14), dp(8))
-        taps(Color.TRANSPARENT, 8, edge) {
-            AlertDialog.Builder(this@MainActivity).setTitle(title).setSingleChoiceItems(names.toTypedArray(), picked) { dialog, i -> dialog.dismiss(); picked = i; text = "$title: ${names[i]} ▾"; onPick(i) }
-                .setNegativeButton(words.cancel, null).create().asPaper()
-        }
-    }
-
-    private fun offered(all: List<String>, g: NewGame): List<Pair<OracleChoice, String>> {
-        val there = NewGames.nearest(all, g.system)
-        // One made before is offered by its name, among the notes.
-        val simple = there.none { !NewGames.isPdf(it) && DayNote.key(NewGames.name(it)) == DayNote.key(g.oracleName) }
-        return listOfNotNull(if (simple) OracleChoice.Simple to words.simpleOracle else null) +
-            there.map { OracleChoice.At(it) to NewGames.name(it) + if (NewGames.isPdf(it)) " (PDF)" else "" } + (OracleChoice.None to words.noOracle)
-    }
-
-    /** Asks what answers in the game master's place, in a game there already. */
-    private fun pickOracle(d: Divider, note: String, g: NewGame) {
-        val uri = prefs.vaultUri ?: return
-        val all = d.newGames ?: return
-        lifecycleScope.launch {
-            val there = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).oracles(d.folder) } }.onFailure(::sayWhy).getOrNull() ?: return@launch
-            val offered = offered(there, g)
-            AlertDialog.Builder(this@MainActivity).setTitle("${words.oracle} · ${Games.label(Games.name(note))}")
-                .setItems(offered.map { it.second }.toTypedArray()) { _, i -> change { it.choose(note, all, g, offered[i].first) } }
-                .setNegativeButton(words.cancel, null).create().asPaper()
-        }
-    }
-
-    /** Asks a new game's name, how it's played and, when it's alone, what answers in the game master's place. */
-    private fun newGame(d: Divider, all: NewGames, g: NewGame) {
-        val uri = prefs.vaultUri ?: return
-        val offered = offered((shown as? Notes)?.games?.oracles.orEmpty(), g)
-        var picked = 0
-        val name = field().apply { hint = words.gameName }
-        val play = choice(listOf(words.solo, words.campaign))
-        val oracle = picker(words.oracle, offered.map { it.second }) { picked = it }
-        play.setOnCheckedChangeListener { _, id -> oracle.visibility = if (id == 1) View.VISIBLE else View.GONE }
-        val below = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(play, column())
-            addView(oracle, column(8))
-        }
-        val from = all.template?.let { "${words.fromTemplate}: ${it.substringAfterLast('/').removeSuffix(".md")}" }
-        ask("${words.newGame} · ${g.system.substringAfterLast('/')}", from, name, below) {
-            val title = DayNote.noteName(name.text.toString())
-            if (title.isEmpty()) return@ask say(words.refused.getValue(Refusal.EMPTY))
-            val solo = play.checkedRadioButtonId == 1
-            lifecycleScope.launch {
-                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).create(all, g, title, solo, offered[picked].first) } }
-                    .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it, writing = true)) }
-            }
-        }
-    }
-
-    private fun makePill(d: Divider, m: Make, of: String) = words.makes.getValue(m.kind).let { pill("+ $it", "$it: $of") { make(d, m) } }
-
-    /** Some notes or files under their name, which opens and closes them. Each is its path, and what is said of it. */
-    private fun LinearLayout.moreOf(v: Notes, key: String, name: String, all: List<Pair<String, String?>>, open: (String) -> Unit) {
-        if (all.isEmpty() || !smallFold(v, key, name, all.size)) return
-        for ((path, says) in all) {
-            val shown = if (path.endsWith(".pdf", ignoreCase = true)) Games.book(path) else Games.name(path).let { n ->
-                // Its day is said above it.
-                if (says.isNullOrEmpty()) n else n.replace(Regex("""^\d{4}-\d{2}-\d{2}[\s_.–-]+"""), "")
-            }
-            addView(if (says.isNullOrEmpty()) row(shown) { open(path) } else noteRow(says, shown) { open(path) }, column().apply { marginStart = dp(12) })
-        }
-    }
-
-    /** A name that opens and closes what comes under it, closed until it's tapped. True: it's open. */
-    private fun LinearLayout.smallFold(v: Notes, key: String, name: String, count: Int): Boolean {
-        val open_ = key in opened
-        addView(LinearLayout(this@MainActivity).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            // In a card, in line with its words.
-            setPadding(if (this@smallFold === page) dp(8) else 0, 0, dp(4), 0)
-            addView(text(name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(text("$count", 14f, soft))
-            addView(ImageView(this@MainActivity).apply {
-                setImageDrawable(getDrawable(R.drawable.ic_fold)?.mutate()?.apply { setTint(soft) })
-                rotation = if (open_) 180f else 0f
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(6) })
-            contentDescription = "$name, $count"
-            ViewCompat.setStateDescription(this, if (open_) words.unfolded else words.folded)
-            taps(Color.TRANSPARENT, 8) { if (open_) opened -= key else opened += key; redraw(v) }
-        }, column())
-        return open_
-    }
-
-    private fun gameCard(v: Notes, g: Game, makes: List<Make>, onOpen: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), dp(2), dp(12), dp(8))
-        background = shape(Color.TRANSPARENT, 10, line)
-        val p = g.project
-        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            setPadding(0, dp(10), 0, 0)
-            addView(text(g.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
-            p.still?.let { addView(text(words.still(it), 14f, C.warn), column(3)) }
-            taps(Color.TRANSPARENT, 8, onTap = onOpen)
-        }, column())
-        fun part(name: String) = addView(text(name, 13f, soft), column(10))
-        if (p.leftOff.isNotEmpty()) { part(words.leftOff); for (l in p.leftOff) addView(text(l, 15f), column(2)) }
-        else if (p.state != "finished") addView(text(words.notLeft, 14f, soft), column(6))
-        p.update?.let { (day, what) -> part("${words.lastUpdate} · ${shortDay(day)}"); addView(text(what, 15f), column(2)) }
-        g.sessions.firstOrNull()?.let { s ->
-            addView(noteRow(listOf(words.lastSession, whenGame(s, false)).filter(String::isNotEmpty).joinToString(" · "), s.name) { open(s.path) }.apply { setPadding(0, dp(6), 0, dp(6)) }, column(4))
-        }
-        addView(Flow(this@MainActivity, dp(8)).apply {
-            val state = words.states[p.state] ?: p.status.ifEmpty { words.noStatus }
-            addView(pill("$state ▾", "${words.status}: $state") { pickState(g.name, p.path, p.state) })
-            for (kind in listOf("session", "character")) makes.find { it.kind == kind }?.let { addView(makePill(v.divider, it, g.name)) }
-            g.oracle?.let { o -> addView(pill(words.oracle, "${words.openOracle}: ${g.name}") { if (o.endsWith(".pdf", ignoreCase = true)) openFile(o) else open(o) }) }
-            if (g.asks) v.divider.newGames?.systems?.let { Games.systemOf(p.path, it) }?.let { s -> addView(pill("+ ${words.oracle}", "${words.oracle}: ${g.name}") { pickOracle(v.divider, p.path, s) }) }
-        }, column(8))
-        moreOf(v, "${g.folder} characters", words.characters, g.characters.map { it to null }, ::open)
-        // The last one is above.
-        moreOf(v, "${g.folder} sessions", words.sessionsBefore, g.sessions.drop(1).map { it.path to whenGame(it, false) }, ::open)
-        moreOf(v, "${g.folder} notes", words.otherNotes, g.notes.map { it to null }, ::open)
-        moreOf(v, "${g.folder} gm", words.forGm, g.gm.map { it to null }, ::open)
     }
 
     // The phone's own camera and gallery give the photo: this app asks for access to neither.
@@ -2935,7 +2763,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             if (v.takesFiles) words.files.addFile to { attach(v.path, Goes.END, photo = false) } else null,
             aboutPerson?.takeIf { it.first == v.path && v.closed == null }?.second?.who?.let { p -> words.personFacts to { peoplePage.askFacts(p) } },
             // A game that needs no oracle, as one with others, isn't asked for one.
-            v.game?.takeIf { it.oracle.isNotEmpty() || Games.asksOracle(it) }?.let { g -> Games.systemOf(v.path, v.divider.newGames?.systems.orEmpty())?.let { s -> (if (g.oracle.isEmpty()) "+ ${words.oracle}" else words.changeOracle) to { pickOracle(v.divider, v.path, s) } } },
+            v.game?.takeIf { it.oracle.isNotEmpty() || Games.asksOracle(it) }?.let { g -> Games.systemOf(v.path, v.divider.newGames?.systems.orEmpty())?.let { s -> (if (g.oracle.isEmpty()) "+ ${words.oracle}" else words.changeOracle) to { gamesPage.pickOracle(v.divider, v.path, s) } } },
             if (moves != null) w.rename to { rename(v, name) } else null,
             if (moves != null) w.move to { moveTo(v, name, moves) } else null,
             if (moves != null && !v.divider.archive) w.archive to { sure(w.archiveAsk(name), w.archiveText, w.archive) { askPc(v, MoveKind.ARCHIVE) } } else null,
@@ -3236,7 +3064,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         for ((group, makes) in groups) {
             if (group != null) box.addView(text(group, 14f, soft, Typeface.DEFAULT_BOLD).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14))
             box.addView(Flow(this, dp(8)).apply { for (m in makes) addView(kind(words.makes[m.kind] ?: m.kind) { make(d, m) })
-                d.newGames?.let { all -> all.systems.find { it.system.substringAfterLast('/') == group }?.let { g -> addView(kind(words.newGame) { newGame(d, all, g) }) } } }, column(8))
+                d.newGames?.let { all -> all.systems.find { it.system.substringAfterLast('/') == group }?.let { g -> addView(kind(words.newGame) { gamesPage.newGame(d, all, g, (shown as? Notes)?.games?.oracles.orEmpty()) }) } } }, column(8))
         }
         box.addView(row(words.emptyNew, C.accent) { dialog.dismiss(); plainNote(d) }, column(14))
         dialog.asPaper()
@@ -3277,7 +3105,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     }
 
     /** Asks a new note's name, and its day when it has one, and opens it to write. */
-    private fun make(d: Divider, m: Make) {
+    override fun make(d: Divider, m: Make) {
         val uri = prefs.vaultUri ?: return
         var date = LocalDate.now()
         val name = field().apply { hint = words.noteName; m.title?.let { setText(it); setSelection(it.length) } }
