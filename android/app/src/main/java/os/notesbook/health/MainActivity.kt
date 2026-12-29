@@ -4,15 +4,12 @@ package os.notesbook.health
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -43,11 +40,8 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -197,17 +191,6 @@ import java.time.temporal.ChronoUnit
  * data's sync (SyncActivity).
  */
 class MainActivity : ComponentActivity() {
-    private val night by lazy { (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES }
-    private val C by lazy { if (night) Palette.DARK else Palette.LIGHT }
-
-    /** The notebook's own colours (notebook.css). */
-    private fun ink(light: Long, dark: Long) = (0xFF000000L or if (night) dark else light).toInt()
-    private val desk by lazy { ink(0x2C2C33, 0x131316) }
-    private val paper by lazy { ink(0xFFFDF9, 0x26262C) }
-    private val soft by lazy { ink(0x5F5A63, 0xB0AAAD) }
-    private val line by lazy { ink(0xE4DCCB, 0x3D3D46) }
-    private val edge by lazy { ink(0xA79D88, 0x74747F) }
-    private val doneFill by lazy { ink(0xE8F1E7, 0x27382B) }
 
     private val prefs by lazy { Prefs(this) }
     private var words = Words.EN
@@ -779,33 +762,7 @@ class MainActivity : ComponentActivity() {
         },
     )
 
-    private fun say(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
-
     // --- The notebook: its cover, its page and its tabs --------------------------------------------------------------
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private fun text(s: String, size: Float, color: Int = C.text, face: Typeface? = null) = TextView(this).apply {
-        text = s
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        setTextColor(color)
-        face?.let { typeface = it }
-    }
-
-    private fun shape(fill: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
-        setColor(fill)
-        cornerRadius = dp(radius).toFloat()
-        stroke?.let { setStroke(dp(1), it) }
-    }
-
-    private fun View.taps(fill: Int, radius: Int, stroke: Int? = null, onTap: () -> Unit) {
-        isClickable = true
-        isFocusable = true
-        background = RippleDrawable(ColorStateList.valueOf(C.ripple), shape(fill, radius, stroke), shape(Color.WHITE, radius))
-        setOnClickListener { onTap() }
-    }
-
-    private fun column(top: Int = 0) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
 
     private fun build() {
         page = LinearLayout(this).apply {
@@ -883,19 +840,6 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(cover)
         ViewCompat.requestApplyInsets(cover)
-    }
-
-    /** A round button at the top right. */
-    private fun barButton(icon: Int, description: String, onTap: () -> Unit) = ImageView(this).apply {
-        setImageDrawable(getDrawable(icon)?.mutate()?.apply { setTint(0xFFECE6DA.toInt()) })
-        scaleType = ImageView.ScaleType.CENTER
-        contentDescription = description
-        tooltipText = description
-        // As wide as a finger, round and smaller to the eye.
-        isClickable = true
-        isFocusable = true
-        background = RippleDrawable(ColorStateList.valueOf(C.ripple), null, InsetDrawable(shape(Color.WHITE, 20), dp(4)))
-        setOnClickListener { onTap() }
     }
 
     /** Reads the note again now, rather than at the next look; it turns once, so the tap is seen even when nothing changed. */
@@ -1473,11 +1417,6 @@ class MainActivity : ComponentActivity() {
         }, column(12))
     }
 
-    /** A line of colour along the bottom. */
-    private fun under(colour: Int) = android.graphics.drawable.InsetDrawable(object : android.graphics.drawable.ColorDrawable(colour) {
-        override fun setBounds(left: Int, top: Int, right: Int, bottom: Int) = super.setBounds(left, bottom - dp(3), right, bottom)
-    }, 0)
-
     /** The search, the stars and the order on one line, however narrow the phone is. What is chosen is given back. */
     private fun oneLine(v: Notes, facts: Facts, find: EditText): Chosen {
         val chosen = prefs.chosenIn(v.divider.folder)
@@ -1779,15 +1718,6 @@ class MainActivity : ComponentActivity() {
             if (r.its.cooks) addView(filled(words.recipe.cook, "${words.recipe.cook}: $name") { go(place.copy(cooking = true)) })
             link?.let { addView(pill("${Recipes.site(it)} ↗", words.recipe.opens(Recipes.site(it))) { openWeb(it) }) }
         }, column(12))
-    }
-
-    /** The one button of a page that matters most. */
-    private fun filled(s: String, says: String = s, onTap: () -> Unit) = text(s, 16f, C.onAccent, Typeface.DEFAULT_BOLD).apply {
-        gravity = Gravity.CENTER
-        minHeight = dp(48)
-        setPadding(dp(20), dp(8), dp(20), dp(8))
-        contentDescription = says
-        taps(C.accent, 24, onTap = onTap)
     }
 
     /** What was chosen and ticked while cooking: kept until the app closes, and never written in the note. */
@@ -2735,21 +2665,6 @@ class MainActivity : ComponentActivity() {
         page.addView(all, column())
     }
 
-    /** A line of colour down the left side. */
-    private fun stripe(colour: Int, width: Int) = android.graphics.drawable.InsetDrawable(object : android.graphics.drawable.ColorDrawable(colour) {
-        override fun setBounds(left: Int, top: Int, right: Int, bottom: Int) = super.setBounds(left, top, left + dp(width), bottom)
-    }, 0)
-
-    /** A piece of paper with a name, in its divider's colour. */
-    private fun paper(colour: Int, name: String, onTap: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        minimumHeight = dp(64)
-        setPadding(dp(16), dp(12), dp(14), dp(12))
-        taps(Color.TRANSPARENT, 4, line, onTap)
-        foreground = stripe(colour, 4)
-        addView(text(name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
-    }
-
     private fun sheet(v: Notes, s: Sheet, colour: Int, changed: Long?) = paper(colour, s.name) { openToRead(v.divider, DayVault.Listed(s.path, 0)) }.apply {
         // What only the game master knows isn't said before it's asked for.
         val hidden = ScreenText.gmOnly(s.path)
@@ -3504,14 +3419,6 @@ class MainActivity : ComponentActivity() {
         }, column(10))
     }
 
-    private fun pill(s: String, says: String, onTap: () -> Unit) = text(s, 15f).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(44)
-        setPadding(dp(14), dp(8), dp(14), dp(8))
-        contentDescription = says
-        taps(Color.TRANSPARENT, 22, edge, onTap)
-    }
-
     private fun askUpdate(note: String) = LocalDate.now().let { today -> askCraft(note, words.whatDone, null, "") { text, said, pt -> Crafts.withUpdate(text, said, today, pt) } }
 
     private fun aboutCraft(c: Craft) = listOfNotNull(
@@ -3854,15 +3761,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun noteRow(name: String, says: String, onTap: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        minimumHeight = dp(48)
-        setPadding(dp(8), dp(6), dp(8), dp(6))
-        taps(Color.TRANSPARENT, 8, onTap = onTap)
-        addView(text(name, 13f, soft))
-        addView(text(says, 16f))
-    }
-
     private fun dayCell(v: Notes, date: LocalDate, day: CalendarDay?, today: Boolean): View {
         val note = day?.note
         val colour = allTabs().find { it.to.folder == v.divider.folder }?.colour ?: C.accent
@@ -3941,7 +3839,6 @@ class MainActivity : ComponentActivity() {
         listOf(ink(0xD06A3C, 0xEC935F), ink(0x6D63C4, 0xA59DF0), ink(0x1D8F78, 0x55C4AB), ink(0xB8860B, 0xE6BD66), ink(0xC2487A, 0xEE8DB3), ink(0x2F77B5, 0x7DB9EA), ink(0x7A8B2A, 0xB9CB62), ink(0x7D5A44, 0xC79F86))
     }
     private fun listInk(note: String?, name: String) = TaskPage.place(syncedLists, note, name).let { if (it < 0) edge else listInks[it % listInks.size] }
-    private fun dot(colour: Int) = View(this).apply { background = shape(colour, 5); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
 
     /** Shows one list alone, or all: its colour, its name and how many tasks it still has. */
     private fun listButton(note: String?, name: String, left: Int, on: Boolean, onPick: () -> Unit) = LinearLayout(this).apply {
@@ -4035,13 +3932,6 @@ class MainActivity : ComponentActivity() {
             for (n in if (all) notes else notes.take(FEW)) page.addView(row(n.name) { openToRead(v.divider, n) }, column(if (n === notes[0]) 8 else 0))
             if (!all) page.addView(row("${words.showAll} (${notes.size})", C.accent) { opened += folder; redraw(v) }, column())
         }
-    }
-
-    private fun row(s: String, colour: Int = C.text, onTap: () -> Unit) = text(s, 16f, colour).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(48)
-        setPadding(dp(8), dp(8), dp(8), dp(8))
-        taps(Color.TRANSPARENT, 8, onTap = onTap)
     }
 
     private fun openToRead(d: Divider, n: DayVault.Listed) {
@@ -5100,11 +4990,6 @@ class MainActivity : ComponentActivity() {
         AlertDialog.Builder(this).setTitle(words.add).setItems(arrayOf(words.task, words.issue.new)) { _, i -> if (i == 0) task() else newIssue(l) }.create().asPaper()
     }
 
-    private fun choice(all: List<String>, picked: Int = 0) = RadioGroup(this).apply {
-        for ((i, name) in all.withIndex()) addView(RadioButton(this@MainActivity).apply { id = i + 1; text = name; minHeight = dp(44); textSize = 16f })
-        check(picked + 1)
-    }
-
     private fun addTask(lists: List<DayTaskList>, picked: Int = 0) {
         if (lists.isEmpty()) return say(words.noLists)
         val title = field().apply { hint = words.whatTask }
@@ -5329,13 +5214,6 @@ class MainActivity : ComponentActivity() {
         field.requestFocus()
     }
 
-    /** Shows a window in the notebook's colours. */
-    private fun AlertDialog.asPaper() {
-        window?.setBackgroundDrawable(InsetDrawable(shape(paper, 16), dp(20)))
-        show()
-        for (b in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) getButton(b)?.setTextColor(C.accent)
-    }
-
     // --- Obsidian -------------------------------------------------------------------------------------------------------------
 
     private fun vaultName() = ScreenText.vaultName(prefs.vaultUri?.lastPathSegment)
@@ -5344,33 +5222,6 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
     } catch (e: ActivityNotFoundException) {
         say(words.noObsidian)
-    }
-
-    /** Its children in lines, each as wide as it needs. */
-    private class Flow(context: Context, private val gap: Int) : ViewGroup(context) {
-        private fun place(width: Int, put: ((View, Int, Int) -> Unit)?): Int {
-            var x = 0
-            var y = 0
-            var high = 0
-            for (i in 0 until childCount) {
-                val v = getChildAt(i)
-                if (x > 0 && x + v.measuredWidth > width) { x = 0; y += high + gap; high = 0 }
-                put?.invoke(v, x, y)
-                x += v.measuredWidth + gap
-                high = maxOf(high, v.measuredHeight)
-            }
-            return y + high
-        }
-
-        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-            val width = MeasureSpec.getSize(widthSpec)
-            for (i in 0 until childCount) measureChild(getChildAt(i), MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED)
-            setMeasuredDimension(width, place(width, null))
-        }
-
-        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-            place(r - l) { v, x, y -> v.layout(x, y, x + v.measuredWidth, y + v.measuredHeight) }
-        }
     }
 
     private companion object {
