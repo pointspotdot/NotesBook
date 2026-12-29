@@ -14,7 +14,7 @@ class GlanceTest {
         val target = m["target"] as? Map<*, *>
         DayHabit(
             m["name"] as String, m["property"] as String, m["property"] as String, m["type"] as String, "any", m["when"] as String, target?.get("property") as? String, target?.get("default") as? Double,
-            restDays = (m["restDays"] as List<*>).map { (it as Double).toInt() }, perWeek = (m["perWeek"] as? Double)?.toInt(),
+            restDays = (m["restDays"] as List<*>).map { (it as Double).toInt() }, perWeek = (m["perWeek"] as? Double)?.toInt(), gaps = m["gaps"] == true,
         )
     }
     private val goals = (file["goals"] as Map<*, *>).entries.associate { (k, v) -> k as String to v as Double }

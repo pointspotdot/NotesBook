@@ -71,8 +71,9 @@ data class Glance(
                     val weeks = dates.indices.groupBy { dates[it].minusDays(dates[it].dayOfWeek.value - 1L) }.toSortedMap().values.map { w -> w.count { done[it] } >= h.perWeek }
                     return@mapIndexed HabitRecord(h.name, weeks.asReversed().let { w -> w.drop(if (w.firstOrNull() == false) 1 else 0).takeWhile { it }.size }, longest(weeks), true)
                 }
-                // A day of rest neither adds to a run nor ends it.
-                val counted = dates.indices.filter { done[it] || it == dates.lastIndex || !rests(h, dates[it], marks[dates[it]]) }.map { done[it] }
+                // A day of rest, or one nothing is known of, neither adds to a run nor ends it.
+                fun unknown(d: LocalDate) = h.gaps && marks[d]?.values?.get(i)?.isBlank() == true
+                val counted = dates.indices.filter { done[it] || it == dates.lastIndex || !(rests(h, dates[it], marks[dates[it]]) || unknown(dates[it])) }.map { done[it] }
                 HabitRecord(h.name, counted.asReversed().let { d -> d.drop(if (d.firstOrNull() == false) 1 else 0).takeWhile { it }.size }, longest(counted.dropLastWhile { !it }), false)
             }
         }

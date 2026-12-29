@@ -75,8 +75,9 @@ class HealthPlanTest {
         assertEquals("true", DayNote.value(ticked, h))
         // One followed without a habit has no property in the days.
         assertEquals(listOf(true, false), listOf(ticked, "x").map { DayNote.listed(it, DayHabit("Vitamins", "", null, "checkbox", "any", "ticked", tasks = listOf("Vitamins"))) })
-        val file = DayLayout.parse("""{"day":{"folder":"Daily","format":"YYYY-MM-DD","habits":[{"name":"A","property":"a","type":"checkbox","combine":"any","when":"ticked","heatmap":false,"tasks":["T"]},{"name":"B","property":"b","type":"checkbox","combine":"any","when":"ticked"}]},"health":{"training":"H/T.md","log":"H/L.md","sleep":"H/S.md","habits":[],"tasks":["Vitamins"]}}""")!!
+        val file = DayLayout.parse("""{"day":{"folder":"Daily","format":"YYYY-MM-DD","habits":[{"name":"A","property":"a","type":"checkbox","combine":"any","when":"ticked","heatmap":false,"tasks":["T"]},{"name":"B","property":"b","type":"checkbox","combine":"any","when":"ticked","gaps":true}]},"health":{"training":"H/T.md","log":"H/L.md","sleep":"H/S.md","habits":[],"tasks":["Vitamins"]}}""")!!
         assertEquals(listOf(false to listOf("T"), true to emptyList()), file.habits.map { it.heatmap to it.tasks })
+        assertEquals(listOf(false, true), file.habits.map { it.gaps })
         assertEquals(listOf("Vitamins"), file.health!!.tasks)
         val today = LocalDate.parse("2027-03-03")
         val notes = mapOf(today to ticked, today.minusDays(1) to "x", today.minusDays(3) to ticked)

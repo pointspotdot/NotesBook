@@ -208,7 +208,7 @@ que esteja desligado toda a manhã não a tem nesse dia. Espera por uma atualiza
 para que um problema de sessão não faça um dia cheio parecer vazio.
 
 **Uma sequência em risco** (amarelo, ligado a não ser que o desligues em Notificações): ao fim do dia, um hábito que
-fizeste vários dias seguidos e ainda não hoje aparece no ícone, como "Read: 12 days in a row, today is left", com uma
+fizeste vários dias seguidos e ainda não hoje aparece no ícone, como "Read: 12 days in a row, not done yet today", com uma
 notificação; clicar nela abre a nota de hoje. Aparece das 19:00 à meia-noite para sequências de 3 dias ou mais (ambos
 se definem na linha dele), uma vez por dia para cada hábito. A sequência é a da revisão semanal, e "feito" é a regra
 do próprio hábito, a partir das notas diárias. Um hábito cujos dados só vêm do telemóvel (os passos, por exemplo)
@@ -216,7 +216,8 @@ espera até o telemóvel ter sincronizado nesse dia, para não contar como por f
 chegaram. Um hábito com uma meta semanal está em risco quando todos os dias que faltam na semana, hoje incluído, são
 precisos para a cumprir, depois de uma ou mais semanas que a cumpriram: "Craft: 4 weeks in a row, 2 more days this
 week". Um dia de descanso (a folga do hábito, ou uma nota diária com `rest: true`) nunca está em risco, e um que ficou
-por fazer antes de hoje não interrompe a sequência.
+por fazer antes de hoje não interrompe a sequência. O sono também nunca está em risco: ao fim do dia, a noite dele já
+passou.
 
 **O Windows 11 põe os ícones novos no menu dos ícones escondidos** (o `^` junto ao relógio). Para o teres sempre à
 vista: Definições → Personalização → Barra de tarefas → **Outros ícones do tabuleiro do sistema** → liga-o (está

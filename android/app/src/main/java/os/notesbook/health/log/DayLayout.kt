@@ -23,6 +23,8 @@ data class DayHabit(
     val tasks: List<String> = emptyList(),
     /** Whether it has its squares in the history. */
     val heatmap: Boolean = true,
+    /** Whether a day without a value says nothing of it (sleep, a night the watch was charging), so it doesn't break the days in a row. */
+    val gaps: Boolean = false,
 )
 
 /** A divider of the notebook: a top folder of the vault ("" for the notes in none). `kind`: its page on the PC. */
@@ -236,7 +238,7 @@ data class DayLayout(
                     m["type"] as? String ?: "text", m["combine"] as? String ?: "highest", m["when"] as? String ?: "filled",
                     target?.get("property") as? String, target?.get("default") as? Double, (m["choices"] as? List<*>).orEmpty().filterIsInstance<String>(),
                     (m["restDays"] as? List<*>).orEmpty().filterIsInstance<Double>().map { it.toInt() }, (m["perWeek"] as? Double)?.toInt()?.takeIf { it > 0 },
-                    (m["lists"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["tasks"] as? List<*>).orEmpty().filterIsInstance<String>(), m["heatmap"] != false,
+                    (m["lists"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["tasks"] as? List<*>).orEmpty().filterIsInstance<String>(), m["heatmap"] != false, m["gaps"] == true,
                 )
             }
             val dividers = (file["dividers"] as? List<*>).orEmpty().mapNotNull { d ->

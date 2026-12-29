@@ -26,7 +26,7 @@ test('with it, the words and the notices are in the language of the notebook, an
   assert.equal(forTray(s, 'en').words!.open, 'Open NotesBook');
   const pt = forTray(s, 'pt');
   assert.equal(pt.words!.open, 'Abrir o NotesBook');
-  assert.deepEqual(pt.attention.map((a) => a.text).sort(), ['A conta "personal" precisa de iniciar sessão', 'A revisão desta semana está pronta', 'Read: 12 dias seguidos, falta hoje']);
+  assert.deepEqual(pt.attention.map((a) => a.text).sort(), ['A conta "personal" precisa de iniciar sessão', 'A revisão desta semana está pronta', 'Read: 12 dias seguidos, ainda não hoje']);
   assert.deepEqual(pt.attention.map((a) => a.id), attention.map((a) => a.id), 'so none is notified twice');
   assert.ok(s.attention.some((a: any) => a.text === "This week's review is ready"));
   assert.ok(forTray(s, 'en').attention.some((a) => a.text === "This week's review is ready"), 'and back');

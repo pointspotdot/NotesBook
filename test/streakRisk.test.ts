@@ -52,10 +52,16 @@ test("a habit from the phone only waits for the phone's sync of today; then its 
   assert.deepEqual(await streaksAtRisk(config(), at(21), vault({ ...days, '2026-12-19': { steps: 7000 } }), true), [], 'over the goal (6100)');
 });
 
+test('sleep is never at risk: by the evening its night is over', async () => {
+  const sleep = { ...steps, name: 'Sleep', property: 'sleep', sources: [{ kind: 'phone' as const, dataType: 'sleep' as const, summary: 'duration' as const }], done: { when: 'filled' as const } };
+  const days = { ...run(['2026-12-16', '2026-12-17', '2026-12-18'], { sleep: 7.5 }), '2026-12-19': { sleep: '' } };
+  assert.deepEqual(await streaksAtRisk({ ...config(), habits: [sleep] }, at(20), vault(days), true), []);
+});
+
 test('the attention item: amber, once a day per habit, opens today\'s note; off when the kind is off', () => {
   const streaks = [{ name: 'Read', days: 12, note: 'Daily/2026-12-19.md' }];
   const items = attentionItems({ lastError: null, warnings: [], accountStates: [], streaks, off: [] });
-  assert.deepEqual(items, [{ id: 'streak:Daily/2026-12-19.md:Read', kind: 'streak', level: 'amber', text: 'Read: 12 days in a row, today is left', open: { note: 'Daily/2026-12-19.md' } }]);
+  assert.deepEqual(items, [{ id: 'streak:Daily/2026-12-19.md:Read', kind: 'streak', level: 'amber', text: 'Read: 12 days in a row, not done yet today', open: { note: 'Daily/2026-12-19.md' } }]);
   assert.deepEqual(attentionItems({ lastError: null, warnings: [], accountStates: [], streaks, off: ['streak'] }), []);
 });
 

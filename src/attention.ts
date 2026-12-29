@@ -32,7 +32,7 @@ export const ATTENTION_KIND_INFO: Record<AttentionKind, { label: string; level: 
   warnings: { label: "Warnings in the agenda's status line", level: 'amber', detail: "A calendar or task list that couldn't be read, a template that's missing, and the like." },
   phoneFiles: { label: "The phone's files haven't reached this PC", level: 'amber', detail: 'With background sync on, after the hours set below. The phone app notifies you too.' },
   phoneSync: { label: "The phone app hasn't synced", level: 'amber', detail: 'Its last sync is older than the hours set below.' },
-  streak: { label: "A habit's streak is at risk today", level: 'amber', detail: "Late in the day, a habit done some days in a row and not yet today, like \"Read: 12 days in a row, today is left\". A habit from the phone waits for the phone's sync of today." },
+  streak: { label: "A habit's streak is at risk today", level: 'amber', detail: "Late in the day, a habit done some days in a row and not yet today, like \"Read: 12 days in a row, not done yet today\". A habit from the phone waits for the phone's sync of today. Sleep is never at risk: its night is over." },
   review: { label: "This week's review is ready", level: 'blue', detail: 'From the day and hour you chose and through the day after, until its checklist is ticked. The phone app notifies you too.' },
   vaultCheck: { label: 'The vault check found something to fix', level: 'amber', detail: 'Checked once an hour; Vault check on this page shows what, and fixes most of it.' },
   backup: { label: "The vault's backup isn't being made", level: 'amber', detail: 'With a backup folder chosen: the copies have failed for more than two days, or the first one did.' },
@@ -111,7 +111,7 @@ export function attentionItems(a: AttentionInput): AttentionItem[] {
     add('phoneSync', 'phone-sync', `The phone app hasn't synced for over ${hours(a.phone.staleHours)}`, { screen: 'phone' });
   }
   for (const s of a.streaks ?? []) {
-    const text = s.needed ? `${s.name}: ${s.days} ${s.days === 1 ? 'week' : 'weeks'} in a row, ${s.needed} more ${s.needed === 1 ? 'day' : 'days'} this week` : `${s.name}: ${s.days} days in a row, today is left`;
+    const text = s.needed ? `${s.name}: ${s.days} ${s.days === 1 ? 'week' : 'weeks'} in a row, ${s.needed} more ${s.needed === 1 ? 'day' : 'days'} this week` : `${s.name}: ${s.days} days in a row, not done yet today`;
     add('streak', `streak:${s.note}:${s.name}`, text, { note: s.note });
   }
   if (a.review) add('review', `review:${a.review}`, "This week's review is ready", { note: a.review });
