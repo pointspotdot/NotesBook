@@ -60,7 +60,7 @@ import os.notesbook.health.log.CalendarMonth
 import os.notesbook.health.log.Craft
 import os.notesbook.health.log.CraftPattern
 import os.notesbook.health.log.Crafts
-import os.notesbook.health.log.CraftsPage
+import os.notesbook.health.log.AllCrafts
 import os.notesbook.health.log.Drawn
 import os.notesbook.health.log.Health
 import os.notesbook.health.log.HealthNotes
@@ -551,7 +551,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
     }
 
     /** What is made by hand in a divider, its patterns, and the photos by note. */
-    fun crafts(notes: List<Listed>, folder: String, today: LocalDate): Pair<CraftsPage, Map<String, Uri>> {
+    fun crafts(notes: List<Listed>, folder: String, today: LocalDate): Pair<AllCrafts, Map<String, Uri>> {
         val l = layout!!
         val paths = notes.map { it.path }
         fun notesIn(kind: Regex) = Crafts.folder(folder, paths, kind)?.let { f -> notes.filter { it.path.startsWith("$f/") } }.orEmpty()
@@ -565,7 +565,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val said = notesIn(Crafts.PATTERNS).together { n -> once("pattern", n) { Crafts.patternNote(n.path, it) to it } }
         val inPatterns = Crafts.folder(folder, paths + pdfs, Crafts.PATTERNS)
         val patterns = Crafts.patterns(said.map { it.first }, said.joinToString("\n") { it.second }, pdfs.filter { inPatterns != null && it.startsWith("$inPatterns/") })
-        return CraftsPage(Crafts.sorted(known, changed), patterns) to pictures(known.mapNotNull { p -> p.cover?.let { p.path to it } })
+        return AllCrafts(Crafts.sorted(known, changed), patterns) to pictures(known.mapNotNull { p -> p.cover?.let { p.path to it } })
     }
 
     /** The projects among a divider's notes: those with a status. */

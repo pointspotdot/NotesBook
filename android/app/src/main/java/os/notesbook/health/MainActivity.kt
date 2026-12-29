@@ -135,8 +135,7 @@ import os.notesbook.health.log.Refused
 import os.notesbook.health.log.CalendarDay
 import os.notesbook.health.log.CalendarMonth
 import os.notesbook.health.log.Craft
-import os.notesbook.health.log.Crafts
-import os.notesbook.health.log.CraftsPage
+import os.notesbook.health.log.AllCrafts
 import os.notesbook.health.log.HealthDay
 import os.notesbook.health.log.HealthMonth
 import os.notesbook.health.log.Appointment
@@ -147,8 +146,6 @@ import os.notesbook.health.log.Course
 import os.notesbook.health.log.HowItWent
 import os.notesbook.health.log.Medication
 import os.notesbook.health.log.MonthNote
-import os.notesbook.health.log.CraftPattern
-import os.notesbook.health.log.PatternLink
 import os.notesbook.health.log.LoggedWorkout
 import os.notesbook.health.log.Project
 import os.notesbook.health.log.Drawn
@@ -226,7 +223,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         /** On the calendar's page; [makesDays]: whether a day's note can be made here. */
         val month: CalendarMonth? = null, val makesDays: Boolean = false,
         /** On the crafts' page. */
-        val crafts: CraftsPage? = null,
+        val crafts: AllCrafts? = null,
         /** On the recipes' page. */
         val recipes: RecipesPage? = null,
         /** On the projects' page. */
@@ -274,6 +271,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val habitsPage by lazy { HabitsPage(this) }
     private val peoplePage by lazy { PeoplePage(this) }
     private val projectsPage by lazy { ProjectsPage(this) }
+    private val craftsPage by lazy { CraftsPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -684,6 +682,20 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
+    override fun changeOften(what: (DayVault) -> Unit) {
+        if (prefs.vaultUri == null) return
+        stepping++
+        steps++
+        lifecycleScope.launch {
+            inVault(what)?.onFailure {
+                sayWhy(it)
+                // The number on the screen goes back to the note's.
+                shown = null
+            }
+            if (--stepping == 0) load()
+        }
+    }
+
     override suspend fun <T> inVault(what: (DayVault) -> T): Result<T>? {
         val uri = prefs.vaultUri ?: return null
         return withContext(Dispatchers.IO) { runCatching { what(DayVault(this@MainActivity, uri)) } }
@@ -693,7 +705,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         lifecycleScope.launch { then(inVault(what)?.onFailure(::sayWhy)?.getOrNull() ?: return@launch) }
     }
 
-    private fun sayWhy(problem: Throwable) = say(
+    override fun sayWhy(problem: Throwable) = say(
         when (problem) {
             is Refused -> words.refused.getValue(problem.why)
             is DayVault.NoSuchNote -> words.gone
@@ -982,7 +994,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
         val going = v.home.goingOn
         if (folding("home-now", words.states.getValue("now"), going.size, shows = going.isNotEmpty())) {
-            if (going.isEmpty()) quiet(w.nothingOn) else covers(v, v.pictures, "home-now", going, rows = 2) { fromHome(it.path) }
+            if (going.isEmpty()) quiet(w.nothingOn) else covers(v.pictures, "home-now", going, rows = 2) { fromHome(it.path) }
         }
         // Outside the part above, so that it stays when that is folded.
         val apps = v.layout.apps
@@ -1106,7 +1118,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.titles?.let { shelf(v, it) }
         v.people?.let { peoplePage.show(v.divider, it, v.pictures, v.today) }
         v.month?.let { calendar(v, it) }
-        v.crafts?.let { crafts(v, it) }
+        v.crafts?.let { craftsPage.show(v.divider, it, v.pictures) }
         v.recipes?.let { recipes(v, it) }
         v.projects?.let { projectsPage.show(v.divider, it) }
         v.issues?.let { issues(v, it) }
@@ -1158,14 +1170,14 @@ internal class MainActivity : ComponentActivity(), Notebook {
             fun part(key: String, name: String, some: List<Title>, says: ((Title) -> String?)? = null) {
                 if (some.isEmpty()) return
                 heading(name)
-                covers(v, v.pictures, key, some, says = says) { openToRead(v.divider, it) }
+                covers(v.pictures, key, some, folder = v.divider.folder, says = says) { openToRead(v.divider, it) }
             }
             val said = text("", 14f, soft).apply { ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE) }
             if (looking) page.addView(said, column(8))
             if (only != null) for (s in Shelf.SHELVES) {
                 val all = left(Shelf.sorted(s, titles.filter { it.shelf == s && it.kind == only }))
                 if (looking) part("found-$s", words.shelves.getValue(s), all)
-                else if (all.isNotEmpty() && folding("shelf-$s", words.shelves.getValue(s), all.size, folds = s == "done" || s == "dropped")) covers(v, v.pictures, "shelf-$s", all) { openToRead(v.divider, it) }
+                else if (all.isNotEmpty() && folding("shelf-$s", words.shelves.getValue(s), all.size, folds = s == "done" || s == "dropped")) covers(v.pictures, "shelf-$s", all, folder = v.divider.folder) { openToRead(v.divider, it) }
             } else if (looking) for (k in kinds) part("found-$k", words.titles.getValue(k), left(Shelf.SHELVES.flatMap { s -> Shelf.sorted(s, titles.filter { it.shelf == s && it.kind == k }) }))
             else left(Shelf.lately(titles)).let { all -> if (all.isEmpty()) quiet(words.tabs.none) else part("recent", words.tabs.lastDays, all, ::usedOn) }
             said.text = if (count == 0) words.fields.filter.none else words.find.found(count)
@@ -1278,72 +1290,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         page.addView(row, column(14))
         if (on.isNotEmpty()) page.addView(text(count(chosen).let { if (it == 0) w.filter.none else words.find.found(it) }, 14f, soft), column(8))
         return chosen
-    }
-
-    /** Covers side by side; past a few rows, the rest only when asked for. */
-    private fun covers(v: Shown, pictures: Map<String, Uri>, key: String, all: List<Title>, rows: Int = SHELF_ROWS, /** Said below each, in place of its stars or whose it is. */ says: ((Title) -> String?)? = null, open: (DayVault.Listed) -> Unit) {
-        if (asList((v as? Notes)?.divider?.folder ?: key)) {
-            val few = if (key in opened || all.size <= LIST_FEW) all else all.take(LIST_FEW)
-            for (t in few) page.addView(line(t.name, listOfNotNull(words.makes[t.kind], (if (says != null) listOfNotNull(t.creator?.takeIf { _ -> t.kind == "music" }, says(t)).joinToString(" · ") else under(t)?.replace("\n", " · "))).joinToString(" · "), signOf(t), pictures[t.path], kindFill(kindList(t.kind))) { open(DayVault.Listed(t.path, 0)) }, column())
-            if (few.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
-            return
-        }
-        val wide = resources.configuration.screenWidthDp
-        val across = (wide / 125).coerceIn(3, 6)
-        val some = if (key in opened || all.size <= across * rows) all else all.take(across * rows)
-        for (line in some.chunked(across)) page.addView(LinearLayout(this).apply {
-            for (i in 0 until across) addView(line.getOrNull(i)?.let { cover(pictures, it, wide / across, says, open) } ?: View(this@MainActivity), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(10) })
-        }, column(10))
-        if (some.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
-    }
-
-    /** The colour and the sign of a kind of title, as Today's cards have them. */
-    private fun kindList(kind: String) = Shelf.list(kind) ?: "making"
-    private fun signOf(t: Title) = signOf(if (t.kind == "project") t.path.substringBefore('/') else t.kind, kindList(t.kind))
-
-    /** The sign of a kind of title or, for a project, of the section it's in, by the section's folder. */
-    private fun signOf(kind: String?, list: String) = KIND_ICONS[kind] ?: dividers.find { it.folder == kind }?.icon?.takeIf(String::isNotEmpty) ?: ICONS.getValue(list)
-
-    /** What is said below a title: its stars, whose it is, or its day. */
-    private fun under(t: Title) = when {
-        // An album's name is without its artist: always said.
-        t.kind == "music" && t.creator != null && t.rating != null && t.shelf == "done" -> "${t.creator}\n${"★".repeat(t.rating)}"
-        t.rating != null && (t.shelf == "done" || t.shelf == "dropped") -> "★".repeat(t.rating)
-        t.creator != null -> t.creator
-        t.day != null -> (if (t.shelf == "now") "${words.since} " else "") + shortDay(t.day)
-        else -> null
-    }
-
-    /** A title: its cover, or one drawn with its name until there's one, and what it's called. */
-    private fun cover(pictures: Map<String, Uri>, t: Title, wide: Int, says: ((Title) -> String?)?, open: (DayVault.Listed) -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        val below = if (says != null) listOfNotNull(t.creator?.takeIf { _ -> t.kind == "music" }, says(t)).joinToString("\n") else under(t)
-        contentDescription = listOfNotNull(t.name, words.makes[t.kind], if (below?.endsWith("★") == true) listOfNotNull(t.creator?.takeIf { below.startsWith(it) }, words.stars(t.rating!!)).joinToString(", ") else below).joinToString(", ")
-        taps(Color.TRANSPARENT, 6) { open(DayVault.Listed(t.path, 0)) }
-        addView(object : FrameLayout(this@MainActivity) {
-            /** As tall as a book's cover for its width. */
-            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(w) * 3 / 2, MeasureSpec.EXACTLY))
-        }.apply {
-            background = shape(kindFill(kindList(t.kind)), 6)
-            clipToOutline = true
-            // As on Today's cards: the name, and the sign of what it is in the corner.
-            val drawn = FrameLayout(this@MainActivity).apply {
-                addView(text(t.name, 14f, face = Typeface.create("serif", Typeface.BOLD)).apply { maxLines = 5; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(9), dp(11), dp(9), 0) })
-                addView(sign(signOf(t)), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(7), dp(7), dp(7), dp(7)) })
-            }
-            addView(drawn, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            pictures[t.path]?.let { uri ->
-                val image = ImageView(this@MainActivity)
-                addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(wide), image) { b ->
-                    // An album's is square: shown whole, not cut to a book's shape.
-                    image.scaleType = if (b.width * 5 > b.height * 4 && t.kind != "project") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-                    drawn.visibility = View.INVISIBLE
-                }
-            }
-        }, column())
-        addView(text(t.name, 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(5))
-        below?.lines()?.forEach { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
     }
 
     // --- Recipes ----------------------------------------------------------------------------------------------------------------
@@ -1599,69 +1545,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 taps(Color.TRANSPARENT, 8) { if (!now.did.add(i)) now.did.remove(i); show() }
                 show()
             }, column())
-        }
-    }
-
-    // --- What is made by hand ---------------------------------------------------------------------------------------------------
-
-    /** What's on the go, with its row; what's waiting; what's finished; and the patterns. */
-    private fun crafts(v: Notes, p: CraftsPage) {
-        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
-        val inOrder = asOpened(p.projects) { it.path }
-        val now = inOrder.filter { it.state == "now" }
-        heading(words.states.getValue("now"))
-        if (now.isEmpty()) quiet(words.nothingOn)
-        val list = asList(v.divider.folder)
-        fun line(c: Craft) = page.addView(line(c.name, listOfNotNull(c.row?.takeIf(String::isNotEmpty)?.let { "${words.row} $it" }, aboutCraft(c).takeIf(String::isNotEmpty)).joinToString(" · "), "🧶", v.pictures[c.path], kindFill("making")) { open(c.path) }, column())
-        for (c in now) if (list) line(c) else page.addView(craftCard(v.divider, c, v.pictures[c.path], whole = true) { open(c.path) }, column(10))
-        val waiting = inOrder.filter { it.state == "paused" || it.state == "other" }
-        if (waiting.isNotEmpty() && folding("crafts-waiting", words.waiting, waiting.size))
-            for (c in waiting) if (list) line(c) else page.addView(craftCard(v.divider, c, v.pictures[c.path], whole = false) { open(c.path) }, column(10))
-        val finished = p.projects.filter { it.state == "finished" }
-        if (finished.isNotEmpty() && folding("crafts-finished", words.finishedOnes, finished.size))
-            covers(v, v.pictures, "crafts-finished", finished.map { Title(it.path, "project", "done", creator = it.craft.takeIf { _ -> it.finished == null && it.craft.isNotEmpty() }, day = it.finished) }) { openToRead(v.divider, it) }
-        if (p.patterns.isNotEmpty() && folding("crafts-patterns", words.patterns, p.patterns.size)) for (x in p.patterns) {
-            val pdf = x.path.endsWith(".pdf", ignoreCase = true)
-            val its = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(48)
-                setPadding(dp(8), dp(6), dp(8), dp(6))
-                taps(Color.TRANSPARENT, 8) { if (pdf) openFile(x.path) else open(x.path) }
-                addView(text(x.name, 16f))
-                listOfNotNull(x.craft, x.difficulty, x.designer, "PDF".takeIf { pdf }).filter(String::isNotEmpty).joinToString(" · ").takeIf(String::isNotEmpty)?.let { addView(text(it, 13f, soft)) }
-            }
-            page.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(its, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                v.divider.makes.find { it.kind == "project" }?.let { m ->
-                    addView(pill("+ ${words.makes.getValue(m.kind)}", "${words.start.start}: ${x.name}") { startProject(v.divider, m, x) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
-                }
-            }, column(4))
-        }
-    }
-
-    /** Asks a project's name, its craft and whom it's for, with what the pattern says; then its note opens, to be read. */
-    private fun startProject(d: Divider, m: Make, from: CraftPattern) {
-        val uri = prefs.vaultUri ?: return
-        val w = words.start
-        val name = field().apply { hint = words.noteName; setText(from.name); selectAll() }
-        val craft = field().apply { hint = w.craft; setText(from.craft) }
-        val whom = field().apply { hint = w.forWhom }
-        val below = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(craft, column())
-            addView(whom, column(6))
-        }
-        fun said(f: EditText) = f.text.toString().replace(Regex("\\s+"), " ").trim()
-        ask(w.start, w.from(from.name), name, below) {
-            val title = DayNote.noteName(name.text.toString())
-            if (title.isEmpty()) return@ask say(words.refused.getValue(Refusal.EMPTY))
-            lifecycleScope.launch {
-                withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).createFrom(m, title, from.path, said(craft), said(whom), LocalDate.now()) } }
-                    .onFailure(::sayWhy).onSuccess { go(Place(d.folder, it)) }
-            }
         }
     }
 
@@ -2873,126 +2756,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         moreOf(v, "${g.folder} gm", words.forGm, g.gm.map { it to null }, ::open)
     }
 
-    private fun aboutCraft(c: Craft) = listOfNotNull(
-        c.craft, c.tools, c.materials, c.forWhom.takeIf(String::isNotEmpty)?.let(words.forWhom),
-        c.finished?.let { words.finishedOn(shortDay(it)) } ?: c.started?.let { "${words.since} ${shortDay(it)}" }, c.days.takeIf { it > 1 }?.let(words.daysOn),
-    ).filter(String::isNotEmpty).joinToString(" · ")
-
-    /** A project: its photo and what it is, the row it's on, what to remember, its status and its pattern. [onOpen]: null on its own note's page. */
-    private fun craftCard(d: Divider, c: Craft, photo: Uri?, whole: Boolean, onOpen: (() -> Unit)?) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), dp(12), dp(12), dp(12))
-        background = shape(Color.TRANSPARENT, 10, line)
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(FrameLayout(this@MainActivity).apply {
-                background = shape(kindFill("making"), 8)
-                clipToOutline = true
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                val sign = text(ICONS.getValue("making"), 28f).apply { gravity = Gravity.CENTER }
-                addView(sign, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                photo?.let { uri ->
-                    val image = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-                    addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                    Pictures.show(this@MainActivity, lifecycleScope, uri, dp(88), image) { sign.visibility = View.INVISIBLE }
-                }
-            }, LinearLayout.LayoutParams(dp(88), dp(88)))
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                if (onOpen != null) addView(text(c.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
-                aboutCraft(c).takeIf(String::isNotEmpty)?.let { addView(text(it, 14f, soft), column(3)) }
-                for (l in c.leftOff) addView(text(l, 15f), column(3))
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
-            onOpen?.let { taps(Color.TRANSPARENT, 8, onTap = it) }
-        }, column())
-        if (whole) {
-            c.row?.let { addView(rowCounter(c, it), column(12)) }
-            addView(text(if (c.remember.isEmpty()) words.rememberWhat else "${words.remember}: ${c.remember}", 16f, if (c.remember.isEmpty()) soft else C.text).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minHeight = dp(48)
-                setPadding(dp(12), dp(8), dp(12), dp(8))
-                contentDescription = "${words.remember}: ${c.remember.ifEmpty { words.rememberWhat }}"
-                taps(Color.TRANSPARENT, 8, edge) { askLine(c.path, words.remember, words.rememberWhat, c.remember, Crafts::withRemember) }
-            }, column(10))
-        }
-        c.update?.let { (day, what) -> addView(text("${words.lastUpdate} · ${shortDay(day)}", 13f, soft), column(10)); addView(text(what, 15f), column(2)) }
-        addView(Flow(this@MainActivity, dp(8)).apply {
-            fun button(s: String, says: String, onTap: () -> Unit) = addView(pill(s, says, onTap))
-            val state = words.states[c.state] ?: c.status
-            button("$state ▾", "${words.status}: $state") { pickState(c.name, c.path, c.state) }
-            when (val p = c.pattern) {
-                is PatternLink.Web -> button(words.openPattern, words.openPattern) { openWeb(p.url) }
-                is PatternLink.At -> button(words.openPattern, "${words.openPattern}: ${p.path.substringAfterLast('/')}") { if (p.path.endsWith(".pdf", ignoreCase = true)) openFile(p.path) else openToRead(d, DayVault.Listed(p.path, 0)) }
-                else -> {}
-            }
-            if (c.state != "finished") button(words.addUpdate, "${words.addUpdate.removePrefix("+ ")}: ${c.name}") { askUpdate(c.path) }
-            button(words.addPhoto, "${words.addPhoto.removePrefix("+ ")}: ${c.name}") { askPhoto(c) }
-        }, column(10))
-        (c.pattern as? PatternLink.Words)?.let { addView(text(it.text, 14f, soft), column(6)) }
-    }
-
-    /** A project's photos side by side, the newest at the end; a tap opens one in the phone's gallery. */
-    private fun photoStrip(photos: List<Uri>) = HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(LinearLayout(this@MainActivity).apply {
-            photos.forEachIndexed { i, uri ->
-                addView(ImageView(this@MainActivity).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    background = shape(kindFill("making"), 8)
-                    clipToOutline = true
-                    contentDescription = "${words.addPhoto.removePrefix("+ ")} ${i + 1}"
-                    setOnClickListener { view(uri, "image/*") }
-                    Pictures.show(this@MainActivity, lifecycleScope, uri, dp(132), this)
-                }, LinearLayout.LayoutParams(dp(132), dp(132)).apply { if (i > 0) marginStart = dp(8) })
-            }
-        })
-    }
-
-    /** Opens a file of the vault in another app of the phone's. */
-    private fun view(file: Uri, type: String) = try {
-        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(file, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-    } catch (e: Exception) { sayWhy(e) }
-
-    /** The row between its two buttons. Each tap counts, even before the last one is in the note. */
-    private fun rowCounter(c: Craft, row: String) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        var now = row
-        val shows = text(now.ifEmpty { "0" }, 24f, face = Typeface.DEFAULT_BOLD).apply { gravity = Gravity.CENTER; minHeight = dp(56) }
-        fun say() { shows.text = now.ifEmpty { "0" }; shows.contentDescription = "${words.row}: ${now.ifEmpty { "0" }}" }
-        fun button(sign: String, says: String, by: Int) = text(sign, 26f, if (by > 0) C.onAccent else C.text, Typeface.DEFAULT_BOLD).apply {
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            contentDescription = says
-            taps(if (by > 0) C.accent else Color.TRANSPARENT, 28, if (by > 0) null else edge) {
-                now = Crafts.stepped(now, by)
-                say()
-                step(c.path, by)
-            }
-        }
-        say()
-        shows.taps(Color.TRANSPARENT, 8) { askLine(c.path, words.row, null, now, Crafts::withRow) }
-        addView(text(words.row, 15f, soft))
-        addView(button("−", words.rowBack, -1), LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginStart = dp(12) })
-        addView(shows, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(button("+", words.rowOn, 1), LinearLayout.LayoutParams(dp(56), dp(56)))
-    }
-
-    private fun step(note: String, by: Int) {
-        val uri = prefs.vaultUri ?: return
-        val pt = isPt()
-        stepping++
-        steps++
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).changeNote(note, often = true) { Crafts.withStep(it, by, pt) } } }.onFailure {
-                sayWhy(it)
-                // The number on the screen goes back to the note's.
-                shown = null
-            }
-            if (--stepping == 0) load()
-        }
-    }
-
     // The phone's own camera and gallery give the photo: this app asks for access to neither.
     private fun cameraFile() = File(cacheDir, "photos").apply { mkdirs() }.resolve("photo.jpg")
     private fun cameraUri(): Uri = FileProvider.getUriForFile(this, "$packageName.photos", cameraFile())
@@ -3000,7 +2763,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** Where a photo or a file goes: a project's Photos, the end of a note, or where it's being written. */
     private enum class Goes { PHOTOS, END, TEXT }
 
-    private fun askPhoto(c: Craft) = attach(c.path, Goes.PHOTOS, file = false)
+    override fun askPhoto(note: String) = attach(note, Goes.PHOTOS, file = false)
 
     private fun attach(note: String, goes: Goes, photo: Boolean = true, file: Boolean = true) {
         val what = listOfNotNull(
@@ -3108,18 +2871,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).named(note, name) } }.onFailure(::sayWhy).onSuccess {
                 try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, MimeTypeMap.getSingleton().getMimeTypeFromExtension(ending) ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                 catch (e: ActivityNotFoundException) { say(words.files.noApp) } catch (e: SecurityException) { say(words.files.noApp) }
-            }
-        }
-    }
-
-    private fun openWeb(url: String) = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: ActivityNotFoundException) { say(url) }
-
-    /** A PDF opens in the phone's own app for them; without one, in Obsidian. */
-    private fun openFile(path: String) {
-        val uri = prefs.vaultUri ?: return
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).file(path) } }.onFailure(::sayWhy).onSuccess {
-                try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: ActivityNotFoundException) { openNote(path) } catch (e: SecurityException) { openNote(path) }
             }
         }
     }
@@ -3385,11 +3136,11 @@ internal class MainActivity : ComponentActivity(), Notebook {
             page.addView(filing.pill(name) { filing.play(v.divider, v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         week?.let { weekPage(v.path, it) }
         val craft = v.craft
-        if (craft != null) page.addView(craftCard(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
+        if (craft != null) page.addView(craftsPage.card(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
         v.project?.let { page.addView(projectsPage.card(it, onOpen = null), column(10)) }
         v.recipe?.let { recipeTop(it, name) }
         linear?.let { l -> v.issue?.let { issueTop(l, it) } }
-        if (v.photos.isNotEmpty() && v.recipe == null) page.addView(photoStrip(v.photos), column(12))
+        if (v.photos.isNotEmpty() && v.recipe == null) page.addView(craftsPage.photos(v.photos), column(12))
         // What a card says isn't said again.
         val said = if (v.issue != null) Issues.KEYS.toList() else if (v.project != null) listOf("status", "category", "started", "finished") else if (craft != null) CRAFT_SAYS else v.recipe?.let { r ->
             (if (r.photo != null) Recipes.KEYS.getValue("cover") else emptyList()) + if (Recipes.address(r.facts["source"].orEmpty()) != null) Recipes.KEYS.getValue("source") else emptyList()
@@ -4254,14 +4005,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     // --- Media --------------------------------------------------------------------------------------------------------------
 
-    private fun kindFill(list: String) = when (list) {
-        "reading" -> ink(0xDCE8F2, 0x2A3A48)
-        "watching" -> ink(0xF6DDD3, 0x4A302A)
-        "playing" -> ink(0xDDEBD9, 0x2C3F2D)
-        "listening" -> ink(0xE8DDF0, 0x3B3048)
-        else -> ink(0xF4E7C6, 0x463C24)
-    }
-
     /** The last of the cards: one more. */
     private fun addCard(onTap: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -4271,13 +4014,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         contentDescription = words.mediaAdd
         addView(ImageView(this@MainActivity).apply { setImageDrawable(getDrawable(R.drawable.ic_add)?.mutate()?.apply { setTint(C.text) }) }, LinearLayout.LayoutParams(dp(30), dp(30)))
         addView(text(words.add, 14f), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4) })
-    }
-
-    /** What a title is, small and in a circle. */
-    private fun sign(of: String) = text(of, 14f).apply {
-        gravity = Gravity.CENTER
-        includeFontPadding = false
-        background = shape(ink(0xFFFEFA, 0x1B1B1F), 14)
     }
 
     /** One of the day's titles: its cover, or its name on a card of the same shape; the sign of what it is, in the corner of both. */
@@ -4547,14 +4283,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     // --- Obsidian -------------------------------------------------------------------------------------------------------------
 
-    private fun vaultName() = ScreenText.vaultName(prefs.vaultUri?.lastPathSegment)
-    private fun openNote(note: String) = openObsidian(ScreenText.noteLink(vaultName(), note))
-    private fun openObsidian(link: String) = try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
-    } catch (e: ActivityNotFoundException) {
-        say(words.noObsidian)
-    }
-
     private companion object {
         val COOKING = HashMap<String, Cooking>()
         /** The pages whose notes start, on the PC, each kind from its own template. */
@@ -4576,19 +4304,12 @@ internal class MainActivity : ComponentActivity(), Notebook {
         /** The month's workouts shown before the rest is asked for. */
         const val WORKOUTS = 5
         /** How many of a folder's notes show before "Show all". */
-                const val FEW = 6
+        const val FEW = 6
         const val FILTERS = 3
-        /** How many rows of a shelf's covers show before it. */
-        const val SHELF_ROWS = 4
-        /** And how many lines, when it's a list. */
-        const val LIST_FEW = 12
         /** The days that are coming shown before the rest is asked for, and the notes named on a card; the PC has the same. */
         const val DAYS_AHEAD = 3
         const val NAMED = 4
         /** What a craft project's card says of its note's properties. */
         val CRAFT_SAYS = listOf("status", "craft", "tools", "materials", "for", "started", "finished", "pattern")
-        /** The PC's (ICONS in notebook.js). */
-        val KIND_ICONS = mapOf("book" to "📖", "film" to "🎬", "series" to "📺", "game" to "🎮", "ttrpg" to "🎲", "liveplay" to "🎭", "music" to "🎵", "podcast" to "🎙️", "artist" to "🎤")
-        val ICONS = mapOf("reading" to "📖", "watching" to "🎬", "playing" to "🎮", "listening" to "🎧", "making" to "🧶")
     }
 }

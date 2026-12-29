@@ -55,6 +55,12 @@ internal interface Notebook {
     /** Does something in the vault off the main thread, then shows the day as it is; `why` it couldn't be is said. */
     fun change(/** When it was. */ done: () -> Unit = {}, what: (DayVault) -> Unit)
 
+    /** As [change], for what is tapped many times in a row: only after the last tap is the page read again. */
+    fun changeOften(what: (DayVault) -> Unit)
+
+    /** Says why something couldn't be done. */
+    fun sayWhy(problem: Throwable)
+
     /** Does something in the vault off the main thread, and gives what came of it; null without a vault. */
     suspend fun <T> inVault(what: (DayVault) -> T): Result<T>?
 
@@ -90,6 +96,9 @@ internal interface Notebook {
 
     /** Goes down to something just put on a page that opens. */
     fun goDownTo(row: View)
+
+    /** Asks for a photo, from the camera or the gallery, for the Photos of a [note]. */
+    fun askPhoto(note: String)
 
     /** At the foot of the page for a while: what was done, and a button to undo it. */
     fun offerUndo(said: String, onUndo: () -> Unit)
