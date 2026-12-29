@@ -27,7 +27,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -255,6 +254,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val craftsPage by lazy { CraftsPage(this) }
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
+    private val issuesPage by lazy { IssuesPage(this) }
     private val tasksPage by lazy { TasksPage(this) { syncedLists } }
     private val weekPage by lazy { WeekPage(this, ::openFrom) { tasksPage.line(it, dated = true, late = true) } }
     private val homePage by lazy { HomePage(this) }
@@ -990,7 +990,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.crafts?.let { craftsPage.show(v.divider, it, v.pictures) }
         v.recipes?.let { recipesPage.show(v.divider, it, v.facts, v.pictures) }
         v.projects?.let { projectsPage.show(v.divider, it) }
-        v.issues?.let { issues(v, it) }
+        v.issues?.let { all -> linear?.let { issuesPage.show(v.divider, it, all, v.coming, v.today) } }
         v.games?.let { gamesPage.show(v.divider, it) }
         v.spirit?.let { spirit(v, it) }
         v.area?.let { areas(v, it) }
@@ -1454,108 +1454,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         for (a in h.coming) line(a, words.toAsk, a.questions)
         if (make != null) page.addView(Flow(this, dp(8)).apply { addView(pill(words.addAppointment, words.addAppointment) { make(v.divider, make) }) }, column(12))
         if (h.past.isNotEmpty() && folding("past-appointments", words.pastOnes, h.past.size, folds = true)) for (a in h.past) line(a, words.nextSteps, a.next)
-    }
-
-    // --- Linear's issues ------------------------------------------------------------------------------------------------------
-
-    /** By state, in the order Linear has them: those done start folded. */
-    private fun issues(v: Notes, all: List<Issue>) {
-        val l = linear ?: return
-        val w = words.issue
-        if (v.coming.isNotEmpty()) {
-            heading(w.coming)
-            for (s in v.coming) page.addView(text(s, 16f, soft).apply { setPadding(dp(8), dp(6), dp(8), dp(6)) }, column())
-        }
-        if (all.isEmpty()) quiet(w.none)
-        for ((state, some) in Issues.groups(l, all)) {
-            if (!folding("issues $state", state.ifEmpty { w.noState }, some.size, folds = some.all { it.closed != null })) continue
-            for (i in some) page.addView(issueRow(v, l, i), column())
-        }
-    }
-
-    private fun issueRow(v: Notes, l: Linear, i: Issue) = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        val w = words.issue
-        val late = i.closed == null && i.due != null && i.due < v.today
-        val says = listOf(i.issue, i.assignee, i.due?.let(::shortDay).orEmpty(), i.priority.takeIf(String::isNotEmpty)?.let(w.priorities::getValue).orEmpty()).filter(String::isNotEmpty).joinToString(" · ")
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(56)
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-            addView(text(i.title, 16f, if (i.closed != null) soft else C.text))
-            addView(text(says, 13f, if (late) ink(0x8F2F1B, 0xFFB5A3) else soft))
-            contentDescription = "${i.title}, $says"
-            taps(Color.TRANSPARENT, 8) { openToRead(v.divider, DayVault.Listed(i.path, 0)) }
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(statePill(l, i))
-    }
-
-    private fun statePill(l: Linear, i: Issue): TextView {
-        val now = i.state.ifEmpty { words.issue.noState }
-        return pill("$now ▾", words.issue.stateOf(i.title, now)) { pickOne(words.issue.state, (Issues.states(l, i) + i.state).filter(String::isNotEmpty).distinct().map { it to it }, i.state) { changeIssue(i, "state", it, it) } }
-            .apply { maxWidth = dp(150); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-    }
-
-    private fun pickOne(title: String, all: List<Pair<String, String>>, now: String, onPick: (String) -> Unit) =
-        AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(all.map { it.second }.toTypedArray(), all.indexOfFirst { it.first == now }) { dialog, at -> dialog.dismiss(); onPick(all[at].first) }
-            .setNegativeButton(words.cancel, null).create().asPaper()
-
-    /** Writes it in the issue's note: the PC sends it to Linear. */
-    private fun changeIssue(i: Issue, what: String, to: String, says: String) = change({ say(words.issue.moved(i.issue, says)) }) { it.changeNote(i.path) { t -> Issues.with(t, i.issue, what, to) } }
-
-    /** At the top of an issue's note: its state, its priority, its day and its person, each changed with a tap. */
-    private fun issueTop(l: Linear, i: Issue) {
-        val w = words.issue
-        page.addView(Flow(this, dp(8)).apply {
-            addView(statePill(l, i))
-            val priority = w.priorities.getValue(i.priority)
-            addView(pill("$priority ▾", "${w.priority}: $priority") { pickOne(w.priority, Issues.PRIORITIES.map { it to w.priorities.getValue(it) }, i.priority) { changeIssue(i, "priority", it, w.priorities.getValue(it)) } })
-            val day = i.due?.let(::longDay)
-            addView(pill(i.due?.let { "${w.due}: ${shortDay(it)}" } ?: "+ ${w.due}", "${w.due}: ${day ?: words.taskGroups.getValue("noDate")}") {
-                var due = i.due
-                AlertDialog.Builder(this@MainActivity).setTitle(w.due).setView(LinearLayout(this@MainActivity).apply { setPadding(dp(22), dp(8), dp(22), 0); addView(dueOn(due) { due = it }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) })
-                    .setPositiveButton(words.save) { _, _ -> if (due != i.due) changeIssue(i, "due", due?.toString().orEmpty(), due?.let(::longDay) ?: words.taskGroups.getValue("noDate")) }
-                    .setNegativeButton(words.cancel, null).create().asPaper()
-            })
-            addView(pill(if (i.assignee.isEmpty()) "+ ${w.person}" else "${w.person}: ${i.assignee}", "${w.person}: ${i.assignee.ifEmpty { "—" }}") {
-                val who = field().apply { hint = i.assignee }
-                ask(w.person, w.personHint, who, assigneesFor(who)) { who.text.toString().trim().let { if (it.isNotEmpty() && it != i.assignee) changeIssue(i, "assignee", it, it) } }
-            })
-            i.url?.let { addView(pill("Linear ↗", words.taskPen.inLinear(i.title)) { openWeb(it) }) }
-        }, column(10))
-    }
-
-    /** The names other issues are given to, to tap. */
-    private fun assigneesFor(who: EditText): View {
-        var known = emptyList<Offer>()
-        val (offers, again) = offered(who, atOnce = true) { known }
-        prefs.vaultUri?.let { uri -> lifecycleScope.launch {
-            known = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).assignees() }.getOrDefault(emptyList()) }.map { Offer(it) }
-            again()
-        } }
-        return offers
-    }
-
-    private fun newIssue(l: Linear) {
-        val w = words.issue
-        val title = field().apply { hint = w.what }
-        var due: LocalDate? = null
-        val team = choice(l.teams.map { it.name })
-        val who = field().apply { hint = w.who }
-        val below = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(dueOn(null) { due = it }, column())
-            if (l.teams.size > 1) { addView(text(w.team, 13f, soft), column(12)); addView(team, column()) }
-            addView(who, column(8))
-            addView(text(w.mine, 13f, soft))
-            addView(assigneesFor(who), column(4))
-            addView(text(w.said, 13f, soft), column(12))
-        }
-        ask(w.new, null, title, below) {
-            val key = if (l.teams.size > 1) l.teams[team.checkedRadioButtonId - 1].key else null
-            change({ say(w.sent) }) { it.newIssue(LocalDate.now(), Issues.line(title.text.toString(), key, who.text.toString(), due)) }
-        }
     }
 
     // --- The search in all the notes ------------------------------------------------------------------------------------------
@@ -2107,7 +2005,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (craft != null) page.addView(craftsPage.card(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
         v.project?.let { page.addView(projectsPage.card(it, onOpen = null), column(10)) }
         v.recipe?.let { recipesPage.top(it, name) { go(place.copy(cooking = true)) } }
-        linear?.let { l -> v.issue?.let { issueTop(l, it) } }
+        linear?.let { l -> v.issue?.let { issuesPage.top(l, it) } }
         if (v.photos.isNotEmpty() && v.recipe == null) page.addView(craftsPage.photos(v.photos), column(12))
         // What a card says isn't said again.
         val said = if (v.issue != null) Issues.KEYS.toList() else if (v.project != null) listOf("status", "category", "started", "finished") else if (craft != null) CRAFT_SAYS else v.recipe?.let { r ->
@@ -3019,7 +2917,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private fun add() {
         val l = linear
-        (shown as? Notes)?.let { n -> return if (n.issues != null && l != null) newIssue(l) else if (n.tasks != null) taskOrIssue(n.tasks.lists, l) else if (n.recipes != null) recipesPage.new(n.divider, n.recipes) else newNote(n.divider) }
+        (shown as? Notes)?.let { n -> return if (n.issues != null && l != null) issuesPage.new(l) else if (n.tasks != null) taskOrIssue(n.tasks.lists, l) else if (n.recipes != null) recipesPage.new(n.divider, n.recipes) else newNote(n.divider) }
         if (shown is Inbox) return quickNote()
         val d = shown as? Day ?: (shown as? Home)?.day ?: return
         val what = (listOf(words.quickNote, words.task, words.mediaAdd, words.withAdd) + listOfNotNull(words.issue.new.takeIf { l != null })).toTypedArray()
@@ -3028,7 +2926,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 0 -> quickNote()
                 1 -> tasksPage.add(d.layout.lists)
                 2 -> addMedia(d)
-                4 -> l?.let(::newIssue)
+                4 -> l?.let(issuesPage::new)
                 else -> lifecycleScope.launch {
                     val uri = prefs.vaultUri ?: return@launch
                     val people = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).people() }.getOrDefault(emptyList()) }
@@ -3042,8 +2940,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private fun taskOrIssue(lists: List<DayTaskList>, l: Linear?) {
         fun task() = tasksPage.add(lists, lists.indexOfFirst { it.note == tasksPage.only }.coerceAtLeast(0))
         if (l == null) return task()
-        if (lists.isEmpty()) return newIssue(l)
-        AlertDialog.Builder(this).setTitle(words.add).setItems(arrayOf(words.task, words.issue.new)) { _, i -> if (i == 0) task() else newIssue(l) }.create().asPaper()
+        if (lists.isEmpty()) return issuesPage.new(l)
+        AlertDialog.Builder(this).setTitle(words.add).setItems(arrayOf(words.task, words.issue.new)) { _, i -> if (i == 0) task() else issuesPage.new(l) }.create().asPaper()
     }
 
     /** First what was done, then its title, with the ones of that kind to choose from. */
