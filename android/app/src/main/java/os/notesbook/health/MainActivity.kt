@@ -122,7 +122,6 @@ import os.notesbook.health.log.Moves
 import os.notesbook.health.log.Refusal
 import os.notesbook.health.log.RoleTasks
 import os.notesbook.health.log.Refused
-import os.notesbook.health.log.CalendarDay
 import os.notesbook.health.log.CalendarMonth
 import os.notesbook.health.log.Craft
 import os.notesbook.health.log.AllCrafts
@@ -263,6 +262,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val craftsPage by lazy { CraftsPage(this) }
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
+    private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
@@ -295,9 +295,9 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** Rows tapped that aren't in their note yet, and how many were tapped in all. */
     private var stepping = 0
     private var steps = 0
-    /** The month each calendar was left on, by its folder, and the day without a note that was tapped. */
+    /** The month each calendar was left on, by its folder. */
     private val months = mutableMapOf<String, YearMonth>()
-    private var emptyDay: LocalDate? = null
+    private fun monthOf(folder: String?) = months[folder] ?: YearMonth.now()
     /** The images of what the day's cards name, by name: read after the day itself, which doesn't wait for them. */
     private var dayCovers: Map<String, Uri> = emptyMap()
     /** And what kind of title each is: a series and a film are both watched. */
@@ -329,7 +329,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     override fun go(to: Place, backTo: Int) {
         if (to.note != null && place.note == null) listAt = paperScroll.scrollY
-        if (to.folder != place.folder) { opened.clear(); onlyKind = null; onlyList = null; lookFor = ""; ticked.clear(); emptyDay = null }
+        if (to.folder != place.folder) { opened.clear(); onlyKind = null; onlyList = null; lookFor = ""; ticked.clear() }
         cardOrder = emptyList()
         place = to
         goBack.isEnabled = to != Place()
@@ -429,8 +429,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
         // It would put a row just tapped back: the last tap reads it all again.
         if (stepping > 0 || before != steps) return
         // Neither is a month that isn't the one asked for any more.
-        if (next is Notes && next.month != null && next.month.month != monthOf(next.divider)) return
-        if (next is Home && next.home.month != (months[HOME.folder] ?: YearMonth.now())) return
+        if (next is Notes && next.month != null && next.month.month != monthOf(next.divider.folder)) return
+        if (next is Home && next.home.month != monthOf(HOME.folder)) return
         // The PC gave it another name or place: it's read on from there.
         if (next is Reading && next.movedTo != null) {
             val to = all.orEmpty().filter { it.folder.isEmpty() || next.movedTo.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length }
@@ -577,7 +577,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val note = at.note ?: return vault.notes(divider.folder).let { all ->
             when {
                 divider.kind == "tasks" -> LocalDate.now().let { today -> Notes(divider, all, today = today, tasks = vault.tasks(today, ticked.toSet())) }
-                divider.kind == "calendar" -> Notes(divider, all, month = vault.month(all, monthOf(divider)), makesDays = layout.template != null)
+                divider.kind == "calendar" -> Notes(divider, all, month = vault.month(all, monthOf(divider.folder)), makesDays = layout.template != null)
                 divider.kind == "crafts" -> LocalDate.now().let { today -> vault.crafts(all, divider.folder, today).let { (crafts, pictures) -> Notes(divider, all, crafts = crafts, pictures = pictures, today = today) } }
                 divider.kind == "recipes" -> {
                     val captures = runCatching { prefs.vaultUri?.let { VaultWriter(this, it).readCaptures() } }.getOrNull()
@@ -586,7 +586,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 divider.kind == "projects" -> LocalDate.now().let { today -> Notes(divider, all, projects = vault.projects(all, today), today = today) }
                 divider.kind == "issues" && layout.linear != null -> LocalDate.now().let { today -> vault.issues(all, today).let { (issues, coming) -> Notes(divider, all, issues = Issues.shown(issues, today), coming = coming, today = today) } }
                 divider.kind == "systems" -> LocalDate.now().let { today -> Notes(divider, all, games = vault.games(all, divider.folder, today), today = today) }
-                divider.kind == "health" && layout.health != null -> LocalDate.now().let { today -> Notes(divider, all, health = vault.health(all, monthOf(divider), today), day = today(vault, layout) as? Day, today = today) }
+                divider.kind == "health" && layout.health != null -> LocalDate.now().let { today -> Notes(divider, all, health = vault.health(all, monthOf(divider.folder), today), day = today(vault, layout) as? Day, today = today) }
                 divider.kind == "area" && divider.areas.isNotEmpty() -> LocalDate.now().let { today -> Notes(divider, all, area = vault.area(all, divider, today), today = today) }
                 divider.kind == "sheets" || divider.kind == "misc" -> Notes(divider, all, sheets = vault.sheets(all, divider, divider.kind == "misc"), facts = if (divider.kind == "sheets") vault.facts(all, divider) else null)
                 divider.kind == "list" && divider.folder.isNotEmpty() && !divider.archive -> Notes(divider, all, facts = vault.facts(all, divider))
@@ -633,7 +633,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private fun home(vault: DayVault, layout: DayLayout): Shown {
         val now = LocalDate.now()
-        val (home, pictures) = vault.home(months[HOME.folder] ?: YearMonth.now(), now, targets(vault, layout))
+        val (home, pictures) = vault.home(monthOf(HOME.folder), now, targets(vault, layout))
         return Home(now, today(vault, layout) as? Day, home, pictures, layout, vault.lastWeek(now))
     }
 
@@ -691,6 +691,11 @@ internal class MainActivity : ComponentActivity(), Notebook {
     override suspend fun <T> inVault(what: (DayVault) -> T): Result<T>? {
         val uri = prefs.vaultUri ?: return null
         return withContext(Dispatchers.IO) { runCatching { what(DayVault(this@MainActivity, uri)) } }
+    }
+
+    override fun goToMonth(folder: String, month: YearMonth) {
+        months[folder] = month
+        lifecycleScope.launch { load() }
     }
 
     override fun <T : Any> look(what: (DayVault) -> T, then: (T) -> Unit) {
@@ -1029,15 +1034,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** The month: a sign for each thing a day has, and a line as long as the share of its habits done. */
     private fun homeMonth(v: Home) {
         val month = v.home.month
-        fun goTo(m: YearMonth) { months[HOME.folder!!] = m; lifecycleScope.launch { load() } }
-        monthTop(month, YearMonth.from(v.today), ::goTo)
-        fun week(cells: List<View>, height: Int, top: Int) = page.addView(LinearLayout(this).apply {
-            for (c in cells) addView(c, LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
-        }, column(top))
-        val monday = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }
-        week((0L..6L).map { d -> text(monday.plusDays(d).format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3), 12f, soft).apply { gravity = Gravity.CENTER } }, 24, 6)
-        for (start in generateSequence(monday) { it.plusDays(7) }.takeWhile { it <= month.atEndOfMonth() })
-            week((0L..6L).map { d -> start.plusDays(d).let { if (YearMonth.from(it) == month) homeDay(v, it, v.home.days[it]) else View(this) } }, 66, 4)
+        monthTop(month, YearMonth.from(v.today)) { goToMonth(HOME.folder!!, it) }
+        monthWeeks(month, 66) { homeDay(v, it, v.home.days[it]) }
         page.addView(text(words.home.signs.entries.joinToString("   ") { (s, says) -> "${HomePage.SIGNS[s]}\u00A0${says.replace(' ', '\u00A0')}" }, 13f, soft), column(8))
         if (v.layout.habits.isNotEmpty()) page.addView(text(words.home.monthMeans, 13f, soft), column(4))
     }
@@ -1109,7 +1107,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v.notes.isEmpty() && v.issues == null && v.sheets?.groups.isNullOrEmpty()) quiet(if (v.people != null) words.noPeople else if (v.recipes != null) words.recipe.empty else words.empty)
         v.titles?.let { mediaPage.show(v.divider, it, v.pictures) }
         v.people?.let { peoplePage.show(v.divider, it, v.pictures, v.today) }
-        v.month?.let { calendar(v, it) }
+        v.month?.let { calendarPage.show(v.divider, it, v.makesDays) }
         v.crafts?.let { craftsPage.show(v.divider, it, v.pictures) }
         v.recipes?.let { recipesPage.show(v.divider, it, v.facts, v.pictures) }
         v.projects?.let { projectsPage.show(v.divider, it) }
@@ -1170,12 +1168,12 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
         val m = h.month
         page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(10)))
-        monthTop(m.month, YearMonth.now()) { goToMonth(v.divider, it) }
+        monthTop(m.month, YearMonth.now()) { goToMonth(v.divider.folder, it) }
         fun sum(n: Int, minutes: Int) = listOfNotNull(words.workoutsCount(n), minutes.takeIf { it > 0 }?.let(::lasting)).joinToString(" · ")
         page.addView(text(sum(m.sessions, m.minutes), 17f, face = Typeface.DEFAULT_BOLD), column(4))
         page.addView(text("${capital(m.month.minusMonths(1).format(DateTimeFormatter.ofPattern("LLLL", words.locale)))}: ${sum(m.before, m.minutesBefore)}", 14f, soft), column(2))
         healthDays(v, m)
-        if (m.month != YearMonth.now()) page.addView(row(words.thisMonth, C.accent) { goToMonth(v.divider, YearMonth.now()) }, column())
+        if (m.month != YearMonth.now()) page.addView(row(words.thisMonth, C.accent) { goToMonth(v.divider.folder, YearMonth.now()) }, column())
         heading(words.workouts)
         if (m.workouts.isEmpty()) quiet(words.noWorkouts)
         else if (!m.log) quiet(words.noLog)
@@ -2296,102 +2294,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, MimeTypeMap.getSingleton().getMimeTypeFromExtension(ending) ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                 catch (e: ActivityNotFoundException) { say(words.files.noApp) } catch (e: SecurityException) { say(words.files.noApp) }
             }
-        }
-    }
-
-    // --- The calendar ---------------------------------------------------------------------------------------------------------
-
-    private fun monthOf(d: Divider) = months[d.folder] ?: YearMonth.now()
-
-    /** A month, Monday first, and below it what was written in it, the latest first. */
-    /** A month's name between the arrows to the ones next to it. */
-    private fun monthTop(month: YearMonth, last: YearMonth?, goTo: (YearMonth) -> Unit) {
-        fun arrow(sign: String, says: String, by: Long) = text(sign, 24f).apply {
-            gravity = Gravity.CENTER
-            contentDescription = says
-            taps(Color.TRANSPARENT, 24) { goTo(month.plusMonths(by)) }
-        }
-        page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(arrow("‹", words.monthBefore, -1), LinearLayout.LayoutParams(dp(48), dp(48)))
-            addView(text(capital(month.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "MMMM 'de' yyyy" else "MMMM yyyy", words.locale))), 19f, face = Typeface.create("serif", Typeface.BOLD)).apply {
-                gravity = Gravity.CENTER
-                ViewCompat.setAccessibilityHeading(this, true)
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(if (last != null && month >= last) View(this@MainActivity) else arrow("›", words.monthAfter, 1), LinearLayout.LayoutParams(dp(48), dp(48)))
-        }, column(10))
-    }
-
-    private fun goToMonth(d: Divider, month: YearMonth) {
-        months[d.folder] = month
-        emptyDay = null
-        lifecycleScope.launch { load() }
-    }
-
-    /** A month's weeks, Monday first, with [cell] for each of its days and what goes [under] each week. */
-    private fun monthWeeks(month: YearMonth, height: Int, under: (ClosedRange<LocalDate>) -> Unit = {}, cell: (LocalDate) -> View) {
-        fun week(cells: List<View>, height: Int, top: Int) = page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            for (c in cells) addView(c, LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
-        }, column(top))
-        val monday = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }
-        week((0L..6L).map { d -> text(monday.plusDays(d).format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3), 12f, soft).apply { gravity = Gravity.CENTER } }, 24, 6)
-        for (start in generateSequence(monday) { it.plusDays(7) }.takeWhile { it <= month.atEndOfMonth() }) {
-            week((0L..6L).map { d -> start.plusDays(d).let { if (YearMonth.from(it) == month) cell(it) else View(this) } }, height, 4)
-            under(start..start.plusDays(6))
-        }
-    }
-
-    private fun calendar(v: Notes, m: CalendarMonth) {
-        fun goTo(month: YearMonth) = goToMonth(v.divider, month)
-        monthTop(m.month, null, ::goTo)
-
-        val known = m.days.associateBy { it.date }
-        val today = LocalDate.now()
-        monthWeeks(m.month, 48) { dayCell(v, it, known[it], it == today) }
-
-        emptyDay?.takeIf { YearMonth.from(it) == m.month }?.let { emptyDay(v, it, known[it]) }
-        if (m.month != YearMonth.now()) page.addView(row(words.thisMonth, C.accent) { goTo(YearMonth.now()) }, column(6))
-        page.addView(text(words.dotMeans, 13f, soft), column(8))
-
-        val written = m.days.filter { !it.text.isNullOrEmpty() || it.others.isNotEmpty() }.reversed()
-        if (written.isNotEmpty()) heading(words.written)
-        for (day in written) {
-            val name = capital(day.date.format(DateTimeFormatter.ofPattern("EEEE, d", words.locale)))
-            if (day.note != null && !day.text.isNullOrEmpty()) page.addView(noteRow(name, day.text) { openToRead(v.divider, DayVault.Listed(day.note, 0)) }, column(6))
-            for ((path, other) in day.others) page.addView(noteRow(name, other.replace(day.date.toString(), "").trim(' ', '.', '_', '-').ifEmpty { other }) { openToRead(v.divider, DayVault.Listed(path, 0)) }, column(6))
-        }
-    }
-
-    private fun dayCell(v: Notes, date: LocalDate, day: CalendarDay?, today: Boolean): View {
-        val note = day?.note
-        val colour = colourOf(v.divider.folder) ?: C.accent
-        val dot = !day?.text.isNullOrEmpty() || !day?.others.isNullOrEmpty()
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            taps(if (note != null) ColorUtils.blendARGB(paper, colour, 0.35f) else Color.TRANSPARENT, 8, if (today || date == emptyDay) C.accent else null) {
-                if (note != null) openToRead(v.divider, DayVault.Listed(note, 0)) else { emptyDay = date.takeIf { it != emptyDay }; redraw(v) }
-            }
-            contentDescription = listOfNotNull(longDay(date), words.today.takeIf { today }, if (note == null) words.noNoteYet else day.text?.ifEmpty { null }).plus(day?.others.orEmpty().map { it.second }).joinToString(", ")
-            addView(text("${date.dayOfMonth}", 16f, if (note != null || today) C.text else soft, if (today) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(View(this@MainActivity).apply { if (dot) background = shape(C.text, 3) }, LinearLayout.LayoutParams(dp(5), dp(5)).apply { topMargin = dp(4) })
-        }
-    }
-
-    /** A day without a note: it says so, and offers to make it. */
-    private fun emptyDay(v: Notes, date: LocalDate, day: CalendarDay?) {
-        page.addView(text("${longDay(date)}: ${words.noNoteYet}.", 15f, soft), column(12))
-        for ((path, name) in day?.others.orEmpty()) page.addView(row(name) { openToRead(v.divider, DayVault.Listed(path, 0)) }, column())
-        if (!v.makesDays) return
-        page.addView(row(words.makeDay, C.accent) { makeDay(date) { emptyDay = null; go(Place(v.divider.folder, it, writing = true)) } }, column())
-    }
-
-    private fun makeDay(date: LocalDate, then: (String) -> Unit) {
-        val uri = prefs.vaultUri ?: return
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).createDay(date) } }.onFailure(::sayWhy).onSuccess(then)
         }
     }
 

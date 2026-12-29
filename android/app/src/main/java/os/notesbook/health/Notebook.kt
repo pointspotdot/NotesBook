@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.CoroutineScope
 import os.notesbook.health.log.Divider
 import os.notesbook.health.log.Make
@@ -92,6 +93,9 @@ internal interface Notebook {
 
     /** Opens a place, [backTo] so far down it. */
     fun go(to: Place, backTo: Int = 0)
+
+    /** Shows another month of a [folder]'s page, where it stays. */
+    fun goToMonth(folder: String, month: YearMonth)
 
     /** Goes to where this page was opened from. */
     fun back()

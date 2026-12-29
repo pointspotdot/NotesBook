@@ -3,6 +3,7 @@ package os.notesbook.health
 
 import java.time.LocalDate
 import java.time.MonthDay
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import os.notesbook.health.log.NextBirthday
@@ -20,6 +21,9 @@ fun Words.longDay(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern(i
 
 /** "3 December", or "3 de dezembro": a day of every year. */
 fun Words.longDay(d: MonthDay): String = d.format(DateTimeFormatter.ofPattern(if (locale.language == "pt") "d 'de' MMMM" else "d MMMM", locale))
+
+/** "December 2026", or "Dezembro de 2026": a month, over its days. */
+fun Words.monthName(m: YearMonth): String = capital(m.format(DateTimeFormatter.ofPattern(if (locale.language == "pt") "MMMM 'de' yyyy" else "MMMM yyyy", locale)))
 
 /** How long until a birthday when it's near, its day when it isn't, and the age it brings. */
 fun Words.birthday(next: NextBirthday, today: LocalDate = LocalDate.now()): String {
