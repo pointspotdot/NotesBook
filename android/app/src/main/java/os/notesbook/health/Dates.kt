@@ -2,7 +2,10 @@
 package os.notesbook.health
 
 import java.time.LocalDate
+import java.time.MonthDay
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import os.notesbook.health.log.NextBirthday
 
 // How the notebook says a day.
 
@@ -14,3 +17,12 @@ fun Words.shortDay(d: LocalDate, today: LocalDate = LocalDate.now()): String {
 
 /** "3 December 2026", or "3 de dezembro de 2026". */
 fun Words.longDay(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern(if (locale.language == "pt") "d 'de' MMMM 'de' yyyy" else "d MMMM yyyy", locale))
+
+/** "3 December", or "3 de dezembro": a day of every year. */
+fun Words.longDay(d: MonthDay): String = d.format(DateTimeFormatter.ofPattern(if (locale.language == "pt") "d 'de' MMMM" else "d MMMM", locale))
+
+/** How long until a birthday when it's near, its day when it isn't, and the age it brings. */
+fun Words.birthday(next: NextBirthday, today: LocalDate = LocalDate.now()): String {
+    val left = ChronoUnit.DAYS.between(today, next.date)
+    return listOfNotNull(if (left < 14) inDays(left) else shortDay(next.date, today), next.turns?.let(turns)).joinToString(", ")
+}

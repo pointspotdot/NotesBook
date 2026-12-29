@@ -6,7 +6,12 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Typeface
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import java.time.LocalDate
@@ -35,6 +40,7 @@ internal val TRASH = Place("*trash")
 internal interface Notebook {
     val context: Context
     val words: Words
+    val prefs: Prefs
     /** Where a page puts what it shows, one thing under another. */
     val page: LinearLayout
     val dividers: List<Divider>
@@ -51,6 +57,9 @@ internal interface Notebook {
 
     /** Does something in the vault off the main thread, and gives what came of it; null without a vault. */
     suspend fun <T> inVault(what: (DayVault) -> T): Result<T>?
+
+    /** Draws the page again, from where it was scrolled to. */
+    fun redraw(v: Shown)
 
     /** Reads something in the vault off the main thread, for [then]; `why` it couldn't be is said. */
     fun <T : Any> look(what: (DayVault) -> T, then: (T) -> Unit)
@@ -98,6 +107,29 @@ private fun Context.serif(s: String, size: Float): TextView = text(s, size, face
 /** Asks before doing something that can't be taken back at once. */
 internal fun Notebook.sure(title: String, what: String, yes: String, onYes: () -> Unit) =
     AlertDialog.Builder(context).setTitle(title).setMessage(what).setPositiveButton(yes) { _, _ -> onYes() }.setNegativeButton(words.cancel, null).create().asPaper()
+
+/** A window with a [field] to write in, and what goes [below] it. */
+internal fun Notebook.ask(title: String, hint: String?, field: EditText, below: View? = null, /** False keeps the window open, with what is wrong said in it. */ check: () -> Boolean = { true }, /** One more button, which closes the window. */ other: Pair<String, () -> Unit>? = null, onSave: () -> Unit) {
+    val box = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        context.run { setPadding(dp(22), dp(8), dp(22), 0) }
+        addView(field, MATCH_PARENT, WRAP_CONTENT)
+        hint?.let { addView(context.run { text(it, 13f, soft) }) }
+        below?.let { addView(it, context.column(8)) }
+    }
+    val dialog = AlertDialog.Builder(context).setTitle(title).setView(ScrollView(context).apply { addView(box) })
+        .setPositiveButton(words.save, null).setNegativeButton(words.cancel, null).apply { other?.let { (name, act) -> setNeutralButton(name) { _, _ -> act() } } }.create()
+    dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+    dialog.asPaper()
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (check()) { dialog.dismiss(); onSave() } }
+    field.requestFocus()
+}
+
+/** Opens a note of a divider; what only the game master knows, only when that is wanted. */
+internal fun Notebook.openToRead(d: Divider, n: DayVault.Listed) {
+    if (!ScreenText.gmOnly(n.path)) return go(Place(d.folder, n.path))
+    AlertDialog.Builder(context).setMessage(words.gmAsk).setPositiveButton(words.gmOpen) { _, _ -> go(Place(d.folder, n.path)) }.setNegativeButton(words.cancel, null).create().asPaper()
+}
 
 internal fun Notebook.shortDay(d: LocalDate) = words.shortDay(d)
 internal fun Notebook.longDay(d: LocalDate) = words.longDay(d)

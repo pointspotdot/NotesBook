@@ -31,6 +31,14 @@ import android.widget.Toast
 
 // --- Colours ------------------------------------------------------------------------------------------------------------
 
+/** The dividers' colours, light and dark, in the PC's order (notebook.css). */
+internal val COLOURS = listOf(
+    0xB3C0D6L to 0x4C5A70L, 0xE79AB0L to 0x8A4159L, 0xC9A184L to 0x74513AL, 0xF0A870L to 0x8A5424L, 0x93BB94L to 0x47694AL,
+    0xE6BD66L to 0x7D6127L, 0x7FBDB8L to 0x2F6A66L, 0xBDA3D1L to 0x68507DL, 0x87B0D0L to 0x3C6280L, 0xB5B98CL to 0x5B5F36L,
+)
+/** The one without a colour. */
+internal val GREY = 0xB3ACA6L to 0x4F4A47L
+
 internal val Context.night get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 internal val Context.C get() = if (night) Palette.DARK else Palette.LIGHT
 

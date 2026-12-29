@@ -27,7 +27,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
@@ -118,7 +117,6 @@ import os.notesbook.health.log.NoteText
 import os.notesbook.health.log.OracleChoice
 import os.notesbook.health.log.People
 import os.notesbook.health.log.AboutPerson
-import os.notesbook.health.log.NextBirthday
 import os.notesbook.health.log.NoteTable
 import os.notesbook.health.log.Grid
 import os.notesbook.health.log.Contents
@@ -182,7 +180,7 @@ import java.time.temporal.ChronoUnit
  */
 internal class MainActivity : ComponentActivity(), Notebook {
 
-    private val prefs by lazy { Prefs(this) }
+    override val prefs by lazy { Prefs(this) }
     override val context get() = this
     override val scope get() = lifecycleScope
     override var words = Words.EN
@@ -274,6 +272,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val findPage by lazy { FindPage(this) }
     private val helpPage by lazy { HelpPage(this) }
     private val habitsPage by lazy { HabitsPage(this) }
+    private val peoplePage by lazy { PeoplePage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -801,7 +800,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private fun allTabs() = listOfNotNull(if (dividers.isEmpty()) null else Tab("🏠 ${words.home.home}", ink(0xD9A78F, 0x7A4B36), HOME), Tab(words.today, ink(0xE88D74, 0x97503D), Place())) + dividers.mapIndexed { i, d ->
         // An older NotesBook on the PC doesn't say the colour: then its place gives it.
         val n = d.colour ?: if (d.archive || d.folder.isEmpty()) 0 else i % COLOURS.size + 1
-        val (light, dark) = COLOURS.getOrNull(n - 1) ?: (0xB3ACA6L to 0x4F4A47L)
+        val (light, dark) = COLOURS.getOrNull(n - 1) ?: GREY
         Tab(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" "), ink(light, dark), Place(d.folder))
     } + listOfNotNull(waits?.let { n -> Tab("📥 ${words.area.inbox}" + if (n > 0) " · $n" else "", ink(0xC3BDB0, 0x5B574F), INBOX) })
 
@@ -1023,51 +1022,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         for ((date, path, says) in v.home.before) page.addView(noteRow("${date.year} · ${date.format(DateTimeFormatter.ofPattern("EEEE", words.locale))}", says) { fromHome(path) }, column(6))
     }
 
-    // --- A list or cards ----------------------------------------------------------------------------------------------------------
-
-    private fun asList(key: String) = key in prefs.lists
-
-    /** The two ways to show a page, side by side; each page keeps its own. */
-    private fun showAs(key: String) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        for ((list, icon) in listOf(false to R.drawable.ic_cards, true to R.drawable.ic_list)) addView(ImageView(this@MainActivity).apply {
-            val on = asList(key) == list
-            setImageDrawable(getDrawable(icon)?.mutate()?.apply { setTint(if (on) C.accent else soft) })
-            scaleType = ImageView.ScaleType.CENTER
-            contentDescription = if (list) words.view.list else words.view.cards
-            isSelected = on
-            taps(if (on) ink(0xF6E7DF, 0x4A3029) else Color.TRANSPARENT, 8) { if (!on) { prefs.lists = if (list) prefs.lists + key else prefs.lists - key; shown?.let(::redraw) } }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
-    }
-
-    /** One thing in a line: its picture or its sign, its name, and what is said of it. */
-    private fun line(name: String, says: String?, sign: String?, picture: Uri?, fill: Int = Color.TRANSPARENT, onOpen: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(56)
-        // Without a picture, it begins where the other rows of the page do.
-        setPadding(dp(if (sign != null || picture != null) 4 else 14), dp(5), dp(4), dp(5))
-        contentDescription = listOfNotNull(name, says).joinToString(", ")
-        taps(Color.TRANSPARENT, 8, onTap = onOpen)
-        if (sign != null || picture != null) addView(FrameLayout(this@MainActivity).apply {
-            background = shape(fill, 6)
-            clipToOutline = true
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            val drawn = text(sign.orEmpty(), 19f).apply { gravity = Gravity.CENTER }
-            addView(drawn, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            picture?.let { uri ->
-                val image = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-                addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(46), image) { drawn.visibility = View.INVISIBLE }
-            }
-        }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) })
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text(name, 16f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
-            says?.takeIf(String::isNotEmpty)?.let { addView(text(it, 13f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-    }
-
     /** The month: a sign for each thing a day has, and a line as long as the share of its habits done. */
     private fun homeMonth(v: Home) {
         val month = v.home.month
@@ -1150,7 +1104,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (special == null) limits(v.divider)
         if (v.notes.isEmpty() && v.issues == null && v.sheets?.groups.isNullOrEmpty()) quiet(if (v.people != null) words.noPeople else if (v.recipes != null) words.recipe.empty else words.empty)
         v.titles?.let { shelf(v, it) }
-        v.people?.let { people(v, it) }
+        v.people?.let { peoplePage.show(v.divider, it, v.pictures, v.today) }
         v.month?.let { calendar(v, it) }
         v.crafts?.let { crafts(v, it) }
         v.recipes?.let { recipes(v, it) }
@@ -1176,7 +1130,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     // After the page has gone to its top, as any that opens.
     override fun goDownTo(row: View) { paperScroll.post { paperScroll.post { paperScroll.scrollTo(0, Rect().also { paperScroll.offsetDescendantRectToMyCoords(row, it) }.top) } } }
 
-    private fun redraw(v: Shown) { val at = paperScroll.scrollY; draw(v); if (at > 0) paperScroll.post { paperScroll.scrollTo(0, at); stayAt(at) } }
+    override fun redraw(v: Shown) { val at = paperScroll.scrollY; draw(v); if (at > 0) paperScroll.post { paperScroll.scrollTo(0, at); stayAt(at) } }
 
     /**
      * The titles, in tabs as on the PC: the ones used lately, and each kind by shelf, where what's finished or dropped
@@ -1390,76 +1344,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }, column())
         addView(text(t.name, 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(5))
         below?.lines()?.forEach { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
-    }
-
-    // --- The people -----------------------------------------------------------------------------------------------------------
-
-    private fun people(v: Notes, all: List<Person>) {
-        val soon = People.soon(all)
-        if (soon.isNotEmpty()) heading(words.birthdays)
-        for ((i, p) in soon.withIndex()) {
-            val said = birthday(p.next!!, v.today)
-            page.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(48)
-                setPadding(dp(8), dp(6), dp(8), dp(6))
-                addView(text(p.name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(text(said, 14f, soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(10) })
-                contentDescription = "${p.name}, $said"
-                taps(Color.TRANSPARENT, 8) { openToRead(v.divider, DayVault.Listed(p.path, 0)) }
-            }, column(if (i == 0) 6 else 0))
-        }
-        if (asList(v.divider.folder)) for ((i, p) in all.withIndex()) page.addView(line(p.name, p.last?.let { "${words.lastTogether}: ${shortDay(it)}" }, "👤", v.pictures[p.path]) { openToRead(v.divider, DayVault.Listed(p.path, 0)) }, column(if (i == 0) 20 else 0))
-        else for ((i, p) in all.withIndex()) page.addView(personCard(v, p), column(if (i == 0) 20 else 10))
-    }
-
-    private fun birthday(next: NextBirthday, today: LocalDate): String {
-        val left = ChronoUnit.DAYS.between(today, next.date)
-        return listOfNotNull(if (left < 14) words.inDays(left) else shortDay(next.date), next.turns?.let(words.turns)).joinToString(", ")
-    }
-
-    private fun personCard(v: Notes, p: Person) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(dp(12), dp(12), dp(12), dp(12))
-        taps(Color.TRANSPARENT, 10, line) { openToRead(v.divider, DayVault.Listed(p.path, 0)) }
-        val (light, dark) = COLOURS[Math.floorMod(DayNote.key(p.name).hashCode(), COLOURS.size)]
-        addView(FrameLayout(this@MainActivity).apply {
-            background = shape(ink(light, dark), 26)
-            clipToOutline = true
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            addView(text(p.name.take(p.name.offsetByCodePoints(0, minOf(1, p.name.length))).uppercase(), 20f, ink(0x2B2B31, 0xFFFFFF), Typeface.create("serif", Typeface.BOLD)).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            v.pictures[p.path]?.let { uri ->
-                val image = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-                addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                Pictures.show(this@MainActivity, lifecycleScope, uri, dp(52), image)
-            }
-        }, LinearLayout.LayoutParams(dp(52), dp(52)))
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text(p.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
-            // Read as a day, it's said like the others; otherwise, as it was written.
-            val birthday = p.on?.let { on -> on.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM" else "d MMMM", words.locale)) } ?: p.birthday
-            if (birthday.isNotEmpty()) addView(text("🎂 $birthday", 15f), column(3))
-            if (p.met.isNotEmpty()) addView(text(p.met, 15f), column(3))
-            p.last?.let { addView(text("${words.lastTogether}: ${shortDay(it)}", 14f, soft), column(3)) }
-            if (p.remember.isNotEmpty()) addView(text(p.remember.joinToString(" · "), 14f, soft).apply { maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END }, column(3))
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
-        addView(barButton(R.drawable.ic_edit, "${p.name}: ${words.personFacts}") { askFacts(p) }.apply { setColorFilter(soft) }, LinearLayout.LayoutParams(dp(48), dp(48)))
-    }
-
-    /** The birthday and how you met, to fill in or to change. */
-    private fun askFacts(p: Person) {
-        val birthday = field().apply { hint = words.birthdayField; setText(p.birthday) }
-        val met = field().apply { hint = words.howMet; setText(p.met) }
-        ask(p.name, null, birthday, met, check = {
-            birthday.text.toString().trim().let { it.isEmpty() || it == p.birthday || People.isBirthday(it) }.also { if (!it) birthday.error = words.refused.getValue(Refusal.NOT_A_BIRTHDAY) }
-        }) {
-            // What wasn't touched stays as the note has it by now.
-            fun typed(f: EditText, was: String) = f.text.toString().takeIf { it.trim() != was }
-            val (day, how) = typed(birthday, p.birthday) to typed(met, p.met)
-            if (day != null || how != null) change { it.changeNote(p.path) { t -> People.withFacts(t, day, how) } }
-        }
     }
 
     // --- Recipes ----------------------------------------------------------------------------------------------------------------
@@ -3568,11 +3452,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    private fun openToRead(d: Divider, n: DayVault.Listed) {
-        if (!ScreenText.gmOnly(n.path)) return go(Place(d.folder, n.path))
-        AlertDialog.Builder(this).setMessage(words.gmAsk).setPositiveButton(words.gmOpen) { _, _ -> go(Place(d.folder, n.path)) }.setNegativeButton(words.cancel, null).create().asPaper()
-    }
-
     private fun backTo(name: String) = page.addView(text("‹ ${place.from?.takeIf { !place.writing }?.let { when (it) { HOME -> words.home.home; INBOX -> words.area.inbox; FIND -> words.find.find; HABITS -> words.habits; else -> it.note?.substringAfterLast('/')?.dropLast(3) ?: words.today } } ?: name}", 15f, C.accent).apply {
         gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(48)
@@ -3606,7 +3485,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val own = v.fields.map { it.name }
         if (craft == null) for ((name, value) in v.facts) if (name.lowercase() !in said && name !in own) page.addView(fact(v, name, value), column(4))
         fields(v, said)
-        aboutPerson?.takeIf { it.first == v.path }?.second?.next?.let { next -> page.addView(text("🎂 " + birthday(next, LocalDate.now()), 14f, soft), column(4)) }
+        aboutPerson?.takeIf { it.first == v.path }?.second?.next?.let { next -> page.addView(text("🎂 " + words.birthday(next), 14f, soft), column(4)) }
         if (v.parts.isEmpty()) quiet(words.emptyNote)
         // A heading that only says the note's name again is left out.
         // What is above the review is its title, with nothing said under it.
@@ -3760,7 +3639,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             else -> {
                 // A birthday has its own way to be written, which is said there.
                 val person = aboutPerson?.takeIf { it.first == v.path }?.second?.who
-                if (person != null && People.isFact(f.name)) return askFacts(person)
+                if (person != null && People.isFact(f.name)) return peoplePage.askFacts(person)
                 val field = field().apply { setText(f.value); setSelection(f.value.length) }
                 ask(name, null, field) { onPick(field.text.toString()) }
             }
@@ -3797,7 +3676,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             if (v.offers != null) words.fields.add to { newField(v) } else null,
             if (v.takesFiles) words.addPhoto to { attach(v.path, if (v.craft != null) Goes.PHOTOS else Goes.END, file = false) } else null,
             if (v.takesFiles) words.files.addFile to { attach(v.path, Goes.END, photo = false) } else null,
-            aboutPerson?.takeIf { it.first == v.path && v.closed == null }?.second?.who?.let { p -> words.personFacts to { askFacts(p) } },
+            aboutPerson?.takeIf { it.first == v.path && v.closed == null }?.second?.who?.let { p -> words.personFacts to { peoplePage.askFacts(p) } },
             // A game that needs no oracle, as one with others, isn't asked for one.
             v.game?.takeIf { it.oracle.isNotEmpty() || Games.asksOracle(it) }?.let { g -> Games.systemOf(v.path, v.divider.newGames?.systems.orEmpty())?.let { s -> (if (g.oracle.isEmpty()) "+ ${words.oracle}" else words.changeOracle) to { pickOracle(v.divider, v.path, s) } } },
             if (moves != null) w.rename to { rename(v, name) } else null,
@@ -4816,22 +4695,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         return row to ::fill
     }
 
-    private fun ask(title: String, hint: String?, field: EditText, below: View? = null, /** False keeps the window open, with what is wrong said in it. */ check: () -> Boolean = { true }, /** One more button, which closes the window. */ other: Pair<String, () -> Unit>? = null, onSave: () -> Unit) {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(8), dp(22), 0)
-            addView(field, MATCH_PARENT, WRAP_CONTENT)
-            hint?.let { addView(text(it, 13f, soft)) }
-            below?.let { addView(it, column(8)) }
-        }
-        val dialog = AlertDialog.Builder(this).setTitle(title).setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton(words.save, null).setNegativeButton(words.cancel, null).apply { other?.let { (name, act) -> setNeutralButton(name) { _, _ -> act() } } }.create()
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        dialog.asPaper()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (check()) { dialog.dismiss(); onSave() } }
-        field.requestFocus()
-    }
-
     // --- Obsidian -------------------------------------------------------------------------------------------------------------
 
     private fun vaultName() = ScreenText.vaultName(prefs.vaultUri?.lastPathSegment)
@@ -4872,11 +4735,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         /** The days that are coming shown before the rest is asked for, and the notes named on a card; the PC has the same. */
         const val DAYS_AHEAD = 3
         const val NAMED = 4
-        /** The dividers' colours, light and dark, in the PC's order (notebook.css). */
-        val COLOURS = listOf(
-            0xB3C0D6L to 0x4C5A70L, 0xE79AB0L to 0x8A4159L, 0xC9A184L to 0x74513AL, 0xF0A870L to 0x8A5424L, 0x93BB94L to 0x47694AL,
-            0xE6BD66L to 0x7D6127L, 0x7FBDB8L to 0x2F6A66L, 0xBDA3D1L to 0x68507DL, 0x87B0D0L to 0x3C6280L, 0xB5B98CL to 0x5B5F36L,
-        )
         /** What a craft project's card says of its note's properties. */
         val CRAFT_SAYS = listOf("status", "craft", "tools", "materials", "for", "started", "finished", "pattern")
         /** The PC's (ICONS in notebook.js). */
