@@ -7,6 +7,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import os.notesbook.health.log.NextBirthday
+import os.notesbook.health.log.WeekDates
 
 // How the notebook says a day.
 
@@ -24,6 +25,15 @@ fun Words.longDay(d: MonthDay): String = d.format(DateTimeFormatter.ofPattern(if
 
 /** "December 2026", or "Dezembro de 2026": a month, over its days. */
 fun Words.monthName(m: YearMonth): String = capital(m.format(DateTimeFormatter.ofPattern(if (locale.language == "pt") "MMMM 'de' yyyy" else "MMMM yyyy", locale)))
+
+/** "21–27 December 2026"; with both months when the week has two. */
+fun Words.weekRange(d: WeekDates): String {
+    val pt = locale.language == "pt"
+    val end = longDay(d.to)
+    if (d.from.month == d.to.month) return "${d.from.dayOfMonth}–$end"
+    val year = if (d.from.year == d.to.year) "" else if (pt) " 'de' yyyy" else " yyyy"
+    return d.from.format(DateTimeFormatter.ofPattern((if (pt) "d 'de' MMMM" else "d MMMM") + year, locale)) + " – $end"
+}
 
 /** How long until a birthday when it's near, its day when it isn't, and the age it brings. */
 fun Words.birthday(next: NextBirthday, today: LocalDate = LocalDate.now()): String {

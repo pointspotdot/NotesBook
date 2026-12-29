@@ -18,9 +18,7 @@ import android.text.InputType
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.text.style.LeadingMarginSpan
-import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -75,8 +73,7 @@ import os.notesbook.health.log.Sheets
 import os.notesbook.health.log.SheetsPage
 import os.notesbook.health.log.Seen
 import os.notesbook.health.log.Search
-import os.notesbook.health.log.HomeDay
-import os.notesbook.health.log.HomePage
+import os.notesbook.health.log.Glance
 import os.notesbook.health.log.DayLayout
 import os.notesbook.health.log.Help
 import os.notesbook.health.log.Issue
@@ -87,7 +84,6 @@ import os.notesbook.health.log.Said
 import os.notesbook.health.log.Rich
 import os.notesbook.health.log.WhoWith
 import os.notesbook.health.log.With
-import os.notesbook.health.log.WeekDates
 import os.notesbook.health.log.WeekProject
 import os.notesbook.health.log.Weeks
 import os.notesbook.health.log.Look
@@ -231,7 +227,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val health: HealthPage? = null, val day: Day? = null,
     ) : Shown
     /** Everything at a glance; [day]: today, null without its note. */
-    private data class Home(val today: LocalDate, val day: Day?, val home: HomePage, val pictures: Map<String, Uri>, val layout: DayLayout, val week: DayVault.LastWeek?) : Shown
+    private data class Home(val today: LocalDate, val day: Day?, val home: Glance, val pictures: Map<String, Uri>, val layout: DayLayout, val week: DayVault.LastWeek?) : Shown
     private data class Reading(val divider: Divider, val path: String, val facts: List<Pair<String, Said>>, val parts: List<Part>?, val closed: Closed? = null, val odd: Boolean = false, /** What a craft project is, and its photo. */ val craft: Pair<Craft, Uri?>? = null, val photos: List<Uri> = emptyList(), val project: Project? = null,
         /** What the PC was asked to do with its name or its place, and how that went; [movedTo]: where it is here by now. */
         /** What its note says as a game's, in a section of games. */ val game: GameNote? = null, val asked: Pair<MoveRequest, MoveDone?>? = null, val movedTo: String? = null, /** It can be asked for. */ val moves: MoveLayout? = null, /** It waits in the vault's inbox. */ val inbox: Boolean = false,
@@ -262,6 +258,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val craftsPage by lazy { CraftsPage(this) }
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
+    private val homePage by lazy { HomePage(this) }
     private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
@@ -336,7 +333,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         shown = null
         lifecycleScope.launch {
             // A long section takes a moment the first time: the page before it doesn't stay under its tab meanwhile.
-            val waiting = launch { delay(WAIT); if (shown == null && to == HOME) { page.removeAllViews(); homeTitle(LocalDate.now()); quiet(words.reading) } else if (shown == null) dividers.find { it.folder == to.folder }?.let { d -> page.removeAllViews(); title(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" ")); quiet(words.reading) } }
+            val waiting = launch { delay(WAIT); if (shown == null && to == HOME) { page.removeAllViews(); homePage.title(LocalDate.now()); quiet(words.reading) } else if (shown == null) dividers.find { it.folder == to.folder }?.let { d -> page.removeAllViews(); title(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" ")); quiet(words.reading) } }
             load()
             waiting.cancel()
             paperScroll.post { paperScroll.scrollTo(0, backTo); if (backTo > 0) stayAt(backTo) }
@@ -916,7 +913,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         hideKeyboard()
         if (v is Notes) { v.drawn?.let { dayDrawn = it }; return dividerPage(v) }
         if (v is Reading) return if (cooking) cookPage.show(v.path, v.recipe!!, syncedLists) else readingPage(v)
-        if (v is Home) return homePage(v)
+        if (v is Home) return homePage.show(v.today, v.day?.let { dayLine(it, v.layout.habits) }, v.home, v.pictures, v.layout, v.week)
         if (v is Inbox) return inboxPage.show(v)
         if (v is Finding) return findPage.show()
         if (v is Helping) return helpPage.show(v)
@@ -934,130 +931,16 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    // --- Everything at a glance ------------------------------------------------------------------------------------------------
-
     override fun fromHome(path: String, from: Place) {
         val to = Place(path.substringBefore('/', ""), path, from = from)
         if (!ScreenText.gmOnly(path)) return go(to)
         AlertDialog.Builder(this).setMessage(words.gmAsk).setPositiveButton(words.gmOpen) { _, _ -> go(to) }.setNegativeButton(words.cancel, null).create().asPaper()
     }
 
-    private fun homeTitle(day: LocalDate) = title(capital(day.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "EEEE, d 'de' MMMM" else "EEEE, d MMMM", words.locale))))
-
-    /** What is counted stands out: "2 of 4", "21:00". */
-    private fun numbers(s: String) = SpannableStringBuilder(s).apply {
-        for (n in Regex("\\d[\\d:]*(?: (?:of|de) \\d+)?").findAll(s)) {
-            setSpan(StyleSpan(Typeface.BOLD), n.range.first, n.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(ForegroundColorSpan(C.text), n.range.first, n.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-    }
-
-    private fun homePage(v: Home) {
-        val w = words.home
-        homeTitle(v.today)
-        // The day at a glance, without the events' names: this page may be shown to others.
-        page.addView(LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            setPadding(0, dp(6), 0, dp(6))
-            val d = v.day
-            val says = if (d == null) listOf(w.noDay) else {
-                val done = v.layout.habits.takeIf { it.isNotEmpty() }?.let { h -> HomePage.day(d.date, HomePage.marks(d.note, h), h, d.targets) }?.takeIf { it.of > 0 }
-                val agenda = DayNote.agenda(d.note, d.clock)
-                val next = agenda?.events?.firstOrNull { !it.over && it.time !in words.allDay && it.time.take(5) > d.clock }?.time?.take(5)
-                listOfNotNull(done?.let { "✅ " + w.habitsDone(it.done, it.of) }, agenda?.let { "🗓️ " + if (next != null) w.nextAt(next) else w.noMore }, agenda?.let { a -> "📋 " + w.left(d.tasks(a.tasks).count { !it.first.checked }) })
-            }
-            taps(Color.TRANSPARENT, 10) { go(Place()) }
-            addView(Flow(this@MainActivity, dp(6)).apply { for (s in says) addView(text("", 15f, soft).apply { text = numbers(s); setPadding(0, 0, dp(12), 0) }) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            // Beside what it opens: on a line of its own it looked lost.
-            addView(text("→", 22f, C.accent, Typeface.DEFAULT_BOLD).apply { gravity = Gravity.CENTER; contentDescription = w.openToday }, LinearLayout.LayoutParams(dp(32), WRAP_CONTENT))
-        }, column(6))
-
-        v.week?.let { l ->
-            val n = words.week.number(l.dates.n)
-            page.addView(LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(if (l.left == null) 48 else 64)
-                setPadding(dp(if (l.left == null) 0 else 14), dp(6), 0, dp(6))
-                taps(if (l.left == null) Color.TRANSPARENT else ink(0xF3ECDD, 0x303038), 10) { fromHome(l.path) }
-                addView(text("🗓️", 18f).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(dp(34), WRAP_CONTENT))
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(text(if (l.left == null) n else words.week.ready, 16f, face = if (l.left == null) null else Typeface.DEFAULT_BOLD))
-                    addView(text(if (l.left == null) range(l.dates) else listOfNotNull(n, l.left.takeIf { it > 0 }?.let(words.week.left)).joinToString(" · "), 14f, soft))
-                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(text("→", 22f, C.accent, Typeface.DEFAULT_BOLD).apply { gravity = Gravity.CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(dp(32), WRAP_CONTENT))
-            }, column(if (l.left == null) 0 else 6))
-        }
-        val going = v.home.goingOn
-        if (folding("home-now", words.states.getValue("now"), going.size, shows = going.isNotEmpty())) {
-            if (going.isEmpty()) quiet(w.nothingOn) else covers(v.pictures, "home-now", going, rows = 2) { fromHome(it.path) }
-        }
-        // Outside the part above, so that it stays when that is folded.
-        val apps = v.layout.apps
-        if (apps.isNotEmpty()) page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = shape(ink(0xF3ECDD, 0x303038), 10)
-            setPadding(dp(6), dp(4), dp(6), dp(4))
-            addView(Flow(this@MainActivity, dp(4)).apply {
-                for (a in apps) addView(text("${a.icon} ${a.name} ↗".trim(), 15f, C.text, Typeface.DEFAULT_BOLD).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    minHeight = dp(44)
-                    setPadding(dp(8), 0, dp(10), 0)
-                    contentDescription = a.name
-                    taps(Color.TRANSPARENT, 8) { openWeb(a.url) }
-                })
-            }, column())
-        }, column(12))
-
-        if (folding("home-month", w.month, 0)) homeMonth(v)
-        if (v.layout.habits.isNotEmpty()) {
-            if (folding("home-streaks", w.streaks, v.home.records.count { it.current > 0 })) for (r in v.home.records) page.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(40)
-                addView(text(r.name, 16f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.END
-                    addView(text(words.streak(r) ?: w.noStreak, 15f, if (r.current > 0) C.text else soft).apply { gravity = Gravity.END })
-                    words.bestStreak(r)?.let { addView(text(it, 13f, soft).apply { gravity = Gravity.END }) }
-                }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-            }, column(6))
-        }
-
-        heading(w.before)
-        if (v.home.before.isEmpty()) quiet(w.noneBefore)
-        for ((date, path, says) in v.home.before) page.addView(noteRow("${date.year} · ${date.format(DateTimeFormatter.ofPattern("EEEE", words.locale))}", says) { fromHome(path) }, column(6))
-    }
-
-    /** The month: a sign for each thing a day has, and a line as long as the share of its habits done. */
-    private fun homeMonth(v: Home) {
-        val month = v.home.month
-        monthTop(month, YearMonth.from(v.today)) { goToMonth(HOME.folder!!, it) }
-        monthWeeks(month, 66) { homeDay(v, it, v.home.days[it]) }
-        page.addView(text(words.home.signs.entries.joinToString("   ") { (s, says) -> "${HomePage.SIGNS[s]}\u00A0${says.replace(' ', '\u00A0')}" }, 13f, soft), column(8))
-        if (v.layout.habits.isNotEmpty()) page.addView(text(words.home.monthMeans, 13f, soft), column(4))
-    }
-
-    private fun homeDay(v: Home, date: LocalDate, day: HomeDay?): View = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(4), dp(3), dp(3), dp(5))
-        addView(text("${date.dayOfMonth}", 13f, if (day != null || date == v.today) C.text else soft, if (date == v.today) Typeface.DEFAULT_BOLD else null))
-        // In dp: a cell can't grow with the letters, and the description says the same in words.
-        addView(text(day?.signs.orEmpty().joinToString("") { HomePage.SIGNS.getValue(it) }, 10f).apply { setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f); includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        if (day != null && day.habits.of > 0) addView(LinearLayout(this@MainActivity).apply {
-            background = shape(line, 2)
-            addView(View(this@MainActivity).apply { background = shape(C.accent, 2) }, LinearLayout.LayoutParams(0, MATCH_PARENT, day.habits.done.toFloat()))
-            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, MATCH_PARENT, (day.habits.of - day.habits.done).toFloat()))
-        }, LinearLayout.LayoutParams(MATCH_PARENT, dp(3)))
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        for (i in 0 until childCount) getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        contentDescription = (listOfNotNull(longDay(date), words.today.takeIf { date == v.today }) +
-            (day?.let { d -> d.signs.map(words.home.signs::getValue) + listOfNotNull(d.habits.takeIf { it.of > 0 }?.let { words.home.habitsDone(it.done, it.of) }) } ?: listOf(words.noNoteYet))).joinToString(", ")
-        val border = if (date == v.today) C.accent else if (day != null) line else null
-        val note = v.layout.note(date)
-        if (day != null && note != null) taps(Color.TRANSPARENT, 8, border) { if (date == v.today) go(Place()) else fromHome(note) } else background = shape(Color.TRANSPARENT, 8, border)
+    /** What Home says of the day. */
+    private fun dayLine(d: Day, habits: List<DayHabit>): List<String> {
+        val agenda = DayNote.agenda(d.note, d.clock)
+        return words.dayLine(if (habits.isEmpty()) null else Glance.day(d.date, Glance.marks(d.note, habits), habits, d.targets), agenda, d.clock, agenda?.let { a -> d.tasks(a.tasks).count { !it.first.checked } } ?: 0)
     }
 
     // --- The dividers: their notes ----------------------------------------------------------------------------
@@ -1903,19 +1786,12 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private fun wholeWeek(v: Reading) = "week ${v.path}" in opened
 
-    /** "21–27 December 2026"; with both months when the week has two. */
-    private fun range(d: WeekDates): String {
-        val of = if (words.locale.language == "pt") "d 'de' MMMM" else "d MMMM"
-        val end = longDay(d.to)
-        return if (d.from.month == d.to.month) "${d.from.dayOfMonth}–$end" else d.from.format(DateTimeFormatter.ofPattern(of + if (d.from.year == d.to.year) "" else if (words.locale.language == "pt") " 'de' yyyy" else " yyyy", words.locale)) + " – $end"
-    }
-
     private fun weekTitle(v: DayVault.WeekNote) = page.addView(LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
             addView(text(words.week.number(v.its.dates.n), 28f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) })
-            addView(text(range(v.its.dates), 15f, soft))
+            addView(text(words.weekRange(v.its.dates), 15f, soft))
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         // Beside each other, so that a tap on one after another goes on through the weeks.
         for ((sign, says, to) in listOf(Triple("‹", words.week.before, v.before), Triple("›", words.week.after, v.after))) addView(text(sign, 26f, if (to == null) edge else C.accent).apply {
@@ -3247,7 +3123,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         // Its card says which one.
         // A ring to tick; what only the PC fills in has none, nor a border.
         val mine = h.input != null
-        val rests = !done && HomePage.rests(h, d.date, HomePage.marks(d.note, emptyList()))
+        val rests = !done && Glance.rests(h, d.date, Glance.marks(d.note, emptyList()))
         return text((if (done) "✓ " else if (rests) "💤 " else if (mine) "○ " else "") + h.name + (if (drawn(d, h).isEmpty()) shown else ""), 15f, if (done) C.ok else if (mine) C.text else soft).apply {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(44)

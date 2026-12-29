@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The notebook's Home: everything at a glance. What's on the go, what each day of the month has, the habits' days in a
-// row, and this day in other years. It only reads the notes. The phone app shows the same (HomePage.kt), held to the
+// row, and this day in other years. It only reads the notes. The phone app shows the same (Glance.kt), held to the
 // same rules by test/fixtures/home-page.json and home-signs.json.
 
 import { promises as fs } from 'node:fs';

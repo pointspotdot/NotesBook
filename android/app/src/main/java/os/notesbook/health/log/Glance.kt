@@ -13,7 +13,7 @@ data class HabitRecord(val name: String, val current: Int, val best: Int, val we
 /** How many habits were done in a day, of the ones that count: the ones at rest don't. */
 data class HabitDay(val done: Int, val of: Int)
 
-/** A day of Home's month: the signs of what it has ([HomePage.SIGNS]) and its habits. */
+/** A day of Home's month: the signs of what it has ([Glance.SIGNS]) and its habits. */
 data class HomeDay(val signs: List<String>, val habits: HabitDay)
 
 /**
@@ -21,7 +21,7 @@ data class HomeDay(val signs: List<String>, val habits: HabitDay)
  * years. The habits are counted as the PC counts them (src/habitRecords.ts); both are tested on test/fixtures/home-page.json,
  * and the signs of a day (src/notebookHome.ts) on home-signs.json.
  */
-data class HomePage(
+data class Glance(
     val goingOn: List<Title>, val month: YearMonth, val days: Map<LocalDate, HomeDay>, val records: List<HabitRecord>,
     /** This day in other years: its note and its first words, the latest first. */
     val before: List<Triple<LocalDate, String, String>>,

@@ -11,7 +11,7 @@ import java.time.LocalDate
 import os.notesbook.health.log.DayLayout
 import os.notesbook.health.log.DayMarks
 import os.notesbook.health.log.HabitRecord
-import os.notesbook.health.log.HomePage
+import os.notesbook.health.log.Glance
 
 /** Every habit's days, and how long each has been kept up. */
 internal data class Habits(val today: LocalDate, val marks: Map<LocalDate, DayMarks>, val records: List<HabitRecord>, val targets: Map<String, Double>, val layout: DayLayout) : Shown
@@ -34,12 +34,12 @@ internal class HabitsPage(notebook: Notebook) : NotebookPage(notebook) {
     private fun habit(v: Habits, i: Int) {
         val h = v.layout.habits[i]
         val target = v.targets[h.targetProperty] ?: h.targetDefault
-        val levels = v.marks.mapValues { (_, m) -> HomePage.level(h, m.values[i], target) }
+        val levels = v.marks.mapValues { (_, m) -> Glance.level(h, m.values[i], target) }
         val done = words.view.thisYear(levels.count { (d, l) -> l == 2 && d.year == v.today.year })
         heading(h.name)
         page.addView(text(listOfNotNull(words.streak(v.records[i]), words.bestStreak(v.records[i]), done).joinToString(" · "), 14f, soft), column(2))
         val colours = mapOf(0 to line, 1 to ink(0xE9B5A2, 0x7A4334), 2 to C.accent)
-        val squares = DaySquares(this, HomePage.firstDrawn(v.marks.keys, v.today), v.today, levels, words.locale, colours, soft) { open(it, v) }
+        val squares = DaySquares(this, Glance.firstDrawn(v.marks.keys, v.today), v.today, levels, words.locale, colours, soft) { open(it, v) }
         page.addView(fromTheEnd(squares.apply { contentDescription = "${h.name}: $done" }), column(8))
     }
 

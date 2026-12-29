@@ -31,7 +31,7 @@ import os.notesbook.health.log.Seen
 import os.notesbook.health.log.HomeDay
 import os.notesbook.health.log.DayMarks
 import os.notesbook.health.log.HabitRecord
-import os.notesbook.health.log.HomePage
+import os.notesbook.health.log.Glance
 import os.notesbook.health.log.DayLayout
 import os.notesbook.health.log.Rich
 import os.notesbook.health.log.Search
@@ -484,12 +484,12 @@ class DayVault(private val context: Context, private val tree: Uri) {
     fun habits(today: LocalDate, targets: Map<String, Double>): Pair<Map<LocalDate, DayMarks>, List<HabitRecord>> {
         val l = layout!!
         val by = notes(l.folder).mapNotNull { n -> l.dailyOf(n.path)?.takeIf { it <= today }?.let { n to it } }.toMap()
-        val marks = by.keys.toList().together { n -> once("marks ${l.habits.hashCode()}", n) { HomePage.marks(it, l.habits) }?.let { by.getValue(n) to it } }.toMap()
-        return marks to HomePage.records(l.habits, marks, today.minusDays(HomePage.DAYS - 1), today, targets)
+        val marks = by.keys.toList().together { n -> once("marks ${l.habits.hashCode()}", n) { Glance.marks(it, l.habits) }?.let { by.getValue(n) to it } }.toMap()
+        return marks to Glance.records(l.habits, marks, today.minusDays(Glance.DAYS - 1), today, targets)
     }
 
     /** Everything at a glance, and the pictures of what's on the go. */
-    fun home(month: YearMonth, today: LocalDate, targets: Map<String, Double>): Pair<HomePage, Map<String, Uri>> {
+    fun home(month: YearMonth, today: LocalDate, targets: Map<String, Double>): Pair<Glance, Map<String, Uri>> {
         val l = layout!!
         val going = l.dividers.filter { !it.archive && it.folder.isNotEmpty() && it.kind in listOf("crafts", "projects", "systems") }.flatMap { d ->
             val all = notes(d.folder)
@@ -500,16 +500,16 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val titles = titles().filter { it.shelf == "now" }
         // The days there are, once each: they say the habits, and what was written on this day.
         val days = notes(l.folder).mapNotNull { n -> l.dailyOf(n.path)?.takeIf { it <= today }?.let { it to n } }.toMap()
-        val first = today.minusDays(HomePage.DAYS - 1)
+        val first = today.minusDays(Glance.DAYS - 1)
         val by = days.entries.associate { (d, n) -> n to d }
         val marks = days.filterKeys { it >= first || YearMonth.from(it) == month }.values.toList()
-            .together { n -> once("marks ${l.habits.hashCode()}", n) { HomePage.marks(it, l.habits) }?.let { by.getValue(n) to it } }.toMap()
-        val before = HomePage.yearsBefore(today, days.keys.minOfOrNull { it.year } ?: today.year)
+            .together { n -> once("marks ${l.habits.hashCode()}", n) { Glance.marks(it, l.habits) }?.let { by.getValue(n) to it } }.toMap()
+        val before = Glance.yearsBefore(today, days.keys.minOfOrNull { it.year } ?: today.year)
             .mapNotNull { d -> days[d]?.let { n -> once("words", n, CalendarMonth::words)?.takeIf(String::isNotEmpty)?.let { Triple(d, n.path, it) } } }
-        return HomePage(
+        return Glance(
             titles + going.map { (n, p) -> Title(n.path, "project", "now", day = p.started) }, month,
-            marks.filterKeys { YearMonth.from(it) == month }.mapValues { (d, m) -> HomeDay(m.signs, HomePage.day(d, m, l.habits, targets)) },
-            HomePage.records(l.habits, marks, first, today, targets), before,
+            marks.filterKeys { YearMonth.from(it) == month }.mapValues { (d, m) -> HomeDay(m.signs, Glance.day(d, m, l.habits, targets)) },
+            Glance.records(l.habits, marks, first, today, targets), before,
         ) to pictures(titles.mapNotNull { t -> t.cover?.let { t.path to it } } + said)
     }
 
@@ -618,7 +618,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val ticked = l.habits.withIndex().filter { (_, x) -> x.property in h.habits && x.type == "checkbox" }
         val since = minOf(today.minusDays(6), today.withDayOfMonth(1))
         val near = if (ticked.isEmpty() && h.tasks.isEmpty()) emptyList() else notes(l.folder).filter { n -> l.dailyOf(n.path)?.let { it in since..today } == true }
-        val marks = if (ticked.isEmpty()) emptyMap() else near.together { n -> once("marks ${l.habits.hashCode()}", n) { HomePage.marks(it, l.habits) }?.let { l.dailyOf(n.path)!! to it } }.toMap()
+        val marks = if (ticked.isEmpty()) emptyMap() else near.together { n -> once("marks ${l.habits.hashCode()}", n) { Glance.marks(it, l.habits) }?.let { l.dailyOf(n.path)!! to it } }.toMap()
         // A task that is followed is counted as a habit with nothing of its own in the days.
         val followed = h.tasks.map { DayHabit(it, "", null, "checkbox", "any", "ticked", tasks = listOf(it)) }
         val ticks = if (followed.isEmpty()) emptyMap() else near.together { n -> once("followed ${h.tasks.hashCode()}", n) { t -> followed.map { DayNote.listed(t, it).toString() } }?.let { l.dailyOf(n.path)!! to it } }.toMap()
