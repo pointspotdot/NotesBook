@@ -58,6 +58,12 @@ internal interface Notebook {
     /** Does something in the vault off the main thread, and gives what came of it; null without a vault. */
     suspend fun <T> inVault(what: (DayVault) -> T): Result<T>?
 
+    /** The cards of this page, by their notes, in the order it opened with ([asOpened]). */
+    var cardOrder: List<String>
+
+    /** Draws the page. */
+    fun draw(v: Shown)
+
     /** Draws the page again, from where it was scrolled to. */
     fun redraw(v: Shown)
 

@@ -2,6 +2,8 @@
 package os.notesbook.health
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.Spanned
@@ -11,8 +13,12 @@ import android.text.style.ClickableSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import os.notesbook.health.log.Look
@@ -57,5 +63,30 @@ internal fun TextView.withLinks(): TextView = apply {
             MotionEvent.ACTION_CANCEL -> { down = null; false }
             else -> down != null
         }
+    }
+}
+
+/** A box to tick, its words, and what's said below them. */
+internal fun Notebook.boxRow(title: String, below: String?, checked: Boolean, belowColour: Int, /** The title with its links. */ said: CharSequence = title, /** Its pencil, when it can be changed. */ onEdit: (() -> Unit)? = null, /** Null for one that can't be ticked yet. */ onTick: ((Boolean) -> Unit)?) = context.run {
+    LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(if (below == null) 44 else 52)
+        clipChildren = false
+        val box = CheckBox(context).apply {
+            isChecked = checked
+            buttonTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(C.ok, edge))
+            contentDescription = title
+            isEnabled = onTick != null
+            setOnCheckedChangeListener { _, on -> onTick?.invoke(on) }
+        }
+        addView(box, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text("", 16f, if (checked) soft else C.text).apply { text = said; if (checked) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG }.withLinks())
+            below?.let { addView(text(it, 13f, belowColour)) }
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        onEdit?.let { edit -> addView(barButton(R.drawable.ic_edit, words.taskPen.change(title), edit).apply { setColorFilter(soft); scaleX = 0.8f; scaleY = 0.8f }, LinearLayout.LayoutParams(dp(48), dp(48))) }
+        if (onTick != null) setOnClickListener { box.isChecked = !box.isChecked }
     }
 }

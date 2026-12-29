@@ -273,6 +273,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val helpPage by lazy { HelpPage(this) }
     private val habitsPage by lazy { HabitsPage(this) }
     private val peoplePage by lazy { PeoplePage(this) }
+    private val projectsPage by lazy { ProjectsPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -300,8 +301,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { took -> if (took) keep(cameraUri(), photo = true) else cameraFile().delete() }
     private val gallery = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { photo -> keep(photo, photo = true) } }
     private val anyFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { file -> keep(file, photo = false) } }
-    /** The projects as their page opened with them. */
-    private var cardOrder: List<String> = emptyList()
+    override var cardOrder: List<String> = emptyList()
     /** Rows tapped that aren't in their note yet, and how many were tapped in all. */
     private var stepping = 0
     private var steps = 0
@@ -883,7 +883,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     // --- The page --------------------------------------------------------------------------------------------------------
 
-    private fun draw(v: Shown) {
+    override fun draw(v: Shown) {
         page.removeAllViews()
         titles.clear()
         contents.visibility = View.GONE
@@ -1108,7 +1108,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.month?.let { calendar(v, it) }
         v.crafts?.let { crafts(v, it) }
         v.recipes?.let { recipes(v, it) }
-        v.projects?.let { projects(v, it) }
+        v.projects?.let { projectsPage.show(v.divider, it) }
         v.issues?.let { issues(v, it) }
         v.games?.let { games(v, it) }
         v.spirit?.let { spirit(v, it) }
@@ -1607,14 +1607,14 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** What's on the go, with its row; what's waiting; what's finished; and the patterns. */
     private fun crafts(v: Notes, p: CraftsPage) {
         fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
-        keepOrder(p.projects.map { it.path })
-        val now = p.projects.filter { it.state == "now" }.sortedBy { cardOrder.indexOf(it.path) }
+        val inOrder = asOpened(p.projects) { it.path }
+        val now = inOrder.filter { it.state == "now" }
         heading(words.states.getValue("now"))
         if (now.isEmpty()) quiet(words.nothingOn)
         val list = asList(v.divider.folder)
         fun line(c: Craft) = page.addView(line(c.name, listOfNotNull(c.row?.takeIf(String::isNotEmpty)?.let { "${words.row} $it" }, aboutCraft(c).takeIf(String::isNotEmpty)).joinToString(" · "), "🧶", v.pictures[c.path], kindFill("making")) { open(c.path) }, column())
         for (c in now) if (list) line(c) else page.addView(craftCard(v.divider, c, v.pictures[c.path], whole = true) { open(c.path) }, column(10))
-        val waiting = p.projects.filter { it.state == "paused" || it.state == "other" }.sortedBy { cardOrder.indexOf(it.path) }
+        val waiting = inOrder.filter { it.state == "paused" || it.state == "other" }
         if (waiting.isNotEmpty() && folding("crafts-waiting", words.waiting, waiting.size))
             for (c in waiting) if (list) line(c) else page.addView(craftCard(v.divider, c, v.pictures[c.path], whole = false) { open(c.path) }, column(10))
         val finished = p.projects.filter { it.state == "finished" }
@@ -1664,9 +1664,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             }
         }
     }
-
-    /** The projects stay in the order the page opened with: one changed would go to the top, from under the finger. */
-    private fun keepOrder(paths: List<String>) { cardOrder = cardOrder + paths.filter { it !in cardOrder } }
 
     // --- Health -------------------------------------------------------------------------------------------------------------------
 
@@ -2104,32 +2101,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         for (a in h.coming) line(a, words.toAsk, a.questions)
         if (make != null) page.addView(Flow(this, dp(8)).apply { addView(pill(words.addAppointment, words.addAppointment) { make(v.divider, make) }) }, column(12))
         if (h.past.isNotEmpty() && folding("past-appointments", words.pastOnes, h.past.size, folds = true)) for (a in h.past) line(a, words.nextSteps, a.next)
-    }
-
-    // --- The projects -----------------------------------------------------------------------------------------------------------
-
-    /** What's on the go, what's waiting and what's finished, by the status in each note. */
-    private fun projects(v: Notes, all: List<Project>) {
-        if (all.isEmpty()) return quiet(words.noProjects)
-        keepOrder(all.map { it.path })
-        fun open(p: Project) = openToRead(v.divider, DayVault.Listed(p.path, 0))
-        fun cards(some: List<Project>) { for (p in some.sortedBy { cardOrder.indexOf(it.path) }) if (asList(v.divider.folder)) page.addView(line(p.name, listOfNotNull(p.leftOff.firstOrNull(), aboutProject(p).takeIf(String::isNotEmpty)).joinToString(" · "), null, null) { open(p) }, column()) else page.addView(projectCard(p) { open(p) }, column(10)) }
-        val now = all.filter { it.state == "now" }
-        heading(words.states.getValue("now"))
-        if (now.isEmpty()) quiet(words.nothingOn)
-        cards(now)
-        val waiting = all.filter { it.state == "paused" || it.state == "other" }
-        if (waiting.isNotEmpty() && folding("projects-waiting", words.waiting, waiting.size)) cards(waiting)
-        val finished = all.filter { it.state == "finished" }
-        if (finished.isNotEmpty() && folding("projects-finished", words.finishedOnes, finished.size, folds = true)) for (p in finished) page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-            taps(Color.TRANSPARENT, 8) { open(p) }
-            addView(text(p.name, 16f))
-            aboutProject(p).takeIf(String::isNotEmpty)?.let { addView(text(it, 13f, soft)) }
-        }, column())
     }
 
     // --- Linear's issues ------------------------------------------------------------------------------------------------------
@@ -2902,43 +2873,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         moreOf(v, "${g.folder} gm", words.forGm, g.gm.map { it to null }, ::open)
     }
 
-    private fun aboutProject(p: Project) = listOfNotNull(
-        p.category, if (p.state == "finished") p.finished?.let { words.finishedOn(shortDay(it)) } else p.started?.let { "${words.since} ${shortDay(it)}" },
-    ).filter(String::isNotEmpty).joinToString(" · ")
-
-    /** [onOpen]: null on the project's own page, which has its name at the top. */
-    private fun projectCard(p: Project, onOpen: (() -> Unit)?) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        // The name is easy to tap, up to the card's edge.
-        setPadding(dp(12), if (onOpen != null) dp(2) else dp(12), dp(12), dp(12))
-        // The task's box sits a little out of its row.
-        clipToPadding = false
-        clipChildren = false
-        background = shape(Color.TRANSPARENT, 10, line)
-        val about = aboutProject(p)
-        if (onOpen != null || about.isNotEmpty() || p.still != null) addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            if (onOpen != null) addView(text(p.name, 17f, face = Typeface.create("serif", Typeface.BOLD)))
-            if (about.isNotEmpty()) addView(text(about, 14f, soft), column(3))
-            p.still?.let { addView(text(words.still(it), 14f, C.warn), column(3)) }
-            onOpen?.let { minimumHeight = dp(48); taps(Color.TRANSPARENT, 8, onTap = it); setPadding(0, dp(10), 0, 0) }
-        }, column())
-        if (p.state != "finished") {
-            fun part(name: String) = addView(text(name, 13f, soft), column(10))
-            if (p.leftOff.isNotEmpty()) { part(words.leftOff); for (l in p.leftOff) addView(text(l, 15f), column(2)) }
-            p.update?.let { (day, what) -> part("${words.lastUpdate} · ${shortDay(day)}"); addView(text(what, 15f), column(2)) }
-            if (p.tasks > 0) part(words.tasksDone(p.done, p.tasks))
-            p.next?.let { (what, box) -> addView(boxRow(what, null, false, soft) { on -> change { it.tick(p.path, box, on) } }, column()) }
-        }
-        addView(Flow(this@MainActivity, dp(8)).apply {
-            val state = words.states[p.state] ?: p.status
-            addView(pill("$state ▾", "${words.status}: $state") { pickState(p.name, p.path, p.state) })
-            if (p.state != "finished") addView(pill(words.addUpdate, "${words.addUpdate.removePrefix("+ ")}: ${p.name}") { askUpdate(p.path) })
-        }, column(10))
-    }
-
-    private fun askUpdate(note: String) = LocalDate.now().let { today -> askCraft(note, words.whatDone, null, "") { text, said, pt -> Crafts.withUpdate(text, said, today, pt) } }
-
     private fun aboutCraft(c: Craft) = listOfNotNull(
         c.craft, c.tools, c.materials, c.forWhom.takeIf(String::isNotEmpty)?.let(words.forWhom),
         c.finished?.let { words.finishedOn(shortDay(it)) } ?: c.started?.let { "${words.since} ${shortDay(it)}" }, c.days.takeIf { it > 1 }?.let(words.daysOn),
@@ -2978,7 +2912,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 minHeight = dp(48)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 contentDescription = "${words.remember}: ${c.remember.ifEmpty { words.rememberWhat }}"
-                taps(Color.TRANSPARENT, 8, edge) { askCraft(c.path, words.remember, words.rememberWhat, c.remember, Crafts::withRemember) }
+                taps(Color.TRANSPARENT, 8, edge) { askLine(c.path, words.remember, words.rememberWhat, c.remember, Crafts::withRemember) }
             }, column(10))
         }
         c.update?.let { (day, what) -> addView(text("${words.lastUpdate} · ${shortDay(day)}", 13f, soft), column(10)); addView(text(what, 15f), column(2)) }
@@ -3019,9 +2953,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(file, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     } catch (e: Exception) { sayWhy(e) }
 
-    /** Whether what goes in the notes is in Portuguese: the vault's language, which can be other than the screens'. */
-    private fun isPt() = prefs.written?.let { it == "pt" } ?: (words.locale.language == "pt")
-
     /** The row between its two buttons. Each tap counts, even before the last one is in the note. */
     private fun rowCounter(c: Craft, row: String) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -3040,7 +2971,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             }
         }
         say()
-        shows.taps(Color.TRANSPARENT, 8) { askCraft(c.path, words.row, null, now, Crafts::withRow) }
+        shows.taps(Color.TRANSPARENT, 8) { askLine(c.path, words.row, null, now, Crafts::withRow) }
         addView(text(words.row, 15f, soft))
         addView(button("−", words.rowBack, -1), LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginStart = dp(12) })
         addView(shows, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -3060,25 +2991,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             }
             if (--stepping == 0) load()
         }
-    }
-
-    /** Asks for a line of a project's note, and writes it. */
-    private fun askCraft(note: String, title: String, hint: String?, now: String, with: (String, String, Boolean) -> String) {
-        val field = field().apply { this.hint = hint; setText(now); setSelection(now.length) }
-        ask(title, null, field) {
-            val said = field.text.toString()
-            val pt = isPt()
-            change { it.changeNote(note) { text -> with(text, said, pt) } }
-        }
-    }
-
-    private fun pickState(name: String, note: String, state: String) {
-        val all = words.states.keys.toList()
-        val pt = isPt()
-        AlertDialog.Builder(this).setTitle(name).setSingleChoiceItems(all.map(words.states::getValue).toTypedArray(), all.indexOf(state)) { dialog, i ->
-            dialog.dismiss()
-            if (all[i] != state) change { it.changeNote(note) { t -> if (state == "none") Games.withState(t, all[i], LocalDate.now(), pt) else Crafts.withState(t, all[i], LocalDate.now(), pt) } }
-        }.setNegativeButton(words.cancel, null).create().asPaper()
     }
 
     // The phone's own camera and gallery give the photo: this app asks for access to neither.
@@ -3474,7 +3386,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         week?.let { weekPage(v.path, it) }
         val craft = v.craft
         if (craft != null) page.addView(craftCard(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
-        v.project?.let { page.addView(projectCard(it, onOpen = null), column(10)) }
+        v.project?.let { page.addView(projectsPage.card(it, onOpen = null), column(10)) }
         v.recipe?.let { recipeTop(it, name) }
         linear?.let { l -> v.issue?.let { issueTop(l, it) } }
         if (v.photos.isNotEmpty() && v.recipe == null) page.addView(photoStrip(v.photos), column(12))
@@ -4120,45 +4032,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }, column(20))
     }
 
-    /** A heading that folds what's under it, and keeps it so; folded, it says how many are [left]. True: what's under it shows. */
-    private fun folding(key: String, name: String, left: Int, /** Whether it starts folded. */ folds: Boolean = false, /** With the choice of a list or cards. */ shows: Boolean = false, /** Said beside its name while it's open. */ says: String? = null): Boolean {
-        val turned = key in prefs.folded
-        val folded = turned != folds
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            if (says == null || folded) addView(text(name, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            else {
-                addView(text(name, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                addView(text(says, 14f, soft), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
-            }
-            if (folded && left > 0) addView(text("$left", 14f, face = Typeface.DEFAULT_BOLD).apply {
-                gravity = Gravity.CENTER
-                minWidth = dp(28)
-                setPadding(dp(9), dp(3), dp(9), dp(3))
-                background = shape(Color.TRANSPARENT, 14, edge)
-            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
-            // Points down when there is more to open, up when it can be closed.
-            addView(ImageView(this@MainActivity).apply {
-                setImageDrawable(getDrawable(R.drawable.ic_fold)?.mutate()?.apply { setTint(C.text) })
-                rotation = if (folded) 0f else 180f
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(30), dp(30)))
-            ViewCompat.setAccessibilityHeading(this, true)
-            contentDescription = if (folded && left > 0) "$name, $left" else if (says != null) "$name, $says" else name
-            ViewCompat.setStateDescription(this, if (folded) words.folded else words.unfolded)
-            taps(Color.TRANSPARENT, 8) {
-                prefs.folded = if (turned) prefs.folded - key else prefs.folded + key
-                shown?.let(::draw)
-            }
-        }
-        page.addView(top, column(14))
-        // Under the arrow, which stays at the edge as in every other part.
-        if (shows && !folded) page.addView(showAs(key), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
-        return !folded
-    }
-
     private fun day(d: Day) {
         val chips = Flow(this, dp(8))
         for (h in d.layout.habits) chips.addView(chip(d, h))
@@ -4377,29 +4250,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         // One whose list has no note here can only be given who it's with, today.
         val its = l ?: ListTask(t.id, DayNote.plain(t.title), "", t.list, null, t.checked, url = t.url, with = t.with).takeIf { d.date == LocalDate.now() && givesWho(it) }
         return taskRow(says.title, l?.list, t.list, listOfNotNull(WhoWith.names(says.with?.who)?.let(words.whoWith.and)), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = its?.takeIf { (it.changes || l == null) && !t.checked }?.let { { editTask(it) } }, url = t.url) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
-    }
-
-    /** A box to tick, its words, and what's said below them. */
-    private fun boxRow(title: String, below: String?, checked: Boolean, belowColour: Int, /** The title with its links. */ said: CharSequence = title, /** Its pencil, when it can be changed. */ onEdit: (() -> Unit)? = null, /** Null for one that can't be ticked yet. */ onTick: ((Boolean) -> Unit)?) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(if (below == null) 44 else 52)
-        clipChildren = false
-        val box = CheckBox(this@MainActivity).apply {
-            isChecked = checked
-            buttonTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(C.ok, edge))
-            contentDescription = title
-            isEnabled = onTick != null
-            setOnCheckedChangeListener { _, on -> onTick?.invoke(on) }
-        }
-        addView(box, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text("", 16f, if (checked) soft else C.text).apply { text = said; if (checked) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG }.withLinks())
-            below?.let { addView(text(it, 13f, belowColour)) }
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        onEdit?.let { edit -> addView(barButton(R.drawable.ic_edit, words.taskPen.change(title), edit).apply { setColorFilter(soft); scaleX = 0.8f; scaleY = 0.8f }, LinearLayout.LayoutParams(dp(48), dp(48))) }
-        if (onTick != null) setOnClickListener { box.isChecked = !box.isChecked }
     }
 
     // --- Media --------------------------------------------------------------------------------------------------------------
