@@ -101,8 +101,9 @@ any of them has a new version. Read what changed before merging it.
   a note's bold, links and boxes in `RichText.kt`, what folds in `Folding.kt`, what is shown as a list or as cards in
   `ListOrCards.kt`, a page's tabs in `Tabs.kt`, the fields a list is chosen by in `Filters.kt`, the covers in
   `Covers.kt`, a month's days in `Months.kt`, the status of what is on the go in `OnTheGo.kt`, how a day is said in
-  `Dates.kt`, what opens in another app in `OpenOutside.kt`, and what takes a note to its place in `Filing.kt`. What
-  needs no screen goes in `log/` or `ScreenText.kt`, with tests.
+  `Dates.kt`, picking a task's day in `DueOn.kt`, who something is with in `WhoPen.kt`, the names offered while one is
+  written in `Offers.kt`, what opens in another app in `OpenOutside.kt`, and what takes a note to its place in
+  `Filing.kt`. What needs no screen goes in `log/` or `ScreenText.kt`, with tests.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
   uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).

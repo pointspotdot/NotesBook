@@ -3,6 +3,10 @@ package os.notesbook.health
 
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Color
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.LinearLayout
 import os.notesbook.health.log.Chosen
 import os.notesbook.health.log.Divider
 import os.notesbook.health.log.Facts
@@ -46,6 +50,19 @@ internal fun Notebook.filters(d: Divider, facts: Facts, /** The order with nothi
 internal fun Context.filterPill(s: String, says: String, isOn: Boolean, onTap: () -> Unit) = pill(s, says, onTap).apply {
     isSelected = isOn
     if (isOn) { setTextColor(paper); taps(C.text, 22, null, onTap) }
+}
+
+/** Shows one part of a page alone, or all: its name and how many it has [left], after a [dot] of its colour. */
+internal fun Context.countButton(name: String, left: Int, on: Boolean, dot: Int? = null, onPick: () -> Unit) = LinearLayout(this).apply {
+    gravity = Gravity.CENTER_VERTICAL
+    minimumHeight = dp(44)
+    setPadding(dp(14), dp(8), dp(14), dp(8))
+    isSelected = on
+    contentDescription = if (left > 0) "$name, $left" else name
+    dot?.let { addView(dot(it), LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(7) }) }
+    addView(text(name, 15f, if (on) paper else C.text), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+    if (left > 0) addView(text("$left", 15f, if (on) paper else soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(7) })
+    taps(if (on) C.text else Color.TRANSPARENT, 22, if (on) null else edge, onPick)
 }
 
 /** Asks for one of these [answers], each with what it's called. */
