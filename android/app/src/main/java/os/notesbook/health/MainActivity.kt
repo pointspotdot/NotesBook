@@ -173,7 +173,6 @@ import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
 import os.notesbook.health.log.LinksHere
-import os.notesbook.health.log.Trash
 import java.io.File
 import java.text.Normalizer
 import java.time.Instant
@@ -190,11 +189,14 @@ import java.time.temporal.ChronoUnit
  * open divider and the list of them all: Today, and the vault's, whose notes are read, ticked and written here. The gear opens the settings and the health
  * data's sync (SyncActivity).
  */
-class MainActivity : ComponentActivity() {
+internal class MainActivity : ComponentActivity(), Notebook {
 
     private val prefs by lazy { Prefs(this) }
-    private var words = Words.EN
-    private lateinit var page: LinearLayout
+    override val context get() = this
+    override var words = Words.EN
+        private set
+    override lateinit var page: LinearLayout
+        private set
     private lateinit var plus: View
     private lateinit var tabs: LinearLayout
     private lateinit var paperScroll: ScrollView
@@ -211,8 +213,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var glass: View
     private lateinit var writeButtons: List<View>
 
-    /** What is on the page now: nothing is redrawn while it stays the same. */
-    private sealed interface Shown
     private object NoVault : Shown
     private object OldPc : Shown
     /** The search in all the notes: what it found comes to it by itself. */
@@ -224,8 +224,6 @@ class MainActivity : ComponentActivity() {
     private data class Helping(val linear: Boolean) : Shown
     /** What waits to be filed: in the vault's inbox (null without one), and in each area's. */
     private data class Inbox(val own: List<DayVault.Listed>?, val areas: List<DayVault.Waiting>) : Shown
-    /** The deleted notes. */
-    private data class Binned(val notes: List<Trash.Gone>) : Shown
     /** [makes]: whether the day's note can be made here. */
     private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
     private data class Day(val date: LocalDate, val note: String, val clock: String, val layout: DayLayout, val targets: Map<String, Double>, /** The name of its note, to go back to: null in Today. */ val from: String? = null,
@@ -282,8 +280,11 @@ class MainActivity : ComponentActivity() {
         fun whole(now: String) = day?.with(now) ?: now
     }
 
-    private var shown: Shown? = null
-    private var dividers: List<Divider> = emptyList()
+    override var shown: Shown? = null
+        private set
+    override var dividers: List<Divider> = emptyList()
+        private set
+    private val trashPage by lazy { TrashPage(this) }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
     /** How many notes wait to be filed, in all the inboxes; null when there is none. */
@@ -736,8 +737,7 @@ class MainActivity : ComponentActivity() {
         return Day(date, note, clock, layout, targets(vault, layout), from, if (from == null && date == LocalDate.now()) vault.waiting() ?: 0 else 0, if (date == LocalDate.now()) vault.listTasks() else emptyMap())
     }
 
-    /** Does something in the vault off the main thread, then shows the day as it is; `why` it couldn't be is said. */
-    private fun change(/** When it was. */ done: () -> Unit = {}, what: (DayVault) -> Unit) {
+    override fun change(done: () -> Unit, what: (DayVault) -> Unit) {
         val uri = prefs.vaultUri ?: return
         lifecycleScope.launch {
             val problem = withContext(Dispatchers.IO) { runCatching { what(DayVault(this@MainActivity, uri)) }.exceptionOrNull() }
@@ -748,6 +748,13 @@ class MainActivity : ComponentActivity() {
             // Drawn again even when nothing changed: a box ticked on the screen goes back to what the note says.
             shown = null
             load()
+        }
+    }
+
+    override fun <T : Any> look(what: (DayVault) -> T, then: (T) -> Unit) {
+        val uri = prefs.vaultUri ?: return
+        lifecycleScope.launch {
+            then(withContext(Dispatchers.IO) { runCatching { what(DayVault(this@MainActivity, uri)) } }.onFailure(::sayWhy).getOrNull() ?: return@launch)
         }
     }
 
@@ -918,8 +925,6 @@ class MainActivity : ComponentActivity() {
         dialog.asPaper()
     }
 
-    private fun title(d: Divider) = d.name.ifEmpty { words.loose }
-
     /** A divider's tab, hanging from the page. */
     private fun tab(label: String, fill: Int, colour: Int, here: Boolean, onTap: () -> Unit) = text(label, 15f, colour, if (here) Typeface.DEFAULT_BOLD else null).apply {
         gravity = Gravity.CENTER
@@ -969,7 +974,7 @@ class MainActivity : ComponentActivity() {
         if (v is Inbox) return inboxPage(v)
         if (v is Finding) return findPage()
         if (v is Helping) return helpPage(v)
-        if (v is Binned) return trashPage(v)
+        if (v is Binned) return trashPage.show(v)
         if (v is Habits) return habitsPage(v)
         (v as? Day)?.from?.let(::backTo)
         dateHeading((v as? Day)?.date ?: LocalDate.now())
@@ -1201,8 +1206,6 @@ class MainActivity : ComponentActivity() {
     }
 
     // --- The dividers: their notes ----------------------------------------------------------------------------
-
-    private fun title(s: String) = page.addView(text(s, 28f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) })
 
     /** What can and can't be done here, and why. */
     private fun limits(d: Divider) = page.addView(text(listOfNotNull(words.onlyRead.takeIf { (shown as? Notes)?.tasks?.lists.isNullOrEmpty() }, words.onPc[d.kind]).joinToString(" "), 14f, soft).apply {
@@ -1541,12 +1544,6 @@ class MainActivity : ComponentActivity() {
         }, column())
         addView(text(t.name, 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(5))
         below?.lines()?.forEach { addView(text(it, 12f, soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
-    }
-
-    /** "3 Dec", and the year when it's another. */
-    private fun shortDay(d: LocalDate): String {
-        val year = if (d.year == LocalDate.now().year) "" else " yyyy"
-        return d.format(DateTimeFormatter.ofPattern("d MMM$year", words.locale)).replace(".", "")
     }
 
     // --- The people -----------------------------------------------------------------------------------------------------------
@@ -2899,47 +2896,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // --- The trash ----------------------------------------------------------------------------------------------------------------
-
-    /** The deleted notes: each to read, and to put back where it was, or in a folder when that isn't known. */
-    private fun trashPage(v: Binned) {
-        val w = words.trash
-        title("🗑️ ${w.trash}")
-        quiet(if (v.notes.isEmpty()) "${w.empty} ${w.text}" else w.text)
-        some("trash", v.notes, 30, v) { few -> for (n in few) page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(10), dp(8), dp(10))
-            addView(text(n.name, 16f))
-            addView(text(n.was?.let { w.was(place(it.note.substringBeforeLast('/', "")), shortDay(it.at.atZone(java.time.ZoneId.systemDefault()).toLocalDate())) } ?: w.unknown, 13f, soft))
-            val back = if (n.was != null) w.back else w.backIn
-            addView(Flow(this@MainActivity, dp(8)).apply {
-                addView(pill(w.read, "${w.read}: ${n.name}") { readGone(n) })
-                addView(pill(back, "$back ${n.name}") { putBack(n) })
-            }, column(6))
-        }, column(4)) }
-    }
-
-    /** A folder as the person knows it: its section's name, and the folders in it. */
-    private fun place(folder: String) = if (folder.isEmpty()) words.loose else folder.split("/").let { f -> listOf(dividers.find { it.folder == f[0] }?.let(::title) ?: f[0]) + f.drop(1) }.joinToString(" / ")
-
-    private fun putBack(n: Trash.Gone) {
-        fun to(folder: String) {
-            var at = ""
-            change({ say(words.trash.isBack(at.substringAfterLast('/').dropLast(3), place(folder))) }) { at = it.restore(n, folder) }
-        }
-        if (n.was != null) to(n.was.note.substringBeforeLast('/', "")) else pickFolder(words.moves.moveTo(n.name), dividers.filter { it.folder.isNotEmpty() && !it.archive && it.kind != "tasks" }) { _, folder -> to(folder) }
-    }
-
-    private fun readGone(n: Trash.Gone) {
-        val uri = prefs.vaultUri ?: return
-        val w = words.trash
-        lifecycleScope.launch {
-            val says = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).trashedText(n.path) } }.onFailure(::sayWhy).getOrNull() ?: return@launch
-            if (shown !is Binned) return@launch
-            AlertDialog.Builder(this@MainActivity).setTitle(n.name).setMessage(says.trim().ifEmpty { w.blank }).setPositiveButton(if (n.was != null) w.back else w.backIn) { _, _ -> putBack(n) }.setNegativeButton(w.close, null).create().asPaper()
-        }
-    }
-
     // --- A week's review ----------------------------------------------------------------------------------------------------------
 
     private fun wholeWeek(v: Reading) = "week ${v.path}" in opened
@@ -3110,7 +3066,7 @@ class MainActivity : ComponentActivity() {
     // --- Runes, cards, the wheel of the year ----------------------------------------------------------------------------------
 
     /** The first few, and the rest when asked for. */
-    private fun <T> some(key: String, all: List<T>, few: Int, v: Shown, show: (List<T>) -> Unit) {
+    override fun <T> some(key: String, all: List<T>, few: Int, v: Shown, show: (List<T>) -> Unit) {
         val whole = key in opened || all.size <= few + 1
         if (all.isNotEmpty()) show(if (whole) all else all.take(few))
         if (!whole) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; redraw(v) }, column())
@@ -4230,13 +4186,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** First the section, then the folder in it. */
     private fun moveTo(v: Reading, name: String, moves: MoveLayout) {
         val here = v.path.substringBeforeLast('/', "")
         pickFolder(words.moves.moveTo(name), dividers.filter { !it.archive && moves.takes(it.folder) }, { moves.takes(it) && it != here }) { _, to -> askPc(v, MoveKind.MOVE, to) }
     }
 
-    private fun pickFolder(name: String, sections: List<Divider>, takes: (String) -> Boolean = { true }, onPick: (Divider, String) -> Unit) {
+    override fun pickFolder(name: String, sections: List<Divider>, takes: (String) -> Boolean, onPick: (Divider, String) -> Unit) {
         val uri = prefs.vaultUri ?: return
         val w = words.moves
         AlertDialog.Builder(this).setTitle(name).setItems(sections.map { d -> listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString("  ") }.toTypedArray()) { _, i ->
@@ -4595,8 +4550,6 @@ class MainActivity : ComponentActivity() {
         else -> null
     }
 
-    private fun longDay(date: LocalDate) = date.format(DateTimeFormatter.ofPattern(if (words.locale.language == "pt") "d 'de' MMMM 'de' yyyy" else "d MMMM yyyy", words.locale))
-
     private fun dateHeading(date: LocalDate) {
         val l = words.locale
         val weekday = date.format(DateTimeFormatter.ofPattern("EEEE", l)).replaceFirstChar { it.titlecase(l) }
@@ -4613,8 +4566,6 @@ class MainActivity : ComponentActivity() {
             taps(C.accent, 8, onTap = onTap)
         }, column(20))
     }
-
-    private fun heading(s: String) = page.addView(text(s, 18f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(26))
 
     /** A heading that folds what's under it, and keeps it so; folded, it says how many are [left]. True: what's under it shows. */
     private fun folding(key: String, name: String, left: Int, /** Whether it starts folded. */ folds: Boolean = false, /** With the choice of a list or cards. */ shows: Boolean = false, /** Said beside its name while it's open. */ says: String? = null): Boolean {
@@ -4654,8 +4605,6 @@ class MainActivity : ComponentActivity() {
         if (shows && !folded) page.addView(showAs(key), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
         return !folded
     }
-
-    private fun quiet(s: String) = page.addView(text(s, 15f, soft), column(8))
 
     private fun day(d: Day) {
         val chips = Flow(this, dp(8))

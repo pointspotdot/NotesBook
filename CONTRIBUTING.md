@@ -95,6 +95,10 @@ any of them has a new version. Read what changed before merging it.
   delete one, `typedialog.js` for another kind of project). These have `// @ts-check` and their types in comments:
   `test/pageTypes.test.ts` checks those in `tsconfig.page.json`, and `test/fakePage.ts` lets a test draw a page and
   click in it.
+- **The phone app's notebook** (`MainActivity.kt`) is being taken apart too, a page at a time: each goes to a class of
+  its own (`TrashPage.kt`), a `NotebookPage`, which asks the notebook only for what `Notebook.kt` says. The colours,
+  texts, buttons and windows all pages are made of are in `Pieces.kt`, and how a day is said in `Dates.kt`. What needs
+  no screen goes in `log/` or `ScreenText.kt`, with tests.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
   uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).

@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import os.notesbook.health.log.DataDay
 import os.notesbook.health.log.DataType
+import os.notesbook.health.log.Divider
 import os.notesbook.health.log.DayLog
 import os.notesbook.health.log.PhoneLayout
 
@@ -195,6 +196,13 @@ object ScreenText {
             if (n != 0) return n
         }
         return x.size - y.size
+    }
+
+    /** A folder as the person knows it: its section's name, and the folders in it; [loose]: what a note in none is in. */
+    fun place(folder: String, sections: List<Divider>, loose: String): String {
+        if (folder.isEmpty()) return loose
+        val (first, rest) = folder.split("/").let { it.first() to it.drop(1) }
+        return (listOf(sections.find { it.folder == first }?.name?.ifEmpty { loose } ?: first) + rest).joinToString(" / ")
     }
 
     /** Percent-encodes a URI query value as UTF-8 (letters, digits and -._~ stay; spaces become %20). */
