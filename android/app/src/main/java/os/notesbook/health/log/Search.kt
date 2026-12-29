@@ -42,7 +42,10 @@ object Search {
     }
 
     /** The note's own words around a place in its folded text. */
-    fun around(text: String, at: Int): String = nfc(text).let { it.substring((at - 40).coerceIn(0, it.length), (at + 100).coerceAtMost(it.length)) }.split { it.isWhitespace() }.joinToString(" ")
+    fun around(text: String, at: Int): String = nfc(text).let { it.substring((at - 40).coerceIn(0, it.length), (at + 100).coerceAtMost(it.length)) }.let(::wholeSigns).split { it.isWhitespace() }.joinToString(" ")
+
+    /** Without the half of an emoji that a cut left at either end. */
+    private fun wholeSigns(s: String) = s.drop(if (s.firstOrNull()?.isLowSurrogate() == true) 1 else 0).let { it.dropLast(if (it.lastOrNull()?.isHighSurrogate() == true) 1 else 0) }
 
     /** The ones with the words in the name first, then the last changed: each note's place and when it changed. */
     fun sorted(found: Map<String, Pair<Int, Long>>): List<String> = found.entries

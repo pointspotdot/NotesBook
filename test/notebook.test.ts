@@ -77,19 +77,22 @@ test('the search says the same as on the phone', async () => {
     ['B/pao 10.md', '', 200], ['B/pao 9.md', '', 200],
     ['Straße İx.md', 'Ünïcode ß · 日本 🎨 fim', 10],
     ['Loose.md', 'cafe\u0301 com leite', 5],
+    // An emoji where the words around are cut, at each end.
+    ['Mended.md', `🔨${'b'.repeat(38)} remendo ${'c'.repeat(91)}🔨 fim`, 3],
   ];
   for (const [note, text, ago] of notes) await write(note, text, ago);
   // Two that changed at the same moment go by their names.
   const at = new Date(Date.UTC(2020, 0, 1));
   for (const n of ['B/pao 10.md', 'B/pao 9.md']) await fs.utimes(path.join(vault, n), at, at);
   const cases = [];
-  for (const q of ['pao', 'PÃO forma', 'forma pao de', 'sabado farinha', 'café', 'strasse', 'straße', 'ix', '日本 fim', 'unicode', 'nada disto', '  ']) {
+  for (const q of ['pao', 'PÃO forma', 'forma pao de', 'sabado farinha', 'café', 'strasse', 'straße', 'ix', '日本 fim', 'unicode', 'nada disto', '  ', 'remendo']) {
     cases.push({ q, found: (await nb.search(c, q)).map((f) => ({ note: f.note, around: f.around ?? '' })) });
   }
   const now = { notes: notes.map(([note, text, ago]) => ({ note, text, changed: 1000 - ago })), cases };
   const file = new URL('./fixtures/search.json', import.meta.url);
   if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, `${JSON.stringify(now, null, 1)}\n`);
   assert.deepEqual(now, JSON.parse(await fs.readFile(file, 'utf8')));
+  assert.equal(cases.at(-1)!.found[0].around, `${'b'.repeat(38)} remendo ${'c'.repeat(91)}`);
   assert.deepEqual(cases[0].found.map((f) => f.note), ['A/Pão de forma.md', 'B/pao 9.md', 'B/pao 10.md', 'B/C/Forma nova.md', 'A/Compras.md']);
 });
 
