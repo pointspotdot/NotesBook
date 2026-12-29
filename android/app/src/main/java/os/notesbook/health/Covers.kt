@@ -38,7 +38,7 @@ internal fun Notebook.covers(pictures: Map<String, Uri>, key: String, all: List<
     val across = (wide / 125).coerceIn(3, 6)
     val some = if (key in opened || all.size <= across * rows) all else all.take(across * rows)
     for (line in some.chunked(across)) page.addView(LinearLayout(this).apply {
-        for (i in 0 until across) addView(line.getOrNull(i)?.let { cover(pictures, it, wide / across, says, open) } ?: View(context), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(10) })
+        for (i in 0 until across) addView(line.getOrNull(i)?.let { cover(pictures, it, wide / across, says, open) } ?: gap(), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(10) })
     }, column(10))
     if (some.size < all.size) page.addView(row("${words.showAll} (${all.size})", C.accent) { opened += key; shown?.let(::redraw) }, column())
 }

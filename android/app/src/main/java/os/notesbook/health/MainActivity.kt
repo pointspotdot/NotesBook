@@ -2170,7 +2170,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             else if (group.isNotEmpty()) page.addView(text(group, 14f, soft).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14))
             val across = (resources.configuration.screenWidthDp / 90).coerceIn(4, 8)
             for (line in all.chunked(across)) page.addView(LinearLayout(this).apply {
-                for (i in 0 until across) addView(line.getOrNull(i)?.let { tile(v, it, open) } ?: View(this@MainActivity), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(8) })
+                for (i in 0 until across) addView(line.getOrNull(i)?.let { tile(v, it, open) } ?: gap(), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(8) })
             }, column(8))
         }
         if (d.all.any { it.days > 0 }) quiet(w.count)

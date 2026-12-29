@@ -60,7 +60,7 @@ internal class RecipesPage(notebook: Notebook) : NotebookPage(notebook) {
         fun open(r: Recipe) = openToRead(d, DayVault.Listed(r.path, 0))
         if (list) for (r in some) page.addView(line(r.name, listOfNotNull(r.about.takeIf(String::isNotEmpty), r.rating?.let("★"::repeat)).joinToString(" · "), sign, pictures[r.path], kindFill("making")) { open(r) }, column())
         else for (row in some.chunked(across)) page.addView(LinearLayout(this).apply {
-            for (i in 0 until across) addView(row.getOrNull(i)?.let { r -> card(r, sign, pictures[r.path], wide / across) { open(r) } } ?: View(context),
+            for (i in 0 until across) addView(row.getOrNull(i)?.let { r -> card(r, sign, pictures[r.path], wide / across) { open(r) } } ?: gap(),
                 LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(12) })
         }, column(10))
         if (some.size < its.size) page.addView(row("${words.showAll} (${its.size})", C.accent) { opened += key; shown?.let(::redraw) }, column())

@@ -23,6 +23,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
 
@@ -73,6 +74,9 @@ internal fun Context.under(colour: Int) = InsetDrawable(object : ColorDrawable(c
 internal fun Context.stripe(colour: Int, width: Int) = InsetDrawable(object : ColorDrawable(colour) {
     override fun setBounds(left: Int, top: Int, right: Int, bottom: Int) = super.setBounds(left, top, left + dp(width), bottom)
 }, 0)
+
+/** An empty place in a row of cards. A plain View there would grow down to the foot of a page that fits on the screen, and push the rest out of it. */
+internal fun Context.gap() = Space(this)
 
 internal fun Context.dot(colour: Int) = View(this).apply { background = shape(colour, 5); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
 
