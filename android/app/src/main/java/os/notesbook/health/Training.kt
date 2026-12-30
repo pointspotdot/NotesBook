@@ -116,18 +116,22 @@ internal class Training(notebook: Notebook, private val typed: TypedBoxes) : Not
         addView(text(day, 13f, soft))
         addView(text(w.title.ifEmpty { words.aWorkout }, 17f, face = Typeface.create("serif", Typeface.BOLD)), column(1))
         if (!log) return@apply
+        val energy = text(words.energy, 15f, soft)
+        // The five numbers and the margins take the rest: on a narrow phone, or with large letters, the word goes above them.
+        val above = resources.displayMetrics.widthPixels - dp(334) < energy.paint.measureText(words.energy)
+        if (above) addView(energy, column(8))
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(text(words.energy, 15f, soft), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            if (!above) addView(energy, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             for (n in 1..5) addView(text("$n", 16f, if (n <= (w.energy ?: 0)) C.onAccent else C.text, Typeface.DEFAULT_BOLD).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "${words.energy} $n/5"
                 isSelected = n == w.energy
                 // The same one again takes it out.
                 taps(if (n <= (w.energy ?: 0)) C.accent else Color.TRANSPARENT, 22, if (n <= (w.energy ?: 0)) null else edge) { changeWorkout(w, energy = if (n == w.energy) 0 else n) }
-            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
-        }, column(8))
+            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = if (above && n == 1) 0 else dp(6) })
+        }, column(if (above) 4 else 8))
         joins(w, h)?.let { addView(it, column(10)) }
         addView(typed.box("${w.date} ${w.n ?: 0}", words.howItWent, w.words, true) { v, says -> v.changeWorkout(w.date, w.n ?: 0, null, says, w.words, LocalDate.now()) }, column(10))
     }
