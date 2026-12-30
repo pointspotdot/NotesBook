@@ -179,7 +179,7 @@ export async function syncPeriod(ctx: RefreshContext, warnings: string[]): Promi
           await ctx.saveState?.();
         }
         await google.insertEvent(account, cal.id, { id: made[start], title: cal.period, when: { allDay: true, date: start, endDate: addDays(end, 1) }, location: '' });
-      } else if (change.to) await google.moveEvent(account, cal.id, change.id, { date: change.to.start, endDate: addDays(change.to.end, 1) });
+      } else if (change.to) await google.changeEvent(account, cal.id, change.id, { when: { allDay: true, date: change.to.start, endDate: addDays(change.to.end, 1) } });
       else await google.deleteEvent(account, cal.id, change.id);
     }
     if (changes.length) log.info(`Updated the period in the calendar "${cal.name}"`);

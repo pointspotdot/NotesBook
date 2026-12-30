@@ -183,6 +183,26 @@ location: Square Clinic
 ---
 ```
 
+## Workouts in the calendar
+
+Your workouts can go to a Google calendar, planned and done. On the **Calendars** screen, under **Workouts**, choose the
+calendar and what the events start with, like `Workout:` or an emoji. It can be the same calendar as the appointments' or
+the period's. Google then asks you to let NotesBook add events: **Settings → Accounts → Google → Accounts**, **Grant
+permission**. It only goes one way: nothing in the calendar changes your notes.
+
+- **Planned:** the workouts of the [training plan](notebook.md#health) that have days, for the next two weeks. With an hour
+  in the plan (`### Monday, Thursday 18:30 · Legs`, or `18:30–19:30`) the event is at that hour, for one hour unless you say
+  when it ends; without one, it takes the whole day. Change the plan, and the events to come follow.
+- **Done:** a planned workout gets a **✓** once it is in the training log. Done on another day of the week, its event moves
+  there. Joined to what the phone recorded, it has the hours the phone says. One you didn't do stays as planned.
+- **Not from the plan:** what the phone recorded in the last seven days, with its hours, from 30 minutes on (choose another
+  number there), and what you wrote in the training log on days when the phone recorded nothing.
+- **What you change in the calendar stays:** an event you move is only moved again if its plan changes or the workout is
+  done at another time. One you delete isn't made again, unless you do that workout after all.
+
+It happens at the PC's next refresh. Only the workout's name and its day or hours go to Google, never the exercises, the
+energy or your words. In Obsidian, write the plan in the routines' note and the workouts in the training log, as always.
+
 ## Quick capture
 
 A new note in the inbox, without opening Obsidian first:

@@ -212,7 +212,9 @@ in Obsidian. The one used last comes first.
   everywhere, and keeps the days in your notes.
 - **Training plan:** **+ Workout** gives a workout its days of the week and its exercises. **I did this workout** puts it
   in the training log, with the exercises to correct there. The plan is in the routines' note, so you can also write it
-  in Obsidian: under **Current**, a heading like `### Monday, Thursday · Legs` and an exercise on each line. For a plan
+  in Obsidian: under **Current**, a heading like `### Monday, Thursday · Legs` and an exercise on each line. An hour after
+  the days is optional (`### Monday, Thursday 18:30 · Legs`), for the plan
+  [in your calendar](how-it-works.md#workouts-in-the-calendar). For a plan
   that changes every few weeks, see [A training plan in blocks](#a-training-plan-in-blocks).
 - **The month:** each day with its workouts, steps and sleep. For each workout, choose the energy from 1 to 5 and write
   how it went: it goes to the training log.

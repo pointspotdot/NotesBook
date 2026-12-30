@@ -419,11 +419,12 @@ const weekdays = () => [1, 2, 3, 4, 5, 6, 0].map((d) => ({ d, long: new Date(202
 function workoutForm({ folder, again }, label, x, at) {
   const name = input(w.workoutName, { maxlength: 80, value: x?.name ?? '' });
   const boxes = weekdays().map(({ d, long }) => ({ d, box: el('input', { type: 'checkbox', value: String(d), checked: Boolean(x?.days.includes(d)) }), long }));
+  const time = input(w.planHour, { maxlength: 13, value: x?.time ?? '' });
   const exercises = el('textarea', { rows: 5, maxlength: 5000, 'aria-label': w.exercisesHint, placeholder: w.exercisesHint, value: x?.exercises.join('\n') ?? '' });
   const made = asking(label, async () => {
-    await ask('/api/notebook/plan', { divider: folder, ...(x ? { at, was: x.name } : {}), name: name.value, days: boxes.filter(({ box }) => box.checked).map(({ d }) => d), exercises: exercises.value });
+    await ask('/api/notebook/plan', { divider: folder, ...(x ? { at, was: x.name } : {}), name: name.value, days: boxes.filter(({ box }) => box.checked).map(({ d }) => d), time: time.value.trim(), exercises: exercises.value });
     await again();
-  }, name, el('fieldset', { class: 'day-boxes' }, el('legend', { class: 'soft small', text: w.planDays }), boxes.map(({ box, long }) => el('label', { class: 'day-box' }, box, el('span', { text: long.slice(0, 3), title: long })))), exercises,
+  }, name, el('fieldset', { class: 'day-boxes' }, el('legend', { class: 'soft small', text: w.planDays }), boxes.map(({ box, long }) => el('label', { class: 'day-box' }, box, el('span', { text: long.slice(0, 3), title: long })))), time, exercises,
   x ? el('button', { type: 'button', class: 'button', text: w.takeOut, on: { click: async () => {
     try {
       await ask('/api/notebook/plan', { divider: folder, at, was: x.name, remove: true });
@@ -447,7 +448,7 @@ function plannedRow(page, x, at) {
   const short = (day) => day.replace(/-feira$/, '');
   const names = x.days.map((d) => short(weekdays().find((y) => y.d === d)?.long ?? '')).join(', ');
   return el('li', { class: x.done ? 'done' : '' }, el('details', { open: now },
-    el('summary', {}, el('span', { class: 'plan-sign', 'aria-hidden': 'true', text: x.done ? '✓' : '○' }), el('span', { class: 'plan-name' }, el('strong', { text: x.name }), el('span', { class: 'soft small', text: capital(names || w.anyDay) })),
+    el('summary', {}, el('span', { class: 'plan-sign', 'aria-hidden': 'true', text: x.done ? '✓' : '○' }), el('span', { class: 'plan-name' }, el('strong', { text: x.name }), el('span', { class: 'soft small', text: [capital(names || w.anyDay), x.time].filter(Boolean).join(' · ') })),
       x.done ? el('span', { class: 'soft small', text: [w.doneOn(short(localDay(x.done.date).toLocaleDateString(locale(), { weekday: 'long' }))), x.done.energy && `${w.energy.toLowerCase()} ${x.done.energy}/5`].filter(Boolean).join(' · ') }) : null),
     x.exercises.length ? saidLines(x.exercises.map((e) => el('li', { text: e }))) : el('p', { class: 'soft', text: w.noExercises }),
     el('div', { class: 'plan-does' }, did, change.button), change.form, change.wrong));

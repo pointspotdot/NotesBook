@@ -40,8 +40,8 @@ ao projeto. Podem ainda aplicar-se quando a conta do Workspace inicia sessão: v
   - `https://www.googleapis.com/auth/calendar.events.readonly` (ler os teus eventos)
   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` (a lista dos teus calendários, para as
     definições)
-  - `https://www.googleapis.com/auth/calendar.events` (criar eventos), só se quiseres as consultas ou o
-    período num calendário
+  - `https://www.googleapis.com/auth/calendar.events` (criar eventos), só se quiseres as consultas, o
+    período ou os treinos num calendário
   - `https://www.googleapis.com/auth/tasks` (ler as tuas tarefas, marcá-las e desmarcá-las, criá-las e editá-las)
 - **Audience → Test users:** junta cada conta Google com que vais iniciar sessão. Isto conta enquanto a app estiver em
   "Testing" (vê o passo 5).

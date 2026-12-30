@@ -216,7 +216,9 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
   ficam nas tuas notas.
 - **Plano de treinos:** **+ Treino** dá a um treino os dias da semana e os exercícios. **Fiz este treino** põe-no no
   registo de treinos, com os exercícios para corrigires lá. O plano fica na nota das rotinas, por isso também o podes
-  escrever no Obsidian: em **Atual**, um título como `### Segunda, Quinta · Pernas` e um exercício em cada linha. Para um
+  escrever no Obsidian: em **Atual**, um título como `### Segunda, Quinta · Pernas` e um exercício em cada linha. A
+  hora a seguir aos dias é opcional (`### Segunda, Quinta 18:30 · Pernas`), para teres o plano
+  [no calendário](how-it-works.md#os-treinos-no-calendário). Para um
   plano que muda de poucas em poucas semanas, vê [Um plano de treinos em blocos](#um-plano-de-treinos-em-blocos).
 - **O mês:** cada dia com os treinos, os passos e o sono. Em cada treino, escolhe a energia de 1 a 5 e escreve como correu:
   vai para o registo de treinos.

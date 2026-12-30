@@ -85,6 +85,7 @@ ecrã**, no topo de um ecrã, tem a explicação dele. A página **Hoje** do cad
   No topo, **Consultas** é o calendário para onde vão as consultas do separador da saúde, e o prefixo dos eventos delas:
   vê [As consultas no calendário](how-it-works.md#as-consultas-no-calendário). Com o ciclo ligado, **Período** é o
   calendário onde estão os dias dele, e o título dos eventos: vê [O período no calendário](how-it-works.md#o-período-no-calendário).
+  **Treinos** é o calendário para onde vão os teus treinos: vê [Os treinos no calendário](how-it-works.md#os-treinos-no-calendário).
 - **Tarefas:** por baixo do título de cada conta (que se fecha, como em Calendários), o interruptor **Tarefas** e as
   listas de tarefas dela: sincronizada ou não, a etiqueta (`#gtask/<tag>`), a nota, e se se repete. Com as tarefas
   desligadas, as tarefas da conta não estão na agenda e nada é enviado para as listas dela. **Sincronizar listas

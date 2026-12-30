@@ -86,6 +86,27 @@ export function parsePhoneLog(text: string): Map<string, PhoneDay> {
   return days;
 }
 
+/** A workout with when it began and ended (ms). */
+export interface TimedWorkout extends Workout {
+  from: number;
+  to: number;
+}
+
+/** The workouts of each day in a phone log that say their hours. */
+export function parseTimedWorkouts(text: string): Map<string, TimedWorkout[]> {
+  const days = new Map<string, TimedWorkout[]>();
+  let date = '';
+  for (const line of text.split(/\r?\n/)) {
+    if (/^#{1,6}[ \t]/.test(line)) date = /^###[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/.exec(line)?.[1] ?? '';
+    const w = date && WORKOUT.exec(line);
+    if (!w) continue;
+    const [h, m] = line.slice(2).split(':').map((n) => Number.parseInt(n, 10));
+    const from = new Date(`${date}T00:00`).setHours(h, m);
+    days.set(date, [...(days.get(date) ?? []), { name: w[1], app: w[2], minutes: Number(w[3]), from, to: from + Math.max(1, Number(w[3])) * 60_000 }]);
+  }
+  return days;
+}
+
 /** One day in a data file: its summaries (e.g. { duration: 7.42 }), or null for "no data". */
 export type DataDay = Partial<Record<Summary, number>> | null;
 

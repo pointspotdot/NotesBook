@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { NoteState } from './agenda.ts';
 import { addDays } from './dates.ts';
 import { type EventNoteState, pruneEventNotes } from './eventNotes.ts';
+import type { SentWorkout } from './workoutCalendar.ts';
 import type { TaskSyncState } from './tasks/sync.ts';
 import { pruneWho, type WhoStore } from './whoWith.ts';
 
@@ -42,6 +43,8 @@ export interface State {
    * the events asked for and not seen there yet, by first day, and when it was last read as far as the cycle goes.
    */
   periodEvents?: { of: string; days: string[]; made: Record<string, string>; at?: string };
+  /** The workouts' events (workoutCalendar.ts): in which calendar, and what was last sent of each. */
+  workoutEvents?: { of: string; sent: Record<string, SentWorkout> };
   /** Who the tasks and the events are with (whoWith.ts). */
   who?: WhoStore;
   /** The next events that repeat with someone (whoAhead.ts): what they were asked for, and when. */

@@ -36,8 +36,8 @@ project itself. They may still apply when the Workspace account signs in: see st
 - **Data access (scopes):** add these:
   - `https://www.googleapis.com/auth/calendar.events.readonly` (read your events)
   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` (the list of your calendars, for the settings page)
-  - `https://www.googleapis.com/auth/calendar.events` (add events), only if you want your appointments or your
-    period in a calendar
+  - `https://www.googleapis.com/auth/calendar.events` (add events), only if you want your appointments, your
+    period or your workouts in a calendar
   - `https://www.googleapis.com/auth/tasks` (read your tasks, tick and untick them, add and edit them)
 - **Audience → Test users:** add each Google account you'll sign in with. This matters while the app is in
   "Testing" (see step 5).

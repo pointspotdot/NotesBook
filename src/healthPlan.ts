@@ -5,6 +5,8 @@
 //   ### Monday, Thursday · Legs
 //   - Squats · 3 × 10 · 20 kg
 //
+// After the days there may be an hour, or when it begins and ends: "Monday, Thursday 18:30–19:30 · Legs".
+//
 // A workout done from the plan goes in the training log, like any other.
 //
 // A plan in blocks has the ones to come under "Next blocks", each a heading with its workouts one level below:
@@ -27,6 +29,8 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
 export interface PlanWorkout {
   /** The days of the week it's for, 0 Sunday to 6 Saturday; none: any day. */
   days: number[];
+  /** "18:30", or "18:30–19:30"; only with days. */
+  time?: string;
   name: string;
   exercises: string[];
 }
@@ -39,11 +43,22 @@ function weekday(word: string): number {
 
 const HEADING = /^#{3,6}\s+(.*?)\s*#*\s*$/;
 
-function headed(title: string): Pick<PlanWorkout, 'days' | 'name'> {
+const HOURS = /\s+(\d{1,2})[:h](\d{2})?(?:[–—-](\d{1,2})[:h](\d{2})?)?$/i;
+/** "18h30-19:30" → "18:30–19:30"; undefined when it isn't an hour. */
+function hoursOf(text: string): string | undefined {
+  const m = HOURS.exec(` ${text.trim()}`);
+  if (!m || m.index) return undefined;
+  const all = [[m[1], m[2]], ...(m[3] ? [[m[3], m[4]]] : [])].map(([h, min]) => [Number(h), Number(min ?? 0)]);
+  if (all.some(([h, min]) => h > 23 || min > 59)) return undefined;
+  return all.map(([h, min]) => `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`).join('–');
+}
+
+function headed(title: string): Pick<PlanWorkout, 'days' | 'time' | 'name'> {
   const [first, ...rest] = title.split(/\s+[·-]\s+/);
-  const days = first.split(/\s*(?:,|\/|\+|\band\b|\be\b)\s*/i).filter(Boolean).map(weekday);
+  const time = hoursOf(HOURS.exec(first)?.[0] ?? '');
+  const days = (time ? first.replace(HOURS, '') : first).split(/\s*(?:,|\/|\+|\band\b|\be\b)\s*/i).filter(Boolean).map(weekday);
   if (!days.length || days.includes(-1)) return { days: [], name: title };
-  return { days: [...new Set(days)], name: rest.join(' · ') || title };
+  return { days: [...new Set(days)], ...(time ? { time } : {}), name: rest.join(' · ') || title };
 }
 
 /** The workouts, each with the lines it takes. */
@@ -77,7 +92,11 @@ export function planSet(text: string, body: any, language: Config['language']): 
   const days = [...new Set((Array.isArray(body?.days) ? body.days : []).map(Number).filter((d: number) => Number.isInteger(d) && d >= 0 && d <= 6))] as number[];
   days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
   const exercises = (typeof body?.exercises === 'string' ? body.exercises.split(/\r?\n/) : []).slice(0, 60).map((l: string) => oneLine(l.replace(/^\s*[-*+]\s+/, '')).replaceAll('%%', '%')).filter(Boolean);
-  const title = `### ${days.length ? `${days.map((d) => DAYS[language === 'pt' ? 'pt' : 'en'][d]).join(', ')} · ` : ''}${name}`;
+  // Without one said, the hour it has stays: the phone's form doesn't ask for it.
+  const time = body?.time === undefined ? old?.time : hoursOf(String(body.time));
+  if (body?.time && !time) throw new NoteError('Write the hour like 18:30, or 18:30–19:30.');
+  if (body?.time && !days.length) throw new NoteError('Choose the days for that hour.');
+  const title = `### ${days.length ? `${days.map((d) => DAYS[language === 'pt' ? 'pt' : 'en'][d]).join(', ')}${time ? ` ${time}` : ''} · ` : ''}${name}`;
   if (old) {
     // What isn't an exercise (a sentence about the workout) stays, before them.
     const kept = lines.slice(old.from + 1, old.to).filter((l) => l.trim() && !/^\s*(?:[-*+]|\d+[.)])\s+/.test(l));
