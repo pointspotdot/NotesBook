@@ -106,10 +106,11 @@ any of them has a new version. Read what changed before merging it.
   day or an hour in `DayPicker.kt` and a task's in `DueOn.kt`, who something is with in `WhoPen.kt`, the names offered
   while one is written in `Offers.kt`, what opens in another app in `OpenOutside.kt`, the photos and files put in a note
   in `Attachments.kt`, what the + adds in `PlusButton.kt`, what makes a note in `NewNotes.kt` and takes it to its place
-  in `Filing.kt`, and a box with a name and what is written of it in `TypedBox.kt`. What a section has to show is said
-  in `Shown.kt`. A day is `DayPage.kt`. A note's own page is `ReadingPage.kt`, with what it says in `NoteBody.kt`, its
-  fields in `NoteTop.kt`, its menu in `NoteMenu.kt` and what the vault says of it in `AboutNote.kt`; it is written in
-  `WritingPage.kt`. What needs no screen goes in `log/` or `ScreenText.kt`, with tests.
+  in `Filing.kt`, and a box with a name and what is written of it in `TypedBox.kt`. What each page shows is read from
+  the vault in `VaultReader.kt`, and what a section has is said in `Shown.kt`. A day is `DayPage.kt`. A note's own page
+  is `ReadingPage.kt`, with what it says in `NoteBody.kt`, its fields in `NoteTop.kt`, its menu in `NoteMenu.kt` and
+  what the vault says of it in `AboutNote.kt`; it is written in `WritingPage.kt`. What needs no screen goes in `log/` or
+  `ScreenText.kt`, with tests.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
   uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).

@@ -37,28 +37,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import os.notesbook.health.log.NoteFilters
 import os.notesbook.health.log.Attached
-import os.notesbook.health.log.Recipes
 import os.notesbook.health.log.DayHabit
-import os.notesbook.health.log.Search
 import os.notesbook.health.log.Glance
-import os.notesbook.health.log.DayLayout
 import os.notesbook.health.log.Help
-import os.notesbook.health.log.Issues
-import os.notesbook.health.log.LinearLayout as Linear
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Rich
-import os.notesbook.health.log.DayTaskList
-import os.notesbook.health.log.DayText
-import os.notesbook.health.log.Games
 import os.notesbook.health.log.Make
 import os.notesbook.health.log.Divider
-import os.notesbook.health.log.NoteFields
-import os.notesbook.health.log.NoteText
 import os.notesbook.health.log.Contents
 import os.notesbook.health.log.Refused
-import os.notesbook.health.log.Shelf
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
@@ -86,6 +74,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         private set
     override var dividers: List<Divider> = emptyList()
         private set
+    private val reader: VaultReader by lazy { VaultReader(this, ::monthOf) { tasksPage.ticked.toSet() } }
     private val trashPage by lazy { TrashPage(this) }
     private val filing by lazy { Filing(this) }
     private val inboxPage by lazy { InboxPage(this, filing) }
@@ -105,7 +94,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         tasksPage.only = list.note
     } }
     private val issuesPage by lazy { IssuesPage(this) }
-    private val tasksPage by lazy { TasksPage(this) { syncedLists } }
+    private val tasksPage by lazy { TasksPage(this) { reader.lists } }
     private val weekPage by lazy { WeekPage(this, ::openFrom) { tasksPage.line(it, dated = true, late = true) } }
     private val homePage by lazy { HomePage(this) }
     private val calendarPage by lazy { CalendarPage(this) }
@@ -114,7 +103,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val writingPage by lazy { WritingPage(this, { writer }, { topBar.showContents(it) }) { shown = it } }
     private val aboutNote by lazy { AboutNote(this) }
     private val readingPage by lazy {
-        ReadingPage(this, noteBody, noteTop, noteMenu, aboutNote, filing, weekPage, craftsPage, projectsPage, recipesPage, issuesPage, tasksPage, { linear }, ::openFrom, ::dayPill)
+        ReadingPage(this, noteBody, noteTop, noteMenu, aboutNote, filing, weekPage, craftsPage, projectsPage, recipesPage, issuesPage, tasksPage, { reader.linear }, ::openFrom, ::dayPill)
     }
     private val noteMenu by lazy {
         NoteMenu(this, noteTop, addPhoto = { attachments.ask(it.path, if (it.craft != null) Goes.PHOTOS else Goes.END, file = false) }, addFile = { attachments.ask(it.path, Goes.END, photo = false) },
@@ -132,15 +121,9 @@ internal class MainActivity : ComponentActivity(), Notebook {
             find = ::find, refresh = { lifecycleScope.launch { shown = null; load() } }, settings = ::settings,
             time = { writingPage.writeTime() }, attach = { attachments.noteBeingWritten()?.let { attachments.ask(it, Goes.TEXT) } }, stop = { writingPage.stop() }, save = { writingPage.save() }))
     }
-    private val sectionTabs by lazy { SectionTabs(this, { waits }, { paperScroll.smoothScrollTo(0, 0) }, ::find) { help() } }
+    private val sectionTabs by lazy { SectionTabs(this, { reader.waits }, { paperScroll.smoothScrollTo(0, 0) }, ::find) { help() } }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
-    /** The synced lists in the settings' order, which gives each its colour. */
-    @Volatile private var syncedLists: List<DayTaskList> = emptyList()
-    /** How many notes wait to be filed, in all the inboxes; null when there is none. */
-    @Volatile private var waits: Int? = null
     private var waitsSaid: Int? = null
-    /** Linear's teams and states, as the PC says them; null without it. */
-    @Volatile private var linear: Linear? = null
 
     override var place = Place()
         private set
@@ -260,14 +243,14 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    // --- Reading the day ------------------------------------------------------------------------------------------
+    // --- What is on the page --------------------------------------------------------------------------------------
 
     private suspend fun load() {
         // What is being written isn't read again: it is joined with the note when it's saved.
         if (place.writing && shown is Writing) return
         val at = place
         val before = steps
-        val (next, all) = withContext(Dispatchers.IO) { read(at) }
+        val (next, all) = withContext(Dispatchers.IO) { reader.read(at) }
         // Another tab was tapped meanwhile: its own reading is on the way.
         if (at != place) return
         // It would put a row just tapped back: the last tap reads it all again.
@@ -281,7 +264,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             return go(at.copy(folder = to?.folder ?: at.folder, note = next.movedTo, writing = false))
         }
         val language = Words.of(prefs.language)
-        if (all != null && (all != dividers || waits != waitsSaid)) { dividers = all; waitsSaid = waits; sectionTabs.show() }
+        if (all != null && (all != dividers || reader.waits != waitsSaid)) { dividers = all; waitsSaid = reader.waits; sectionTabs.show() }
         if (next == shown && language === words) return
         if (language !== words) { words = language; build() }
         val sameThing = shown != null && next !is Writing
@@ -311,122 +294,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 }
             }
         }
-    }
-
-    /** What there is to show at a place, and the dividers (null: not known). */
-    private fun read(at: Place): Pair<Shown, List<Divider>?> = try {
-        val vault = prefs.vaultUri?.let { DayVault(this, it) }
-        val layout = vault?.layout
-        if (at.folder == HELP.folder && layout == null) Helping(false) to null
-        else if (vault == null) NoVault to null
-        else if (layout == null) OldPc to null
-        else {
-            if (prefs.language != layout.language) prefs.language = layout.language
-            if (prefs.written != layout.written) prefs.written = layout.written
-            syncedLists = layout.lists
-            linear = layout.linear
-            waits = vault.waiting()
-            // The search finds notes that are in no divider too: the inbox's, or in one turned off.
-            val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
-            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == TRASH.folder) Binned(vault.trashed()) else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
-        }
-    } catch (e: Exception) {
-        (if (at.folder == HELP.folder) Helping(false) else Problem(e.message ?: e.javaClass.simpleName)) to null
-    }
-
-    /** What is written in a day, to go on with; without its note, the day says so itself. */
-    private fun dayText(vault: DayVault, layout: DayLayout, folder: String?, note: String): Shown {
-        val draft = Drafts.read(this)?.takeIf { it.note == note && it.day }
-        val base = draft?.base ?: vault.read(note)?.let(NoteText::toEdit) ?: return Problem(words.gone)
-        val day = DayText.of(draft?.text ?: base, layout.notesHeading)
-        return Writing(folder, note, base, day.text, day)
-    }
-
-    private fun inDivider(vault: DayVault, layout: DayLayout, divider: Divider, at: Place): Shown {
-        val note = at.note ?: return vault.notes(divider.folder).let { all ->
-            when {
-                divider.kind == "tasks" -> LocalDate.now().let { today -> Notes(divider, all, today = today, tasks = vault.tasks(today, tasksPage.ticked.toSet())) }
-                divider.kind == "calendar" -> Notes(divider, all, month = vault.month(all, monthOf(divider.folder)), makesDays = layout.template != null)
-                divider.kind == "crafts" -> LocalDate.now().let { today -> vault.crafts(all, divider.folder, today).let { (crafts, pictures) -> Notes(divider, all, crafts = crafts, pictures = pictures, today = today) } }
-                divider.kind == "recipes" -> {
-                    val captures = runCatching { prefs.vaultUri?.let { VaultWriter(this, it).readCaptures() } }.getOrNull()
-                    vault.recipes(all, divider, captures).let { (recipes, pictures) -> Notes(divider, all, recipes = recipes, pictures = pictures, facts = vault.facts(all, divider)) }
-                }
-                divider.kind == "projects" -> LocalDate.now().let { today -> Notes(divider, all, projects = vault.projects(all, today), today = today) }
-                divider.kind == "issues" && layout.linear != null -> LocalDate.now().let { today -> vault.issues(all, today).let { (issues, coming) -> Notes(divider, all, issues = Issues.shown(issues, today), coming = coming, today = today) } }
-                divider.kind == "systems" -> LocalDate.now().let { today -> Notes(divider, all, games = vault.games(all, divider.folder, today), today = today) }
-                divider.kind == "health" && layout.health != null -> LocalDate.now().let { today -> Notes(divider, all, health = vault.health(all, monthOf(divider.folder), today), day = today(vault, layout) as? Day, today = today) }
-                divider.kind == "area" && divider.areas.isNotEmpty() -> LocalDate.now().let { today -> Notes(divider, all, area = vault.area(all, divider, today), today = today) }
-                divider.kind == "sheets" || divider.kind == "misc" -> Notes(divider, all, sheets = vault.sheets(all, divider, divider.kind == "misc"), facts = if (divider.kind == "sheets") vault.facts(all, divider) else null)
-                divider.kind == "list" && divider.folder.isNotEmpty() && !divider.archive -> Notes(divider, all, facts = vault.facts(all, divider))
-                divider.kind == "spirit" && divider.spirit != null -> LocalDate.now().let { today ->
-                    val day = today(vault, layout) as? Day
-                    val links = day?.let { d -> layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap() }.orEmpty()
-                    vault.spirit(all, divider, today).let { (page, pictures) -> Notes(divider, all, spirit = page, pictures = pictures, day = day, drawn = vault.drawn(links), today = today) }
-                }
-                layout.media == null -> Notes(divider, all)
-                divider.kind == "shelf" -> vault.shelf(all, divider).let { (titles, pictures) -> Notes(divider, all, titles = titles, pictures = pictures) }
-                divider.kind == "people" -> LocalDate.now().let { today -> vault.people(all, divider.folder, today).let { (people, pictures) -> Notes(divider, all, people = people, pictures = pictures, today = today) } }
-                else -> Notes(divider, all)
-            }
-        }
-        val draft = if (at.writing) Drafts.read(this)?.takeIf { it.note == note } else null
-        if (draft != null) return Writing(divider.folder, note, draft.base, draft.text)
-        val now = vault.read(note)
-        val last = layout.moves?.let { m -> vault.asked().lastOrNull { it.note == note }?.let { it to m.done(it) } }
-        val settled = last != null && vault.settled(last.first)
-        if (settled) last?.second?.note?.takeIf { (now == null || it.equals(note, ignoreCase = true)) && vault.has(it) }?.let { return Reading(divider, note, emptyList(), null, movedTo = it) }
-        val asked = last?.takeIf { !settled }
-        val text = now ?: return Reading(divider, note, emptyList(), null, asked = asked)
-        val toEdit = NoteText.toEdit(text)
-        val closed = layout.closed(note, text)
-        // A day's page is the same one Today has.
-        layout.dailyOf(note)?.let { return readDay(vault, layout, it, text, from = title(divider)) }
-        if (at.writing && toEdit != null && closed == null) return Writing(divider.folder, note, toEdit, toEdit)
-        val mine = closed == null && toEdit != null && (asked == null || asked.second?.why != null)
-        val craft = if (mine) vault.craft(note, text, divider.folder) else null
-        val project = if (mine && craft == null && divider.kind == "projects") vault.project(note, text, divider.folder, LocalDate.now()) else null
-        val shelf = layout.media?.takeIf { divider.kind == "shelf" || Shelf.play(note, text, it) != null }
-        val template = if (mine) vault.templateOf(divider, note, text) else ""
-        // Only a project has a kind.
-        val types = if (divider.kind == "projects" && Regex("(?m)^status:").containsMatchIn(text)) divider.types.map { it.name } else emptyList()
-        return Reading(divider, note, DayNote.saidFacts(text), DayNote.page(text), closed, odd = toEdit == null, craft = craft, photos = if (craft == null) emptyList() else vault.photos(note, text), project = project,
-            asked = asked, moves = layout.moves?.takeIf { asked == null && closed == null && layout.dailyOf(note) == null && !it.stays(note) }, inbox = asked == null && layout.inInbox(note),
-            game = if (mine && divider.kind == "systems") Games.read(note, text, layout.event) else null,
-            issue = if (mine && layout.linear?.folder?.let { note.startsWith("$it/") } == true) Issues.read(note, text) else null,
-            fields = if (mine) NoteFields.of(note, text, shelf, layout.event, template, types) else emptyList(),
-            offers = if (mine) NoteFields.offers(note, text, shelf, layout.event, template, layout.media?.keys?.get("rating"), types) else null,
-            recipe = if (divider.kind == "recipes" && mine) RecipeNote(Recipes.facts(text), Recipes.read(text), Recipes.of(note, text).cover?.let { vault.picture(note, it) }) else null,
-            week = if (mine) vault.week(note, text, LocalDate.now(), tasksPage.ticked.toSet()) else null)
-    }
-
-    private fun home(vault: DayVault, layout: DayLayout): Shown {
-        val now = LocalDate.now()
-        val (home, pictures) = vault.home(monthOf(HOME.folder), now, targets(vault, layout))
-        return Home(now, today(vault, layout) as? Day, home, pictures, layout, vault.lastWeek(now))
-    }
-
-    private fun today(vault: DayVault, layout: DayLayout): Shown {
-        val date = LocalDate.now()
-        // Whoever opens first makes it, from the same template: the PC joins the two if it made one meanwhile. With Git they
-        // would clash in the vault's sync, so there it is made only when asked.
-        val text = vault.day(date) ?: if (layout.template == null || layout.git) null else runCatching { vault.createDay(date); vault.day(date) }.getOrNull()
-        return readDay(vault, layout, date, text ?: return NoNote(date, layout.template != null && layout.git))
-    }
-
-    /** The habits' goals, as the habits note says them. */
-    private fun targets(vault: DayVault, layout: DayLayout): Map<String, Double> {
-        val goals = layout.habitsNote.takeIf(String::isNotEmpty)?.let(vault::read).orEmpty()
-        return layout.habits.mapNotNull { h ->
-            val property = h.targetProperty ?: return@mapNotNull null
-            (DayNote.property(goals, property)?.let(DayNote::number) ?: h.targetDefault)?.let { property to it }
-        }.toMap()
-    }
-
-    private fun readDay(vault: DayVault, layout: DayLayout, date: LocalDate, note: String, from: String? = null): Day {
-        // Only today has events that are over: on another day, all of them are, or none.
-        val clock = if (date == LocalDate.now()) LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) else ""
-        return Day(date, note, clock, layout, targets(vault, layout), from, if (from == null && date == LocalDate.now()) vault.waiting() ?: 0 else 0, if (date == LocalDate.now()) vault.listTasks() else emptyMap())
     }
 
     override fun change(done: () -> Unit, what: (DayVault) -> Unit) {
@@ -554,7 +421,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         page.keepScreenOn = cooking
         val writing = v is Writing
         topBar.show((v as? Writing)?.path,
-            adds = v is Day || v is Home && v.day != null || v is Inbox && v.own != null || v is Notes && (newNotes.takes(v.divider) || !v.tasks?.lists.isNullOrEmpty() || v.tasks != null && linear != null),
+            adds = v is Day || v is Home && v.day != null || v is Inbox && v.own != null || v is Notes && (newNotes.takes(v.divider) || !v.tasks?.lists.isNullOrEmpty() || v.tasks != null && reader.linear != null),
             writes = v is Day || !cooking && v is Reading && v.parts != null && v.closed == null && !v.odd && !v.moving,
             hasMore = !cooking && v is Reading && v.parts != null && (v.moves != null || v.takesFiles),
             opens = noteShown() != null,
@@ -568,7 +435,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         writingPage.hideKeyboard()
         if (v is Notes) { v.drawn?.let { habitChips.drawn = it }; return dividerPage(v) }
         if (v is Reading) {
-            if (cooking) return cookPage.show(v.path, v.recipe!!, syncedLists)
+            if (cooking) return cookPage.show(v.path, v.recipe!!, reader.lists)
             readingPage.show(v)
             return topBar.showContents(noteBody.titles.size > 1, named = true)
         }
@@ -653,7 +520,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.crafts?.let { craftsPage.show(v.divider, it, v.pictures) }
         v.recipes?.let { recipesPage.show(v.divider, it, v.facts, v.pictures) }
         v.projects?.let { projectsPage.show(v.divider, it) }
-        v.issues?.let { all -> linear?.let { issuesPage.show(v.divider, it, all, v.coming, v.today) } }
+        v.issues?.let { all -> reader.linear?.let { issuesPage.show(v.divider, it, all, v.coming, v.today) } }
         v.games?.let { gamesPage.show(v.divider, it) }
         v.spirit?.let { spiritualPage.show(v, v.divider, it, v.pictures, v.today, v.day?.let { day -> { habit -> habitChips.alone(day, habit) } }) }
         v.area?.let { areasPage.show(v, v.divider, it, v.notes) }
@@ -789,7 +656,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     /** The + at the top: what is added depends on the page. */
     private fun add() {
-        val l = linear
+        val l = reader.linear
         val v = shown
         if (v is Inbox) return plusButton.quickNote()
         if (v is Notes) return if (v.issues != null && l != null) issuesPage.new(l) else if (v.tasks != null) plusButton.taskOrIssue(v.tasks.lists, l) else if (v.recipes != null) recipesPage.new(v.divider, v.recipes) else newNotes.choose(v.divider)
