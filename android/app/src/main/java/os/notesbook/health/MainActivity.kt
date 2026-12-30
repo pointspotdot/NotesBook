@@ -87,11 +87,6 @@ import os.notesbook.health.log.AboutPerson
 import os.notesbook.health.log.Contents
 import os.notesbook.health.log.Person
 import os.notesbook.health.log.Piece
-import os.notesbook.health.log.MoveDone
-import os.notesbook.health.log.MoveKind
-import os.notesbook.health.log.MoveLayout
-import os.notesbook.health.log.MoveRequest
-import os.notesbook.health.log.Moves
 import os.notesbook.health.log.Refusal
 import os.notesbook.health.log.Refused
 import os.notesbook.health.log.CalendarMonth
@@ -106,14 +101,11 @@ import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
 import os.notesbook.health.log.LinksHere
 import java.io.File
-import java.text.Normalizer
 import java.time.Instant
-import java.util.UUID
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 
 /**
  * The notebook on the phone, open at Today: the day's note in the vault (the one Obsidian opens), with its habits, agenda,
@@ -224,6 +216,10 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
+    private val noteMenu by lazy {
+        NoteMenu(this, noteTop, addPhoto = { attach(it.path, if (it.craft != null) Goes.PHOTOS else Goes.END, file = false) }, addFile = { attach(it.path, Goes.END, photo = false) },
+            askFacts = { peoplePage.askFacts(it) }, pickOracle = { v, system -> gamesPage.pickOracle(v.divider, v.path, system) })
+    }
     private val noteTop by lazy { NoteTop(this) { peoplePage.askFacts(it) } }
     private val noteBody by lazy { NoteBody(this) }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
@@ -737,7 +733,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 pageButtons = listOf(refreshButton(), barButton(R.drawable.ic_settings, words.settings) { settings() })
                 writeButtons = listOf(barButton(R.drawable.ic_time, words.pen.time) { writeTime() }, barButton(R.drawable.ic_attach, words.files.add) { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, barButton(R.drawable.ic_close, words.back) { stopWriting() }, barButton(R.drawable.ic_save, words.save) { save() }).onEach { it.visibility = View.GONE }
                 contents = barButton(R.drawable.ic_contents, words.pen.contents) { contents() }.apply { visibility = View.GONE }
-                more = barButton(R.drawable.ic_more, words.moves.more) { more() }.apply { visibility = View.GONE }
+                more = barButton(R.drawable.ic_more, words.moves.more) { (shown as? Reading)?.let { noteMenu.show(it, whoOf(it)) } }.apply { visibility = View.GONE }
                 for (b in listOf(plus, contents, more, pencil, toObsidian, glass) + pageButtons + writeButtons) addView(b, LinearLayout.LayoutParams(dp(48), dp(48)))
             })
             addView(paperSheet, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(dp(8), 0, dp(8), 0) })
@@ -1170,15 +1166,12 @@ internal class MainActivity : ComponentActivity(), Notebook {
         taps(Color.TRANSPARENT, 8) { back() }
     }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
 
-    /** Whether a week's review is shown as it is written, and not as its page. */
-    private fun wholeWeek(v: Reading) = "week ${v.path}" in opened
-
     private fun readingPage(v: Reading) {
         backTo(title(v.divider))
         val name = v.path.substringAfterLast('/').dropLast(3)
-        val week = v.week?.takeIf { !wholeWeek(v) }
+        val week = v.week?.takeIf { !noteMenu.isWhole(v) }
         if (week != null) weekPage.title(week) { go(place.copy(note = it, down = 0)) } else title(name)
-        if (v.asked != null) asked(v.asked.first, v.asked.second)
+        if (v.asked != null) noteMenu.asked(v.asked.first, v.asked.second)
         if (v.parts == null) return if (v.moving) Unit else quiet(words.gone)
         val area = if (v.asked == null) v.divider.areas.find { it.inInbox(v.path) } else null
         if (v.inbox || area != null) page.addView(filing.pill(name) { if (area != null) filing.sort(v.path, area, ::back) else filing.note(v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
@@ -1264,66 +1257,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** The person a note is of, once the vault said it. */
     private fun whoOf(v: Reading) = aboutPerson?.takeIf { it.first == v.path }?.second?.who
 
-    /** What the PC was asked to do with the note, and how it went. */
-    private fun asked(r: MoveRequest, done: MoveDone?) {
-        val w = words.moves
-        val waits = done == null
-        page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = shape(Color.TRANSPARENT, 12, edge)
-            setPadding(dp(14), dp(12), dp(14), dp(if (done?.note != null) 12 else 4))
-            addView(text(if (waits) w.waits.getValue(r.kind)(r.to.orEmpty().replace("/", " / ")) else done?.why?.let(w.stayed) ?: w.arriving, 16f), column())
-            if (waits) addView(text(w.waitsMore, 14f, soft), column(4))
-            if (done?.note == null) addView(text(if (waits) w.notAnyMore else w.fine, 15f, C.accent, Typeface.DEFAULT_BOLD).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minHeight = dp(48)
-                taps(Color.TRANSPARENT, 8) { changeMoves { all, _ -> all.filter { it.id != r.id } } }
-            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        }, column(14))
-    }
-
-    /** Another name, another folder or the Archive, for the note on the page: asked of the PC, which puts the links right too. */
-    private fun more() {
-        val v = shown as? Reading ?: return
-        val moves = v.moves
-        val w = words.moves
-        val name = v.path.substringAfterLast('/').dropLast(3)
-        val from = moves?.from?.get(v.path)
-        val what = listOfNotNull(
-            if (v.week != null) (if (wholeWeek(v)) words.week.page else words.week.all) to { "week ${v.path}".let { if (!opened.remove(it)) opened += it }; redraw(v) } else null,
-            if (v.offers != null) words.fields.add to { noteTop.newField(v, whoOf(v)) } else null,
-            if (v.takesFiles) words.addPhoto to { attach(v.path, if (v.craft != null) Goes.PHOTOS else Goes.END, file = false) } else null,
-            if (v.takesFiles) words.files.addFile to { attach(v.path, Goes.END, photo = false) } else null,
-            aboutPerson?.takeIf { it.first == v.path && v.closed == null }?.second?.who?.let { p -> words.personFacts to { peoplePage.askFacts(p) } },
-            // A game that needs no oracle, as one with others, isn't asked for one.
-            v.game?.takeIf { it.oracle.isNotEmpty() || Games.asksOracle(it) }?.let { g -> Games.systemOf(v.path, v.divider.newGames?.systems.orEmpty())?.let { s -> (if (g.oracle.isEmpty()) "+ ${words.oracle}" else words.changeOracle) to { gamesPage.pickOracle(v.divider, v.path, s) } } },
-            if (moves != null) w.rename to { rename(v, name) } else null,
-            if (moves != null) w.move to { moveTo(v, name, moves) } else null,
-            if (moves != null && !v.divider.archive) w.archive to { sure(w.archiveAsk(name), w.archiveText, w.archive) { askPc(v, MoveKind.ARCHIVE) } } else null,
-            if (from != null) w.back to { sure(w.backAsk(name), w.backText(from.substringBeforeLast('/', "").replace("/", " / ").ifEmpty { w.noFolder }), w.back) { askPc(v, MoveKind.BACK) } } else null,
-            if (moves != null) w.delete to { delete(v, name) } else null,
-        )
-        AlertDialog.Builder(this).setTitle(name).setItems(what.map { it.first }.toTypedArray()) { _, i -> what[i].second() }.create().asPaper()
-    }
-
-    /** To the vault's trash, here and at once: no link has to follow it. For a moment it can be undone. */
-    private fun delete(v: Reading, name: String) {
-        val uri = prefs.vaultUri ?: return
-        val w = words.moves
-        lifecycleScope.launch {
-            val links = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).linksTo(v.path) }.getOrDefault(0) }
-            if ((shown as? Reading)?.path != v.path) return@launch
-            sure(w.deleteAsk(name), listOfNotNull(w.deleteText, if (links > 0) w.deleteLinks(links) else null).joinToString("\n\n"), w.delete) {
-                val here = place
-                var bin = ""
-                change({
-                    back()
-                    offerUndo(w.deleted(name)) { change({ go(here) }) { it.untrash(bin, v.path) } }
-                }) { bin = it.trash(v.path) }
-            }
-        }
-    }
-
     private var undo: View? = null
 
     override fun offerUndo(said: String, onUndo: () -> Unit) {
@@ -1349,19 +1282,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         bar.postDelayed({ if (undo === bar) away() }, UNDO_FOR)
     }
 
-    private fun rename(v: Reading, name: String) {
-        val to = field().apply { setText(name); setSelection(name.length) }
-        ask(words.moves.rename, words.moves.renameText, to) {
-            val next = DayNote.noteName(Normalizer.normalize(to.text.toString(), Normalizer.Form.NFC))
-            if (next.isEmpty()) say(words.noteName) else if (next != name) askPc(v, MoveKind.RENAME, next)
-        }
-    }
-
-    private fun moveTo(v: Reading, name: String, moves: MoveLayout) {
-        val here = v.path.substringBeforeLast('/', "")
-        pickFolder(words.moves.moveTo(name), dividers.filter { !it.archive && moves.takes(it.folder) }, { moves.takes(it) && it != here }) { _, to -> askPc(v, MoveKind.MOVE, to) }
-    }
-
     override fun pickFolder(name: String, sections: List<Divider>, takes: (String) -> Boolean, onPick: (Divider, String) -> Unit) {
         val uri = prefs.vaultUri ?: return
         val w = words.moves
@@ -1375,22 +1295,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
                     .setNegativeButton(words.cancel, null).create().asPaper()
             }
         }.setNegativeButton(words.cancel, null).create().asPaper()
-    }
-
-    private fun askPc(v: Reading, kind: MoveKind, to: String? = null) = changeMoves { all, vault ->
-        val text = vault.read(v.path) ?: throw DayVault.NoSuchNote()
-        val next = when (kind) {
-            MoveKind.RENAME -> listOf(v.path.substringBeforeLast('/', ""), "$to.md").filter(String::isNotEmpty).joinToString("/")
-            MoveKind.MOVE -> "$to/${v.path.substringAfterLast('/')}"
-            else -> null
-        }
-        if (next != null && !next.equals(v.path, ignoreCase = true) && vault.has(next)) throw DayVault.NameTaken()
-        all.filter { it.note != v.path } + MoveRequest(UUID.randomUUID().toString(), Instant.now().truncatedTo(ChronoUnit.SECONDS), kind, v.path, to, Moves.textKey(text))
-    }
-
-    private fun changeMoves(to: (List<MoveRequest>, DayVault) -> List<MoveRequest>) {
-        val uri = prefs.vaultUri ?: return
-        change { vault -> VaultWriter(this, uri).changeMoves { to(it, vault) } }
     }
 
     /** Goes to a part of the note: on the page, or in the text being written, with the cursor there. */
