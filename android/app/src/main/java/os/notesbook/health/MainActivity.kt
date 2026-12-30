@@ -63,27 +63,22 @@ import os.notesbook.health.log.Issues
 import os.notesbook.health.log.LinearLayout as Linear
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Rich
-import os.notesbook.health.log.WhoWith
-import os.notesbook.health.log.DayTask
 import os.notesbook.health.log.DayTaskList
 import os.notesbook.health.log.DayText
 import os.notesbook.health.log.Games
 import os.notesbook.health.log.AllGames
 import os.notesbook.health.log.Make
 import os.notesbook.health.log.Divider
-import os.notesbook.health.log.Event
 import os.notesbook.health.log.NoteFields
 import os.notesbook.health.log.NoteText
 import os.notesbook.health.log.Contents
 import os.notesbook.health.log.Person
-import os.notesbook.health.log.Refusal
 import os.notesbook.health.log.Refused
 import os.notesbook.health.log.CalendarMonth
 import os.notesbook.health.log.AllCrafts
 import os.notesbook.health.log.HealthPage
 import os.notesbook.health.log.Project
 import os.notesbook.health.log.Drawn
-import os.notesbook.health.log.ListTask
 import os.notesbook.health.log.Shelf
 import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
@@ -206,6 +201,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val noteBody by lazy { NoteBody(this) }
     private val habitChips by lazy { HabitChips(this, ::here) }
     private val dayMedia by lazy { DayMedia(this) }
+    private val dayPage by lazy { DayPage(this, habitChips, dayMedia, noteBody, tasksPage, { allTabs().first { it.to == Place() }.colour }, ::write) }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
@@ -364,29 +360,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val sameThing = shown != null && next !is Writing
         shown = next
         if (sameThing) redraw(next) else draw(next)
-        (next as? Day)?.let(::findCovers)
+        (next as? Day)?.let(dayPage::find)
         (next as? Reading)?.let { aboutNote.find(it) }
-    }
-
-    private fun findCovers(d: Day) {
-        val names = DayNote.MEDIA.flatMap { DayNote.list(d.note, it) }.map(DayNote::key).toSet()
-        val uri = prefs.vaultUri
-        val links = d.layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap()
-        if (names.isEmpty() && links.isEmpty() || uri == null) return
-        lifecycleScope.launch {
-            val (covers, drawn, albums) = withContext(Dispatchers.IO) {
-                val vault = DayVault(this@MainActivity, uri)
-                Triple(if (names.isEmpty()) dayMedia.covers to dayMedia.kinds else runCatching { vault.covers(names) }.getOrDefault(dayMedia.covers to dayMedia.kinds),
-                    if (links.isEmpty()) habitChips.drawn else runCatching { vault.drawn(links) }.getOrDefault(habitChips.drawn),
-                    if (names.isEmpty()) dayMedia.albums else runCatching { vault.albums(names) }.getOrDefault(dayMedia.albums))
-            }
-            if (covers == dayMedia.covers to dayMedia.kinds && drawn == habitChips.drawn && albums == dayMedia.albums) return@launch
-            dayMedia.albums = albums
-            dayMedia.covers = covers.first
-            dayMedia.kinds = covers.second
-            habitChips.drawn = drawn
-            shown?.let { if (it is Day) redraw(it) }
-        }
     }
 
     /** Opens a note from the one on the page, to come back to it at the same place. */
@@ -479,7 +454,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val toEdit = NoteText.toEdit(text)
         val closed = layout.closed(note, text)
         // A day's page is the same one Today has.
-        layout.dailyOf(note)?.let { return dayPage(vault, layout, it, text, from = title(divider)) }
+        layout.dailyOf(note)?.let { return readDay(vault, layout, it, text, from = title(divider)) }
         if (at.writing && toEdit != null && closed == null) return Writing(divider.folder, note, toEdit, toEdit)
         val mine = closed == null && toEdit != null && (asked == null || asked.second?.why != null)
         val craft = if (mine) vault.craft(note, text, divider.folder) else null
@@ -509,7 +484,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         // Whoever opens first makes it, from the same template: the PC joins the two if it made one meanwhile. With Git they
         // would clash in the vault's sync, so there it is made only when asked.
         val text = vault.day(date) ?: if (layout.template == null || layout.git) null else runCatching { vault.createDay(date); vault.day(date) }.getOrNull()
-        return dayPage(vault, layout, date, text ?: return NoNote(date, layout.template != null && layout.git))
+        return readDay(vault, layout, date, text ?: return NoNote(date, layout.template != null && layout.git))
     }
 
     /** The habits' goals, as the habits note says them. */
@@ -521,7 +496,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }.toMap()
     }
 
-    private fun dayPage(vault: DayVault, layout: DayLayout, date: LocalDate, note: String, from: String? = null): Day {
+    private fun readDay(vault: DayVault, layout: DayLayout, date: LocalDate, note: String, from: String? = null): Day {
         // Only today has events that are over: on another day, all of them are, or none.
         val clock = if (date == LocalDate.now()) LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) else ""
         return Day(date, note, clock, layout, targets(vault, layout), from, if (from == null && date == LocalDate.now()) vault.waiting() ?: 0 else 0, if (date == LocalDate.now()) vault.listTasks() else emptyMap())
@@ -805,7 +780,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             OldPc -> message(words.updatePc, words.settings) { settings() }
             is Problem -> message("${words.cantRead}: ${v.why}", words.settings) { settings() }
             is NoNote -> if (v.makes) message(words.noNoteGit, words.makeDay) { change { it.createDay(v.date) } } else message(words.noNote, words.openObsidian) { openObsidian("obsidian://daily?vault=${ScreenText.encode(vaultName().orEmpty())}") }
-            is Day -> day(v)
+            is Day -> dayPage.show(v)
             Finding, is Binned, is Habits, is Helping, is Home, is Inbox, is Notes, is Reading, is Writing -> {}
         }
     }
@@ -1118,92 +1093,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }, column(20))
     }
 
-    private fun day(d: Day) {
-        habitChips.show(d)
-
-        val parts = DayNote.written(d.note)
-        heading(words.page)
-        if (parts.isNotEmpty()) noteBody.ofDay(d.layout.note(d.date).orEmpty(), parts.map { if (DayText.isNotes(it.title)) it.copy(title = "") else it }, allTabs().first { it.to == Place() }.colour)
-        if (parts.isEmpty()) page.addView(text(words.writeHere, 16f, soft).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(56)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            taps(Color.TRANSPARENT, 8, line) { write() }
-        }, column(10))
-
-        val agenda = DayNote.agenda(d.note, d.clock)
-        if (agenda == null) {
-            // The PC only writes today's: another day made here has none coming.
-            if (d.date == LocalDate.now()) {
-                heading(words.agenda)
-                quiet(words.agendaWaits)
-            }
-        } else {
-            if (folding("agenda", words.agenda, if (d.date < LocalDate.now()) 0 else agenda.events.count { !it.over })) {
-                if (agenda.events.isEmpty()) quiet(words.nothingToday)
-                for (e in agenda.events) page.addView(event(d, e), column())
-            }
-            val tasks = d.tasks(agenda.tasks)
-            val done = tasks.count { it.first.checked }
-            if (folding("tasks", words.tasks, tasks.size - done, says = if (done > 0) words.taskPen.doneOf(done, tasks.size) else null)) {
-                if (tasks.isEmpty()) quiet(words.noTasks)
-                for ((t, says) in tasks) page.addView(task(d, t, says), column())
-            }
-        }
-
-        dayMedia.show(d)
-        // The ones under "Who with" are read there, in the note's own words above.
-        val with = DayNote.list(d.note, "with").distinctBy(DayNote::key)
-        val planned = DayNote.planned(d.note, agenda?.events.orEmpty())
-        if (with.isNotEmpty() || planned.isNotEmpty()) heading(words.with)
-        if (with.isNotEmpty()) page.addView(Flow(this, dp(8)).apply { for (item in with) addView(whoPill(d, item)) }, column(8))
-        // Someone in an event was not there until it's said.
-        if (planned.isNotEmpty()) {
-            quiet(words.whoWith.fromEvents)
-            page.addView(Flow(this, dp(8)).apply { for (item in planned) DayNote.name(item).let { name -> addView(pill("+ $name", "${words.withAdd}: $name") { change { it.changeDay(d.date) { t -> DayNote.withSomeone(t, item) } } }) } }, column(4))
-        }
-        if (d.inbox > 0) page.addView(row("📥 ${words.week.waits(d.inbox)} →", C.accent) { go(INBOX) }, column(18))
-    }
-
-    /** Someone who was there; the × takes them out of the day. A name with a note opens it. */
-    private fun whoPill(d: Day, item: String) = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        background = shape(Color.TRANSPARENT, 24, edge)
-        val name = DayNote.name(item)
-        addView(text(name, 16f).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(48)
-            setPadding(dp(16), dp(6), dp(4), dp(6))
-            if (item.trim().startsWith("[[")) taps(Color.TRANSPARENT, 24) { openFromDay(d, item) }
-        })
-        addView(text("×", 20f, soft).apply {
-            gravity = Gravity.CENTER
-            minHeight = dp(48)
-            minWidth = dp(48)
-            contentDescription = words.takeOut(name)
-            taps(Color.TRANSPARENT, 24) { change { it.changeDay(d.date) { t -> DayNote.withoutSomeone(t, name) } } }
-        })
-    }
-
-    // --- The agenda and the tasks ---------------------------------------------------------------------------------------
-
-    /** An event of the day: a tap says who it's with. */
-    private fun event(d: Day, e: Event) = eventRow(if (e.time in words.allDay) words.allDay[0] else e.time, e.title, listOfNotNull(e.calendar, WhoWith.names(e.with?.who)?.let(words.whoWith.and)).joinToString(" · "), e.over).apply {
-        setPadding(0, dp(6), 0, dp(6))
-        minimumHeight = dp(48)
-        contentDescription = listOfNotNull(words.whoWith.change(e.title), e.time, e.calendar, WhoWith.names(e.with?.who)?.let(words.whoWith.and)).joinToString(", ")
-        taps(Color.TRANSPARENT, 8) { askWho(e.title, null, e.with, e.key in d.layout.eventsWho.repeats) { to -> change { it.changeDay(d.date) { t -> DayNote.withWho(t, e.key, to) } } } }
-    }
-
-    private fun task(d: Day, t: DayTask, /** What its list says of it now. */ says: DayTask): View {
-        val l = d.listed[t.id]
-        val due = says.due?.let { l?.due?.let { day -> runCatching { LocalDate.parse(day) }.getOrNull() } ?: TaskPage.written(it, d.date) }?.takeIf { it < d.date }
-        // On another day, how long ago it was due then says nothing now.
-        // One whose list has no note here can only be given who it's with, today.
-        val its = l ?: ListTask(t.id, DayNote.plain(t.title), "", t.list, null, t.checked, url = t.url, with = t.with).takeIf { d.date == LocalDate.now() && it.givesWho }
-        return tasksPage.row(says.title, l?.list, t.list, listOfNotNull(WhoWith.names(says.with?.who)?.let(words.whoWith.and)), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = its?.takeIf { (it.changes || l == null) && !t.checked }?.let { { tasksPage.edit(it) } }, url = t.url) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
-    }
-
     // --- The + button --------------------------------------------------------------------------------------------------------
 
     private fun quickNote() = startActivity(Intent(this, ShareActivity::class.java).setAction(ShareActivity.ACTION_CAPTURE))
@@ -1220,11 +1109,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 1 -> tasksPage.add(d.layout.lists)
                 2 -> dayMedia.add(d)
                 4 -> l?.let(issuesPage::new)
-                else -> lifecycleScope.launch {
-                    val uri = prefs.vaultUri ?: return@launch
-                    val people = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).people() }.getOrDefault(emptyList()) }
-                    addWho(d, people)
-                }
+                else -> dayPage.addWho(d)
             }
         }.create().asPaper()
     }
@@ -1235,16 +1120,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (l == null) return task()
         if (lists.isEmpty()) return issuesPage.new(l)
         AlertDialog.Builder(this).setTitle(words.add).setItems(arrayOf(words.task, words.issue.new)) { _, i -> if (i == 0) task() else issuesPage.new(l) }.create().asPaper()
-    }
-
-    private fun addWho(d: Day, people: List<String>) {
-        val who = field().apply { hint = words.who }
-        ask(words.withAdd, null, who, offered(who) { people.map { Offer(it) } }.first) {
-            val name = DayNote.noteName(who.text.toString())
-            val known = people.find { DayNote.key(it) == DayNote.key(name) }
-            if (name.isEmpty()) say(words.who)
-            else change { it.changeDay(d.date) { t -> DayNote.withSomeone(t, known?.let { k -> "[[$k]]" } ?: name) } }
-        }
     }
 
     // --- Obsidian -------------------------------------------------------------------------------------------------------------
