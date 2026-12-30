@@ -90,11 +90,12 @@ export function moveInSettings(raw: any, move: Move): void {
   const next = everyPath(roles, change);
   if (JSON.stringify(next) !== JSON.stringify(roles)) raw.vault = next;
   for (const a of Array.isArray(raw.accounts) ? raw.accounts : []) fields(a?.calendars, CALENDAR_PATHS, change);
+  for (const h of Array.isArray(raw.habits) ? raw.habits : []) if (typeof h?.parts?.note === 'string') h.parts.note = change(h.parts.note);
   for (const k of ['homeLinks', 'homeAreas']) if (raw[k]) raw[k] = everyPath(raw[k], change);
 }
 
-/** Whether NotesBook itself keeps something in the folder: its own notes and templates, or a calendar's. */
-export function usedBySettings(c: { vault: unknown; accounts?: unknown }, folder: string): boolean {
+/** Whether NotesBook itself keeps something in the folder: its own notes and templates, a calendar's, or a habit's note. */
+export function usedBySettings(c: { vault: unknown; accounts?: unknown; habits?: { parts?: { note: string } }[] }, folder: string): boolean {
   let used = false;
   const look = (p: string) => {
     if (p && isMoved(p, { from: folder, to: `${folder}\n` })) used = true;
@@ -102,6 +103,7 @@ export function usedBySettings(c: { vault: unknown; accounts?: unknown }, folder
   };
   everyPath(c.vault, look);
   for (const a of Array.isArray(c.accounts) ? c.accounts : []) fields(structuredClone(a?.calendars), CALENDAR_PATHS, look);
+  for (const h of c.habits ?? []) if (h.parts) look(h.parts.note);
   return used;
 }
 

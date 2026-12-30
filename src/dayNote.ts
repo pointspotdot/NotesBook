@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The top of a daily note (%% vault-sync:start day %% … %% vault-sync:end day %%, above the agenda): a callout with the
 // day and its week, links to the day before and after (those that exist) and to the notes of the month and the week
-// (the Home's), each habit as a chip (done or not, with its streak on today's note), and the notes a habit links to
+// (the Home's), each habit as a chip (done or not, with its streak on today's note), the part of a habit's note for the day, and the notes a habit links to
 // (the rune drawn, for example, or a card with its picture). Written in today's note and yesterday's (whose link to today appears then, and whose
 // habits get their last values). A note without the markers is never written to: the Daily template has them.
 
 import { inlineText, noteLink } from './agenda.ts';
 import { addDays } from './dates.ts';
+import { type HabitPart, habitParts, partLink } from './habitNote.ts';
 import { type HabitRecord } from './habitRecords.ts';
 import { readThresholds } from './habits.ts';
 import { habitChips, isoWeek, monthLinks, type TodayHabit, todayHabits } from './home.ts';
@@ -37,6 +38,8 @@ export interface DaySummary {
   cycle?: string;
   /** A card for each linked note that says something of itself (noteSummary): the rune's meaning, say. */
   cards?: { habit: string; link: string; note: string; title: string; summary: string; picture?: Cover }[];
+  /** The parts the habits' notes have for the day (habitNote.ts). */
+  parts?: HabitPart[];
 }
 
 const withoutMd = (rel: string) => rel.replace(/\\/g, '/').replace(/\.md$/i, '');
@@ -68,6 +71,7 @@ export function dayLines(s: DaySummary, date: string, t: Texts): string[] {
   for (const c of s.cards ?? []) {
     lines.push('>', `> > [!quote|linked] ${inlineText(c.habit)} · ${linkWithTitle(c.link, c.title)}`, `> > ${[c.picture && pictureEmbed(c.picture), c.summary].filter(Boolean).join(' ')}`);
   }
+  for (const p of s.parts ?? []) lines.push('>', `> > [!quote|linked] ${inlineText(p.habit)} · ${partLink(p)}`, ...(p.says ? [`> > ${inlineText(p.says)}`] : []));
   return lines;
 }
 
@@ -101,6 +105,7 @@ export async function updateDayNotes(
         .filter((l) => l.links.length),
     };
     summary.cards = await linkedCards(config, io, summary.linked);
+    summary.parts = await habitParts(config, io, date, thresholds);
     const c = await (cycle ??= readCycle(config, io, today));
     const line = c && cycleLine(cycleDay(c, date), date, t);
     if (line) summary.cycle = line;

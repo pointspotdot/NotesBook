@@ -111,6 +111,20 @@ Change them, remove them or add your own on the **Habits** screen. Each habit ha
   the reviews, the streaks and everywhere else.
 - **On the Health page:** shows the habit there with its last 7 days, and in the month's health note. Numbers, and habits
   from the phone or the training log, start with it on.
+- **A note with a part for each day** (optional): a note of yours to go through a day at a time, such as a course or
+  thirty short readings, with a `##` heading for each part. Choose it, and the day its first part is for. **Today**, on
+  the PC and in the phone app, and the top of the day's note in Obsidian then show the day's part: its title, which opens
+  it, and its first quote, or its first paragraph when it has none. A part stays until you do the habit; the next day has
+  the next one, so a day missed skips none. After the last part comes the first again.
+
+  ```markdown
+  ## Day 1 · Start small
+  A page is enough to begin with.
+
+  > **Today's reminder:** one page counts.
+
+  ## Day 2 · Go outside
+  ```
 - **Levels** (optional): named levels, each reached at or above (or below) a threshold. The level reached is written
   as a number (0 none, 1 the first level…) to its own property, for a heatmap with one colour step per level.
 

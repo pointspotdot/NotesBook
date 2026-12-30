@@ -164,7 +164,7 @@ function phoneDay(c: NotesbookFileSettings, choices: HabitLinks): object {
     const input = usersProperty(h);
     return {
       name: h.name, property: h.property, ...(input ? { input } : {}), ...(dayLists(h).length ? { lists: dayLists(h) } : {}), ...(tasksOf(h).length ? { tasks: tasksOf(h) } : {}), type: h.type, combine: h.combine, when: h.done.when,
-      ...(h.done.target ? { target: h.done.target } : {}), ...(h.restDays?.length ? { restDays: h.restDays } : {}), ...(h.perWeek ? { perWeek: h.perWeek } : {}), ...(h.heatmap === false ? { heatmap: false } : {}), ...(mayBeUnknown(h) ? { gaps: true } : {}), ...(choices[h.property]?.length ? { choices: choices[h.property] } : {}),
+      ...(h.done.target ? { target: h.done.target } : {}), ...(h.restDays?.length ? { restDays: h.restDays } : {}), ...(h.perWeek ? { perWeek: h.perWeek } : {}), ...(h.heatmap === false ? { heatmap: false } : {}), ...(mayBeUnknown(h) ? { gaps: true } : {}), ...(h.parts ? { parts: h.parts } : {}), ...(choices[h.property]?.length ? { choices: choices[h.property] } : {}),
     };
   };
   return {

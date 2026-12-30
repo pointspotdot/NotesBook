@@ -25,6 +25,8 @@ data class DayHabit(
     val heatmap: Boolean = true,
     /** Whether a day without a value says nothing of it (sleep, a night the watch was charging), so it doesn't break the days in a row. */
     val gaps: Boolean = false,
+    /** Its note with a part for each day. */
+    val parts: PartsNote? = null,
 )
 
 /** A divider of the notebook: a top folder of the vault ("" for the notes in none). `kind`: its page on the PC. */
@@ -239,6 +241,7 @@ data class DayLayout(
                     target?.get("property") as? String, target?.get("default") as? Double, (m["choices"] as? List<*>).orEmpty().filterIsInstance<String>(),
                     (m["restDays"] as? List<*>).orEmpty().filterIsInstance<Double>().map { it.toInt() }, (m["perWeek"] as? Double)?.toInt()?.takeIf { it > 0 },
                     (m["lists"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["tasks"] as? List<*>).orEmpty().filterIsInstance<String>(), m["heatmap"] != false, m["gaps"] == true,
+                    (m["parts"] as? Map<*, *>)?.let { p -> (p["note"] as? String)?.takeIf(::inside)?.let { note -> runCatching { LocalDate.parse(p["since"] as String) }.getOrNull()?.let { PartsNote(note, it) } } },
                 )
             }
             val dividers = (file["dividers"] as? List<*>).orEmpty().mapNotNull { d ->

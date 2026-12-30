@@ -124,18 +124,21 @@ internal class DayPage(
     fun find(d: Day) {
         val names = DayNote.MEDIA.flatMap { DayNote.list(d.note, it) }.map(DayNote::key).toSet()
         val links = d.layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap()
-        if (names.isEmpty() && links.isEmpty()) return
+        val withParts = d.layout.habits.any { it.parts != null }
+        if (names.isEmpty() && links.isEmpty() && !withParts) return
         scope.launch {
+            val parts = d.date to (if (withParts) inVault { it.parts(d.date, d.targets) }?.getOrNull() ?: habitChips.parts.takeIf { it.first == d.date }?.second.orEmpty() else emptyMap())
             val (covers, drawn, albums) = inVault { vault ->
                 Triple(if (names.isEmpty()) dayMedia.covers to dayMedia.kinds else runCatching { vault.covers(names) }.getOrDefault(dayMedia.covers to dayMedia.kinds),
                     if (links.isEmpty()) habitChips.drawn else runCatching { vault.drawn(links) }.getOrDefault(habitChips.drawn),
                     if (names.isEmpty()) dayMedia.albums else runCatching { vault.albums(names) }.getOrDefault(dayMedia.albums))
             }?.getOrNull() ?: return@launch
-            if (covers == dayMedia.covers to dayMedia.kinds && drawn == habitChips.drawn && albums == dayMedia.albums) return@launch
+            if (covers == dayMedia.covers to dayMedia.kinds && drawn == habitChips.drawn && albums == dayMedia.albums && parts == habitChips.parts) return@launch
             dayMedia.albums = albums
             dayMedia.covers = covers.first
             dayMedia.kinds = covers.second
             habitChips.drawn = drawn
+            habitChips.parts = parts
             shown?.let { if (it is Day) redraw(it) }
         }
     }

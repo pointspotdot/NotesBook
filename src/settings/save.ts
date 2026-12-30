@@ -8,6 +8,7 @@
 import { listedTasks, type PageTask } from '../notebookTasks.ts';
 import { addDays, localDate } from '../dates.ts';
 import { repeatingIn } from '../habitTasks.ts';
+import { under } from '../notebookArea.ts';
 import { propertiesFor } from '../vault/propertyNames.ts';
 import { ATTENTION_KIND_INFO } from '../attention.ts';
 import { createHash } from 'node:crypto';
@@ -55,7 +56,7 @@ export interface StoredSettings {
   /** The habits in effect (a new user's, for a file without a habits list). */
   habits: HabitDef[];
   /** What the Habits screen offers: the phone's data types (with their summaries and units) and the choices. */
-  habitCatalog: typeof HABIT_CATALOG & { /** The titles of the lists' tasks, for a habit to follow: those that repeat first. */ tasks: { title: string; repeats: boolean }[] };
+  habitCatalog: typeof HABIT_CATALOG & { /** The titles of the lists' tasks, for a habit to follow: those that repeat first. */ tasks: { title: string; repeats: boolean }[]; /** The vault's notes, for a habit's own. */ notes: string[] };
   /** What the Apps screen offers: the types, with their headings in the vault. */
   appTypes: typeof APP_TYPE_LABELS;
   /** What the Notifications screen offers: each kind, with its level. */
@@ -112,7 +113,7 @@ export async function readSettings(file: string): Promise<StoredSettings> {
   const roles = rolesOf(raw);
   return {
     settings, versions: versionsOf(raw), clientSecretSet: !!raw.oauth?.clientSecret, tmdbKeySet: !!raw.tmdbKey, igdbKeySet: !!raw.igdbKey, roles, roleWarnings: roleWarnings(raw.vaultPath, roles, undefined, Boolean(raw.accounts?.length)),
-    habits: habitsOf(raw), habitCatalog: { ...HABIT_CATALOG, tasks: await tasksToFollow(raw, roles) }, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
+    habits: habitsOf(raw), habitCatalog: { ...HABIT_CATALOG, tasks: await tasksToFollow(raw, roles), notes: typeof raw.vaultPath === 'string' && raw.vaultPath ? (await under(raw.vaultPath, '').catch(() => ({ notes: [] }))).notes : [] }, appTypes: APP_TYPE_LABELS, attentionKinds: ATTENTION_KIND_INFO, vaultSyncMethods: VAULT_SYNC,
   };
 }
 

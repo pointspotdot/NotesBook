@@ -104,7 +104,8 @@ It's written in today's note and yesterday's, so yesterday's gets its link to to
 streaks are shown on today's only. A linked note that says something of itself gets a small card at the end: its `# `
 title and its first paragraph under it (before any `##`), as a rune's note with its meaning; one without, or a name
 in more than one place, stays a link in a line. A tarot or oracle card shows its picture there too (see
-[Runes, tarot and other things you draw](notebook.md#runes-tarot-and-other-things-you-draw)). A Daily template made by the vault check's Fix has the markers; in
+[Runes, tarot and other things you draw](notebook.md#runes-tarot-and-other-things-you-draw)). A habit with
+[a note of its own](vault-roles-and-habits.md#habits) has a card with the day's part of it. A Daily template made by the vault check's Fix has the markers; in
 your own, put these lines above the agenda's:
 
 ```

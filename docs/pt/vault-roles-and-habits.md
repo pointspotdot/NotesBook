@@ -116,6 +116,20 @@ Muda-os, tira-os ou junta os teus no ecrã **Hábitos**. Cada hábito tem:
   revisões, nos dias seguidos e em todo o lado.
 - **Na página da Saúde:** mostra lá o hábito com os últimos 7 dias, e na nota de saúde do mês. Os números, e os hábitos
   que vêm do telemóvel ou do registo de treino, começam com isto ligado.
+- **Uma nota com uma parte para cada dia** (opcional): uma nota tua para seguires um dia de cada vez, como um curso ou
+  trinta leituras curtas, com um título `##` para cada parte. Escolhe-a, e o dia para que é a primeira parte. O **Hoje**,
+  no PC e na app do telemóvel, e o topo da nota do dia no Obsidian passam a mostrar a parte do dia: o título, que a abre,
+  e a primeira citação, ou o primeiro parágrafo quando não tem nenhuma. Uma parte fica até fazeres o hábito; no dia
+  seguinte vem a próxima, por isso um dia em falta não salta nenhuma. Depois da última vem outra vez a primeira.
+
+  ```markdown
+  ## Dia 1 · Começa pequeno
+  Para começar, uma página chega.
+
+  > **Lembrete de hoje:** uma página conta.
+
+  ## Dia 2 · Vai à rua
+  ```
 - **Níveis** (opcional): níveis com nome, cada um atingido a partir de um limite (ou abaixo dele). O nível atingido
   escreve-se como um número (0 nenhum, 1 o primeiro nível…) numa propriedade própria, para um mapa de calor com um tom
   por nível.
