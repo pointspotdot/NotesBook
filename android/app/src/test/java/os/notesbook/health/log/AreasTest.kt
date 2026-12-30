@@ -44,6 +44,14 @@ class AreasTest {
         assertEquals(a.folders.sections["events"]?.first(), a.eventsIn)
     }
 
+    @Test fun `a folder to file in is called without its area and its number`() {
+        val a = AreaFolders("Choir", "", emptyMap())
+        assertEquals("Events", a.nameOf("Choir/Events"))
+        assertEquals("Ideas / Next year", a.nameOf("Choir/02 💡 Ideas/Next year"))
+        // Only its own folder is left out, not one that begins the same way.
+        assertEquals("Choirs / Events", a.nameOf("Choirs/Events"))
+    }
+
     @Test fun `the tasks to do are the PC's, and no note is lost`() {
         assertEquals(said["tasks"], page.tasks.map { (l, n) -> listOf(l.name, n.toDouble()) })
         assertEquals(said["others"], files.keys.filter { it.startsWith("$divider/") && it !in page.placed }.sorted())

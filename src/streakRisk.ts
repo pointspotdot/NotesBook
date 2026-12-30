@@ -4,11 +4,12 @@
 //
 // The streak is the weekly review's (habitStats.ts habitStreak): the days done in a row before today, by the habit's
 // own "done when" rule, from the daily notes. A habit whose every source is the phone waits for the phone's sync of
-// today: until then its value for today is just not there yet.
+// today: until then its value for today is just not there yet. Sleep is never at risk: by the evening, the night it
+// counts is over.
 
 import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
-import { type HabitDef, readThresholds } from './habits.ts';
+import { type HabitDef, mayBeUnknown, readThresholds } from './habits.ts';
 import { habitDays, weekStart } from './habitStats.ts';
 import { minutesOf } from './morning.ts';
 import { dailyNotePath, habitsNotePath } from './vault/layout.ts';
@@ -49,7 +50,7 @@ export async function streaksAtRisk(
 ): Promise<StreakAtRisk[]> {
   if (!streakWindow(now, c.notifications.streakFrom ?? STREAK_FROM)) return [];
   const min = c.notifications.streakDays ?? STREAK_DAYS;
-  const habits = c.habits.filter((h) => phoneToday || !phoneOnly(h));
+  const habits = c.habits.filter((h) => !mayBeUnknown(h) && (phoneToday || !phoneOnly(h)));
   if (!habits.length) return [];
   const today = localDate(now);
   const { values: thresholds } = readThresholds(c.habits, await read(habitsNotePath(c)), '');

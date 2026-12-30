@@ -62,7 +62,8 @@ export interface ServiceOptions {
   background: boolean;
   log: Log;
   refresh: (config: Config, warnings: string[]) => Promise<RefreshResult>;
-  signIn: (config: Config, account: string) => Promise<void>;
+  /** `open`: opens Google's page; without it, the browser does. */
+  signIn: (config: Config, account: string, open?: (url: string) => void) => Promise<void>;
   startTray: (config: Config) => void;
   /** Called after a clean stop (Quit in the tray, startup:stop, Ctrl+C). */
   exit: () => void;
@@ -162,13 +163,13 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
   let wake = () => {};
   let stopped = false;
   const refreshWaiters: (() => void)[] = [];
-  const signIn = (account: string): boolean => {
+  const signIn = (account: string, open?: (url: string) => void): boolean => {
     if (o.readOnly) return false;
     // The settings as they are now: an account may have just been added on the settings page.
     const current = reloadConfig(o.configPath, config, o.check).config;
     if (!current.accounts.some((a) => a.key === account)) return false;
     o.log.info(`Signing in account "${account}" (requested from the tray icon or the settings page)`);
-    o.signIn(current, account).then(
+    o.signIn(current, account, open).then(
       () => wake(),
       (e) => {
         o.log.warn(`Sign-in of "${account}" failed: ${(e as Error).message}`);

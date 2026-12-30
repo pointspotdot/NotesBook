@@ -181,6 +181,9 @@ export async function chapters(c: Where, folder: string): Promise<Chapter[]> {
   return out.filter((ch) => ch.notes.length).sort((a, b) => byName(a.name, b.name));
 }
 
+/** Without the half of an emoji that a cut left at either end. */
+const wholeSigns = (s: string) => s.replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, '');
+
 /** The notes with every word searched for: those with them in the name first, then the newest. */
 export async function search(c: Where, query: string): Promise<Found[]> {
   const words = fold(query).split(/\s+/).filter(Boolean);
@@ -200,7 +203,7 @@ export async function search(c: Where, query: string): Promise<Found[]> {
     if (!base) continue;
     const inName = words.every((w) => name.includes(w));
     const at = inName ? -1 : Math.min(...words.map((w) => plain.indexOf(w)).filter((i) => i >= 0));
-    const around = at < 0 ? '' : text.slice(Math.max(0, at - 40), at + 100).replace(/\s+/g, ' ').trim();
+    const around = at < 0 ? '' : wholeSigns(text.slice(Math.max(0, at - 40), at + 100)).replace(/\s+/g, ' ').trim();
     found.push({ inName, f: { ...base, folder: note.includes('/') ? note.split('/')[0] : '', ...(around ? { around } : {}) } });
   }
   return found.sort((a, b) => Number(b.inName) - Number(a.inName) || newestFirst(a.f, b.f)).slice(0, MAX_FOUND).map((x) => x.f);

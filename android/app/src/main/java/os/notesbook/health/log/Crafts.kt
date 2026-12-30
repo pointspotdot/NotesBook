@@ -37,7 +37,7 @@ data class CraftPattern(val path: String, val craft: String = "", val difficulty
     val name get() = path.substringAfterLast('/').replace(Regex("\\.(md|pdf)$", RegexOption.IGNORE_CASE), "")
 }
 
-data class CraftsPage(val projects: List<Craft>, val patterns: List<CraftPattern>)
+data class AllCrafts(val projects: List<Craft>, val patterns: List<CraftPattern>)
 
 /**
  * The crafts' page of the notebook on the PC (src/notebookCrafts.ts), and what it changes in a project's note: the row,

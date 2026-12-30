@@ -148,7 +148,7 @@ test("Obsidian gets the colours when it's asked for: on when it's closed, and le
 
 test('the colours are the same in the notebook, in Obsidian and on the phone, and a name can have any sign', async () => {
   const css = await fs.readFile(new URL('../src/settings/static/notebook.css', import.meta.url), 'utf8');
-  const kt = await fs.readFile(new URL('../android/app/src/main/java/os/notesbook/health/MainActivity.kt', import.meta.url), 'utf8');
+  const kt = await fs.readFile(new URL('../android/app/src/main/java/os/notesbook/health/Pieces.kt', import.meta.url), 'utf8');
   assert.equal(SHADES.length, nb.COLOURS + 1);
   SHADES.forEach(([light, dark], n) => {
     assert.ok(css.includes(`.${n ? `c${n}` : 'grey'} { --c: light-dark(${light}, ${dark}); }`), `${n}`);

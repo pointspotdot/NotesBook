@@ -14,6 +14,9 @@ data class AreaFolders(val folder: String, val name: String, val sections: Map<S
     /** The folders of its other parts, where what is in the inbox goes. */
     val places get() = sections.filterKeys { it != "inbox" }.values.flatten()
 
+    /** What one of its folders is called on the page: without its own, and without the numbers that only sort them. */
+    fun nameOf(f: String) = f.removePrefix("$folder/").split("/").joinToString(" / ", transform = Games::label)
+
     companion object {
         fun of(said: Any?, inside: (String) -> Boolean): List<AreaFolders> = (said as? List<*>).orEmpty().mapNotNull { a ->
             val m = a as? Map<*, *> ?: return@mapNotNull null

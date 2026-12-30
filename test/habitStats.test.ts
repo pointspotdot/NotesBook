@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { HabitDef } from '../src/habits.ts';
-import { formatAverage, habitAverage, habitDays, habitStreak, habitStrip } from '../src/habitStats.ts';
+import { bestStreak, countedDays, formatAverage, habitAverage, habitDays, habitStreak, habitStrip } from '../src/habitStats.ts';
 import { renderReview, weekFromNotes } from '../src/review.ts';
 import { ptHabits } from './helpers.ts';
 
@@ -44,6 +44,20 @@ test('the streak runs up to the last day, or the day before while the last is un
   assert.equal(habitStreak(d('xx..')), 0);
   assert.equal(habitStreak(d('xxxxxxx')), 7);
   assert.equal(habitStreak(d('')), 0);
+});
+
+test('a night nothing is known of neither breaks a streak nor adds to it; a night too short does', () => {
+  const sleep: HabitDef = { name: 'Sleep', property: 'sleep', type: 'number', sources: [{ kind: 'phone', dataType: 'sleep', summary: 'duration' }, { kind: 'manual' }], combine: 'highest', done: { when: 'atLeast', target: { property: 'sleep_goal', default: 7 } } };
+  const nights = (h: HabitDef, ...values: (string | null)[]) => habitDays(h, values.map((v) => (v === null ? null : `---\n${h.property}: ${v}\n---\n`)), new Map());
+  assert.equal(habitStreak(nights(sleep, '8', '7.5', '', '8')), 3);
+  assert.equal(bestStreak(nights(sleep, '8', '7.5', '', '8', '5')), 3);
+  assert.equal(habitStreak(nights(sleep, '8', '7.5', '', '')), 2, 'tonight is not known either');
+  assert.equal(habitStreak(nights(sleep, '8', '5', '8')), 1, 'too short');
+  assert.equal(habitStreak(nights(sleep, '8', null, '8')), 1, 'no note');
+  assert.equal(countedDays(nights(sleep, '8', '', '8')), 3, 'the reviews still count the day');
+  // Steps not there most often mean none were taken; hours only typed are the person's to write.
+  assert.equal(habitStreak(nights({ ...sleep, sources: [{ kind: 'phone', dataType: 'steps', summary: 'total' }] }, '8', '', '8')), 1);
+  assert.equal(habitStreak(nights({ ...sleep, sources: [{ kind: 'manual' }] }, '8', '', '8')), 1);
 });
 
 test('averages: whole from 100 up, one decimal below', () => {

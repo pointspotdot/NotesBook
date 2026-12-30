@@ -34,6 +34,11 @@
    "note": "Loose.md",
    "text": "café com leite",
    "changed": 995
+  },
+  {
+   "note": "Mended.md",
+   "text": "🔨bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb remendo ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc🔨 fim",
+   "changed": 997
   }
  ],
  "cases": [
@@ -153,6 +158,15 @@
   {
    "q": "  ",
    "found": []
+  },
+  {
+   "q": "remendo",
+   "found": [
+    {
+     "note": "Mended.md",
+     "around": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb remendo ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   ]
   }
  ]
 }

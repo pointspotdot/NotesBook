@@ -167,8 +167,11 @@ function openBrowser(url: string): void {
   }
 }
 
-/** Interactive sign-in: opens the browser, waits for Google to redirect back, stores the tokens. */
-export async function signIn(client: OAuthClient, account: string, loginHint?: string, language: Language = 'pt', scopes = SCOPES): Promise<void> {
+/**
+ * Interactive sign-in: opens the browser, waits for Google to redirect back, stores the tokens. [open]: where Google's page
+ * opens. A browser only lets a page close itself when another page opened it, or when nothing was clicked on the way.
+ */
+export async function signIn(client: OAuthClient, account: string, loginHint?: string, language: Language = 'pt', scopes = SCOPES, open: (url: string) => void = openBrowser): Promise<void> {
   const verifier = base64url(randomBytes(32));
   const challenge = base64url(createHash('sha256').update(verifier).digest());
   const state = base64url(randomBytes(16));
@@ -195,7 +198,7 @@ export async function signIn(client: OAuthClient, account: string, loginHint?: s
   // account's email address, and the browser has it anyway.
   if (consoleGoesToLog()) console.log(`Signing in account "${account}": Google's sign-in page opens in the browser.`);
   else console.log(`Signing in account "${account}". If the browser doesn't open, visit:\n\n${url}\n`);
-  openBrowser(url);
+  open(url);
 
   let code: string;
   try {
@@ -209,7 +212,7 @@ export async function signIn(client: OAuthClient, account: string, loginHint?: s
         }
         const ok = q.get('state') === state && q.has('code');
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(`<p>${ok ? texts(language).signedIn : texts(language).signInFailed}</p>`);
+        res.end(`<p>${ok ? texts(language).signedIn : texts(language).signInFailed}</p>${ok ? '<script>window.close()</script>' : ''}`);
         clearTimeout(timer);
         if (ok) resolve(q.get('code')!);
         else reject(new Error(`sign-in failed: ${q.get('error') ?? 'state mismatch'}`));

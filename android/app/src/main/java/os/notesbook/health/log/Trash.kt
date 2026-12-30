@@ -17,7 +17,10 @@ object Trash {
     fun keeps(name: String) = KEPTS.matches(name)
 
     /** When a note was deleted, its [name] in the trash (with .md), and the [note] it was. */
-    data class Was(val at: Instant, val name: String, val note: String)
+    data class Was(val at: Instant, val name: String, val note: String) {
+        /** The folder it was in; empty for one that was in none. */
+        val folder get() = note.substringBeforeLast('/', "")
+    }
 
     /** The lines of such a file: "when, name, note", with tabs between. One that isn't is skipped. */
     fun parse(text: String): List<Was> = text.lines().mapNotNull { line ->

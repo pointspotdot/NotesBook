@@ -249,6 +249,11 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
 export const isAutomatic = (h: HabitDef) => h.sources.some((s) => s.kind !== 'manual');
 export const acceptsManual = (h: HabitDef) => h.sources.some((s) => s.kind === 'manual');
 export const manualProperty = (h: HabitDef) => `${h.property}_manual`;
+/**
+ * Whether a day without a value says nothing of the habit: the hours of sleep, which only a watch or a phone worn at
+ * night knows. With other habits, nothing written most often means it wasn't done.
+ */
+export const mayBeUnknown = (h: HabitDef) => isAutomatic(h) && h.sources.every((s) => s.kind === 'manual' || (s.kind === 'phone' && s.dataType === 'sleep'));
 /** The property that is the user's to fill in; undefined when the habit is only filled in by itself. */
 export const usersProperty = (h: HabitDef) => (!isAutomatic(h) ? h.property : acceptsManual(h) ? manualProperty(h) : undefined);
 

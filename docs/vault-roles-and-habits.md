@@ -131,6 +131,7 @@ NotesBook only fills properties that are already in a note. The vault check's **
 to the daily note template, its targets to the habits note, and a Heatmap Tracker block for each checkbox or number
 habit.
 
-**Sleep** counts on the day you wake up: the night's sleep, not naps.
+**Sleep** counts on the day you wake up: the night's sleep, not naps. A night without data (the watch was charging)
+doesn't break the streak and doesn't add to it. If you know how long you slept, type the hours in the note.
 
 When a habit uses a new phone data type, open the phone app once and allow it under **Health Connect permissions**.

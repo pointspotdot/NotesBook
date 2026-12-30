@@ -233,6 +233,9 @@ test('NotesBook.json lists the data the habits use, and names a file for each ty
   const sleep = JSON.parse(notesbookFileContent({ vault: PT_LAYOUT, habits: [...ptHabits(), PT_SLEEP_HABIT] })).phone;
   assert.deepEqual(sleep.dataTypes, ['steps', 'exercise', 'sleep']);
   assert.deepEqual(sleep.dataFiles, { sleep: 'YYYY-MM Sleep (telemóvel).md' });
+  // The app counts the days in a row too: a night without data doesn't break them.
+  const { habits } = JSON.parse(notesbookFileContent({ vault: PT_LAYOUT, habits: [...ptHabits(), PT_SLEEP_HABIT] })).day;
+  assert.deepEqual(habits.filter((h: { gaps?: boolean }) => h.gaps).map((h: { property: string }) => h.property), ['sono']);
   const fresh = JSON.parse(notesbookFileContent({ vault: DEFAULT_ROLES, habits: DEFAULT_HABITS })).phone;
   assert.deepEqual(fresh.dataTypes, ['steps', 'exercise', 'hydration']);
   assert.deepEqual(fresh.dataFiles, { hydration: 'YYYY-MM Hydration (phone).md' });

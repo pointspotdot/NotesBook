@@ -137,7 +137,8 @@ O NotesBook só preenche propriedades que já existam na nota. **Corrigir**, na 
 propriedades de cada hábito ao modelo da nota diária, os objetivos à nota dos hábitos, e um bloco Heatmap Tracker para
 cada hábito de caixa de marcar ou de número.
 
-**O sono** conta no dia em que acordas: o sono da noite, não as sestas.
+**O sono** conta no dia em que acordas: o sono da noite, não as sestas. Uma noite sem dados (o relógio estava a
+carregar) não interrompe a sequência nem a aumenta. Se souberes quanto dormiste, escreve as horas na nota.
 
 Quando um hábito usa um tipo de dados novo do telemóvel, abre a app do telemóvel uma vez e permite-o em **Health
 Connect permissions**.

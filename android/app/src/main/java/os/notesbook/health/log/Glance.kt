@@ -13,7 +13,7 @@ data class HabitRecord(val name: String, val current: Int, val best: Int, val we
 /** How many habits were done in a day, of the ones that count: the ones at rest don't. */
 data class HabitDay(val done: Int, val of: Int)
 
-/** A day of Home's month: the signs of what it has ([HomePage.SIGNS]) and its habits. */
+/** A day of Home's month: the signs of what it has ([Glance.SIGNS]) and its habits. */
 data class HomeDay(val signs: List<String>, val habits: HabitDay)
 
 /**
@@ -21,7 +21,7 @@ data class HomeDay(val signs: List<String>, val habits: HabitDay)
  * years. The habits are counted as the PC counts them (src/habitRecords.ts); both are tested on test/fixtures/home-page.json,
  * and the signs of a day (src/notebookHome.ts) on home-signs.json.
  */
-data class HomePage(
+data class Glance(
     val goingOn: List<Title>, val month: YearMonth, val days: Map<LocalDate, HomeDay>, val records: List<HabitRecord>,
     /** This day in other years: its note and its first words, the latest first. */
     val before: List<Triple<LocalDate, String, String>>,
@@ -51,6 +51,9 @@ data class HomePage(
             else -> 0
         }
 
+        /** The first day drawn of a habit: the first with a note, but at least half a year of them and no further back than the runs are counted. */
+        fun firstDrawn(days: Set<LocalDate>, today: LocalDate): LocalDate = maxOf(minOf(days.minOrNull() ?: today, today.minusWeeks(25)), today.minusDays(DAYS))
+
         fun rests(h: DayHabit, date: LocalDate, m: DayMarks?) = m?.rest == true || date.dayOfWeek.value % 7 in h.restDays
 
         fun day(date: LocalDate, m: DayMarks, habits: List<DayHabit>, targets: Map<String, Double>): HabitDay {
@@ -68,8 +71,9 @@ data class HomePage(
                     val weeks = dates.indices.groupBy { dates[it].minusDays(dates[it].dayOfWeek.value - 1L) }.toSortedMap().values.map { w -> w.count { done[it] } >= h.perWeek }
                     return@mapIndexed HabitRecord(h.name, weeks.asReversed().let { w -> w.drop(if (w.firstOrNull() == false) 1 else 0).takeWhile { it }.size }, longest(weeks), true)
                 }
-                // A day of rest neither adds to a run nor ends it.
-                val counted = dates.indices.filter { done[it] || it == dates.lastIndex || !rests(h, dates[it], marks[dates[it]]) }.map { done[it] }
+                // A day of rest, or one nothing is known of, neither adds to a run nor ends it.
+                fun unknown(d: LocalDate) = h.gaps && marks[d]?.values?.get(i)?.isBlank() == true
+                val counted = dates.indices.filter { done[it] || it == dates.lastIndex || !(rests(h, dates[it], marks[dates[it]]) || unknown(dates[it])) }.map { done[it] }
                 HabitRecord(h.name, counted.asReversed().let { d -> d.drop(if (d.firstOrNull() == false) 1 else 0).takeWhile { it }.size }, longest(counted.dropLastWhile { !it }), false)
             }
         }

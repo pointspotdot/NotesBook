@@ -23,7 +23,7 @@ data class Recipe(val path: String, val status: String, val dish: String, val ti
 }
 
 /** [groups]: by status, or by folder when no recipe has one. [coming]: the links the PC hasn't made into notes yet. */
-data class RecipesPage(val groups: List<Pair<String, List<Recipe>>>, val coming: List<String> = emptyList()) {
+data class AllRecipes(val groups: List<Pair<String, List<Recipe>>>, val coming: List<String> = emptyList()) {
     val all get() = groups.flatMap { it.second }
 }
 
@@ -189,10 +189,10 @@ object Recipes {
     }
 
     /** [recipes]: the last changed first. */
-    fun page(folder: String, recipes: List<Recipe>, coming: List<String> = emptyList()): RecipesPage {
-        if (recipes.any { it.status.isNotEmpty() }) return RecipesPage(recipes.groupBy { it.status }.toList().sortedWith(compareBy({ rank(it.first) }, { it.first.lowercase() })), coming)
+    fun page(folder: String, recipes: List<Recipe>, coming: List<String> = emptyList()): AllRecipes {
+        if (recipes.any { it.status.isNotEmpty() }) return AllRecipes(recipes.groupBy { it.status }.toList().sortedWith(compareBy({ rank(it.first) }, { it.first.lowercase() })), coming)
         val by = recipes.groupBy { it.path.substringBeforeLast('/', "").removePrefix(folder).trim('/') }
-        return RecipesPage(by.toList().sortedWith { a, b -> os.notesbook.health.ScreenText.natural(a.first, b.first) }, coming)
+        return AllRecipes(by.toList().sortedWith { a, b -> os.notesbook.health.ScreenText.natural(a.first, b.first) }, coming)
     }
 
     // --- Links, which the PC reads ---------------------------------------------------------------------------------

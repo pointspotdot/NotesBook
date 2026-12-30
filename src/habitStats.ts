@@ -4,7 +4,7 @@
 // the same in Obsidian on the PC and on the phone, without plugins.
 
 import { addDays } from './dates.ts';
-import { formatNumber, type HabitDef, type HabitValue, isDone, parseValue } from './habits.ts';
+import { formatNumber, type HabitDef, type HabitValue, isDone, mayBeUnknown, parseValue } from './habits.ts';
 import { readProperty } from './vault/frontmatter.ts';
 
 export interface HabitDay {
@@ -13,6 +13,8 @@ export interface HabitDay {
   done: boolean;
   /** A rest day: one of the habit's rest days of the week, or a daily note with `rest` ticked. Not done, it doesn't count. */
   rest?: boolean;
+  /** Nothing is known of the day (a night the watch was charging): like a rest day, it doesn't break a streak. */
+  unknown?: boolean;
 }
 
 /** The daily note's checkbox for a day off: ticked, no habit counts that day unless it's done. */
@@ -39,6 +41,7 @@ export function habitDays(h: HabitDef, notes: (string | null)[], thresholds: Map
     // No note that day is never done, a habit to avoid included (nothing says it was avoided).
     const day: HabitDay = { value, done: n !== null && isDone(h, value, thresholds) };
     if (isRestDay(h, n, dates?.[i])) day.rest = true;
+    if (n !== null && value === undefined && mayBeUnknown(h)) day.unknown = true;
     return day;
   });
 }
@@ -82,13 +85,14 @@ export function formatAverage(n: number): string {
 
 /**
  * The days done in a row up to the last day. The last day may still be under way (today): when it isn't done yet,
- * the streak runs up to the day before. A rest day not done is passed over: it neither breaks the streak nor adds to it.
+ * the streak runs up to the day before. A rest day not done, or a day nothing is known of, is passed over: it neither
+ * breaks the streak nor adds to it.
  */
 export function habitStreak(days: HabitDay[]): number {
   let i = days.length - 1;
   if (i >= 0 && !days[i].done) i--;
   let n = 0;
-  for (; i >= 0 && (days[i].done || days[i].rest); i--) if (days[i].done) n++;
+  for (; i >= 0 && (days[i].done || days[i].rest || days[i].unknown); i--) if (days[i].done) n++;
   return n;
 }
 
@@ -144,12 +148,12 @@ export function weekStreak(weeks: HabitWeek[]): number {
   return n;
 }
 
-/** The longest run of days done; a rest day not done is passed over. */
+/** The longest run of days done; a rest day not done, or a day nothing is known of, is passed over. */
 export function bestStreak(days: HabitDay[]): number {
   let best = 0;
   let run = 0;
   for (const d of days) {
-    if (!d.done && d.rest) continue;
+    if (!d.done && (d.rest || d.unknown)) continue;
     run = d.done ? run + 1 : 0;
     best = Math.max(best, run);
   }

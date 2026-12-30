@@ -224,9 +224,9 @@ async function main(): Promise<void> {
           rescans.request();
           return r;
         },
-        signIn: (c, key) => {
+        signIn: (c, key, open) => {
           const account = c.accounts.find((a) => a.key === key);
-          return signIn(c.oauth, key, account?.email, c.language, scopesFor(account));
+          return signIn(c.oauth, key, account?.email, c.language, scopesFor(account), open);
         },
         startTray,
         exit: () => process.exit(0),

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import os.notesbook.health.log.DataType
+import os.notesbook.health.log.Divider
 import java.time.Instant
 import java.time.ZoneId
 
@@ -20,6 +21,16 @@ class ScreenTextTest {
         // The day is the local one, not UTC's.
         val tokyo = ZoneId.of("Asia/Tokyo")
         assertEquals("Today at 07:46", ScreenText.localTime(Instant.parse("2026-12-02T22:46:00Z"), now, tokyo))
+    }
+
+    @Test fun aFolderIsCalledAsItsSection() {
+        val sections = listOf(Divider("Making", "Crafts", "", "crafts"), Divider("", "", "", "list"), Divider("Work/Deep", "Not this one", "", "list"))
+        fun place(folder: String) = ScreenText.place(folder, sections, "Loose notes")
+        assertEquals("Crafts", place("Making"))
+        assertEquals("Crafts / Projects / Old", place("Making/Projects/Old"))
+        // A folder with no section keeps its own name, and a note in none is loose.
+        assertEquals("Work / Deep", place("Work/Deep"))
+        assertEquals("Loose notes", place(""))
     }
 
     @Test fun pillText() {

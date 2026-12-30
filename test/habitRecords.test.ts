@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { addDays } from '../src/dates.ts';
 import { habitRecords, readHabitRecords, recordLines } from '../src/habitRecords.ts';
-import type { HabitDef } from '../src/habits.ts';
+import { type HabitDef, mayBeUnknown } from '../src/habits.ts';
 import { habitDays } from '../src/habitStats.ts';
 import { homeNoteText, updateHome } from '../src/home.ts';
 import { TEXTS } from '../src/i18n.ts';
@@ -78,17 +78,18 @@ test("the phone app's Home counts the same", async () => {
   const kinds: HabitDef[] = [
     read, craft, habit('Run', { restDays: [0, 6] }), habit('Swim', { restDays: [0], perWeek: 1 }),
     habit('Steps', { type: 'number', done: { when: 'atLeast', target: { property: 'steps_goal', default: 5000 } } }), habit('Sweets', { done: { when: 'unticked' } }),
+    habit('Sleep', { type: 'number', sources: [{ kind: 'phone', dataType: 'sleep', summary: 'duration' }, { kind: 'manual' }], done: { when: 'filled' } }),
   ];
-  // Always the same days: no note on some, a day of rest on others.
+  // Always the same days: no note on some, a day of rest on others, and nights nothing is known of.
   let seed = 7;
   const next = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % 1000 < n;
   const dates = Array.from({ length: 70 }, (_, i) => addDays('2026-10-16', i));
   const notes = dates.map((_, i) => (i % 23 === 11 ? null
-    : `---\nread: ${next(850)}\ncraft: ${next(400)}\nrun: ${next(800)}\nswim: ${next(250)}\nsteps: ${next(700) ? 6200 : 900}\nsweets: ${next(200)}\n${i % 17 === 5 ? 'rest: true\n' : ''}---\n`));
+    : `---\nread: ${next(850)}\ncraft: ${next(400)}\nrun: ${next(800)}\nswim: ${next(250)}\nsteps: ${next(700) ? 6200 : 900}\nsweets: ${next(200)}\nsleep: ${i % 9 === 4 ? '' : 7.5}\n${i % 17 === 5 ? 'rest: true\n' : ''}---\n`));
   const goals = new Map([['steps_goal', 6000]]);
   const marks = kinds.map((h) => habitDays(h, notes, goals, dates));
   const said = {
-    habits: kinds.map((h) => ({ name: h.name, property: h.property, type: h.type, when: h.done.when, target: h.done.target ?? null, restDays: h.restDays ?? [], perWeek: h.perWeek ?? null })),
+    habits: kinds.map((h) => ({ name: h.name, property: h.property, type: h.type, when: h.done.when, target: h.done.target ?? null, restDays: h.restDays ?? [], perWeek: h.perWeek ?? null, gaps: mayBeUnknown(h) })),
     goals: Object.fromEntries(goals), first: dates[0], notes,
     records: habitRecords(kinds, dates, notes, goals),
     days: dates.map((_, i) => (notes[i] === null ? null : { done: marks.filter((m) => m[i].done).length, of: marks.filter((m) => m[i].done || !m[i].rest).length })),
