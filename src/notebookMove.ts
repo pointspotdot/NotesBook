@@ -8,6 +8,7 @@ import type { Config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
 import { usedBySettings } from './folderMove.ts';
 import { ARCHIVE, dailyDate, dividers, entries, filesIn, folderLabel, isSystem, noteOrigins } from './notebook.ts';
+import { deckOf } from './notebookDecks.ts';
 import { type Moved, type Tools, archiveMade, freeIn, moveNoteFile } from './notebookFolders.ts';
 import { NoteError } from './noteEditor.ts';
 import { phoneMovesNote } from './phoneMoves.ts';
@@ -51,6 +52,8 @@ export interface Place {
   day: boolean;
   /** Which day, for a day's note. */
   date?: string;
+  /** It's of something drawn, a rune or a tarot card: what it says one is has a box of its own. */
+  drawn?: true;
   archived: boolean;
   /** In the Archive: where it was, when that's known. */
   from: string | null;
@@ -59,7 +62,7 @@ export async function placeOf(c: Config, note: string, now: Date): Promise<Place
   const archived = archivedIn(note);
   const day = isDaily(c, note, now);
   const date = day ? dailyDate(c, note) : undefined;
-  return { stays: day || (await isKept(c, note)), day, ...(date ? { date } : {}), archived, from: archived ? ((await noteOrigins(c.stateDir))[note] ?? null) : null };
+  return { stays: day || (await isKept(c, note)), day, ...(date ? { date } : {}), ...(['runes', 'tarot'].includes(deckOf(c, note)?.kind ?? '') ? { drawn: true as const } : {}), archived, from: archived ? ((await noteOrigins(c.stateDir))[note] ?? null) : null };
 }
 
 interface Inside {

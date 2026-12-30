@@ -93,6 +93,8 @@ export interface Placed {
   group: string;
   /** A tarot card's suit, known by its name. */
   suit?: Suit;
+  /** Its number, for a tarot card that has one: the major arcana from 0, the others from the ace to the ten. */
+  number?: number;
 }
 /** A deck's notes in their order: the futhark's, the tarot's, or by the number each one says it has and its name. */
 export function inOrder(folder: string, kind: DeckKind, notes: { note: string; text: string }[]): ({ note: string; text: string; name: string } & Placed)[] {
@@ -105,7 +107,7 @@ export function inOrder(folder: string, kind: DeckKind, notes: { note: string; t
     const number = Number(['number', 'numero', 'número'].map((k) => said(text, k)).find(Boolean) || NaN);
     const rune = kind === 'runes' ? FUTHARK.indexOf(fold(name)) : -1;
     return {
-      it: { note, text, name, group: card ? '' : written ?? (dir === folder ? '' : folderLabel(path.posix.basename(dir)).name), ...(card ? { suit: card.suit } : {}) },
+      it: { note, text, name, group: card ? '' : written ?? (dir === folder ? '' : folderLabel(path.posix.basename(dir)).name), ...(card ? { suit: card.suit } : {}), ...(card?.suit === 'major' ? { number: card.at } : card && card.at < 10 ? { number: card.at + 1 } : {}) },
       at: card ? SUITS.indexOf(card.suit) * 100 + card.at : rune >= 0 ? rune : Number.isFinite(number) ? 1000 + number : last,
     };
   }).sort((a, b) => a.at - b.at || byName(a.it.name, b.it.name)).map(({ it }) => it);

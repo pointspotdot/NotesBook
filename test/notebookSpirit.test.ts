@@ -10,9 +10,10 @@ import { dividerPages } from '../src/notebook.ts';
 import { dayLines, linkedCards } from '../src/dayNote.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { habitChoices } from '../src/notebookDay.ts';
-import { deckKind, tarotCard } from '../src/notebookDecks.ts';
-import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, explained, keptAsSpirit, moonNames, moonOn, phoneSpirit, readSpirit, studyingSet } from '../src/notebookSpirit.ts';
+import { deckKind, signOf, tarotCard } from '../src/notebookDecks.ts';
+import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, explained, fillTarot, keptAsSpirit, moonNames, moonOn, phoneSpirit, readSpirit, studyingSet } from '../src/notebookSpirit.ts';
 import { aboutOf, withAbout } from '../src/noteParts.ts';
+import { tarotNotes, tarotSign } from '../src/tarot.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
 let vault: string;
@@ -220,4 +221,43 @@ test('a practice’s note, from the template, with the moon of its day; and a st
   await assert.rejects(addPractice(c, { divider: 'Daily', title: 'x' }, NOW), /not in the vault/);
   assert.equal(await addStudy(c, { divider: D, title: 'Bind runes' }), `${D}/Study/Bind runes.md`);
   await assert.rejects(addStudy(c, { divider: D, title: ' ' }), /name/);
+});
+
+// @ts-expect-error: a page's module, plain JavaScript.
+const { definitionIn } = await import('../src/settings/static/page/noteeditor.js');
+/** What a card's note says it is, out of its box. */
+const meant = (text: string): string[] => definitionIn(text.replace(/^---\n[^]*?\n---\n/, '')).says;
+
+test('the whole tarot: 78 cards known by their names, each with its explanation, in both languages', () => {
+  for (const language of ['en', 'pt'] as const) {
+    const cards = tarotNotes(language);
+    assert.deepEqual([cards.length, new Set(cards.map((k) => k.name)).size, new Set(cards.map((k) => meant(k.text)[0])).size, new Set(cards.map((k) => signOf(k.text))).size], [78, 78, 78, 78], language);
+    for (const k of cards) {
+      assert.equal(signOf(k.text), tarotSign(k.suit, k.at), `${k.name}: its whole sign is read`);
+      assert.deepEqual(tarotCard(k.name), { suit: k.suit, at: k.at }, k.name);
+      assert.match(meant(k.text)[0], language === 'pt' ? /: .+\. Um dia .+\.$/ : /: .+\. A day .+\.$/, k.name);
+      assert.match(meant(k.text)[1], /^\*\*(Traditionally|Tradicionalmente):\*\* [^|]+\.$/, k.name);
+    }
+  }
+});
+
+test('a tarot gets the cards it does not have, and the ones there stay as they are', async () => {
+  const T = `${D}/Tarot`;
+  await write(`${T}/Major/00 The Fool.md`, 'Mine');
+  await write(`${T}/Cups/Ás de Copas.md`, 'Minha');
+  await write(`${T}/My card.md`);
+  await write(`${T}/Readings/The Sun.md`, 'A reading');
+  const body = { divider: D, deck: T };
+  // Asked twice at once: each card is still made once.
+  const made = await Promise.all([fillTarot(c, body), fillTarot(c, body)]);
+  assert.equal(made[0] + made[1], 76);
+  assert.equal(await fillTarot(c, body), 0);
+  assert.deepEqual([await read(`${T}/Major/00 The Fool.md`), await read(`${T}/Cups/Ás de Copas.md`)], ['Mine', 'Minha']);
+  assert.match(await read(`${T}/The Sun.md`), /^---\nsign: ☉\uFE0E\nsuit: Major arcana\n---\n# The Sun\n\n> \[!abstract\] Meaning\n> The bright day/);
+  const deck = (await readSpirit(c, D, NOW)).decks.find((d) => d.kind === 'tarot')!;
+  assert.deepEqual([deck.all.length, deck.all.filter((x) => x.suit).length, deck.all[0].name, deck.all[21].name], [79, 78, '00 The Fool', 'The World']);
+  const number = (name: string) => deck.all.find((x) => x.name === name)!.number;
+  assert.deepEqual(['The World', 'Ten of Cups', 'Page of Cups', 'My card'].map(number), [21, 10, undefined, undefined]);
+  await assert.rejects(fillTarot(c, { divider: D, deck: `${D}/Runes` }), /Only a tarot/);
+  await assert.rejects(fillTarot(c, { divider: D, deck: `${D}/Study` }), /not in the vault/);
 });

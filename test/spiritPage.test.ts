@@ -108,6 +108,25 @@ test('one more to draw is made in its folder', async () => {
   assert.equal(place.hash, `#/note/${encodeURIComponent('Path/Runes/Uruz.md')}`);
 });
 
+test('the cards a tarot does not have are made when asked, and the page shows them', async () => {
+  const w = app.w;
+  const tarot = (all: Drawn[]) => deck(all, { folder: 'Path/Tarot', name: 'Tarot', kind: 'tarot' });
+  const fool = rune('The Fool', { suit: 'major', number: 0 });
+  const page = await draw({ decks: [tarot([fool, rune('My card')])] });
+  assert.deepEqual(page.all('.rune-grid').map((x) => x.textContent), ['0The Fool', 'MMy card'], 'its number, or its first letter');
+  const button = page.saying('button', w.fillTarot(77));
+  answers['/api/notebook/fill-tarot'] = new Error('Try again.');
+  await button.happens('click');
+  assert.deepEqual([button.disabled, page.querySelector('.keep-about')!.querySelector('.bad')!.textContent], [false, 'Try again.']);
+  answers['/api/notebook/fill-tarot'] = { made: 77 };
+  answers['/api/notebook/spirit'].decks = [tarot(Array.from({ length: 78 }, (_, i) => rune(`C${i}`, { suit: 'cups' })))];
+  await button.happens('click');
+  assert.deepEqual(sent.at(-1), ['/api/notebook/fill-tarot', { divider: 'Path', deck: 'Path/Tarot' }]);
+  assert.deepEqual([page.all('.rune-grid li').length, page.querySelector('.keep-about')], [78, null]);
+  assert.equal((await draw({ decks: [deck([])] })).querySelector('.keep-about'), null, 'not for runes');
+  assert.equal((await draw({ decks: [tarot([fool])] }, { readOnly: true })).querySelector('.keep-about'), null);
+});
+
 const WHEEL = [sabbat('Imbolc', { when: '1 February', next: from(40), about: 'Candles.', last: '2025', year: 2025 }), sabbat('Litha', { next: from(200), around: true, about: 'The sun.', offered: true, year: 2024 }), sabbat('Yule', { next: from(360), year: 2026 }), sabbat('Own', { when: 'some day' })];
 
 test('the wheel: the next sabbat first and how far it is; a celebration is of the nearest one', async () => {

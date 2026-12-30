@@ -130,6 +130,11 @@ test('the folders of a page, for a divider with none yet', async () => {
   await write('Full/Sub/a.md');
   const { bare } = await dividerChoices(c(), ['Notes', 'Full', '']);
   assert.deepEqual(bare, ['Notes']);
+  await write('Inner/🔮 Runas/Fehu.md');
+  await write('Inner/Wheel of the Year/Yule.md');
+  await write('Inner/Projects/Shawl.md');
+  const { missing } = await dividerChoices(c(), ['Notes', 'Inner', '']);
+  assert.deepEqual(missing, { Inner: { crafts: ['Patterns', 'Ideas', 'Materials'], spirit: ['Tarot', 'Oracle cards', 'Practices', 'Study'] } }, 'known by any of their names');
   await addFolders(c(), 'Notes', 'crafts', ['Projects', 'Patterns']);
   assert.ok(existsSync(path.join(vault, 'Notes/Projects')) && existsSync(path.join(vault, 'Notes/a.md')));
   await assert.rejects(addFolders(c(), 'Notes', 'crafts', ['Meetings']), /no folder/);

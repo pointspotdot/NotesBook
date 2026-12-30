@@ -39,7 +39,7 @@ type Part = keyof typeof FOLDERS;
 const last = (rel: string) => path.posix.basename(rel);
 const nameOf = (rel: string) => last(rel).replace(/\.(md|pdf)$/i, '');
 const label = (rel: string) => folderLabel(last(rel).normalize('NFC')).name;
-const partOf = (folder: string) => (Object.keys(FOLDERS) as Part[]).find((p) => FOLDERS[p].test(label(folder)));
+export const partOf = (folder: string) => (Object.keys(FOLDERS) as Part[]).find((p) => FOLDERS[p].test(label(folder)));
 /** How far back the days are read to see when a project was worked on. */
 const DAYS = 180;
 /** What is made in rows or rounds. */

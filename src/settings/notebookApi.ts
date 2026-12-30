@@ -37,7 +37,7 @@ import { deleteNote, linksTo, restoreNote, trashed, trashedText, undoDelete } fr
 import { type ReadPage, addRecipe, readPage, readRecipes, shop, shoppingLists } from '../notebookRecipes.ts';
 import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
-import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, explained, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
+import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, explained, fillTarot, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
 import { addPerson, namesIn, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
 import { dayLists } from '../notebookDays.ts';
 import { mediaLists } from '../notebookMediaLists.ts';
@@ -303,6 +303,8 @@ export class NotebookApi {
           return json(200, { note: await addPractice(c, body, now) });
         case 'POST /api/notebook/add-drawn':
           return json(200, { note: await addDrawn(c, body) });
+        case 'POST /api/notebook/fill-tarot':
+          return json(200, { made: await fillTarot(c, body) });
         case 'POST /api/notebook/add-study':
           return json(200, { note: await addStudy(c, body) });
         case 'GET /api/notebook/people':

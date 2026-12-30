@@ -25,7 +25,7 @@ beforeEach(() => {
     dividers: [section('Books'), section('Garden', { colour: 0 }), section('Lists', { tasks: true, kind: 'tasks' }), section('Archive', { archive: true, more: true }), section('', { more: true })],
     own: [{ folder: '/home', own: 'home', hidden: false, colour: null, at: 0 }, { folder: '/today', own: 'today', hidden: false, colour: 5, at: 1 }],
   };
-  choices = { kinds: ['list'], withTemplate: ['list'], templates: [], folders: { area: ['Inbox'] }, asked: { area: [] }, bare: ['Garden'], ordered: false, renames: [], colours: null };
+  choices = { kinds: ['list'], withTemplate: ['list'], templates: [], folders: { area: ['Inbox'] }, asked: { area: [] }, bare: ['Garden'], missing: {}, ordered: false, renames: [], colours: null };
   sent = [];
   refuses = null;
   again = 0;

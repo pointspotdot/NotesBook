@@ -33,7 +33,8 @@ Em **Definições → Aspeto** também podes mudar os próprios separadores:
   abri-lo a seguir. As definições dos plugins da comunidade do Obsidian não mudam: se algum usar a pasta, muda-a lá.
 - **Um novo**: escolhe **+ Novo separador**. Cria uma pasta no teu vault, e escolhes logo a página em que abre. Uma área, os
   trabalhos manuais e a espiritualidade guardam cada coisa na sua pasta: aparecem ali, para escolheres quais criar. Na
-  espiritualidade, liga só o que usas.
+  espiritualidade, liga só o que usas. Num separador de trabalhos manuais ou de espiritualidade que já tenhas, **Mudar**
+  oferece as pastas que ainda lhe faltam.
 - **Com o que começam as notas novas**: uma nota nova pode começar com um dos modelos da tua pasta de modelos, com um
   projeto simples, com uma receita simples ou em branco. Escolhes ao criar o separador, ou em **Mudar** nos que já tens. As notas que já existem
   ficam como estão. Em algumas páginas, como pessoas ou trabalhos manuais, cada tipo de nota tem o seu modelo.
@@ -335,12 +336,20 @@ desligar.
 
 - **A pasta:** `Runas`, `Tarot`, `Oráculos`, `Lenormand`, `Ogham` ou `I Ching`, com uma nota para cada runa ou carta. Podes
   ter mais do que uma. As tiragens com várias cartas ficam numa pasta lá dentro chamada `Tiragens`.
+- **Um tarot inteiro de uma vez:** o botão por baixo das cartas cria as que faltam, até às 78, cada uma numa nota com uma
+  explicação curta, um símbolo e lugar para as tuas palavras. Os arcanos maiores têm o seu planeta ou signo do zodíaco, e os
+  naipes ♣ (paus), ♥ (copas), ♠ (espadas) e ♦ (ouros). Para veres antes uma imagem, apaga o `simbolo` da carta. As cartas que já tens ficam como estão, e no Obsidian são notas como as
+  outras.
+- **O que cada uma é** aparece numa caixa por cima da nota de uma runa ou de uma carta de tarot, para não mudar sem
+  querer: **Mudar** abre-a para escreveres. É o que a nota diz entre o título e o primeiro cabeçalho. No Obsidian, as notas
+  criadas por esse botão também o têm numa caixa (um callout).
 - **Guardar a do dia:** cria um hábito do tipo **texto** em **Definições → Hábitos**, chamado `Tarot`, por exemplo.
   Preenches no Hoje ou nesta página, e a página conta em quantos dias saiu cada uma.
 - **Qualquer outra coisa** também serve, quando a pasta e o hábito têm o mesmo nome: uma pasta `Dados` e um hábito `Dados`.
 - **Ordem e grupos:** as cartas de tarot vão por arcanos e naipes, pelos nomes (`O Louco`, `Ás de Copas`), e as runas pela
   ordem habitual. Nas outras, escreve `numero` e `grupo` nas propriedades da nota, ou põe cada grupo numa pasta.
-- **O que cada uma mostra:** o sinal que tem na propriedade `simbolo` ou, sem ele, a primeira imagem da nota.
+- **O que cada uma mostra:** o sinal que tem na propriedade `simbolo` ou, sem ele, a primeira imagem da nota. Uma
+  carta de tarot sem nenhum dos dois mostra o seu número.
 - **Celebrações e práticas:** cada uma diz o que é, e abre a sua nota, onde escreves o que quiseres. A explicação é o
   primeiro parágrafo da nota, por baixo do título. Numa prática nova, há uma caixa para a escreveres.
 - **As oito da roda do ano** (Samhain, Yule, Imbolc, Ostara, Beltane, Litha, Lughnasadh e Mabon) têm uma explicação mesmo

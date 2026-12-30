@@ -1029,6 +1029,13 @@ li > .links { padding: 4px 4px 14px; }
   .rune-sign { font-size: 34px; line-height: 1.15; }
   .rune-grid .card-face { width: 74px; height: 122px; margin-bottom: 4px; }
   .rune-name { font: 15px/1.3 var(--serif); }
+  .definition { display: flex; align-items: flex-start; gap: 20px; margin: 14px 0 18px; padding: 14px 16px 14px 20px; border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 8px; background: var(--hover); }
+  .definition:is([hidden], .told-below) { display: none; }
+  .definition .says { flex: 1; min-width: 0; }
+  .definition p { max-width: 62ch; margin: 0; font: 18px/1.5 var(--serif); }
+  .definition p + p { margin-top: 8px; }
+  .definition .small { font-family: inherit; font-size: 14px; }
+  .definition .plain { flex: none; }
   .rune-days { position: absolute; top: 5px; right: 8px; color: var(--soft); font-size: 13px; }
   .card-face ~ .rune-days { top: 4px; right: 4px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
   #parts { margin-top: 18px; }
