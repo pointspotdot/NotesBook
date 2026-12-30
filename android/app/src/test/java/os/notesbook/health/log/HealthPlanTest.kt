@@ -52,13 +52,39 @@ class HealthPlanTest {
         for (c in list(said["cycles"])) {
             val o = c["course"] as Map<*, *>
             fun n(key: String) = (o[key] as Number?)?.toInt()
-            assertEquals("$c", Course(n("day"), n("periodDay"), day(o["next"]), n("length"), n("bleeding")!!, list(o["periods"]).map { PeriodSpan(day(it["start"])!!, day(it["end"])!!) }), Cycle.course(strings(c["days"]).map(LocalDate::parse), day(c["today"])!!))
+            assertEquals("$c", Course(n("day"), n("periodDay"), day(o["next"]), n("length"), n("bleeding")!!, list(o["periods"]).map { PeriodSpan(day(it["start"])!!, day(it["end"])!!) }, lasts = n("lasts")), Cycle.course(strings(c["days"]).map(LocalDate::parse), day(c["today"])!!))
         }
         for (c in list(said["compared"])) {
             fun went(key: String) = ((c["got"] as Map<*, *>)[key] as Map<*, *>).let { HowItWent((it["sleep"] as Number?)?.toDouble(), (it["energy"] as Number?)?.toDouble()) }
             assertEquals("$c", went("during") to went("others"), Cycle.compared(strings(c["days"]).map(LocalDate::parse).toSet(), list(c["slept"]).associate { day(it["date"])!! to (it["sleep"] as Number).toDouble() },
                 list(c["energies"]).map { day(it["date"])!! to (it["energy"] as Number).toInt() }, day(c["today"])!!))
         }
+    }
+
+    @Test fun `a period is changed as the PC does`() {
+        fun days(v: Any?) = strings(v).map(LocalDate::parse)
+        for (c in list(said["changes"])) {
+            val asked = c["asked"] as Map<*, *>
+            val was = (asked["was"] as Map<*, *>?)?.let { PeriodSpan(day(it["from"])!!, day(it["to"])!!) }
+            val got = try { Cycle.change(day(asked["from"])!!, day(asked["to"])!!, was, asked["off"] != true, day(c["today"])!!) } catch (e: Refused) { assertEquals(Refusal.BAD_DAYS, e.why); null }
+            assertEquals("$c", (c["days"] as Map<*, *>?)?.let { days(it["on"]) to days(it["off"]) }, got)
+        }
+        for (c in list(said["marks"])) assertEquals("$c", c["after"], Health.withPeriod(c["note"] as String, "period", c["on"] as Boolean))
+    }
+
+    @Test fun `how long a period lasts, from the last six that are over`() {
+        val today = LocalDate.parse("2027-03-10")
+        fun lasts(vararg days: Pair<Long, Long>) = Cycle.course(days.flatMap { (ago, n) -> (0 until n).map { today.minusDays(ago).plusDays(it) } }, today).lasts
+        assertEquals(null, lasts(2L to 3L))
+        assertEquals("one that ended three days ago may still go on", null, lasts(7L to 5L))
+        assertEquals(5, lasts(8L to 5L))
+        assertEquals("half a day more is one more", 5, lasts(60L to 4L, 30L to 5L))
+        assertEquals("the seventh doesn't count", 4, lasts(190L to 10L, 170L to 4L, 145L to 4L, 120L to 4L, 95L to 4L, 70L to 4L, 45L to 4L))
+    }
+
+    @Test fun `the last day is suggested, never after today`() {
+        val today = LocalDate.parse("2027-03-10")
+        assertEquals(listOf("2027-03-05", "2027-03-10", "2027-03-10"), listOf("2027-03-01", "2027-03-08", "2027-03-10").map { "${Cycle.lastDay(LocalDate.parse(it), 5, today)}" })
     }
 
     @Test fun `only days up to today, and not too many`() {

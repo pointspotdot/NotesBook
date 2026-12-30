@@ -5,7 +5,7 @@ import { promises as fs } from 'node:fs';
 import { test } from 'node:test';
 import { cycleOf } from '../src/cycle.ts';
 import { taskTickedIn } from '../src/habitTasks.ts';
-import { compared, courseAt, planLogged } from '../src/notebookHealth.ts';
+import { compared, courseAt, periodChange, periodSet, planLogged } from '../src/notebookHealth.ts';
 import { currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf, workoutOf } from '../src/healthPlan.ts';
 
 const NOTE = '# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n';
@@ -111,6 +111,8 @@ test('the plan, the cycle and the followed tasks, which the phone app has to do 
   const DAYS = ['- [x] A · *One* %%t1%%\n- [ ] A · *Two* %%t2%%', '> - [ ] Call \\*Mia\\* · *Home* · 3 Dec 🔁 %%t4%%\r\n', '- [x] Old · Home %%t5%%\n- [x] A\n', ''];
   const cycles = [[], ['2027-03-01', '2027-03-02', '2027-03-05'], ['2027-01-03', '2027-01-04', '2027-02-01', '2027-02-02', '2027-03-08', '2027-03-10'], ['2026-06-01', '2026-12-01', '2026-12-20', '2027-02-08'], ['2026-12-01']];
   const cases = [{ name: ' Back  %% ', days: [0, 2, 9], exercises: '- Rows · 3 × 12\n\n* Pull-ups\n# x' }, { name: 'A', days: [], exercises: '' }, { name: ' ', days: [1], exercises: 'x' }, { at: 0, was: 'Legs', name: 'Legs', days: [5], exercises: 'Squats' }, { name: 'Timed', days: [3], time: '18:30–19:30', exercises: '' }, { at: 0, was: 'Costas', name: 'C', days: [6, 0, 1], exercises: '' }, { at: 1, was: 'Whole body', remove: true }, { at: 7, was: 'x', name: 'x', days: [], exercises: '' }];
+  const was = { from: '2027-03-01', to: '2027-03-05' };
+  const changes = [{ from: '2027-03-01', to: '2027-03-03' }, { from: '2027-03-01', to: '2027-03-03', off: true }, { from: '2027-02-27', to: '2027-03-05', was }, { from: '2027-03-03', to: '2027-03-04', was }, { from: '2027-03-01', to: '2027-03-05', was }, { from: '2027-03-07', to: '2027-03-08', was }, { from: '2027-03-01', to: '2027-03-11', was }, { from: '2027-03-05', to: '2027-03-01', was }, { from: '2027-02-20', to: '2027-03-10', was }];
   const got = JSON.parse(JSON.stringify({
     plans: PLANS.map((text) => ({ text, plan: readPlan(text) })),
     sets: PLANS.flatMap((text) => cases.flatMap((to) => (['en', 'pt'] as const).map((language) => ({ text, language, to, after: tried(() => planSet(text, to, language)) })))),
@@ -121,6 +123,11 @@ test('the plan, the cycle and the followed tasks, which the phone app has to do 
       return { text, today: '2027-03-08', block: currentBlock(text), next, after: tried(() => planNext(text, next ?? 'Block 2', '2027-03-08')) };
     }),
     cycles: cycles.map((days) => ({ days, today: '2027-03-10', course: courseAt(cycleOf(days), '2027-03-10') })),
+    changes: changes.map((asked) => {
+      const days = tried(() => JSON.stringify(periodChange(asked, '2027-03-10')));
+      return { asked, today: '2027-03-10', days: days && JSON.parse(days) };
+    }),
+    marks: ['---\nperiod: heavy\n---\nx\n', '---\nperiod: false\n---\n', '---\nperiod:\n---\n', '---\nx: 1\n---\n', 'No properties.\n', '---\r\nperiod: true\r\n---\r\n'].flatMap((note) => [true, false].map((on) => ({ note, on, after: periodSet(note, 'period', on) }))),
     compared: [2, 3].map((n) => {
       const days = ['2027-03-01', '2027-03-02', '2027-03-03'].slice(0, n), slept = [6.5, 7, 7.75, 8, 8.5, 6, 7.25].map((sleep, i) => ({ date: `2027-02-2${i + 5}`, sleep })).map((d, i) => (i > 3 ? { ...d, date: `2027-03-0${i - 3}` } : d)).concat([4, 5, 6].map((i) => ({ date: `2027-03-0${i}`, sleep: 7 + i / 10 })));
       const energies = [1, 2, 3, 4, 5, 6].map((i) => ({ date: `2027-03-0${i}`, energy: (i % 5) + 1 }));

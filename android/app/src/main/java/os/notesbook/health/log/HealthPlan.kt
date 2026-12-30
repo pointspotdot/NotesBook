@@ -187,7 +187,7 @@ data class PeriodSpan(val start: LocalDate, val end: LocalDate)
 /** Averages; none with fewer than three days to go by. */
 data class HowItWent(val sleep: Double?, val energy: Double?)
 /** Where the cycle is today. [length]: the average one, in days. [bleeding]: the days of this one's period. [periods]: the last ones, the newest first. */
-data class Course(val day: Int?, val periodDay: Int?, val next: LocalDate?, val length: Int?, val bleeding: Int, val periods: List<PeriodSpan>, val during: HowItWent? = null, val others: HowItWent? = null, /** Whether its days can be written. */ val writes: Boolean = false, /** Health Connect is asked for the period, and there is none anywhere. */ val phoneHasNone: Boolean = false)
+data class Course(val day: Int?, val periodDay: Int?, val next: LocalDate?, val length: Int?, val bleeding: Int, val periods: List<PeriodSpan>, val during: HowItWent? = null, val others: HowItWent? = null, /** How many days a period usually lasts. */ val lasts: Int? = null, /** Whether its days can be written. */ val writes: Boolean = false, /** Health Connect is asked for the period, and there is none anywhere. */ val phoneHasNone: Boolean = false)
 
 /** The cycle, as src/cycle.ts works it out on the PC. */
 object Cycle {
@@ -208,6 +208,10 @@ object Cycle {
         return out
     }
 
+    /** How many days a period usually lasts, from the last ones over by [date]: one that may still be going on says nothing yet. */
+    private fun usualLength(all: List<PeriodSpan>, date: LocalDate): Int? =
+        all.filter { between(it.end, date) > GAP + 1 }.takeLast(LAST).map { between(it.start, it.end) + 1 }.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
+
     fun course(days: Collection<LocalDate>, today: LocalDate): Course {
         val all = periods(days)
         val length = all.zipWithNext { a, b -> between(a.start, b.start) }.filter { it in LENGTHS }.takeLast(LAST).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
@@ -215,7 +219,7 @@ object Cycle {
         val day = period?.let { between(it.start, today) + 1 }?.takeIf { it <= LENGTHS.last }
         return Course(
             day, day?.takeIf { today <= period.end || today in days }, if (day == null) null else length?.let { period.start.plusDays(it.toLong()) }, length,
-            if (day == null) 0 else between(all.last().start, all.last().end) + 1, all.takeLast(3).reversed(),
+            if (day == null) 0 else between(all.last().start, all.last().end) + 1, all.takeLast(3).reversed(), lasts = usualLength(all, today),
         )
     }
 
@@ -235,6 +239,20 @@ object Cycle {
         if (to > today || to < from || between(from, to) >= MOST_DAYS) throw Refused(Refusal.BAD_DAYS)
         return (0L..between(from, to)).map(from::plusDays)
     }
+
+    /**
+     * The days to write a period in, and those to take it from. With [was], a period there is gets other first and last days: the
+     * days it no longer has are taken out, and a day missing in the middle of it stays so.
+     */
+    fun change(from: LocalDate, to: LocalDate, was: PeriodSpan?, on: Boolean, today: LocalDate): Pair<List<LocalDate>, List<LocalDate>> {
+        val days = daysOf(from, to, today)
+        if (was == null) return if (on) days to emptyList() else emptyList<LocalDate>() to days
+        val had = (0L..between(was.start, was.end)).map(was.start::plusDays)
+        return days.filter { it !in had || it == from || it == to } to had.filter { it !in days }
+    }
+
+    /** The last day of a period that begins on [first], when they usually last [lasts] days: never after today. */
+    fun lastDay(first: LocalDate, lasts: Int, today: LocalDate): LocalDate = minOf(first.plusDays(lasts - 1L), today)
 }
 
 /** A health habit that is ticked or not. [days]: the last seven; null: there is no note of that day. */

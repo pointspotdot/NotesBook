@@ -67,6 +67,7 @@ import os.notesbook.health.log.HealthNotes
 import os.notesbook.health.log.HealthPage
 import os.notesbook.health.log.HealthPlan
 import os.notesbook.health.log.LoggedWorkout
+import os.notesbook.health.log.PeriodSpan
 import os.notesbook.health.log.PlanWorkout
 import os.notesbook.health.log.Cycle
 import os.notesbook.health.log.MoveRequest
@@ -643,17 +644,25 @@ class DayVault(private val context: Context, private val tree: Uri) {
         )
     }
 
-    /** Writes the days of a period in their notes, or takes them out. A day without a note gets it, as on the PC. */
-    fun period(from: LocalDate, to: LocalDate, on: Boolean, today: LocalDate) {
+    /**
+     * Writes the days of a period in their notes, or takes them out. A day without a note gets it, as on the PC. With [was], a
+     * period there is gets other first and last days.
+     */
+    fun period(from: LocalDate, to: LocalDate, on: Boolean, today: LocalDate, was: PeriodSpan? = null) {
         val l = layout!!
         val key = l.health!!.cycleProperty!!
-        val days = Cycle.daysOf(from, to, today)
+        val (its, notIts) = Cycle.change(from, to, was, on, today)
+        // Before anything is written: a day this app's own files have would still count, whatever its note says.
+        val mine = l.health!!.cycleFile?.let { f -> notIts.map(YearMonth::from).distinct().flatMap { Health.periodDays(read(Health.file(f, it)).orEmpty()) } }.orEmpty()
+        if (notIts.any { it in mine }) throw Refused(Refusal.PHONE_DAYS)
         // With Git, a note made on both sides doesn't join by itself: every day has to be here before any is written.
-        if (on && l.git && days.any { day(it) == null }) throw NoSuchNote()
-        for (d in days) {
-            if (day(d) == null) { if (on) createDay(d) else continue }
-            change(l.note(d)!!) { if (!on && DayNote.property(it, key) == null) it else DayNote.withProperties(it, mapOf(key to "$on")) }
+        if (l.git && its.any { day(it) == null }) throw NoSuchNote()
+        for (d in its) {
+            if (day(d) == null) createDay(d)
+            change(l.note(d)!!) { Health.withPeriod(it, key, true) }
         }
+        // A day with no note has no period to take out.
+        for (d in notIts) if (day(d) != null) change(l.note(d)!!) { Health.withPeriod(it, key, false) }
     }
 
     /** Adds a workout to the plan, changes the one at [at] called [was], or takes it out. Its note is made when there is none. */
