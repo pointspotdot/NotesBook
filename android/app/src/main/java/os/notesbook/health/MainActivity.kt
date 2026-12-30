@@ -127,10 +127,6 @@ import os.notesbook.health.log.Project
 import os.notesbook.health.log.Drawn
 import os.notesbook.health.log.ListTask
 import os.notesbook.health.log.Shelf
-import os.notesbook.health.log.Deck
-import os.notesbook.health.log.DrawnThing
-import os.notesbook.health.log.Sabbat
-import os.notesbook.health.log.Spirit
 import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
@@ -249,6 +245,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val craftsPage by lazy { CraftsPage(this) }
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
+    private val typed by lazy { TypedBoxes(this) }
+    private val spiritualPage by lazy { SpiritualPage(this, typed, ::dayPill) }
     private val areasPage by lazy { AreasPage(this, filing) { list ->
         go(dividers.find { it.kind == "tasks" }?.let { Place(it.folder) } ?: Place())
         tasksPage.only = list.note
@@ -991,7 +989,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.projects?.let { projectsPage.show(v.divider, it) }
         v.issues?.let { all -> linear?.let { issuesPage.show(v.divider, it, all, v.coming, v.today) } }
         v.games?.let { gamesPage.show(v.divider, it) }
-        v.spirit?.let { spirit(v, it) }
+        v.spirit?.let { spiritualPage.show(v, v.divider, it, v.pictures, v.today, v.day?.let { day -> { habit -> drawnToday(day, habit) } }) }
         v.area?.let { areasPage.show(v, v.divider, it, v.notes) }
         v.sheets?.let { sheets(v, it) }
         v.health?.let { health(v, it) }
@@ -1342,7 +1340,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
         }, column(8))
         joins(w, h)?.let { addView(it, column(10)) }
-        addView(typedBox("${w.date} ${w.n ?: 0}", words.howItWent, w.words, true) { v, says -> v.changeWorkout(w.date, w.n ?: 0, null, says, w.words, LocalDate.now()) }, column(10))
+        addView(typed.box("${w.date} ${w.n ?: 0}", words.howItWent, w.words, true) { v, says -> v.changeWorkout(w.date, w.n ?: 0, null, says, w.words, LocalDate.now()) }, column(10))
     }
 
     /** What was recorded and a workout of the plan, as one entry of the log: a button to join them, or to change that. */
@@ -1363,49 +1361,16 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     private fun changeWorkout(w: LoggedWorkout, energy: Int) = change { it.changeWorkout(w.date, w.n ?: 0, energy, null, w.words, LocalDate.now()) }
 
-    /** What was typed and couldn't be saved, by its box: it stays there, to try again or to copy. */
-    private val unsaved = mutableMapOf<String, String>()
-
-    /** What a note says in one of its places, in a box to tap and write in. */
-    private fun typedBox(key: String, name: String, value: String, many: Boolean, write: (DayVault, String) -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        val left = unsaved[key]
-        val now = left ?: value
-        addView(text(now.ifEmpty { name }, 16f, if (now.isEmpty()) soft else C.text).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(48)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            contentDescription = "$name: $now"
-            taps(Color.TRANSPARENT, 8, if (left == null) edge else C.warn) {
-                val field = field().apply {
-                    if (many) {
-                        isSingleLine = false
-                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                        minLines = 3
-                    }
-                    setText(now)
-                    setSelection(text.length)
-                }
-                ask(name, left?.let { "${words.nowSays}: ${value.ifEmpty { "–" }}" }, field) {
-                    val says = field.text.toString()
-                    if (says.trim() == value) { if (unsaved.remove(key) != null) shown?.let(::redraw) }
-                    else { unsaved[key] = says; change({ unsaved.remove(key) }) { write(it, says) } }
-                }
-            }
-        }, column())
-        if (left != null) addView(text(words.unsaved, 13f, C.warn), column(3))
-    }
-
     /** What is written once a month: the measurements and how it felt. */
     private fun monthNote(v: Notes, month: YearMonth, own: MonthNote) {
         heading(words.monthNotes(month.format(DateTimeFormatter.ofPattern("LLLL", words.locale))))
         for ((name, value) in own.fields) {
             page.addView(text(name, 13f, soft), column(8))
-            page.addView(typedBox("${own.note} $name", name, value, false) { vault, says -> vault.changeNote(own.note) { HealthNotes.withField(it, name, says, value) } }, column(3))
+            page.addView(typed.box("${own.note} $name", name, value, false) { vault, says -> vault.changeNote(own.note) { HealthNotes.withField(it, name, says, value) } }, column(3))
         }
         own.felt?.let { felt ->
             page.addView(text(words.howFelt, 13f, soft), column(8))
-            page.addView(typedBox("${own.note} #", words.howFelt, felt, true) { vault, says -> vault.changeNote(own.note) { HealthNotes.withFelt(it, says, felt) } }, column(3))
+            page.addView(typed.box("${own.note} #", words.howFelt, felt, true) { vault, says -> vault.changeNote(own.note) { HealthNotes.withFelt(it, says, felt) } }, column(3))
         }
         page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(own.note, 0)) }, column(4))
     }
@@ -1509,8 +1474,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         changed?.takeIf { it > 0 }?.let { at -> addView(text(shortDay(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate()), 13f, soft), column(6)) }
     }
 
-    // --- Runes, cards, the wheel of the year ----------------------------------------------------------------------------------
-
     /** The first few, and the rest when asked for. */
     override fun <T> some(key: String, all: List<T>, few: Int, v: Shown, show: (List<T>) -> Unit) {
         val whole = key in opened || all.size <= few + 1
@@ -1522,123 +1485,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private fun dayPill(d: LocalDate, s: String, says: String) = pill(s, says) {
         val note = (shown as? Notes)?.day?.layout?.note(d) ?: prefs.vaultUri?.let { DayVault(this, it).layout?.note(d) }
         dividers.filter { it.folder.isNotEmpty() && note?.startsWith("${it.folder}/") == true }.maxByOrNull { it.folder.length }?.let { go(Place(it.folder, note)) }
-    }
-
-    /** What is drawn, the wheel of the year, practices and study. Nothing is said of what a rune or a card means. */
-    private fun spirit(v: Notes, s: SpiritPage) {
-        fun open(path: String) = openToRead(v.divider, DayVault.Listed(path, 0))
-        val w = words.spirit
-        val parts = s.decks.map { (it.folder as String?) to (if (it.kind == "runes") w.runes else it.name) } + listOfNotNull(
-            ("wheel" to w.celebrations).takeIf { s.wheel != null }, ("practices" to w.practices).takeIf { s.practices != null }, ("study" to w.study).takeIf { s.study != null || s.studying != null },
-        )
-        if (parts.isEmpty()) return
-        val now = onlyKind?.takeIf { k -> parts.any { it.first == k } } ?: parts[0].first
-        tabs(parts, now) { onlyKind = it; redraw(v) }
-        // What is celebrated or done, and what it is; all of it opens the note.
-        fun told(says: String, name: String, about: String, last: String?, path: String, first: Boolean = false) = page.addView(noteRow(says, name) { open(path) }.apply {
-            (getChildAt(1) as TextView).setTypeface(null, Typeface.BOLD)
-            if (first) (getChildAt(0) as TextView).setTextColor(C.accent)
-            if (about.isNotEmpty()) addView(text(about, 15f).apply { setLineSpacing(0f, 1.15f) }, column(2))
-            last?.let { addView(text(it, 13f, soft), column(2)) }
-        }, column(4))
-        s.decks.find { it.folder == now }?.let { deck(v, s, it, ::open) }
-        if (now == "wheel") s.wheel?.let { all ->
-            for ((i, x) in all.withIndex()) {
-                val first = i == 0 && x.next != null
-                val day = x.next?.let { n -> (if (x.around) "${w.around} " else "") + shortDay(n) }
-                told(if (first) "${w.next} · $day · ${words.inDays(java.time.temporal.ChronoUnit.DAYS.between(v.today, x.next))}" else day ?: x.said, x.name, x.about, x.last, x.path, first)
-            }
-            s.near(v.today)?.let { near -> page.addView(Flow(this, dp(8)).apply { addView(pill(w.addCelebration, w.addCelebration) { askCelebration(all, near) }) }, column(8)) }
-        }
-        if (now == "practices") s.practices?.let { all ->
-            some("practices ${v.divider.folder}", all, 6, v) { few ->
-                for (p in few) told(listOf(p.date?.let(::shortDay).orEmpty(), p.type, if (p.moon.isEmpty()) "" else "🌙 ${p.moon}").filter(String::isNotEmpty).joinToString(" · "), p.name, p.about, null, p.path)
-            }
-            v.divider.makes.find { it.kind == "practice" }?.let { m -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, m, w.practices)) }, column(8)) }
-        }
-        if (now == "study") {
-            s.studying?.let { (note, now) ->
-                page.addView(text(w.studying, 14f, soft), column(8))
-                page.addView(typedBox("studying $note", w.studying, now, many = false) { vault, says -> vault.changeNote(note) { Spirit.withStudying(it, says, now) } }, column(4))
-            }
-            some("study ${v.divider.folder}", s.study.orEmpty(), 6, v) { few -> for (n in few) page.addView(row(n.substringAfterLast('/').dropLast(3)) { open(n) }, column()) }
-            v.divider.makes.find { it.kind == "study" }?.let { m -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, m, w.study)) }, column(8)) }
-        }
-    }
-
-    /** What was drawn today, the last days', and all of a deck, with on how many days each one came up. */
-    private fun deck(v: Notes, s: SpiritPage, d: Deck, open: (String) -> Unit) {
-        val w = words.spirit
-        // Decks kept in the same habit share its field, which is in the first one.
-        val day = v.day?.takeIf { s.decks.first { it.habit == d.habit } === d }
-        day?.layout?.habits?.find { it.property == d.habit && it.type == "text" }?.let { h ->
-            page.addView(Flow(this, dp(8)).apply { addView(chip(day, h)) }, column(4))
-            for (its in drawn(day, h)) page.addView(drawnCard(h, its), column(10))
-        }
-        if (d.habit == null) quiet(w.keep(d.name))
-        val by = d.all.associateBy { it.path }
-        val lately = d.lately.filter { it.date != v.today }.take(5)
-        if (lately.isNotEmpty()) {
-            page.addView(text(w.lately, 14f, soft), column(12))
-            page.addView(Flow(this, dp(8)).apply {
-                for (x in lately) by.getValue(x.note).let { its -> addView(dayPill(x.date, "${shortDay(x.date)}  ${listOf(its.sign, its.name).filter(String::isNotEmpty).joinToString(" ")}", "${longDay(x.date)}: ${its.name}")) }
-            }, column(6))
-        }
-        if (d.all.isEmpty()) quiet(w.none[d.kind] ?: w.none.getValue("cards"))
-        val groups = d.all.groupBy { x -> x.suit?.let { w.suits[it] } ?: if (d.kind == "runes" && x.group.isNotEmpty()) w.aett(x.group) else x.group }
-        // A whole tarot is a long way down: each suit opens with a tap.
-        val folded = d.all.size > 30 && groups.size > 1
-        for ((group, all) in groups) {
-            if (folded) { if (!smallFold(page, "${d.folder} $group", group.ifEmpty { words.otherNotes }, all.size)) continue }
-            else if (group.isNotEmpty()) page.addView(text(group, 14f, soft).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(14))
-            val across = (resources.configuration.screenWidthDp / 90).coerceIn(4, 8)
-            for (line in all.chunked(across)) page.addView(LinearLayout(this).apply {
-                for (i in 0 until across) addView(line.getOrNull(i)?.let { tile(v, it, open) } ?: gap(), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = dp(8) })
-            }, column(8))
-        }
-        if (d.all.any { it.days > 0 }) quiet(w.count)
-        if (!d.whole) mapOf("runes" to "rune", "other" to "thing").getOrDefault(d.kind, "card").let { kind -> page.addView(Flow(this, dp(8)).apply { addView(makePill(v.divider, Make(kind, d.folder), d.name)) }, column(10)) }
-    }
-
-    /** A rune or a card: its sign, its picture or its first letter, its name, and on how many days it came up. */
-    private fun tile(v: Notes, x: DrawnThing, open: (String) -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(dp(2), dp(8), dp(2), dp(8))
-        contentDescription = listOfNotNull(x.name, x.days.takeIf { it > 0 }?.let(words.spirit.cameUp)).joinToString(", ")
-        taps(Color.TRANSPARENT, 8, line) { open(x.path) }
-        val picture = v.pictures[x.path]?.takeIf { x.sign.isEmpty() }
-        if (picture != null) addView(ImageView(this@MainActivity).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            Pictures.show(this@MainActivity, lifecycleScope, picture, dp(64), this) {}
-        }, LinearLayout.LayoutParams(MATCH_PARENT, dp(88)))
-        else addView(text(x.face, 30f).apply { gravity = Gravity.CENTER; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
-        addView(text(x.name, 12f).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, column(2))
-        addView(text(if (x.days > 0) "×${x.days}" else "", 12f, soft).apply { gravity = Gravity.CENTER })
-    }
-
-    private fun askCelebration(all: List<Sabbat>, near: Sabbat) {
-        var which = near
-        val did = field().apply { hint = words.spirit.whatDid }
-        val year = field().apply { hint = words.spirit.year; inputType = InputType.TYPE_CLASS_NUMBER; setText("${near.year}"); contentDescription = words.spirit.year }
-        val how = field().apply {
-            hint = words.howItWent
-            isSingleLine = false
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            minLines = 2
-        }
-        val below = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(how, column())
-            addView(picker(words.spirit.sabbat, all.map { it.name }, all.indexOf(near)) { which = all[it]; year.setText("${which.year}") }, column(10))
-            addView(text(words.spirit.year, 13f, soft), column(10))
-            addView(year, column())
-        }
-        ask(words.spirit.addCelebration.removePrefix("+ "), null, did, below) {
-            val (what, says, on) = listOf(did, how, year).map { it.text.toString() }
-            val pt = isPt()
-            change { v -> v.changeNote(which.path) { Spirit.withCelebration(it, on, what, says, pt) } }
-        }
     }
 
     // The phone's own camera and gallery give the photo: this app asks for access to neither.
@@ -2563,6 +2409,13 @@ internal class MainActivity : ComponentActivity(), Notebook {
     }
 
     // --- Habits -----------------------------------------------------------------------------------------------------------
+
+    /** The field of a habit something is drawn for, and what was drawn, on a page that isn't the day's. */
+    private fun drawnToday(d: Day, habit: String) {
+        val h = d.layout.habits.find { it.property == habit && it.type == "text" } ?: return
+        page.addView(Flow(this, dp(8)).apply { addView(chip(d, h)) }, column(4))
+        for (its in drawn(d, h)) page.addView(drawnCard(h, its), column(10))
+    }
 
     private fun drawn(d: Day, h: DayHabit) = DayNote.links(d.note, h).mapNotNull { dayDrawn.first[it] }
 
