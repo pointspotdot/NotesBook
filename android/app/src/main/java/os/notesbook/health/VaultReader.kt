@@ -47,12 +47,26 @@ internal class VaultReader(notebook: Notebook, private val monthOf: (String?) ->
             lists = layout.lists
             linear = layout.linear
             waits = vault.waiting()
-            // The search finds notes that are in no divider too: the inbox's, or in one turned off.
-            val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
-            (if (at.text && at.note != null) dayText(vault, layout, at.folder, at.note) else if (divider != null) inDivider(vault, layout, divider, at) else if (at.folder == FIND.folder) Finding else if (at.folder == TRASH.folder) Binned(vault.trashed()) else if (at.folder == HELP.folder) Helping(layout.linear != null) else if (at.folder == INBOX.folder) Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() }) else if (at.folder == HABITS.folder) LocalDate.now().let { now -> targets(vault, layout).let { t -> vault.habits(now, t).let { (marks, records) -> Habits(now, marks, records, t, layout) } } } else if (at.folder == HOME.folder) home(vault, layout) else today(vault, layout)) to layout.dividers
+            pageAt(vault, layout, at) to layout.dividers
         }
     } catch (e: Exception) {
         (if (at.folder == HELP.folder) Helping(false) else Problem(e.message ?: e.javaClass.simpleName)) to null
+    }
+
+    private fun pageAt(vault: DayVault, layout: DayLayout, at: Place): Shown {
+        // The search finds notes that are in no divider too: the inbox's, or in one turned off.
+        val divider = at.folder?.let { f -> layout.dividers.find { it.folder == f } ?: if (at.note != null) Search.apart(f) else null }
+        return when {
+            at.text && at.note != null -> dayText(vault, layout, at.folder, at.note)
+            divider != null -> if (at.note == null) section(vault, layout, divider) else note(vault, layout, divider, at.note, at.writing)
+            at.folder == FIND.folder -> Finding
+            at.folder == TRASH.folder -> Binned(vault.trashed())
+            at.folder == HELP.folder -> Helping(layout.linear != null)
+            at.folder == INBOX.folder -> Inbox(vault.inbox(), vault.areaInboxes().filter { it.notes.isNotEmpty() })
+            at.folder == HABITS.folder -> habits(vault, layout)
+            at.folder == HOME.folder -> home(vault, layout)
+            else -> today(vault, layout)
+        }
     }
 
     /** What is written in a day, to go on with; without its note, the day says so itself. */
@@ -63,35 +77,40 @@ internal class VaultReader(notebook: Notebook, private val monthOf: (String?) ->
         return Writing(folder, note, base, day.text, day)
     }
 
-    private fun inDivider(vault: DayVault, layout: DayLayout, divider: Divider, at: Place): Shown {
-        val note = at.note ?: return vault.notes(divider.folder).let { all ->
-            when {
-                divider.kind == "tasks" -> LocalDate.now().let { today -> Notes(divider, all, today = today, tasks = vault.tasks(today, ticked())) }
-                divider.kind == "calendar" -> Notes(divider, all, month = vault.month(all, monthOf(divider.folder)), makesDays = layout.template != null)
-                divider.kind == "crafts" -> LocalDate.now().let { today -> vault.crafts(all, divider.folder, today).let { (crafts, pictures) -> Notes(divider, all, crafts = crafts, pictures = pictures, today = today) } }
-                divider.kind == "recipes" -> {
-                    val captures = runCatching { prefs.vaultUri?.let { VaultWriter(this, it).readCaptures() } }.getOrNull()
-                    vault.recipes(all, divider, captures).let { (recipes, pictures) -> Notes(divider, all, recipes = recipes, pictures = pictures, facts = vault.facts(all, divider)) }
-                }
-                divider.kind == "projects" -> LocalDate.now().let { today -> Notes(divider, all, projects = vault.projects(all, today), today = today) }
-                divider.kind == "issues" && layout.linear != null -> LocalDate.now().let { today -> vault.issues(all, today).let { (issues, coming) -> Notes(divider, all, issues = Issues.shown(issues, today), coming = coming, today = today) } }
-                divider.kind == "systems" -> LocalDate.now().let { today -> Notes(divider, all, games = vault.games(all, divider.folder, today), today = today) }
-                divider.kind == "health" && layout.health != null -> LocalDate.now().let { today -> Notes(divider, all, health = vault.health(all, monthOf(divider.folder), today), day = today(vault, layout) as? Day, today = today) }
-                divider.kind == "area" && divider.areas.isNotEmpty() -> LocalDate.now().let { today -> Notes(divider, all, area = vault.area(all, divider, today), today = today) }
-                divider.kind == "sheets" || divider.kind == "misc" -> Notes(divider, all, sheets = vault.sheets(all, divider, divider.kind == "misc"), facts = if (divider.kind == "sheets") vault.facts(all, divider) else null)
-                divider.kind == "list" && divider.folder.isNotEmpty() && !divider.archive -> Notes(divider, all, facts = vault.facts(all, divider))
-                divider.kind == "spirit" && divider.spirit != null -> LocalDate.now().let { today ->
-                    val day = today(vault, layout) as? Day
-                    val links = day?.let { d -> layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap() }.orEmpty()
-                    vault.spirit(all, divider, today).let { (page, pictures) -> Notes(divider, all, spirit = page, pictures = pictures, day = day, drawn = vault.drawn(links), today = today) }
-                }
-                layout.media == null -> Notes(divider, all)
-                divider.kind == "shelf" -> vault.shelf(all, divider).let { (titles, pictures) -> Notes(divider, all, titles = titles, pictures = pictures) }
-                divider.kind == "people" -> LocalDate.now().let { today -> vault.people(all, divider.folder, today).let { (people, pictures) -> Notes(divider, all, people = people, pictures = pictures, today = today) } }
-                else -> Notes(divider, all)
+    /** A section's page: its notes, and what its kind has to show of them. */
+    private fun section(vault: DayVault, layout: DayLayout, divider: Divider): Shown {
+        val all = vault.notes(divider.folder)
+        val today = LocalDate.now()
+        return when {
+            divider.kind == "tasks" -> Notes(divider, all, today = today, tasks = vault.tasks(today, ticked()))
+            divider.kind == "calendar" -> Notes(divider, all, month = vault.month(all, monthOf(divider.folder)), makesDays = layout.template != null)
+            divider.kind == "crafts" -> vault.crafts(all, divider.folder, today).let { (crafts, pictures) -> Notes(divider, all, crafts = crafts, pictures = pictures, today = today) }
+            divider.kind == "recipes" -> {
+                val captures = runCatching { prefs.vaultUri?.let { VaultWriter(this, it).readCaptures() } }.getOrNull()
+                vault.recipes(all, divider, captures).let { (recipes, pictures) -> Notes(divider, all, recipes = recipes, pictures = pictures, facts = vault.facts(all, divider)) }
             }
+            divider.kind == "projects" -> Notes(divider, all, projects = vault.projects(all, today), today = today)
+            divider.kind == "issues" && layout.linear != null -> vault.issues(all, today).let { (issues, coming) -> Notes(divider, all, issues = Issues.shown(issues, today), coming = coming, today = today) }
+            divider.kind == "systems" -> Notes(divider, all, games = vault.games(all, divider.folder, today), today = today)
+            divider.kind == "health" && layout.health != null -> Notes(divider, all, health = vault.health(all, monthOf(divider.folder), today), day = today(vault, layout) as? Day, today = today)
+            divider.kind == "area" && divider.areas.isNotEmpty() -> Notes(divider, all, area = vault.area(all, divider, today), today = today)
+            divider.kind == "sheets" || divider.kind == "misc" -> Notes(divider, all, sheets = vault.sheets(all, divider, divider.kind == "misc"), facts = if (divider.kind == "sheets") vault.facts(all, divider) else null)
+            divider.kind == "list" && divider.folder.isNotEmpty() && !divider.archive -> Notes(divider, all, facts = vault.facts(all, divider))
+            divider.kind == "spirit" && divider.spirit != null -> {
+                val day = today(vault, layout) as? Day
+                val links = day?.let { d -> layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap() }.orEmpty()
+                vault.spirit(all, divider, today).let { (page, pictures) -> Notes(divider, all, spirit = page, pictures = pictures, day = day, drawn = vault.drawn(links), today = today) }
+            }
+            layout.media == null -> Notes(divider, all)
+            divider.kind == "shelf" -> vault.shelf(all, divider).let { (titles, pictures) -> Notes(divider, all, titles = titles, pictures = pictures) }
+            divider.kind == "people" -> vault.people(all, divider.folder, today).let { (people, pictures) -> Notes(divider, all, people = people, pictures = pictures, today = today) }
+            else -> Notes(divider, all)
         }
-        val draft = if (at.writing) Drafts.read(this)?.takeIf { it.note == note } else null
+    }
+
+    /** A note of a section, to read or to go on writing in. */
+    private fun note(vault: DayVault, layout: DayLayout, divider: Divider, note: String, writing: Boolean): Shown {
+        val draft = if (writing) Drafts.read(this)?.takeIf { it.note == note } else null
         if (draft != null) return Writing(divider.folder, note, draft.base, draft.text)
         val now = vault.read(note)
         val last = layout.moves?.let { m -> vault.asked().lastOrNull { it.note == note }?.let { it to m.done(it) } }
@@ -103,7 +122,7 @@ internal class VaultReader(notebook: Notebook, private val monthOf: (String?) ->
         val closed = layout.closed(note, text)
         // A day's page is the same one Today has.
         layout.dailyOf(note)?.let { return readDay(vault, layout, it, text, from = title(divider)) }
-        if (at.writing && toEdit != null && closed == null) return Writing(divider.folder, note, toEdit, toEdit)
+        if (writing && toEdit != null && closed == null) return Writing(divider.folder, note, toEdit, toEdit)
         val mine = closed == null && toEdit != null && (asked == null || asked.second?.why != null)
         val craft = if (mine) vault.craft(note, text, divider.folder) else null
         val project = if (mine && craft == null && divider.kind == "projects") vault.project(note, text, divider.folder, LocalDate.now()) else null
@@ -119,6 +138,13 @@ internal class VaultReader(notebook: Notebook, private val monthOf: (String?) ->
             offers = if (mine) NoteFields.offers(note, text, shelf, layout.event, template, layout.media?.keys?.get("rating"), types) else null,
             recipe = if (divider.kind == "recipes" && mine) RecipeNote(Recipes.facts(text), Recipes.read(text), Recipes.of(note, text).cover?.let { vault.picture(note, it) }) else null,
             week = if (mine) vault.week(note, text, LocalDate.now(), ticked()) else null)
+    }
+
+    private fun habits(vault: DayVault, layout: DayLayout): Shown {
+        val now = LocalDate.now()
+        val targets = targets(vault, layout)
+        val (marks, records) = vault.habits(now, targets)
+        return Habits(now, marks, records, targets, layout)
     }
 
     private fun home(vault: DayVault, layout: DayLayout): Shown {
