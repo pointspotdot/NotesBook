@@ -48,6 +48,8 @@ internal interface Notebook {
     /** Where a page puts what it shows, one thing under another. */
     val page: LinearLayout
     val dividers: List<Divider>
+    /** Where the notebook is open. */
+    val place: Place
     val shown: Shown?
     /** What was unfolded on this page, or is shown whole, by a name each part gives itself; another page starts without any. */
     val opened: MutableSet<String>

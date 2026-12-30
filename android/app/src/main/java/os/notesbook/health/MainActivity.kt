@@ -2,7 +2,6 @@
 package os.notesbook.health
 
 import android.app.AlertDialog
-import android.app.DatePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -16,7 +15,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.SpannableString
-import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.LeadingMarginSpan
 import android.util.TypedValue
@@ -71,7 +69,6 @@ import os.notesbook.health.log.Issue
 import os.notesbook.health.log.Issues
 import os.notesbook.health.log.LinearLayout as Linear
 import os.notesbook.health.log.DayNote
-import os.notesbook.health.log.Said
 import os.notesbook.health.log.Rich
 import os.notesbook.health.log.WhoWith
 import os.notesbook.health.log.With
@@ -80,21 +77,16 @@ import os.notesbook.health.log.DayTask
 import os.notesbook.health.log.DayTaskList
 import os.notesbook.health.log.DayText
 import os.notesbook.health.log.Games
-import os.notesbook.health.log.GameNote
 import os.notesbook.health.log.AllGames
 import os.notesbook.health.log.Make
 import os.notesbook.health.log.Divider
 import os.notesbook.health.log.Event
-import os.notesbook.health.log.FieldKind
-import os.notesbook.health.log.NoteField
 import os.notesbook.health.log.NoteFields
 import os.notesbook.health.log.NoteText
-import os.notesbook.health.log.People
 import os.notesbook.health.log.AboutPerson
 import os.notesbook.health.log.Contents
 import os.notesbook.health.log.Person
 import os.notesbook.health.log.Piece
-import os.notesbook.health.log.Part
 import os.notesbook.health.log.MoveDone
 import os.notesbook.health.log.MoveKind
 import os.notesbook.health.log.MoveLayout
@@ -103,7 +95,6 @@ import os.notesbook.health.log.Moves
 import os.notesbook.health.log.Refusal
 import os.notesbook.health.log.Refused
 import os.notesbook.health.log.CalendarMonth
-import os.notesbook.health.log.Craft
 import os.notesbook.health.log.AllCrafts
 import os.notesbook.health.log.HealthPage
 import os.notesbook.health.log.Project
@@ -198,15 +189,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     ) : Shown
     /** Everything at a glance; [day]: today, null without its note. */
     private data class Home(val today: LocalDate, val day: Day?, val home: Glance, val pictures: Map<String, Uri>, val layout: DayLayout, val week: DayVault.LastWeek?) : Shown
-    private data class Reading(val divider: Divider, val path: String, val facts: List<Pair<String, Said>>, val parts: List<Part>?, val closed: Closed? = null, val odd: Boolean = false, /** What a craft project is, and its photo. */ val craft: Pair<Craft, Uri?>? = null, val photos: List<Uri> = emptyList(), val project: Project? = null,
-        /** What the PC was asked to do with its name or its place, and how that went; [movedTo]: where it is here by now. */
-        /** What its note says as a game's, in a section of games. */ val game: GameNote? = null, val asked: Pair<MoveRequest, MoveDone?>? = null, val movedTo: String? = null, /** It can be asked for. */ val moves: MoveLayout? = null, /** It waits in the vault's inbox. */ val inbox: Boolean = false,
-        /** What its note says as a Linear issue's. */ val issue: Issue? = null, /** What can be filled in at its top. */ val fields: List<NoteField> = emptyList(), /** What else could be; null when it isn't written in. */ val offers: List<NoteField>? = null, val recipe: RecipeNote? = null, /** It's a week's review. */ val week: DayVault.WeekNote? = null) : Shown {
-        /** Between two names or places: nothing is written in it. */
-        val moving get() = asked != null && asked.second?.why == null
-        /** A day's go in where it's written, beside its words. */
-        val takesFiles get() = parts != null && closed == null && !odd && !moving
-    }
     /** A note being written: [text] as it was opened, from the note as it said [base]. */
     private data class Writing(val folder: String?, val path: String, val base: String, val text: String, /** The day it's the text of. */ val day: DayText? = null) : Shown {
         /** The whole note, with what is written now. */
@@ -242,6 +224,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
+    private val noteTop by lazy { NoteTop(this) { peoplePage.askFacts(it) } }
     private val noteBody by lazy { NoteBody(this) }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
     /** The synced lists in the settings' order, which gives each its colour. */
@@ -252,7 +235,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** Linear's teams and states, as the PC says them; null without it. */
     @Volatile private var linear: Linear? = null
 
-    private var place = Place()
+    override var place = Place()
+        private set
     /** How far down a divider's list was, to go back to from a note. */
     private var listAt = 0
     override val opened = mutableSetOf<String>()
@@ -1213,8 +1197,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
             (if (r.photo != null) Recipes.KEYS.getValue("cover") else emptyList()) + if (Recipes.address(r.facts["source"].orEmpty()) != null) Recipes.KEYS.getValue("source") else emptyList()
         }.orEmpty()
         val own = v.fields.map { it.name }
-        if (craft == null) for ((name, value) in v.facts) if (name.lowercase() !in said && name !in own) page.addView(fact(v, name, value), column(4))
-        fields(v, said)
+        if (craft == null) for ((name, value) in v.facts) if (name.lowercase() !in said && name !in own) page.addView(noteTop.fact(v, name, value), column(4))
+        noteTop.show(v, said, whoOf(v))
         aboutPerson?.takeIf { it.first == v.path }?.second?.next?.let { next -> page.addView(text("🎂 " + words.birthday(next), 14f, soft), column(4)) }
         if (v.parts.isEmpty()) quiet(words.emptyNote)
         // A heading that only says the note's name again is left out.
@@ -1277,104 +1261,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
         (v.closed?.let(words.closed::getValue) ?: words.oddNote.takeIf { v.odd })?.let { page.addView(text(it, 14f, soft), column(20)) }
     }
 
-    private fun fact(v: Reading, name: String, value: Said) = text("", 14f, soft).apply { text = SpannableStringBuilder("${name.replace('_', ' ')}: ").append(rich(v.path, value)) }.withLinks()
-
-    /** The fields at the top of a note, each changed with a tap; the ones its card says already ([said]) only when asked for. */
-    private fun fields(v: Reading, said: List<String>) {
-        val key = "fields ${v.path}"
-        // The card's own button changes the status.
-        // An issue's are the PC's, but for the ones with a button above.
-        val all = if (v.issue != null) v.fields.filter { it.name !in Issues.KEYS } else if ("status" in said) v.fields.filter { it.name.lowercase() != "status" } else v.fields
-        val some = if (key in opened) all else all.filter { it.name.lowercase() !in said }
-        // A project's own fields have a name in the app's language.
-        val names = if (v.divider.kind == "projects" && v.fields.any { it.name == "status" }) words.fields.project else emptyMap()
-        fun name(f: NoteField) = names[f.name] ?: f.name.replace('_', ' ')
-        fun set(f: NoteField, to: String) { if (to != f.value) change { it.changeNote(v.path) { t -> NoteFields.with(t, f.name, to) } } }
-        // The short ones side by side; below them the stars and the ones with links, each on a line of its own.
-        val pills = Flow(this, dp(8))
-        val lines = mutableListOf<View>()
-        for (f in some) {
-            val links = v.facts.find { it.first == f.name }?.second?.takeIf { f.kind == FieldKind.TEXT && it.marks.any { m -> m.link.isNotEmpty() } }
-            val label = "${name(f)}: ${f.value}"
-            val fill = { pickField(v, f, name(f)) { set(f, it) } }
-            when {
-                f.kind == FieldKind.STARS -> lines += stars(name(f), f.value.toIntOrNull() ?: 0) { n -> set(f, if (n == 0) "" else "$n") }
-                // Its links go on opening: the pencil beside it changes it.
-                links != null -> lines += LinearLayout(this).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(fact(v, f.name, links), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                    addView(barButton(R.drawable.ic_edit, words.fields.fill(name(f)), fill).apply { setColorFilter(soft); scaleX = 0.8f; scaleY = 0.8f }, LinearLayout.LayoutParams(dp(48), dp(48)))
-                }
-                f.kind == FieldKind.CHECK -> (f.value == "true").let { on -> pills.addView(pill("${if (on) "☑" else "☐"} ${name(f)}", "${name(f)}: ${if (on) words.fields.yes else words.fields.no}") { set(f, "${!on}") }) }
-                f.value.isEmpty() -> pills.addView(pill("+ ${name(f)}", words.fields.fill(name(f)), fill).apply { setTextColor(soft) })
-                f.kind == FieldKind.DAY -> LocalDate.parse(f.value).format(DateTimeFormatter.ofPattern("d MMM yyyy", words.locale)).replace(".", "").let { pills.addView(pill("${name(f)}: $it", "${name(f)}: $it", fill)) }
-                else -> pills.addView(pill(if (f.kind == FieldKind.CHOICE) "$label ▾" else label, label, fill))
-            }
-        }
-        if (some.size < all.size) pills.addView(pill("${words.fields.all} ▾", words.fields.all) { opened += key; redraw(v) }.apply { setTextColor(soft) })
-        if (v.fields.isNotEmpty() && v.offers != null) pills.addView(pill(words.fields.add, words.fields.new) { newField(v) }.apply { setTextColor(soft) })
-        if (pills.childCount > 0) page.addView(pills, column(8))
-        for (l in lines) page.addView(l, column())
-        if (pills.childCount > 0 || lines.isNotEmpty()) page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(10)))
-    }
-
-    /** One more field: one its kind of note has, or another, asked for by its name and its kind. */
-    private fun newField(v: Reading) {
-        val offers = v.offers ?: return
-        val w = words.fields
-        fun add(f: NoteField) {
-            fun put(value: String) = change { it.changeNote(v.path) { t -> NoteFields.withNew(t, f.name, value) } }
-            if (f.kind == FieldKind.CHECK) put("false") else pickField(v, f, f.name.replace('_', ' '), ::put)
-        }
-        fun other() {
-            val kinds = w.kinds.keys.toList()
-            var kind = kinds[0]
-            val name = field().apply { hint = w.name }
-            fun said() = name.text.toString().replace(Regex("\\s+"), " ").trim()
-            ask(w.new, null, name, picker(w.kind, kinds.map(w.kinds::getValue)) { kind = kinds[it] }, check = { NoteFields.isName(said()).also { if (!it) name.error = w.nameIs } }) { add(NoteField(said(), "", kind)) }
-        }
-        if (offers.isEmpty()) return other()
-        AlertDialog.Builder(this).setTitle(w.new).setItems((offers.map { (if (it.kind == FieldKind.STARS) "★ " else "") + it.name.replace('_', ' ') } + w.other).toTypedArray()) { _, i -> offers.getOrNull(i)?.let(::add) ?: other() }
-            .setNegativeButton(words.cancel, null).create().asPaper()
-    }
-
-    /** Five stars to tap; the last one given takes them all away. */
-    private fun stars(name: String, given: Int, onPick: (Int) -> Unit) = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        addView(text(name, 14f, soft).apply { setPadding(0, 0, dp(8), 0) })
-        for (n in 1..5) addView(text(if (n <= given) "★" else "☆", 24f, if (n <= given) C.accent else soft).apply {
-            gravity = Gravity.CENTER
-            contentDescription = "$name: ${if (n == given) words.seen.noStars else words.stars(n)}"
-            isSelected = n <= given
-            taps(Color.TRANSPARENT, 22) { onPick(if (n == given) 0 else n) }
-        }, LinearLayout.LayoutParams(dp(44), dp(48)))
-    }
-
-    /** Asks what a field is to say: from a list, a day, or in words. */
-    private fun pickField(v: Reading, f: NoteField, name: String, onPick: (String) -> Unit) {
-        when (f.kind) {
-            FieldKind.CHOICE -> {
-                val all = listOf("") + f.options
-                AlertDialog.Builder(this).setTitle(name).setSingleChoiceItems(all.map { it.ifEmpty { "—" } }.toTypedArray(), all.indexOf(f.value)) { dialog, i -> dialog.dismiss(); onPick(all[i]) }
-                    .setNegativeButton(words.cancel, null).create().asPaper()
-            }
-            FieldKind.DAY -> {
-                val at = f.value.ifEmpty { null }?.let(LocalDate::parse) ?: LocalDate.now()
-                DatePickerDialog(this, { _, y, month, day -> onPick("${LocalDate.of(y, month + 1, day)}") }, at.year, at.monthValue - 1, at.dayOfMonth).apply {
-                    if (f.value.isNotEmpty()) setButton(AlertDialog.BUTTON_NEUTRAL, words.taskPen.noDay) { _, _ -> onPick("") }
-                }.show()
-            }
-            FieldKind.STARS -> AlertDialog.Builder(this).setTitle(name).setItems((5 downTo 1).map { "★".repeat(it) }.toTypedArray()) { _, i -> onPick("${5 - i}") }
-                .setNegativeButton(words.cancel, null).create().asPaper()
-            else -> {
-                // A birthday has its own way to be written, which is said there.
-                val person = aboutPerson?.takeIf { it.first == v.path }?.second?.who
-                if (person != null && People.isFact(f.name)) return peoplePage.askFacts(person)
-                val field = field().apply { setText(f.value); setSelection(f.value.length) }
-                ask(name, null, field) { onPick(field.text.toString()) }
-            }
-        }
-    }
+    /** The person a note is of, once the vault said it. */
+    private fun whoOf(v: Reading) = aboutPerson?.takeIf { it.first == v.path }?.second?.who
 
     /** What the PC was asked to do with the note, and how it went. */
     private fun asked(r: MoveRequest, done: MoveDone?) {
@@ -1403,7 +1291,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val from = moves?.from?.get(v.path)
         val what = listOfNotNull(
             if (v.week != null) (if (wholeWeek(v)) words.week.page else words.week.all) to { "week ${v.path}".let { if (!opened.remove(it)) opened += it }; redraw(v) } else null,
-            if (v.offers != null) words.fields.add to { newField(v) } else null,
+            if (v.offers != null) words.fields.add to { noteTop.newField(v, whoOf(v)) } else null,
             if (v.takesFiles) words.addPhoto to { attach(v.path, if (v.craft != null) Goes.PHOTOS else Goes.END, file = false) } else null,
             if (v.takesFiles) words.files.addFile to { attach(v.path, Goes.END, photo = false) } else null,
             aboutPerson?.takeIf { it.first == v.path && v.closed == null }?.second?.who?.let { p -> words.personFacts to { peoplePage.askFacts(p) } },
