@@ -138,7 +138,10 @@ export async function linkedCards(
 /** A summary on one line of a callout: what would end it or start a block, out. */
 const inlineSummary = (s: string) => s.replace(/\s+/g, ' ').replace(/^(?:[>#]+\s*|[-*+]\s+)/, '');
 
-/** What a linked note says of itself, for its card: its "# " title, and its first paragraph under it (before any "##"). */
+/**
+ * What a linked note says of itself, for its card: its "# " title, and its first paragraph under it (before any "##"), out
+ * of the callout or the quote it can be in.
+ */
 export function noteSummary(text: string): { title?: string; summary?: string } {
   const body = text.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
   const lines = body.split('\n');
@@ -147,7 +150,7 @@ export function noteSummary(text: string): { title?: string; summary?: string } 
   const para: string[] = [];
   for (const l of lines.slice(h1 + 1)) {
     if (/^#{1,6} /.test(l)) break;
-    const line = l.trim();
+    const line = l.trim().replace(/^(?:>\s*)+/, '').replace(/^\[![^\]]*\].*$/, '');
     if (!line || line.startsWith('%%') || line.startsWith('![[') || /^!\[[^\]]*\]\(\S+\)$/.test(line) || line.startsWith('```')) {
       if (para.length) break;
       continue;
