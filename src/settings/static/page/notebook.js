@@ -127,7 +127,7 @@ async function showFolder(folder, mine) {
   if (kind === 'area') return showArea(folder, mine, { turnTo, folderTop, tabs });
   if (kind === 'systems') return showGames(folder, mine, { turnTo, showFile: beside.showFile });
   if (kind === 'crafts') return showCrafts(folder, mine, { turnTo, showFile: beside.showFile });
-  if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true) });
+  if (kind === 'health') return showHealth(folder, mine, { turnTo, folderTop, again: () => route(true), openBook: beside.openBook });
   if (kind === 'people') return showPeople(folder, mine, { turnTo });
   if (kind === 'spirit') return showSpirit(folder, mine, { turnTo, folderTop, again: () => route(true) });
   if (kind === 'misc') return showMisc(folder, mine, { turnTo });

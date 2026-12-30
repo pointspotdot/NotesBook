@@ -20,6 +20,7 @@ import os.notesbook.health.log.HealthPlan
 import os.notesbook.health.log.LoggedWorkout
 import os.notesbook.health.log.PlanWorkout
 import os.notesbook.health.log.Refusal
+import os.notesbook.health.log.Rich
 
 /** The training plan, and the workouts of the month with how they went. */
 internal class Training(notebook: Notebook, private val typed: TypedBoxes) : NotebookPage(notebook) {
@@ -59,8 +60,11 @@ internal class Training(notebook: Notebook, private val typed: TypedBoxes) : Not
                 if (open) addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(40), 0, dp(12), dp(12))
+                    // The page of a PDF or the video it is in.
+                    fun said(line: String) = text("", 16f).apply { setLineSpacing(dp(4).toFloat(), 1.1f); text = rich(h.routine!!.note, Rich.line(line)) }.withLinks()
+                    for (l in x.links) addView(said(l).apply { setPadding(0, dp(8), 0, dp(8)) }, column())
                     if (x.exercises.isEmpty()) addView(text(w.noExercises, 15f, soft))
-                    for (e in x.exercises) addView(text(DayNote.plain(e), 16f), column(4))
+                    for (e in x.exercises) addView(said(e), column(4))
                     addView(Flow(context, dp(8)).apply {
                         val note = h.routine!!.note
                         if (p.done != today) addView(pill(w.didIt, "${w.didIt}: ${x.name}") { change { it.planDone(note, x.name, LocalDate.now()) } }.apply {

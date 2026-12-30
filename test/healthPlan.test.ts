@@ -10,6 +10,17 @@ import { currentBlock, nextBlock, planNext, planSet, planWeek, readPlan, weekOf,
 
 const NOTE = '# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n';
 
+const LINKED = '## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n';
+
+test("a workout's lines with a link are read, and stay when it is changed", () => {
+  const [legs, rest] = readPlan(LINKED);
+  assert.deepEqual(legs, { days: [1], name: 'Legs', exercises: ['Squats · [how](https://example.com/s)'], links: ['[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)', 'https://example.com/more'] });
+  assert.equal(rest.links, undefined, 'a line without a link');
+  const changed = planSet(LINKED, { at: 0, was: 'Legs', name: 'Legs', days: [2], exercises: 'Lunges' }, 'en');
+  assert.deepEqual(readPlan(changed)[0], { ...legs, days: [2], exercises: ['Lunges'] });
+  assert.ok(changed.includes('\nSlowly.\n'));
+});
+
 test('the workouts under Current, with their days', () => {
   assert.deepEqual(readPlan(NOTE), [{ days: [1, 4], name: 'Legs', exercises: ['Squats · 3 × 10 · 20 kg', 'Lunges'] }, { days: [], name: 'Whole body', exercises: ['Plank'] }]);
   assert.deepEqual(readPlan('## Atual\n### Terça-feira e sábado · Costas\n- Remada\n'), [{ days: [2, 6], name: 'Costas', exercises: ['Remada'] }]);
@@ -63,7 +74,7 @@ test('the next block of a plan goes under Current, and the one there under Befor
   assert.deepEqual([currentBlock(BLOCKS), nextBlock(BLOCKS)], ['Block 1 · Start', 'Block 2 · Stronger']);
   const second = planNext(BLOCKS, 'Block 2 · Stronger', '2027-03-08');
   assert.equal(second, '# Routines\n\n## Current\nSince: 2027-03-08\n\n**Block 2 · Stronger**\n\nWeeks 5 to 8\n\n### Monday · Legs\n[[Plan.pdf#page=20|The page]]\n- Squats · 4 × 8\n\n### Friday · Back\n- Rows · 4 × 8\n\n## Next blocks\nFour weeks each.\n\n### Block 3\n\n#### Tuesday · Run\n- 20 min\n\n## Before\n### Block 1 · Start\nSince: 2027-02-08\n\n#### Monday · Legs\n- Squats · 3 × 8\n\n### Block 0\n#### Sunday · Walk\n');
-  assert.deepEqual(readPlan(second), [{ days: [1], name: 'Legs', exercises: ['Squats · 4 × 8'] }, { days: [5], name: 'Back', exercises: ['Rows · 4 × 8'] }]);
+  assert.deepEqual(readPlan(second), [{ days: [1], name: 'Legs', exercises: ['Squats · 4 × 8'], links: ['[[Plan.pdf#page=20|The page]]'] }, { days: [5], name: 'Back', exercises: ['Rows · 4 × 8'] }]);
   const third = planNext(second, 'Block 3', '2027-04-05');
   assert.deepEqual([currentBlock(third), nextBlock(third), readPlan(third).map((x) => x.name)], ['Block 3', null, ['Run']]);
   assert.throws(() => planNext(third, 'Block 3', '2027-04-05'), /changed/);
@@ -106,7 +117,7 @@ test('the averages of the days with the period and of the others need three of e
 // The phone app reads and writes the same (HealthPlanTest.kt). After a change that is meant: UPDATE_FIXTURES=1 node --test test/healthPlan.test.ts
 test('the plan, the cycle and the followed tasks, which the phone app has to do the same', async () => {
   const tried = (run: () => string) => { try { return run(); } catch { return null; } };
-  const PLANS = [NOTE, NOTE.replaceAll('\n', '\r\n'), '## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n', '# Rotinas\n', '## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n', '## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx', ''];
+  const PLANS = [NOTE, NOTE.replaceAll('\n', '\r\n'), '## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n', '# Rotinas\n', '## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n', '## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx', LINKED, ''];
   const LOGS = ['# T\n', '', '# T\r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n', '# T\n\n### 2027-03-10 · Legs\nMine.\n\n### 2027-03-01 · Run\n', '# T\n\n### 2027-03-10 · Run\n\n### 2027-03-01 · Legs\n'];
   const DAYS = ['- [x] A · *One* %%t1%%\n- [ ] A · *Two* %%t2%%', '> - [ ] Call \\*Mia\\* · *Home* · 3 Dec 🔁 %%t4%%\r\n', '- [x] Old · Home %%t5%%\n- [x] A\n', ''];
   const cycles = [[], ['2027-03-01', '2027-03-02', '2027-03-05'], ['2027-01-03', '2027-01-04', '2027-02-01', '2027-02-02', '2027-03-08', '2027-03-10'], ['2026-06-01', '2026-12-01', '2026-12-20', '2027-02-08'], ['2026-12-01']];

@@ -228,7 +228,9 @@ Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
   Health. **Mudar**, ao lado de um dos últimos, dá-lhe outro primeiro ou último dia. Os dias que vieram do Health Connect
   não se tiram aqui: muda-os na app que os tem.
 - **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**, com a
-  hora, se lha deste. Toca num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**,
+  hora, se lha deste. Toca num para veres os exercícios e os
+  [links](notebook.md#um-plano-de-treinos-em-blocos): um vídeo abre na app dele ou no browser, e um PDF na app de PDF do
+  telemóvel, na primeira página. **Fiz este treino** põe-no no registo de treinos. **+ Treino**,
   **Mudar** e **Tirar** escrevem na nota, que também podes editar no Obsidian. A hora é opcional, como 18:30 ou
   18:30–19:30; esvazia a caixa dela para a tirares. Num plano [em blocos](notebook.md#um-plano-de-treinos-em-blocos),
   **Passar ao bloco seguinte** muda para o próximo, depois de perguntar, e guarda o antigo na nota. Para dizeres que um

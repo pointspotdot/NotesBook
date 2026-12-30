@@ -8,6 +8,8 @@ import { el } from './core.js';
 import { ask, book, problem, setLive, turn, w } from './notebookapp.js';
 import { dayOf, localDay, locale, longDay, monthName, shortDay } from './notebookdates.js';
 import { colour, to } from './notebooklinks.js';
+import { forWriting } from './notewriting.js';
+import { saidWords } from './saidwords.js';
 import { asking, emptyDay, failed, folded, habit, keepsTyped, monthGrid, months, monthSteps, row } from './notebookparts.js';
 
 /**
@@ -18,7 +20,7 @@ import { asking, emptyDay, failed, folded, habit, keepsTyped, monthGrid, months,
 /**
  * What every part is given: the page as it was read, its section, its turn, what is typed straight into the notes, the
  * line that says how that went, and `again`, which shows the page anew with what is being typed on it kept.
- * @typedef {{ p: Health, folder: string, mine: number, typed: Typed, says: HTMLElement, again: () => Promise<void> }} Page
+ * @typedef {{ p: Health, folder: string, mine: number, typed: Typed, says: HTMLElement, again: () => Promise<void>, openBook: (book: string, page: string | undefined, folder: string) => void }} Page
  */
 
 // --- Numbers and small pieces --------------------------------------------------------------------------------
@@ -445,12 +447,14 @@ function plannedRow(page, x, at) {
     await ask('/api/notebook/plan-done', { divider: folder, name: x.name, date: today() });
     await again();
   });
+  const { open } = forWriting(page.p.routine?.note ?? '', change.wrong, page.mine, page.openBook);
   const short = (day) => day.replace(/-feira$/, '');
   const names = x.days.map((d) => short(weekdays().find((y) => y.d === d)?.long ?? '')).join(', ');
   return el('li', { class: x.done ? 'done' : '' }, el('details', { open: now },
     el('summary', {}, el('span', { class: 'plan-sign', 'aria-hidden': 'true', text: x.done ? '✓' : '○' }), el('span', { class: 'plan-name' }, el('strong', { text: x.name }), el('span', { class: 'soft small', text: [capital(names || w.anyDay), x.time].filter(Boolean).join(' · ') })),
       x.done ? el('span', { class: 'soft small', text: [w.doneOn(short(localDay(x.done.date).toLocaleDateString(locale(), { weekday: 'long' }))), x.done.energy && `${w.energy.toLowerCase()} ${x.done.energy}/5`].filter(Boolean).join(' · ') }) : null),
-    x.exercises.length ? saidLines(x.exercises.map((e) => el('li', { text: e }))) : el('p', { class: 'soft', text: w.noExercises }),
+    x.links?.length ? el('div', { class: 'plan-links' }, x.links.map((l) => el('p', {}, saidWords(l, open)))) : null,
+    x.exercises.length ? saidLines(x.exercises.map((e) => el('li', {}, saidWords(e, open)))) : el('p', { class: 'soft', text: w.noExercises }),
     el('div', { class: 'plan-does' }, did, change.button), change.form, change.wrong));
 }
 
@@ -534,8 +538,8 @@ function phoneFiles(p) {
 }
 
 /**
- * `shell`: what notebook.js does for a page: puts it in place, gives it its top, and shows it again.
- * @param {{ turnTo: Function, folderTop: Function, again: () => Promise<void> }} shell
+ * `shell`: what notebook.js does for a page: puts it in place, gives it its top, shows it again, and opens a PDF.
+ * @param {{ turnTo: Function, folderTop: Function, again: () => Promise<void>, openBook: Page['openBook'] }} shell
  */
 export async function showHealth(folder, mine, shell) {
   const [p, day] = await Promise.all([ask(`/api/notebook/health?folder=${encodeURIComponent(folder)}&month=${months.get(folder) ?? today().slice(0, 7)}`), ask('/api/today').catch(() => null)]);
@@ -544,7 +548,7 @@ export async function showHealth(folder, mine, shell) {
   const typed = keepsTyped(says);
   const again = async () => { if (await typed.settle()) await shell.again(); };
   /** @type {Page} */
-  const page = { p, folder, mine, typed, says, again };
+  const page = { p, folder, mine, typed, says, again, openBook: shell.openBook };
   const month = monthPart(page);
   shell.turnTo(`in:${folder}`, colour(folder), shell.folderTop(folder),
     p.notes.length ? el('p', { class: 'about' }, p.notes.map((n) => el('a', { href: to.note(n.note), text: n.name }))) : null,

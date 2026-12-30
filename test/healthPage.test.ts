@@ -25,11 +25,13 @@ const PLAN = { note: 'Health/Plan.md', words: [], plan: [{ name: 'Legs', days: [
 let sent: [string, any][];
 let answers: Record<string, unknown>;
 let shown: number;
+let books: unknown[][];
 
 beforeEach(() => {
   sent = [];
   answers = {};
   shown = 0;
+  books = [];
   globalThis.fetch = (async (url: string, options?: { body: string }) => {
     if (options) sent.push([url, JSON.parse(options.body)]);
     const answer = answers[url.split('?')[0]] ?? { ok: true };
@@ -46,6 +48,7 @@ async function draw(p: HealthPage, readOnly = false): Promise<FakeElement> {
     turnTo: (_on: string, _colour: string, ...content: any[]) => body.replaceChildren(...content.flat().filter(Boolean)),
     folderTop: () => null,
     again: async () => void shown++,
+    openBook: (...asked: unknown[]) => void books.push(asked),
   });
   return body;
 }
@@ -57,6 +60,21 @@ test('an almost empty page says so, and shows only the parts there are', async (
   for (const absent of ['Cycle', 'Medication', 'Goals']) assert.ok(!titles(page).includes(absent), absent);
   assert.ok(page.textContent.includes('No workouts this month.'));
   assert.ok(page.textContent.includes('1 h 15 min'));
+});
+
+test("a workout's links open the PDF at its page, and the video", async () => {
+  answers['/api/notebook/find-book'] = { book: 'Health/_files/Course.pdf' };
+  const links = ['[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)'];
+  const page = await draw(health({ routine: { ...PLAN, plan: [{ name: 'Legs', days: [], links, exercises: ['Squats, see https://example.com/s.'] }] } }));
+  assert.equal(page.querySelector('.plan-links')!.textContent, 'exercises · full video');
+  await page.saying('button', 'exercises').happens('click');
+  assert.deepEqual(books, [['Health/_files/Course.pdf', '20', 'Health']]);
+  const web = page.querySelector('.plan')!.all('a');
+  assert.deepEqual(web.map((a) => [a.textContent, a.getAttribute('href')]), [['full video', 'https://example.com/v'], ['https://example.com/s', 'https://example.com/s']]);
+  assert.equal(page.querySelector('.said-lines')!.textContent, 'Squats, see https://example.com/s.');
+  answers['/api/notebook/find-book'] = { book: null };
+  await page.saying('button', 'exercises').happens('click');
+  assert.ok(page.textContent.includes('Course.pdf'), 'one that is not there is said');
 });
 
 test('a notebook that only reads has nothing to write with', async () => {

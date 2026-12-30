@@ -6,8 +6,8 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
-/** A workout of the plan. [days]: of the week, 0 Sunday to 6 Saturday; none: any day. [time]: "18:30" or "18:30–19:30", only with days. */
-data class PlanWorkout(val days: List<Int>, val name: String, val exercises: List<String>, val time: String? = null)
+/** A workout of the plan. [days]: of the week, 0 Sunday to 6 Saturday; none: any day. [time]: "18:30" or "18:30–19:30", only with days. [links]: its other lines that have a link, as they are written. */
+data class PlanWorkout(val days: List<Int>, val name: String, val exercises: List<String>, val time: String? = null, val links: List<String> = emptyList())
 /** With the day of this week it was done, and how it went. */
 data class PlannedWorkout(val workout: PlanWorkout, val done: LocalDate?, val energy: Int?)
 
@@ -25,6 +25,7 @@ object HealthPlan {
     )
     private val HEADING = Regex("""^#{3,6}\s+(.*?)\s*#*\s*$""")
     private val ITEM = Regex("""^\s*(?:[-*+]|\d+[.)])\s+""")
+    private val LINKED = Regex("""\[\[[^\]]+]]|]\([^)]+\)|https?://\S""")
     private val EXERCISE = Regex("""^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]]\s+)?(.*\S)\s*$""")
 
     private fun weekday(word: String): Int {
@@ -53,7 +54,8 @@ object HealthPlan {
             val time = HOURS.find(said[0])?.let(::hours)
             val days = (if (time == null) said[0] else said[0].replace(HOURS, "")).split(Regex("""\s*(?:,|/|\+|\band\b|\be\b)\s*""", RegexOption.IGNORE_CASE)).filter(String::isNotEmpty).map(::weekday)
             val exercises = part.lines.subList(at + 1, end).mapNotNull { EXERCISE.find(it)?.groupValues?.get(1) }
-            At(if (days.isEmpty() || -1 in days) PlanWorkout(emptyList(), title, exercises) else PlanWorkout(days.distinct(), said.drop(1).joinToString(" · ").ifEmpty { title }, exercises, time), at, end)
+            val links = part.lines.subList(at + 1, end).filter { !ITEM.containsMatchIn(it) && LINKED.containsMatchIn(it) }.map(String::trim)
+            At(if (days.isEmpty() || -1 in days) PlanWorkout(emptyList(), title, exercises, links = links) else PlanWorkout(days.distinct(), said.drop(1).joinToString(" · ").ifEmpty { title }, exercises, time, links), at, end)
         }
     }
 

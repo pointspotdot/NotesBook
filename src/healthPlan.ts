@@ -14,6 +14,8 @@
 //   ### Block 2 · Stronger
 //   #### Monday · Legs
 //   - Squats · 4 × 8
+//
+// A workout's line that isn't an exercise stays in the note, and shows on the page when it has a link.
 
 import type { Config } from './config.ts';
 import { addDays } from './dates.ts';
@@ -33,6 +35,8 @@ export interface PlanWorkout {
   time?: string;
   name: string;
   exercises: string[];
+  /** Its other lines that have a link, to a page of a PDF or a video, as they are written. */
+  links?: string[];
 }
 
 /** "Mon", "segunda-feira", "Terças" → its day of the week. */
@@ -40,6 +44,10 @@ function weekday(word: string): number {
   const w = fold(word).replace(/-feiras?$/, '');
   return Object.values(DAYS).map((names) => names.findIndex((n) => w.length >= 3 && (fold(n).startsWith(w) || w === `${fold(n)}s`))).find((n) => n >= 0) ?? -1;
 }
+
+/** A line that isn't an exercise and has a link in it. */
+const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/;
+const linked = (l: string) => !ITEM.test(l) && /\[\[[^\]]+\]\]|\]\([^)]+\)|https?:\/\/\S/.test(l);
 
 const HEADING = /^#{3,6}\s+(.*?)\s*#*\s*$/;
 
@@ -70,7 +78,8 @@ function workoutsAt(text: string): (PlanWorkout & { from: number; to: number })[
   return starts.map((at, n) => {
     const end = starts[n + 1] ?? to;
     const exercises = lines.slice(at + 1, end).flatMap((l) => /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*\S)\s*$/.exec(l)?.[1] ?? []);
-    return { ...headed(HEADING.exec(lines[at])![1]), exercises, from: at, to: end };
+    const links = lines.slice(at + 1, end).filter(linked).map((l) => l.trim());
+    return { ...headed(HEADING.exec(lines[at])![1]), exercises, ...(links.length ? { links } : {}), from: at, to: end };
   });
 }
 export const readPlan = (text: string): PlanWorkout[] => workoutsAt(text).map(({ from: _, to: _t, ...w }) => w);
@@ -99,7 +108,7 @@ export function planSet(text: string, body: any, language: Config['language']): 
   const title = `### ${days.length ? `${days.map((d) => DAYS[language === 'pt' ? 'pt' : 'en'][d]).join(', ')}${time ? ` ${time}` : ''} · ` : ''}${name}`;
   if (old) {
     // What isn't an exercise (a sentence about the workout) stays, before them.
-    const kept = lines.slice(old.from + 1, old.to).filter((l) => l.trim() && !/^\s*(?:[-*+]|\d+[.)])\s+/.test(l));
+    const kept = lines.slice(old.from + 1, old.to).filter((l) => l.trim() && !ITEM.test(l));
     return swap(old.from, old.to, [title, ...kept, ...exercises.map((e: string) => `- ${e}`), '']);
   }
   const made = [title, ...exercises.map((e: string) => `- ${e}`), ''];

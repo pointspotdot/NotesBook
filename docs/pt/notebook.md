@@ -265,6 +265,7 @@ nota das rotinas, e a página mostra só o bloco em que estás.
 Semanas 5 a 8
 
 #### Segunda · Pernas
+[[Curso.pdf#page=20|exercícios]] · [vídeo](https://example.com/legs)
 - Agachamento · 4 × 8
 
 #### Quinta · Costas
@@ -276,8 +277,11 @@ Semanas 5 a 8
 - **Os títulos contam:** `##` para as três partes, `###` para cada bloco em **Blocos seguintes**, e `####` para os treinos
   dentro dele. Um bloco sem treinos é passado à frente.
 - **O título de um treino** tem os dias, depois ` · `, depois o nome. Sem dias, é para qualquer dia.
-- **Os exercícios** são linhas que começam por `-`. Qualquer outra linha, como um link para um vídeo ou para uma página de um
-  PDF, fica na nota e não aparece na página.
+- **Os exercícios** são linhas que começam por `-`. Qualquer outra linha fica na nota, e só aparece na página quando tem um
+  link.
+- **Os links** para uma página de um PDF (`[[Curso.pdf#page=20|exercícios]]`) ou para um vídeo vão numa linha por baixo do
+  título do treino, ou num exercício. Um clique abre o PDF nessa página, ao lado das notas, ou o vídeo no browser. Isto
+  funciona em qualquer plano, com blocos ou sem eles.
 - **O nome a negrito**, em **Atual**, diz em que bloco estás. Não é preciso.
 
 Quando um bloco acaba, escolhe **Passar ao bloco seguinte**, por baixo do plano, e depois **Começar**. O primeiro dos
