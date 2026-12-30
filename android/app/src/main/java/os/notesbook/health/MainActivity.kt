@@ -22,7 +22,6 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -99,20 +98,10 @@ internal class MainActivity : ComponentActivity(), Notebook {
         private set
     override lateinit var page: LinearLayout
         private set
-    private lateinit var plus: View
     private lateinit var paperScroll: ScrollView
-    private lateinit var barTitle: TextView
     private lateinit var writer: PenText
     /** Bold, lists and the rest, under what is being written. */
     private lateinit var penBar: View
-    /** The top's buttons for a page, for a note that can be written in, and while writing. */
-    private lateinit var pageButtons: List<View>
-    private lateinit var pencil: View
-    private lateinit var contents: View
-    private lateinit var more: View
-    private lateinit var toObsidian: View
-    private lateinit var glass: View
-    private lateinit var writeButtons: List<View>
 
     private object NoVault : Shown
     private object OldPc : Shown
@@ -181,7 +170,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
-    private val writingPage by lazy { WritingPage(this, { writer }, { contents.visibility = if (it) View.VISIBLE else View.GONE }) { shown = it } }
+    private val writingPage by lazy { WritingPage(this, { writer }, { topBar.showContents(it) }) { shown = it } }
     private val aboutNote by lazy { AboutNote(this) }
     private val readingPage by lazy {
         ReadingPage(this, noteBody, noteTop, noteMenu, aboutNote, filing, weekPage, craftsPage, projectsPage, recipesPage, issuesPage, tasksPage, { linear }, ::openFrom, ::dayPill)
@@ -197,6 +186,11 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val dayPage by lazy { DayPage(this, habitChips, dayMedia, noteBody, tasksPage, { sectionTabs.today }, ::write) }
     private val sheetsPage by lazy { SheetsSectionPage(this) }
     private val plusButton by lazy { PlusButton(this, dayPage, dayMedia, tasksPage, issuesPage) }
+    private val topBar: TopBar by lazy {
+        TopBar(this, BarTaps(add = ::add, contents = ::contents, more = { (shown as? Reading)?.let { noteMenu.show(it, aboutNote.person(it)?.who) } }, write = ::write, toObsidian = { noteShown()?.let(::openNote) },
+            find = ::find, refresh = { lifecycleScope.launch { shown = null; load() } }, settings = ::settings,
+            time = { writingPage.writeTime() }, attach = { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, stop = { writingPage.stop() }, save = { writingPage.save() }))
+    }
     private val sectionTabs by lazy { SectionTabs(this, { waits }, { paperScroll.smoothScrollTo(0, 0) }, ::find) { help() } }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
     /** The synced lists in the settings' order, which gives each its colour. */
@@ -561,7 +555,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             clipToPadding = false
             clipChildren = false
         }
-        plus = barButton(R.drawable.ic_add, words.add) { add() }.apply { visibility = View.GONE }
         val paperSheet = FrameLayout(this).apply {
             background = GradientDrawable().apply {
                 setColor(paper)
@@ -569,7 +562,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
             }
             clipToOutline = true
-            paperScroll = TwiceTapped(this@MainActivity) { (pencil.visibility == View.VISIBLE).also { if (it) write() } }.apply { isFillViewport = true; addView(page, MATCH_PARENT, WRAP_CONTENT) }
+            paperScroll = TwiceTapped(this@MainActivity) { topBar.writes.also { if (it) write() } }.apply { isFillViewport = true; addView(page, MATCH_PARENT, WRAP_CONTENT) }
             addView(paperScroll, MATCH_PARENT, MATCH_PARENT)
             writer = PenText(this@MainActivity, line, PenColours(soft, C.accent, ink(0xFBE7A1, 0x5C4B14), ColorUtils.setAlphaComponent(soft, 40))).apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -597,25 +590,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         val cover = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(desk)
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 0, dp(8), 0)
-                barTitle = text(getString(R.string.app_name), 17f, 0xFFECE6DA.toInt(), Typeface.create("serif", Typeface.BOLD)).apply {
-                    setPadding(dp(20), 0, dp(12), 0)
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                }
-                addView(barTitle, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                pencil = barButton(R.drawable.ic_edit, words.write) { write() }.apply { visibility = View.GONE }
-                toObsidian = barButton(R.drawable.ic_open, words.openObsidian) { noteShown()?.let(::openNote) }.apply { visibility = View.GONE }
-                glass = barButton(R.drawable.ic_search, words.find.find) { find() }.apply { visibility = View.GONE }
-                pageButtons = listOf(refreshButton(), barButton(R.drawable.ic_settings, words.settings) { settings() })
-                writeButtons = listOf(barButton(R.drawable.ic_time, words.pen.time) { writingPage.writeTime() }, barButton(R.drawable.ic_attach, words.files.add) { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, barButton(R.drawable.ic_close, words.back) { writingPage.stop() }, barButton(R.drawable.ic_save, words.save) { writingPage.save() }).onEach { it.visibility = View.GONE }
-                contents = barButton(R.drawable.ic_contents, words.pen.contents) { contents() }.apply { visibility = View.GONE }
-                more = barButton(R.drawable.ic_more, words.moves.more) { (shown as? Reading)?.let { noteMenu.show(it, aboutNote.person(it)?.who) } }.apply { visibility = View.GONE }
-                for (b in listOf(plus, contents, more, pencil, toObsidian, glass) + pageButtons + writeButtons) addView(b, LinearLayout.LayoutParams(dp(48), dp(48)))
-            })
+            addView(topBar.make())
             addView(paperSheet, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(dp(8), 0, dp(8), 0) })
             addView(penBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(sectionTabs.make(), LinearLayout.LayoutParams(MATCH_PARENT, dp(54)).apply { setMargins(dp(12), 0, dp(12), dp(6)) })
@@ -629,16 +604,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         ViewCompat.requestApplyInsets(cover)
     }
 
-    /** Reads the note again now, rather than at the next look; it turns once, so the tap is seen even when nothing changed. */
-    private fun refreshButton(): View {
-        lateinit var button: View
-        button = barButton(R.drawable.ic_refresh, words.refresh) {
-            button.animate().rotationBy(360f).setDuration(500).start()
-            lifecycleScope.launch { shown = null; load() }
-        }
-        return button
-    }
-
     override fun colourOf(folder: String) = sectionTabs.colour(folder)
 
     private fun settings() = startActivity(Intent(this, SyncActivity::class.java))
@@ -648,35 +613,27 @@ internal class MainActivity : ComponentActivity(), Notebook {
     override fun draw(v: Shown) {
         page.removeAllViews()
         noteBody.titles.clear()
-        contents.visibility = View.GONE
-        fun View.showIf(on: Boolean) { visibility = if (on) View.VISIBLE else View.GONE }
-        plus.showIf(v is Day || v is Home && v.day != null || v is Inbox && v.own != null || v is Notes && (newNotes.takes(v.divider) || !v.tasks?.lists.isNullOrEmpty() || v.tasks != null && linear != null))
         val cooking = place.cooking && v is Reading && v.recipe != null
         page.keepScreenOn = cooking
-        pencil.showIf(v is Day || !cooking && v is Reading && v.parts != null && v.closed == null && !v.odd && !v.moving)
-        more.showIf(!cooking && v is Reading && v.parts != null && (v.moves != null || v.takesFiles))
-        toObsidian.showIf(noteShown() != null)
-        // Where there is room for it; the list of sections has it everywhere.
-        glass.showIf(v is Home || v is Notes || v is Inbox)
-        pageButtons.forEach { it.showIf(v !is Writing) }
-        writeButtons.forEach { it.showIf(v is Writing) }
-        sectionTabs.view.showIf(v !is Writing)
-        penBar.showIf(v is Writing)
-        paperScroll.showIf(v !is Writing)
-        writer.showIf(v is Writing)
-        barTitle.text = if (v is Writing) v.path.substringAfterLast('/').dropLast(3) else getString(R.string.app_name)
+        val writing = v is Writing
+        topBar.show((v as? Writing)?.path,
+            adds = v is Day || v is Home && v.day != null || v is Inbox && v.own != null || v is Notes && (newNotes.takes(v.divider) || !v.tasks?.lists.isNullOrEmpty() || v.tasks != null && linear != null),
+            writes = v is Day || !cooking && v is Reading && v.parts != null && v.closed == null && !v.odd && !v.moving,
+            hasMore = !cooking && v is Reading && v.parts != null && (v.moves != null || v.takesFiles),
+            opens = noteShown() != null,
+            // Where there is room for it; the list of sections has it everywhere.
+            finds = v is Home || v is Notes || v is Inbox)
+        sectionTabs.view.showIf(!writing)
+        penBar.showIf(writing)
+        paperScroll.showIf(!writing)
+        writer.showIf(writing)
         if (v is Writing) return writingPage.show(v, photoFor)
         writingPage.hideKeyboard()
         if (v is Notes) { v.drawn?.let { habitChips.drawn = it }; return dividerPage(v) }
         if (v is Reading) {
             if (cooking) return cookPage.show(v.path, v.recipe!!, syncedLists)
             readingPage.show(v)
-            if (noteBody.titles.size > 1) {
-                contents.visibility = View.VISIBLE
-                // On a narrow phone the app's name would be cut: the note has its own just below.
-                if (resources.configuration.screenWidthDp < 430) barTitle.text = ""
-            }
-            return
+            return topBar.showContents(noteBody.titles.size > 1, named = true)
         }
         if (v is Home) return homePage.show(v.today, v.day?.let { dayLine(it, v.layout.habits) }, v.home, v.pictures, v.layout, v.week)
         if (v is Inbox) return inboxPage.show(v)
