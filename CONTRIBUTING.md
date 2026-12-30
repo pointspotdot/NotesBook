@@ -99,16 +99,16 @@ any of them has a new version. Read what changed before merging it.
   its own (`HabitsPage.kt`, `InboxPage.kt`, `TrashPage.kt` and so on), a `NotebookPage`, which asks the notebook only
   for what `Notebook.kt` says. The colours, texts, buttons and windows all pages are made of are in `Pieces.kt`, a
   note's bold, links and boxes in `RichText.kt`, what folds in `Folding.kt`, what is shown as a list or as cards in
-  `ListOrCards.kt`, a page's tabs in `Tabs.kt`, notes only listed in `NoteLists.kt`, the fields a list is chosen by in
-  `Filters.kt`, the covers in `Covers.kt`, a month's days in `Months.kt`, the status of what is on the go in
-  `OnTheGo.kt`, how a day is said in `Dates.kt` and a day's health in `HealthSays.kt`, its habits in `HabitChips.kt`,
-  its media in `DayMedia.kt`, picking a day or an hour in `DayPicker.kt` and a task's in `DueOn.kt`, who something is
-  with in `WhoPen.kt`, the names offered while one is written in `Offers.kt`, what opens in another app in
-  `OpenOutside.kt`, what the + adds in `PlusButton.kt`, what makes a note in `NewNotes.kt` and takes it to its place in
-  `Filing.kt`, and a box with a name and what is written of it in `TypedBox.kt`. A day is `DayPage.kt`. A note's own
-  page is `ReadingPage.kt`, with what it says in `NoteBody.kt`, its fields in `NoteTop.kt`, its menu in `NoteMenu.kt`
-  and what the vault says of it in `AboutNote.kt`; it is written in `WritingPage.kt`. What needs no screen goes in
-  `log/` or `ScreenText.kt`, with tests.
+  `ListOrCards.kt`, a page's tabs in `Tabs.kt`, the sections' below it in `SectionTabs.kt`, notes only listed in
+  `NoteLists.kt`, the fields a list is chosen by in `Filters.kt`, the covers in `Covers.kt`, a month's days in
+  `Months.kt`, the status of what is on the go in `OnTheGo.kt`, how a day is said in `Dates.kt` and a day's health in
+  `HealthSays.kt`, its habits in `HabitChips.kt`, its media in `DayMedia.kt`, picking a day or an hour in `DayPicker.kt`
+  and a task's in `DueOn.kt`, who something is with in `WhoPen.kt`, the names offered while one is written in
+  `Offers.kt`, what opens in another app in `OpenOutside.kt`, what the + adds in `PlusButton.kt`, what makes a note in
+  `NewNotes.kt` and takes it to its place in `Filing.kt`, and a box with a name and what is written of it in
+  `TypedBox.kt`. A day is `DayPage.kt`. A note's own page is `ReadingPage.kt`, with what it says in `NoteBody.kt`, its
+  fields in `NoteTop.kt`, its menu in `NoteMenu.kt` and what the vault says of it in `AboutNote.kt`; it is written in
+  `WritingPage.kt`. What needs no screen goes in `log/` or `ScreenText.kt`, with tests.
 - **The settings page** is plain JavaScript in `src/settings/static`, no build step: `page.js` starts it, and each
   screen is a module in `page/` (`core.js` holds what they share: `el`, `api`, the state). A name another module
   uses is exported and imported where it's used. The server serves `page/<name>.js` (lowercase letters only).
