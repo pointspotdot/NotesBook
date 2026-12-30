@@ -52,7 +52,6 @@ import os.notesbook.health.log.Chosen
 import os.notesbook.health.log.Attached
 import os.notesbook.health.log.Recipes
 import os.notesbook.health.log.AllRecipes
-import os.notesbook.health.log.Closed
 import os.notesbook.health.log.DayHabit
 import os.notesbook.health.log.AreaPage
 import os.notesbook.health.log.Sheet
@@ -69,7 +68,6 @@ import os.notesbook.health.log.LinearLayout as Linear
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Rich
 import os.notesbook.health.log.WhoWith
-import os.notesbook.health.log.With
 import os.notesbook.health.log.DayTask
 import os.notesbook.health.log.DayTaskList
 import os.notesbook.health.log.DayText
@@ -137,11 +135,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private data class Problem(val why: String) : Shown
     /** [makes]: whether the day's note can be made here. */
     private data class NoNote(val date: LocalDate, val makes: Boolean) : Shown
-    private data class Day(val date: LocalDate, val note: String, val clock: String, val layout: DayLayout, val targets: Map<String, Double>, /** The name of its note, to go back to: null in Today. */ val from: String? = null,
-        /** How many notes wait in the inboxes, only today. */ val inbox: Int = 0,
-        /** What the lists say of the tasks now, only today. */ val listed: Map<String, ListTask> = emptyMap()) : Shown {
-        fun tasks(all: List<DayTask>) = TaskPage.inDay(all, listed, date)
-    }
 
     /** [titles] on a shelf's page, [people] on the people's, with the [pictures] of their notes: null on the others, where the notes are only listed. */
     private data class Notes(
@@ -215,6 +208,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     }
     private val noteTop by lazy { NoteTop(this) { peoplePage.askFacts(it) } }
     private val noteBody by lazy { NoteBody(this) }
+    private val habitChips by lazy { HabitChips(this, ::here) }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
@@ -250,8 +244,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private var dayKinds: Map<String, String> = emptyMap()
     /** The day's albums, by their notes' names. */
     private var dayAlbums: Map<String, Title> = emptyMap()
-    /** The same for what its habits link to, by the link, and their pictures, by note. */
-    private var dayDrawn: Pair<Map<String, Drawn>, Map<String, Uri>> = emptyMap<String, Drawn>() to emptyMap()
     private val goBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = back()
     }
@@ -394,14 +386,14 @@ internal class MainActivity : ComponentActivity(), Notebook {
             val (covers, drawn, albums) = withContext(Dispatchers.IO) {
                 val vault = DayVault(this@MainActivity, uri)
                 Triple(if (names.isEmpty()) dayCovers to dayKinds else runCatching { vault.covers(names) }.getOrDefault(dayCovers to dayKinds),
-                    if (links.isEmpty()) dayDrawn else runCatching { vault.drawn(links) }.getOrDefault(dayDrawn),
+                    if (links.isEmpty()) habitChips.drawn else runCatching { vault.drawn(links) }.getOrDefault(habitChips.drawn),
                     if (names.isEmpty()) dayAlbums else runCatching { vault.albums(names) }.getOrDefault(dayAlbums))
             }
-            if (covers == dayCovers to dayKinds && drawn == dayDrawn && albums == dayAlbums) return@launch
+            if (covers == dayCovers to dayKinds && drawn == habitChips.drawn && albums == dayAlbums) return@launch
             dayAlbums = albums
             dayCovers = covers.first
             dayKinds = covers.second
-            dayDrawn = drawn
+            habitChips.drawn = drawn
             shown?.let { if (it is Day) redraw(it) }
         }
     }
@@ -410,9 +402,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private fun openFrom(path: String) = fromHome(path, here())
 
     private fun here() = if (place.note == null) place else place.copy(down = paperScroll.scrollY)
-
-    /** Opens the note of a title or of someone in the day, to come back to the day from. */
-    private fun openFromDay(d: Day, item: String) = d.layout.note(d.date)?.let { follow(it, DayNote.link(item)) }
 
     override fun follow(note: String, link: String) {
         if (Rich.isWeb(link)) return openWeb(link)
@@ -801,7 +790,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         barTitle.text = if (v is Writing) v.path.substringAfterLast('/').dropLast(3) else getString(R.string.app_name)
         if (v is Writing) return writingPage.show(v, photoFor)
         writingPage.hideKeyboard()
-        if (v is Notes) { v.drawn?.let { dayDrawn = it }; return dividerPage(v) }
+        if (v is Notes) { v.drawn?.let { habitChips.drawn = it }; return dividerPage(v) }
         if (v is Reading) {
             if (cooking) return cookPage.show(v.path, v.recipe!!, syncedLists)
             readingPage.show(v)
@@ -895,11 +884,11 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.projects?.let { projectsPage.show(v.divider, it) }
         v.issues?.let { all -> linear?.let { issuesPage.show(v.divider, it, all, v.coming, v.today) } }
         v.games?.let { gamesPage.show(v.divider, it) }
-        v.spirit?.let { spiritualPage.show(v, v.divider, it, v.pictures, v.today, v.day?.let { day -> { habit -> drawnToday(day, habit) } }) }
+        v.spirit?.let { spiritualPage.show(v, v.divider, it, v.pictures, v.today, v.day?.let { day -> { habit -> habitChips.alone(day, habit) } }) }
         v.area?.let { areasPage.show(v, v.divider, it, v.notes) }
         v.sheets?.let { sheets(v, it) }
         v.health?.let { h ->
-            val mine = v.day?.let { d -> d.layout.habits.filter { it.property in d.layout.health?.habits.orEmpty() && it.type != "text" }.map { chip(d, it) } }
+            val mine = v.day?.let { d -> d.layout.habits.filter { it.property in d.layout.health?.habits.orEmpty() && it.type != "text" }.map { habitChips.chip(d, it) } }
             healthPage.show(v, v.divider, h, v.today, mine.orEmpty())
         }
         if (special != null) v.tasks?.let(tasksPage::show)
@@ -1139,25 +1128,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     }
 
     private fun day(d: Day) {
-        val chips = Flow(this, dp(8))
-        for (h in d.layout.habits) chips.addView(chip(d, h))
-        if (chips.childCount > 0 && d.layout.habits.none { it.property == "rest" }) chips.addView(restChip(d))
-        if (chips.childCount > 0) {
-            page.addView(LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(48)
-                addView(text(words.habits, 18f, face = Typeface.create("serif", Typeface.BOLD)), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                ViewCompat.setAccessibilityHeading(this, true)
-                // With no habit to show there, there is no way to it.
-                if (d.layout.habits.any { it.heatmap }) {
-                    addView(text("${words.view.history} ›", 15f, C.accent))
-                    contentDescription = "${words.habits}, ${words.view.history}"
-                    taps(Color.TRANSPARENT, 8) { go(HABITS) }
-                }
-            }, column(14))
-            page.addView(chips, column(6))
-        }
-        for (h in d.layout.habits) for (its in drawn(d, h)) page.addView(drawnCard(h, its), column(12))
+        habitChips.show(d)
 
         val parts = DayNote.written(d.note)
         heading(words.page)
@@ -1237,103 +1208,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
             contentDescription = words.takeOut(name)
             taps(Color.TRANSPARENT, 24) { change { it.changeDay(d.date) { t -> DayNote.withoutSomeone(t, name) } } }
         })
-    }
-
-    // --- Habits -----------------------------------------------------------------------------------------------------------
-
-    /** The field of a habit something is drawn for, and what was drawn, on a page that isn't the day's. */
-    private fun drawnToday(d: Day, habit: String) {
-        val h = d.layout.habits.find { it.property == habit && it.type == "text" } ?: return
-        page.addView(Flow(this, dp(8)).apply { addView(chip(d, h)) }, column(4))
-        for (its in drawn(d, h)) page.addView(drawnCard(h, its), column(10))
-    }
-
-    private fun drawn(d: Day, h: DayHabit) = DayNote.links(d.note, h).mapNotNull { dayDrawn.first[it] }
-
-    /** What a habit links to, the rune drawn: its sign, its name and what its note says. Tap it to read the note. */
-    private fun drawnCard(h: DayHabit, its: Drawn) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(dp(14), dp(14), dp(14), dp(14))
-        taps(Color.TRANSPARENT, 10, line) { go(Place(its.folder, its.path, from = if (shown is Day) here() else null)) }
-        contentDescription = listOfNotNull("${h.name}: ${its.title}", its.says).joinToString(". ")
-        val image = dayDrawn.second[its.path]
-        if (its.sign != null) addView(text(its.sign, 44f).apply {
-            gravity = Gravity.CENTER
-            minWidth = dp(56)
-            includeFontPadding = false
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT).apply { marginEnd = dp(14) })
-        else if (image != null) addView(ImageView(this@MainActivity).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            Pictures.show(this@MainActivity, lifecycleScope, image, dp(64), this) {}
-        }, LinearLayout.LayoutParams(dp(64), dp(108)).apply { marginEnd = dp(14) })
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text(h.name, 13f, soft))
-            addView(text(its.title, 19f, face = Typeface.create("serif", Typeface.BOLD)), column(1))
-            its.says?.let { addView(text(it, 15f), column(4)) }
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-    }
-
-    private fun chip(d: Day, h: DayHabit): View {
-        val value = DayNote.value(d.note, h)
-        val target = d.targets[h.targetProperty] ?: h.targetDefault
-        val done = DayNote.done(h, value, target)
-        val shown = when {
-            h.type == "checkbox" || value.isEmpty() || value == "0" && h.input == null -> ""
-            else -> " " + DayNote.name(value).let { v -> if (h.type == "number") number(v) else v }
-        }
-        // Its card says which one.
-        // A ring to tick; what only the PC fills in has none, nor a border.
-        val mine = h.input != null
-        val rests = !done && Glance.rests(h, d.date, Glance.marks(d.note, emptyList()))
-        return text((if (done) "✓ " else if (rests) "💤 " else if (mine) "○ " else "") + h.name + (if (drawn(d, h).isEmpty()) shown else ""), 15f, if (done) C.ok else if (mine) C.text else soft).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(44)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            contentDescription = "${h.name}$shown, ${if (done) words.done else if (rests) words.view.rest else words.notDone}"
-            taps(if (done) doneFill else if (mine) Color.TRANSPARENT else ink(0xF1ECE0, 0x33333B), 22, if (!mine) null else if (done) C.ok else edge) {
-                when {
-                    h.input == null -> say(words.filledByPc)
-                    DayNote.listed(d.note, h) -> say(words.pen.byList)
-                    h.type == "checkbox" -> change { it.changeDay(d.date) { t -> DayNote.withHabit(t, h, (value != "true").toString()) } }
-                    else -> askValue(d, h, target)
-                }
-            }
-        }
-    }
-
-    /** A day off for every habit, an illness or a trip: a streak isn't broken by it. */
-    private fun restChip(d: Day): View {
-        val on = DayNote.dayOff(d.note)
-        return text((if (on) "💤 " else "○ ") + words.view.rest, 15f, if (on) C.text else soft).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(44)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            contentDescription = "${words.view.rest}, ${if (on) words.fields.yes else words.fields.no}"
-            taps(if (on) ink(0xF1ECE0, 0x33333B) else Color.TRANSPARENT, 22, edge) { change { it.changeDay(d.date) { t -> DayNote.withDayOff(t, !on) } } }
-        }
-    }
-
-    private fun number(s: String) = if (words.locale.language == "pt") s.replace('.', ',') else s
-
-    private fun askValue(d: Day, h: DayHabit, target: Double?) {
-        val number = h.type == "number"
-        val field = field().apply {
-            setText(DayNote.typed(d.note, h).let { if (number) it else DayNote.name(it) })
-            if (number) inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            // A decimal comma, as it's written in Portuguese, is on no numbers-only keyboard without this.
-            if (number) keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789.,")
-            selectAll()
-        }
-        val hint = if (number && target != null) "${words.target}: ${number(DayNote.written(target))}" else null
-        var signs = emptyMap<String, String>()
-        val (offers, again) = offered(field) { h.choices.map(DayNote::name).map { Offer(it, signs[DayNote.key(it)]) } }
-        val uri = prefs.vaultUri
-        if (h.choices.isNotEmpty() && uri != null) lifecycleScope.launch {
-            signs = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).signs(h) }.getOrDefault(emptyMap()) }
-            again()
-        }
-        ask(h.name, hint, field, offers.takeIf { h.choices.isNotEmpty() }) { change { v -> v.changeDay(d.date) { DayNote.withHabit(it, h, field.text.toString()) } } }
     }
 
     // --- The agenda and the tasks ---------------------------------------------------------------------------------------
