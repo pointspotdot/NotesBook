@@ -126,6 +126,30 @@ export function renderHabits() {
   const about = (h) => [TYPE_NAMES[h.type], h.sources.map(sourceName).join(' + '), tr`done: ${(DONE_NAMES[h.done.when] ?? h.done.when).toLowerCase()}`, h.perWeek ? GOAL_NAMES[h.perWeek] : '', h.restDays?.length ? tr`rest: ${WEEKDAYS.filter(([d]) => h.restDays.includes(d)).map(([, n]) => n).join(', ')}` : '']
     .filter(Boolean).join(' · ');
 
+  /** The habit's own note, with a part for each day, and the day its first one is for. */
+  const partsFields = (h, path) => {
+    const missing = el('div', { class: 'hint' });
+    const note = el('input', { type: 'text', value: h.parts?.note ?? '', size: 40, list: 'habit-notes', autocomplete: 'off', placeholder: tr`e.g. Notes/Thirty days.md`, on: { input: () => {
+      const said = note.value.trim();
+      if (said) h.parts = { note: said, since: h.parts?.since || since.value };
+      else delete h.parts;
+      show();
+      changed();
+    } } });
+    const today = new Date();
+    const since = el('input', { type: 'date', value: h.parts?.since ?? [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((n) => String(n).padStart(2, '0')).join('-'), on: { input: () => {
+      if (h.parts) h.parts.since = since.value;
+      changed();
+    } } });
+    const first = field(tr`Its first part is for`, `${path}.parts.since`, since, tr`From this day on, each day the habit is done moves on to the next part. Choose today to begin again.`);
+    const show = () => {
+      first.hidden = !h.parts;
+      missing.textContent = h.parts && !(cat.notes ?? []).includes(withMd(h.parts.note)) ? tr`This note isn't in the vault.` : '';
+    };
+    show();
+    return [field(tr`A note with a part for each day`, `${path}.parts.note`, note, tr`A course or thirty short readings: each ## heading is a part. Today shows the part to do; a day missed skips none, and after the last comes the first.`, missing), first];
+  };
+
   const habitBox = (h, i) => {
     const path = `habits[${i}]`;
     const name = el('strong', { text: h.name || tr`Habit ${i + 1}` });
@@ -185,6 +209,7 @@ export function renderHabits() {
       if (e.target.checked === auto) delete h.health; else h.health = e.target.checked;
       changed();
     } } }), tr`With its last 7 days, and in the month's health note.`));
+    box.append(...partsFields(h, path));
     if (isNumber) {
       const levels = block(tr`Levels (optional, e.g. for a heatmap)`, `${path}.levels`,
         ...(h.levels ?? []).map((l, k) => levelRow(h, l, i, k)),
@@ -214,6 +239,7 @@ export function renderHabits() {
       el('div', { class: 'group-tools' },
         el('button', { type: 'button', class: 'link', text: tr`Open all`, on: { click: () => setAll(true) } }),
         el('button', { type: 'button', class: 'link', text: tr`Fold all`, on: { click: () => setAll(false) } })),
+      el('datalist', { id: 'habit-notes' }, ...(cat.notes ?? []).map((n) => el('option', { value: n }))),
       ...boxes,
       el('button', { type: 'button', text: tr`Add a habit`, on: { click: () => {
         const h = { name: '', property: '', type: 'checkbox', sources: [{ kind: 'manual' }], combine: 'highest', done: { when: 'ticked' } };
@@ -225,6 +251,9 @@ export function renderHabits() {
   }
   draw();
 }
+
+/** A note's path as the vault has it. */
+const withMd = (note) => note.trim().normalize('NFC').replace(/\\/g, '/').replace(/(?:\.md)?$/i, '.md');
 
 /** The Habits screen's list as the settings store it: empty extras left out, numbers as numbers. */
 export function habitsToSave() {
@@ -244,6 +273,7 @@ export function habitsToSave() {
     if (h.perWeek) out.perWeek = h.perWeek;
     if (h.restDays?.length) out.restDays = h.restDays;
     if (typeof h.health === 'boolean') out.health = h.health;
+    if (h.parts) out.parts = { note: withMd(h.parts.note), since: h.parts.since };
     if (h.heatmap === false && h.type !== 'text') out.heatmap = false;
     return out;
   });

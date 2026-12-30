@@ -166,7 +166,11 @@ internal class MainActivity : ComponentActivity(), Notebook {
             val waiting = launch { delay(WAIT); if (shown == null && to == HOME) { page.removeAllViews(); homePage.title(LocalDate.now()); quiet(words.reading) } else if (shown == null) dividers.find { it.folder == to.folder }?.let { d -> page.removeAllViews(); title(listOf(d.icon, title(d)).filter(String::isNotEmpty).joinToString(" ")); quiet(words.reading) } }
             load()
             waiting.cancel()
-            paperScroll.post { paperScroll.scrollTo(0, backTo); if (backTo > 0) stayAt(backTo) }
+            paperScroll.post {
+                val at = if (backTo > 0) backTo else to.part?.takeIf { place == to }?.let { part -> noteBody.titles.find { DayNote.plain(it.first.title) == part } }?.let { it.second.top - dp(8) } ?: 0
+                paperScroll.scrollTo(0, at)
+                if (at > 0) stayAt(at)
+            }
         }
         sectionTabs.show()
     }
@@ -457,8 +461,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    override fun fromHome(path: String, from: Place) {
-        val to = Place(path.substringBefore('/', ""), path, from = from)
+    override fun fromHome(path: String, from: Place, part: String?) {
+        val to = Place(path.substringBefore('/', ""), path, from = from, part = part)
         if (!ScreenText.gmOnly(path)) return go(to)
         AlertDialog.Builder(this).setMessage(words.gmAsk).setPositiveButton(words.gmOpen) { _, _ -> go(to) }.setNegativeButton(words.cancel, null).create().asPaper()
     }

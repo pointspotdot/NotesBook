@@ -1,0 +1,224 @@
+{
+ "notes": [
+  {
+   "text": "---\ntype: course\n---\n# Three calm days\n\nRead one a day.\n\n## Day 1 · Start small\n\nA long first paragraph.\nIn two lines.\n\n> **Today's reminder:** One *page* is enough.\n> Really.\n\n### More of it\nOther words.\n\n## Day 2 · A [[Garden|garden]] helps ##\n\n![[tree.png]]\n\n- [ ] Go outside for a while.\n\n%% ## Not a part %%\n```\n## Nor this\n```\n\n## Day 3\n",
+   "parts": [
+    {
+     "heading": "Day 1 · Start small",
+     "title": "Day 1 · Start small",
+     "says": "One page is enough. Really."
+    },
+    {
+     "heading": "Day 2 · A [[Garden|garden]] helps",
+     "title": "Day 2 · A garden helps",
+     "says": "Go outside for a while."
+    },
+    {
+     "heading": "Day 3",
+     "title": "Day 3"
+    }
+   ]
+  },
+  {
+   "text": "---\r\ntype: course\r\n---\r\n# Three calm days\r\n\r\nRead one a day.\r\n\r\n## Day 1 · Start small\r\n\r\nA long first paragraph.\r\nIn two lines.\r\n\r\n> **Today's reminder:** One *page* is enough.\r\n> Really.\r\n\r\n### More of it\r\nOther words.\r\n\r\n## Day 2 · A [[Garden|garden]] helps ##\r\n\r\n![[tree.png]]\r\n\r\n- [ ] Go outside for a while.\r\n\r\n%% ## Not a part %%\r\n```\r\n## Nor this\r\n```\r\n\r\n## Day 3\r\n",
+   "parts": [
+    {
+     "heading": "Day 1 · Start small",
+     "title": "Day 1 · Start small",
+     "says": "One page is enough. Really."
+    },
+    {
+     "heading": "Day 2 · A [[Garden|garden]] helps",
+     "title": "Day 2 · A garden helps",
+     "says": "Go outside for a while."
+    },
+    {
+     "heading": "Day 3",
+     "title": "Day 3"
+    }
+   ]
+  },
+  {
+   "text": "# Only a title\n\nwords\n",
+   "parts": []
+  },
+  {
+   "text": "# Odd\n## 🌱 First\n> [!tip] A title\n> and words\n\n## **Second**\n\n---\n1. One\n2. Two\n\nlast\n\n##\nlost\n\n## Third\n__Note__: said\n\n# Other\nnot its\n\n## Fourth\n![x](y.png)\n> \n\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n\n## Fifth\n> **All bold.**\n",
+   "parts": [
+    {
+     "heading": "🌱 First",
+     "title": "🌱 First",
+     "says": "A title and words"
+    },
+    {
+     "heading": "**Second**",
+     "title": "Second",
+     "says": "One Two"
+    },
+    {
+     "heading": "Third",
+     "title": "Third",
+     "says": "said"
+    },
+    {
+     "heading": "Fourth",
+     "title": "Fourth",
+     "says": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…"
+    },
+    {
+     "heading": "Fifth",
+     "title": "Fifth",
+     "says": "All bold."
+    }
+   ]
+  }
+ ],
+ "goals": {
+  "pause_goal": 10
+ },
+ "first": "2026-12-01",
+ "days": [
+  "---\npause: true\n---\n",
+  "---\npause: false\npause_manual: true\n---\n",
+  null,
+  "---\npause: 12\n---\n",
+  "---\npause: 4\n---\n",
+  "---\npause: \n---\n",
+  "---\npause: true\nrest: true\n---\n",
+  "---\npause: true\n---\n"
+ ],
+ "layout": {
+  "version": 1,
+  "language": "en",
+  "phone": {
+   "folder": "Health/Phone",
+   "logFile": "YYYY-MM Phone log.md",
+   "statusFile": "Phone app status.md",
+   "capturesFile": "Shared notes (phone).md",
+   "dataTypes": [
+    "mindfulness"
+   ],
+   "dataFiles": {
+    "mindfulness": "YYYY-MM Mindfulness (phone).md"
+   }
+  },
+  "home": "Home.md",
+  "inbox": "Inbox",
+  "reviews": "Reviews",
+  "day": {
+   "folder": "Daily",
+   "format": "YYYY-MM-DD",
+   "template": "Templates/Daily.md",
+   "dateKey": "date",
+   "event": {
+    "time": "time",
+    "place": "location",
+    "status": "event_status",
+    "cancelled": "cancelled"
+   },
+   "habitsNote": "Habits.md",
+   "peopleFolder": "People",
+   "lists": [],
+   "habits": [
+    {
+     "name": "Pause",
+     "property": "pause",
+     "input": "pause",
+     "type": "checkbox",
+     "combine": "any",
+     "when": "ticked",
+     "parts": {
+      "note": "Notes/Calm.md",
+      "since": "2026-12-01"
+     }
+    },
+    {
+     "name": "Calm",
+     "property": "pause",
+     "input": "pause_manual",
+     "type": "checkbox",
+     "combine": "any",
+     "when": "ticked",
+     "parts": {
+      "note": "Notes/Calm.md",
+      "since": "2026-12-01"
+     }
+    },
+    {
+     "name": "Sugar",
+     "property": "pause",
+     "input": "pause",
+     "type": "checkbox",
+     "combine": "any",
+     "when": "unticked",
+     "parts": {
+      "note": "Notes/Calm.md",
+      "since": "2026-12-01"
+     }
+    },
+    {
+     "name": "Minutes",
+     "property": "pause",
+     "input": "pause",
+     "type": "number",
+     "combine": "highest",
+     "when": "atLeast",
+     "target": {
+      "property": "pause_goal",
+      "default": 5
+     },
+     "parts": {
+      "note": "Notes/Calm.md",
+      "since": "2026-12-01"
+     }
+    }
+   ],
+   "staleDays": 30
+  },
+  "sync": {
+   "method": "syncthing"
+  }
+ },
+ "picks": [
+  [
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   1,
+   2,
+   0,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1
+  ]
+ ]
+}

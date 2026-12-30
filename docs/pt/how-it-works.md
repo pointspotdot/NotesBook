@@ -110,7 +110,8 @@ hábitos; as sequências só aparecem na de hoje. Uma nota ligada que diga algum
 fim: o título `# ` e o primeiro parágrafo a seguir (antes de qualquer `##`), como a nota de uma runa com o seu
 significado; uma que não tenha, ou um nome que existe em mais de um sítio, fica como uma ligação numa linha. Uma carta de
 tarot ou de um oráculo mostra também a sua imagem (vê
-[Runas, tarot e outras coisas que tiras](notebook.md#runas-tarot-e-outras-coisas-que-tiras)). Um modelo
+[Runas, tarot e outras coisas que tiras](notebook.md#runas-tarot-e-outras-coisas-que-tiras)). Um hábito com
+[uma nota própria](vault-roles-and-habits.md#hábitos) tem um cartão com a parte do dia. Um modelo
 da nota diária feito por Corrigir, na verificação do vault, já tem os marcadores; no teu, põe estas linhas por cima
 das da agenda:
 

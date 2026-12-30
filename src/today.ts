@@ -7,6 +7,7 @@ import { type AgendaDay, type AgendaTask, type DayEvent, cancelledLines, dayEven
 import type { Config } from './config.ts';
 import { localDate } from './dates.ts';
 import { linkedCards, valueLinks } from './dayNote.ts';
+import { habitParts } from './habitNote.ts';
 import { readHabitRecords } from './habitRecords.ts';
 import { formatValue, type HabitType, parseValue, readThresholds } from './habits.ts';
 import { plain } from './notebook.ts';
@@ -46,8 +47,8 @@ export interface TodayView {
     dueToday: TodayTask[];
   } | null;
   /** `value` and `target`: a number habit's, as the note writes them. `input`: one that can be filled in by hand, with what was `typed`.
-   * `card`: what the note a text links to says of itself, as at the top of the day's note (dayNote.ts). */
-  habits: (TodayHabit & { value?: string; target?: string; input?: HabitType; property?: string; typed?: string; ticked?: boolean; card?: { title: string; summary: string; uri: string } })[];
+   * `card`: what the note a text links to says of itself, as at the top of the day's note (dayNote.ts). `part`: the part its own note has for the day (habitNote.ts). */
+  habits: (TodayHabit & { value?: string; target?: string; input?: HabitType; property?: string; typed?: string; ticked?: boolean; card?: { title: string; summary: string; uri: string }; part?: { title: string; says?: string; note: string } })[];
   /** The day's note says it's a rest day for every habit; left out when there's no habit, or no note to say it in. */
   rest?: boolean;
   projects: { name: string; uri: string; lastUpdate?: Project['lastUpdate']; leftOff: string[] }[];
@@ -101,6 +102,7 @@ export async function readToday(
     return g && { ...g, overdue: g.overdue.map(key), dueToday: g.dueToday.map(key) };
   };
   const thresholds = readThresholds(config.habits, habitsNote, '').values;
+  const parts = new Map((await habitParts(config, io, today, thresholds)).map(({ property, title, says, note: its }) => [property, { title, ...(says ? { says } : {}), note: its }]));
 
   return {
     date: today,
@@ -109,7 +111,8 @@ export async function readToday(
     google: keyed(await named(other ? (note === null ? null : otherDay(noteView(note, listed, today, now, uri))) : day?.date === today ? googleView(day, note, listed, now, uri) : fromNote && note !== null ? noteView(note, listed, today, now, uri) : null)),
     habits: todayHabits(config.habits, counted, today, thresholds, records).map((h, i) => {
       const def = config.habits[i];
-      const by = note === null ? {} : habitInput(def, note);
+      const part = parts.get(def.property);
+      const by = { ...(note === null ? {} : habitInput(def, note)), ...(part ? { part } : {}) };
       const value = counted === null ? undefined : parseValue(def.type, readProperty(counted, def.property));
       if (def.type === 'checkbox') return { ...h, ...by, ...('input' in by ? { ticked: value === true } : {}) };
       if (def.type === 'text') {

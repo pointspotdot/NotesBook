@@ -4,7 +4,7 @@
 
 import { el } from './core.js';
 import { book, w } from './notebookapp.js';
-import { colour, noteOf, to } from './notebooklinks.js';
+import { colour, noteOf, to, toPart, topOf } from './notebooklinks.js';
 import { linkName, picture } from './notebookparts.js';
 
 /**
@@ -83,6 +83,14 @@ export function habitField(h, change, choices) {
     book.readOnly ? null : again);
   return card;
 }
+
+/**
+ * The part a habit's own note has for the day (habitNote.ts), which opens the note there.
+ * @param {string} name
+ * @param {NonNullable<import('../../../today.ts').TodayView['habits'][number]['part']>} part
+ */
+export const habitPart = (name, part) => el('section', { class: `told ${colour(topOf(part.note))}`, 'aria-label': name },
+  el('div', { class: 'says' }, el('div', { class: 'soft small', text: name }), el('a', { class: 'title', ...toPart(part.note, part.title), text: part.title }), part.says ? el('p', { text: part.says }) : null));
 
 /** The way to the note with the habits' heatmaps, when there is one. */
 export const habitsLink = (tag) => (book.habits ? el(tag, { class: 'to-habits' }, el('a', { href: to.note(book.habits), text: `📊 ${w.allHabits}` })) : null);

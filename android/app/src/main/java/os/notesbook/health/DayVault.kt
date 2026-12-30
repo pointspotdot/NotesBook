@@ -27,6 +27,8 @@ import os.notesbook.health.log.AllRecipes
 import os.notesbook.health.log.Sheets
 import os.notesbook.health.log.SheetsPage
 import os.notesbook.health.log.DayHabit
+import os.notesbook.health.log.HabitNote
+import os.notesbook.health.log.NotePart
 import os.notesbook.health.log.Seen
 import os.notesbook.health.log.HomeDay
 import os.notesbook.health.log.DayMarks
@@ -417,6 +419,20 @@ class DayVault(private val context: Context, private val tree: Uri) {
         }
         val pictures = pictures(all.filter { it.second.sign == null }.mapNotNull { (_, d, image) -> image?.let { d.path to it } })
         return all.filter { (_, d) -> d.sign != null || d.says != null || d.path in pictures }.associate { it.first to it.second } to pictures
+    }
+
+    /** The parts the habits' notes have for a day, each with its note, by the habit's property. */
+    fun parts(date: LocalDate, targets: Map<String, Double>): Map<String, Pair<String, NotePart>> {
+        val l = layout ?: return emptyMap()
+        val own = l.habits.withIndex().mapNotNull { (i, h) -> h.parts?.takeIf { it.since <= date }?.let { Triple(i, h, it) } }
+        if (own.isEmpty()) return emptyMap()
+        val first = own.minOf { it.third.since }
+        val by = notes(l.folder).mapNotNull { n -> l.dailyOf(n.path)?.takeIf { it >= first && it < date }?.let { n to it } }.toMap()
+        val marks = by.keys.toList().together { n -> once("marks ${l.habits.hashCode()}", n) { Glance.marks(it, l.habits) }?.let { by.getValue(n) to it } }.toMap()
+        return own.mapNotNull { (i, h, its) ->
+            val parts = read(its.note)?.let(HabitNote::parts).orEmpty().ifEmpty { return@mapNotNull null }
+            h.property to (its.note to parts[HabitNote.on(h, its.since, parts.size, date, targets[h.targetProperty] ?: h.targetDefault) { marks[it]?.values?.get(i) }])
+        }.toMap()
     }
 
     /** How each note begins; [looks]: on the page to look things up in, with the encrypted notes, which are never read. */

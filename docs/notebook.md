@@ -352,7 +352,8 @@ Today has the habits, the text of the day's note, the day's events and tasks, an
 write here goes to the day's note, and ticked tasks go to Google at the next update.
 
 - **Habits:** click one to tick it, or to write its number. What you draw or write each day has a field of its own.
-  **Rest day**, after them, is for a day ill or a trip: a habit not done on it doesn't break its streak. Click it again to take
+  A habit with [a note of its own](vault-roles-and-habits.md#habits) has the day's part of it on a card: click its title
+  to read it whole. **Rest day**, after the habits, is for a day ill or a trip: a habit not done on it doesn't break its streak. Click it again to take
   it back.
 - **The day's text:** your notes on the day, saved as you write.
 - **Agenda and Tasks:** click the title to fold a part, and again to open it. Folded, it says how many events are still on

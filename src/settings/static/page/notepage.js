@@ -12,7 +12,7 @@ import { fieldsPart } from './fieldparts.js';
 import { noteOracle } from './gameparts.js';
 import { issueComment, NEW_COMMENT } from './linearparts.js';
 import { ask, book, live, turn, w } from './notebookapp.js';
-import { closed, colour, divider, obsidian, to, topOf } from './notebooklinks.js';
+import { askedPart, closed, colour, divider, obsidian, to, topOf } from './notebooklinks.js';
 import { page, row, SHOWN } from './notebookparts.js';
 import { drawn } from './notedrawn.js';
 import { signBefore } from './noteeditor.js';
@@ -215,4 +215,13 @@ export function showNotePage(note, mine, { text, place, days }, readDays, shell)
     headings();
   });
   yaml.addEventListener('change', () => void live?.sync().then(helps));
+  const asked = askedPart(note);
+  // Once the page is in its place: a new one begins at the top.
+  if (asked) setTimeout(() => {
+    const at = mine === turn && body.headings().find((h) => letters(h.text) === letters(asked));
+    if (at) body.goTo(at.at);
+  });
 }
+
+/** A heading's words, whatever its signs. @param {string} s */
+const letters = (s) => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');

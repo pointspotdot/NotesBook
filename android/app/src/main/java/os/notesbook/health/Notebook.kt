@@ -27,7 +27,7 @@ internal sealed interface Shown
 
 /** Where the notebook is open: a divider's folder (null: Today), and the note of it being read, or written (a day's: filled in, as in Today; [text]: what is written in it). */
 internal data class Place(val folder: String? = null, val note: String? = null, val writing: Boolean = false, val text: Boolean = false, /** Opened from Today, from Home or from another note, which is where it goes back to. */ val from: Place? = null,
-    /** How far down that note was. */ val down: Int = 0, /** The recipe of the note, to cook from. */ val cooking: Boolean = false) {
+    /** How far down that note was. */ val down: Int = 0, /** The recipe of the note, to cook from. */ val cooking: Boolean = false, /** The heading it was opened for. */ val part: String? = null) {
     /** Where to go back to from writing: the note, or the day's page. */
     fun written() = if (!text) copy(writing = false) else if (folder == null) Place() else copy(writing = false, text = false)
 }
@@ -102,8 +102,8 @@ internal interface Notebook {
     /** Goes to where this page was opened from. */
     fun back()
 
-    /** Opens a note of any divider, to come back to [from]. */
-    fun fromHome(path: String, from: Place = HOME)
+    /** Opens a note of any divider, at the heading [part] when it's for one, to come back to [from]. */
+    fun fromHome(path: String, from: Place = HOME, part: String? = null)
 
     /** Opens what a link in a [note] names, to come back to the note from. */
     fun follow(note: String, link: String)

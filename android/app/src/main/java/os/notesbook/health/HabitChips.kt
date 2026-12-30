@@ -18,6 +18,8 @@ import os.notesbook.health.log.DayHabit
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Drawn
 import os.notesbook.health.log.Glance
+import os.notesbook.health.log.NotePart
+import java.time.LocalDate
 
 /**
  * A day's habits, each on a button to tick it or fill it in, and what they link to, as the rune drawn. [here]: where the
@@ -26,6 +28,9 @@ import os.notesbook.health.log.Glance
 internal class HabitChips(notebook: Notebook, private val here: () -> Place) : NotebookPage(notebook) {
     /** What the habits link to, by the link, and their pictures, by note: read after the day itself, which doesn't wait for them. */
     var drawn: Pair<Map<String, Drawn>, Map<String, Uri>> = emptyMap<String, Drawn>() to emptyMap()
+
+    /** The parts the habits' notes have for a day, by the habit's property, each with its note: read after it too. */
+    var parts: Pair<LocalDate?, Map<String, Pair<String, NotePart>>> = null to emptyMap()
 
     fun show(d: Day) {
         val chips = Flow(this, dp(8))
@@ -46,6 +51,7 @@ internal class HabitChips(notebook: Notebook, private val here: () -> Place) : N
             }, column(14))
             page.addView(chips, column(6))
         }
+        if (parts.first == d.date) for (h in d.layout.habits) parts.second[h.property]?.let { (note, part) -> page.addView(partCard(h, note, part), column(12)) }
         for (h in d.layout.habits) for (its in linked(d, h)) page.addView(drawnCard(h, its), column(12))
     }
 
@@ -80,6 +86,17 @@ internal class HabitChips(notebook: Notebook, private val here: () -> Place) : N
             addView(text(its.title, 19f, face = Typeface.create("serif", Typeface.BOLD)), column(1))
             its.says?.let { addView(text(it, 15f), column(4)) }
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+
+    /** The day's part of a habit's note. Tap it to read it there. */
+    private fun partCard(h: DayHabit, note: String, part: NotePart) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(14), dp(14), dp(14), dp(14))
+        taps(Color.TRANSPARENT, 10, line) { fromHome(note, here(), part.title) }
+        contentDescription = listOfNotNull("${h.name}: ${part.title}", part.says).joinToString(". ")
+        addView(text(h.name, 13f, soft))
+        addView(text(part.title, 19f, face = Typeface.create("serif", Typeface.BOLD)), column(1))
+        part.says?.let { addView(text(it, 15f), column(4)) }
     }
 
     fun chip(d: Day, h: DayHabit): View {

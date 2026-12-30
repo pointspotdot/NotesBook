@@ -14,6 +14,17 @@ export const to = {
   book: (book, at = '') => `#/book/${encodeURIComponent(book)}${at ? `/${encodeURIComponent(at)}` : ''}`,
 };
 
+/** @type {{ note: string, heading: string } | null} */
+let part = null;
+/** A link to a part of a note: its page opens at that heading. */
+export const toPart = (note, heading) => ({ href: to.note(note), on: { click: () => { part = { note, heading }; } } });
+/** The heading the note was opened for, asked once. @param {string} note */
+export const askedPart = (note) => {
+  const heading = part?.note === note ? part.heading : null;
+  part = null;
+  return heading;
+};
+
 export const topOf = (note) => (note.includes('/') ? note.split('/')[0] : '');
 
 /** One of the vault's folders, or Home and Today ('/home', '/today'), which are at the side with them. */

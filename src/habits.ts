@@ -11,6 +11,7 @@
 // - Levels (optional, numeric habits): named thresholds; the level reached (1, 2… in the order listed; 0 for none)
 //   is written to the habit's level property, if it has one (e.g. passos → nivel_atividade).
 
+import { addDays } from './dates.ts';
 import { TEXTS, type Texts } from './i18n.ts';
 import { readProperty } from './vault/frontmatter.ts';
 
@@ -105,6 +106,8 @@ export interface HabitDef {
   health?: boolean;
   /** false: no heatmap, in the habits note or in the phone app. Left out: it has one. */
   heatmap?: boolean;
+  /** A note with a part for each day it's done, shown on the day (habitNote.ts), and the day its first part is for. */
+  parts?: { note: string; since: string };
 }
 
 const manual = { kind: 'manual' } as const;
@@ -234,6 +237,15 @@ export function validateHabits(raw: unknown, err: (field: string, message: strin
     }
     if (typeof h.health === 'boolean') def.health = h.health;
     if (h.heatmap === false) def.heatmap = false;
+    if (h.parts !== undefined && h.parts !== null) {
+      const note = isObj(h.parts) && typeof h.parts.note === 'string' ? h.parts.note.trim().normalize('NFC').replace(/\\/g, '/') : '';
+      const since = isObj(h.parts) ? h.parts.since : undefined;
+      const inVault = /\.md$/i.test(note) && !/^([a-z]:|\/)/i.test(note) && !note.split('/').some((x) => x === '' || x.startsWith('.'));
+      const isDay = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(since) && addDays(addDays(since, 1), -1) === since;
+      if (!inVault) err(`${f}.parts.note`, 'Choose a .md note inside the vault, like "Notes/Thirty days.md".');
+      if (!isDay) err(`${f}.parts.since`, 'Choose the day the first part is for.');
+      if (inVault && isDay) def.parts = { note, since };
+    }
     if (levelProperty) {
       def.levelProperty = levelProperty;
       claim(levelProperty, `${f}.levelProperty`, name || f);

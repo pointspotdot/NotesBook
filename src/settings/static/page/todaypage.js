@@ -5,7 +5,7 @@
 
 import { el } from './core.js';
 import { agendaIn, besides, dayParts } from './dayparts.js';
-import { habitField, habitsLink } from './habitparts.js';
+import { habitField, habitPart, habitsLink } from './habitparts.js';
 import { inboxPart } from './inboxparts.js';
 import { itsPage } from './linearparts.js';
 import { ask, book, plans, problem, setBook, turn, w } from './notebookapp.js';
@@ -44,7 +44,7 @@ function restDay(page, d) {
 }
 
 /**
- * The habits as chips, and those that are a text below, each with its field or its card.
+ * The habits as chips; below, the parts their notes have for the day, and those that are a text, each with its field or its card.
  * @param {Page} page
  * @param {TodayView} d
  * @param {Choices} choices
@@ -55,6 +55,7 @@ function habitsPart(page, d, choices) {
   const rest = restDay(page, d);
   return [
     chips.length || rest ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, page.change)), rest, chips.length ? habitsLink('li') : null) : null,
+    ...d.habits.flatMap((h) => (h.part ? [habitPart(h.name, h.part)] : [])),
     ...fields.map((h) => habitField(h, page.change, choices)),
   ].filter((x) => x !== null);
 }

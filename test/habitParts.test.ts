@@ -5,7 +5,7 @@ import { beforeEach, test } from 'node:test';
 import { type FakeElement, body, document } from './fakePage.ts';
 
 // @ts-expect-error: a page's module, plain JavaScript.
-const { habitField } = await import('../src/settings/static/page/habitparts.js');
+const { habitField, habitPart } = await import('../src/settings/static/page/habitparts.js');
 // @ts-expect-error: a page's module, plain JavaScript.
 const app = await import('../src/settings/static/page/notebookapp.js');
 
@@ -55,4 +55,20 @@ test('filled in, a card with the sign and the name; "Change" opens the field, an
   }
   assert.equal(draw(habit('[[Fehu]]'), { readOnly: true }).all('button').length, 0);
   assert.equal(draw(habit('a word')).querySelector('.title')!.tagName, 'SPAN', 'no note of that name');
+});
+
+test("the day's part of a habit's note: its title opens the note at that part", async () => {
+  // @ts-expect-error: a page's module, plain JavaScript.
+  const { askedPart } = await import('../src/settings/static/page/notebooklinks.js');
+  app.setBook({ language: 'en', readOnly: true, dividers: [{ folder: 'Path', name: 'Path', colour: 4 }], own: [], closed: [] });
+  const card: FakeElement = habitPart('Pause', { title: 'Day 3 · Rest', says: 'One page is enough.', note: 'Path/Calm.md' });
+  body.replaceChildren(card);
+  const link = card.querySelector('.title')!;
+  assert.deepEqual([card.className, card.querySelector('.small')!.textContent, link.textContent, card.querySelector('p')!.textContent], ['told c4', 'Pause', 'Day 3 · Rest', 'One page is enough.']);
+  assert.equal(link.getAttribute('href'), `#/note/${encodeURIComponent('Path/Calm.md')}`);
+  assert.equal(askedPart('Path/Calm.md'), null, 'not clicked: the note opens at its top');
+  await link.happens('click');
+  assert.equal(askedPart('Path/Calm.md'), 'Day 3 · Rest');
+  assert.equal(askedPart('Path/Calm.md'), null, 'only once');
+  assert.equal(habitPart('Pause', { title: 'Day 4', note: 'Calm.md' }).querySelector('p'), null);
 });
