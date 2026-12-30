@@ -22,7 +22,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -83,7 +82,6 @@ import os.notesbook.health.log.NoteFields
 import os.notesbook.health.log.NoteText
 import os.notesbook.health.log.Contents
 import os.notesbook.health.log.Person
-import os.notesbook.health.log.Piece
 import os.notesbook.health.log.Refusal
 import os.notesbook.health.log.Refused
 import os.notesbook.health.log.CalendarMonth
@@ -177,12 +175,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     ) : Shown
     /** Everything at a glance; [day]: today, null without its note. */
     private data class Home(val today: LocalDate, val day: Day?, val home: Glance, val pictures: Map<String, Uri>, val layout: DayLayout, val week: DayVault.LastWeek?) : Shown
-    /** A note being written: [text] as it was opened, from the note as it said [base]. */
-    private data class Writing(val folder: String?, val path: String, val base: String, val text: String, /** The day it's the text of. */ val day: DayText? = null) : Shown {
-        /** The whole note, with what is written now. */
-        fun whole(now: String) = day?.with(now) ?: now
-    }
-
     override var shown: Shown? = null
         private set
     override var dividers: List<Divider> = emptyList()
@@ -212,6 +204,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
+    private val writingPage by lazy { WritingPage(this, { writer }, { contents.visibility = if (it) View.VISIBLE else View.GONE }) { shown = it } }
     private val aboutNote by lazy { AboutNote(this) }
     private val readingPage by lazy {
         ReadingPage(this, noteBody, noteTop, noteMenu, aboutNote, filing, weekPage, craftsPage, projectsPage, recipesPage, issuesPage, tasksPage, { linear }, ::openFrom, ::dayPill)
@@ -241,9 +234,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** The note a photo or a file is being chosen for, and where in it: the camera may close this app meanwhile. */
     private var photoFor: String? = null
     private var photoGoes = Goes.END
-    /** Where the cursor was, and the links that came before the text was back on the screen. */
-    private var writingAt = -1
-    private val linksToWrite = mutableListOf<String>()
     private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { took -> if (took) keep(cameraUri(), photo = true) else cameraFile().delete() }
     private val gallery = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { photo -> keep(photo, photo = true) } }
     private val anyFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { file -> keep(file, photo = false) } }
@@ -273,7 +263,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         go(place.copy(writing = true))
     }
 
-    override fun back() = if (place.folder == HELP.folder) go(place.from ?: Place(), backTo = place.from?.down ?: 0) else if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) stopWriting() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
+    override fun back() = if (place.folder == HELP.folder) go(place.from ?: Place(), backTo = place.from?.down ?: 0) else if (place.cooking) go(place.copy(cooking = false)) else if (place.text || place.writing && shown is Writing) writingPage.stop() else if (place.writing) go(place.written()) else go(if (place.note != null) place.from ?: Place(place.folder) else Place(), backTo = if (place.note != null) place.from?.takeIf { it.note != null }?.down ?: listAt else 0)
 
     override fun go(to: Place, backTo: Int) {
         if (to.note != null && place.note == null) listAt = paperScroll.scrollY
@@ -310,7 +300,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         savedInstanceState?.getStringArray(STATE_PLACE)?.let { place = Place(it[0], it[1], it[2] == "writing", it[3] != null, cooking = it[2] == "cooking", from = when (val from = it.getOrNull(4)) { null -> null; "home" -> HOME; "inbox" -> INBOX; "find" -> FIND; "habits" -> HABITS; "today" -> Place(); else -> Place(from.substringBefore('/', ""), from) }); findPage.asked = it.getOrNull(5).orEmpty() }
         // The screen turned, or went dark: what was open stays open.
         savedInstanceState?.getStringArrayList(STATE_OPENED)?.let(opened::addAll)
-        savedInstanceState?.getStringArray(STATE_PHOTO)?.let { photoFor = it[0]; photoGoes = Goes.valueOf(it[1] ?: "END"); writingAt = it[2]?.toInt() ?: -1 }
+        savedInstanceState?.getStringArray(STATE_PHOTO)?.let { photoFor = it[0]; photoGoes = Goes.valueOf(it[1] ?: "END"); writingPage.at = it[2]?.toInt() ?: -1 }
         // Closed while a note was being written: it goes on from there.
         if (savedInstanceState == null) Drafts.read(this)?.let { place = Place(it.folder, it.note, writing = true, text = it.day); say(words.draftBack) }
         if (savedInstanceState == null && intent?.action == Help.SHOW && !place.writing) place = HELP
@@ -339,12 +329,12 @@ internal class MainActivity : ComponentActivity(), Notebook {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(STATE_OPENED, ArrayList(opened))
-        outState.putStringArray(STATE_PHOTO, arrayOf(photoFor, photoGoes.name, "$writingAt"))
+        outState.putStringArray(STATE_PHOTO, arrayOf(photoFor, photoGoes.name, "${writingPage.at}"))
         outState.putStringArray(STATE_PLACE, arrayOf(place.folder, place.note, if (place.writing) "writing" else if (place.cooking) "cooking" else null, if (place.text) "text" else null, when (place.from) { null -> null; HOME -> "home"; INBOX -> "inbox"; FIND -> "find"; HABITS -> "habits"; else -> place.from?.note ?: "today" }, findPage.asked))
     }
 
     override fun onPause() {
-        keepDraft()
+        writingPage.keepDraft()
         super.onPause()
     }
 
@@ -641,7 +631,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 // Kept in the draft, not by the system.
                 isSaveEnabled = false
                 visibility = View.GONE
-                doAfterTextChanged { removeCallbacks(draftLater); postDelayed(draftLater, DRAFT_AFTER) }
+                doAfterTextChanged { writingPage.typed() }
             }
             addView(writer, MATCH_PARENT, MATCH_PARENT)
         }
@@ -672,7 +662,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 toObsidian = barButton(R.drawable.ic_open, words.openObsidian) { noteShown()?.let(::openNote) }.apply { visibility = View.GONE }
                 glass = barButton(R.drawable.ic_search, words.find.find) { find() }.apply { visibility = View.GONE }
                 pageButtons = listOf(refreshButton(), barButton(R.drawable.ic_settings, words.settings) { settings() })
-                writeButtons = listOf(barButton(R.drawable.ic_time, words.pen.time) { writeTime() }, barButton(R.drawable.ic_attach, words.files.add) { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, barButton(R.drawable.ic_close, words.back) { stopWriting() }, barButton(R.drawable.ic_save, words.save) { save() }).onEach { it.visibility = View.GONE }
+                writeButtons = listOf(barButton(R.drawable.ic_time, words.pen.time) { writingPage.writeTime() }, barButton(R.drawable.ic_attach, words.files.add) { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, barButton(R.drawable.ic_close, words.back) { writingPage.stop() }, barButton(R.drawable.ic_save, words.save) { writingPage.save() }).onEach { it.visibility = View.GONE }
                 contents = barButton(R.drawable.ic_contents, words.pen.contents) { contents() }.apply { visibility = View.GONE }
                 more = barButton(R.drawable.ic_more, words.moves.more) { (shown as? Reading)?.let { noteMenu.show(it, aboutNote.person(it)?.who) } }.apply { visibility = View.GONE }
                 for (b in listOf(plus, contents, more, pencil, toObsidian, glass) + pageButtons + writeButtons) addView(b, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -809,8 +799,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
         paperScroll.showIf(v !is Writing)
         writer.showIf(v is Writing)
         barTitle.text = if (v is Writing) v.path.substringAfterLast('/').dropLast(3) else getString(R.string.app_name)
-        if (v is Writing) return writingPage(v)
-        hideKeyboard()
+        if (v is Writing) return writingPage.show(v, photoFor)
+        writingPage.hideKeyboard()
         if (v is Notes) { v.drawn?.let { dayDrawn = it }; return dividerPage(v) }
         if (v is Reading) {
             if (cooking) return cookPage.show(v.path, v.recipe!!, syncedLists)
@@ -1019,7 +1009,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         fun go(i: Int) {
             photoFor = note
             photoGoes = goes
-            writingAt = if (goes == Goes.TEXT) writer.selectionEnd else -1
+            writingPage.at = if (goes == Goes.TEXT) writer.selectionEnd else -1
             try { what[i].second() } catch (e: ActivityNotFoundException) { say(if (photo && i == 0) words.noCamera else words.files.noApp) }
         }
         if (what.size == 1) return go(0)
@@ -1055,8 +1045,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
             }.onSuccess { link ->
                 photoFor = null
                 if (link != null && noteBeingWritten() == note) {
-                    linksToWrite += link
-                    if ((shown as? Writing)?.path == note) writeLinks(writer.selectionEnd)
+                    writingPage.links += link
+                    if ((shown as? Writing)?.path == note) writingPage.writeLinks(writer.selectionEnd)
                 } else {
                     // The writing ended meanwhile: it goes to the note's end.
                     if (link != null) withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).changeNote(note) { Attached.atEnd(it, link) } } }.onFailure { return@launch sayWhy(it) }
@@ -1066,17 +1056,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 say(if (photo) words.photoSaved else f.saved)
             }
         }
-    }
-
-    private fun writeLinks(at: Int) {
-        var to = at.coerceIn(0, writer.text.length)
-        for (link in linksToWrite) {
-            val said = Attached.inserted(writer.text.toString(), to, link)
-            writer.text.insert(to, said)
-            to += said.length
-        }
-        linksToWrite.clear()
-        writer.setSelection(to)
     }
 
     private var undo: View? = null
@@ -1129,109 +1108,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }.toTypedArray<CharSequence>()) { _, i ->
             if (written != null) writer.goTo(written[i].at) else noteBody.titles.getOrNull(i)?.second?.let { paperScroll.smoothScrollTo(0, it.top - dp(8)) }
         }.create().asPaper()
-    }
-
-    // --- Writing in a note --------------------------------------------------------------------------------------------------
-
-    private val draftLater = Runnable { keepDraft(); contentsWhileWriting() }
-
-    private fun contentsWhileWriting() { contents.visibility = if (shown is Writing && Contents.of(writer.text.toString()).size > 1) View.VISIBLE else View.GONE }
-
-    private fun keepDraft() {
-        val w = shown as? Writing ?: return
-        val text = w.whole(writer.text.toString())
-        if (text == w.base) Drafts.clear(this) else Drafts.keep(this, Draft(w.folder, w.path, w.base, text, w.day != null))
-    }
-
-    private fun hideKeyboard() = getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(writer.windowToken, 0)
-
-    private fun writingPage(v: Writing) {
-        writer.isEnabled = true
-        writer.write(v.text)
-        contents.visibility = if (Contents.of(v.text).size > 1) View.VISIBLE else View.GONE
-        writer.requestFocus()
-        // A new note begins to be written at its end; in one with words, the place is for a finger to choose.
-        if (v.text.length < SHORT) {
-            writer.setSelection(v.text.length)
-            writer.post { getSystemService(InputMethodManager::class.java).showSoftInput(writer, 0) }
-        } else writer.setSelection(Regex("^---\\n[\\s\\S]*?\\n---\\n").find(v.text)?.value?.length ?: 0)
-        if (writingAt in 0..v.text.length && (photoFor == v.path || linksToWrite.isNotEmpty())) writer.setSelection(writingAt)
-        if (linksToWrite.isNotEmpty()) writeLinks(writer.selectionEnd)
-    }
-
-    /** The time where the cursor is, in the vault's own format; with the day too, in a note that isn't a day's. */
-    private fun writeTime() {
-        val w = shown as? Writing ?: return
-        val uri = prefs.vaultUri ?: return
-        lifecycleScope.launch {
-            val l = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).layout }.getOrNull() }
-            if ((shown as? Writing)?.path != w.path) return@launch
-            val from = minOf(writer.selectionStart, writer.selectionEnd).coerceAtLeast(0)
-            val said = NoteText.stamp(writer.text.substring(0, from), w.day != null, java.time.LocalDateTime.now(), l?.dateFormat, l?.timeFormat)
-            writer.text.replace(from, maxOf(writer.selectionStart, writer.selectionEnd).coerceAtLeast(from), said)
-            writer.setSelection(from + said.length)
-        }
-    }
-
-    private fun doneWriting() {
-        writer.removeCallbacks(draftLater)
-        Drafts.clear(this)
-        go(place.written())
-    }
-
-    private fun stopWriting() {
-        val w = shown as? Writing ?: return go(place.written())
-        if (w.whole(writer.text.toString()) == w.base) return doneWriting()
-        AlertDialog.Builder(this).setMessage(words.leaveAsk).setPositiveButton(words.save) { _, _ -> save() }
-            .setNegativeButton(words.discard) { _, _ -> doneWriting() }.setNeutralButton(words.keepWriting, null).create().asPaper()
-    }
-
-    private fun save() {
-        val w = shown as? Writing ?: return
-        val uri = prefs.vaultUri ?: return
-        // Tapped twice.
-        if (!writer.isEnabled) return
-        keepDraft()
-        val mine = w.whole(writer.text.toString())
-        writer.isEnabled = false
-        lifecycleScope.launch {
-            val came = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).save(w.path, w.base, mine, day = w.day != null) } }
-            writer.isEnabled = true
-            came.onFailure(::sayWhy).onSuccess {
-                when (it) {
-                    is DayVault.Saved.Ok -> { if (it.joined) say(words.joined); doneWriting() }
-                    is DayVault.Saved.Ask -> which(w, it.pieces, it.theirs, 0, emptyList())
-                }
-            }
-        }
-    }
-
-    /** Asks about each place both changed, from the piece [at] on; then what was chosen is saved over what the note says now. */
-    private fun which(w: Writing, pieces: List<Piece>, theirs: String, at: Int, lines: List<String>) {
-        val p = pieces.getOrNull(at)
-        if (p == null) {
-            val text = lines.joinToString("\n")
-            // A day's: what was chosen for its text goes back to be written on, and the rest stays around it.
-            val day = w.day?.let { DayText.of(text, "") }
-            shown = w.copy(base = theirs, text = day?.text ?: text, day = day)
-            writer.write(day?.text ?: text)
-            return save()
-        }
-        if (p is Piece.Same) return which(w, pieces, theirs, at + 1, lines + p.lines)
-        p as Piece.Both
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(4)) }
-        val dialog = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(box) }).setNegativeButton(words.keepWriting, null).create()
-        fun pick(chosen: List<String>) { dialog.dismiss(); which(w, pieces, theirs, at + 1, lines + chosen) }
-        box.addView(text(words.bothChanged, 16f))
-        for ((label, its) in listOf(words.yours to p.mine, words.inNote to p.theirs)) box.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(12))
-            addView(text(label, 13f, soft, Typeface.DEFAULT_BOLD))
-            addView(text(its.joinToString("\n").ifBlank { words.takenOut }, 16f), column(4))
-            taps(Color.TRANSPARENT, 8, edge) { pick(its) }
-        }, column(12))
-        if (p.mine.isNotEmpty() && p.theirs.isNotEmpty()) box.addView(row(words.keepBoth, C.accent) { pick(p.mine + p.theirs) }, column(8))
-        dialog.asPaper()
     }
 
     override fun make(d: Divider, m: Make) = newNotes.ask(d, m)
@@ -1619,12 +1495,9 @@ internal class MainActivity : ComponentActivity(), Notebook {
     // --- Obsidian -------------------------------------------------------------------------------------------------------------
 
     private companion object {
-        /** How long after the last key what is being written is kept, in ms; and a note short enough to go on from its end. */
-        const val DRAFT_AFTER = 1500L
         /** From how many sheets there is a box to look in them. */
         const val LOOK_FROM = 12
         val SHEET_SIGNS = mapOf("item" to "• ", "todo" to "☐ ", "done" to "☑ ")
-        const val SHORT = 400
         const val REREAD = 15_000L
         /** How long a page may take before it says it's being read, in ms. */
         const val WAIT = 300L
