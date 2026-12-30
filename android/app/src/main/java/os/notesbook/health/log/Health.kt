@@ -333,6 +333,12 @@ object Health {
     /** Whether a day's property says it's one of the period. */
     fun isPeriod(value: String?) = (value ?: "").trim().lowercase().replace(Regex("^[\"']|[\"']$"), "") !in listOf("", "false", "no", "não", "nao", "0", "null", "[]")
 
+    /** A day's note with the period, or without it. What it already says of it (`heavy`) stays. */
+    fun withPeriod(text: String, key: String, on: Boolean): String {
+        val said = DayNote.property(text, key)
+        return if (if (on) isPeriod(said) else said == null) text else DayNote.withProperties(text, mapOf(key to "$on"))
+    }
+
     /** The day of the cycle [date] is, as the PC writes in a new entry (src/cycle.ts); null when it can't be told. */
     fun cycleDay(period: Collection<LocalDate>, date: LocalDate): Int? {
         val starts = mutableListOf<LocalDate>()

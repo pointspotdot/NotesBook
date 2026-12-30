@@ -204,29 +204,35 @@ data class WeekWords(
 /** The health habits, the cycle and the training plan. */
 data class CourseWords(
     val habits: String, val counts: (Int, Int) -> String,
-    val cycle: String, val addPeriod: String, val hadIt: List<String>, val firstDay: String, val lastDay: String, val none: String, val cycleDay: (Int) -> String, val periodDay: (Int) -> String,
+    val cycle: String, val addPeriod: String, val hadIt: List<String>, val firstDay: String, val lastDay: String, val none: String, val cycleDay: (Int) -> String, /** With how many days it should last, while it isn't past them. */ val periodDay: (Int, Int?) -> String,
     val next: (String) -> String, val late: (Int) -> String, val lastOnes: String, val about: (Int) -> String, val needTwo: String, val during: String, val others: String, val energyIs: (String) -> String, val sleepIs: (String) -> String, val chooseProperty: String,
     val plan: String, val addWorkout: String, val change: String, val takeOut: String, val takeOutAsk: (String) -> String, val didIt: String, val name: String, val exercises: String, val doneOf: (Int, Int) -> String, val doneOn: (String) -> String, val anyDay: String, val planDays: String, val noExercises: String,
     val nextBlock: String, val nextBlockSays: (String) -> String, val startBlock: String,
     val joinPlan: String = "Join to a workout of the plan…", val joinedTo: String = "Workout of the plan", val notJoined: String = "Not from the plan", val joinRecord: (String) -> String = { "Join to $it" },
     val phoneHasNone: String = "Nothing about it in Health Connect. Samsung Health doesn’t share the period there: write its days here instead.",
+    val daysLong: (Int) -> String = { "$it ${if (it == 1) "day" else "days"}" }, val forAbout: (Int) -> String = { "for about $it ${if (it == 1) "day" else "days"}" },
+    val usual: (Int, String) -> String = { n, day -> "Yours usually last about $n ${if (n == 1) "day" else "days"}: until around $day." }, val changePeriod: (String) -> String = { "Change the period of $it" },
+    val planHour: String = "Hour (optional): 18:30–19:30",
 ) {
     companion object {
         val EN = CourseWords(
             "Health habits", { n, month -> "$n of 7 · $month this month" },
-            "Cycle", "+ Period", listOf("I had my period", "Take these days out"), "First day", "Last day", "No period written down yet.", { "Day $it of the cycle" }, { "Day $it of the period" },
+            "Cycle", "+ Period", listOf("I had my period", "Take these days out"), "First day", "Last day", "No period written down yet.", { "Day $it of the cycle" }, { n, of -> "Day $n${of?.let { " of about $it" }.orEmpty()} of the period" },
             { "next period around $it" }, { "$it ${if (it == 1) "day" else "days"} late" }, "The last ones", { "cycles of about $it days" }, "The next one is worked out from two periods on.", "During the period", "On the other days", { "workout energy $it" }, { "sleep $it" }, "To write it here, choose the property for the period on the PC, in Folders and notes.",
             "Training plan", "+ Workout", "Change", "Take out", { "Take $it out of the plan? What is in the training log stays." }, "I did this workout", "Name of the workout", "One exercise on each line, like: Squats · 3 × 10 · 20 kg", { n, of -> "$n of $of done this week" }, { "done on $it" }, "Any day", "Days of the week", "No exercises written yet.",
             "Start the next block", { "“$it” becomes the current plan. The workouts you have now go under “Before”, in the same note." }, "Start it",
         )
         val PT = CourseWords(
             "Hábitos de saúde", { n, month -> "$n de 7 · $month este mês" },
-            "Ciclo", "+ Período", listOf("Tive o período", "Tirar estes dias"), "Primeiro dia", "Último dia", "Ainda não há nenhum período registado.", { "Dia $it do ciclo" }, { "Dia $it do período" },
+            "Ciclo", "+ Período", listOf("Tive o período", "Tirar estes dias"), "Primeiro dia", "Último dia", "Ainda não há nenhum período registado.", { "Dia $it do ciclo" }, { n, of -> "Dia $n${of?.let { " de cerca de $it" }.orEmpty()} do período" },
             { "próximo período por volta de $it" }, { "$it ${if (it == 1) "dia" else "dias"} de atraso" }, "Os últimos", { "ciclos de cerca de $it dias" }, "O próximo calcula-se a partir de dois períodos.", "Durante o período", "Nos outros dias", { "energia nos treinos $it" }, { "sono $it" }, "Para registar aqui, escolhe a propriedade do período no PC, em Pastas e notas.",
             "Plano de treinos", "+ Treino", "Mudar", "Tirar", { "Tirar $it do plano? O que está no registo de treinos fica." }, "Fiz este treino", "Nome do treino", "Um exercício em cada linha, como: Agachamento · 3 × 10 · 20 kg", { n, of -> "$n de $of ${if (n == 1) "feito" else "feitos"} esta semana" }, { "feito $it" }, "Qualquer dia", "Dias da semana", "Ainda sem exercícios.",
             "Passar ao bloco seguinte", { "“$it” passa a ser o plano atual. Os treinos que tens agora vão para “Anteriores”, na mesma nota." }, "Começar",
             "Unir a um treino do plano…", "Treino do plano", "Não é do plano", { "Unir a $it" },
             "Não há nada sobre ele no Health Connect. O Samsung Health não partilha o período: regista os dias aqui.",
+            { "$it ${if (it == 1) "dia" else "dias"}" }, { "durante cerca de $it ${if (it == 1) "dia" else "dias"}" },
+            { n, day -> "Costuma durar cerca de $n ${if (n == 1) "dia" else "dias"}: até por volta de $day." }, { "Mudar o período de $it" },
+            "Hora (opcional): 18:30–19:30",
         )
     }
 }
@@ -300,7 +306,8 @@ data class Words(
                 Refusal.FIELD_THERE to "This note has it already.", Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
                 Refusal.NO_ENDING to "This file has no ending in its name (.docx, .mp3…), and a link needs one.", Refusal.IS_A_NOTE to "This file is a note: copy it to one of the folders of your vault.",
                 Refusal.NOTE_CHANGED to "The note has just changed. Look at it again.",
-                Refusal.BAD_DAYS to "Choose up to 15 days, none after today.", Refusal.LOGGED to "This workout is already in today's log.", Refusal.NO_LOG to "This month's training log isn't here yet: the PC makes it at its next refresh.",
+                Refusal.BAD_DAYS to "Choose up to 15 days, none after today.", Refusal.PHONE_DAYS to "Some of these days come from Health Connect. Change them in the app that has your period.",
+                Refusal.BAD_HOUR to "Write the hour like 18:30, or 18:30–19:30.", Refusal.HOUR_ALONE to "Choose the days for that hour.", Refusal.LOGGED to "This workout is already in today's log.", Refusal.NO_LOG to "This month's training log isn't here yet: the PC makes it at its next refresh.",
                 Refusal.HALF_SECTION to "One of the %% vault-sync %% lines was changed or taken out. NotesBook finds its part of the note by them: put it back as it was, or take the whole part out.",
                 Refusal.OLD_TASK to "The PC no longer reads this day's tasks. Tick it in its list.",
                 Refusal.LINE_SAYS_MORE to "Take this name out in the day's text: its line says more.", Refusal.NOT_A_BIRTHDAY to "Write the birthday as 17/11 or 17/11/1990.",
@@ -435,7 +442,8 @@ data class Words(
                 Refusal.FIELD_THERE to "Esta nota já o tem.", Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
                 Refusal.NO_ENDING to "Este ficheiro não tem terminação no nome (.docx, .mp3…), e uma ligação precisa dela.", Refusal.IS_A_NOTE to "Este ficheiro é uma nota: copia-o para uma das pastas do teu vault.",
                 Refusal.NOTE_CHANGED to "A nota acabou de mudar. Vê outra vez.",
-                Refusal.BAD_DAYS to "Escolhe até 15 dias, nenhum depois de hoje.", Refusal.LOGGED to "Este treino já está no registo de hoje.", Refusal.NO_LOG to "O registo de treinos deste mês ainda não está aqui: o PC cria-o na próxima atualização.",
+                Refusal.BAD_DAYS to "Escolhe até 15 dias, nenhum depois de hoje.", Refusal.PHONE_DAYS to "Alguns destes dias vêm do Health Connect. Muda-os na app que tem o teu período.",
+                Refusal.BAD_HOUR to "Escreve a hora como 18:30, ou 18:30–19:30.", Refusal.HOUR_ALONE to "Escolhe os dias para essa hora.", Refusal.LOGGED to "Este treino já está no registo de hoje.", Refusal.NO_LOG to "O registo de treinos deste mês ainda não está aqui: o PC cria-o na próxima atualização.",
                 Refusal.HALF_SECTION to "Uma das linhas %% vault-sync %% foi mudada ou apagada. É por elas que o NotesBook encontra a sua parte da nota: põe-na como estava, ou apaga a parte toda.",
                 Refusal.OLD_TASK to "O PC já não lê as tarefas deste dia. Marca-a na lista dela.",
                 Refusal.LINE_SAYS_MORE to "Tira este nome no texto do dia: a linha dele diz mais.", Refusal.NOT_A_BIRTHDAY to "Escreve o aniversário como 17/11 ou 17/11/1990.",

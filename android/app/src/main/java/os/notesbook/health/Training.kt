@@ -9,14 +9,17 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Divider
 import os.notesbook.health.log.HealthPage
+import os.notesbook.health.log.HealthPlan
 import os.notesbook.health.log.LoggedWorkout
 import os.notesbook.health.log.PlanWorkout
+import os.notesbook.health.log.Refusal
 
 /** The training plan, and the workouts of the month with how they went. */
 internal class Training(notebook: Notebook, private val typed: TypedBoxes) : NotebookPage(notebook) {
@@ -43,13 +46,13 @@ internal class Training(notebook: Notebook, private val typed: TypedBoxes) : Not
                     setPadding(dp(12), dp(8), dp(12), dp(8))
                     val days = x.days.joinToString(", ") { words.weekday(it) }.ifEmpty { w.anyDay }
                     val done = p.done?.let { on -> listOfNotNull(w.doneOn(words.weekday(on.dayOfWeek.value % 7)), p.energy?.let { "${words.energy.lowercase(words.locale)} $it/5" }).joinToString(" · ") }
-                    contentDescription = listOfNotNull(x.name, days, done, if (open) words.unfolded else words.folded).joinToString(", ")
+                    contentDescription = listOfNotNull(x.name, days, x.time, done, if (open) words.unfolded else words.folded).joinToString(", ")
                     taps(Color.TRANSPARENT, 10) { if (!opened.remove(key)) opened += key; redraw(v) }
                     addView(text(if (p.done != null) "✓" else "○", 18f, if (p.done != null) C.ok else soft, Typeface.DEFAULT_BOLD), LinearLayout.LayoutParams(dp(28), WRAP_CONTENT))
                     addView(LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         addView(text(x.name, 16f, face = Typeface.DEFAULT_BOLD))
-                        addView(text(listOfNotNull(capital(days), done).joinToString(" · "), 13f, soft))
+                        addView(text(listOfNotNull(capital(days), x.time, done).joinToString(" · "), 13f, soft))
                     }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                     addView(text(if (open) "▾" else "▸", 16f, soft))
                 }, column())
@@ -88,6 +91,7 @@ internal class Training(notebook: Notebook, private val typed: TypedBoxes) : Not
         val w = words.course
         val name = field().apply { hint = w.name; setText(old?.name.orEmpty()); setSelection(text.length) }
         val boxes = listOf(1, 2, 3, 4, 5, 6, 0).map { n -> n to CheckBox(this).apply { text = words.weekday(n).take(3); contentDescription = words.weekday(n); textSize = 15f; minHeight = dp(44); isChecked = old?.days.orEmpty().contains(n) } }
+        val hour = field().apply { inputType = InputType.TYPE_CLASS_TEXT; hint = w.planHour; setText(old?.time.orEmpty()) }
         val exercises = field().apply {
             isSingleLine = false
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -99,10 +103,21 @@ internal class Training(notebook: Notebook, private val typed: TypedBoxes) : Not
             orientation = LinearLayout.VERTICAL
             addView(text(w.planDays, 13f, soft), column(4))
             addView(Flow(context, dp(8)).apply { for ((_, b) in boxes) addView(b) }, column(2))
+            addView(hour, column(8))
             addView(exercises, column(8))
         }
-        ask(w.plan, null, name, below, { name.text.isNotBlank().also { if (!it) name.error = w.name } }) {
-            val to = PlanWorkout(boxes.filter { it.second.isChecked }.map { it.first }, name.text.toString(), exercises.text.toString().lines())
+        fun time() = hour.text.toString().trim()
+        fun wrong(box: EditText, says: String) = false.also { box.error = says; box.requestFocus() }
+        ask(w.plan, null, name, below, {
+            when {
+                name.text.isBlank() -> wrong(name, w.name)
+                time().isNotEmpty() && HealthPlan.hour(time()) == null -> wrong(hour, words.refused.getValue(Refusal.BAD_HOUR))
+                time().isNotEmpty() && boxes.none { it.second.isChecked } -> wrong(hour, words.refused.getValue(Refusal.HOUR_ALONE))
+                else -> true
+            }
+        }) {
+            // An empty hour takes out the one it had.
+            val to = PlanWorkout(boxes.filter { it.second.isChecked }.map { it.first }, name.text.toString(), exercises.text.toString().lines(), time())
             change { it.changePlan(d, note, to, at, old?.name.orEmpty()) }
         }
     }

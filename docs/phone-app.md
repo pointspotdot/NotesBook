@@ -216,14 +216,18 @@ Between the last 7 days and the month are three parts that work as on the PC:
 - **Health habits** shows the last 7 days of each habit you tick, and how many this month. A habit that follows a task
   counts here, and in **Today**, when the task is ticked in the day's note. The tasks you follow on the PC's health page
   show here too, without being habits; choose them there.
-- **Cycle** shows the day you are on, when the next period is likely and the last ones, when the settings on the PC read
-  the cycle. **+ Period** writes the days in their daily notes, or takes them out. Use it when the app that has your
-  period doesn't write it to Health Connect, as Samsung Health doesn't.
-- **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**. Tap one to
-  see its exercises. **I did this workout** puts it in the training log. **+ Workout**, **Change** and **Take out** write
-  in the note, which you can also edit in Obsidian. For a plan [in blocks](notebook.md#a-training-plan-in-blocks), **Start
-  the next block** moves to the next one, after asking, and keeps the old one in the note. To say that a workout this app
-  recorded was one of the plan, tap **Join to a workout of the plan…** in the month's list, [as on the PC](notebook.md#health).
+- **Cycle** shows the day you are on, when the next period is likely, how long it should last and the last ones, when the
+  settings on the PC read the cycle. **+ Period** writes the days in their daily notes, or takes them out; it suggests the
+  last day from how long yours usually last. Use it when the app that has your period doesn't write it to Health Connect,
+  as Samsung Health doesn't. **Change**, beside one of the last ones, gives it another first or last day. Days that came
+  from Health Connect can't be taken out here: change them in the app that has them.
+- **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**, with their
+  hour if you gave them one. Tap one to see its exercises. **I did this workout** puts it in the training log. **+
+  Workout**, **Change** and **Take out** write in the note, which you can also edit in Obsidian. The hour is optional,
+  like 18:30 or 18:30–19:30; empty its box to take it out. For a plan [in
+  blocks](notebook.md#a-training-plan-in-blocks), **Start the next block** moves to the next one, after asking, and
+  keeps the old one in the note. To say that a workout this app recorded was one of the plan, tap **Join to a workout of
+  the plan…** in the month's list, [as on the PC](notebook.md#health).
 
 **Goals** shows the table of the goals' note, when the section has one.
 

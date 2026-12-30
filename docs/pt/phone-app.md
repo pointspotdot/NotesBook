@@ -221,14 +221,18 @@ Entre os últimos 7 dias e o mês estão três partes que funcionam como no PC:
 - **Hábitos de saúde** mostra os últimos 7 dias de cada hábito que marcas, e quantos este mês. Um hábito que segue uma
   tarefa conta aqui, e no **Hoje**, quando a tarefa está marcada na nota do dia. As tarefas que segues na página da Saúde
   do PC também aparecem, sem serem hábitos; escolhem-se lá.
-- **Ciclo** mostra o dia em que estás, quando deve vir o próximo período e os últimos, quando as definições no PC leem o
-  ciclo. **+ Período** escreve os dias nas notas diárias, ou tira-os. Usa-o quando a app que tem o teu período não o
-  escreve no Health Connect, como o Samsung Health.
-- **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**. Toca
-  num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**, **Mudar** e **Tirar**
-  escrevem na nota, que também podes editar no Obsidian. Num plano [em blocos](notebook.md#um-plano-de-treinos-em-blocos),
+- **Ciclo** mostra o dia em que estás, quando deve vir o próximo período, quanto deve durar e os últimos, quando as
+  definições no PC leem o ciclo. **+ Período** escreve os dias nas notas diárias, ou tira-os, e sugere o último dia a
+  partir de quanto costuma durar. Usa-o quando a app que tem o teu período não o escreve no Health Connect, como o Samsung
+  Health. **Mudar**, ao lado de um dos últimos, dá-lhe outro primeiro ou último dia. Os dias que vieram do Health Connect
+  não se tiram aqui: muda-os na app que os tem.
+- **Plano de treinos** tem os teus treinos por dia da semana, a partir do que a nota das rotinas tem em **Atual**, com a
+  hora, se lha deste. Toca num para veres os exercícios. **Fiz este treino** põe-no no registo de treinos. **+ Treino**,
+  **Mudar** e **Tirar** escrevem na nota, que também podes editar no Obsidian. A hora é opcional, como 18:30 ou
+  18:30–19:30; esvazia a caixa dela para a tirares. Num plano [em blocos](notebook.md#um-plano-de-treinos-em-blocos),
   **Passar ao bloco seguinte** muda para o próximo, depois de perguntar, e guarda o antigo na nota. Para dizeres que um
-  treino que esta app registou era do plano, toca em **Unir a um treino do plano…**, na lista do mês, [como no PC](notebook.md#saúde).
+  treino que esta app registou era do plano, toca em **Unir a um treino do plano…**, na lista do mês, [como no
+  PC](notebook.md#saúde).
 
 **Objetivos** mostra a tabela da nota dos objetivos, quando o separador tem uma.
 
