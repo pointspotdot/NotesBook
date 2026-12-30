@@ -96,9 +96,26 @@ export function renderAccounts() {
     el('tbody', {}, ...rows)));
 }
 
+/**
+ * Google's page, in a window this page opens: it can then close itself once signed in. When the browser refuses the
+ * window, NotesBook opens the page itself.
+ */
+async function openSignIn(account) {
+  const to = window.open('', '_blank');
+  const r = await api('POST', `/api/signin?account=${encodeURIComponent(account)}${to ? '&here=1' : ''}`).catch((e) => {
+    to?.close();
+    throw e;
+  });
+  if (to && r.data.url) {
+    // Google's page has no business with this one.
+    to.opener = null;
+    to.location.href = r.data.url;
+  } else to?.close();
+  return r.status === 202;
+}
+
 export async function signIn(account, why) {
-  const r = await api('POST', `/api/signin?account=${encodeURIComponent(account)}`);
-  if (r.status === 202) {
+  if (await openSignIn(account)) {
     showToast(why === 'grant'
       ? tr`A browser tab opened to sign in "${account}". Choose that Google account and tick every permission. This page updates by itself.`
       : tr`A browser tab opened to sign in "${account}". Choose that Google account and allow every permission. This page updates by itself.`, 'ok', { stay: true });
@@ -121,14 +138,14 @@ export async function addAccount() {
   const input = $('#new-account');
   clearErrors();
   const key = input.value.trim();
-  const r = await api('POST', '/api/accounts/add', { key, ...(hasClient() ? {} : { clientId: $('#new-client-id').value, clientSecret: $('#new-client-secret').value }) });
+  const r = await api('POST', '/api/accounts/add', { key, here: true, ...(hasClient() ? {} : { clientId: $('#new-client-id').value, clientSecret: $('#new-client-secret').value }) });
   if (r.status !== 200) {
     showErrors(r.data.errors ?? [{ field: '', message: r.data.error ?? tr`Unknown error.` }], {});
     return;
   }
   input.value = $('#new-client-id').value = $('#new-client-secret').value = '';
   await loadAll();
-  showToast(r.data.signingIn
+  showToast(await openSignIn(key)
     ? tr`"${key}" was added. A browser tab opened to sign in: choose the Google account and allow every permission. Its calendars and lists then appear here, all off.`
     : tr`"${key}" was added. Sign in from the list above.`, 'ok', { stay: true });
   pollAfterSignIn(key);

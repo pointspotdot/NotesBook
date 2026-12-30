@@ -86,7 +86,7 @@ async function startPage(extra: Partial<ConstructorParameters<typeof SettingsPag
   const page = new SettingsPage({
     configPath,
     status: () => ({ lastRefresh: '2026-12-01T10:00:00.000Z', lastError: null, warnings: ['1 marcação por enviar ao Google'], needsSignIn: [] }),
-    signIn: (a) => (signIns.push(a), true),
+    signIn: (a, open) => (a !== 'nobody' && (signIns.push(a), open?.(`https://google.example/${a}`), true)),
     refresh: () => void refreshes++,
     accounts: {
       // personal: everything; work: signed in before the calendar list permission existed.
@@ -475,6 +475,9 @@ test('the page shows each account\'s state, with the missing permission by name'
     assert.deepEqual(accounts.data.map((a: any) => [a.key, a.state, a.taskSync]), [['personal', 'connected', true], ['work', 'permission', false]]);
     assert.deepEqual(accounts.data[1].missingNames, ["See the list of Google calendars you're subscribed to"]);
     assert.equal((await call('POST', '/api/signin?account=personal')).status, 202, 'Sign in / Grant permission start the sign-in');
+    const here = await call('POST', '/api/signin?account=personal&here=1');
+    assert.deepEqual([here.status, here.data.url], [202, 'https://google.example/personal'], 'the page opens Google\'s itself');
+    assert.equal((await call('POST', '/api/signin?account=nobody&here=1')).status, 404);
   });
 });
 

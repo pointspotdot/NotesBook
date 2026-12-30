@@ -111,8 +111,8 @@ export interface PageDeps {
   configPath: string;
   /** The running service's last status. */
   status: () => ServiceSummary;
-  /** Starts the sign-in in the browser; false if there's no such account. */
-  signIn: (account: string) => boolean;
+  /** Starts the sign-in, in the browser or where `open` puts it; false if there's no such account. */
+  signIn: (account: string, open?: (url: string) => void) => boolean;
   /** Asks the service to refresh now (after an account change). */
   refresh: () => void;
   /** The day, for the Today screen (today.ts), or another one by its date; left out by tests that don't need it. */
@@ -547,7 +547,8 @@ export class SettingsPage {
         // The first one, in a vault that is set up already: with what only Google needs. Otherwise the vault check asks.
         const c = config();
         if (c.accounts.length === 1 && existsSync(vaultFile(c.vaultPath, c.vault.dailyTemplate))) await makeForGoogle(c);
-        return json(200, { ok: true, signingIn: deps.signIn(key) });
+        // `here`: the page starts the sign-in itself.
+        return json(200, { ok: true, signingIn: !body.here && deps.signIn(key) });
       }
       case route === 'GET /api/accounts/usage': {
         const c = config();
@@ -600,8 +601,19 @@ export class SettingsPage {
         return json(200, await calendarPreview(v.config, (account, id, from, to) => upcoming(v.config!, account, id, from, to), now));
       }
       case route === 'POST /api/signin': {
-        const ok = deps.signIn(url.searchParams.get('account') ?? '');
-        return json(ok ? 202 : 404, { ok });
+        const account = url.searchParams.get('account') ?? '';
+        // `here`: the page has a window ready for Google's, which can then close itself at the end.
+        if (!url.searchParams.has('here')) {
+          const ok = deps.signIn(account);
+          return json(ok ? 202 : 404, { ok });
+        }
+        let late: NodeJS.Timeout | undefined;
+        const at = await new Promise<string | null>((done) => {
+          late = setTimeout(() => done(null), 10_000);
+          if (!deps.signIn(account, done)) done(null);
+        });
+        clearTimeout(late);
+        return json(at ? 202 : 404, { ok: !!at, ...(at ? { url: at } : {}) });
       }
       case route === 'GET /api/folders':
         return json(200, await vaultFolders(config().vaultPath));
