@@ -28,8 +28,8 @@ export interface GoogleApi {
 
   /** Adds an event with an ID of ours (0-9, a-v), so asking twice never makes two; one already there is returned. */
   insertEvent(account: string, calendarId: string, event: { id: string; title: string; when: When; location: string }): Promise<EventInfo>;
-  /** Gives an event other days, each whole; `endDate` is the day after its last. */
-  moveEvent(account: string, calendarId: string, eventId: string, days: { date: string; endDate: string }): Promise<void>;
+  /** Gives an event another title, or other days or hours; the rest of it stays. */
+  changeEvent(account: string, calendarId: string, eventId: string, to: { title?: string; when?: When }): Promise<void>;
   /** Deletes an event (Google keeps it in the calendar's bin for a while); one already gone is no error. */
   deleteEvent(account: string, calendarId: string, eventId: string): Promise<void>;
 
@@ -161,10 +161,11 @@ export function googleApi(client: OAuthClient): GoogleApi {
       }
     },
 
-    async moveEvent(account, calendarId, eventId, { date, endDate }) {
-      // An event with hours keeps them unless they are cleared.
-      const day = (d: string) => ({ date: d, dateTime: null, timeZone: null });
-      await call(account, `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`, { method: 'PATCH', body: JSON.stringify({ start: day(date), end: day(endDate) }) });
+    async changeEvent(account, calendarId, eventId, { title, when }) {
+      // What it had of the other kind (a day, or an hour) stays unless it is cleared.
+      const at = (d: string | undefined, i: Date | undefined) => (when!.allDay ? { date: d, dateTime: null, timeZone: null } : { date: null, dateTime: i!.toISOString() });
+      const body = { ...(title === undefined ? {} : { summary: title }), ...(when ? { start: at(when.date, when.start), end: at(when.endDate, when.end) } : {}) };
+      await call(account, `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`, { method: 'PATCH', body: JSON.stringify(body) });
     },
 
     async deleteEvent(account, calendarId, eventId) {

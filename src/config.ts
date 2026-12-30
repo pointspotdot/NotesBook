@@ -48,6 +48,10 @@ export interface CalendarConfig {
   appointments?: string;
   /** The period's calendar (one at most): the title of its events, like "Period". They and the daily notes' property follow each other (periodCalendar.ts). */
   period?: string;
+  /** The workouts' calendar (one at most): what their events' titles start with, like "Workout:" (workoutCalendar.ts). */
+  workouts?: string;
+  /** What the phone records goes there from these minutes on (left out: 30). */
+  workoutsFrom?: number;
 }
 
 export interface AccountConfig {
@@ -263,6 +267,11 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
 
   // None yet: Google can be connected later (setup.ts). Its client is only needed with an account.
   if (!Array.isArray(raw.accounts)) err('accounts', '"accounts" must be a list.');
+  const minutes = (n: unknown, field: string): number => {
+    if (Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 600) return n as number;
+    err(field, 'The minutes must be a whole number, from 0 to 600.');
+    return 0;
+  };
   const accounts: AccountConfig[] = (Array.isArray(raw.accounts) ? raw.accounts : []).map((a: any, i: number) => {
     const key = str(a?.key, `accounts[${i}].key`);
     if (key && !/^[a-z0-9_-]+$/i.test(key)) err(`accounts[${i}].key`, `Account key "${key}" may only use letters, digits, - and _.`);
@@ -280,6 +289,8 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
         titleRules: titleRules(c?.titleRules, `accounts[${i}].calendars[${j}].titleRules`),
         ...(c?.appointments === undefined ? {} : { appointments: str(c.appointments, `accounts[${i}].calendars[${j}].appointments`).replace(/\s+/g, ' ') }),
         ...(c?.period === undefined ? {} : { period: str(c.period, `accounts[${i}].calendars[${j}].period`).replace(/\s+/g, ' ') }),
+        ...(c?.workouts === undefined ? {} : { workouts: str(c.workouts, `accounts[${i}].calendars[${j}].workouts`).replace(/\s+/g, ' ') }),
+        ...(c?.workoutsFrom === undefined ? {} : { workoutsFrom: minutes(c.workoutsFrom, `accounts[${i}].calendars[${j}].workoutsFrom`) }),
       })),
     };
   });
@@ -287,7 +298,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     if (a.key && accounts.findIndex((b) => b.key === a.key) !== i) err(`accounts[${i}].key`, `Account keys must be different ("${a.key}").`);
   });
 
-  for (const [key, message] of [['appointments', 'Only one calendar can have the appointments.'], ['period', 'Only one calendar can have the period.']] as const) {
+  for (const [key, message] of [['appointments', 'Only one calendar can have the appointments.'], ['period', 'Only one calendar can have the period.'], ['workouts', 'Only one calendar can have the workouts.']] as const) {
     accounts.flatMap((a, i) => a.calendars.map((cal, j) => ({ cal, field: `accounts[${i}].calendars[${j}].${key}` }))).filter(({ cal }) => cal[key] !== undefined)
       .slice(1).forEach(({ field }) => err(field, message));
   }

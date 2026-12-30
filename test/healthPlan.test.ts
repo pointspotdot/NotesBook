@@ -17,6 +17,21 @@ test('the workouts under Current, with their days', () => {
   assert.deepEqual(readPlan('# Routines\nNothing.'), []);
 });
 
+test('an hour after the days, or when it begins and ends', () => {
+  const times = (title: string) => readPlan(`## Current\n### ${title}\n`).map((w) => [w.days, w.time, w.name])[0];
+  assert.deepEqual(times('Monday, Thursday 18:30 · Legs'), [[1, 4], '18:30', 'Legs']);
+  assert.deepEqual(times('Segunda e quinta 7h-8h15 · Pernas'), [[1, 4], '07:00–08:15', 'Pernas']);
+  assert.deepEqual(times('Monday 25:00 · Legs'), [[], undefined, 'Monday 25:00 · Legs'], 'not an hour');
+  assert.deepEqual(times('Legs 18:30'), [[], undefined, 'Legs 18:30'], 'only after days');
+  const note = '## Current\n### Monday 18:30 · Legs\n- Squats\n';
+  const legs = { at: 0, was: 'Legs', name: 'Legs', days: [2], exercises: 'Squats' };
+  assert.match(planSet(note, legs, 'en'), /### Tuesday 18:30 · Legs\n/, 'it stays when nothing is said of it');
+  assert.match(planSet(note, { ...legs, time: '' }, 'en'), /### Tuesday · Legs\n/);
+  assert.match(planSet(note, { ...legs, time: '9h-10h' }, 'pt'), /### Terça 09:00–10:00 · Legs\n/);
+  assert.throws(() => planSet(note, { ...legs, time: 'later' }, 'en'), /hour/);
+  assert.throws(() => planSet(note, { ...legs, days: [], time: '18:30' }, 'en'), /days/);
+});
+
 test('one is added, changed and taken out; the rest of the note stays', () => {
   const added = planSet(NOTE, { name: 'Back', days: [0, 2], exercises: '- Rows · 3 × 12\n\nPull-ups' }, 'en');
   assert.ok(added.includes('- Plank\n\n### Tuesday, Sunday · Back\n- Rows · 3 × 12\n- Pull-ups\n\n## Before\n### Friday · Old'), added);
@@ -91,11 +106,11 @@ test('the averages of the days with the period and of the others need three of e
 // The phone app reads and writes the same (HealthPlanTest.kt). After a change that is meant: UPDATE_FIXTURES=1 node --test test/healthPlan.test.ts
 test('the plan, the cycle and the followed tasks, which the phone app has to do the same', async () => {
   const tried = (run: () => string) => { try { return run(); } catch { return null; } };
-  const PLANS = [NOTE, NOTE.replaceAll('\n', '\r\n'), '## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n', '# Rotinas\n', '## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx', ''];
+  const PLANS = [NOTE, NOTE.replaceAll('\n', '\r\n'), '## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n', '# Rotinas\n', '## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n', '## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx', ''];
   const LOGS = ['# T\n', '', '# T\r\n\r\n### 2027-03-09 · Run\r\nEnergy: 3/5\r\nFine.\r\n', '# T\n\n### 2027-03-10 · Legs\nMine.\n\n### 2027-03-01 · Run\n', '# T\n\n### 2027-03-10 · Run\n\n### 2027-03-01 · Legs\n'];
   const DAYS = ['- [x] A · *One* %%t1%%\n- [ ] A · *Two* %%t2%%', '> - [ ] Call \\*Mia\\* · *Home* · 3 Dec 🔁 %%t4%%\r\n', '- [x] Old · Home %%t5%%\n- [x] A\n', ''];
   const cycles = [[], ['2027-03-01', '2027-03-02', '2027-03-05'], ['2027-01-03', '2027-01-04', '2027-02-01', '2027-02-02', '2027-03-08', '2027-03-10'], ['2026-06-01', '2026-12-01', '2026-12-20', '2027-02-08'], ['2026-12-01']];
-  const cases = [{ name: ' Back  %% ', days: [0, 2, 9], exercises: '- Rows · 3 × 12\n\n* Pull-ups\n# x' }, { name: 'A', days: [], exercises: '' }, { name: ' ', days: [1], exercises: 'x' }, { at: 0, was: 'Legs', name: 'Legs', days: [5], exercises: 'Squats' }, { at: 0, was: 'Costas', name: 'C', days: [6, 0, 1], exercises: '' }, { at: 1, was: 'Whole body', remove: true }, { at: 7, was: 'x', name: 'x', days: [], exercises: '' }];
+  const cases = [{ name: ' Back  %% ', days: [0, 2, 9], exercises: '- Rows · 3 × 12\n\n* Pull-ups\n# x' }, { name: 'A', days: [], exercises: '' }, { name: ' ', days: [1], exercises: 'x' }, { at: 0, was: 'Legs', name: 'Legs', days: [5], exercises: 'Squats' }, { name: 'Timed', days: [3], time: '18:30–19:30', exercises: '' }, { at: 0, was: 'Costas', name: 'C', days: [6, 0, 1], exercises: '' }, { at: 1, was: 'Whole body', remove: true }, { at: 7, was: 'x', name: 'x', days: [], exercises: '' }];
   const got = JSON.parse(JSON.stringify({
     plans: PLANS.map((text) => ({ text, plan: readPlan(text) })),
     sets: PLANS.flatMap((text) => cases.flatMap((to) => (['en', 'pt'] as const).map((language) => ({ text, language, to, after: tried(() => planSet(text, to, language)) })))),

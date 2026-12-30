@@ -18,12 +18,12 @@ export function buildPart(part) {
   if (part === 'calendars') {
     const value = {};
     accounts.forEach((acc, i) => {
-      const rows = state.calendarRows.filter((r) => r.account === acc.key && (r.agenda || r.notes.kind !== 'ignore' || r.titleRules.length || r.appointments !== undefined || r.period !== undefined));
+      const rows = state.calendarRows.filter((r) => r.account === acc.key && (r.agenda || r.notes.kind !== 'ignore' || r.titleRules.length || r.appointments !== undefined || r.period !== undefined || r.workouts !== undefined));
       value[acc.key] = rows.map((r, j) => {
         where[`accounts[${i}].calendars[${j}]`] = `cal:${r.account}:${r.id}`;
         const notes = r.notes.kind === 'folder' ? { folder: r.notes.folder, recurring: r.notes.recurring } : r.notes.kind;
         const titleRules = r.titleRules.map((t) => ({ match: t.match, text: t.text.trim(), folder: t.folder, ...(t.template.trim() ? { template: t.template.trim() } : {}), recurring: t.recurring }));
-        return { id: r.id, name: r.name, ...(r.agenda ? {} : { agenda: false }), notes, ...(titleRules.length ? { titleRules } : {}), ...(r.appointments === undefined ? {} : { appointments: r.appointments.trim() }), ...(r.period === undefined ? {} : { period: r.period.trim() }) };
+        return { id: r.id, name: r.name, ...(r.agenda ? {} : { agenda: false }), notes, ...(titleRules.length ? { titleRules } : {}), ...(r.appointments === undefined ? {} : { appointments: r.appointments.trim() }), ...(r.period === undefined ? {} : { period: r.period.trim() }), ...(r.workouts === undefined ? {} : { workouts: r.workouts.trim(), ...(r.workoutsFrom === undefined ? {} : { workoutsFrom: r.workoutsFrom }) }) };
       });
     });
     return { value, where };

@@ -18,13 +18,13 @@ class HealthPlanTest {
 
     @Test fun `the plan is read as the PC does`() {
         for (c in list(said["plans"]))
-            assertEquals("$c", list(c["plan"]).map { PlanWorkout(ints(it["days"]), it["name"] as String, strings(it["exercises"])) }, HealthPlan.read(c["text"] as String))
+            assertEquals("$c", list(c["plan"]).map { PlanWorkout(ints(it["days"]), it["name"] as String, strings(it["exercises"]), it["time"] as String?) }, HealthPlan.read(c["text"] as String))
     }
 
     @Test fun `it is written as the PC does`() {
         for (c in list(said["sets"])) {
             val to = c["to"] as Map<*, *>
-            val workout = if (to["remove"] == true) null else PlanWorkout(ints(to["days"]), to["name"] as String, (to["exercises"] as String).split("\n"))
+            val workout = if (to["remove"] == true) null else PlanWorkout(ints(to["days"]), to["name"] as String, (to["exercises"] as String).split("\n"), to["time"] as String?)
             assertEquals("$c", c["after"], tried(listOf(Refusal.EMPTY, Refusal.NOTE_CHANGED)) { HealthPlan.with(c["text"] as String, workout, (to["at"] as Number?)?.toInt(), to["was"] as String? ?: "", c["language"] == "pt") })
         }
         for (c in list(said["logged"])) {

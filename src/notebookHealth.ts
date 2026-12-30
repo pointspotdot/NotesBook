@@ -475,9 +475,12 @@ async function ticksOf(c: Config, files: VaultIO, today: string, thresholds: Map
 }
 
 /** The plan's note changed; made beside the training log when there is none yet. */
+/** The note with the training plan, if there is one. */
+export const routinesNote = async (c: Config, divider: string) => (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+
 export async function planChange(c: Config, body: any): Promise<{ note: string; change: (text: string) => string }> {
   const divider = await mustBeDivider(c, body?.divider);
-  const there = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  const there = await routinesNote(c, divider);
   const change = (text: string) => planSet(text, body, c.language);
   if (there) return { note: there, change };
   const pt = c.language === 'pt';
@@ -498,7 +501,7 @@ function blocksIn(text: string): { block?: string; next?: string } {
 /** The plan's next block, started: it goes under Current, and what was there under Before. */
 export async function planStart(c: Config, body: any, now: Date): Promise<{ note: string; change: (text: string) => string }> {
   const divider = await mustBeDivider(c, body?.divider);
-  const note = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  const note = await routinesNote(c, divider);
   if (!note) throw new NoteError(CHANGED);
   return { note, change: (text) => planNext(text, body.next, localDate(now)) };
 }
@@ -508,7 +511,7 @@ export async function planDone(c: Config, body: any, now: Date): Promise<{ note:
   const today = localDate(now);
   if (!isDate(body?.date) || body.date > today) throw new NoteError('Choose a day up to today.');
   const divider = await mustBeDivider(c, body?.divider);
-  const note = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  const note = await routinesNote(c, divider);
   const workout = note && readPlan((await read(c, note)) ?? '').find((w) => w.name === body.name);
   if (!workout) throw new NoteError(CHANGED);
   const log = trainingLogNote(c.vault, body.date.slice(0, 7));
@@ -533,7 +536,7 @@ export async function planJoin(c: Config, body: any, now: Date): Promise<{ note:
   const today = localDate(now);
   if (!isDate(body?.date) || body.date > today) throw new NoteError('Choose a day up to today.');
   const divider = await mustBeDivider(c, body?.divider);
-  const note = (await under(c.vaultPath, divider)).notes.find((n) => NAMES.routines.test(label(n)));
+  const note = await routinesNote(c, divider);
   const plan = note ? readPlan((await read(c, note)) ?? '') : [];
   const month = body.date.slice(0, 7);
   const log = trainingLogNote(c.vault, month);

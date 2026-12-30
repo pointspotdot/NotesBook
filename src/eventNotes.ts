@@ -165,10 +165,11 @@ export async function updateEventNotes(ctx: RefreshContext, warnings: string[]):
 
       // The notes these events call for: one per event or occurrence, or one per series.
       // Each event's place comes from its title (the calendar's title rules), or the calendar's own rule.
+      const workouts = new Set(Object.values(state.workoutEvents?.sent ?? {}).map((e) => e.id));
       const wanted = new Map<string, { eventId: string; series: boolean; place: NotePlace; instances: EventInfo[] }>();
       for (const ev of upcoming) {
-        // The period's days go in their own notes (periodCalendar.ts).
-        if (ev.declined || isPeriodEvent(cal, ev.title ?? '')) continue;
+        // The period's days go in their own notes (periodCalendar.ts), and the workouts came from theirs (workoutCalendar.ts).
+        if (ev.declined || isPeriodEvent(cal, ev.title ?? '') || workouts.has(ev.id)) continue;
         // An appointment's note is made in the health section (appointments.ts).
         if (withoutPrefix(cal.appointments, ev.title ?? '') !== null && ![ev.id, ev.seriesId].some((id) => id && state.eventNotes[eventKey(account, cal.id, id)])) continue;
         const place = notePlace(cal, ev.title ?? '', config.vault.eventTemplate);

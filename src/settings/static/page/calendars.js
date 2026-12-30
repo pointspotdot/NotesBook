@@ -12,7 +12,7 @@ export function folderSelect(value, onChange) {
   return sel;
 }
 
-/** Only asked for where the appointments or the period go. */
+/** Only asked for where the appointments, the period or the workouts go. */
 const WRITE_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
 
 export function accountNotice(key, what) {
@@ -45,15 +45,18 @@ export function accountSection(key, summary, foldedSet) {
   return sec;
 }
 
-/** A calendar that something of the health section goes to (`key` of its row), and the words its events have. */
-function linkedBox(key, { usual, title, says, label, after }) {
+/** A calendar that something of the health section goes to (`key` of its row), the words its events have, and what `more` asks of it. */
+function linkedBox(key, about) {
+  const { usual, title, says, label, after, more } = about;
   const rows = state.calendarRows;
   const chosen = rows.find((r) => r[key] !== undefined);
   const id = (r) => `${r.account} ${r.id}`;
-  const redraw = () => { box.replaceWith(linkedBox(key, { usual, title, says, label, after })); markDirty('calendars'); };
+  const redraw = () => { box.replaceWith(linkedBox(key, about)); markDirty('calendars'); };
   const which = el('select', { id: `${key}-calendar`, on: { change: (e) => {
     const words = chosen?.[key] ?? usual;
+    const least = chosen?.workoutsFrom;
     for (const r of rows) r[key] = id(r) === e.target.value ? words : undefined;
+    if (key === 'workouts') for (const r of rows) r.workoutsFrom = r[key] === undefined ? undefined : least;
     redraw();
     $(`#${key}-calendar`).focus();
   } } }, el('option', { value: '', text: tr`None` }), rows.map((r) => el('option', { value: id(r), text: (state.settings.accounts ?? []).length > 1 ? `${r.name} · ${r.account}` : r.name })));
@@ -62,7 +65,7 @@ function linkedBox(key, { usual, title, says, label, after }) {
   const lacks = chosen && state.accounts.find((a) => a.key === chosen.account)?.missing?.includes(WRITE_EVENTS);
   const box = el('section', { class: 'card appointments' }, el('h2', { text: title }),
     el('p', { class: 'muted', text: says }),
-    el('div', { class: 'appointments-line' }, el('label', {}, tr`Calendar`, which), words ? el('label', {}, label, words) : null),
+    el('div', { class: 'appointments-line' }, el('label', {}, tr`Calendar`, which), words ? el('label', {}, label, words) : null, chosen && more ? more(chosen) : null),
     chosen ? el('p', { class: 'hint', text: after }) : null,
     lacks ? el('p', { class: 'notice' }, tr`Google must let NotesBook add events to this account first: use Grant permission in `, el('a', { href: '#/accounts', text: tr`Accounts` }), '.') : null);
   return box;
@@ -78,6 +81,13 @@ const periodBox = () => linkedBox('period', {
   usual: tr`Period`, title: tr`Period`, label: tr`Event title`,
   says: tr`An event with this title in this calendar writes its days as the period in your daily notes, and a period you write down makes the event, or changes it.`,
   after: tr`Everyone who sees this calendar sees these events. To start, each side gets the days of the last six months that only the other has. Take a period out on one side and it goes from the other. Events that repeat are left alone.`,
+});
+/** The calendar the workouts go to, planned and done. */
+const workoutsBox = () => linkedBox('workouts', {
+  usual: `${tr`Workout`}:`, title: tr`Workouts`, label: tr`Events start with`,
+  says: tr`The training plan's workouts that have days go to this calendar for the next two weeks, and so do the workouts done in the last seven days. Nothing comes from the calendar to your notes.`,
+  after: tr`A planned workout gets a ✓ once it's in the training log, and the hours the phone recorded if you join the two. An event you move or delete in the calendar stays so. Shorter workouts recorded by the phone aren't sent, unless they're joined to the plan.`,
+  more: (r) => el('label', {}, tr`Recorded, from (minutes)`, el('input', { type: 'number', min: 0, max: 600, step: 5, value: r.workoutsFrom ?? 30, 'data-field': `cal:${r.account}:${r.id}:workoutsFrom`, on: { input: (e) => { r.workoutsFrom = e.target.value === '' ? undefined : Number(e.target.value); markDirty('calendars'); } } })),
 });
 
 export function renderCalendars() {
@@ -173,7 +183,7 @@ export function renderCalendars() {
   // The period's only where the cycle is read, or to take it off.
   const { property, phone, hidden } = state.settings.vault?.cycle ?? {};
   const cycle = (!hidden && (property || phone)) || state.calendarRows.some((r) => r.period !== undefined);
-  box.prepend(appointmentsBox(), ...(cycle ? [periodBox()] : []));
+  box.prepend(appointmentsBox(), ...(cycle ? [periodBox()] : []), workoutsBox());
   box.append(
     el('p', { class: 'hint', text: tr`Title rules apply when a note is made: notes already made stay where they are.` }),
     el('button', { type: 'button', text: tr`Preview the next 14 days`, on: { click: previewCalendars } }),

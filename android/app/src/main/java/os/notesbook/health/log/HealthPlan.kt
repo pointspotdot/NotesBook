@@ -6,8 +6,8 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
-/** A workout of the plan. [days]: of the week, 0 Sunday to 6 Saturday; none: any day. */
-data class PlanWorkout(val days: List<Int>, val name: String, val exercises: List<String>)
+/** A workout of the plan. [days]: of the week, 0 Sunday to 6 Saturday; none: any day. [time]: "18:30" or "18:30–19:30", only with days. */
+data class PlanWorkout(val days: List<Int>, val name: String, val exercises: List<String>, val time: String? = null)
 /** With the day of this week it was done, and how it went. */
 data class PlannedWorkout(val workout: PlanWorkout, val done: LocalDate?, val energy: Int?)
 
@@ -32,6 +32,14 @@ object HealthPlan {
         return DAYS.values.firstNotNullOfOrNull { names -> names.indexOfFirst { n -> HealthNotes.fold(n).let { w.length >= 3 && (it.startsWith(w) || w == "${it}s") } }.takeIf { it >= 0 } } ?: -1
     }
 
+    private val HOURS = Regex("""\s+(\d{1,2})[:h](\d{2})?(?:[–—-](\d{1,2})[:h](\d{2})?)?$""", RegexOption.IGNORE_CASE)
+    /** "18h30-19:30" as "18:30–19:30"; null when it isn't an hour. */
+    private fun hours(m: MatchResult): String? {
+        val (h, min, h2, min2) = m.destructured
+        val all = listOf(h to min, h2 to min2).filter { it.first.isNotEmpty() }.map { it.first.toInt() to (it.second.toIntOrNull() ?: 0) }
+        return if (all.any { it.first > 23 || it.second > 59 }) null else all.joinToString("–") { "%02d:%02d".format(java.util.Locale.ROOT, it.first, it.second) }
+    }
+
     private class At(val workout: PlanWorkout, val from: Int, val to: Int)
 
     private fun all(text: String): List<At> {
@@ -41,9 +49,10 @@ object HealthPlan {
             val end = starts.getOrNull(n + 1) ?: part.to
             val title = HEADING.find(part.lines[at])!!.groupValues[1]
             val said = title.split(Regex("""\s+[·-]\s+"""))
-            val days = said[0].split(Regex("""\s*(?:,|/|\+|\band\b|\be\b)\s*""", RegexOption.IGNORE_CASE)).filter(String::isNotEmpty).map(::weekday)
+            val time = HOURS.find(said[0])?.let(::hours)
+            val days = (if (time == null) said[0] else said[0].replace(HOURS, "")).split(Regex("""\s*(?:,|/|\+|\band\b|\be\b)\s*""", RegexOption.IGNORE_CASE)).filter(String::isNotEmpty).map(::weekday)
             val exercises = part.lines.subList(at + 1, end).mapNotNull { EXERCISE.find(it)?.groupValues?.get(1) }
-            At(if (days.isEmpty() || -1 in days) PlanWorkout(emptyList(), title, exercises) else PlanWorkout(days.distinct(), said.drop(1).joinToString(" · ").ifEmpty { title }, exercises), at, end)
+            At(if (days.isEmpty() || -1 in days) PlanWorkout(emptyList(), title, exercises) else PlanWorkout(days.distinct(), said.drop(1).joinToString(" · ").ifEmpty { title }, exercises, time), at, end)
         }
     }
 
@@ -59,7 +68,9 @@ object HealthPlan {
         val name = HealthNotes.oneLine(to.name, 80).ifEmpty { throw Refused(Refusal.EMPTY) }
         val days = to.days.filter { it in 0..6 }.distinct().sortedBy { (it + 6) % 7 }
         val exercises = to.exercises.take(60).map { HealthNotes.oneLine(it.replace(Regex("""^\s*[-*+]\s+"""), "")) }.filter(String::isNotEmpty).map { "- $it" }
-        val title = "### " + (if (days.isEmpty()) "" else days.joinToString(", ") { DAYS.getValue(pt)[it] } + " · ") + name
+        // Without one said, the hour it has stays: the form here doesn't ask for it.
+        val time = (to.time ?: old?.workout?.time)?.let { " $it" }.orEmpty()
+        val title = "### " + (if (days.isEmpty()) "" else days.joinToString(", ") { DAYS.getValue(pt)[it] } + time + " · ") + name
         // What isn't an exercise (a sentence about the workout) stays, before them.
         if (old != null) return swap(old.from, old.to, listOf(title) + lines.subList(old.from + 1, old.to).filter { it.isNotBlank() && !ITEM.containsMatchIn(it) } + exercises + "")
         val made = listOf(title) + exercises + ""

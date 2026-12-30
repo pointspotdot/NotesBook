@@ -40,6 +40,7 @@ import { updateWhoAhead } from './whoAhead.ts';
 import { type HabitSource, type HabitValue, habitDay, isAutomatic, LOG_TYPES, manualProperty, MEDIA_SOURCE_TYPES, PHONE_TYPES, type PhoneType, phoneTypesInUse, readThresholds } from './habits.ts';
 import { syncAppointments } from './appointments.ts';
 import { syncPeriod } from './periodCalendar.ts';
+import { syncWorkouts } from './workoutCalendar.ts';
 import { eventNotePath, updateEventNotes } from './eventNotes.ts';
 import { createListedMedia } from './listedMedia.ts';
 import { createMonthlyNotes } from './monthlyNotes.ts';
@@ -209,6 +210,11 @@ export async function refresh(ctx: RefreshContext): Promise<void> {
     await syncPeriod(ctx, warnings);
   } catch (e) {
     log.warn(`The period not synced: ${(e as Error).stack ?? e}`);
+  }
+  try {
+    await syncWorkouts(ctx, warnings);
+  } catch (e) {
+    log.warn(`The workouts not sent: ${(e as Error).stack ?? e}`);
   }
 
   const authFailed = new Set<string>();

@@ -195,6 +195,27 @@ local: Clínica do Largo
 ---
 ```
 
+## Os treinos no calendário
+
+Os teus treinos podem ir para um calendário Google, os planeados e os feitos. No ecrã **Calendários**, em **Treinos**,
+escolhe o calendário e como começam os eventos, por exemplo `Treino:` ou um emoji. Pode ser o mesmo calendário das consultas
+ou do período. A Google pede-te então que deixes o NotesBook criar eventos: **Definições → Contas → Google → Contas**, **Dar
+permissão**. É só num sentido: nada no calendário muda as tuas notas.
+
+- **Planeados:** os treinos do [plano de treinos](notebook.md#saúde) que têm dias, nas próximas duas semanas. Com uma hora no
+  plano (`### Segunda, Quinta 18:30 · Pernas`, ou `18:30–19:30`), o evento fica a essa hora, e dura uma hora se não disseres
+  quando acaba; sem hora, fica para o dia todo. Se mudares o plano, os eventos que aí vêm acompanham.
+- **Feitos:** um treino planeado ganha um **✓** quando está no registo de treinos. Feito noutro dia da semana, o evento passa
+  para esse dia. Unido ao que o telemóvel registou, fica com as horas que o telemóvel diz. Um que não fizeste fica como
+  estava planeado.
+- **Fora do plano:** o que o telemóvel registou nos últimos sete dias, com as horas, a partir de 30 minutos (podes escolher
+  lá outro número), e o que escreveste no registo de treinos nos dias em que o telemóvel não registou nada.
+- **O que mudares no calendário fica:** um evento que mudes de sítio só volta a mudar se o plano mudar ou se fizeres o treino
+  noutra altura. Um que apagues não volta a ser criado, a não ser que faças mesmo esse treino.
+
+Acontece na atualização seguinte do PC. Só o nome do treino e o dia ou as horas vão para a Google, nunca os exercícios, a
+energia ou o que escreveste. No Obsidian, escreve o plano na nota das rotinas e os treinos no registo, como sempre.
+
 ## Captura rápida
 
 Uma nota nova na Inbox, sem abrir primeiro o Obsidian:

@@ -11,7 +11,6 @@ import { addDays } from '../src/dates.ts';
 import { updateEventNotes } from '../src/eventNotes.ts';
 import { type EventInfo } from '../src/events.ts';
 import { AuthError, GoogleError } from '../src/google/errors.ts';
-import { googleApi } from '../src/google/api.ts';
 import { SCOPES, WRITE_EVENTS, scopesFor } from '../src/google/oauth.ts';
 import { eventChanges, spanOf, syncPeriod } from '../src/periodCalendar.ts';
 import { type State, emptyState } from '../src/state.ts';
@@ -44,10 +43,10 @@ const google: any = {
     // The answer may be lost once the event is made.
     if (fails) throw fails;
   },
-  async moveEvent(_a: string, _c: string, id: string, days: any) {
+  async changeEvent(_a: string, _c: string, id: string, { when }: any) {
     asked.push(`move ${id}`);
     if (fails) throw fails;
-    cal.find((e) => e.id === id)!.when = { allDay: true, ...days };
+    cal.find((e) => e.id === id)!.when = when;
   },
   async deleteEvent(_a: string, _c: string, id: string) {
     asked.push(`delete ${id}`);
@@ -243,5 +242,4 @@ test('only one calendar has it, and it asks for the permission to write', () => 
   assert.deepEqual(calendars({ period: 'A' }, { period: 'B' }), ['accounts[0].calendars[1].period']);
   assert.deepEqual(calendars({ period: ' ' }), ['accounts[0].calendars[0].period']);
   assert.deepEqual(scopesFor(c.accounts[0]), [...SCOPES, WRITE_EVENTS]);
-  assert.equal(typeof googleApi(c.oauth).moveEvent, 'function');
 });

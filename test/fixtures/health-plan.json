@@ -81,6 +81,35 @@
    "plan": []
   },
   {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "plan": [
+    {
+     "days": [
+      1,
+      4
+     ],
+     "time": "18:30",
+     "name": "Legs",
+     "exercises": [
+      "Squats"
+     ]
+    },
+    {
+     "days": [
+      5
+     ],
+     "time": "07:00–08:15",
+     "name": "Corrida",
+     "exercises": []
+    },
+    {
+     "days": [],
+     "name": "Monday 25:00 · Odd",
+     "exercises": []
+    }
+   ]
+  },
+  {
    "text": "## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx",
    "plan": [
     {
@@ -195,6 +224,32 @@
     "exercises": "Squats"
    },
    "after": "# Routines\n\n## Current\nSince: March\n\n### Sexta · Legs\nSlowly.\n- Squats\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n"
+  },
+  {
+   "text": "# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n",
+   "language": "en",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n### Wednesday 18:30–19:30 · Timed\n\n## Before\n### Friday · Old\n- Rows\n"
+  },
+  {
+   "text": "# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n### Quarta 18:30–19:30 · Timed\n\n## Before\n### Friday · Old\n- Rows\n"
   },
   {
    "text": "# Routines\n\n## Current\nSince: March\n\n### Mon, thursday · Legs\nSlowly.\n- Squats · 3 × 10 · 20 kg\n1. Lunges\n\n### Whole body\n- Plank\n\n## Before\n### Friday · Old\n- Rows\n",
@@ -376,6 +431,32 @@
    "text": "# Routines\r\n\r\n## Current\r\nSince: March\r\n\r\n### Mon, thursday · Legs\r\nSlowly.\r\n- Squats · 3 × 10 · 20 kg\r\n1. Lunges\r\n\r\n### Whole body\r\n- Plank\r\n\r\n## Before\r\n### Friday · Old\r\n- Rows\r\n",
    "language": "en",
    "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "# Routines\r\n\r\n## Current\r\nSince: March\r\n\r\n### Mon, thursday · Legs\r\nSlowly.\r\n- Squats · 3 × 10 · 20 kg\r\n1. Lunges\r\n\r\n### Whole body\r\n- Plank\r\n\r\n### Wednesday 18:30–19:30 · Timed\r\n\r\n## Before\r\n### Friday · Old\r\n- Rows\r\n"
+  },
+  {
+   "text": "# Routines\r\n\r\n## Current\r\nSince: March\r\n\r\n### Mon, thursday · Legs\r\nSlowly.\r\n- Squats · 3 × 10 · 20 kg\r\n1. Lunges\r\n\r\n### Whole body\r\n- Plank\r\n\r\n## Before\r\n### Friday · Old\r\n- Rows\r\n",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "# Routines\r\n\r\n## Current\r\nSince: March\r\n\r\n### Mon, thursday · Legs\r\nSlowly.\r\n- Squats · 3 × 10 · 20 kg\r\n1. Lunges\r\n\r\n### Whole body\r\n- Plank\r\n\r\n### Quarta 18:30–19:30 · Timed\r\n\r\n## Before\r\n### Friday · Old\r\n- Rows\r\n"
+  },
+  {
+   "text": "# Routines\r\n\r\n## Current\r\nSince: March\r\n\r\n### Mon, thursday · Legs\r\nSlowly.\r\n- Squats · 3 × 10 · 20 kg\r\n1. Lunges\r\n\r\n### Whole body\r\n- Plank\r\n\r\n## Before\r\n### Friday · Old\r\n- Rows\r\n",
+   "language": "en",
+   "to": {
     "at": 0,
     "was": "Costas",
     "name": "C",
@@ -547,6 +628,32 @@
     "exercises": "Squats"
    },
    "after": null
+  },
+  {
+   "text": "## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n",
+   "language": "en",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n\n### Wednesday 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n\n### Quarta 18:30–19:30 · Timed\n"
   },
   {
    "text": "## Atual\n### Terça-feira e sábado · Costas\n- [ ] Remada\n### Segundas/Qui - Braços\n### Segunda\n",
@@ -728,6 +835,32 @@
    "text": "# Rotinas\n",
    "language": "en",
    "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "# Rotinas\n\n## Current\n### Wednesday 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "# Rotinas\n",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "# Rotinas\n\n## Atual\n### Quarta 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "# Rotinas\n",
+   "language": "en",
+   "to": {
     "at": 0,
     "was": "Costas",
     "name": "C",
@@ -790,6 +923,208 @@
   },
   {
    "text": "# Rotinas\n",
+   "language": "pt",
+   "to": {
+    "at": 7,
+    "was": "x",
+    "name": "x",
+    "days": [],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "name": " Back  %% ",
+    "days": [
+     0,
+     2,
+     9
+    ],
+    "exercises": "- Rows · 3 × 12\n\n* Pull-ups\n# x"
+   },
+   "after": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n\n### Tuesday, Sunday · Back %\n- Rows · 3 × 12\n- Pull-ups\n- # x\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "pt",
+   "to": {
+    "name": " Back  %% ",
+    "days": [
+     0,
+     2,
+     9
+    ],
+    "exercises": "- Rows · 3 × 12\n\n* Pull-ups\n# x"
+   },
+   "after": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n\n### Terça, Domingo · Back %\n- Rows · 3 × 12\n- Pull-ups\n- # x\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "name": "A",
+    "days": [],
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n\n### A\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "pt",
+   "to": {
+    "name": "A",
+    "days": [],
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n\n### A\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "name": " ",
+    "days": [
+     1
+    ],
+    "exercises": "x"
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "pt",
+   "to": {
+    "name": " ",
+    "days": [
+     1
+    ],
+    "exercises": "x"
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     5
+    ],
+    "exercises": "Squats"
+   },
+   "after": "## Current\n### Friday 18:30 · Legs\n- Squats\n\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "pt",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     5
+    ],
+    "exercises": "Squats"
+   },
+   "after": "## Current\n### Sexta 18:30 · Legs\n- Squats\n\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n\n### Wednesday 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n\n### Quarta 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "at": 0,
+    "was": "Costas",
+    "name": "C",
+    "days": [
+     6,
+     0,
+     1
+    ],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "pt",
+   "to": {
+    "at": 0,
+    "was": "Costas",
+    "name": "C",
+    "days": [
+     6,
+     0,
+     1
+    ],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "at": 1,
+    "was": "Whole body",
+    "remove": true
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "pt",
+   "to": {
+    "at": 1,
+    "was": "Whole body",
+    "remove": true
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
+   "language": "en",
+   "to": {
+    "at": 7,
+    "was": "x",
+    "name": "x",
+    "days": [],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday, Thu 18:30 · Legs\n- Squats\n### Sexta 7h-8h15 · Corrida\n### Monday 25:00 · Odd\n",
    "language": "pt",
    "to": {
     "at": 7,
@@ -899,6 +1234,32 @@
     "exercises": "Squats"
    },
    "after": null
+  },
+  {
+   "text": "## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx",
+   "language": "en",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n### Wednesday 18:30–19:30 · Timed\n\n## End\nx\n"
+  },
+  {
+   "text": "## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n### Quarta 18:30–19:30 · Timed\n\n## End\nx\n"
   },
   {
    "text": "## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx",
@@ -1075,6 +1436,32 @@
     "exercises": "Squats"
    },
    "after": null
+  },
+  {
+   "text": "",
+   "language": "en",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "\n\n## Current\n### Wednesday 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "\n\n## Atual\n### Quarta 18:30–19:30 · Timed\n"
   },
   {
    "text": "",
