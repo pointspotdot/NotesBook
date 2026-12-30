@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -199,4 +200,15 @@ internal class Flow(context: Context, private val gap: Int) : ViewGroup(context)
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         place(r - l) { v, x, y -> v.layout(x, y, x + v.measuredWidth, y + v.measuredHeight) }
     }
+}
+
+/** Something of the agenda: its hour, what it is, and what is said below it. */
+internal fun Context.eventRow(time: String, title: String, below: String?, over: Boolean) = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL
+    addView(text(time.replace("–", "–\u200B"), 14f, soft).apply { setPadding(0, dp(1), 0, 0) }, LinearLayout.LayoutParams(dp(104), WRAP_CONTENT))
+    addView(LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(title, 16f, if (over) soft else C.text).apply { if (over) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
+        below?.let { addView(text(it, 13f, soft)) }
+    }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
 }

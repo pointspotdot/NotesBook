@@ -181,3 +181,11 @@ internal fun Notebook.openToRead(d: Divider, n: DayVault.Listed) {
 internal fun Notebook.shortDay(d: LocalDate) = words.shortDay(d)
 internal fun Notebook.longDay(d: LocalDate) = words.longDay(d)
 internal fun Notebook.capital(s: String) = words.capital(s)
+
+/** The way back from a page that was opened from another: [name], when it was from no other. */
+internal fun Notebook.backTo(name: String) = context.run { page.addView(text("‹ ${place.from?.takeIf { !place.writing }?.let { when (it) { HOME -> words.home.home; INBOX -> words.area.inbox; FIND -> words.find.find; HABITS -> words.habits; else -> it.note?.substringAfterLast('/')?.dropLast(3) ?: words.today } } ?: name}", 15f, C.accent).apply {
+    gravity = Gravity.CENTER_VERTICAL
+    minHeight = dp(48)
+    contentDescription = "${words.back}: $name"
+    taps(Color.TRANSPARENT, 8) { back() }
+}, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)) }

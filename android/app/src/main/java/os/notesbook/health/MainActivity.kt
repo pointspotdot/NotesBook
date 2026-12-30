@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -72,7 +71,6 @@ import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Rich
 import os.notesbook.health.log.WhoWith
 import os.notesbook.health.log.With
-import os.notesbook.health.log.Look
 import os.notesbook.health.log.DayTask
 import os.notesbook.health.log.DayTaskList
 import os.notesbook.health.log.DayText
@@ -83,7 +81,6 @@ import os.notesbook.health.log.Divider
 import os.notesbook.health.log.Event
 import os.notesbook.health.log.NoteFields
 import os.notesbook.health.log.NoteText
-import os.notesbook.health.log.AboutPerson
 import os.notesbook.health.log.Contents
 import os.notesbook.health.log.Person
 import os.notesbook.health.log.Piece
@@ -99,7 +96,6 @@ import os.notesbook.health.log.Shelf
 import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
-import os.notesbook.health.log.LinksHere
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -216,6 +212,10 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val calendarPage by lazy { CalendarPage(this) }
     private val gamesPage by lazy { GamesPage(this, filing) }
     private val cookPage by lazy { CookPage(this) }
+    private val aboutNote by lazy { AboutNote(this) }
+    private val readingPage by lazy {
+        ReadingPage(this, noteBody, noteTop, noteMenu, aboutNote, filing, weekPage, craftsPage, projectsPage, recipesPage, issuesPage, tasksPage, { linear }, ::openFrom, ::dayPill)
+    }
     private val noteMenu by lazy {
         NoteMenu(this, noteTop, addPhoto = { attach(it.path, if (it.craft != null) Goes.PHOTOS else Goes.END, file = false) }, addFile = { attach(it.path, Goes.END, photo = false) },
             askFacts = { peoplePage.askFacts(it) }, pickOracle = { v, system -> gamesPage.pickOracle(v.divider, v.path, system) })
@@ -262,14 +262,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private var dayAlbums: Map<String, Title> = emptyMap()
     /** The same for what its habits link to, by the link, and their pictures, by note. */
     private var dayDrawn: Pair<Map<String, Drawn>, Map<String, Uri>> = emptyMap<String, Drawn>() to emptyMap()
-    /** The days the rune or the card being read was drawn, by its note. */
-    private var daysDrawn: Pair<String, List<LocalDate>?>? = null
-    /** What the vault says of the person whose note was last open. */
-    private var aboutPerson: Pair<String, AboutPerson?>? = null
-    /** The notes the one being read links to, by its note and its links. */
-    /** The notes that link to the open one, each with its day when it's a day's. */
-    private var linksHere: Pair<String, List<Pair<LinksHere.From, LocalDate?>>>? = null
-    private var linked: Pair<Pair<String, List<String>>, List<String>>? = null
     private val goBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = back()
     }
@@ -400,7 +392,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         shown = next
         if (sameThing) redraw(next) else draw(next)
         (next as? Day)?.let(::findCovers)
-        (next as? Reading)?.let { findDrawn(it); findLinked(it); findPerson(it); findLinksHere(it) }
+        (next as? Reading)?.let { aboutNote.find(it) }
     }
 
     private fun findCovers(d: Day) {
@@ -424,42 +416,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
     }
 
-    /** The days a rune or a card was drawn: every day is read for it, so its note doesn't wait. */
-    private fun findDrawn(r: Reading) {
-        val uri = prefs.vaultUri
-        if (r.divider.spirit == null || uri == null) return
-        lifecycleScope.launch {
-            val days = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).drawnDays(r.path, r.divider, LocalDate.now()) }.getOrNull() }
-            if (daysDrawn == r.path to days) return@launch
-            daysDrawn = r.path to days
-            if (shown === r) redraw(r)
-        }
-    }
-
-    /** The days together and the notes that speak of a person: every note is read for it, so theirs doesn't wait. */
-    private fun findPerson(r: Reading) {
-        val uri = prefs.vaultUri
-        if (r.divider.kind != "people" || r.parts == null || uri == null) return
-        lifecycleScope.launch {
-            val about = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).person(r.path, r.divider.folder, LocalDate.now()) }.getOrNull() }
-            if (aboutPerson == r.path to about) return@launch
-            aboutPerson = r.path to about
-            if (shown === r) redraw(r)
-        }
-    }
-
-    /** Every note is read for it too. */
-    private fun findLinksHere(r: Reading) {
-        val uri = prefs.vaultUri
-        if (r.parts == null || r.week != null || uri == null) return
-        lifecycleScope.launch {
-            val all = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).let { v -> v.linksHere(r.path).map { it to v.dayOf(it.note) } } }.getOrNull() } ?: return@launch
-            if (linksHere == r.path to all) return@launch
-            linksHere = r.path to all
-            if (shown === r) redraw(r)
-        }
-    }
-
     /** Opens a note from the one on the page, to come back to it at the same place. */
     private fun openFrom(path: String) = fromHome(path, here())
 
@@ -467,21 +423,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
 
     /** Opens the note of a title or of someone in the day, to come back to the day from. */
     private fun openFromDay(d: Day, item: String) = d.layout.note(d.date)?.let { follow(it, DayNote.link(item)) }
-
-    private fun linksOf(r: Reading): List<String> = (r.facts.flatMap { it.second.marks } + r.parts.orEmpty().flatMap { p -> p.marks.values.flatten() + p.tables.values.flatMap { it.marks } })
-        .filter { it.look == Look.LINK && !Rich.isWeb(it.link) }.map { it.link }.distinct()
-
-    /** The notes it links to that are here, for the list at its end: every folder is looked through, so the note doesn't wait. */
-    private fun findLinked(r: Reading) {
-        val uri = prefs.vaultUri ?: return
-        val key = r.path to linksOf(r)
-        if (key.second.isEmpty() || linked?.first == key) return
-        lifecycleScope.launch {
-            val all = withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).linked(r.path, key.second) }.getOrNull() } ?: return@launch
-            linked = key to all.filterNotNull().distinct().filter { it != r.path }
-            if (shown === r && linked?.second?.isNotEmpty() == true) redraw(r)
-        }
-    }
 
     override fun follow(note: String, link: String) {
         if (Rich.isWeb(link)) return openWeb(link)
@@ -733,7 +674,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 pageButtons = listOf(refreshButton(), barButton(R.drawable.ic_settings, words.settings) { settings() })
                 writeButtons = listOf(barButton(R.drawable.ic_time, words.pen.time) { writeTime() }, barButton(R.drawable.ic_attach, words.files.add) { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, barButton(R.drawable.ic_close, words.back) { stopWriting() }, barButton(R.drawable.ic_save, words.save) { save() }).onEach { it.visibility = View.GONE }
                 contents = barButton(R.drawable.ic_contents, words.pen.contents) { contents() }.apply { visibility = View.GONE }
-                more = barButton(R.drawable.ic_more, words.moves.more) { (shown as? Reading)?.let { noteMenu.show(it, whoOf(it)) } }.apply { visibility = View.GONE }
+                more = barButton(R.drawable.ic_more, words.moves.more) { (shown as? Reading)?.let { noteMenu.show(it, aboutNote.person(it)?.who) } }.apply { visibility = View.GONE }
                 for (b in listOf(plus, contents, more, pencil, toObsidian, glass) + pageButtons + writeButtons) addView(b, LinearLayout.LayoutParams(dp(48), dp(48)))
             })
             addView(paperSheet, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(dp(8), 0, dp(8), 0) })
@@ -871,7 +812,16 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (v is Writing) return writingPage(v)
         hideKeyboard()
         if (v is Notes) { v.drawn?.let { dayDrawn = it }; return dividerPage(v) }
-        if (v is Reading) return if (cooking) cookPage.show(v.path, v.recipe!!, syncedLists) else readingPage(v)
+        if (v is Reading) {
+            if (cooking) return cookPage.show(v.path, v.recipe!!, syncedLists)
+            readingPage.show(v)
+            if (noteBody.titles.size > 1) {
+                contents.visibility = View.VISIBLE
+                // On a narrow phone the app's name would be cut: the note has its own just below.
+                if (resources.configuration.screenWidthDp < 430) barTitle.text = ""
+            }
+            return
+        }
         if (v is Home) return homePage.show(v.today, v.day?.let { dayLine(it, v.layout.habits) }, v.home, v.pictures, v.layout, v.week)
         if (v is Inbox) return inboxPage.show(v)
         if (v is Finding) return findPage.show()
@@ -967,7 +917,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if ((v.health != null || v.spirit != null || v.area != null || !special.isNullOrEmpty()) && rest.any { it.folder == v.divider.folder }) heading(words.otherNotes)
         val facts = v.facts?.takeIf { special == null }
         val chosen = facts?.let { f -> filters(v.divider, f, words.fields.filter.latest) { c -> NoteFilters.left(rest, f, c, { it.path }, { it.name }).size } }
-        noteLists(v, rest) { some -> if (facts == null) some else NoteFilters.left(some, facts, chosen!!, { it.path }, { it.name }) }
+        noteLists(v, v.divider, rest) { some -> if (facts == null) some else NoteFilters.left(some, facts, chosen!!, { it.path }, { it.name }) }
         // Under the covers and the cards, which come first.
         if (special != null) limits(v.divider)
     }
@@ -1128,134 +1078,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         linksToWrite.clear()
         writer.setSelection(to)
     }
-
-    // --- Buttons to choose by ------------------------------------------------------------------------------------------------
-
-    /** Buttons to show only one thing of a page, the first for all. */
-    private fun choices(all: List<Pair<String?, String>>, now: String?, onPick: (String?) -> Unit) = page.addView(Flow(this, dp(8)).apply {
-        for ((key, name) in all) addView(text(name, 15f, if (key == now) paper else C.text).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(44)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            isSelected = key == now
-            taps(if (key == now) C.text else Color.TRANSPARENT, 22, if (key == now) null else edge) { onPick(key) }
-        })
-    }, column(16))
-
-    // --- The notes, listed ------------------------------------------------------------------------------------------------
-
-    /** [see]: the ones to show of a folder's, in their order. */
-    private fun noteLists(v: Notes, listed: List<DayVault.Listed>, see: (List<DayVault.Listed>) -> List<DayVault.Listed> = { it }) {
-        val folders = listed.groupBy { it.folder.removePrefix(v.divider.folder).trim('/') }
-        // The divider's own notes first, then its folders as they're numbered; the days', the latest first.
-        val order = folders.keys.sortedWith { a, b -> ScreenText.natural(a, b) }.let { all -> if (v.divider.kind == "calendar") all.filter { it.isEmpty() } + all.filter { it.isNotEmpty() }.reversed() else all }
-        for (folder in order) {
-            val notes = see(folders.getValue(folder).sortedWith(if (v.divider.kind == "calendar") compareByDescending { it.name } else compareByDescending<DayVault.Listed> { it.changed / 60_000 }.thenComparator { a, b -> ScreenText.natural(a.name, b.name) }))
-            if (notes.isEmpty()) continue
-            if (folder.isNotEmpty()) heading(folder.replace("/", " / "))
-            val all = folder in opened || notes.size <= FEW + 1
-            for (n in if (all) notes else notes.take(FEW)) page.addView(row(n.name) { openToRead(v.divider, n) }, column(if (n === notes[0]) 8 else 0))
-            if (!all) page.addView(row("${words.showAll} (${notes.size})", C.accent) { opened += folder; redraw(v) }, column())
-        }
-    }
-
-    private fun backTo(name: String) = page.addView(text("‹ ${place.from?.takeIf { !place.writing }?.let { when (it) { HOME -> words.home.home; INBOX -> words.area.inbox; FIND -> words.find.find; HABITS -> words.habits; else -> it.note?.substringAfterLast('/')?.dropLast(3) ?: words.today } } ?: name}", 15f, C.accent).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(48)
-        contentDescription = "${words.back}: $name"
-        taps(Color.TRANSPARENT, 8) { back() }
-    }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-
-    private fun readingPage(v: Reading) {
-        backTo(title(v.divider))
-        val name = v.path.substringAfterLast('/').dropLast(3)
-        val week = v.week?.takeIf { !noteMenu.isWhole(v) }
-        if (week != null) weekPage.title(week) { go(place.copy(note = it, down = 0)) } else title(name)
-        if (v.asked != null) noteMenu.asked(v.asked.first, v.asked.second)
-        if (v.parts == null) return if (v.moving) Unit else quiet(words.gone)
-        val area = if (v.asked == null) v.divider.areas.find { it.inInbox(v.path) } else null
-        if (v.inbox || area != null) page.addView(filing.pill(name) { if (area != null) filing.sort(v.path, area, ::back) else filing.note(v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
-        // A game of one day, played and still outside its system.
-        if (v.game?.date?.let { it < LocalDate.now() } == true && v.path.substringBeforeLast('/', "") == v.divider.folder)
-            page.addView(filing.pill(name) { filing.play(v.divider, v.path, ::back) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
-        week?.let { weekPage.show(v.path, it) }
-        val craft = v.craft
-        if (craft != null) page.addView(craftsPage.card(v.divider, craft.first, craft.second, whole = craft.first.state == "now", onOpen = null), column(10))
-        v.project?.let { page.addView(projectsPage.card(it, onOpen = null), column(10)) }
-        v.recipe?.let { recipesPage.top(it, name) { go(place.copy(cooking = true)) } }
-        linear?.let { l -> v.issue?.let { issuesPage.top(l, it) } }
-        if (v.photos.isNotEmpty() && v.recipe == null) page.addView(craftsPage.photos(v.photos), column(12))
-        // What a card says isn't said again.
-        val said = if (v.issue != null) Issues.KEYS.toList() else if (v.project != null) listOf("status", "category", "started", "finished") else if (craft != null) CRAFT_SAYS else v.recipe?.let { r ->
-            (if (r.photo != null) Recipes.KEYS.getValue("cover") else emptyList()) + if (Recipes.address(r.facts["source"].orEmpty()) != null) Recipes.KEYS.getValue("source") else emptyList()
-        }.orEmpty()
-        val own = v.fields.map { it.name }
-        if (craft == null) for ((name, value) in v.facts) if (name.lowercase() !in said && name !in own) page.addView(noteTop.fact(v, name, value), column(4))
-        noteTop.show(v, said, whoOf(v))
-        aboutPerson?.takeIf { it.first == v.path }?.second?.next?.let { next -> page.addView(text("🎂 " + words.birthday(next), 14f, soft), column(4)) }
-        if (v.parts.isEmpty()) quiet(words.emptyNote)
-        // A heading that only says the note's name again is left out.
-        // What is above the review is its title, with nothing said under it.
-        val mine = week?.rest?.dropWhile { it.level == 1 && it.lines.all(String::isBlank) }
-        if (mine?.isNotEmpty() == true) heading(words.week.mine)
-        noteBody.show(v.path, (mine ?: v.parts).mapIndexed { i, p -> if (i == 0 && DayNote.key(p.title) == DayNote.key(name)) p.copy(title = "") else p }, images = v.photos.isEmpty() || v.recipe != null, if (v.moving) null else { box, on ->
-            change { it.tick(v.path, box, on) }
-        })
-        if (noteBody.titles.size > 1) {
-            contents.visibility = View.VISIBLE
-            // On a narrow phone the app's name would be cut: the note has its own just below.
-            if (resources.configuration.screenWidthDp < 430) barTitle.text = ""
-        }
-        daysDrawn?.takeIf { it.first == v.path }?.second?.let { days ->
-            heading(words.spirit.daysDrawn + if (days.isEmpty()) "" else " (${days.size})")
-            if (days.isEmpty()) quiet(words.spirit.notDrawn)
-            some("drawn ${v.path}", days, 12, v) { all -> page.addView(Flow(this, dp(8)).apply { for (d in all) addView(dayPill(d, shortDay(d), longDay(d))) }, column(10)) }
-        }
-        aboutPerson?.takeIf { it.first == v.path }?.second?.let { p ->
-            if (p.tasks.isNotEmpty()) {
-                heading("${words.whoWith.toDo} (${p.tasks.size})")
-                for (t in p.tasks) tasksPage.line(t, dated = true, late = t.due != null && t.due < LocalDate.now().toString())
-            }
-            if (p.events.isNotEmpty()) {
-                heading(words.whoWith.next)
-                for (e in p.events) page.addView(eventRow(listOfNotNull(if (e.date == LocalDate.now()) words.today else e.date.format(DateTimeFormatter.ofPattern("d MMM", words.locale)).trimEnd('.'), e.start).joinToString(" "), e.title, WhoWith.names(e.who)?.let(words.whoWith.and), false), column(8))
-            }
-            if (p.days.isNotEmpty()) {
-                heading("${words.together} (${p.days.size})")
-                some("together ${v.path}", p.days, 12, v) { all -> page.addView(Flow(this, dp(8)).apply { for ((d, note) in all) addView(pill(shortDay(d), longDay(d)) { openFrom(note) }) }, column(10)) }
-            }
-            if (p.mentions.isNotEmpty()) {
-                heading(words.speaksOf)
-                some("speaks ${v.path}", p.mentions, 8, v) { few -> for (n in few) {
-                    val title = n.substringAfterLast('/').dropLast(3)
-                    val section = dividers.filter { it.folder.isNotEmpty() && n.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length }?.let(::title)
-                    page.addView(if (section == null) row(title) { openFrom(n) } else noteRow(section, title) { openFrom(n) }, column())
-                } }
-            }
-        }
-        if (week == null) linked?.takeIf { it.first == v.path to linksOf(v) && it.second.isNotEmpty() }?.second?.let { all ->
-            heading(words.link.linked)
-            some("linked ${v.path}", all, 8, v) { few -> for (n in few) page.addView(row(n.substringAfterLast('/').dropLast(3), C.accent) { follow(v.path, n) }, column()) }
-        }
-        // A person's note says it its own way, and a rune's its days.
-        if (week == null && aboutPerson?.takeIf { it.first == v.path }?.second == null) linksHere?.takeIf { it.first == v.path }?.second?.let { all ->
-            val drawn = daysDrawn?.takeIf { it.first == v.path }?.second.orEmpty()
-            val here = all.filter { (_, day) -> day == null || day !in drawn }.map { it.first }
-            if (here.isEmpty()) return@let
-            heading("${words.link.here} (${here.size})")
-            some("here ${v.path}", here, 8, v) { few -> for (n in few) {
-                val name = n.note.substringAfterLast('/').dropLast(3)
-                val section = dividers.filter { it.folder.isNotEmpty() && n.note.startsWith("${it.folder}/") }.maxByOrNull { it.folder.length }?.let(::title)
-                page.addView((if (section == null) row(name) { openFrom(n.note) } else noteRow(section, name) { openFrom(n.note) }).also { r ->
-                    if (n.says.isNotEmpty()) (r as? LinearLayout)?.addView(text(n.says, 14f, soft).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END })
-                }, column())
-            } }
-        }
-        (v.closed?.let(words.closed::getValue) ?: words.oddNote.takeIf { v.odd })?.let { page.addView(text(it, 14f, soft), column(20)) }
-    }
-
-    /** The person a note is of, once the vault said it. */
-    private fun whoOf(v: Reading) = aboutPerson?.takeIf { it.first == v.path }?.second?.who
 
     private var undo: View? = null
 
@@ -1648,16 +1470,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         taps(Color.TRANSPARENT, 8) { askWho(e.title, null, e.with, e.key in d.layout.eventsWho.repeats) { to -> change { it.changeDay(d.date) { t -> DayNote.withWho(t, e.key, to) } } } }
     }
 
-    private fun eventRow(time: String, title: String, below: String?, over: Boolean) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(text(time.replace("–", "–\u200B"), 14f, soft).apply { setPadding(0, dp(1), 0, 0) }, LinearLayout.LayoutParams(dp(104), WRAP_CONTENT))
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text(title, 16f, if (over) soft else C.text).apply { if (over) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
-            below?.let { addView(text(it, 13f, soft)) }
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-    }
-
     private fun task(d: Day, t: DayTask, /** What its list says of it now. */ says: DayTask): View {
         val l = d.listed[t.id]
         val due = says.due?.let { l?.due?.let { day -> runCatching { LocalDate.parse(day) }.getOrNull() } ?: TaskPage.written(it, d.date) }?.takeIf { it < d.date }
@@ -1821,9 +1633,5 @@ internal class MainActivity : ComponentActivity(), Notebook {
         const val STATE_PLACE = "place"
         const val STATE_PHOTO = "photo"
         const val STATE_OPENED = "opened"
-        /** How many of a folder's notes show before "Show all". */
-        const val FEW = 6
-        /** What a craft project's card says of its note's properties. */
-        val CRAFT_SAYS = listOf("status", "craft", "tools", "materials", "for", "started", "finished", "pattern")
     }
 }
