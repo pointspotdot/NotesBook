@@ -2,7 +2,6 @@
 package os.notesbook.health
 
 import android.app.AlertDialog
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
@@ -25,10 +24,7 @@ import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
-import androidx.core.content.FileProvider
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -77,7 +73,6 @@ import os.notesbook.health.log.Shelf
 import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
-import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -176,7 +171,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         ReadingPage(this, noteBody, noteTop, noteMenu, aboutNote, filing, weekPage, craftsPage, projectsPage, recipesPage, issuesPage, tasksPage, { linear }, ::openFrom, ::dayPill)
     }
     private val noteMenu by lazy {
-        NoteMenu(this, noteTop, addPhoto = { attach(it.path, if (it.craft != null) Goes.PHOTOS else Goes.END, file = false) }, addFile = { attach(it.path, Goes.END, photo = false) },
+        NoteMenu(this, noteTop, addPhoto = { attachments.ask(it.path, if (it.craft != null) Goes.PHOTOS else Goes.END, file = false) }, addFile = { attachments.ask(it.path, Goes.END, photo = false) },
             askFacts = { peoplePage.askFacts(it) }, pickOracle = { v, system -> gamesPage.pickOracle(v.divider, v.path, system) })
     }
     private val noteTop by lazy { NoteTop(this) { peoplePage.askFacts(it) } }
@@ -189,7 +184,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val topBar: TopBar by lazy {
         TopBar(this, BarTaps(add = ::add, contents = ::contents, more = { (shown as? Reading)?.let { noteMenu.show(it, aboutNote.person(it)?.who) } }, write = ::write, toObsidian = { noteShown()?.let(::openNote) },
             find = ::find, refresh = { lifecycleScope.launch { shown = null; load() } }, settings = ::settings,
-            time = { writingPage.writeTime() }, attach = { noteBeingWritten()?.let { attach(it, Goes.TEXT) } }, stop = { writingPage.stop() }, save = { writingPage.save() }))
+            time = { writingPage.writeTime() }, attach = { attachments.noteBeingWritten()?.let { attachments.ask(it, Goes.TEXT) } }, stop = { writingPage.stop() }, save = { writingPage.save() }))
     }
     private val sectionTabs by lazy { SectionTabs(this, { waits }, { paperScroll.smoothScrollTo(0, 0) }, ::find) { help() } }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
@@ -208,12 +203,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     override val opened = mutableSetOf<String>()
     override var onlyKind: String? = null
     override var lookFor = ""
-    /** The note a photo or a file is being chosen for, and where in it: the camera may close this app meanwhile. */
-    private var photoFor: String? = null
-    private var photoGoes = Goes.END
-    private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { took -> if (took) keep(cameraUri(), photo = true) else cameraFile().delete() }
-    private val gallery = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { photo -> keep(photo, photo = true) } }
-    private val anyFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { file -> keep(file, photo = false) } }
+    /** Made with the notebook, not when first used: what the camera gives may come as soon as the app is back. */
+    private val attachments: Attachments = Attachments(this, this, { writingPage }, { writer }) { shown = null; load() }
     override var cardOrder: List<String> = emptyList()
     /** Rows tapped that aren't in their note yet, and how many were tapped in all. */
     private var stepping = 0
@@ -269,7 +260,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         savedInstanceState?.getStringArray(STATE_PLACE)?.let { place = Place(it[0], it[1], it[2] == "writing", it[3] != null, cooking = it[2] == "cooking", from = when (val from = it.getOrNull(4)) { null -> null; "home" -> HOME; "inbox" -> INBOX; "find" -> FIND; "habits" -> HABITS; "today" -> Place(); else -> Place(from.substringBefore('/', ""), from) }); findPage.asked = it.getOrNull(5).orEmpty() }
         // The screen turned, or went dark: what was open stays open.
         savedInstanceState?.getStringArrayList(STATE_OPENED)?.let(opened::addAll)
-        savedInstanceState?.getStringArray(STATE_PHOTO)?.let { photoFor = it[0]; photoGoes = Goes.valueOf(it[1] ?: "END"); writingPage.at = it[2]?.toInt() ?: -1 }
+        savedInstanceState?.let(attachments::restore)
         // Closed while a note was being written: it goes on from there.
         if (savedInstanceState == null) Drafts.read(this)?.let { place = Place(it.folder, it.note, writing = true, text = it.day); say(words.draftBack) }
         if (savedInstanceState == null && intent?.action == Help.SHOW && !place.writing) place = HELP
@@ -298,7 +289,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(STATE_OPENED, ArrayList(opened))
-        outState.putStringArray(STATE_PHOTO, arrayOf(photoFor, photoGoes.name, "${writingPage.at}"))
+        attachments.saveTo(outState)
         outState.putStringArray(STATE_PLACE, arrayOf(place.folder, place.note, if (place.writing) "writing" else if (place.cooking) "cooking" else null, if (place.text) "text" else null, when (place.from) { null -> null; HOME -> "home"; INBOX -> "inbox"; FIND -> "find"; HABITS -> "habits"; else -> place.from?.note ?: "today" }, findPage.asked))
     }
 
@@ -627,7 +618,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         penBar.showIf(writing)
         paperScroll.showIf(!writing)
         writer.showIf(writing)
-        if (v is Writing) return writingPage.show(v, photoFor)
+        if (v is Writing) return writingPage.show(v, attachments.noteFor)
         writingPage.hideKeyboard()
         if (v is Notes) { v.drawn?.let { habitChips.drawn = it }; return dividerPage(v) }
         if (v is Reading) {
@@ -768,72 +759,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         dividers.filter { it.folder.isNotEmpty() && note?.startsWith("${it.folder}/") == true }.maxByOrNull { it.folder.length }?.let { go(Place(it.folder, note)) }
     }
 
-    // The phone's own camera and gallery give the photo: this app asks for access to neither.
-    private fun cameraFile() = File(cacheDir, "photos").apply { mkdirs() }.resolve("photo.jpg")
-    private fun cameraUri(): Uri = FileProvider.getUriForFile(this, "$packageName.photos", cameraFile())
-
-    /** Where a photo or a file goes: a project's Photos, the end of a note, or where it's being written. */
-    private enum class Goes { PHOTOS, END, TEXT }
-
-    override fun askPhoto(note: String) = attach(note, Goes.PHOTOS, file = false)
-
-    private fun attach(note: String, goes: Goes, photo: Boolean = true, file: Boolean = true) {
-        val what = listOfNotNull(
-            if (photo) words.takePhoto to { camera.launch(cameraUri()) } else null,
-            if (photo) words.choosePhoto to { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } else null,
-            if (file) words.files.chooseFile to { anyFile.launch(arrayOf("*/*")) } else null,
-        )
-        fun go(i: Int) {
-            photoFor = note
-            photoGoes = goes
-            writingPage.at = if (goes == Goes.TEXT) writer.selectionEnd else -1
-            try { what[i].second() } catch (e: ActivityNotFoundException) { say(if (photo && i == 0) words.noCamera else words.files.noApp) }
-        }
-        if (what.size == 1) return go(0)
-        AlertDialog.Builder(this).setTitle(note.substringAfterLast('/').dropLast(3)).setItems(what.map { it.first }.toTypedArray()) { _, i -> go(i) }.setNegativeButton(words.cancel, null).create().asPaper()
-    }
-
-    /** The note on the screen while it's written, also while it's still being read again after the camera. */
-    private fun noteBeingWritten() = place.note?.takeIf { place.writing }
-
-    private fun keep(from: Uri, photo: Boolean) {
-        val note = photoFor ?: return
-        val uri = prefs.vaultUri ?: return
-        val goes = photoGoes
-        val pt = isPt()
-        val f = words.files
-        say(if (photo) words.savingPhoto else f.saving)
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val vault = DayVault(this@MainActivity, uri)
-                    when (goes) {
-                        Goes.PHOTOS -> { vault.addPhoto(note, from, pt); null }
-                        Goes.END -> { vault.attach(note, from, photo); null }
-                        Goes.TEXT -> vault.keepBeside(note, from, photo)
-                    }
-                }.onSuccess { if (photo) cameraFile().delete() }
-            }.onFailure { why ->
-                val said = when (why) { is DayVault.NoSuchNote -> words.gone; is Refused -> words.refused.getValue(why.why); else -> why.message }
-                // A photo just taken is nowhere else yet: it isn't let go without asking.
-                if (photo) AlertDialog.Builder(this@MainActivity).setMessage("${words.photoNotSaved}: $said")
-                    .setPositiveButton(words.tryAgain) { _, _ -> keep(from, photo = true) }.setNegativeButton(words.discard) { _, _ -> cameraFile().delete() }.setCancelable(false).create().asPaper()
-                else say(if (why is Refused) said.orEmpty() else "${f.notSaved}: $said")
-            }.onSuccess { link ->
-                photoFor = null
-                if (link != null && noteBeingWritten() == note) {
-                    writingPage.links += link
-                    if ((shown as? Writing)?.path == note) writingPage.writeLinks(writer.selectionEnd)
-                } else {
-                    // The writing ended meanwhile: it goes to the note's end.
-                    if (link != null) withContext(Dispatchers.IO) { runCatching { DayVault(this@MainActivity, uri).changeNote(note) { Attached.atEnd(it, link) } } }.onFailure { return@launch sayWhy(it) }
-                    shown = null
-                    load()
-                }
-                say(if (photo) words.photoSaved else f.saved)
-            }
-        }
-    }
+    override fun askPhoto(note: String) = attachments.ask(note, Goes.PHOTOS, file = false)
 
     private var undo: View? = null
 
@@ -931,7 +857,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         /** How long a deleted note can be brought back with a tap. */
         const val UNDO_FOR = 15_000L
         const val STATE_PLACE = "place"
-        const val STATE_PHOTO = "photo"
         const val STATE_OPENED = "opened"
     }
 }
