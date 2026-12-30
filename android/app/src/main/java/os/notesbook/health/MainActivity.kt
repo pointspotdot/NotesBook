@@ -117,12 +117,8 @@ import os.notesbook.health.log.HealthMonth
 import os.notesbook.health.log.Appointment
 import os.notesbook.health.log.HealthNotes
 import os.notesbook.health.log.HealthPage
-import os.notesbook.health.log.PlanWorkout
-import os.notesbook.health.log.Course
-import os.notesbook.health.log.HowItWent
 import os.notesbook.health.log.Medication
 import os.notesbook.health.log.MonthNote
-import os.notesbook.health.log.LoggedWorkout
 import os.notesbook.health.log.Project
 import os.notesbook.health.log.Drawn
 import os.notesbook.health.log.ListTask
@@ -246,6 +242,8 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
     private val typed by lazy { TypedBoxes(this) }
+    private val cycle by lazy { Cycle(this) }
+    private val training by lazy { Training(this, typed) }
     private val spiritualPage by lazy { SpiritualPage(this, typed, ::dayPill) }
     private val areasPage by lazy { AreasPage(this, filing) { list ->
         go(dividers.find { it.kind == "tasks" }?.let { Place(it.folder) } ?: Place())
@@ -1031,21 +1029,21 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
         heading(words.lastWeek)
         val at = healthDay?.takeIf { d -> h.week.any { it.date == d } } ?: v.today
-        weekBars(v, words.steps, h, h.steps, at, { it.steps?.toDouble() }, ::whole)
-        weekBars(v, words.sleep, h, h.sleep, at, { it.sleep }, ::tenths)
+        weekBars(v, words.steps, h, h.steps, at, { it.steps?.toDouble() }, words::whole)
+        weekBars(v, words.sleep, h, h.sleep, at, { it.sleep }, words::tenths)
         h.week.find { it.date == at }?.let { d ->
-            page.addView(text("${capital(longDay(d.date))}: ${healthSaid(d)}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(10))
+            page.addView(text("${capital(longDay(d.date))}: ${words.healthSaid(d)}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(10))
         }
         if (h.week.any { it.workouts.isNotEmpty() }) page.addView(text("● ${words.aWorkout}", 13f, soft), column(4))
 
         healthHabits(h)
-        h.course?.let(::cycle)
-        plan(v, h)
+        h.course?.let(cycle::show)
+        training.plan(v, v.divider, h)
 
         val m = h.month
         page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(10)))
         monthTop(m.month, YearMonth.now()) { goToMonth(v.divider.folder, it) }
-        fun sum(n: Int, minutes: Int) = listOfNotNull(words.workoutsCount(n), minutes.takeIf { it > 0 }?.let(::lasting)).joinToString(" · ")
+        fun sum(n: Int, minutes: Int) = listOfNotNull(words.workoutsCount(n), minutes.takeIf { it > 0 }?.let(words::lasting)).joinToString(" · ")
         page.addView(text(sum(m.sessions, m.minutes), 17f, face = Typeface.DEFAULT_BOLD), column(4))
         page.addView(text("${capital(m.month.minusMonths(1).format(DateTimeFormatter.ofPattern("LLLL", words.locale)))}: ${sum(m.before, m.minutesBefore)}", 14f, soft), column(2))
         healthDays(v, m)
@@ -1055,7 +1053,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         else if (!m.log) quiet(words.noLog)
         val key = "workouts-${m.month}"
         val some = if (key in opened || m.workouts.size <= WORKOUTS + 1) m.workouts else m.workouts.take(WORKOUTS)
-        for (w in some) page.addView(workoutCard(w, m.log, h), column(10))
+        for (w in some) page.addView(training.card(w, m.log, h), column(10))
         if (some.size < m.workouts.size) page.addView(row("${words.showAll} (${m.workouts.size})", C.accent) { opened += key; redraw(v) }, column())
         h.goals?.let { g ->
             heading(words.goals)
@@ -1092,150 +1090,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }, column(4))
     }
 
-    /** Where the cycle is, and the last periods: only what is written. */
-    private fun cycle(c: Course) {
-        val w = words.course
-        heading(w.cycle)
-        if (c.day != null) {
-            page.addView(text(c.periodDay?.let(w.periodDay) ?: w.cycleDay(c.day), 17f, face = Typeface.DEFAULT_BOLD), column(6))
-            c.next?.let { next ->
-                val late = java.time.temporal.ChronoUnit.DAYS.between(next, LocalDate.now()).toInt()
-                page.addView(text(capital(w.next(shortDay(next))) + if (late > 0) " (${w.late(late)})" else "", 15f, soft), column(1))
-            }
-            if (c.length != null) page.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                for (i in 1..maxOf(c.length, c.day)) addView(View(this@MainActivity).apply {
-                    background = shape(if (i <= c.bleeding) ink(0xC2456F, 0xDC6B91) else ink(0xE5DDCD, 0x3C3C45), 3, if (i == c.day) C.text else null)
-                }, LinearLayout.LayoutParams(0, dp(18), 1f).apply { marginEnd = dp(1) })
-            }, column(10))
-        }
-        if (c.periods.isEmpty()) {
-            quiet(w.none)
-            if (c.phoneHasNone) page.addView(text(w.phoneHasNone, 14f, soft), column(4))
-        }
-        else page.addView(text("${w.lastOnes}: " + (c.periods.map { if (it.start == it.end) shortDay(it.start) else "${shortDay(it.start)} – ${shortDay(it.end)}" } + listOfNotNull(c.length?.let(w.about))).joinToString(" · "), 14f, soft), column(8))
-        if (c.length == null) page.addView(text(w.needTwo, 14f, soft), column(4))
-        fun went(x: HowItWent?) = listOfNotNull(x?.sleep?.let { w.sleepIs(tenths(it)) }, x?.energy?.let { w.energyIs(java.text.NumberFormat.getInstance(words.locale).format(it)) }).joinToString(" · ")
-        // Only with both to look at: one alone says nothing.
-        if (went(c.during).isNotEmpty() && went(c.others).isNotEmpty()) for ((name, x) in listOf(w.during to c.during, w.others to c.others)) {
-            page.addView(text(name, 14f, soft), column(8))
-            page.addView(text(capital(went(x)), 15f), column(1))
-        }
-        if (c.writes) page.addView(Flow(this, dp(8)).apply { addView(pill(w.addPeriod, w.addPeriod, ::askPeriod)) }, column(10))
-        else page.addView(text(w.chooseProperty, 14f, soft), column(6))
-    }
-
-    private fun askPeriod() {
-        val w = words.course
-        val today = LocalDate.now()
-        var from = today
-        var to = today
-        val what = choice(w.hadIt)
-        val dialog = AlertDialog.Builder(this).setTitle(w.cycle).setView(ScrollView(this).apply {
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(22), dp(8), dp(22), 0)
-                addView(what, column())
-                addView(text(w.firstDay, 13f, soft), column(8))
-                addView(dayPicker(from, today) { from = it }, column(2))
-                addView(text(w.lastDay, 13f, soft), column(10))
-                addView(dayPicker(to, today) { to = it }, column(2))
-            })
-        }).setPositiveButton(words.save) { _, _ -> change { it.period(from, to, what.checkedRadioButtonId == 1, LocalDate.now()) } }.setNegativeButton(words.cancel, null).create()
-        dialog.asPaper()
-    }
-
-    /** The training plan: today's workout open, the others with a tap. What was written there without being one shows as it is. */
-    private fun plan(v: Notes, h: HealthPage) {
-        val w = words.course
-        val today = LocalDate.now()
-        heading(w.plan)
-        if (h.plan.isEmpty()) for (l in h.routine?.words.orEmpty()) page.addView(text("•  ${DayNote.plain(l)}", 16f), column(6))
-        else page.addView(text(listOfNotNull(h.block, w.doneOf(h.plan.count { it.done != null }, h.plan.size)).joinToString(" · "), 14f, soft), column(4))
-        for ((i, p) in h.plan.withIndex()) {
-            val x = p.workout
-            val now = today.dayOfWeek.value % 7 in x.days && p.done == null
-            // Turned by hand, it's the other way round.
-            val key = "plan-$i ${x.name} $now"
-            val open = now != (key in opened)
-            page.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background = shape(Color.TRANSPARENT, 10, line)
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    minimumHeight = dp(56)
-                    setPadding(dp(12), dp(8), dp(12), dp(8))
-                    val days = x.days.joinToString(", ") { weekday(it) }.ifEmpty { w.anyDay }
-                    val done = p.done?.let { d -> listOfNotNull(w.doneOn(weekday(d.dayOfWeek.value % 7)), p.energy?.let { "${words.energy.lowercase(words.locale)} $it/5" }).joinToString(" · ") }
-                    contentDescription = listOfNotNull(x.name, days, done, if (open) words.unfolded else words.folded).joinToString(", ")
-                    taps(Color.TRANSPARENT, 10) { if (!opened.remove(key)) opened += key; redraw(v) }
-                    addView(text(if (p.done != null) "✓" else "○", 18f, if (p.done != null) C.ok else soft, Typeface.DEFAULT_BOLD), LinearLayout.LayoutParams(dp(28), WRAP_CONTENT))
-                    addView(LinearLayout(this@MainActivity).apply {
-                        orientation = LinearLayout.VERTICAL
-                        addView(text(x.name, 16f, face = Typeface.DEFAULT_BOLD))
-                        addView(text(listOfNotNull(capital(days), done).joinToString(" · "), 13f, soft))
-                    }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                    addView(text(if (open) "▾" else "▸", 16f, soft))
-                }, column())
-                if (open) addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(40), 0, dp(12), dp(12))
-                    if (x.exercises.isEmpty()) addView(text(w.noExercises, 15f, soft))
-                    for (e in x.exercises) addView(text(DayNote.plain(e), 16f), column(4))
-                    addView(Flow(this@MainActivity, dp(8)).apply {
-                        val note = h.routine!!.note
-                        if (p.done != today) addView(pill(w.didIt, "${w.didIt}: ${x.name}") { change { it.planDone(note, x.name, LocalDate.now()) } }.apply {
-                            if (now) { setTextColor(C.onAccent); typeface = Typeface.DEFAULT_BOLD; background = shape(C.accent, 22) }
-                        })
-                        addView(pill(w.change, "${w.change}: ${x.name}") { askWorkout(v.divider, note, x, i) })
-                        addView(pill(w.takeOut, "${w.takeOut}: ${x.name}") {
-                            AlertDialog.Builder(this@MainActivity).setMessage(w.takeOutAsk(x.name)).setPositiveButton(w.takeOut) { _, _ -> change { it.changePlan(v.divider, note, null, i, x.name) } }.setNegativeButton(words.cancel, null).create().asPaper()
-                        })
-                    }, column(12))
-                }, column())
-            }, column(8))
-        }
-        page.addView(Flow(this, dp(8)).apply { 
-            addView(pill(w.addWorkout, w.addWorkout) { askWorkout(v.divider, h.routine?.note, null, null) })
-            // A plan in blocks: the next one starts after saying what happens to this one.
-            h.nextBlock?.let { next ->
-                val note = h.routine!!.note
-                addView(pill(w.nextBlock, "${w.nextBlock}: $next") {
-                    AlertDialog.Builder(this@MainActivity).setMessage(w.nextBlockSays(next)).setPositiveButton(w.startBlock) { _, _ -> change { it.startBlock(note, next, LocalDate.now()) } }.setNegativeButton(words.cancel, null).create().asPaper()
-                })
-            }
-        }, column(12))
-        h.routine?.let { r -> page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(r.note, 0)) }, column(2)) }
-    }
-
-    /** A day of the week by its number, 0 Sunday: "segunda", without its "-feira". */
-    private fun weekday(n: Int) = java.time.DayOfWeek.of(if (n == 0) 7 else n).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, words.locale).removeSuffix("-feira")
-
-    private fun askWorkout(d: Divider, note: String?, old: PlanWorkout?, at: Int?) {
-        val w = words.course
-        val name = field().apply { hint = w.name; setText(old?.name.orEmpty()); setSelection(text.length) }
-        val boxes = listOf(1, 2, 3, 4, 5, 6, 0).map { n -> n to CheckBox(this).apply { text = weekday(n).take(3); contentDescription = weekday(n); textSize = 15f; minHeight = dp(44); isChecked = old?.days.orEmpty().contains(n) } }
-        val exercises = field().apply {
-            isSingleLine = false
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            minLines = 4
-            hint = w.exercises
-            setText(old?.exercises.orEmpty().joinToString("\n"))
-        }
-        val below = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text(w.planDays, 13f, soft), column(4))
-            addView(Flow(this@MainActivity, dp(8)).apply { for ((_, b) in boxes) addView(b) }, column(2))
-            addView(exercises, column(8))
-        }
-        ask(w.plan, null, name, below, { name.text.isNotBlank().also { if (!it) name.error = w.name } }) {
-            val to = PlanWorkout(boxes.filter { it.second.isChecked }.map { it.first }, name.text.toString(), exercises.text.toString().lines())
-            change { it.changePlan(d, note, to, at, old?.name.orEmpty()) }
-        }
-    }
-
     /** The month's days, each with its workouts as dots, its steps and its sleep. A tap says one in full, and leads to its note. */
     private fun healthDays(v: Notes, m: HealthMonth) {
         val known = m.days.associateBy { it.date }
@@ -1244,7 +1098,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         monthWeeks(m.month, 76, under = { days ->
             // What the day says goes under its week, where it was tapped.
             if (at != null && at in days) {
-                page.addView(text("${capital(longDay(at))}: ${healthSaid(known.getValue(at))}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(8))
+                page.addView(text("${capital(longDay(at))}: ${words.healthSaid(known.getValue(at))}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(8))
                 m.notes[at]?.let { note -> page.addView(row(words.openDay, C.accent) { openFrom(note) }, column()) }
             }
         }) { date ->
@@ -1258,9 +1112,9 @@ internal class MainActivity : ComponentActivity(), Notebook {
                 add("${date.dayOfMonth}", 15f, if (d != null) C.text else soft, if (date == today) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
                 if (d == null) return@apply
                 add("●".repeat(minOf(d.workouts.size, 3)) + if (d.period) "🩸" else "", 9f)
-                add(d.steps?.let { whole(it.toDouble()) }.orEmpty(), 11f, C.text)
-                add(d.sleep?.let(::tenths).orEmpty(), 11f)
-                contentDescription = listOfNotNull(longDay(date), words.today.takeIf { date == today }, healthSaid(d)).joinToString(", ")
+                add(d.steps?.let { words.whole(it.toDouble()) }.orEmpty(), 11f, C.text)
+                add(d.sleep?.let(words::tenths).orEmpty(), 11f)
+                contentDescription = listOfNotNull(longDay(date), words.today.takeIf { date == today }, words.healthSaid(d)).joinToString(", ")
                 taps(if (date == at) ColorUtils.blendARGB(paper, sectionColour(v), 0.35f) else Color.TRANSPARENT, 8, if (date == today) C.accent else null) { monthDay = date.takeIf { it != monthDay }; redraw(v) }
             }
         }
@@ -1268,13 +1122,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     }
 
     private fun sectionColour(v: Notes) = colourOf(v.divider.folder) ?: C.accent
-
-    private fun whole(n: Double) = java.text.NumberFormat.getIntegerInstance(words.locale).format(Math.round(n))
-    private fun tenths(n: Double) = java.text.NumberFormat.getInstance(words.locale).apply { maximumFractionDigits = 1 }.format(n) + " h"
-    private fun lasting(minutes: Int) = listOfNotNull((minutes / 60).takeIf { it > 0 }?.let { "$it h" }, (minutes % 60).takeIf { it > 0 }?.let { "$it min" }).joinToString(" ")
-    private fun healthSaid(d: HealthDay) = listOfNotNull(
-        "${words.steps} ${d.steps?.let { whole(it.toDouble()) } ?: words.notRecorded}", "${words.sleep} ${d.sleep?.let(::tenths) ?: words.notRecorded}",
-    ).plus(d.workouts).plus(listOfNotNull(words.period.takeIf { d.period })).joinToString(" · ")
 
     /** Seven days as bars, with the habit's own marks as lines. A day with nothing recorded is empty, not zero. */
     private fun weekBars(v: Notes, name: String, h: HealthPage, marks: List<Pair<String, Double>>, at: LocalDate, valueOf: (HealthDay) -> Double?, says: (Double) -> String) {
@@ -1298,7 +1145,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
                     val value = valueOf(d)
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
-                    contentDescription = "${longDay(d.date)}: ${healthSaid(d)}"
+                    contentDescription = "${longDay(d.date)}: ${words.healthSaid(d)}"
                     val chosen = d.date == at
                     taps(Color.TRANSPARENT, 8) { healthDay = d.date; redraw(v) }
                     addView(LinearLayout(this@MainActivity).apply {
@@ -1317,49 +1164,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }, column(6))
         if (marks.isNotEmpty()) page.addView(text("— " + marks.joinToString(" · ") { "${it.first} ${says(it.second)}" }, 13f, soft), column(2))
     }
-
-    /** A workout, with how much energy there was for it and how it went, when there is a log to write that in. */
-    private fun workoutCard(w: LoggedWorkout, log: Boolean, h: HealthPage) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), dp(12), dp(12), dp(12))
-        background = shape(Color.TRANSPARENT, 10, line)
-        val day = capital(w.date.format(DateTimeFormatter.ofPattern("EEE, d MMM", words.locale)).replace(".", ""))
-        addView(text(day, 13f, soft))
-        addView(text(w.title.ifEmpty { words.aWorkout }, 17f, face = Typeface.create("serif", Typeface.BOLD)), column(1))
-        if (!log) return@apply
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(text(words.energy, 15f, soft), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            for (n in 1..5) addView(text("$n", 16f, if (n <= (w.energy ?: 0)) C.onAccent else C.text, Typeface.DEFAULT_BOLD).apply {
-                gravity = Gravity.CENTER
-                contentDescription = "${words.energy} $n/5"
-                isSelected = n == w.energy
-                // The same one again takes it out.
-                taps(if (n <= (w.energy ?: 0)) C.accent else Color.TRANSPARENT, 22, if (n <= (w.energy ?: 0)) null else edge) { changeWorkout(w, energy = if (n == w.energy) 0 else n) }
-            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(6) })
-        }, column(8))
-        joins(w, h)?.let { addView(it, column(10)) }
-        addView(typed.box("${w.date} ${w.n ?: 0}", words.howItWent, w.words, true) { v, says -> v.changeWorkout(w.date, w.n ?: 0, null, says, w.words, LocalDate.now()) }, column(10))
-    }
-
-    /** What was recorded and a workout of the plan, as one entry of the log: a button to join them, or to change that. */
-    private fun joins(w: LoggedWorkout, h: HealthPage): View? {
-        val note = h.routine?.note ?: return null
-        val names = h.plan.map { it.workout.name }
-        val c = words.course
-        fun join(name: String?) = change { it.joinPlan(note, w, name, LocalDate.now()) }
-        // A workout of the plan written by itself, on a day this app recorded too.
-        w.beside?.let { record -> return names.find { it.equals(w.title, ignoreCase = true) }?.let { own -> pill(c.joinRecord(record), c.joinRecord(record)) { join(own) } } }
-        if (w.record == null || (names.isEmpty() && w.plan == null)) return null
-        val choices = names.filter { it != w.plan }.map { it to it } + listOfNotNull(w.plan?.let { null to c.notJoined })
-        val says = w.plan?.let { "${c.joinedTo}: $it" } ?: c.joinPlan
-        return pill(says, "$says, ${w.title}") {
-            AlertDialog.Builder(this).setTitle(c.joinedTo).setItems(choices.map { it.second }.toTypedArray()) { _, i -> join(choices[i].first) }.setNegativeButton(words.cancel, null).create().asPaper()
-        }
-    }
-
-    private fun changeWorkout(w: LoggedWorkout, energy: Int) = change { it.changeWorkout(w.date, w.n ?: 0, energy, null, w.words, LocalDate.now()) }
 
     /** What is written once a month: the measurements and how it felt. */
     private fun monthNote(v: Notes, month: YearMonth, own: MonthNote) {
@@ -2170,22 +1974,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }
         box.addView(row(words.emptyNew, C.accent) { dialog.dismiss(); plainNote(d) }, column(14))
         dialog.asPaper()
-    }
-
-    /** A day to choose, on a button that says it. */
-    private fun dayPicker(first: LocalDate, last: LocalDate? = null, onPick: (LocalDate) -> Unit): View {
-        var date = first
-        fun said() = "${words.day}: ${longDay(date)}"
-        return text(said(), 16f).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(48)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            taps(Color.TRANSPARENT, 8, edge) {
-                DatePickerDialog(this@MainActivity, { _, y, month, dayOfMonth -> date = LocalDate.of(y, month + 1, dayOfMonth); onPick(date); text = said() }, date.year, date.monthValue - 1, date.dayOfMonth).apply {
-                    if (last != null) datePicker.maxDate = last.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-                }.show()
-            }
-        }
     }
 
     /** An hour to choose, on a button that says it; none is the whole day, and so is taking it out again. */
