@@ -45,14 +45,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import os.notesbook.health.log.NoteFilters
 import os.notesbook.health.log.Facts
-import os.notesbook.health.log.Chosen
 import os.notesbook.health.log.Attached
 import os.notesbook.health.log.Recipes
 import os.notesbook.health.log.AllRecipes
 import os.notesbook.health.log.DayHabit
 import os.notesbook.health.log.AreaPage
-import os.notesbook.health.log.Sheet
-import os.notesbook.health.log.Sheets
 import os.notesbook.health.log.SheetsPage
 import os.notesbook.health.log.Search
 import os.notesbook.health.log.Glance
@@ -84,7 +81,6 @@ import os.notesbook.health.log.SpiritPage
 import os.notesbook.health.log.TaskPage
 import os.notesbook.health.log.Title
 import java.io.File
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -202,6 +198,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val habitChips by lazy { HabitChips(this, ::here) }
     private val dayMedia by lazy { DayMedia(this) }
     private val dayPage by lazy { DayPage(this, habitChips, dayMedia, noteBody, tasksPage, { allTabs().first { it.to == Place() }.colour }, ::write) }
+    private val sheetsPage by lazy { SheetsSectionPage(this) }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
@@ -852,7 +849,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.games?.let { gamesPage.show(v.divider, it) }
         v.spirit?.let { spiritualPage.show(v, v.divider, it, v.pictures, v.today, v.day?.let { day -> { habit -> habitChips.alone(day, habit) } }) }
         v.area?.let { areasPage.show(v, v.divider, it, v.notes) }
-        v.sheets?.let { sheets(v, it) }
+        v.sheets?.let { sheetsPage.show(v.divider, it, v.facts, v.notes) }
         v.health?.let { h ->
             val mine = v.day?.let { d -> d.layout.habits.filter { it.property in d.layout.health?.habits.orEmpty() && it.type != "text" }.map { habitChips.chip(d, it) } }
             healthPage.show(v, v.divider, h, v.today, mine.orEmpty())
@@ -885,52 +882,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private fun find() {
         findPage.clear()
         go(FIND)
-    }
-
-    // --- Loose sheets, and short notes to look things up in ---------------------------------------------------------------------
-
-    private fun sheets(v: Notes, p: SheetsPage) {
-        for (g in p.guides) page.addView(row(Games.name(g)) { openToRead(v.divider, DayVault.Listed(g, 0)) }, column())
-        val facts = v.facts ?: Facts(emptyList(), emptyMap())
-        fun of(some: List<Sheet>, c: Chosen) = NoteFilters.left(some, facts, c, { it.path }, { it.name })
-        val chosen = filters(v.divider, facts, words.fields.filter.latest) { c -> p.groups.sumOf { of(it.sheets, c).size } }
-        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val colour = colourOf(v.divider.folder) ?: line
-        fun draw() {
-            all.removeAllViews()
-            val groups = Sheets.found(p, lookFor).map { it.copy(sheets = of(it.sheets, chosen)) }.filter { it.sheets.isNotEmpty() || it.locked.isNotEmpty() }
-            if (groups.isEmpty() && lookFor.isNotBlank()) all.addView(text(words.sheets.none(lookFor.trim()), 15f, soft), column(16))
-            for (g in groups) {
-                if (g.name.isNotEmpty()) all.addView(text(g.name, 18f, face = Typeface.create("serif", Typeface.BOLD)).apply { ViewCompat.setAccessibilityHeading(this, true) }, column(26))
-                val key = "sheets ${g.name}"
-                val whole = p.looks || key in opened || g.sheets.size <= FEW + 1
-                for (s in if (whole) g.sheets else g.sheets.take(FEW)) if (asList(v.divider.folder)) {
-                    val says = if (ScreenText.gmOnly(s.path)) null else s.lines.firstOrNull { it.kind != "head" }?.let { (SHEET_SIGNS[it.kind] ?: "") + it.text }
-                    all.addView(line(s.name, says, null, null) { openToRead(v.divider, DayVault.Listed(s.path, 0)) }, column())
-                } else all.addView(sheet(v, s, colour, if (p.looks) null else v.notes.find { it.path == s.path }?.changed), column(12))
-                if (!whole) all.addView(row("${words.showAll} (${g.sheets.size})", C.accent) { opened += key; draw() }, column())
-                for (l in g.locked) all.addView(paper(colour, Sheets.lockedName(l)) { openNote(l) }.apply { addView(text("🔒 ${words.sheets.locked}", 14f, soft), column(6)) }, column(12))
-            }
-        }
-        // With few of them, it's quicker to look with the eyes.
-        if (p.looks && p.all > LOOK_FROM) page.addView(field().apply {
-            hint = words.sheets.look
-            setText(lookFor)
-            doAfterTextChanged { lookFor = it.toString(); draw() }
-        }, column(12))
-        draw()
-        page.addView(all, column())
-    }
-
-    private fun sheet(v: Notes, s: Sheet, colour: Int, changed: Long?) = paper(colour, s.name) { openToRead(v.divider, DayVault.Listed(s.path, 0)) }.apply {
-        // What only the game master knows isn't said before it's asked for.
-        val hidden = ScreenText.gmOnly(s.path)
-        if (s.lines.isEmpty()) addView(text(words.sheets.empty, 15f, soft), column(6))
-        for (l in if (hidden) emptyList() else s.lines) addView(text((SHEET_SIGNS[l.kind] ?: "") + l.text, 15f, if (l.kind == "done") soft else C.text, if (l.kind == "head") Typeface.DEFAULT_BOLD else null).apply {
-            if (l.kind == "quote") setPadding(dp(10), 0, 0, 0)
-        }, column(4))
-        if (hidden || s.cut && !s.lines.last().text.endsWith("…")) addView(text("…", 15f, soft), column(2))
-        changed?.takeIf { it > 0 }?.let { at -> addView(text(shortDay(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate()), 13f, soft), column(6)) }
     }
 
     /** The first few, and the rest when asked for. */
@@ -1125,9 +1076,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     // --- Obsidian -------------------------------------------------------------------------------------------------------------
 
     private companion object {
-        /** From how many sheets there is a box to look in them. */
-        const val LOOK_FROM = 12
-        val SHEET_SIGNS = mapOf("item" to "• ", "todo" to "☐ ", "done" to "☑ ")
         const val REREAD = 15_000L
         /** How long a page may take before it says it's being read, in ms. */
         const val WAIT = 300L
