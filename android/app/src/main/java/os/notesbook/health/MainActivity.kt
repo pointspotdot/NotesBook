@@ -199,6 +199,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val dayMedia by lazy { DayMedia(this) }
     private val dayPage by lazy { DayPage(this, habitChips, dayMedia, noteBody, tasksPage, { allTabs().first { it.to == Place() }.colour }, ::write) }
     private val sheetsPage by lazy { SheetsSectionPage(this) }
+    private val plusButton by lazy { PlusButton(this, dayPage, dayMedia, tasksPage, issuesPage) }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
@@ -1044,36 +1045,14 @@ internal class MainActivity : ComponentActivity(), Notebook {
         }, column(20))
     }
 
-    // --- The + button --------------------------------------------------------------------------------------------------------
-
-    private fun quickNote() = startActivity(Intent(this, ShareActivity::class.java).setAction(ShareActivity.ACTION_CAPTURE))
-
+    /** The + at the top: what is added depends on the page. */
     private fun add() {
         val l = linear
-        (shown as? Notes)?.let { n -> return if (n.issues != null && l != null) issuesPage.new(l) else if (n.tasks != null) taskOrIssue(n.tasks.lists, l) else if (n.recipes != null) recipesPage.new(n.divider, n.recipes) else newNotes.choose(n.divider) }
-        if (shown is Inbox) return quickNote()
-        val d = shown as? Day ?: (shown as? Home)?.day ?: return
-        val what = (listOf(words.quickNote, words.task, words.mediaAdd, words.withAdd) + listOfNotNull(words.issue.new.takeIf { l != null })).toTypedArray()
-        AlertDialog.Builder(this).setTitle(words.add).setItems(what) { _, i ->
-            when (i) {
-                0 -> quickNote()
-                1 -> tasksPage.add(d.layout.lists)
-                2 -> dayMedia.add(d)
-                4 -> l?.let(issuesPage::new)
-                else -> dayPage.addWho(d)
-            }
-        }.create().asPaper()
+        val v = shown
+        if (v is Inbox) return plusButton.quickNote()
+        if (v is Notes) return if (v.issues != null && l != null) issuesPage.new(l) else if (v.tasks != null) plusButton.taskOrIssue(v.tasks.lists, l) else if (v.recipes != null) recipesPage.new(v.divider, v.recipes) else newNotes.choose(v.divider)
+        (v as? Day ?: (v as? Home)?.day)?.let { plusButton.inDay(it, l) }
     }
-
-    /** On the tasks' page. */
-    private fun taskOrIssue(lists: List<DayTaskList>, l: Linear?) {
-        fun task() = tasksPage.add(lists, lists.indexOfFirst { it.note == tasksPage.only }.coerceAtLeast(0))
-        if (l == null) return task()
-        if (lists.isEmpty()) return issuesPage.new(l)
-        AlertDialog.Builder(this).setTitle(words.add).setItems(arrayOf(words.task, words.issue.new)) { _, i -> if (i == 0) task() else issuesPage.new(l) }.create().asPaper()
-    }
-
-    // --- Obsidian -------------------------------------------------------------------------------------------------------------
 
     private companion object {
         const val REREAD = 15_000L
