@@ -417,14 +417,42 @@ export const signBefore = (heading, title) => {
   return m && plain(m[2]) === plain(title) ? m[1] : '';
 };
 
+/** What isn't only words: a list, a table, a picture, code, an aside. */
+const NOT_WORDS = /^\s*(?:[-*+]\s|\d+[.)]\s|```|~~~|!\[|\||<|%%)/;
+/**
+ * What a note says one is, between its title and its first part: the lines it's in (`first` to `last`), where its words
+ * start (`at`), and its paragraphs, out of the card they can be in (`> [!abstract] Title`). Null when there is none, when
+ * no part comes after it (it's all the note says), and when there is more in it than words.
+ * @param {string} text the note's, without its properties
+ * @returns {{ first: number, last: number, at: number, title: string, says: string[] } | null}
+ */
+export function definitionIn(text) {
+  const lines = text.split('\n');
+  let first = lines.findIndex((l) => l.trim());
+  if (first >= 0 && /^# /.test(lines[first])) first = lines.findIndex((l, i) => i > first && l.trim());
+  const part = lines.findIndex((l) => /^##+\s/.test(l));
+  if (first < 0 || part <= first) return null;
+  const last = lines.findLastIndex((l, i) => i < part && l.trim());
+  const its = lines.slice(first, last + 1).map((l) => l.trimEnd().replace(/^ {0,3}>[ \t]?/, ''));
+  const card = /^\[![^\]]+\][+-]?[ \t]*(.*)$/.exec(its[0]);
+  if (card) its[0] = '';
+  if (its.some((l) => NOT_WORDS.test(l) || /^#{1,6}\s/.test(l))) return null;
+  const says = its.join('\n').split(/\n\s*\n/).map((p) => p.trim().replace(/\s*\n\s*/g, ' ')).filter(Boolean);
+  if (!says.length) return null;
+  const words = first + its.findIndex((l) => l.trim());
+  const at = lines.slice(0, words).reduce((n, l) => n + l.length + 1, 0) + lines[words].length - lines[words].replace(/^ {0,3}>[ \t]?/, '').length;
+  return { first, last, at, title: card?.[1].trim() ?? '', says };
+}
+
 /**
  * The lines that aren't shown, as { from, end, to }: `end` is where the last one ends, and `to` where the next one
  * starts. They are the title, when it's the page's own (`title`); the asides (%% … %%) that have lines of their own; and,
  * with `leftOff`, the row and what to remember, which the page shows in another place. `days` are the lists of days
  * ({ query }) and the heatmaps ({ query, heat }) drawn in place of their code. What the cursor (`at`) is in the middle of is always shown.
- * `part`: a part of NotesBook's that the page has in another place, which goes with its heading.
+ * `part`: a part of NotesBook's that the page has in another place, which goes with its heading. `definition`: what the
+ * note says one is (definitionIn) is in a box of the page.
  */
-export function untold(text, { title, leftOff = false, days = [], part = '' } = {}, at = -1) {
+export function untold(text, { title, leftOff = false, days = [], part = '', definition = false } = {}, at = -1) {
   const lines = text.split('\n');
   const starts = [0];
   for (const l of lines) starts.push(starts.at(-1) + l.length + 1);
@@ -433,6 +461,8 @@ export function untold(text, { title, leftOff = false, days = [], part = '' } = 
   const out = [];
   const first = lines.findIndex((l) => l.trim());
   if (title && first >= 0 && /^# /.test(lines[first]) && (plain(lines[first].slice(2)) === plain(title) || signBefore(lines[first].slice(2), title))) for (let i = 0; i <= first; i++) hide[i] = true;
+  const its = definition ? definitionIn(text) : null;
+  for (let i = its?.first ?? 0; i <= (its?.last ?? -1); i++) hide[i] = true;
   const partFrom = part ? lines.indexOf(`%% vault-sync:start ${part} %%`) : -1;
   const partTo = lines.indexOf(`%% vault-sync:end ${part} %%`);
   if (partFrom >= 0 && partTo > partFrom) {
@@ -922,6 +952,12 @@ export class NoteBox extends EventTarget {
   /** Brings a heading to the top, with the cursor on it for when the text is written in. */
   goTo(at) {
     this.view.dispatch({ selection: { anchor: this.view.state.doc.lineAt(at).to }, effects: EditorView.scrollIntoView(at, { y: 'start', yMargin: 8 }) });
+  }
+
+  /** Puts the cursor there, to write. */
+  writeAt(at) {
+    this.view.dispatch({ selection: { anchor: Math.min(at, this.view.state.doc.length) }, scrollIntoView: true });
+    this.view.focus();
   }
 
   /** Puts images and other files in the text: where the cursor is, or at its end when it was never there. */

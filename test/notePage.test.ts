@@ -41,7 +41,7 @@ async function draw(note: string, text = 'Text.\n', { its = {}, days = [], more 
   app.setBook({ language: 'en', readOnly: false, inbox: 'Inbox', templatesFolder: 'Templates', dividers: DIVIDERS, own: [], closed: ['Phone'], ...more });
   app.setLanguage('en');
   const dom = new FakeElement('div');
-  const box = Object.assign(new EventTarget(), { dom, value: text, headings: () => headings, goTo: (n: number) => page.did.push(`to ${n}`), tidy: (how: any) => page.tidied.push(how) });
+  const box = Object.assign(new EventTarget(), { dom, value: text, headings: () => headings, goTo: (n: number) => page.did.push(`to ${n}`), writeAt: (n: number) => page.did.push(`write at ${n}`), tidy: (how: any) => page.tidied.push(how) });
   page = { on: '', colour: '', kept: null, tidied: [], did: [], menus: [], text: box };
   let again = days;
   showNotePage(note, app.nextTurn(), { text, place: its, days }, async () => (page.did.push('days'), again), {
@@ -302,4 +302,29 @@ test('sent again after an error it is the same comment, and another is another',
   assert.deepEqual(sent.map(([, x]) => [x.note, x.text]), Array(3).fill(['Projects/WEB-1.md', 'Hello']));
   assert.equal(sent[0][1].id, sent[1][1].id);
   assert.notEqual(sent[1][1].id, sent[2][1].id);
+});
+
+test('what a rune or a card is: in a box, and in the text only after asking to change it', async () => {
+  const { w } = app;
+  const text = '---\nsuit: x\n---\n# The Sun\n\n> [!abstract] Meaning\n> The **bright** [[Day|day]].\n\n## Mine\n';
+  const { changed } = await draw('Projects/The Sun.md', text, { its: { drawn: true } });
+  const box = () => body.querySelector('.definition')!;
+  assert.deepEqual([box().hidden, box().querySelector('.says')!.textContent, box().querySelector('strong')!.textContent, last().definition], [false, 'MeaningThe bright day.', 'bright', true]);
+  page.text.value = split(text).body;
+  await body.saying('button', w.changeIt).happens('click');
+  assert.deepEqual([last().definition, page.did.at(-1)], [false, `write at ${split(text).body.indexOf('The **')}`]);
+  await changed(text.replace('bright', 'clear'));
+  assert.equal(last().definition, false, 'while it is being written');
+  // What was written just now, before it is kept.
+  page.text.value = split(text.replace('bright', 'warm')).body;
+  await body.saying('button', w.definitionDone).happens('click');
+  assert.deepEqual([last().definition, box().querySelector('strong')!.textContent], [true, 'warm']);
+  choose(w.showEverything);
+  assert.deepEqual([last(), box().classList.contains('told-below')], [null, true]);
+  await changed('# The Sun\nOnly mine\n');
+  assert.equal(box().hidden, true);
+  await draw('Projects/The Sun.md', text, { its: { drawn: true }, more: { readOnly: true } });
+  assert.deepEqual([box().hidden, box().querySelector('button')], [false, null]);
+  await draw('Projects/The Sun.md', text);
+  assert.equal(box(), null, 'any other note is all in its text');
 });

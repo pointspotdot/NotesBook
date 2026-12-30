@@ -10,7 +10,7 @@ import { page, sayHere } from './notebookparts.js';
 
 /**
  * Where a note is, as the service says it: `stays` for one that can't be moved, `from` where it was before the Archive.
- * @typedef {{ stays?: boolean, archived?: boolean, from?: string, date?: string, week?: unknown, day?: boolean }} Place
+ * @typedef {{ stays?: boolean, archived?: boolean, from?: string, date?: string, week?: unknown, day?: boolean, drawn?: boolean }} Place
  * @typedef {{ folder: string, name: string, icon?: string, inside: { folder: string, name: string, deep: number }[] }} Folders
  * @typedef {(again: boolean) => Promise<unknown>} Route shows the page the address says; `again`, even when it's the one shown
  */

@@ -33,7 +33,8 @@ In **Settings → Appearance** you can also change the sections themselves:
   there.
 - **A new one**: choose **+ New section**. It makes a folder in your vault, and you choose there the page it opens on.
   An area, crafts and spirituality keep each thing in its own folder: they are listed for you to choose which to make.
-  For spirituality, turn on only what you use.
+  For spirituality, turn on only what you use. For a section of crafts or spirituality you already have, **Change** offers
+  the folders it doesn't have yet.
 - **What new notes start from**: a new note can start from one of the templates in your templates folder, from a simple
   project, from a simple recipe, or blank. Choose it for a new section, or with **Change** for one you have. The notes already there stay as
   they are. On some pages, such as people or crafts, each kind of note has its own template.
@@ -332,12 +333,20 @@ nothing to turn off.
 
 - **Its folder:** `Runes`, `Tarot`, `Oracle cards`, `Lenormand`, `Ogham` or `I Ching`, with a note for each rune or card. You
   can have more than one. Readings with several cards go in a folder inside it called `Readings`.
+- **A whole tarot at once:** the button under the cards makes the ones that are missing, up to all 78, each a note with a
+  short explanation, a sign and places for your own words. The major arcana have their planet or sign of the zodiac, and the
+  suits ♣ (wands), ♥ (cups), ♠ (swords) and ♦ (pentacles). To see a picture instead, clear the card's `sign`. The cards you
+  have stay as they are, and in Obsidian they are notes like any others.
+- **What each one is** shows in a box above the note of a rune or a tarot card, so that it isn't changed by accident:
+  **Change** opens it to write in. It is what the note says between its title and its first heading. In Obsidian, the
+  notes made by that button have it in a box too (a callout).
 - **Keeping the day's:** make a habit of the **text** type under **Settings → Habits**, called `Tarot`, for example. You
   fill it in on Today or on this page, and the page counts on how many days each one was drawn.
 - **Anything else** works too, when the folder and the habit have the same name: a folder `Dice` and a habit `Dice`.
 - **Order and groups:** tarot cards go by arcana and suit, by their names (`The Fool`, `Ace of Cups`), and runes in their
   usual order. For others, write `number` and `group` in the note's properties, or put each group in a folder.
-- **What each one shows:** the sign in its `sign` property, or else the first picture in its note.
+- **What each one shows:** the sign in its `sign` property, or else the first picture in its note. A tarot
+  card with neither shows its number.
 - **Celebrations and practices:** each one says what it is, and opens its note, where you write your own. The explanation is
   the first paragraph of the note, under its title. For a new practice, there is a box to write it.
 - **The eight of the wheel of the year** (Samhain, Yule, Imbolc, Ostara, Beltane, Litha, Lughnasadh and Mabon) have an
