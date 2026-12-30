@@ -95,7 +95,6 @@ import os.notesbook.health.log.NoteFields
 import os.notesbook.health.log.NoteText
 import os.notesbook.health.log.People
 import os.notesbook.health.log.AboutPerson
-import os.notesbook.health.log.NoteTable
 import os.notesbook.health.log.Grid
 import os.notesbook.health.log.Contents
 import os.notesbook.health.log.Side
@@ -112,13 +111,7 @@ import os.notesbook.health.log.Refused
 import os.notesbook.health.log.CalendarMonth
 import os.notesbook.health.log.Craft
 import os.notesbook.health.log.AllCrafts
-import os.notesbook.health.log.HealthDay
-import os.notesbook.health.log.HealthMonth
-import os.notesbook.health.log.Appointment
-import os.notesbook.health.log.HealthNotes
 import os.notesbook.health.log.HealthPage
-import os.notesbook.health.log.Medication
-import os.notesbook.health.log.MonthNote
 import os.notesbook.health.log.Project
 import os.notesbook.health.log.Drawn
 import os.notesbook.health.log.ListTask
@@ -242,8 +235,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val recipesPage by lazy { RecipesPage(this) }
     private val mediaPage by lazy { MediaPage(this) }
     private val typed by lazy { TypedBoxes(this) }
-    private val cycle by lazy { Cycle(this) }
-    private val training by lazy { Training(this, typed) }
+    private val healthPage by lazy { HealthSectionPage(this, typed, ::openFrom) }
     private val spiritualPage by lazy { SpiritualPage(this, typed, ::dayPill) }
     private val areasPage by lazy { AreasPage(this, filing) { list ->
         go(dividers.find { it.kind == "tasks" }?.let { Place(it.folder) } ?: Place())
@@ -990,7 +982,10 @@ internal class MainActivity : ComponentActivity(), Notebook {
         v.spirit?.let { spiritualPage.show(v, v.divider, it, v.pictures, v.today, v.day?.let { day -> { habit -> drawnToday(day, habit) } }) }
         v.area?.let { areasPage.show(v, v.divider, it, v.notes) }
         v.sheets?.let { sheets(v, it) }
-        v.health?.let { health(v, it) }
+        v.health?.let { h ->
+            val mine = v.day?.let { d -> d.layout.habits.filter { it.property in d.layout.health?.habits.orEmpty() && it.type != "text" }.map { chip(d, it) } }
+            healthPage.show(v, v.divider, h, v.today, mine.orEmpty())
+        }
         if (special != null) v.tasks?.let(tasksPage::show)
         val rest = if (special == null) v.notes else special.toSet().let { s -> v.notes.filter { it.path !in s } }
         if ((v.health != null || v.spirit != null || v.area != null || !special.isNullOrEmpty()) && rest.any { it.folder == v.divider.folder }) heading(words.otherNotes)
@@ -1011,217 +1006,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         box.removeAllViews()
         page = box
         try { draw() } finally { page = whole }
-    }
-
-    // --- Health -------------------------------------------------------------------------------------------------------------------
-
-    /** The day of the month whose numbers are said under it. */
-    private var monthDay: LocalDate? = null
-    /** The day of the week whose numbers are said in full. */
-    private var healthDay: LocalDate? = null
-
-    /** The last days as this app's files have them, today's habits about them, and the month's workouts. Nothing is said of what they mean. */
-    private fun health(v: Notes, h: HealthPage) {
-        v.day?.let { d ->
-            val mine = d.layout.habits.filter { it.property in d.layout.health?.habits.orEmpty() && it.type != "text" }
-            if (mine.isNotEmpty()) heading(words.today)
-            if (mine.isNotEmpty()) page.addView(Flow(this, dp(8)).apply { for (x in mine) addView(chip(d, x)) }, column(10))
-        }
-        heading(words.lastWeek)
-        val at = healthDay?.takeIf { d -> h.week.any { it.date == d } } ?: v.today
-        weekBars(v, words.steps, h, h.steps, at, { it.steps?.toDouble() }, words::whole)
-        weekBars(v, words.sleep, h, h.sleep, at, { it.sleep }, words::tenths)
-        h.week.find { it.date == at }?.let { d ->
-            page.addView(text("${capital(longDay(d.date))}: ${words.healthSaid(d)}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(10))
-        }
-        if (h.week.any { it.workouts.isNotEmpty() }) page.addView(text("● ${words.aWorkout}", 13f, soft), column(4))
-
-        healthHabits(h)
-        h.course?.let(cycle::show)
-        training.plan(v, v.divider, h)
-
-        val m = h.month
-        page.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(10)))
-        monthTop(m.month, YearMonth.now()) { goToMonth(v.divider.folder, it) }
-        fun sum(n: Int, minutes: Int) = listOfNotNull(words.workoutsCount(n), minutes.takeIf { it > 0 }?.let(words::lasting)).joinToString(" · ")
-        page.addView(text(sum(m.sessions, m.minutes), 17f, face = Typeface.DEFAULT_BOLD), column(4))
-        page.addView(text("${capital(m.month.minusMonths(1).format(DateTimeFormatter.ofPattern("LLLL", words.locale)))}: ${sum(m.before, m.minutesBefore)}", 14f, soft), column(2))
-        healthDays(v, m)
-        if (m.month != YearMonth.now()) page.addView(row(words.thisMonth, C.accent) { goToMonth(v.divider.folder, YearMonth.now()) }, column())
-        heading(words.workouts)
-        if (m.workouts.isEmpty()) quiet(words.noWorkouts)
-        else if (!m.log) quiet(words.noLog)
-        val key = "workouts-${m.month}"
-        val some = if (key in opened || m.workouts.size <= WORKOUTS + 1) m.workouts else m.workouts.take(WORKOUTS)
-        for (w in some) page.addView(training.card(w, m.log, h), column(10))
-        if (some.size < m.workouts.size) page.addView(row("${words.showAll} (${m.workouts.size})", C.accent) { opened += key; redraw(v) }, column())
-        h.goals?.let { g ->
-            heading(words.goals)
-            noteTable(g.table)
-            page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(g.note, 0)) }, column(2))
-        }
-        h.own?.let { monthNote(v, m.month, it) }
-        h.medication?.let { medication(v, it) }
-        appointments(v, h)
-    }
-
-    /** The health habits that are ticked or not, each with its last seven days. */
-    private fun healthHabits(h: HealthPage) {
-        if (h.ticks.isEmpty()) return
-        heading(words.course.habits)
-        for (t in h.ticks) page.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(52)
-            val said = words.course.counts(t.days.count { it == true }, t.month)
-            contentDescription = "${t.name}: $said. " + t.days.withIndex().filter { it.value == true }.joinToString(", ") { longDay(h.week[it.index].date) }
-            isFocusable = true
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(text(t.name, 16f, face = Typeface.DEFAULT_BOLD))
-                addView(text(said, 13f, soft))
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-            for ((i, done) in t.days.withIndex()) addView(text(h.week[i].date.format(DateTimeFormatter.ofPattern("EEEEE", words.locale)).uppercase(words.locale), 12f, if (done == true) C.text else soft, if (done == true) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply {
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                background = shape(if (done == true) doneFill else Color.TRANSPARENT, 12, if (done == true) C.ok else if (done == null) line else edge)
-            }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginStart = dp(3) })
-        }, column(4))
-    }
-
-    /** The month's days, each with its workouts as dots, its steps and its sleep. A tap says one in full, and leads to its note. */
-    private fun healthDays(v: Notes, m: HealthMonth) {
-        val known = m.days.associateBy { it.date }
-        val today = LocalDate.now()
-        val at = monthDay?.takeIf { it in known }
-        monthWeeks(m.month, 76, under = { days ->
-            // What the day says goes under its week, where it was tapped.
-            if (at != null && at in days) {
-                page.addView(text("${capital(longDay(at))}: ${words.healthSaid(known.getValue(at))}", 15f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, column(8))
-                m.notes[at]?.let { note -> page.addView(row(words.openDay, C.accent) { openFrom(note) }, column()) }
-            }
-        }) { date ->
-            val d = known[date]
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, dp(6), 0, dp(4))
-                fun add(says: String, size: Float, colour: Int = soft, face: Typeface = Typeface.DEFAULT) =
-                    addView(text(says, size, colour, face).apply { gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) })
-                add("${date.dayOfMonth}", 15f, if (d != null) C.text else soft, if (date == today) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
-                if (d == null) return@apply
-                add("●".repeat(minOf(d.workouts.size, 3)) + if (d.period) "🩸" else "", 9f)
-                add(d.steps?.let { words.whole(it.toDouble()) }.orEmpty(), 11f, C.text)
-                add(d.sleep?.let(words::tenths).orEmpty(), 11f)
-                contentDescription = listOfNotNull(longDay(date), words.today.takeIf { date == today }, words.healthSaid(d)).joinToString(", ")
-                taps(if (date == at) ColorUtils.blendARGB(paper, sectionColour(v), 0.35f) else Color.TRANSPARENT, 8, if (date == today) C.accent else null) { monthDay = date.takeIf { it != monthDay }; redraw(v) }
-            }
-        }
-        page.addView(text(listOfNotNull("● ${words.aWorkout}", words.monthLegend, "🩸 ${words.period}".takeIf { m.days.any { it.period } }).joinToString(" · "), 13f, soft), column(8))
-    }
-
-    private fun sectionColour(v: Notes) = colourOf(v.divider.folder) ?: C.accent
-
-    /** Seven days as bars, with the habit's own marks as lines. A day with nothing recorded is empty, not zero. */
-    private fun weekBars(v: Notes, name: String, h: HealthPage, marks: List<Pair<String, Double>>, at: LocalDate, valueOf: (HealthDay) -> Double?, says: (Double) -> String) {
-        val known = h.week.mapNotNull(valueOf)
-        page.addView(text(name, 16f, face = Typeface.DEFAULT_BOLD), column(14))
-        page.addView(text(if (known.isEmpty()) words.noneRecorded else words.meanOf(says(known.average()), known.size), 13f, soft), column(1))
-        if (known.isEmpty()) return
-        val most = maxOf(1.0, known.max(), marks.maxOfOrNull { it.second } ?: 0.0)
-        val room = dp(96)
-        // Above the tallest bar, its number.
-        val top = dp(20)
-        val colour = colourOf(v.divider.folder) ?: C.accent
-        page.addView(FrameLayout(this).apply {
-            for ((mark, value) in marks) {
-                val y = top + room - (room * value / most).toInt()
-                addView(View(this@MainActivity).apply { setBackgroundColor(line) }, FrameLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { topMargin = y })
-            }
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                for (d in h.week) addView(LinearLayout(this@MainActivity).apply {
-                    val value = valueOf(d)
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    contentDescription = "${longDay(d.date)}: ${words.healthSaid(d)}"
-                    val chosen = d.date == at
-                    taps(Color.TRANSPARENT, 8) { healthDay = d.date; redraw(v) }
-                    addView(LinearLayout(this@MainActivity).apply {
-                        orientation = LinearLayout.VERTICAL
-                        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                        addView(text(value?.let(says)?.removeSuffix(" h") ?: "–", 12f, if (chosen) C.text else soft, if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT).apply { maxLines = 1; includeFontPadding = false; background = shape(paper, 2) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                        if (value != null) addView(View(this@MainActivity).apply {
-                            val r = dp(4).toFloat()
-                            background = GradientDrawable().apply { setColor(if (chosen) colour else ColorUtils.blendARGB(paper, colour, 0.6f)); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
-                        }, LinearLayout.LayoutParams(dp(22), maxOf(dp(2), (room * value / most).toInt())).apply { topMargin = dp(3) })
-                    }, LinearLayout.LayoutParams(MATCH_PARENT, top + room))
-                    addView(text(d.date.format(DateTimeFormatter.ofPattern("EEE", words.locale)).take(3), 12f, if (chosen) C.text else soft, if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4) })
-                    addView(text("●".repeat(minOf(d.workouts.size, 3)), 9f, soft), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            })
-        }, column(6))
-        if (marks.isNotEmpty()) page.addView(text("— " + marks.joinToString(" · ") { "${it.first} ${says(it.second)}" }, 13f, soft), column(2))
-    }
-
-    /** What is written once a month: the measurements and how it felt. */
-    private fun monthNote(v: Notes, month: YearMonth, own: MonthNote) {
-        heading(words.monthNotes(month.format(DateTimeFormatter.ofPattern("LLLL", words.locale))))
-        for ((name, value) in own.fields) {
-            page.addView(text(name, 13f, soft), column(8))
-            page.addView(typed.box("${own.note} $name", name, value, false) { vault, says -> vault.changeNote(own.note) { HealthNotes.withField(it, name, says, value) } }, column(3))
-        }
-        own.felt?.let { felt ->
-            page.addView(text(words.howFelt, 13f, soft), column(8))
-            page.addView(typed.box("${own.note} #", words.howFelt, felt, true) { vault, says -> vault.changeNote(own.note) { HealthNotes.withFelt(it, says, felt) } }, column(3))
-        }
-        page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(own.note, 0)) }, column(4))
-    }
-
-    /** A note's table, each row under its first cell: a phone is too narrow for its columns. */
-    private fun noteTable(t: NoteTable?) {
-        if (t == null) quiet(words.nothingWritten)
-        for (r in t?.rows.orEmpty()) {
-            page.addView(text(r[0].ifEmpty { "–" }, 16f, face = Typeface.DEFAULT_BOLD), column(10))
-            val more = r.drop(1).mapIndexedNotNull { i, cell -> cell.takeIf(String::isNotEmpty)?.let { listOfNotNull(t!!.head.getOrNull(i + 1)?.takeIf(String::isNotEmpty), it).joinToString(": ") } }
-            if (more.isNotEmpty()) page.addView(text(more.joinToString(" · "), 15f), column(1))
-        }
-    }
-
-    private fun medication(v: Notes, m: Medication) {
-        heading(words.medication)
-        noteTable(m.now)
-        for ((i, change) in m.changes.withIndex()) page.addView(text("${shortDay(change.first)} · ${change.second}", 15f, soft), column(if (i == 0) 12 else 4))
-        page.addView(Flow(this, dp(8)).apply { addView(pill(words.addChange, "${words.medication}: ${words.addChange}") { askChange(m.note) }) }, column(12))
-        page.addView(row(words.openIt, C.accent) { openToRead(v.divider, DayVault.Listed(m.note, 0)) }, column(2))
-    }
-
-    private fun askChange(note: String) {
-        var date = LocalDate.now()
-        val name = field().apply { hint = words.medicine }
-        val more = field().apply { hint = words.medMore }
-        val what = choice(words.medChanges)
-        ask(words.whatChanged, null, name, LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(what, column())
-            addView(more, column(4))
-            addView(dayPicker(date, LocalDate.now()) { date = it }, column(10))
-        }) { change { v -> v.changeNote(note) { HealthNotes.withChange(it, what.checkedRadioButtonId - 1, name.text.toString(), more.text.toString(), date) } } }
-    }
-
-    private fun appointments(v: Notes, h: HealthPage) {
-        val make = v.divider.makes.find { it.kind == "appointment" }
-        if (make == null && h.coming.isEmpty() && h.past.isEmpty()) return
-        heading(words.appointments)
-        if (h.coming.isEmpty()) quiet(words.noAppointments)
-        fun line(a: Appointment, name: String, said: List<String>) {
-            page.addView(noteRow(listOfNotNull(words.cancelled.takeIf { a.cancelled }, a.date?.let(::shortDay), a.time.takeIf(String::isNotEmpty), a.place.takeIf(String::isNotEmpty), a.specialty.takeIf(String::isNotEmpty)).joinToString(" · "), a.name) { openToRead(v.divider, DayVault.Listed(a.path, 0)) }, column(6))
-            if (said.isNotEmpty()) page.addView(text("$name:\n" + said.joinToString("\n") { "•  $it" }, 15f, soft).apply { setPadding(dp(8), 0, dp(8), 0) }, column())
-        }
-        for (a in h.coming) line(a, words.toAsk, a.questions)
-        if (make != null) page.addView(Flow(this, dp(8)).apply { addView(pill(words.addAppointment, words.addAppointment) { make(v.divider, make) }) }, column(12))
-        if (h.past.isNotEmpty() && folding("past-appointments", words.pastOnes, h.past.size, folds = true)) for (a in h.past) line(a, words.nextSteps, a.next)
     }
 
     // --- The search in all the notes ------------------------------------------------------------------------------------------
@@ -2478,8 +2262,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         const val STATE_PLACE = "place"
         const val STATE_PHOTO = "photo"
         const val STATE_OPENED = "opened"
-        /** The month's workouts shown before the rest is asked for. */
-        const val WORKOUTS = 5
         /** How many of a folder's notes show before "Show all". */
         const val FEW = 6
         /** What a craft project's card says of its note's properties. */
