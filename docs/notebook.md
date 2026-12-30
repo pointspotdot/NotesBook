@@ -261,6 +261,7 @@ and the page shows only the block you are on.
 Weeks 5 to 8
 
 #### Monday · Legs
+[[Course.pdf#page=20|exercises]] · [video](https://example.com/legs)
 - Squats · 4 × 8
 
 #### Thursday · Back
@@ -272,8 +273,11 @@ Weeks 5 to 8
 - **The headings matter:** `##` for the three parts, `###` for each block under **Next blocks**, and `####` for the workouts
   in it. A block with no workouts is passed over.
 - **A workout's heading** has the days, then ` · `, then its name. With no days, it is for any day.
-- **Exercises** are lines that start with `-`. Any other line, such as a link to a video or to a page of a PDF, stays in the
-  note and doesn't show on the page.
+- **Exercises** are lines that start with `-`. Any other line stays in the note, and shows on the page only when it has a
+  link.
+- **Links** to a page of a PDF (`[[Course.pdf#page=20|exercises]]`) or to a video go in a line under the workout's heading,
+  or in an exercise. A click opens the PDF at that page, beside the notes, or the video in the browser. This works in any
+  plan, with blocks or without.
 - **The name in bold**, under **Current**, says which block you are on. It isn't needed.
 
 When a block is over, choose **Start the next block** under the plan, then **Start it**. The first of the **Next blocks** goes

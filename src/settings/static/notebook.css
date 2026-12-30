@@ -974,6 +974,9 @@ li > .links { padding: 4px 4px 14px; }
   .plan-sign { width: 18px; color: var(--soft); text-align: center; }
   .plan .done .plan-sign { color: var(--done); font-weight: 700; }
   .plan .said-lines { margin-left: 30px; }
+  .plan-links { margin: 4px 0 6px 30px; }
+  .plan-links p { margin: 0; line-height: 32px; overflow-wrap: anywhere; }
+  .said-link { min-height: 0; padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
   .plan-does { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px 30px; }
   .starts-block { margin-top: 12px; }
   .next-block .plan-does { margin-left: 0; }

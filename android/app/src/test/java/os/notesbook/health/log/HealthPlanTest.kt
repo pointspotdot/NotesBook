@@ -18,7 +18,7 @@ class HealthPlanTest {
 
     @Test fun `the plan is read as the PC does`() {
         for (c in list(said["plans"]))
-            assertEquals("$c", list(c["plan"]).map { PlanWorkout(ints(it["days"]), it["name"] as String, strings(it["exercises"]), it["time"] as String?) }, HealthPlan.read(c["text"] as String))
+            assertEquals("$c", list(c["plan"]).map { PlanWorkout(ints(it["days"]), it["name"] as String, strings(it["exercises"]), it["time"] as String?, it["links"]?.let(::strings).orEmpty()) }, HealthPlan.read(c["text"] as String))
     }
 
     @Test fun `it is written as the PC does`() {

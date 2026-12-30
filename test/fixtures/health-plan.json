@@ -120,6 +120,29 @@
    ]
   },
   {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "plan": [
+    {
+     "days": [
+      1
+     ],
+     "name": "Legs",
+     "exercises": [
+      "Squats · [how](https://example.com/s)"
+     ],
+     "links": [
+      "[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)",
+      "https://example.com/more"
+     ]
+    },
+    {
+     "days": [],
+     "name": "Rest",
+     "exercises": []
+    }
+   ]
+  },
+  {
    "text": "",
    "plan": []
   }
@@ -2143,6 +2166,344 @@
   },
   {
    "text": "## 💪 Agora\n%%\n### Friday · Hidden\n%%\n### Days off · Rest\n\n\n## End\nx",
+   "language": "pt",
+   "to": {
+    "at": 7,
+    "was": "x",
+    "name": "x",
+    "days": [],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "name": " Back  %% ",
+    "days": [
+     0,
+     2,
+     9
+    ],
+    "exercises": "- Rows · 3 × 12\n\n* Pull-ups\n# x"
+   },
+   "after": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n\n### Tuesday, Sunday · Back %\n- Rows · 3 × 12\n- Pull-ups\n- # x\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "name": " Back  %% ",
+    "days": [
+     0,
+     2,
+     9
+    ],
+    "exercises": "- Rows · 3 × 12\n\n* Pull-ups\n# x"
+   },
+   "after": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n\n### Terça, Domingo · Back %\n- Rows · 3 × 12\n- Pull-ups\n- # x\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "name": "A",
+    "days": [],
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n\n### A\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "name": "A",
+    "days": [],
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n\n### A\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "name": " ",
+    "days": [
+     1
+    ],
+    "exercises": "x"
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "name": " ",
+    "days": [
+     1
+    ],
+    "exercises": "x"
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     5
+    ],
+    "exercises": "Squats"
+   },
+   "after": "## Current\n### Friday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats\n\n### Rest\nNothing.\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     5
+    ],
+    "exercises": "Squats"
+   },
+   "after": "## Current\n### Sexta · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats\n\n### Rest\nNothing.\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n\n### Wednesday 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "name": "Timed",
+    "days": [
+     3
+    ],
+    "time": "18:30–19:30",
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n\n### Quarta 18:30–19:30 · Timed\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     1,
+     4
+    ],
+    "time": "",
+    "exercises": "Squats"
+   },
+   "after": "## Current\n### Monday, Thursday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats\n\n### Rest\nNothing.\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     1,
+     4
+    ],
+    "time": "",
+    "exercises": "Squats"
+   },
+   "after": "## Current\n### Segunda, Quinta · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats\n\n### Rest\nNothing.\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     1
+    ],
+    "time": " 9h-10h15",
+    "exercises": ""
+   },
+   "after": "## Current\n### Monday 09:00–10:15 · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n\n### Rest\nNothing.\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "at": 0,
+    "was": "Legs",
+    "name": "Legs",
+    "days": [
+     1
+    ],
+    "time": " 9h-10h15",
+    "exercises": ""
+   },
+   "after": "## Current\n### Segunda 09:00–10:15 · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n\n### Rest\nNothing.\n"
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "name": "Odd",
+    "days": [
+     1
+    ],
+    "time": "25:00",
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "name": "Odd",
+    "days": [
+     1
+    ],
+    "time": "25:00",
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "name": "Odd",
+    "days": [
+     1
+    ],
+    "time": "at 18:30",
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "name": "Odd",
+    "days": [
+     1
+    ],
+    "time": "at 18:30",
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "name": "No days",
+    "days": [],
+    "time": "18:30",
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "name": "No days",
+    "days": [],
+    "time": "18:30",
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "at": 0,
+    "was": "Costas",
+    "name": "C",
+    "days": [
+     6,
+     0,
+     1
+    ],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "at": 0,
+    "was": "Costas",
+    "name": "C",
+    "days": [
+     6,
+     0,
+     1
+    ],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "at": 1,
+    "was": "Whole body",
+    "remove": true
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "pt",
+   "to": {
+    "at": 1,
+    "was": "Whole body",
+    "remove": true
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
+   "language": "en",
+   "to": {
+    "at": 7,
+    "was": "x",
+    "name": "x",
+    "days": [],
+    "exercises": ""
+   },
+   "after": null
+  },
+  {
+   "text": "## Current\n### Monday · Legs\n[[Course.pdf#page=20|exercises]] · [full video](https://example.com/v)\nSlowly.\n  https://example.com/more\n- Squats · [how](https://example.com/s)\n### Rest\nNothing.\n",
    "language": "pt",
    "to": {
     "at": 7,

@@ -79,6 +79,9 @@ object Rich {
         else -> runCatching { java.net.URLDecoder.decode(s.replace("+", "%2B"), "UTF-8") }.getOrDefault(s)
     }
 
+    /** One line, with its links and the rest. */
+    fun line(s: String): Said = mutableListOf<String>().let { kept -> read(sign(s, kept), kept) }
+
     /** The words a signed line shows. */
     fun read(signed: String, kept: List<String>): Said {
         if (!OURS.containsMatchIn(signed)) return Said(signed)

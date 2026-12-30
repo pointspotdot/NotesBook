@@ -222,7 +222,9 @@ Between the last 7 days and the month are three parts that work as on the PC:
   as Samsung Health doesn't. **Change**, beside one of the last ones, gives it another first or last day. Days that came
   from Health Connect can't be taken out here: change them in the app that has them.
 - **Training plan** has your workouts by day of the week, from what the routines' note has under **Current**, with their
-  hour if you gave them one. Tap one to see its exercises. **I did this workout** puts it in the training log. **+
+  hour if you gave them one. Tap one to see its exercises and its
+  [links](notebook.md#a-training-plan-in-blocks): a video opens in its app or the browser, and a PDF in the phone's PDF app, on
+  its first page. **I did this workout** puts it in the training log. **+
   Workout**, **Change** and **Take out** write in the note, which you can also edit in Obsidian. The hour is optional,
   like 18:30 or 18:30–19:30; empty its box to take it out. For a plan [in
   blocks](notebook.md#a-training-plan-in-blocks), **Start the next block** moves to the next one, after asking, and
