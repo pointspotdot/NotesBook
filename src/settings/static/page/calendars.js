@@ -12,7 +12,7 @@ export function folderSelect(value, onChange) {
   return sel;
 }
 
-/** Only asked for where the appointments go. */
+/** Only asked for where the appointments or the period go. */
 const WRITE_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
 
 export function accountNotice(key, what) {
@@ -45,28 +45,40 @@ export function accountSection(key, summary, foldedSet) {
   return sec;
 }
 
-/** Where the health section's appointments go, and what their events start with. */
-function appointmentsBox() {
+/** A calendar that something of the health section goes to (`key` of its row), and the words its events have. */
+function linkedBox(key, { usual, title, says, label, after }) {
   const rows = state.calendarRows;
-  const chosen = rows.find((r) => r.appointments !== undefined);
+  const chosen = rows.find((r) => r[key] !== undefined);
   const id = (r) => `${r.account} ${r.id}`;
-  const redraw = () => { box.replaceWith(appointmentsBox()); markDirty('calendars'); };
-  const which = el('select', { id: 'appointments-calendar', on: { change: (e) => {
-    const prefix = chosen?.appointments ?? `${tr`Appointment`}:`;
-    for (const r of rows) r.appointments = id(r) === e.target.value ? prefix : undefined;
+  const redraw = () => { box.replaceWith(linkedBox(key, { usual, title, says, label, after })); markDirty('calendars'); };
+  const which = el('select', { id: `${key}-calendar`, on: { change: (e) => {
+    const words = chosen?.[key] ?? usual;
+    for (const r of rows) r[key] = id(r) === e.target.value ? words : undefined;
     redraw();
-    $('#appointments-calendar').focus();
+    $(`#${key}-calendar`).focus();
   } } }, el('option', { value: '', text: tr`None` }), rows.map((r) => el('option', { value: id(r), text: (state.settings.accounts ?? []).length > 1 ? `${r.name} · ${r.account}` : r.name })));
   which.value = chosen ? id(chosen) : '';
-  const prefix = chosen && el('input', { type: 'text', maxlength: 40, value: chosen.appointments, 'data-field': `cal:${chosen.account}:${chosen.id}:appointments`, on: { input: (e) => { chosen.appointments = e.target.value; markDirty('calendars'); } } });
+  const words = chosen && el('input', { type: 'text', maxlength: 40, value: chosen[key], 'data-field': `cal:${chosen.account}:${chosen.id}:${key}`, on: { input: (e) => { chosen[key] = e.target.value; markDirty('calendars'); } } });
   const lacks = chosen && state.accounts.find((a) => a.key === chosen.account)?.missing?.includes(WRITE_EVENTS);
-  const box = el('section', { class: 'card appointments' }, el('h2', { text: tr`Appointments` }),
-    el('p', { class: 'muted', text: tr`An appointment you add to the health section becomes an event in this calendar, and an event here that starts with the prefix gets its note there.` }),
-    el('div', { class: 'appointments-line' }, el('label', {}, tr`Calendar`, which), prefix ? el('label', {}, tr`Events start with`, prefix) : null),
-    chosen ? el('p', { class: 'hint', text: tr`This also sends the appointments already written from today on. The day, the hour and the place are then changed in the calendar.` }) : null,
+  const box = el('section', { class: 'card appointments' }, el('h2', { text: title }),
+    el('p', { class: 'muted', text: says }),
+    el('div', { class: 'appointments-line' }, el('label', {}, tr`Calendar`, which), words ? el('label', {}, label, words) : null),
+    chosen ? el('p', { class: 'hint', text: after }) : null,
     lacks ? el('p', { class: 'notice' }, tr`Google must let NotesBook add events to this account first: use Grant permission in `, el('a', { href: '#/accounts', text: tr`Accounts` }), '.') : null);
   return box;
 }
+/** Where the health section's appointments go, and what their events start with. */
+const appointmentsBox = () => linkedBox('appointments', {
+  usual: `${tr`Appointment`}:`, title: tr`Appointments`, label: tr`Events start with`,
+  says: tr`An appointment you add to the health section becomes an event in this calendar, and an event here that starts with the prefix gets its note there.`,
+  after: tr`This also sends the appointments already written from today on. The day, the hour and the place are then changed in the calendar.`,
+});
+/** The calendar with the period, and the title of its events. */
+const periodBox = () => linkedBox('period', {
+  usual: tr`Period`, title: tr`Period`, label: tr`Event title`,
+  says: tr`An event with this title in this calendar writes its days as the period in your daily notes, and a period you write down makes the event, or changes it.`,
+  after: tr`Everyone who sees this calendar sees these events. To start, each side gets the days of the last six months that only the other has. Take a period out on one side and it goes from the other. Events that repeat are left alone.`,
+});
 
 export function renderCalendars() {
   const box = $('#calendars-list');
@@ -158,7 +170,10 @@ export function renderCalendars() {
   const any = state.calendarRows.length > 0;
   $('.savebar[data-part="calendars"]').hidden = !any && !state.dirty.calendars;
   if (!any) return;
-  box.prepend(appointmentsBox());
+  // The period's only where the cycle is read, or to take it off.
+  const { property, phone, hidden } = state.settings.vault?.cycle ?? {};
+  const cycle = (!hidden && (property || phone)) || state.calendarRows.some((r) => r.period !== undefined);
+  box.prepend(appointmentsBox(), ...(cycle ? [periodBox()] : []));
   box.append(
     el('p', { class: 'hint', text: tr`Title rules apply when a note is made: notes already made stay where they are.` }),
     el('button', { type: 'button', text: tr`Preview the next 14 days`, on: { click: previewCalendars } }),

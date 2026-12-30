@@ -37,6 +37,11 @@ export interface State {
   eventNotes: Record<string, EventNoteState>;
   /** When the appointments' calendar was last read a year ahead (appointments.ts), and which it was. */
   appointmentsRead?: { of: string; at: string };
+  /**
+   * The period in its calendar (periodCalendar.ts): which calendar and title, the days it and the notes agreed on, the IDs of
+   * the events asked for and not seen there yet, by first day, and when it was last read as far as the cycle goes.
+   */
+  periodEvents?: { of: string; days: string[]; made: Record<string, string>; at?: string };
   /** Who the tasks and the events are with (whoWith.ts). */
   who?: WhoStore;
   /** The next events that repeat with someone (whoAhead.ts): what they were asked for, and when. */

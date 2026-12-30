@@ -6,7 +6,8 @@
 // - the periods: runs of days, a gap of up to two days without one still the same period;
 // - the cycle's length: the days between one period's start and the next, on average over the last six (only those of
 //   15 to 60 days: a gap of months is missing data, not a cycle);
-// - each day's place in it: the cycle's day (its period's start is day 1), and the next period expected.
+// - each day's place in it: the cycle's day (its period's start is day 1), the next period expected, and how many days
+//   one usually lasts (the average of the last six that were over by then).
 //
 // The daily note's top, the health cards, the training log's new entries and the monthly review show them.
 
@@ -40,8 +41,6 @@ export interface Cycle {
   periods: PeriodSpan[];
   /** The average cycle, in days; undefined with no whole cycle yet. */
   length?: number;
-  /** The average period, in days. */
-  periodLength?: number;
 }
 
 /** A day's place in the cycle. */
@@ -52,6 +51,8 @@ export interface CycleDay {
   periodDay?: number;
   /** The next period's expected start, with the average cycle known. */
   next?: string;
+  /** How many days a period usually lasts, once one is over. */
+  lasts?: number;
 }
 
 const dayNumber = (date: string) => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) / 86_400_000;
@@ -83,10 +84,16 @@ export function cycleOf(periodDays: Iterable<string>): Cycle {
     else periods.push({ start: d, end: d });
   }
   const cycles = periods.slice(1).map((p, i) => daysBetween(periods[i].start, p.start)).filter((n) => n >= MIN_CYCLE && n <= MAX_CYCLE).slice(-LAST_CYCLES);
-  // The last period is left out of the period's average while it may still be going on.
-  const lengths = periods.map((p) => daysBetween(p.start, p.end) + 1).slice(-LAST_CYCLES);
-  const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
-  return { days, periods, length: avg(cycles), periodLength: avg(lengths) };
+  return { days, periods, length: average(cycles) };
+}
+
+const average = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
+
+/** How many days a period usually lasts, from the last ones over by `date`: one that may still be going on says nothing yet. */
+export function usualLength(c: Cycle, date: string): number | undefined {
+  const over = c.periods.filter((p) => daysBetween(p.end, date) > SAME_PERIOD_GAP + 1).slice(-LAST_CYCLES);
+  const days = average(over.map((p) => daysBetween(p.start, p.end) + 1));
+  return days && Math.round(days);
 }
 
 /** Where `date` is in the cycle. */
@@ -98,6 +105,8 @@ export function cycleDay(c: Cycle, date: string): CycleDay {
   const out: CycleDay = { day };
   if (date <= period.end || c.days.has(date)) out.periodDay = day;
   if (c.length) out.next = addDays(period.start, Math.round(c.length));
+  const lasts = usualLength(c, date);
+  if (lasts) out.lasts = lasts;
   return out;
 }
 
@@ -132,14 +141,15 @@ export async function readCycle(config: Pick<Config, 'vaultPath' | 'vault'>, io:
   return cycleOf(days);
 }
 
-/** A day's place in the cycle, as a line: the period's day, or the cycle's day and the next period (and how late). */
+/** A day's place in the cycle, as a line: the period's day, or the cycle's day and the next period (how late, or how long it should last). */
 export function cycleLine(cd: CycleDay, date: string, t: Texts): string | undefined {
-  if (cd.periodDay) return t.cyclePeriod(cd.periodDay);
+  // Past the usual days, how many they are says nothing.
+  if (cd.periodDay) return t.cyclePeriod(cd.periodDay, cd.lasts && cd.periodDay <= cd.lasts ? cd.lasts : undefined);
   if (!cd.day) return undefined;
   const parts = [t.cycleDay(cd.day)];
   if (cd.next) {
     const late = daysBetween(cd.next, date);
-    parts.push(late > 0 ? `${t.nextPeriod(t.dayMonth(cd.next))} (${t.periodLate(late)})` : t.nextPeriod(t.dayMonth(cd.next)));
+    parts.push(late > 0 ? `${t.nextPeriod(t.dayMonth(cd.next))} (${t.periodLate(late)})` : t.nextPeriod(t.dayMonth(cd.next), cd.lasts));
   }
   return parts.join(' · ');
 }

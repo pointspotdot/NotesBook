@@ -118,9 +118,9 @@ export interface Texts {
   /** The health hub's last 7 days (healthMonth.ts). */
   lastDays: (from: string, to: string) => string;
   /** The menstrual cycle (cycle.ts). */
-  cyclePeriod: (day: number) => string;
+  cyclePeriod: (day: number, of?: number) => string;
   cycleDay: (day: number) => string;
-  nextPeriod: (date: string) => string;
+  nextPeriod: (date: string, days?: number) => string;
   periodLate: (days: number) => string;
   periodsIn: (ranges: string) => string;
   cyclesAverage: (days: number) => string;
@@ -315,6 +315,7 @@ export interface Texts {
   appointmentName: string;
   appointmentsNoSection: string;
   appointmentsPermission: (account: string, calendar: string) => string;
+  periodNoProperty: string;
   appointmentHour: (note: string) => string;
   eventTemplateMissing: (template: string) => string;
   eventTemplateNoMarkers: (template: string, marker: string) => string;
@@ -435,9 +436,9 @@ export const TEXTS: Record<Language, Texts> = {
   medicationHeading: '💊 Medicação',
   noMedicationChanges: 'Sem mudanças',
   lastDays: (from, to) => `💪 Últimos 7 dias (${from}–${to})`,
-  cyclePeriod: (n) => `🩸 Período · dia ${n}`,
+  cyclePeriod: (n, of) => `🩸 Período · dia ${n}${of ? ` de ~${of}` : ''}`,
   cycleDay: (n) => `🌙 Dia ${n} do ciclo`,
-  nextPeriod: (d) => `próximo período ~${d}`,
+  nextPeriod: (d, n) => `próximo período ~${d}${n ? `, durante ~${n} ${n === 1 ? 'dia' : 'dias'}` : ''}`,
   periodLate: (n) => (n === 1 ? '1 dia de atraso' : `${n} dias de atraso`),
   periodsIn: (r) => `🩸 Período ${r}`,
   cyclesAverage: (n) => `ciclos de ~${n} dias`,
@@ -605,6 +606,7 @@ export const TEXTS: Record<Language, Texts> = {
     googleUnreachable: (since) => `sem ligação ao Google desde ${since}: eventos e tarefas podem estar desatualizados`,
     unsentTaskChanges: (n) => (n === 1 ? '1 alteração de tarefa por enviar ao Google' : `${n} alterações de tarefas por enviar ao Google`),
     appointmentName: 'Consulta',
+    periodNoProperty: 'o período tem um calendário, mas não uma propriedade nas notas diárias: escolhe-a em Pastas e notas, Ciclo',
     appointmentsNoSection: 'não há um separador de saúde no caderno; as consultas não são ligadas ao calendário',
     appointmentsPermission: (a, c) => `a conta "${a}" ainda não deixa criar eventos no calendário "${c}": dá a permissão em Contas`,
     appointmentHour: (n) => `a hora da consulta "${n}" não se percebe; escreve-a como 10:30 ou 10:30–11:30`,
@@ -725,9 +727,9 @@ export const TEXTS: Record<Language, Texts> = {
   medicationHeading: '💊 Medication',
   noMedicationChanges: 'No changes',
   lastDays: (from, to) => `💪 Last 7 days (${from}–${to})`,
-  cyclePeriod: (n) => `🩸 Period · day ${n}`,
+  cyclePeriod: (n, of) => `🩸 Period · day ${n}${of ? ` of ~${of}` : ''}`,
   cycleDay: (n) => `🌙 Cycle day ${n}`,
-  nextPeriod: (d) => `next period ~${d}`,
+  nextPeriod: (d, n) => `next period ~${d}${n ? `, for ~${n} ${n === 1 ? 'day' : 'days'}` : ''}`,
   periodLate: (n) => (n === 1 ? '1 day late' : `${n} days late`),
   periodsIn: (r) => `🩸 Period ${r}`,
   cyclesAverage: (n) => `cycles ~${n} days`,
@@ -895,6 +897,7 @@ export const TEXTS: Record<Language, Texts> = {
     googleUnreachable: (since) => `no connection to Google since ${since}: events and tasks may be out of date`,
     unsentTaskChanges: (n) => `${plural(n, 'task change', 'task changes')} not sent to Google yet`,
     appointmentName: 'Appointment',
+    periodNoProperty: 'the period has a calendar but no property in the daily notes: choose it in Folders and notes, Cycle',
     appointmentsNoSection: 'the notebook has no health section; appointments are not linked to the calendar',
     appointmentsPermission: (a, c) => `account "${a}" does not allow adding events to the calendar "${c}" yet: grant the permission in Accounts`,
     appointmentHour: (n) => `the hour of the appointment "${n}" can't be read; write it like 10:30 or 10:30–11:30`,

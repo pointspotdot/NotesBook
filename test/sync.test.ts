@@ -78,6 +78,12 @@ class FakeGoogle implements GoogleApi {
   async insertEvent(): Promise<never> {
     throw new Error('not used');
   }
+  async moveEvent(): Promise<never> {
+    throw new Error('not used');
+  }
+  async deleteEvent(): Promise<never> {
+    throw new Error('not used');
+  }
   async getEvent() {
     return null;
   }

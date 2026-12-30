@@ -72,7 +72,7 @@ export function buildCalendarRows() {
       const n = c?.notes;
       const notes = !c ? { kind: 'ignore' } : n === 'ignore' ? { kind: 'ignore' } : n === undefined || n === 'inbox' ? { kind: 'inbox' } : { kind: 'folder', folder: n.folder, recurring: n.recurring };
       const titleRules = structuredClone(c?.titleRules ?? []).map((r) => ({ match: r.match ?? 'contains', text: r.text ?? '', folder: r.folder ?? '', template: r.template ?? '', recurring: r.recurring ?? 'series' }));
-      state.calendarRows.push({ account: a.key, id, title, fromGoogle, appointments: c?.appointments, agenda: c ? c.agenda !== false : false, name: c?.name ?? title, notes, titleRules });
+      state.calendarRows.push({ account: a.key, id, title, fromGoogle, appointments: c?.appointments, period: c?.period, agenda: c ? c.agenda !== false : false, name: c?.name ?? title, notes, titleRules });
     };
     for (const c of gCals) calRow(c.id, c.title, true);
     for (const c of a.calendars ?? []) if (!seen.has(c.id)) calRow(c.id, c.name, false);

@@ -290,23 +290,69 @@ function habitsPart({ p, again }) {
     book.readOnly ? null : el('p', { class: 'small' }, el('a', { href: '#/habits', text: w.linkHabit })));
 }
 
-/** The form that writes the days of a period, or takes them away. */
-function periodForm(again) {
+const addDays = (day, n) => {
+  const d = localDay(day);
+  d.setDate(d.getDate() + n);
+  return dayOf(d);
+};
+
+/** The first and the last day of a period, up to today; the last never before the first. */
+function periodEnds(from, to) {
   const now = today();
-  const [first, last] = [dayInput(now), dayInput(now)];
+  const [first, last] = [dayInput(from), dayInput(to)];
   for (const [box, name] of /** @type {const} */ ([[first, w.firstDay], [last, w.lastDay]])) {
     box.max = now;
     box.title = name;
     box.setAttribute('aria-label', name);
   }
   first.addEventListener('change', () => { if (last.value < first.value) last.value = first.value; });
+  const boxes = [[w.firstDay, first], [w.lastDay, last]].map(([name, box]) => el('label', { class: 'dated' }, el('span', { text: name }), box));
+  return { first, last, boxes };
+}
+
+/**
+ * The form that writes the days of a period, or takes them away. Its last day is suggested from how many days one usually
+ * lasts, until one is chosen.
+ */
+function periodForm(again, lasts) {
+  const now = today();
+  const { first, last, boxes } = periodEnds(now, now);
+  const usual = el('p', { class: 'soft small period-usual', role: 'status' });
+  let chosen = false;
+  last.addEventListener('change', () => { chosen = true; });
+  const suggest = () => {
+    const adding = !had.value && Boolean(lasts && first.value);
+    const end = adding ? addDays(first.value, lasts - 1) : '';
+    if (adding && !chosen) last.value = end < now ? end : now;
+    usual.hidden = !adding;
+    usual.textContent = adding ? w.usualDays(lasts, shortDay(localDay(end))) : '';
+  };
   const had = el('select', { 'aria-label': w.period }, el('option', { value: '', text: w.hadIt }), el('option', { value: 'off', text: w.notIt }));
+  first.addEventListener('change', suggest);
+  had.addEventListener('change', suggest);
+  suggest();
   const period = asking(w.addPeriod, async () => {
     await ask('/api/notebook/period', { from: first.value, to: last.value, ...(had.value ? { off: true } : {}) });
     await again();
-  }, had, el('label', { class: 'dated' }, el('span', { text: w.firstDay }), first), el('label', { class: 'dated' }, el('span', { text: w.lastDay }), last));
+  }, had, ...boxes, usual);
   period.form.classList.add('period-form');
   return period;
+}
+
+/** One of the last periods; with `change`, its first and last days can be others. */
+function periodRow(x, change, again) {
+  const says = x.start === x.end ? shortDay(localDay(x.start)) : `${shortDay(localDay(x.start))} – ${shortDay(localDay(x.end))}`;
+  const days = Math.round((localDay(x.end).getTime() - localDay(x.start).getTime()) / 86_400_000) + 1;
+  const said = el('span', {}, says, el('span', { class: 'soft', text: ` · ${w.daysLong(days)}` }));
+  if (!change || book.readOnly) return el('li', {}, said);
+  const { first, last, boxes } = periodEnds(x.start, x.end);
+  const { button, form, wrong } = asking(w.changeIt, async () => {
+    await ask('/api/notebook/period', { from: first.value, to: last.value, was: { from: x.start, to: x.end } });
+    await again();
+  }, ...boxes);
+  form.classList.add('period-form');
+  button?.setAttribute('aria-label', w.changePeriod(says));
+  return el('li', {}, said, button, form, wrong);
 }
 
 /** Where the cycle is: its day, when the next one should come, and by how much it is late. */
@@ -314,8 +360,8 @@ function cycleNow(c) {
   if (!c.day) return null;
   const now = today();
   const late = c.next && c.next < now ? Math.round((localDay(now).getTime() - localDay(c.next).getTime()) / 86_400_000) : 0;
-  return el('p', { class: 'cycle-now' }, el('strong', { text: c.periodDay ? w.periodDay(c.periodDay) : w.cycleDay(c.day) }),
-    c.next ? el('span', { class: 'soft', text: ` · ${w.nextOne(shortDay(localDay(c.next)))}${late ? ` (${w.lateBy(late)})` : ''}` }) : null);
+  return el('p', { class: 'cycle-now' }, el('strong', { text: c.periodDay ? w.periodDay(c.periodDay, c.periodDay <= c.lasts ? c.lasts : 0) : w.cycleDay(c.day) }),
+    c.next ? el('span', { class: 'soft', text: ` · ${w.nextOne(shortDay(localDay(c.next)))}${late ? ` (${w.lateBy(late)})` : c.lasts ? `, ${w.forAbout(c.lasts)}` : ''}` }) : null);
 }
 const cycleBar = (c) => el('div', { class: 'cycle-bar', role: 'img', 'aria-label': w.cycleBar(c.day, c.length, c.bleeding) },
   Array.from({ length: Math.max(c.length, c.day) }, (_, i) => el('span', { class: [i < c.bleeding ? 'on' : '', i + 1 === c.day ? 'now' : ''].join(' ').trim() })));
@@ -327,8 +373,7 @@ const cycleBar = (c) => el('div', { class: 'cycle-bar', role: 'img', 'aria-label
 function cyclePart({ p, again }) {
   const c = p.course;
   if (!c) return null;
-  const period = periodForm(again);
-  const span = (x) => (x.start === x.end ? shortDay(localDay(x.start)) : `${shortDay(localDay(x.start))} – ${shortDay(localDay(x.end))}`);
+  const period = periodForm(again, c.lasts);
   const went = (name, x) => {
     const said = [x?.sleep !== undefined && w.sleepIs(hours(x.sleep)), x?.energy !== undefined && w.energyIs(x.energy.toLocaleString(locale()))].filter(Boolean).join(' · ');
     return said ? el('li', {}, el('span', { text: name }), el('span', { class: 'soft', text: said })) : null;
@@ -351,7 +396,7 @@ function cyclePart({ p, again }) {
   const section = el('section', {}, el('h2', {}, w.cycle, book.readOnly ? null : hiding(true, w.hideIt, w.hideCycle)),
     cycleNow(c),
     c.day && c.length ? cycleBar(c) : null,
-    c.periods.length ? el('p', { class: 'soft small', text: `${w.lastOnes}: ${[...c.periods.map(span), ...(c.length ? [w.cyclesOf(c.length)] : [])].join(' · ')}` }) : el('p', { class: 'soft', text: w.noPeriods }),
+    c.periods.length ? [el('p', { class: 'soft small', text: `${w.lastOnes}${c.length ? ` · ${w.cyclesOf(c.length)}` : ''}` }), el('ul', { class: 'periods' }, c.periods.map((x) => periodRow(x, c.property, again)))] : el('p', { class: 'soft', text: w.noPeriods }),
     c.phoneHasNone ? el('p', { class: 'soft small', text: w.phoneHasNone }) : null,
     c.length ? null : el('p', { class: 'soft small', text: w.needTwo }),
     // Only with both to look at: one alone says nothing.

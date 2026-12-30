@@ -122,6 +122,50 @@ test('the cycle is hidden and shown again', async () => {
   assert.equal(shown, 1);
 });
 
+const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return localDate(d); };
+
+test('one of the last periods gets another first day', async () => {
+  const course = { property: 'period', day: 12, bleeding: 4, lasts: 4, periods: [{ start: ago(11), end: ago(8) }] } as unknown as HealthPage['course'];
+  const page = await draw(health({ course }));
+  const row = page.querySelector('.periods')!.querySelector('li')!;
+  assert.ok(row.textContent.includes('4 days'));
+  const [first, last] = row.all('input');
+  assert.deepEqual([first.value, last.value], [ago(11), ago(8)]);
+  first.value = ago(13);
+  await first.happens('change');
+  assert.equal(last.value, ago(8), 'only the first day changes');
+  await row.querySelector('form')!.happens('submit');
+  assert.deepEqual(sent, [['/api/notebook/period', { from: ago(13), to: ago(8), was: { from: ago(11), to: ago(8) } }]]);
+  assert.equal(shown, 1);
+  for (const [c, readOnly] of [[course, true], [{ ...course, property: undefined }, false]] as const) {
+    assert.equal((await draw(health({ course: c as HealthPage['course'] }), readOnly)).querySelector('.periods')!.querySelector('form'), null, 'nowhere to write it');
+  }
+});
+
+test('the last day of a new period is suggested, up to today, until one is chosen', async () => {
+  const course = { property: 'period', bleeding: 0, lasts: 5, periods: [] } as unknown as HealthPage['course'];
+  let form = (await draw(health({ course }))).querySelector('.period-form')!;
+  const [first, last] = form.all('input');
+  assert.equal(last.value, TODAY);
+  assert.ok(form.querySelector('.period-usual')!.textContent.includes('about 5 days'));
+  first.value = ago(20);
+  await first.happens('change');
+  assert.equal(last.value, ago(16));
+  first.value = ago(2);
+  await first.happens('change');
+  assert.equal(last.value, TODAY, 'not a day that is still to come');
+  last.value = ago(1);
+  await last.happens('change');
+  first.value = ago(10);
+  await first.happens('change');
+  assert.equal(last.value, ago(1));
+  form.querySelector('select')!.value = 'off';
+  await form.querySelector('select')!.happens('change');
+  assert.ok(form.querySelector('.period-usual')!.hidden, 'nothing to suggest for days taken out');
+  form = (await draw(health({ course: { ...course!, lasts: undefined } }))).querySelector('.period-form')!;
+  assert.ok(form.querySelector('.period-usual')!.hidden);
+});
+
 test('another month is asked for and drawn, but not once the page was left', async () => {
   const page = await draw(health());
   const before = month({ month: '2026-01', sessions: 7 });

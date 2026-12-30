@@ -203,9 +203,12 @@ in Obsidian. The one used last comes first.
   ticked in their notes count at once. **×** stops following it; the task stays. The month's health note has its count
   too. It is found by its title: after renaming the task, choose it again.
 - **Cycle:** when the settings read it (**Folders and notes**, **Cycle**), the day you are on, when the next period is
-  likely and the last ones. **+ Period** writes the days in their daily notes, in the property you chose. With enough
+  likely, how long it should last, and the last ones. **+ Period** writes the days in their daily notes, in the property
+  you chose; it suggests the last day from how long yours usually last. **Change**, beside one of the last ones, gives it
+  another first or last day (in Obsidian, change the property in those days' notes). With enough
   days written, it shows your sleep and your workouts' energy during the period and on the other days. Samsung Health
-  doesn't share the period with other apps, so it doesn't come from there: write it here. **Hide** takes the cycle away from
+  doesn't share the period with other apps, so it doesn't come from there: write it here, or keep it
+  [in a calendar](how-it-works.md#the-period-in-the-calendar). **Hide** takes the cycle away from
   everywhere, and keeps the days in your notes.
 - **Training plan:** **+ Workout** gives a workout its days of the week and its exercises. **I did this workout** puts it
   in the training log, with the exercises to correct there. The plan is in the routines' note, so you can also write it

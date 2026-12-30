@@ -956,6 +956,12 @@ li > .links { padding: 4px 4px 14px; }
   .went li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
   /* The days of the period: what to do, the two days side by side, then Save. */
   .period-form { max-width: 380px; }
+  .period-form .period-usual { flex: 1 0 100%; margin: 0; }
+  .periods { margin: 0 0 10px; padding: 0; list-style: none; }
+  .periods li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; min-height: 40px; border-bottom: 1px solid var(--line); }
+  .periods .adds { margin: 4px 0; }
+  .periods .period-form { flex: 1 0 100%; margin: 4px 0 12px; }
+  .periods .status:empty { display: none; }
   .period-form select { flex: 1 0 100%; }
   .period-form .dated { display: flex; flex: 1 1 140px; flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; }
   .period-form .dated input { flex: none; box-sizing: border-box; width: 100%; }

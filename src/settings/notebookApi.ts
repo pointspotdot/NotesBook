@@ -22,7 +22,7 @@ import { addCraft, craftOf, leftOffSet, readCrafts, withPhoto } from '../noteboo
 import { sameTask } from '../habitTasks.ts';
 import { editSettings, tasksToFollow } from './save.ts';
 import { cycleOn } from '../cycle.ts';
-import { addAppointment, medicationChanged, monthNoteSet, periodDays, planChange, planDone, planJoin, planStart, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
+import { addAppointment, fromPhone, medicationChanged, monthNoteSet, periodChange, periodSet, planChange, planDone, planJoin, planStart, readHealth, readHealthMonth, trainingChange } from '../notebookHealth.ts';
 import { phoneFiles } from '../vault/roles.ts';
 import { habitsNotePath } from '../vault/layout.ts';
 import { heatmaps } from '../notebookHeat.ts';
@@ -389,13 +389,16 @@ export class NotebookApi {
         case 'POST /api/notebook/period': {
           const property = cycleOn(c) && c.vault.cycle.property?.trim();
           if (!property) throw new NoteError('Choose the property for the period first, in Settings.');
-          for (const date of periodDays(body, localDate(now))) {
+          const { on, off } = periodChange(body, localDate(now));
+          // Before anything is written: a day the phone has would still count, whatever its note says.
+          if ((await fromPhone(c, off)).length) throw new NoteError('Some of these days come from the phone. Change them in the app that has your period.');
+          for (const [days, is] of [[on, true], [off, false]] as const) for (const date of days) {
             const day = notebook.dailyNoteOf(c, date);
             const there = (await this.editorFor(c).open(day)) !== null;
             // A day with no note has no period to take out.
-            if (!there && body?.off === true) continue;
+            if (!there && !is) continue;
             if (!there) await notebook.newDayNote(c, date, now);
-            await edit(day, (t) => (body?.off === true && readProperty(t, property) === undefined ? t : withProperties(t, { [property]: body?.off === true ? 'false' : 'true' })));
+            await edit(day, (t) => periodSet(t, property, is));
           }
           return json(200, { ok: true });
         }

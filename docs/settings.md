@@ -79,7 +79,8 @@ the top of a screen, has its explanation. The notebook's own page **Today** take
   events elsewhere: **+ Title rule** under a calendar adds one, and the first that matches wins; and **Preview the next 14 days** shows where each upcoming event would get its note. See [How
   NotesBook works](how-it-works.md).
   At the top, **Appointments** is the calendar the health section's appointments go to, and the prefix of their events:
-  see [Appointments in the calendar](how-it-works.md#appointments-in-the-calendar).
+  see [Appointments in the calendar](how-it-works.md#appointments-in-the-calendar). With the cycle on, **Period** is the
+  calendar its days are in, and the title of their events: see [The period in the calendar](how-it-works.md#the-period-in-the-calendar).
 - **Tasks:** under each account's heading (which folds, as on Calendars), its **Tasks** switch and its task lists: synced or not, the tag (`#gtask/<tag>`), the note,
   and whether it repeats. With Tasks off, the account's tasks aren't in the agenda and nothing is sent to its lists.
   **Sync new lists** syncs the lists made in that account later, as they appear, each with a tag and a mirror note

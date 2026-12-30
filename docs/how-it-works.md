@@ -406,16 +406,33 @@ of the period come from:
 
 A day counts if either has it. A period is a run of those days (up to two days missing in it is still the same one);
 the cycle is the days from one period's start to the next, on average over the last six (only those of 15 to 60
-days). From them:
+days). How long a period usually lasts is the average of the last six that are over. From them:
 
-- the top of the daily note: `🩸 Period · day 2` on its days, and on the others
-  `🌙 Cycle day 12 · next period ~3 Jan` (with how many days late, once past it);
+- the top of the daily note: `🩸 Period · day 2 of ~5` on its days, and on the others
+  `🌙 Cycle day 12 · next period ~3 Jan, for ~5 days` (with how many days late instead, once past it);
 - the health cards (the month's and the last 7 days') mark the period's days 🩸; the month's health says its periods
   and the average cycle (`🩸 Period 2–6 Dec · cycles ~28 days`), and the last 7 days the cycle's day;
 - the training log's new entries get the cycle's day;
 - the monthly review says the month's periods, and the cycle each one closed (`🩸 Period 2–6 Dec · cycle of 29 days`).
 
-Nothing of it is sent anywhere: it is read from the vault and written back into it.
+Nothing of it is sent anywhere, unless you choose a calendar for it: it is read from the vault and written back into it.
+
+#### The period in the calendar
+
+The period can be an event in a Google calendar too, both ways. With the property chosen (**Folders and notes**, **Cycle**),
+go to the **Calendars** screen and, under **Period**, choose the calendar and the title of its events, like `Period` or an
+emoji. Google then asks you to let NotesBook add events: **Settings → Accounts → Google → Accounts**, **Grant permission**.
+
+- **From the calendar to NotesBook:** an event with exactly that title makes its days, up to today, days of the period in
+  their daily notes; a day without a note gets one. Events that repeat are left alone, as they say what you expect.
+- **From NotesBook to the calendar:** a period you write down on the PC, on the phone or in Obsidian makes an all-day event.
+  Give the period another first or last day, on either side, and the other follows.
+- **Taking a period out** takes it from both: with all its days out of the notes, its event is deleted (Google keeps it in
+  the calendar's bin for 30 days), and deleting the event writes `false` in those days' notes. Deleting a daily note
+  doesn't touch the event. Days that come from the phone's own file stay: change them in the app that has them.
+
+It goes back about six months, at the PC's next refresh; a change to an event more than 40 days old can take an hour. Only
+the title and the days go to Google, and everyone who sees that calendar sees them.
 
 ## Media
 
