@@ -136,8 +136,11 @@ internal class HomePage(notebook: Notebook) : NotebookPage(notebook) {
     }
 }
 
+/** An hour at the start of an event's time: one that lasts for days says "since 28 Dec" there, or that it's all day. */
+private val CLOCK = Regex("""^\d{2}:\d{2}""")
+
 /** What Home says of the day: its habits, what comes next in its [agenda] and how many tasks are [left], without the events' names, as that page may be shown to others. */
 internal fun Words.dayLine(habits: HabitDay?, agenda: Agenda?, clock: String, left: Int): List<String> {
-    val next = agenda?.events?.firstOrNull { !it.over && it.time !in allDay && it.time.take(5) > clock }?.time?.take(5)
+    val next = agenda?.events?.firstOrNull { !it.over && CLOCK.containsMatchIn(it.time) && it.time.take(5) > clock }?.time?.take(5)
     return listOfNotNull(habits?.takeIf { it.of > 0 }?.let { "✅ " + home.habitsDone(it.done, it.of) }, agenda?.let { "🗓️ " + if (next != null) home.nextAt(next) else home.noMore }, agenda?.let { "📋 " + home.left(left) })
 }

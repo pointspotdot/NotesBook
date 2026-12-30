@@ -20,7 +20,7 @@ class HomePageTest {
     }
 
     @Test fun anEventOfTheWholeDayOrThatStartedIsNotTheNextOne() =
-        assertEquals("🗓️ " + w.home.noMore, said(event(w.allDay.first()), event("11:30–13:00")).first())
+        assertEquals("🗓️ " + w.home.noMore, said(event(w.allDay.first()), event("since 28 Dec"), event("11:30–13:00")).first())
 
     @Test fun theNamesOfTheEventsAreNotSaid() = assertEquals(false, said(event("18:30")).any { "Dentist" in it })
 

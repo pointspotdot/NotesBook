@@ -81,6 +81,7 @@ test("today's and yesterday's notes get their top, with the markers only; streak
 
 test("a linked note's card: its title and first paragraph, at the end of the callout, instead of the line", async () => {
   assert.deepEqual(noteSummary('---\nrune: ᚬ\n---\n# ᚬ Ansuz\n\n**Traditionally:** the voice, signals.\nMessages.\n\n## Mine\nmore\n'), { title: 'ᚬ Ansuz', summary: '**Traditionally:** the voice, signals. Messages.' });
+  assert.deepEqual(noteSummary('# ᚬ Ansuz\n\n> [!abstract] Meaning\n> A message.\n> Listen.\n>\n> **Traditionally:** the voice.\n\n## Mine\n'), { title: 'ᚬ Ansuz', summary: 'A message. Listen.' }, 'in a callout');
   assert.deepEqual(noteSummary('# Empty\n\n%% a comment %%\n\n## Mine\n'), { title: 'Empty', summary: undefined });
   assert.equal(noteSummary(`# Long\n${'word '.repeat(80)}`).summary?.endsWith('word…'), true);
 

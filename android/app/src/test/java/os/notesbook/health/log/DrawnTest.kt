@@ -8,6 +8,7 @@ import org.junit.Test
 class DrawnTest {
     @Test fun `what a note says of itself`() {
         assertEquals("ᚬ Ansuz" to "**Traditionally:** the voice, signals. Messages.", Drawn.summary("---\nrune: ᚬ\n---\n# ᚬ Ansuz\n\n**Traditionally:** the voice, signals.\nMessages.\n\n## Mine\nmore\n"))
+        assertEquals("ᚬ Ansuz" to "A message. Listen.", Drawn.summary("# ᚬ Ansuz\n\n> [!abstract] Meaning\n> A message.\n> Listen.\n>\n> **Traditionally:** the voice.\n\n## Mine\n"))
         assertEquals("Empty" to null, Drawn.summary("# Empty\n\n%% a comment %%\n\n## Mine\n"))
         assertEquals(true, Drawn.summary("# Long\n${"word ".repeat(80)}").second!!.endsWith("word…"))
     }
