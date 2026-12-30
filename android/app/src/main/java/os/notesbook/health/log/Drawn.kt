@@ -17,14 +17,14 @@ data class Drawn(val path: String, /** The divider its note is in. */ val folder
             return Drawn(path, folder, if (sign != null) name.removePrefix(sign).trim().ifEmpty { name } else name, sign, says?.let(DayNote::plain)?.ifEmpty { null })
         }
 
-        /** What a note says of itself: its "# " title, and its first paragraph under it (before any "##"). */
+        /** What a note says of itself: its "# " title, and its first paragraph under it (before any "##"), out of the callout or the quote it can be in. */
         fun summary(text: String): Pair<String?, String?> {
             val lines = text.replace("\r\n", "\n").replace(Regex("^---\n[\\s\\S]*?\n---\n"), "").split("\n")
             val h1 = lines.indexOfFirst { Regex("^# \\S").containsMatchIn(it) }
             val para = mutableListOf<String>()
             for (l in lines.drop(h1 + 1)) {
                 if (Regex("^#{1,6} ").containsMatchIn(l)) break
-                val line = l.trim()
+                val line = l.trim().replace(Regex("""^(?:>\s*)+"""), "").replace(Regex("""^\[![^\]]*\].*$"""), "")
                 if (line.isEmpty() || line.startsWith("%%") || line.startsWith("![[") || Regex("""^!\[[^\]]*\]\(\S+\)$""").matches(line) || line.startsWith("```")) {
                     if (para.isNotEmpty()) break
                     continue
