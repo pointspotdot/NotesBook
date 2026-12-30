@@ -8,6 +8,7 @@ import { localDay, shortDay } from './notebookdates.js';
 import { topOf, to } from './notebooklinks.js';
 import { asking, picture, workedDays } from './notebookparts.js';
 import { habitField } from './habitparts.js';
+import { definitionIn } from './noteeditor.js';
 
 /**
  * @typedef {import('../../../notebookSpirit.ts').Deck} Deck
@@ -43,9 +44,9 @@ function offered(d, all, choices) {
   return sharing.flatMap((s) => s.all.map((x) => linked.get(x.note) ?? { name: x.name, note: x.note, mark: x.sign || undefined, cover: x.cover, link: `[[${x.name}]]` }));
 }
 
-/** A sign, or its picture, or its first letter; an emoji whole.
+/** A sign, or its picture, or a tarot card's number, or its first letter; an emoji whole.
  * @param {Drawn} x */
-const face = (x) => picture(x.sign ? null : x.cover, 'card-face', () => el('span', { class: 'rune-sign', text: x.sign || Array.from(x.name.replace(/^\d+\W+/, '') || x.name)[0] }));
+const face = (x) => picture(x.sign ? null : x.cover, 'card-face', () => el('span', { class: 'rune-sign', text: x.sign || (x.number ?? Array.from(x.name.replace(/^\d+\W+/, '') || x.name)[0]) }));
 
 /** @param {Drawn} x */
 const drawn = (x) => el('li', {}, el('a', { href: to.note(x.note), 'aria-label': x.days ? `${x.name}, ${w.cameUp(x.days)}` : x.name, title: x.days ? w.cameUp(x.days) : null },
@@ -64,6 +65,29 @@ function latelyDrawn(d, but) {
     const day = shortDay(localDay(x.date));
     return el('a', { href: to.note(x.day), 'aria-label': `${day}: ${one?.name}` }, el('span', { class: 'soft small', text: day }), ` ${[one?.sign, one?.name].filter(Boolean).join(' ')}`);
   })) : null;
+}
+
+/**
+ * The button that makes the cards a tarot doesn't have yet, each with its explanation.
+ * @param {Deck} d
+ * @param {() => Promise<void>} changed
+ */
+function fillTarot(d, changed) {
+  const left = WHOLE.tarot - new Set(d.all.filter((x) => x.suit).map((x) => x.name)).size;
+  if (d.kind !== 'tarot' || left <= 0 || book.readOnly) return null;
+  const wrong = el('p', { class: 'status bad', role: 'status' });
+  const button = el('button', { type: 'button', class: 'button small', text: w.fillTarot(left), on: { click: async () => {
+    button.disabled = true;
+    wrong.textContent = '';
+    try {
+      await ask('/api/notebook/fill-tarot', { divider: topOf(d.folder), deck: d.folder });
+      await changed();
+    } catch (e) {
+      wrong.textContent = problem(e);
+    }
+    button.disabled = false;
+  } } });
+  return el('div', { class: 'keep-about' }, button, el('p', { class: 'soft small', text: w.fillTarotWhy }), wrong);
 }
 
 /**
@@ -100,7 +124,44 @@ export function deckPart(d, all, today, choices, changed) {
     d.all.some((x) => x.days) ? el('p', { class: 'soft small', text: w.runeCount }) : null,
     d.all.length ? null : el('p', { class: 'soft', text: w.noneToDraw[d.kind] }),
     ...(adding ? [adding.button, adding.form, adding.wrong] : []),
+    fillTarot(d, changed),
   ].filter((x) => x !== null);
+}
+
+/** Some words with their bold and their italics; a link in them is only its words. @param {string} text */
+const worded = (text) => text.replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]|\[([^\]]*)\]\([^)]*\)/g, (_, a, b) => a ?? b).split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/)
+  .map((s) => (/^\*\*[^*]+\*\*$/.test(s) ? el('strong', { text: s.slice(2, -2) }) : /^\*[^*]+\*$/.test(s) ? el('em', { text: s.slice(1, -1) }) : s));
+
+/**
+ * What the note of a rune or a card says it is, in a box: it's to be read, and changes only after asking to.
+ * `boxed(is)` is told when the text starts or stops being in the box.
+ * @param {(is: boolean) => void} boxed
+ * @param {{ value: string, writeAt: (at: number) => void }} body where the note is written
+ */
+export function definitionBox(boxed, body) {
+  const says = el('div', { class: 'says' });
+  let text = '';
+  let writing = false;
+  const change = el('button', { type: 'button', class: 'plain small', on: { click: () => {
+    writing = !writing;
+    text = body.value;
+    draw();
+    if (writing) body.writeAt(definitionIn(text)?.at ?? 0);
+  } } });
+  const dom = el('section', { class: 'definition', hidden: true, 'aria-label': w.definition }, says, book.readOnly ? null : change);
+  const draw = () => {
+    const its = definitionIn(text);
+    dom.hidden = !its && !writing;
+    dom.classList.toggle('open', writing);
+    change.textContent = writing ? w.definitionDone : w.changeIt;
+    says.replaceChildren(...(writing ? [el('p', { class: 'soft small', text: w.definitionOpen })]
+      : its ? [its.title ? el('p', { class: 'soft small', text: its.title }) : null, ...its.says.map((p) => el('p', {}, ...worded(p)))].filter((x) => x !== null) : []));
+    boxed(Boolean(its) && !writing);
+  };
+  return { dom, /** @param {string} now the note's text, without its properties */ show: (now) => {
+    text = now;
+    draw();
+  } };
 }
 
 /** In the note of one that is drawn: the days it was. */

@@ -114,6 +114,7 @@ test('to the Archive and back, also after its divider or the note itself got ano
   await assert.rejects(archiveNote(c(), { note: 'Archive/Scarf 2.md' }, tools, NOW), /already/);
   // One that was put there by hand.
   assert.equal((await placeOf(c(), 'Archive/Scarf.md', NOW)).from, null);
+  assert.deepEqual(await Promise.all(['Inner/Runes/Fehu.md', 'Inner/Tarot/Cups/Ace of Cups.md', 'Inner/Tarot/Readings/One.md', 'Inner/Study/Fehu.md'].map(async (n) => (await placeOf(c(), n, NOW)).drawn)), [true, true, undefined, undefined]);
   await assert.rejects(putNoteBack(c(), { note: 'Archive/Scarf.md' }, tools, NOW), /doesn’t know/);
 
   await renameDivider(c(), { folder: 'Crafts', name: 'Makes' }, tools);

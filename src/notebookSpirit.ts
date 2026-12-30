@@ -15,13 +15,15 @@ import { yaml } from './mediaDetails.ts';
 import { type Cover, type NoteItem, type Where, byName, createIn, folderLabel, isDate, mustBeDivider, newestFirst, pictures, plain, said } from './notebook.ts';
 import { type DatedNote, datedNotes, inside, itemsOf, latest, under } from './notebookArea.ts';
 import { dayNotes } from './notebookDays.ts';
-import { type DeckKind, type Suit, deckKind, deckNamed, deckNotes, deckOf, habitFor, inOrder, signOf } from './notebookDecks.ts';
+import { type DeckKind, type Suit, deckKind, deckNamed, deckNotes, deckOf, habitFor, inOrder, signOf, tarotCard } from './notebookDecks.ts';
 import { birthdayIn, nextBirthday } from './notebookPeople.ts';
 import { templatesOf } from './notebookSystems.ts';
 import { NoteError } from './noteEditor.ts';
 import { aboutOf, eolOf, oneLine, partOf, typed, withAbout, withoutAsides, withProperties } from './noteParts.ts';
 import { sabbatAbout } from './sabbats.ts';
+import { tarotNotes } from './tarot.ts';
 import { readProperty } from './vault/frontmatter.ts';
+import { VaultIO } from './vault/io.ts';
 import type { Make } from './notebookMakes.ts';
 import { fillTemplate, templateFormats, templatesJsonPath } from './vault/templates.ts';
 
@@ -42,9 +44,12 @@ const read = (c: Where, rel: string) => fs.readFile(path.join(c.vaultPath, rel),
 const isGuide = (text: string) => /^(guide|guia)$/i.test(said(text, 'type'));
 const kindOf = (folder: string) => (Object.keys(FOLDERS) as Folder[]).find((k) => FOLDERS[k].test(label(folder)));
 
+/** What a folder's name says it is on this page: the wheel, the practices, the study, or something drawn. */
+export const spiritPart = (folder: string): string | undefined => kindOf(folder) ?? deckNamed(folder);
+
 /** Whether a divider's folders are these: the runes, the tarot or the wheel, and one more. An oracle alone can be a game's. */
 export function keptAsSpirit(folders: string[]): boolean {
-  const kept = new Set(folders.map((f) => kindOf(f) ?? deckNamed(f)));
+  const kept = new Set(folders.map(spiritPart));
   return (kept.has('runes') || kept.has('tarot') || kept.has('wheel')) && [...kept].filter(Boolean).length > 1;
 }
 
@@ -77,7 +82,7 @@ export function moonOn(date: string): number {
 // --- Reading -------------------------------------------------------------------------------------------------
 
 /** One of the things drawn: a rune, a card. `days`: on how many it was. */
-export interface Drawn { note: string; name: string; sign: string; cover?: Cover; group: string; suit?: Suit; days: number }
+export interface Drawn { note: string; name: string; sign: string; cover?: Cover; group: string; suit?: Suit; number?: number; days: number }
 export interface Deck {
   folder: string;
   name: string;
@@ -331,12 +336,30 @@ export async function addPractice(c: C, body: any, now: Date): Promise<string> {
   });
 }
 
-/** Makes a note in a folder things are drawn from: a card, a rune. */
-export async function addDrawn(c: C, body: any): Promise<string> {
+const deckIn = async (c: C, body: any): Promise<string> => {
   const { folders } = await inside(c.vaultPath, await mustBeDivider(c, body?.divider));
   const deck = folders.find((f) => f === body?.deck && !kindOf(f) && deckKind(c, f));
   if (!deck) throw new NoteError('This folder is not in the vault any more.');
-  return createIn(c, deck, titled(body?.title), () => '');
+  return deck;
+};
+
+/** Makes a note in a folder things are drawn from: a card, a rune. */
+export async function addDrawn(c: C, body: any): Promise<string> {
+  return createIn(c, await deckIn(c, body), titled(body?.title), () => '');
+}
+
+/** Makes the cards a tarot doesn't have yet, each with its explanation (tarot.ts); the ones there stay as they are. */
+export async function fillTarot(c: C, body: any): Promise<number> {
+  const deck = await deckIn(c, body);
+  if (deckKind(c, deck) !== 'tarot') throw new NoteError('Only a tarot can be filled in.');
+  const place = (card: { suit: Suit; at: number } | null) => card && `${card.suit} ${card.at}`;
+  const has = new Set((await deckNotes(c.vaultPath, deck)).notes.map((n) => place(tarotCard(nameOf(n)))));
+  const io = new VaultIO(false, () => {});
+  let made = 0;
+  for (const card of tarotNotes(c.language)) {
+    if (!has.has(place(card)) && (await io.create(path.join(c.vaultPath, deck, `${card.name}.md`), card.text))) made++;
+  }
+  return made;
 }
 
 /** Makes a note in the study folder. */

@@ -7,10 +7,10 @@ import { ask, problem, w } from './notebookapp.js';
 import { nameOf } from './notebooklinks.js';
 
 /** What can be chosen for a section (GET /api/notebook/divider-choices): the pages a new one can open on, the ones whose
- * notes follow a template, the templates, the folders each page counts on, the ones only made when asked for, and the
- * sections with no folders yet.
+ * notes follow a template, the templates, the folders each page counts on, the ones only made when asked for, the
+ * sections with no folders yet, and for the others the folders each page would still find missing.
  * @typedef {{ kinds: string[], withTemplate: string[], templates: { template: string, name: string }[],
- *   folders: Record<string, string[]>, asked: Record<string, string[]>, bare: string[] }} Choices */
+ *   folders: Record<string, string[]>, asked: Record<string, string[]>, bare: string[], missing: Record<string, Record<string, string[]>> }} Choices */
 /** One request that changes a section: its name, and what is sent.
  * @typedef {[string, object]} Step */
 
@@ -86,8 +86,7 @@ function folderPick(choices, ticked) {
   const box = el('fieldset', { class: 'its-folders' });
   return {
     box,
-    forKind: (kind) => {
-      const names = choices.folders[kind] ?? [];
+    forKind: (kind, names = choices.folders[kind] ?? []) => {
       box.hidden = !names.length;
       box.replaceChildren(el('legend', { text: w.itsFolders }), ...names.map((n) => el('label', { class: 'switch' }, el('input', { type: 'checkbox', value: n, checked: ticked && !choices.asked[kind].includes(n) }), n)));
     },
@@ -143,8 +142,8 @@ export function changeForm(d, choices, close) {
   const template = templatePick(choices, d.template);
   template.forKind(d.kind);
   const folders = folderPick(choices, false);
-  // Only where there are none yet: any others are the person's own way of keeping them.
-  folders.forKind(choices.bare.includes(d.folder) ? d.kind : '');
+  // Where there are some already, only those its page knows and doesn't find: any others are the person's own way of keeping them.
+  folders.forKind(d.kind, choices.bare.includes(d.folder) ? undefined : choices.missing[d.folder]?.[d.kind] ?? []);
   const form = sectionForm({ name: d.name, icon: d.icon, text: w.renameText, ok: w.save, close, send: (said) => {
     /** @type {Step[]} */
     const steps = [];

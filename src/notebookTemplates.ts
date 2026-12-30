@@ -9,6 +9,8 @@ import { localDate } from './dates.ts';
 import { texts } from './i18n.ts';
 import { type PageKind, type Where, byName, folderLabel, mustBeDivider, saveTemplate, templatesChosen } from './notebook.ts';
 import { inside, under } from './notebookArea.ts';
+import { partOf } from './notebookCrafts.ts';
+import { spiritPart } from './notebookSpirit.ts';
 import { NoteError } from './noteEditor.ts';
 import { recipeTemplate } from './recipeTemplate.ts';
 import { projectTemplate } from './settings/vaultRequirements.ts';
@@ -79,13 +81,22 @@ export function mustBeFolders(c: Pick<Config, 'language'>, kind: unknown, names:
   return names;
 }
 
-/** What Appearance offers for new dividers, and for those with no folders yet. */
+/** What a folder is on the pages that know theirs by name, whatever the language. An area's can each be an area of its own: they aren't here. */
+const PARTS: Partial<Record<PageKind, (folder: string) => string | undefined>> = { crafts: partOf, spirit: spiritPart };
+/** The folders each page counts on that these don't have yet. */
+const missingFrom = (folders: string[], language: Config['language']): Record<string, string[]> => Object.fromEntries(Object.entries(PARTS).map(([kind, part]) => {
+  const has = new Set(folders.map(part));
+  return [kind, foldersFor(kind as PageKind, language).filter((name) => !has.has(part(name)))];
+}));
+
+/** What Appearance offers for new dividers, for those with no folders yet (`bare`), and for the others (`missing`). */
 export async function dividerChoices(c: C, folders: string[]) {
-  const bare = await Promise.all(folders.map(async (f) => (f && !(await inside(c.vaultPath, f)).folders.length ? f : null)));
+  const own = await Promise.all(folders.filter(Boolean).map(async (f) => [f, (await inside(c.vaultPath, f)).folders] as const));
   return {
     kinds: NEW_KINDS, withTemplate: WITH_TEMPLATE, templates: await templateChoices(c),
     folders: Object.fromEntries((Object.keys(FOLDERS) as PageKind[]).map((k) => [k, foldersFor(k, c.language)])),
-    asked: Object.fromEntries((Object.keys(FOLDERS) as PageKind[]).map((k) => [k, askedFor(k, c.language)])), bare: bare.filter((f) => f !== null),
+    asked: Object.fromEntries((Object.keys(FOLDERS) as PageKind[]).map((k) => [k, askedFor(k, c.language)])), bare: own.filter(([, its]) => !its.length).map(([f]) => f),
+    missing: Object.fromEntries(own.filter(([, its]) => its.length).map(([f, its]) => [f, missingFrom(its, c.language)])),
   };
 }
 

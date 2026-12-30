@@ -6,7 +6,7 @@
 
 import { el } from './core.js';
 import { noteCraft } from './craftparts.js';
-import { daysCameUp } from './deckparts.js';
+import { daysCameUp, definitionBox } from './deckparts.js';
 import { dropDown } from './dropdown.js';
 import { fieldsPart } from './fieldparts.js';
 import { noteOracle } from './gameparts.js';
@@ -78,7 +78,7 @@ function linksHere(note, mine) {
 
 /**
  * The box the note is written in (noteeditor.js), as far as the page goes.
- * @typedef {EventTarget & { dom: HTMLElement, value: string, headings: () => { text: string, level: number, at: number }[], goTo: (at: number) => void, tidy: (options: object | null) => void }} Body
+ * @typedef {EventTarget & { dom: HTMLElement, value: string, headings: () => { text: string, level: number, at: number }[], goTo: (at: number) => void, writeAt: (at: number) => void, tidy: (options: object | null) => void }} Body
  */
 
 /** The note's headings, to go to one. @param {Body} body */
@@ -135,12 +135,13 @@ export function showNotePage(note, mine, { text, place, days }, readDays, shell)
   const itsOwnPage = Boolean(place.date || place.week);
   let everything = itsOwnPage;
   let leftOff = false;
+  let definition = false;
   let tidied = '';
   const tidy = () => {
-    const now = JSON.stringify([everything, leftOff, days]);
+    const now = JSON.stringify([everything, leftOff, definition, days]);
     if (tidied === now) return;
     tidied = now;
-    body.tidy(everything ? null : { title, leftOff, days, draw: drawn, part: book.linear && !book.readOnly ? NEW_COMMENT : '' });
+    body.tidy(everything ? null : { title, leftOff, definition, days, draw: drawn, part: book.linear && !book.readOnly ? NEW_COMMENT : '' });
   };
   const newDays = async () => {
     const now = await readDays();
@@ -149,6 +150,10 @@ export function showNotePage(note, mine, { text, place, days }, readDays, shell)
     tidy();
   };
 
+  const meaning = place.drawn ? definitionBox((is) => {
+    definition = is;
+    tidy();
+  }, body) : null;
   const saved = async () => live?.sync();
   const pdf = reading(note, mine, saved, shell.openBook);
   const oracle = noteOracle(note, mine, saved, /** @type {any} */ (shell.showFile));
@@ -173,6 +178,7 @@ export function showNotePage(note, mine, { text, place, days }, readDays, shell)
   const showEverything = () => {
     if (itsOwnPage) return shell.whole('');
     everything = !everything;
+    if (meaning) meaning.dom.classList.toggle('told-below', everything);
     tidy();
   };
   const more = shell.more(() => [
@@ -188,7 +194,7 @@ export function showNotePage(note, mine, { text, place, days }, readDays, shell)
   shell.turnTo(on, `note ${cls}`,
     el('div', { class: 'head' }, el('div', { class: 'top' }, back, status, el('div', { class: 'tools' }, contents, more)),
       el('div', { class: 'named' }, el('h1', { text: [sign, title].filter(Boolean).join(' ') }), craft.count)), question, craft.dom, recipe?.dom, person.facts, el('div', { class: 'helps' }, pdf.dom, oracle.dom),
-    properties.dom, fields?.dom, fields?.joins, body.dom, says, comment.dom, person.dom, daysCameUp(note, mine), links.dom, isTemplate(note) ? null : linksHere(note, mine));
+    properties.dom, fields?.dom, fields?.joins, meaning?.dom, body.dom, says, comment.dom, person.dom, daysCameUp(note, mine), links.dom, isTemplate(note) ? null : linksHere(note, mine));
 
   const headings = () => { contents.hidden = body.headings().length < 2; };
   /** What the parts go by, and the code that is drawn: read again only when they change. */
@@ -200,6 +206,7 @@ export function showNotePage(note, mine, { text, place, days }, readDays, shell)
       if (parts.yaml === null) properties.dom.hidden = true;
       fields?.show(parts.yaml, parts.body);
       recipe?.show(whole);
+      meaning?.show(parts.body);
       comment.show(whole);
       headings();
       void links.show(whole);

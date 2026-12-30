@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error: a page's module, plain JavaScript.
-import { headingsOf, signBefore, tidyState, untold } from '../src/settings/static/page/noteeditor.js';
+import { definitionIn, headingsOf, signBefore, tidyState, untold } from '../src/settings/static/page/noteeditor.js';
 
 /** The text as it's seen, with [days] for a list drawn. */
 function seen(text: string, options: object = {}, at = -1): string {
@@ -76,4 +76,25 @@ test("writing beside what isn't shown never changes it, and the cursor goes past
 
 test('the headings are read without their signs', () => {
   assert.deepEqual(headingsOf('# A\n\n## 1. The **big** `hdc` [[Leaf|one]] #\n```\n# no\n```\n### Row 4\n').map((h: any) => [h.level, h.text]), [[1, 'A'], [2, '1. The big hdc one'], [3, 'Row 4']]);
+});
+
+test('what one is goes to its box: the words before the first part, in a card of Obsidian or not', () => {
+  const CARD = '# ☉ The Sun\n\n> [!abstract] Meaning\n> The bright day.\n>\n> **Usually:** joy,\n> warmth.\n\n## Mine\nSummer\n';
+  const its = definitionIn(CARD);
+  assert.deepEqual([its.title, its.says, CARD.slice(its.at).startsWith('The bright day.')], ['Meaning', ['The bright day.', '**Usually:** joy, warmth.'], true]);
+  assert.equal(seen(CARD, { title: 'The Sun', definition: true }), '## Mine\nSummer\n');
+  const PLAIN = '# The Sun\n\nThe bright day.\n\n## Mine\n';
+  assert.deepEqual([definitionIn(PLAIN).title, definitionIn(PLAIN).says, definitionIn(PLAIN).at], ['', ['The bright day.'], PLAIN.indexOf('The bright')]);
+  assert.equal(seen(PLAIN, { title: 'The Sun', definition: true }), '## Mine\n');
+  assert.equal(seen(PLAIN, { title: 'The Sun' }), 'The bright day.\n\n## Mine\n', 'only when it is asked for');
+  for (const text of ['Only mine\n', '# The Sun\n\n## Mine\nWords\n', '# The Sun\n\n- one\n\n## Mine\n', '# The Sun\n\n![[sun.png]]\n\n## Mine\n', '']) assert.equal(definitionIn(text), null, text);
+});
+
+test('writing never changes what is in the box', () => {
+  const text = '# The Sun\n\nThe bright day.\n\n## Mine\n';
+  const state = tidyState(text, { title: 'The Sun', definition: true });
+  const at = text.indexOf('## Mine');
+  assert.equal(state.update({ changes: { from: at - 1, to: at } }).state.doc.toString(), text);
+  assert.equal(state.update({ changes: { from: 14, insert: 'x' } }).state.doc.toString(), text);
+  assert.equal(state.update({ changes: { from: text.length, insert: 'x' } }).state.doc.toString(), `${text}x`);
 });

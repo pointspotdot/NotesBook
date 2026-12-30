@@ -14,7 +14,7 @@ const app = await import('../src/settings/static/page/notebookapp.js');
 
 const choices = {
   kinds: ['list', 'projects', 'area', 'spirit', 'recipes'], withTemplate: ['list', 'projects', 'recipes'],
-  templates: [{ template: 'Templates/Kit.md', name: 'Kit' }], folders: { area: ['Inbox', 'Ideas'], spirit: ['Study', 'Runes'] }, asked: { area: [], spirit: ['Runes'] }, bare: ['Garden'],
+  templates: [{ template: 'Templates/Kit.md', name: 'Kit' }], folders: { area: ['Inbox', 'Ideas'], spirit: ['Study', 'Runes'] }, asked: { area: [], spirit: ['Runes'] }, bare: ['Garden'], missing: { Path: { crafts: [], spirit: ['Runes'] } },
 };
 const garden = { folder: 'Garden', name: 'Garden', icon: '🌱', kind: 'list', template: '', used: false, archive: false };
 let sent: [string, any][];
@@ -106,8 +106,14 @@ test('a template alone is sent alone, and only the emoji is a change too', async
   assert.equal(sent[1][0], 'rename-divider');
 });
 
-test('the folders are offered only to a section with none', () => {
+test('a section with folders is offered only those its page knows and does not find', async () => {
   assert.deepEqual(change({ folder: 'Yard', kind: 'area' }).folders(), []);
+  assert.deepEqual(change({ folder: 'Path', kind: 'area' }).folders(), []);
+  const its = change({ folder: 'Path', kind: 'spirit' });
+  assert.deepEqual(its.folders(), ['Runes']);
+  its.form.all('fieldset')[0].all('input')[0].checked = true;
+  await its.send();
+  assert.deepEqual(sent, [['divider-folders', { folder: 'Path', kind: 'spirit', folders: ['Runes'] }]]);
 });
 
 test('the template it has is chosen, also when it is not there any more', () => {
