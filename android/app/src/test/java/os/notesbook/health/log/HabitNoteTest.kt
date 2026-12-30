@@ -8,7 +8,7 @@ import java.time.LocalDate
 
 /** The parts of a habit's note, read and picked as on the PC (test/habitNote.test.ts writes the examples). */
 class HabitNoteTest {
-    private val text = File("../../test/fixtures/habit-note.json").readText()
+    private val text = File("../../test/fixtures/habit-note.json").readText().replace("\r\n", "\n")
     private val file = Json(text).document() as Map<*, *>
     private val first = LocalDate.parse(file["first"] as String)
 
