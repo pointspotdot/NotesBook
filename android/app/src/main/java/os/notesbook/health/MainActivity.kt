@@ -19,12 +19,9 @@ import android.text.style.LeadingMarginSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.CheckBox
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -57,7 +54,6 @@ import os.notesbook.health.log.AreaPage
 import os.notesbook.health.log.Sheet
 import os.notesbook.health.log.Sheets
 import os.notesbook.health.log.SheetsPage
-import os.notesbook.health.log.Seen
 import os.notesbook.health.log.Search
 import os.notesbook.health.log.Glance
 import os.notesbook.health.log.DayLayout
@@ -209,6 +205,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
     private val noteTop by lazy { NoteTop(this) { peoplePage.askFacts(it) } }
     private val noteBody by lazy { NoteBody(this) }
     private val habitChips by lazy { HabitChips(this, ::here) }
+    private val dayMedia by lazy { DayMedia(this) }
     private val newNotes by lazy { NewNotes(this) { d, all, system -> gamesPage.newGame(d, all, system, (shown as? Notes)?.games?.oracles.orEmpty()) } }
     /** The synced lists in the settings' order, which gives each its colour. */
     @Volatile private var syncedLists: List<DayTaskList> = emptyList()
@@ -238,12 +235,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
     /** The month each calendar was left on, by its folder. */
     private val months = mutableMapOf<String, YearMonth>()
     private fun monthOf(folder: String?) = months[folder] ?: YearMonth.now()
-    /** The images of what the day's cards name, by name: read after the day itself, which doesn't wait for them. */
-    private var dayCovers: Map<String, Uri> = emptyMap()
-    /** And what kind of title each is: a series and a film are both watched. */
-    private var dayKinds: Map<String, String> = emptyMap()
-    /** The day's albums, by their notes' names. */
-    private var dayAlbums: Map<String, Title> = emptyMap()
     private val goBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = back()
     }
@@ -385,14 +376,14 @@ internal class MainActivity : ComponentActivity(), Notebook {
         lifecycleScope.launch {
             val (covers, drawn, albums) = withContext(Dispatchers.IO) {
                 val vault = DayVault(this@MainActivity, uri)
-                Triple(if (names.isEmpty()) dayCovers to dayKinds else runCatching { vault.covers(names) }.getOrDefault(dayCovers to dayKinds),
+                Triple(if (names.isEmpty()) dayMedia.covers to dayMedia.kinds else runCatching { vault.covers(names) }.getOrDefault(dayMedia.covers to dayMedia.kinds),
                     if (links.isEmpty()) habitChips.drawn else runCatching { vault.drawn(links) }.getOrDefault(habitChips.drawn),
-                    if (names.isEmpty()) dayAlbums else runCatching { vault.albums(names) }.getOrDefault(dayAlbums))
+                    if (names.isEmpty()) dayMedia.albums else runCatching { vault.albums(names) }.getOrDefault(dayMedia.albums))
             }
-            if (covers == dayCovers to dayKinds && drawn == habitChips.drawn && albums == dayAlbums) return@launch
-            dayAlbums = albums
-            dayCovers = covers.first
-            dayKinds = covers.second
+            if (covers == dayMedia.covers to dayMedia.kinds && drawn == habitChips.drawn && albums == dayMedia.albums) return@launch
+            dayMedia.albums = albums
+            dayMedia.covers = covers.first
+            dayMedia.kinds = covers.second
             habitChips.drawn = drawn
             shown?.let { if (it is Day) redraw(it) }
         }
@@ -1160,23 +1151,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             }
         }
 
-        val media = DayNote.MEDIA.flatMap { list -> DayNote.list(d.note, list).map { list to it } }
-        // Shown on a day with none too: it's where they're added.
-        if (folding("media", words.media, media.size, shows = media.isNotEmpty())) if (asList("media") && media.isNotEmpty()) {
-            for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(dayAlbums[key]?.name ?: DayNote.name(item), listOfNotNull(words.kinds[list], dayAlbums[key]?.creator).joinToString(" · "), signOf(dayKinds[key], list), dayCovers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
-            page.addView(text("+ ${words.add}", 16f, C.onAccent, Typeface.DEFAULT_BOLD).apply {
-                gravity = Gravity.CENTER
-                minHeight = dp(48)
-                setPadding(dp(22), dp(8), dp(22), dp(8))
-                contentDescription = words.mediaAdd
-                taps(C.accent, 24) { addMedia(d) }
-            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) })
-        } else {
-            val cards = Flow(this, dp(10))
-            for ((list, item) in media) cards.addView(card(d, list, item))
-            cards.addView(addCard { addMedia(d) })
-            page.addView(cards, column(10))
-        }
+        dayMedia.show(d)
         // The ones under "Who with" are read there, in the note's own words above.
         val with = DayNote.list(d.note, "with").distinctBy(DayNote::key)
         val planned = DayNote.planned(d.note, agenda?.events.orEmpty())
@@ -1229,48 +1204,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         return tasksPage.row(says.title, l?.list, t.list, listOfNotNull(WhoWith.names(says.with?.who)?.let(words.whoWith.and)), l?.repeats == true, due, d.date == LocalDate.now() && !t.checked, t.checked, onEdit = its?.takeIf { (it.changes || l == null) && !t.checked }?.let { { tasksPage.edit(it) } }, url = t.url) { on -> change { if (!d.layout.ticks(d.date, LocalDate.now())) throw Refused(Refusal.OLD_TASK); it.tickTask(t.id, DayNote.plain(t.title), "", on, d.date) } }
     }
 
-    // --- Media --------------------------------------------------------------------------------------------------------------
-
-    /** The last of the cards: one more. */
-    private fun addCard(onTap: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        layoutParams = ViewGroup.LayoutParams(dp(104), dp(148))
-        taps(Color.TRANSPARENT, 8, edge, onTap)
-        contentDescription = words.mediaAdd
-        addView(ImageView(this@MainActivity).apply { setImageDrawable(getDrawable(R.drawable.ic_add)?.mutate()?.apply { setTint(C.text) }) }, LinearLayout.LayoutParams(dp(30), dp(30)))
-        addView(text(words.add, 14f), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4) })
-    }
-
-    /** One of the day's titles: its cover, or its name on a card of the same shape; the sign of what it is, in the corner of both. */
-    private fun card(d: Day, list: String, item: String): View = FrameLayout(this).apply {
-        val name = DayNote.name(item)
-        layoutParams = ViewGroup.LayoutParams(dp(104), dp(148))
-        val album = dayAlbums[DayNote.key(name)]
-        contentDescription = "${words.kinds[list]}: ${listOfNotNull(album?.name ?: name, album?.creator).joinToString(", ")}"
-        taps(kindFill(list), 8) { openFromDay(d, item) }
-        clipToOutline = true
-        fun put(v: View, width: Int, height: Int, gravity: Int = Gravity.TOP, margin: Int = 0) =
-            addView(v.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(width, height, gravity).apply { setMargins(margin, margin, margin, margin) })
-        val title = text(album?.name ?: name, 16f, face = Typeface.create("serif", Typeface.BOLD)).apply {
-            maxLines = 4
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(10), dp(12), dp(10), 0)
-        }
-        put(title, MATCH_PARENT, WRAP_CONTENT)
-        val key = DayNote.key(name)
-        dayCovers[key]?.let { image ->
-            val cover = ImageView(this@MainActivity)
-            put(cover, MATCH_PARENT, MATCH_PARENT)
-            Pictures.show(this@MainActivity, lifecycleScope, image, dp(104), cover) { b ->
-                cover.scaleType = if (b.width * 5 > b.height * 4 && list != "making") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-                // Until it's read, and if it can't be, the card says the name.
-                title.visibility = View.INVISIBLE
-            }
-        }
-        put(sign(signOf(dayKinds[key], list)), dp(28), dp(28), Gravity.BOTTOM or Gravity.START, dp(7))
-    }
-
     // --- The + button --------------------------------------------------------------------------------------------------------
 
     private fun quickNote() = startActivity(Intent(this, ShareActivity::class.java).setAction(ShareActivity.ACTION_CAPTURE))
@@ -1285,7 +1218,7 @@ internal class MainActivity : ComponentActivity(), Notebook {
             when (i) {
                 0 -> quickNote()
                 1 -> tasksPage.add(d.layout.lists)
-                2 -> addMedia(d)
+                2 -> dayMedia.add(d)
                 4 -> l?.let(issuesPage::new)
                 else -> lifecycleScope.launch {
                     val uri = prefs.vaultUri ?: return@launch
@@ -1302,58 +1235,6 @@ internal class MainActivity : ComponentActivity(), Notebook {
         if (l == null) return task()
         if (lists.isEmpty()) return issuesPage.new(l)
         AlertDialog.Builder(this).setTitle(words.add).setItems(arrayOf(words.task, words.issue.new)) { _, i -> if (i == 0) task() else issuesPage.new(l) }.create().asPaper()
-    }
-
-    /** First what was done, then its title, with the ones of that kind to choose from. */
-    private fun addMedia(d: Day) {
-        // An actual play is of a game: only where there are some.
-        val plays = d.layout.media?.makesPlays == true && d.layout.dividers.any { it.kind == "systems" && !it.archive }
-        val kinds = Seen.KINDS.filter { plays || it !in Seen.PLAYS }
-        AlertDialog.Builder(this).setTitle(words.mediaAdd).setItems(kinds.map(words.seen.did::getValue).toTypedArray()) { _, i -> addSeen(d, kinds[i]) }
-            .setNegativeButton(words.cancel, null).create().asPaper()
-    }
-
-    private fun addSeen(d: Day, kind: String) {
-        val uri = prefs.vaultUri ?: return
-        val w = words.seen
-        var rating = 0
-        val title = field().apply { hint = if (kind == "project") w.whichProject else words.whatMedia }
-        var known = emptyList<Offer>()
-        val (offers, again) = offered(title, atOnce = true) { known }
-        val stars = picker(w.rating, listOf(w.noStars) + (5 downTo 1).map { "★".repeat(it) }) { rating = if (it == 0) 0 else 6 - it }
-        // A film is nearly always seen whole.
-        var system: String? = null
-        val which = android.widget.FrameLayout(this)
-        // One that has a note already says its game there.
-        fun asks() { which.visibility = if (kind in Seen.PLAYS && known.none { DayNote.key(it.name) == DayNote.key(title.text.toString()) }) View.VISIBLE else View.GONE }
-        title.doAfterTextChanged { asks() }
-        val finished = android.widget.CheckBox(this).apply { text = w.finished; textSize = 16f; minHeight = dp(48); isChecked = kind == "film" }
-        fun fits() { stars.visibility = if (Seen.rated(kind, finished.isChecked)) View.VISIBLE else View.GONE }
-        finished.setOnCheckedChangeListener { _, _ -> fits() }
-        fits()
-        val below = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(offers, column())
-            addView(which, column(6))
-            if (Seen.ends(kind)) addView(finished, column(8))
-            addView(stars, column(6))
-            if (kind != "project") addView(text(if (kind in Seen.PLAYS) w.newPlay else w.newNote, 13f, soft), column(12))
-        }
-        ask(w.did.getValue(kind), null, title, below) {
-            val name = DayNote.noteName(title.text.toString())
-            if (name.isEmpty()) say(words.whatMedia)
-            else change { it.addSeen(d.date, kind, name, Seen.ends(kind) && finished.isChecked, if (Seen.rated(kind, finished.isChecked)) rating else 0, system.takeIf { which.visibility == View.VISIBLE }) }
-        }
-        lifecycleScope.launch {
-            val (names, systems) = withContext(Dispatchers.IO) {
-                val vault = DayVault(this@MainActivity, uri)
-                runCatching { vault.known(kind) }.getOrDefault(emptyList()) to (if (kind in Seen.PLAYS) runCatching { vault.systems() }.getOrDefault(emptyList()) else emptyList())
-            }
-            known = names.map { Offer(it) }
-            again()
-            if (systems.isNotEmpty()) which.addView(picker(w.whichSystem, listOf("—") + systems) { system = systems.getOrNull(it - 1) })
-            asks()
-        }
     }
 
     private fun addWho(d: Day, people: List<String>) {
