@@ -92,7 +92,7 @@ export function planSet(text: string, body: any, language: Config['language']): 
   const days = [...new Set((Array.isArray(body?.days) ? body.days : []).map(Number).filter((d: number) => Number.isInteger(d) && d >= 0 && d <= 6))] as number[];
   days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
   const exercises = (typeof body?.exercises === 'string' ? body.exercises.split(/\r?\n/) : []).slice(0, 60).map((l: string) => oneLine(l.replace(/^\s*[-*+]\s+/, '')).replaceAll('%%', '%')).filter(Boolean);
-  // Without one said, the hour it has stays: the phone's form doesn't ask for it.
+  // Without one said, the hour it has stays; an empty one takes it out.
   const time = body?.time === undefined ? old?.time : hoursOf(String(body.time));
   if (body?.time && !time) throw new NoteError('Write the hour like 18:30, or 18:30–19:30.');
   if (body?.time && !days.length) throw new NoteError('Choose the days for that hour.');

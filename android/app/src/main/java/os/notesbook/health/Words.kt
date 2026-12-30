@@ -212,6 +212,7 @@ data class CourseWords(
     val phoneHasNone: String = "Nothing about it in Health Connect. Samsung Health doesn’t share the period there: write its days here instead.",
     val daysLong: (Int) -> String = { "$it ${if (it == 1) "day" else "days"}" }, val forAbout: (Int) -> String = { "for about $it ${if (it == 1) "day" else "days"}" },
     val usual: (Int, String) -> String = { n, day -> "Yours usually last about $n ${if (n == 1) "day" else "days"}: until around $day." }, val changePeriod: (String) -> String = { "Change the period of $it" },
+    val planHour: String = "Hour (optional): 18:30–19:30",
 ) {
     companion object {
         val EN = CourseWords(
@@ -231,6 +232,7 @@ data class CourseWords(
             "Não há nada sobre ele no Health Connect. O Samsung Health não partilha o período: regista os dias aqui.",
             { "$it ${if (it == 1) "dia" else "dias"}" }, { "durante cerca de $it ${if (it == 1) "dia" else "dias"}" },
             { n, day -> "Costuma durar cerca de $n ${if (n == 1) "dia" else "dias"}: até por volta de $day." }, { "Mudar o período de $it" },
+            "Hora (opcional): 18:30–19:30",
         )
     }
 }
@@ -304,7 +306,8 @@ data class Words(
                 Refusal.FIELD_THERE to "This note has it already.", Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
                 Refusal.NO_ENDING to "This file has no ending in its name (.docx, .mp3…), and a link needs one.", Refusal.IS_A_NOTE to "This file is a note: copy it to one of the folders of your vault.",
                 Refusal.NOTE_CHANGED to "The note has just changed. Look at it again.",
-                Refusal.BAD_DAYS to "Choose up to 15 days, none after today.", Refusal.PHONE_DAYS to "Some of these days come from Health Connect. Change them in the app that has your period.", Refusal.LOGGED to "This workout is already in today's log.", Refusal.NO_LOG to "This month's training log isn't here yet: the PC makes it at its next refresh.",
+                Refusal.BAD_DAYS to "Choose up to 15 days, none after today.", Refusal.PHONE_DAYS to "Some of these days come from Health Connect. Change them in the app that has your period.",
+                Refusal.BAD_HOUR to "Write the hour like 18:30, or 18:30–19:30.", Refusal.HOUR_ALONE to "Choose the days for that hour.", Refusal.LOGGED to "This workout is already in today's log.", Refusal.NO_LOG to "This month's training log isn't here yet: the PC makes it at its next refresh.",
                 Refusal.HALF_SECTION to "One of the %% vault-sync %% lines was changed or taken out. NotesBook finds its part of the note by them: put it back as it was, or take the whole part out.",
                 Refusal.OLD_TASK to "The PC no longer reads this day's tasks. Tick it in its list.",
                 Refusal.LINE_SAYS_MORE to "Take this name out in the day's text: its line says more.", Refusal.NOT_A_BIRTHDAY to "Write the birthday as 17/11 or 17/11/1990.",
@@ -439,7 +442,8 @@ data class Words(
                 Refusal.FIELD_THERE to "Esta nota já o tem.", Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
                 Refusal.NO_ENDING to "Este ficheiro não tem terminação no nome (.docx, .mp3…), e uma ligação precisa dela.", Refusal.IS_A_NOTE to "Este ficheiro é uma nota: copia-o para uma das pastas do teu vault.",
                 Refusal.NOTE_CHANGED to "A nota acabou de mudar. Vê outra vez.",
-                Refusal.BAD_DAYS to "Escolhe até 15 dias, nenhum depois de hoje.", Refusal.PHONE_DAYS to "Alguns destes dias vêm do Health Connect. Muda-os na app que tem o teu período.", Refusal.LOGGED to "Este treino já está no registo de hoje.", Refusal.NO_LOG to "O registo de treinos deste mês ainda não está aqui: o PC cria-o na próxima atualização.",
+                Refusal.BAD_DAYS to "Escolhe até 15 dias, nenhum depois de hoje.", Refusal.PHONE_DAYS to "Alguns destes dias vêm do Health Connect. Muda-os na app que tem o teu período.",
+                Refusal.BAD_HOUR to "Escreve a hora como 18:30, ou 18:30–19:30.", Refusal.HOUR_ALONE to "Escolhe os dias para essa hora.", Refusal.LOGGED to "Este treino já está no registo de hoje.", Refusal.NO_LOG to "O registo de treinos deste mês ainda não está aqui: o PC cria-o na próxima atualização.",
                 Refusal.HALF_SECTION to "Uma das linhas %% vault-sync %% foi mudada ou apagada. É por elas que o NotesBook encontra a sua parte da nota: põe-na como estava, ou apaga a parte toda.",
                 Refusal.OLD_TASK to "O PC já não lê as tarefas deste dia. Marca-a na lista dela.",
                 Refusal.LINE_SAYS_MORE to "Tira este nome no texto do dia: a linha dele diz mais.", Refusal.NOT_A_BIRTHDAY to "Escreve o aniversário como 17/11 ou 17/11/1990.",

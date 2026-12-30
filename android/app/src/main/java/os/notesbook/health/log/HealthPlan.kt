@@ -33,7 +33,8 @@ object HealthPlan {
     }
 
     private val HOURS = Regex("""\s+(\d{1,2})[:h](\d{2})?(?:[–—-](\d{1,2})[:h](\d{2})?)?$""", RegexOption.IGNORE_CASE)
-    /** "18h30-19:30" as "18:30–19:30"; null when it isn't an hour. */
+    /** What was written as an hour, "18h30-19:30" as "18:30–19:30"; null when it isn't one. */
+    fun hour(said: String): String? = HOURS.find(" ${said.trim()}")?.takeIf { it.range.first == 0 }?.let(::hours)
     private fun hours(m: MatchResult): String? {
         val (h, min, h2, min2) = m.destructured
         val all = listOf(h to min, h2 to min2).filter { it.first.isNotEmpty() }.map { it.first.toInt() to (it.second.toIntOrNull() ?: 0) }
@@ -58,7 +59,10 @@ object HealthPlan {
 
     fun read(text: String): List<PlanWorkout> = all(text).map { it.workout }
 
-    /** The note with a workout added; or with the one at [at], called [was], changed or, with no [to], taken out. */
+    /**
+     * The note with a workout added; or with the one at [at], called [was], changed or, with no [to], taken out. A workout with
+     * no time said keeps the hour it had; an empty one takes it out.
+     */
     fun with(text: String, to: PlanWorkout?, at: Int?, was: String, pt: Boolean): String {
         val eol = HealthNotes.eol(text)
         val old = at?.let { n -> all(text).getOrNull(n)?.takeIf { it.workout.name == was } ?: throw Refused(Refusal.NOTE_CHANGED) }
@@ -68,8 +72,12 @@ object HealthPlan {
         val name = HealthNotes.oneLine(to.name, 80).ifEmpty { throw Refused(Refusal.EMPTY) }
         val days = to.days.filter { it in 0..6 }.distinct().sortedBy { (it + 6) % 7 }
         val exercises = to.exercises.take(60).map { HealthNotes.oneLine(it.replace(Regex("""^\s*[-*+]\s+"""), "")) }.filter(String::isNotEmpty).map { "- $it" }
-        // Without one said, the hour it has stays: the form here doesn't ask for it.
-        val time = (to.time ?: old?.workout?.time)?.let { " $it" }.orEmpty()
+        val hour = if (to.time == null) old?.workout?.time else hour(to.time)
+        if (!to.time.isNullOrEmpty()) {
+            if (hour == null) throw Refused(Refusal.BAD_HOUR)
+            if (days.isEmpty()) throw Refused(Refusal.HOUR_ALONE)
+        }
+        val time = hour?.let { " $it" }.orEmpty()
         val title = "### " + (if (days.isEmpty()) "" else days.joinToString(", ") { DAYS.getValue(pt)[it] } + time + " · ") + name
         // What isn't an exercise (a sentence about the workout) stays, before them.
         if (old != null) return swap(old.from, old.to, listOf(title) + lines.subList(old.from + 1, old.to).filter { it.isNotBlank() && !ITEM.containsMatchIn(it) } + exercises + "")

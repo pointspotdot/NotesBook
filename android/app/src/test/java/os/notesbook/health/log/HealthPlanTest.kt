@@ -25,7 +25,7 @@ class HealthPlanTest {
         for (c in list(said["sets"])) {
             val to = c["to"] as Map<*, *>
             val workout = if (to["remove"] == true) null else PlanWorkout(ints(to["days"]), to["name"] as String, (to["exercises"] as String).split("\n"), to["time"] as String?)
-            assertEquals("$c", c["after"], tried(listOf(Refusal.EMPTY, Refusal.NOTE_CHANGED)) { HealthPlan.with(c["text"] as String, workout, (to["at"] as Number?)?.toInt(), to["was"] as String? ?: "", c["language"] == "pt") })
+            assertEquals("$c", c["after"], tried(listOf(Refusal.EMPTY, Refusal.NOTE_CHANGED, Refusal.BAD_HOUR, Refusal.HOUR_ALONE)) { HealthPlan.with(c["text"] as String, workout, (to["at"] as Number?)?.toInt(), to["was"] as String? ?: "", c["language"] == "pt") })
         }
         for (c in list(said["logged"])) {
             val w = c["workout"] as Map<*, *>
@@ -59,6 +59,12 @@ class HealthPlanTest {
             assertEquals("$c", went("during") to went("others"), Cycle.compared(strings(c["days"]).map(LocalDate::parse).toSet(), list(c["slept"]).associate { day(it["date"])!! to (it["sleep"] as Number).toDouble() },
                 list(c["energies"]).map { day(it["date"])!! to (it["energy"] as Number).toInt() }, day(c["today"])!!))
         }
+    }
+
+    @Test fun `an hour that can't be read, or without days, isn't written` () {
+        fun why(days: List<Int>, time: String) = assertThrows(Refused::class.java) { HealthPlan.with("", PlanWorkout(days, "Legs", emptyList(), time), null, "", false) }.why
+        assertEquals(listOf(Refusal.BAD_HOUR, Refusal.BAD_HOUR, Refusal.HOUR_ALONE), listOf(why(listOf(1), "25:00"), why(listOf(1), "at 18:30"), why(emptyList(), "18:30")))
+        assertEquals(listOf("18:30–19:30", "07:00", null, null), listOf("18h30-19:30", " 7h ", "soon", "").map(HealthPlan::hour))
     }
 
     @Test fun `a period is changed as the PC does`() {
