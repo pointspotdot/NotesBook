@@ -24,12 +24,12 @@ export const SCOPES = [
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   'https://www.googleapis.com/auth/tasks',
 ];
-/** Asked for only from the account whose calendar gets the appointments (appointments.ts). */
+/** Asked for only from the account whose calendar gets the appointments (appointments.ts) or the period (periodCalendar.ts). */
 export const WRITE_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
 
 /** The permissions an account needs, by what the settings ask of it. */
-export const scopesFor = (account?: { calendars: { appointments?: string }[] }): string[] =>
-  account?.calendars.some((c) => c.appointments) ? [...SCOPES, WRITE_EVENTS] : SCOPES;
+export const scopesFor = (account?: { calendars: { appointments?: string; period?: string }[] }): string[] =>
+  account?.calendars.some((c) => c.appointments || c.period) ? [...SCOPES, WRITE_EVENTS] : SCOPES;
 
 export interface OAuthClient {
   clientId: string;

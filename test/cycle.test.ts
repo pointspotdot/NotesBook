@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cycleDay, cycleLine, cycleOf, cycleOn, isPeriodValue, parsePeriodFile, periodRanges, readCycle } from '../src/cycle.ts';
+import { cycleDay, cycleLine, cycleOf, cycleOn, isPeriodValue, parsePeriodFile, periodRanges, readCycle, usualLength } from '../src/cycle.ts';
 import { validateConfig } from '../src/config.ts';
 import { updateDayNotes } from '../src/dayNote.ts';
 import { updateHealthNotes } from '../src/healthMonth.ts';
@@ -30,14 +30,27 @@ test('the periods are runs of days, a short gap the same period; the cycle is th
     { start: '2026-12-01', end: '2026-12-04' },
   ]);
   assert.equal(c.length, (28 + 29) / 2);
-  assert.deepEqual(cycleDay(c, '2026-12-03'), { day: 3, periodDay: 3, next: '2026-12-30' });
-  assert.equal(cycleLine(cycleDay(c, '2026-12-03'), '2026-12-03', t), '🩸 Period · day 3');
-  assert.equal(cycleLine(cycleDay(c, '2026-12-21'), '2026-12-21', t), '🌙 Cycle day 21 · next period ~30 Dec');
+  assert.deepEqual(cycleDay(c, '2026-12-03'), { day: 3, periodDay: 3, next: '2026-12-30', lasts: 4 });
+  assert.equal(cycleLine(cycleDay(c, '2026-12-03'), '2026-12-03', t), '🩸 Period · day 3 of ~4');
+  assert.equal(cycleLine(cycleDay(c, '2026-12-21'), '2026-12-21', t), '🌙 Cycle day 21 · next period ~30 Dec, for ~4 days');
   assert.equal(cycleLine(cycleDay(c, '2027-01-02'), '2027-01-02', t), '🌙 Cycle day 33 · next period ~30 Dec (3 days late)');
   // Before any period, or too long after the last: nothing.
   assert.equal(cycleLine(cycleDay(c, '2026-05-01'), '2026-05-01', t), undefined);
   assert.equal(cycleLine(cycleDay(c, '2027-03-01'), '2027-03-01', t), undefined);
   assert.equal(periodRanges([...c.periods.slice(2), { start: '2026-12-30', end: '2027-01-02' }, { start: '2027-01-29', end: '2027-01-29' }], t), '2–6 Nov, 1–4 Dec, 30 Dec–2 Jan, 29 Jan');
+});
+
+test('how long a period usually lasts: the average of those that are over, never of one still going on', () => {
+  const c = cycleOf([...run('2026-11-02', 5), ...run('2026-12-01', 4), ...run('2026-12-28', 1)]);
+  assert.equal(usualLength(c, '2026-11-04'), undefined, 'the first one, on its days');
+  assert.equal(usualLength(c, '2026-11-09'), undefined, 'a day without it may be a gap');
+  assert.equal(usualLength(c, '2026-11-10'), 5);
+  assert.equal(usualLength(c, '2026-12-29'), 5, '4.5, and not the one that has just started');
+  // Longer than usual, it no longer says of how many.
+  const long = cycleOf([...run('2026-11-02', 2), ...run('2026-12-01', 4)]);
+  assert.equal(cycleLine(cycleDay(long, '2026-12-02'), '2026-12-02', t), '🩸 Period · day 2 of ~2');
+  assert.equal(cycleLine(cycleDay(long, '2026-12-03'), '2026-12-03', t), '🩸 Period · day 3');
+  assert.equal(cycleLine({ day: 20, next: '2026-12-30', lasts: 1 }, '2026-12-21', texts('pt')), `🌙 Dia 20 do ciclo · próximo período ~${texts('pt').dayMonth('2026-12-30')}, durante ~1 dia`);
 });
 
 test("a period day's value, and the phone's Period file", () => {
@@ -107,7 +120,7 @@ test('a refresh shows the cycle in the daily note and the health cards, from the
 
     const log = { info: () => {}, warn: () => {}, error: () => {} };
     await updateDayNotes({ config, io, log } as any, '2026-12-21', async () => []);
-    assert.match(await fs.readFile(path.join(vault, 'Daily/2026-12-21.md'), 'utf8'), /\n> - 🌙 Cycle day 20 · next period ~30 Dec\n/);
+    assert.match(await fs.readFile(path.join(vault, 'Daily/2026-12-21.md'), 'utf8'), /\n> - 🌙 Cycle day 20 · next period ~30 Dec, for ~4 days\n/);
 
     await updateHealthNotes({ config, io, log } as any, '2026-12-21');
     const month = await fs.readFile(path.join(vault, 'Health/2026-12 Health.md'), 'utf8');
@@ -115,7 +128,7 @@ test('a refresh shows the cycle in the daily note and the health cards, from the
     assert.ok(month.includes('| 3 Dec<br>🩸 |'), month);
     assert.ok(month.includes('*🏃 workout · 👣 thousands of steps · 😴 hours of sleep · 🩸 period*'), month);
     const hub = await fs.readFile(path.join(vault, 'Health/Health.md'), 'utf8');
-    assert.ok(hub.includes('> 🌙 Cycle day 20 · next period ~30 Dec\n>\n'), hub);
+    assert.ok(hub.includes('> 🌙 Cycle day 20 · next period ~30 Dec, for ~4 days\n>\n'), hub);
   } finally {
     await fs.rm(vault, { recursive: true, force: true });
   }

@@ -7,7 +7,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { safeName } from './capture.ts';
 import type { Config } from './config.ts';
-import { CYCLE_DAYS, type Cycle, cycleDay, cycleLine, cycleOn, daysBetween, type PeriodSpan, readCycle } from './cycle.ts';
+import { CYCLE_DAYS, type Cycle, cycleDay, cycleLine, cycleOn, daysBetween, isPeriodValue, parsePeriodFile, PERIOD_LABEL, type PeriodSpan, readCycle, usualLength } from './cycle.ts';
 import { addDays, localDate } from './dates.ts';
 import { type HabitDef, isDone, parseValue, readThresholds } from './habits.ts';
 import { followedTask, taskTickedIn } from './habitTasks.ts';
@@ -22,12 +22,12 @@ import { monthlyNotes } from './monthlyNotes.ts';
 import { type NoteItem, byName, createIn, fold, folderLabel, isDate, mustBeDivider, newestFirst, said, windowLanguage } from './notebook.ts';
 import { inside, itemsOf, under, templateNamed } from './notebookArea.ts';
 import { NoteError } from './noteEditor.ts';
-import { eolOf, inPart, oneLine, partOf, typed, withoutAsides } from './noteParts.ts';
+import { eolOf, inPart, oneLine, partOf, typed, withoutAsides, withProperties } from './noteParts.ts';
 import { monthPeriod } from './periodReview.ts';
 import { addStubs, monthSessions, previousMonth, recordIn, stubTitle } from './trainingMonth.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { VaultIO } from './vault/io.ts';
-import { habitsNotePath } from './vault/layout.ts';
+import { habitsNotePath, phoneDataPath } from './vault/layout.ts';
 import { parsePhoneLog, type PhoneDay } from './vault/phoneLog.ts';
 import { anyMonth, dailyNote, phoneFiles, phoneLogNote, trainingLogNote } from './vault/roles.ts';
 import type { Make } from './notebookMakes.ts';
@@ -372,6 +372,8 @@ export interface Course {
   next?: string;
   /** The average cycle, in days. */
   length?: number;
+  /** How many days a period usually lasts. */
+  lasts?: number;
   /** The days of this one's period, up to the last there is. */
   bleeding: number;
   /** The last ones, the newest first. */
@@ -387,7 +389,8 @@ const LEAST = 3;
 export function courseAt(cycle: Cycle, today: string): Course {
   const at = cycleDay(cycle, today);
   const last = cycle.periods.at(-1);
-  return { ...at, ...(cycle.length ? { length: Math.round(cycle.length) } : {}), bleeding: at.day && last ? daysBetween(last.start, last.end) + 1 : 0, periods: cycle.periods.slice(-3).reverse() };
+  const lasts = usualLength(cycle, today);
+  return { ...at, ...(lasts ? { lasts } : {}), ...(cycle.length ? { length: Math.round(cycle.length) } : {}), bleeding: at.day && last ? daysBetween(last.start, last.end) + 1 : 0, periods: cycle.periods.slice(-3).reverse() };
 }
 async function courseOf(c: Config, files: VaultIO, cycle: Cycle, today: string): Promise<Course> {
   const property = c.vault.cycle.property?.trim();
@@ -421,6 +424,36 @@ export function periodDays(body: any, today: string): string[] {
   if (n < 1) throw new NoteError('The last day comes before the first.');
   if (n > 15) throw new NoteError('Write one period at a time: up to 15 days.');
   return Array.from({ length: n }, (_, i) => addDays(from, i));
+}
+
+/**
+ * The days to write a period in, and those to take it from. With `was`, a period there is gets other first and last days:
+ * the days it no longer has are taken out, and a day missing in the middle of it stays so.
+ */
+export function periodChange(body: any, today: string): { on: string[]; off: string[] } {
+  const days = periodDays(body, today);
+  if (!body.was) return body.off === true ? { on: [], off: days } : { on: days, off: [] };
+  const { from, to } = body.was;
+  const n = isDate(from) && isDate(to) ? daysBetween(from, to) + 1 : 0;
+  if (n < 1 || n > CYCLE_DAYS) throw new NoteError('Choose days up to today.');
+  const had = Array.from({ length: n }, (_, i) => addDays(from, i));
+  return { on: days.filter((d) => !had.includes(d) || d === body.from || d === body.to), off: had.filter((d) => !days.includes(d)) };
+}
+
+/** Of these days, those the phone's own files have as the period: taking them out of the notes would change nothing. */
+export async function fromPhone(c: Config, days: string[]): Promise<string[]> {
+  if (!c.vault.cycle.phone) return [];
+  const files = io();
+  const months = [...new Set(days.map((d) => d.slice(0, 7)))];
+  const its = new Set((await Promise.all(months.map(async (m) => parsePeriodFile((await files.read(phoneDataPath(c, PERIOD_LABEL, m))) ?? '')))).flat());
+  return days.filter((d) => its.has(d));
+}
+
+/** A day's note with the period, or without it. What it already says of it (`heavy`) stays. */
+export function periodSet(text: string, property: string, on: boolean): string {
+  const said = readProperty(text, property);
+  if (on ? isPeriodValue(said) : said === undefined) return text;
+  return withProperties(text, { [property]: String(on) });
 }
 
 /** The ticked health habits. A tick in the day's tasks counts before the habit has it (habitTasks.ts). */

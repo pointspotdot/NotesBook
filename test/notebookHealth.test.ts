@@ -8,8 +8,9 @@ import { healthInput, renderHealth } from '../src/healthMonth.ts';
 import { afterEach, beforeEach, test } from 'node:test';
 import { type Config, validateConfig } from '../src/config.ts';
 import { dividerPages, search } from '../src/notebook.ts';
-import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, periodDays, planChange, planDone, planJoin, planJoined, planStart, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
+import { addAppointment, medicationChanged, monthNoteIn, monthNoteSet, periodChange, periodDays, periodSet, planChange, planDone, planJoin, planJoined, planStart, readEntries, readHealth, readHealthMonth, trainingChange, trainingSet } from '../src/notebookHealth.ts';
 import { cycleDay, cycleOf } from '../src/cycle.ts';
+import { NotebookApi } from '../src/settings/notebookApi.ts';
 import { notesbookFileContent } from '../src/vault/notesbookFile.ts';
 import { phoneFiles } from '../src/vault/roles.ts';
 
@@ -290,6 +291,40 @@ test('the cycle in full, from the days written by hand', async () => {
   assert.deepEqual([course?.day, course?.length, course?.next, course?.bleeding, course?.periods], [10, 28, '2027-03-29', 3, [{ start: '2027-03-01', end: '2027-03-03' }, { start: '2027-02-01', end: '2027-02-02' }]]);
   assert.deepEqual(periodDays({ from: '2027-02-27', to: '2027-03-01' }, '2027-03-10'), ['2027-02-27', '2027-02-28', '2027-03-01']);
   for (const [from, to] of [['2027-03-10', '2027-03-11'], ['2027-03-05', '2027-03-04'], ['2027-02-01', '2027-02-20'], ['', '']]) assert.throws(() => periodDays({ from, to }, '2027-03-10'));
+});
+
+test('a period there is gets another first or last day', async () => {
+  const was = { from: '2027-03-01', to: '2027-03-05' };
+  const today = '2027-03-10';
+  assert.deepEqual(periodChange({ from: '2027-02-27', to: '2027-03-05', was }, today), { on: ['2027-02-27', '2027-02-28', '2027-03-05'], off: [] });
+  assert.deepEqual(periodChange({ from: '2027-03-03', to: '2027-03-04', was }, today), { on: ['2027-03-03', '2027-03-04'], off: ['2027-03-01', '2027-03-02', '2027-03-05'] });
+  assert.deepEqual(periodChange({ from: '2027-03-01', to: '2027-03-02', off: true }, today), { on: [], off: ['2027-03-01', '2027-03-02'] });
+  for (const bad of [{ from: '', to: '' }, { from: '2027-03-05', to: '2027-03-01' }, {}]) assert.throws(() => periodChange({ ...was, was: bad }, today));
+  assert.throws(() => periodChange({ from: '2027-03-01', to: '2027-03-11', was }, today));
+  assert.equal(periodSet('---\nperiod: heavy\n---\n', 'period', true), '---\nperiod: heavy\n---\n', 'what the day says of it stays');
+  assert.equal(periodSet('---\nperiod: heavy\n---\n', 'period', false), '---\nperiod: false\n---\n');
+  assert.equal(periodSet('---\nx: 1\n---\n', 'period', false), '---\nx: 1\n---\n');
+
+  c.vault.cycle = { property: 'period', phone: true };
+  c.vault.dailyFormat = 'YYYY-MM-DD';
+  c.vault.dailyFolder = 'Daily';
+  for (const d of [1, 2, 4, 5]) await write(`Daily/2027-03-0${d}.md`, '---\nperiod: heavy\n---\n');
+  await write('Daily/2027-02-28.md', '---\nperiod: false\n---\n');
+  const api = new NotebookApi();
+  const send = async (body: unknown) => {
+    let code = 0;
+    await api.handle('POST /api/notebook/period', new URL('http://x/'), body, c, NOW, (n) => { code = n; }, () => {});
+    return code;
+  };
+  const periods = async () => (await readHealth(c, H, '', NOW)).course?.periods;
+  assert.equal(await send({ from: '2027-02-28', to: '2027-03-04', was }), 200);
+  assert.deepEqual(await periods(), [{ start: '2027-02-28', end: '2027-03-04' }]);
+  assert.equal(await fs.readFile(path.join(vault, 'Daily/2027-03-01.md'), 'utf8'), '---\nperiod: heavy\n---\n');
+  await assert.rejects(fs.access(path.join(vault, 'Daily/2027-03-03.md')), 'the day missing in the middle stays so');
+  // The phone's days count whatever the notes say: refused before anything is written.
+  await write(`${H}/Phone/2027-02 Period (phone).md`, '- 2027-02-28 · period 1\n');
+  assert.equal(await send({ from: '2027-03-02', to: '2027-03-05', was: { from: '2027-02-28', to: '2027-03-04' } }), 422);
+  assert.deepEqual(await periods(), [{ start: '2027-02-28', end: '2027-03-04' }]);
 });
 
 test('a workout of the plan goes in the training log with its exercises, once a day', async () => {

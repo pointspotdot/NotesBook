@@ -431,16 +431,35 @@ voltares a mostrar. Os dias do período vêm:
 
 Um dia conta se um dos dois o tiver. Um período é uma série desses dias (com até dois dias em falta pelo meio, ainda é
 o mesmo); o ciclo são os dias do início de um período ao início do seguinte, em média nos últimos seis (só os de 15 a
-60 dias). A partir deles:
+60 dias). Quanto costuma durar um período é a média dos últimos seis que já acabaram. A partir deles:
 
-- o topo da nota diária: `🩸 Período · dia 2` nos dias dele, e nos outros `🌙 Dia 12 do ciclo · próximo período ~03/01`
-  (com quantos dias de atraso, depois de passar);
+- o topo da nota diária: `🩸 Período · dia 2 de ~5` nos dias dele, e nos outros
+  `🌙 Dia 12 do ciclo · próximo período ~03/01, durante ~5 dias` (em vez da duração, quantos dias de atraso, depois de
+  passar);
 - os cartões da saúde (os do mês e os dos últimos 7 dias) marcam os dias do período com 🩸; a saúde do mês diz os
   períodos e o ciclo médio (`🩸 Período 2–6 dez · ciclos de ~28 dias`), e os últimos 7 dias o dia do ciclo;
 - as entradas novas do registo de treino recebem o dia do ciclo;
 - a revisão mensal diz os períodos do mês, e o ciclo que cada um fechou (`🩸 Período 2–6 dez · ciclo de 29 dias`).
 
-Nada disto é enviado para lado nenhum: é lido do vault e escrito outra vez nele.
+Nada disto é enviado para lado nenhum, a não ser que lhe escolhas um calendário: é lido do vault e escrito outra vez nele.
+
+#### O período no calendário
+
+O período também pode ser um evento num calendário Google, nos dois sentidos. Com a propriedade escolhida (**Pastas e
+notas**, **Ciclo**), vai ao ecrã **Calendários** e, em **Período**, escolhe o calendário e o título dos eventos, como
+`Período` ou um emoji. A Google pede-te então que deixes o NotesBook criar eventos: **Definições → Contas → Google →
+Contas**, **Dar permissão**.
+
+- **Do calendário para o NotesBook:** um evento com exatamente esse título faz dos dias dele, até hoje, dias do período nas
+  notas diárias; um dia sem nota ganha uma. Os eventos que se repetem ficam como estão, porque dizem o que esperas.
+- **Do NotesBook para o calendário:** um período que registes no PC, no telemóvel ou no Obsidian cria um evento de dia
+  inteiro. Dá outro primeiro ou último dia ao período, de qualquer dos lados, e o outro acompanha.
+- **Tirar um período** tira-o dos dois: sem nenhum dos dias nas notas, o evento é apagado (a Google guarda-o 30 dias no lixo
+  do calendário), e apagar o evento escreve `false` nas notas desses dias. Apagar uma nota diária não mexe no evento. Os dias
+  que vêm do ficheiro do telemóvel ficam: muda-os na app que os tem.
+
+Vai até cerca de seis meses atrás, na atualização seguinte do PC; uma mudança num evento com mais de 40 dias pode demorar
+uma hora. Só o título e os dias vão para a Google, e quem vê esse calendário vê-os.
 
 ## Media
 

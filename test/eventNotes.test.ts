@@ -50,6 +50,12 @@ class FakeCalendar implements GoogleApi {
   async insertEvent(): Promise<never> {
     throw new Error('not used');
   }
+  async moveEvent(): Promise<never> {
+    throw new Error('not used');
+  }
+  async deleteEvent(): Promise<never> {
+    throw new Error('not used');
+  }
   async getEvent(_a: string, cal: string, id: string) {
     return structuredClone((this.cals.get(cal) ?? []).find((e) => e.id === id) ?? null);
   }

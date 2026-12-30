@@ -46,6 +46,8 @@ export interface CalendarConfig {
    * of the health section becomes an event here, and an event here with the prefix gets its note there (appointments.ts).
    */
   appointments?: string;
+  /** The period's calendar (one at most): the title of its events, like "Period". They and the daily notes' property follow each other (periodCalendar.ts). */
+  period?: string;
 }
 
 export interface AccountConfig {
@@ -277,6 +279,7 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
         notes: notesRule(c?.notes, `accounts[${i}].calendars[${j}].notes`),
         titleRules: titleRules(c?.titleRules, `accounts[${i}].calendars[${j}].titleRules`),
         ...(c?.appointments === undefined ? {} : { appointments: str(c.appointments, `accounts[${i}].calendars[${j}].appointments`).replace(/\s+/g, ' ') }),
+        ...(c?.period === undefined ? {} : { period: str(c.period, `accounts[${i}].calendars[${j}].period`).replace(/\s+/g, ' ') }),
       })),
     };
   });
@@ -284,8 +287,10 @@ export function validateConfig(raw: any): { config: Config | null; errors: Field
     if (a.key && accounts.findIndex((b) => b.key === a.key) !== i) err(`accounts[${i}].key`, `Account keys must be different ("${a.key}").`);
   });
 
-  accounts.flatMap((a, i) => a.calendars.map((cal, j) => ({ cal, field: `accounts[${i}].calendars[${j}].appointments` }))).filter(({ cal }) => cal.appointments !== undefined)
-    .slice(1).forEach(({ field }) => err(field, 'Only one calendar can have the appointments.'));
+  for (const [key, message] of [['appointments', 'Only one calendar can have the appointments.'], ['period', 'Only one calendar can have the period.']] as const) {
+    accounts.flatMap((a, i) => a.calendars.map((cal, j) => ({ cal, field: `accounts[${i}].calendars[${j}].${key}` }))).filter(({ cal }) => cal[key] !== undefined)
+      .slice(1).forEach(({ field }) => err(field, message));
+  }
 
   if (raw.taskLists !== undefined && !Array.isArray(raw.taskLists)) err('taskLists', '"taskLists" must be a list.');
   const taskLists: TaskListConfig[] = (Array.isArray(raw.taskLists) ? raw.taskLists : []).map((l: any, i: number) => {

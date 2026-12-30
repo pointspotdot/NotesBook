@@ -207,9 +207,12 @@ sistema, cria-os no Obsidian. O último que usaste vem primeiro.
   Obsidian. Os dias já marcados nas notas contam logo. **×** deixa de a seguir; a tarefa fica. A nota de saúde do mês
   também tem a contagem. É encontrada pelo título: se mudares o nome da tarefa, volta a escolhê-la.
 - **Ciclo:** quando as definições o leem (**Pastas e notas**, **Ciclo**), o dia em que estás, quando deve vir o próximo
-  período e os últimos. **+ Período** escreve os dias nas notas diárias, na propriedade que escolheste. Com dias
+  período, quanto deve durar, e os últimos. **+ Período** escreve os dias nas notas diárias, na propriedade que
+  escolheste, e sugere o último dia a partir de quanto costuma durar. **Mudar**, ao lado de um dos últimos, dá-lhe outro
+  primeiro ou último dia (no Obsidian, muda a propriedade nas notas desses dias). Com dias
   suficientes, mostra o sono e a energia dos treinos durante o período e nos outros dias. O Samsung Health não partilha
-  o período com outras apps, por isso não vem de lá: regista-o aqui. **Ocultar** tira o ciclo de todo o lado, e os dias
+  o período com outras apps, por isso não vem de lá: regista-o aqui, ou tem-no
+  [num calendário](how-it-works.md#o-período-no-calendário). **Ocultar** tira o ciclo de todo o lado, e os dias
   ficam nas tuas notas.
 - **Plano de treinos:** **+ Treino** dá a um treino os dias da semana e os exercícios. **Fiz este treino** põe-no no
   registo de treinos, com os exercícios para corrigires lá. O plano fica na nota das rotinas, por isso também o podes

@@ -1516,6 +1516,7 @@
    "today": "2027-03-10",
    "course": {
     "day": 10,
+    "lasts": 5,
     "bleeding": 5,
     "periods": [
      {
@@ -1539,6 +1540,7 @@
     "day": 3,
     "periodDay": 3,
     "next": "2027-04-09",
+    "lasts": 2,
     "length": 32,
     "bleeding": 3,
     "periods": [
@@ -1568,6 +1570,7 @@
    "course": {
     "day": 31,
     "next": "2027-03-15",
+    "lasts": 1,
     "length": 35,
     "bleeding": 1,
     "periods": [
@@ -1592,6 +1595,7 @@
    ],
    "today": "2027-03-10",
    "course": {
+    "lasts": 1,
     "bleeding": 0,
     "periods": [
      {

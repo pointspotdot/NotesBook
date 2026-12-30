@@ -28,6 +28,10 @@ export interface GoogleApi {
 
   /** Adds an event with an ID of ours (0-9, a-v), so asking twice never makes two; one already there is returned. */
   insertEvent(account: string, calendarId: string, event: { id: string; title: string; when: When; location: string }): Promise<EventInfo>;
+  /** Gives an event other days, each whole; `endDate` is the day after its last. */
+  moveEvent(account: string, calendarId: string, eventId: string, days: { date: string; endDate: string }): Promise<void>;
+  /** Deletes an event (Google keeps it in the calendar's bin for a while); one already gone is no error. */
+  deleteEvent(account: string, calendarId: string, eventId: string): Promise<void>;
 
   // Feature 3: two-way task sync.
   /** One task; null if it no longer exists (e.g. a past occurrence of a recurring task). */
@@ -155,6 +159,16 @@ export function googleApi(client: OAuthClient): GoogleApi {
         if (!(e instanceof GoogleError && e.status === 409)) throw e;
         return toEvent(await call(account, `${eventsUrl(calendarId)}/${id}`));
       }
+    },
+
+    async moveEvent(account, calendarId, eventId, { date, endDate }) {
+      // An event with hours keeps them unless they are cleared.
+      const day = (d: string) => ({ date: d, dateTime: null, timeZone: null });
+      await call(account, `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`, { method: 'PATCH', body: JSON.stringify({ start: day(date), end: day(endDate) }) });
+    },
+
+    async deleteEvent(account, calendarId, eventId) {
+      await orGone(call(account, `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`, { method: 'DELETE' }));
     },
 
     async series(account, calendarId, seriesId, from, to) {

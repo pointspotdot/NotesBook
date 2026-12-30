@@ -22,6 +22,7 @@ import {
   whenStart,
 } from './events.ts';
 import { withoutPrefix } from './appointments.ts';
+import { isPeriodEvent } from './periodCalendar.ts';
 import { AuthError } from './google/errors.ts';
 import type { RefreshContext } from './sync.ts';
 import { readProperty, setProperties } from './vault/frontmatter.ts';
@@ -166,7 +167,8 @@ export async function updateEventNotes(ctx: RefreshContext, warnings: string[]):
       // Each event's place comes from its title (the calendar's title rules), or the calendar's own rule.
       const wanted = new Map<string, { eventId: string; series: boolean; place: NotePlace; instances: EventInfo[] }>();
       for (const ev of upcoming) {
-        if (ev.declined) continue;
+        // The period's days go in their own notes (periodCalendar.ts).
+        if (ev.declined || isPeriodEvent(cal, ev.title ?? '')) continue;
         // An appointment's note is made in the health section (appointments.ts).
         if (withoutPrefix(cal.appointments, ev.title ?? '') !== null && ![ev.id, ev.seriesId].some((id) => id && state.eventNotes[eventKey(account, cal.id, id)])) continue;
         const place = notePlace(cal, ev.title ?? '', config.vault.eventTemplate);
