@@ -354,6 +354,24 @@ test('what was watched: as cards or as a list', async () => {
   assert.equal(inMedia().querySelector('.list')!.children.length, 1, 'taken out of the note meanwhile');
 });
 
+test('what was cooked is offered where there are recipes', async () => {
+  const w = app.w;
+  answers['/api/notebook/media'] = { known: [{ note: 'Recipes/Soup.md', name: 'Soup', kind: 'recipe' }], systems: [], cooks: true, today: [{ name: 'Pie', kind: 'recipe' }] };
+  await draw({}, {}, OTHER);
+  assert.ok(inMedia().querySelector('.cards')!.children[0].textContent.endsWith(`Pie${w.doing.recipe}`));
+  const form = inMedia().querySelector('form')!;
+  const [kind, , stars] = form.all('select');
+  const [title] = form.all('input');
+  title.value = 'soup';
+  await title.happens('input');
+  assert.deepEqual([kind.value, form.querySelector('.tick')!.hidden, stars.hidden], ['recipe', true, true]);
+  answers['POST /api/notebook/media'] = { note: 'Recipes/Soup.md', made: true };
+  await form.happens('submit');
+  await settled();
+  assert.deepEqual(sent.at(-1), ['/api/notebook/media', { date: OTHER, kind: 'recipe', title: 'soup', finished: false, rating: '' }]);
+  assert.ok(inMedia().textContent.includes(w.recipeMade));
+});
+
 test('what was watched: a title is added, with only what its kind can have', async () => {
   const w = app.w;
   answers['/api/notebook/media'] = { known: [film, { note: 'Media/Show.md', name: 'Show', kind: 'liveplay', system: 'Dice' }], systems: ['Dice', 'Cards'], today: [] };
@@ -371,6 +389,7 @@ test('what was watched: a title is added, with only what its kind can have', asy
   assert.deepEqual(await as('music'), [true, true, false, false]);
   assert.deepEqual(await as('project'), [true, true, true, false]);
   assert.deepEqual(await as(play), [false, false, true, false]);
+  assert.ok(!kind.options.some((o) => o.value === 'recipe'), 'no section of recipes');
   await as('book');
   title.value = 'road';
   await title.happens('input');

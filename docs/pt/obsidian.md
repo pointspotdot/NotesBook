@@ -30,6 +30,7 @@ note**, do Obsidian.
 - **O que leste, viste, jogaste ou ouviste** vai para as listas `reading`, `watching`, `playing` e `listening`. Escreve uma
   ligação, como `[[Dune]]`: se não houver uma nota com esse nome, o NotesBook cria-a e procura a capa e os detalhes.
 - **Aquilo em que trabalhaste** vai para `making`, como ligação para o projeto.
+- **O que cozinhaste** vai para `cooking`, como ligação para a receita. Da primeira vez, acrescenta a propriedade, como lista.
 - **As tuas palavras** vão para onde quiseres, por baixo da agenda.
 
 Um dia em que estiveste doente ou fora não tem de quebrar os teus dias seguidos: junta a propriedade `rest` à nota desse dia
@@ -47,6 +48,7 @@ e marca-a.
 | Dizer com quem é uma tarefa ou um evento | `@[[Ana]]`, a seguir às palavras | Na agenda, na nota de uma lista, ou numa tarefa de qualquer nota |
 | Dizer que leste um livro | `[[Dune]]` | Em `reading`, na nota do dia |
 | Dizer que trabalhaste num projeto | `[[Scarf]]` | Em `making`, na nota do dia |
+| Dizer que cozinhaste uma receita | `[[Sopa de tomate]]` | Em `cooking`, na nota do dia |
 | Descansar dos hábitos por um dia | `rest`, marcada | Nas propriedades do dia |
 
 Em `#gtask/home`, `home` é a etiqueta da lista, escolhida em **Definições → Contas → Google → Tarefas**. O NotesBook junta um código

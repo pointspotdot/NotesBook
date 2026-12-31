@@ -9,9 +9,9 @@ import { divider, to, topOf } from './notebooklinks.js';
 import { picture } from './notebookparts.js';
 
 /** The sign of each kind, in the order the kinds are shown. */
-export const ICONS = { book: '📖', film: '🎬', series: '📺', game: '🎮', ttrpg: '🎲', liveplay: '🎭', music: '🎵', podcast: '🎙️', artist: '🎤', project: '🧶', other: '✨' };
-/** The sign of a title or, for a project, of the section it's in. */
-export const iconOf = (i) => (i.kind === 'project' && i.note && divider(topOf(i.note))?.icon) || ICONS[i.kind];
+export const ICONS = { book: '📖', film: '🎬', series: '📺', game: '🎮', ttrpg: '🎲', liveplay: '🎭', music: '🎵', podcast: '🎙️', artist: '🎤', project: '🧶', recipe: '🍲', other: '✨' };
+/** The sign of a title or, for a project or a recipe, of the section it's in. */
+export const iconOf = (i) => ((i.kind === 'project' || i.kind === 'recipe') && i.note && divider(topOf(i.note))?.icon) || ICONS[i.kind];
 
 /**
  * On a shelf: its cover, or one drawn. `says`: what is said below it, in place of its stars, its day or whose it is.

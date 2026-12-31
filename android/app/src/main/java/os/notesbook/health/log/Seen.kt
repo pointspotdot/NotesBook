@@ -3,17 +3,17 @@ package os.notesbook.health.log
 
 import java.time.LocalDate
 
-/** What was watched, read, played, listened to or made, written as the notebook on the PC does (src/notebookMedia.ts). Both are tested on test/fixtures/seen.json. */
+/** What was watched, read, played, listened to, made or cooked, written as the notebook on the PC does (src/notebookMedia.ts). Both are tested on test/fixtures/seen.json. */
 object Seen {
     /** In the order they're offered. */
-    val KINDS = listOf("film", "series", "book", "game", "ttrpg", "liveplay", "liveplayHeard", "music", "podcast", "artist", "project")
+    val KINDS = listOf("film", "series", "book", "game", "ttrpg", "liveplay", "liveplayHeard", "music", "podcast", "artist", "project", "recipe")
     /** A tabletop game watched, or listened to: the same note, in one of the day's lists or the other. */
     val PLAYS = listOf("liveplay", "liveplayHeard")
-    /** An album is heard in a day, an artist is never finished, and a project's end is said in its note. */
-    fun ends(kind: String) = kind !in listOf("music", "artist", "project")
+    /** An album is heard in a day, an artist is never finished, a project's end is said in its note, and a recipe is only cooked. */
+    fun ends(kind: String) = kind !in listOf("music", "artist", "project", "recipe")
     fun rated(kind: String, finished: Boolean) = kind == "music" || ends(kind) && finished
     /** The day's list it goes in. */
-    fun list(kind: String) = if (kind == "project") "making" else Shelf.list(kind)
+    fun list(kind: String) = if (kind == "project") "making" else if (kind == "recipe") DayNote.COOKING else Shelf.list(kind)
 
     /** The properties that change in a title's note; none for an artist's. */
     fun states(text: String, kind: String, finished: Boolean, rating: Int, w: MediaWords, day: LocalDate): Map<String, String> {

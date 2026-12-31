@@ -15,7 +15,7 @@ internal class AboutNote(notebook: Notebook) : NotebookPage(notebook) {
     private var linksHere: Pair<String, List<Pair<LinksHere.From, LocalDate?>>>? = null
     private var linked: Pair<Pair<String, List<String>>, List<String>>? = null
 
-    /** The days its rune or its card was drawn; null when it is neither, or not known yet. */
+    /** The days its rune or its card was drawn, or its recipe was cooked; null when it is none of them, or not known yet. */
     fun days(r: Reading) = daysDrawn?.takeIf { it.first == r.path }?.second
 
     /** Of a person's note: the days together, what is to do with them, and the notes that speak of them. */
@@ -29,11 +29,11 @@ internal class AboutNote(notebook: Notebook) : NotebookPage(notebook) {
 
     fun find(r: Reading) { findDrawn(r); findLinked(r); findPerson(r); findLinksHere(r) }
 
-    /** The days a rune or a card was drawn: every day is read for it, so its note doesn't wait. */
+    /** The days a rune or a card was drawn, or a recipe cooked: every day is read for it, so its note doesn't wait. */
     private fun findDrawn(r: Reading) {
-        if (r.divider.spirit == null) return
+        if (r.divider.spirit == null && r.recipe == null) return
         scope.launch {
-            val days = inVault { it.drawnDays(r.path, r.divider, LocalDate.now()) }?.getOrNull()
+            val days = inVault { if (r.recipe != null) it.cookedDays(r.path) else it.drawnDays(r.path, r.divider, LocalDate.now()) }?.getOrNull()
             if (daysDrawn == r.path to days) return@launch
             daysDrawn = r.path to days
             if (shown === r) redraw(r)

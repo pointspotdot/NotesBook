@@ -277,7 +277,7 @@ export async function addRecipe(c: Config, body: any, now: Date, page: ReadPage 
   const said = typeof body?.said === 'string' ? body.said.trim() : '';
   if (!said) throw new NoteError('Paste a link, or write the recipe’s name.');
   const linked = /https?:\/\//i.test(said) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(said);
-  const template = await textFor(c, body?.folder, now, recipeTemplate(c.language));
+  const template = await textFor(c, body?.folder, now, recipeTemplate(c.language, c.vault.dailyFolder));
   if (!linked) return { note: await newNote(c, body?.folder, said, template) };
   const url = webAddress(said);
   if (!url) throw new NoteError('This isn’t the address of a page on the web.');

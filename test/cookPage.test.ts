@@ -98,6 +98,21 @@ test('the steps are counted in each part and crossed out with a click; a recipe 
   await assert.rejects(cook(null), { message: app.w.notThere });
 });
 
+test('that it was cooked goes to today, once; an error can be tried again', async () => {
+  const page = await cook(PIE);
+  const button = page.saying('button', app.w.cookedThis);
+  answers['/api/notebook/media'] = new Error('Try again.');
+  await button.happens('click');
+  assert.ok(page.textContent.includes('Try again.'));
+  assert.equal(button.disabled, false);
+  answers['/api/notebook/media'] = { note: 'Recipes/Pie.md', made: false };
+  await button.happens('click');
+  assert.deepEqual(sent.at(-1), ['/api/notebook/media', { kind: 'recipe', title: 'Pie', note: 'Recipes/Pie.md' }]);
+  assert.ok(page.textContent.includes(app.w.cookedToday));
+  assert.equal(button.disabled, true);
+  assert.ok(!(await cook(PIE, { readOnly: true })).textContent.includes(app.w.cookedThis));
+});
+
 test('the screen stays on until the page is left, also when it was left before that began', async (t) => {
   let on = 0;
   let given = () => {};

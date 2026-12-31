@@ -2,11 +2,13 @@
 // What you watched, read, played or listened to today, written down from the notebook: the title goes to the day's list
 // (dailyMedia.ts) and has a note in the media folder, made here from the Media template when there's none, as the
 // service does for a listed title (listedMedia.ts), but with the type and the status you said. The service's next
-// refresh fills in its card and cover. A project worked on goes to the day's `making` (making.ts), and has its note already.
+// refresh fills in its card and cover. A project worked on goes to the day's `making` (making.ts), and has its note
+// already; what was cooked goes to its `cooking` (cooking.ts), with a recipe's note, begun here when there's none.
 
 import type { Config } from './config.ts';
 import { linkAlias } from './agenda.ts';
 import { safeName } from './capture.ts';
+import { COOKING_PROPERTY, dayCooking } from './cooking.ts';
 import { addDayMedia, DAILY_MEDIA_FIELDS, dayMediaItems, FIELD_OF_TYPE, linkTarget, mediaKey } from './dailyMedia.ts';
 import { localDate } from './dates.ts';
 import { type Texts, texts } from './i18n.ts';
@@ -15,17 +17,19 @@ import { dayMaking, MAKING_PROPERTY } from './making.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
 import { mediaNotes, shownTitle } from './mediaDetails.ts';
 import { ALBUM, ARTIST, folderFor, mediaNoteText } from './mediaLink.ts';
-import { type Cover, createIn, MEDIA_KINDS, mustBeDivider, PAUSED, pictures, PLAY_KEYS } from './notebook.ts';
+import { chapters, type Cover, createIn, dividerPages, MEDIA_KINDS, mustBeDivider, PAUSED, pictures, PLAY_KEYS } from './notebook.ts';
 import { NoteError } from './noteEditor.ts';
 import { textFor } from './notebookTemplates.ts';
 import { inProgress, vaultNotes } from './projects.ts';
+import { recipeTemplate } from './recipeTemplate.ts';
 import { mediaKeys, mediaType } from './settings/vaultRequirements.ts';
 import { readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { VaultIO } from './vault/io.ts';
 import { dailyNote, join, vaultFile } from './vault/roles.ts';
 
 type Where = Pick<Config, 'vaultPath' | 'vault' | 'language'>;
-type Kind = (typeof MEDIA_KINDS)[number] | 'project' | 'liveplay';
+type WithSections = Where & Pick<Config, 'stateDir' | 'taskLists'> & Partial<Pick<Config, 'habits'>>;
+type Kind = (typeof MEDIA_KINDS)[number] | 'project' | 'liveplay' | 'recipe';
 
 export interface KnownMedia {
   note: string;
@@ -58,8 +62,15 @@ async function openProjects(c: Where, io: VaultIO): Promise<KnownMedia[]> {
   return out;
 }
 
-/** The titles with a media note, the actual plays and the projects, by name; the games' systems; and what the day's lists have, with its note when there's one. */
-export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia[]; systems: string[]; today: DayTitle[] }> {
+/** The recipes' sections, and the recipes in them. */
+async function allRecipes(c: WithSections): Promise<{ sections: string[]; recipes: KnownMedia[] }> {
+  const sections = (await dividerPages(c)).filter((d) => d.kind === 'recipes' && !d.archive && d.folder).map((d) => d.folder);
+  const notes = (await Promise.all(sections.map((s) => chapters(c, s)))).flat().flatMap((ch) => ch.notes);
+  return { sections, recipes: notes.map((n) => ({ note: n.note, name: nameOf(n.note), kind: 'recipe' })) };
+}
+
+/** The titles with a media note, the actual plays, the projects and the recipes, by name; the games' systems; whether there is a section of recipes; and what the day's lists have, with its note when there's one. */
+export async function dayMedia(c: WithSections, now: Date): Promise<{ known: KnownMedia[]; systems: string[]; cooks: boolean; today: DayTitle[] }> {
   const io = new VaultIO(true, () => {});
   const t = texts(c.language);
   const known: KnownMedia[] = [];
@@ -73,11 +84,13 @@ export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia
     known.push({ note: l.rel, name: nameOf(l.rel), kind: 'liveplay', ...(system ? { system } : {}) });
   }
   known.push(...(await openProjects(c, io)));
+  const { sections, recipes } = await allRecipes(c);
+  known.push(...recipes);
   known.sort((a, b) => a.name.localeCompare(b.name));
   const day = (await io.read(vaultFile(c.vaultPath, dailyNote(c.vault, localDate(now))))) ?? '';
   const today = await Promise.all(dayMediaItems(day).map(async (item): Promise<DayTitle> => {
     const target = linkTarget(item);
-    const its = target && known.find((k) => k.kind !== 'project' && (target.includes('/') ? mediaKey(k.note) === mediaKey(target) : nameKey(k.note) === nameKey(target)));
+    const its = target && known.find((k) => k.kind !== 'project' && k.kind !== 'recipe' && (target.includes('/') ? mediaKey(k.note) === mediaKey(target) : nameKey(k.note) === nameKey(target)));
     if (!its) return { name: target ? target.split('/').at(-1)! : item, kind: 'other' };
     const text = (await io.read(vaultFile(c.vaultPath, its.note))) ?? '';
     const keys = its.kind === 'liveplay' ? PLAY_KEYS : mediaKeys(t);
@@ -88,15 +101,16 @@ export async function dayMedia(c: Where, now: Date): Promise<{ known: KnownMedia
     return { ...its, name, ...(by ? { creator: by } : {}), ...(status ? { status } : {}), ...(rating >= 1 && rating <= 5 ? { rating } : {}), ...(cover ? { cover } : {}) };
   }));
   // A project may be finished by now, or have no status: its note is found by its name all the same.
-  const made = dayMaking(day).map((item) => ({ item, target: linkTarget(item) }));
+  const made = [...dayMaking(day).map((item) => ({ item, kind: 'project' as Kind })), ...dayCooking(day).map((item) => ({ item, kind: 'recipe' as Kind }))]
+    .map((m) => ({ ...m, target: linkTarget(m.item) }));
   const named = made.length ? await notesNamed(c.vaultPath, new Set(made.flatMap((m) => (m.target ? [nameKey(m.target)] : [])))) : new Map<string, string[]>();
-  for (const { item, target } of made) {
+  for (const { item, kind, target } of made) {
     const there = (target && named.get(nameKey(target))) || [];
-    const note = there.find((n) => mediaKey(n) === mediaKey(target!)) ?? there.find((n) => known.some((k) => k.kind === 'project' && k.note === n)) ?? there[0];
+    const note = there.find((n) => mediaKey(n) === mediaKey(target!)) ?? there.find((n) => known.some((k) => k.kind === kind && k.note === n)) ?? there[0];
     const cover = note && (await pictures(c, [{ note, text: (await io.read(vaultFile(c.vaultPath, note))) ?? '' }]))[note];
-    today.push({ name: target ? nameOf(target) : item, kind: 'project', ...(note ? { note } : {}), ...(cover ? { cover } : {}) });
+    today.push({ name: target ? nameOf(target) : item, kind, ...(note ? { note } : {}), ...(cover ? { cover } : {}) });
   }
-  return { known, systems: rpgs.systems.map((s) => s.name).sort((a, b) => a.localeCompare(b)), today };
+  return { known, systems: rpgs.systems.map((s) => s.name).sort((a, b) => a.localeCompare(b)), cooks: sections.length > 0, today };
 }
 
 export interface Seen {
@@ -107,6 +121,8 @@ export interface Seen {
   rating?: unknown;
   /** The game of an actual play with no note yet. */
   system?: unknown;
+  /** The recipe that was cooked, from its own page: its name may be another's too. */
+  note?: unknown;
 }
 
 /** An actual play is watched or listened to: which list it goes in. Its note is the same one. */
@@ -151,17 +167,18 @@ export async function newTitle(c: Where & Pick<Config, 'stateDir'>, folder: unkn
 }
 
 /** `change` changes a note there already, joining what others changed meanwhile (noteEditor.ts). */
-export async function addMedia(c: Where, seen: Seen, now: Date, change: (note: string, to: (text: string) => string) => Promise<unknown>): Promise<{ note: string; made: boolean }> {
+export async function addMedia(c: WithSections, seen: Seen, now: Date, change: (note: string, to: (text: string) => string) => Promise<unknown>): Promise<{ note: string; made: boolean }> {
   const project = seen.kind === 'project';
+  const cooked = seen.kind === 'recipe';
   const type = MEDIA_KINDS.indexOf(seen.kind as (typeof MEDIA_KINDS)[number]);
   const heard = typeof seen.kind === 'string' && Object.hasOwn(PLAYS, seen.kind) ? PLAYS[seen.kind] : null;
-  const field = project ? MAKING_PROPERTY : (heard ?? FIELD_OF_TYPE[type]);
+  const field = project ? MAKING_PROPERTY : cooked ? COOKING_PROPERTY : (heard ?? FIELD_OF_TYPE[type]);
   if (!field) throw new NoteError('Unknown kind of media.');
   const title = safeName(typeof seen.title === 'string' ? seen.title : '');
   if (!title) throw new NoteError('Write its title first.');
   const rating = Number(seen.rating) || 0;
   if (![0, 1, 2, 3, 4, 5].includes(rating)) throw new NoteError('The rating is from 1 to 5.');
-  if (!project && !heard && !c.vault.mediaFolder.trim()) throw new NoteError('There is no media folder in the settings.');
+  if (!project && !cooked && !heard && !c.vault.mediaFolder.trim()) throw new NoteError('There is no media folder in the settings.');
   const io = new VaultIO(false, () => {});
   const t = texts(c.language);
   const k = mediaKeys(t);
@@ -170,6 +187,20 @@ export async function addMedia(c: Where, seen: Seen, now: Date, change: (note: s
   const dayText = await io.read(vaultFile(c.vaultPath, day));
   if (dayText === null) throw new NoteError('Today’s note isn’t there yet.');
   if (addDayMedia(dayText, field, '[[x]]') === null) throw new NoteError('Today’s note has no properties to write in.');
+
+  if (field === COOKING_PROPERTY) {
+    if (c.habits?.some((h) => h.property === COOKING_PROPERTY)) throw new NoteError('A habit is kept in “cooking” already: give it another property first.');
+    const { sections, recipes } = await allRecipes(c);
+    const known = typeof seen.note === 'string';
+    const its = recipes.filter((r) => (known ? r.note === seen.note : nameKey(r.note) === nameKey(title)));
+    if (its.length > 1) throw new NoteError('More than one recipe has this name: say it from the one you cooked, in Cook.');
+    if (!its.length && (known || !sections.length)) throw new NoteError('This recipe isn’t in a section of recipes.');
+    const note = its[0]?.note ?? (await createIn(c, sections[0], title, await textFor(c, sections[0], now, recipeTemplate(c.language, c.vault.dailyFolder))));
+    const name = nameOf(note);
+    const alone = ((await notesNamed(c.vaultPath, new Set([nameKey(name)]))).get(nameKey(name)) ?? []).length < 2;
+    await change(day, (text) => addDayMedia(text, field, alone ? `[[${name}]]` : `[[${note.replace(/\.md$/i, '')}|${name}]]`) ?? text);
+    return { note, made: !its.length };
+  }
 
   if (field === MAKING_PROPERTY) {
     const its = (await openProjects(c, io)).filter((p) => nameKey(p.note) === nameKey(title));

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The days a note is in: the Dataview lists NotesBook writes in the notes of projects (making.ts) and of books, films
-// and the like (dailyMedia.ts), answered here for the notebook, which has no Dataview. Any other query stays as it is.
+// The days a note is in: the Dataview lists NotesBook writes in the notes of projects (making.ts), of recipes
+// (cooking.ts) and of books, films and the like (dailyMedia.ts), answered here for the notebook, which has no Dataview. Any other query stays as it is.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from './config.ts';
+import { dayCooking } from './cooking.ts';
 import { ALL_DAY_MEDIA, dayMediaItems, mediaKey } from './dailyMedia.ts';
 import { dayMaking, namesProject } from './making.ts';
 import { under } from './notebookArea.ts';
@@ -33,6 +34,12 @@ export async function dayNotes(c: C): Promise<{ date: string; note: string; text
   }))).filter((d) => d !== null).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** The days a recipe was cooked, the latest first. */
+export async function cookedDays(c: C, note: string): Promise<{ date: string; note: string }[]> {
+  const me = { note, name: path.posix.basename(note).replace(/\.md$/i, '') };
+  return (await dayNotes(c)).filter((d) => dayCooking(d.text).some((i) => namesProject(i, me))).map((d) => ({ date: d.date, note: d.note })).reverse();
+}
+
 /** Every note a text links to, once each: a day that mentions it (templateMaker.ts). */
 const links = (text: string) => [...new Set([...text.matchAll(/\[\[([^\]|#^\n]+)/g)].map((m) => `[[${m[1].trim()}]]`))];
 
@@ -41,7 +48,7 @@ export async function dayLists(c: C, note: string, text: string): Promise<DayLis
   const asked = [...text.replace(/\r\n/g, '\n').matchAll(BLOCK)].flatMap(([, query]) => {
     const m = QUERY.exec(query.split('\n').map((l) => l.trim()).filter(Boolean).join('\n'));
     if (!m || tidy(m[3]) !== tidy(c.vault.dailyFolder)) return [];
-    const items = m[4] === 'making' ? dayMaking : m[4] === 'media' || m[4] === ALL_DAY_MEDIA ? dayMediaItems : m[4] === 'file.outlinks' ? links : null;
+    const items = m[4] === 'making' ? dayMaking : m[4] === 'cooking' ? dayCooking : m[4] === 'media' || m[4] === ALL_DAY_MEDIA ? dayMediaItems : m[4] === 'file.outlinks' ? links : null;
     return items ? [{ query, items, people: m[1], withWhom: m[2], newest: m[5] === 'DESC' }] : [];
   });
   if (!asked.length) return [];

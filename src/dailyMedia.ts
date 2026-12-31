@@ -82,7 +82,7 @@ export function replaceDayMedia(text: string, field: DailyMediaField, item: stri
 }
 
 /** The day's note with one more item in a list, unless it's there already; null without properties to add it to. */
-export function addDayMedia(text: string, field: DailyMediaField | 'making' | 'with', item: string): string | null {
+export function addDayMedia(text: string, field: DailyMediaField | 'making' | 'cooking' | 'with', item: string): string | null {
   const fm = entries(text);
   if (!fm) return null;
   const key = (s: string) => mediaKey((linkTarget(s) ?? s).split('/').at(-1)!);

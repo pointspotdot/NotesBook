@@ -51,7 +51,7 @@ e [no telemóvel](phone-app.md#início-tudo-de-relance).
 | Eliminar uma tarefa | Aponta para ela → o caixote do lixo | Toca no texto → **Eliminar** | Escreve `- [-]` em vez de `- [ ]` |
 | Dizer com quem é uma tarefa ou um evento | Aponta para lá → o ícone de uma pessoa | Toca lá, e depois **Com** | `@[[Ana]]`, a seguir às palavras |
 | Dizer com quem estiveste | **Com quem**: um nome e **Enter**; o **×** tira-o | **+** → **Com quem estive**; o **×** tira-o | Uma ligação na propriedade `with` |
-| Juntar um filme, um livro, um jogo, um projeto | Escolhe o que fizeste, e o título | **Adicionar**, ou **+** | Uma ligação em `watching`, `reading`, `playing`, `listening` ou `making` |
+| Juntar um filme, um livro, um jogo, um projeto, uma receita | Escolhe o que fizeste, e o título | **Adicionar**, ou **+** | Uma ligação em `watching`, `reading`, `playing`, `listening`, `making` ou `cooking` |
 | Guardar uma coisa para depois | A linha **Inbox** | **+** → **Nota rápida** | Uma nota nova na pasta `Inbox` |
 | Mudar uma issue do Linear | **Mudar**, ao lado dela | Abre-a no separador dela | `state` e as outras, na nota dela |
 
@@ -143,6 +143,7 @@ Mais: [Trabalhos manuais](notebook.md#trabalhos-manuais).
 | Juntar uma a partir de uma página da web | **Nova receita**, e cola o endereço | **+**, ou partilha a página com o NotesBook | A nota dela, criada por um dos dois |
 | Encontrar uma | Os campos no topo, e **Ordem** | O mesmo | As propriedades |
 | Cozinhar | **Cozinhar**: letras grandes, e o ecrã não se apaga | O mesmo | A própria nota |
+| Dizer que a cozinhaste | **Cozinhei isto**, no fim de **Cozinhar** | O mesmo | Uma ligação em `cooking`, na nota do dia |
 | Cozinhar para mais gente | **Para quantas pessoas** | O mesmo | — |
 | Juntar o que falta às compras | Marca o que já tens, e depois o botão em baixo | O mesmo | — |
 

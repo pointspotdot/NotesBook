@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @ts-check
 // A recipe to cook from: large letters, for as many as are eating, and what is missing for the shopping. The note stays
-// as it is, and nothing of this page is kept.
+// as it is. Only that it was cooked is kept, in the day's note, when that's said.
 
 import { el } from './core.js';
 import { ask, book, problem, turn, w } from './notebookapp.js';
@@ -135,6 +135,24 @@ function stepsPart(steps) {
   })));
 }
 
+/** Says that it was cooked, in today's note. @param {string} note @param {string} name */
+function cookedPart(note, name) {
+  const says = el('p', { class: 'status', role: 'status' });
+  const button = el('button', { type: 'button', class: 'button', text: w.cookedThis, on: { click: async () => {
+    button.disabled = true;
+    says.className = 'status';
+    try {
+      await ask('/api/notebook/media', { kind: 'recipe', title: name, note });
+      says.replaceChildren(w.cookedToday, ' ', el('a', { href: '#/today', text: w.openToday }));
+    } catch (e) {
+      says.className = 'status bad';
+      says.textContent = problem(e);
+      button.disabled = false;
+    }
+  } } });
+  return el('div', { class: 'inline cooked' }, button, says);
+}
+
 /**
  * `shell`: what notebook.js does for a page: puts it in place.
  * @param {{ turnTo: Function }} shell
@@ -146,12 +164,14 @@ export async function showCook(note, mine, shell) {
   const { time, serves } = recipeFacts(text);
   const { ingredients, steps } = recipeIn(text);
   const d = divider(topOf(note));
+  const name = note.split('/').at(-1).replace(/\.md$/i, '');
   shell.turnTo(d ? `in:${d.folder}` : '', `cook ${d ? colour(d.folder) : colour('/today')}`,
     el('div', { class: 'top' }, el('a', { class: 'plain', href: to.note(note), text: `← ${w.toRecipe}` })),
-    el('h1', { text: note.split('/').at(-1).replace(/\.md$/i, '') }),
+    el('h1', { text: name }),
     time ? el('p', { class: 'soft', text: `${w.takes} ${time}` }) : null,
     el('div', { class: 'cooking' }, ingredients.length ? ingredientsPart(ingredients, servesOf(serves), shops) : null, steps.length ? stepsPart(steps) : null),
-    ingredients.length || steps.length ? null : el('p', { class: 'soft', text: w.nothingToCook }));
+    ingredients.length || steps.length ? null : el('p', { class: 'soft', text: w.nothingToCook }),
+    book.readOnly ? null : cookedPart(note, name));
   const lock = await navigator.wakeLock?.request('screen').catch(() => null) ?? null;
   // Another page was opened meanwhile: this one keeps nothing.
   if (mine !== turn) return void lock?.release().catch(() => {});

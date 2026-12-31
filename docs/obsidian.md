@@ -28,6 +28,7 @@ Today's daily note is made for you, from your template. Open it from **Home**, o
 - **What you read, watched, played or listened to** goes in the lists `reading`, `watching`, `playing` and `listening`. Write
   a link, such as `[[Dune]]`: if there is no note with that name, NotesBook makes one and looks up its cover and details.
 - **What you worked on** goes in `making`, as a link to the project.
+- **What you cooked** goes in `cooking`, as a link to the recipe. Add the property the first time, as a list.
 - **Your own words** go anywhere below the agenda.
 
 A day you were ill or away doesn't have to break your streaks: add the property `rest` to that day's note and tick it.
@@ -44,6 +45,7 @@ A day you were ill or away doesn't have to break your streaks: add the property 
 | Say who a task or an event is with | `@[[Ana]]`, after its words | The agenda, a list's note, or a task in any note |
 | Say that you read a book | `[[Dune]]` | `reading`, in the day's note |
 | Say that you worked on a project | `[[Scarf]]` | `making`, in the day's note |
+| Say that you cooked a recipe | `[[Tomato soup]]` | `cooking`, in the day's note |
 | Rest from your habits for a day | `rest`, ticked | The day's properties |
 
 In `#gtask/home`, `home` is the tag of the list, chosen in **Settings → Accounts → Google → Tasks**. NotesBook adds a code such as

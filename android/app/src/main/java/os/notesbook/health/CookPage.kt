@@ -14,6 +14,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import java.time.LocalDate
 import os.notesbook.health.log.DayTaskList
 import os.notesbook.health.log.RecipeLine
 import os.notesbook.health.log.RecipeText
@@ -29,7 +30,7 @@ private class Cooking(val its: RecipeText, /** For how many the recipe is; null 
     val did = mutableSetOf<Int>()
 }
 
-/** A recipe to cook from: large letters, for as many as are eating, and what is missing for the shopping. The screen stays on. */
+/** A recipe to cook from: large letters, for as many as are eating, what is missing for the shopping, and that it was cooked. The screen stays on. */
 internal class CookPage(notebook: Notebook) : NotebookPage(notebook) {
     fun show(path: String, r: RecipeNote, /** The lists the shopping can go to. */ lists: List<DayTaskList>) {
         val w = words.recipe
@@ -42,9 +43,17 @@ internal class CookPage(notebook: Notebook) : NotebookPage(notebook) {
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         title(path.substringAfterLast('/').dropLast(3))
         r.facts["time"]?.let { page.addView(text("${w.takes} $it", 16f, soft), column(2)) }
-        if (!r.its.cooks) return quiet(w.nothing)
+        if (!r.its.cooks) { quiet(w.nothing); return cooked(path) }
         if (r.its.ingredients.any { !it.head }) ingredients(now, lists)
         if (r.its.steps.any { !it.head }) steps(now)
+        cooked(path)
+    }
+
+    /** Says that it was cooked, in today's note. */
+    private fun cooked(path: String) {
+        val said = text(words.recipe.cookedToday, 15f, soft).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
+        page.addView(filled(words.recipe.cookedThis) { look({ it.addCooked(LocalDate.now(), "", path) }) { said.visibility = View.VISIBLE } }, column(26))
+        page.addView(said, column(8))
     }
 
     /** A heading inside the ingredients or the steps ("For the sauce"). */

@@ -68,10 +68,11 @@ test("the phone app's Home has the same signs for a day", async () => {
     '', '---\nread: true\n---\n', '---\nread: true\n---\n\n## Notes\n\n', '---\nread: true\n---\n\n## Notes\nSoup, and a long walk.\n',
     '%% vault-sync:start tasks %%\n- [ ] Post the letter\n%% vault-sync:end tasks %%\n', '---\nreading: []\nwatching:\nmaking:\n---\n',
     '---\nreading:\n  - "[[Blue Harbour]]"\nwatching: ["[[Slow Trains]]"]\n---\n', '---\nplaying:\n  - "[[Moss]]"\nlistening:\n  - A radio play\nmaking:\n  - "[[Green blanket]]"\nwith:\n  - "[[Ana Example]]"\n---\nHome late.\n',
+    '---\ncooking:\n  - "[[Tomato soup]]"\n---\n', '---\ncooking: true\n---\n',
     '---\r\nlistening:\r\n  - "[[Tides]]"\r\n---\r\n\r\n## Who with\r\n- [[Rui Example]]\r\n',
   ];
   const said = texts.map((text) => ({ text, signs: daySigns(text) }));
-  assert.deepEqual(said.map((s) => s.signs.join(' ')), ['', '', '', 'wrote', '', '', 'reading watching', 'wrote playing listening making with', 'wrote listening with']);
+  assert.deepEqual(said.map((s) => s.signs.join(' ')), ['', '', '', 'wrote', '', '', 'reading watching', 'wrote playing listening making with', 'cooking', '', 'wrote listening with']);
   const file = new URL('./fixtures/home-signs.json', import.meta.url);
   const json = `${JSON.stringify(said, null, 1)}\n`;
   if (process.env.UPDATE_FIXTURES) await fs.writeFile(file, json);

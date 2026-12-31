@@ -28,7 +28,7 @@ ser atualizada pelo PC, ao ritmo dele.
   nota: o Google sabe quando o vault sincronizar e o PC atualizar. A seta ao lado de **Agenda** e de **Tarefas**
   mostra que se dobram: toca no título para fechar essa
   parte, e outra vez para a abrir: fechada, diz quantos eventos ainda decorrem ou estão por vir, ou quantas tarefas faltam fazer, e a app deixa-a assim.
-- **Li, vi, joguei, ouvi, fiz:** o que o dia tem, em cartões ou, com os dois ícones pequenos, em lista. Toca num para leres a nota dele; ao voltar, estás no dia, no mesmo sítio. Um título com capa
+- **Li, vi, joguei, ouvi, fiz, cozinhei:** o que o dia tem, em cartões ou, com os dois ícones pequenos, em lista. Toca num para leres a nota dele; ao voltar, estás no dia, no mesmo sítio. Um título com capa
   mostra-a, depois de o PC a mandar para o telemóvel. **Juntar**, a seguir a eles, põe mais um, como no
   PC: escolhe o que fizeste (vi um filme, ouvi um podcast, trabalhei num projeto…), depois toca num dos teus títulos ou
   escreve um novo, e diz se o terminaste e quantas estrelas leva. Esta parte também se dobra e, fechada, diz quantos são.
@@ -63,7 +63,7 @@ próprio vault fica como está, e **Abrir no Obsidian** abre-a. De cima para bai
 - **As tuas páginas noutras apps:** um link para cada uma das que tens no PC, em **Definições → Avançado → Apps de
   media**. Abre nessa app, se o telemóvel a tiver e ela aceitar o endereço, ou no navegador.
 - **O mês:** cada dia tem um sinal para o que está na nota: ✏️ escreveste, 📖 leste, 🎬 viste, 🎮 jogaste, 🎵 ouviste, 🧶
-  fizeste alguma coisa ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
+  fizeste alguma coisa, 🍲 cozinhaste ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
   outros meses, e um dia abre a nota dele.
 - **Dias seguidos:** há quanto tempo manténs cada hábito e o melhor até agora, em semanas quando a meta é por semana.
   Precisam que o PC tenha atualizado uma vez com esta versão, para saber os teus dias de descanso.
@@ -168,6 +168,7 @@ nem às tuas fotografias: são as apps do telemóvel que lhe dão só essa.
 experimentar. No topo da nota de uma receita, **Cozinhar** abre-a para cozinhares: letras grandes, as quantidades para as
 pessoas que disseres, e passos em que tocas quando estão feitos. O ecrã não se apaga. Assinala o que já tens, e o botão por
 baixo dos ingredientes junta o resto à lista de tarefas que escolheres; o PC envia-o para o Google. A nota não muda.
+**Cozinhei isto**, no fim, acrescenta a receita ao dia de hoje, e a nota dela diz os dias em que a cozinhaste.
 O **＋** cria uma nova, pelo nome ou com um link. Um link é lido pelo PC, porque a app não tem acesso à internet: a receita
 aparece aqui depois de o PC estar ligado e o vault sincronizar, e até lá a página diz que vem a caminho. Também podes
 partilhar uma página do browser do telemóvel com a **Inbox do NotesBook** e escolher **Guardar em** e o nome do separador.

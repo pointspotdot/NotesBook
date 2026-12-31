@@ -73,7 +73,7 @@ const habits = each('habit', ['read', 'true'], ['read', 'false'], ['water', '2']
   ['workout', 'false'], ['workout', 'true'], ['sleep', '6'], ['sleep', '9'], ['sleep', ''], ['pages', '5'], ['rune', 'algiz'], ['rune', 'Isa'], ['rune', 'Algiz, reversed'],
   ['rune', 'a: b # c'], ['rune', 'true'], ['rune', 'say "so"'], ['rune', '1 [x]'], ['rune', ''], ['sugar', 'true'], ['sugar', 'false']);
 const tasks = each('task', ['t1', 'Renew [x] · *now*', 'true'], ['t2', 'Water the plants', 'false'], ['t2', 'Water the plants', 'true'], ['t1', 'Water the plants', 'true'], ['t9', 'Water the plants', 'true'], ['t4', 'ENG-12 Fix [the] page · now', 'true']);
-const items = each('item', ['reading', '[[A Made-up Book]]'], ['reading', 'a made-up book'], ['reading', '[[Another "Book"]]'], ['watching', '[[A Film, Part 2]]'], ['making', '[[A Scarf]]']);
+const items = each('item', ['reading', '[[A Made-up Book]]'], ['reading', 'a made-up book'], ['reading', '[[Another "Book"]]'], ['watching', '[[A Film, Part 2]]'], ['making', '[[A Scarf]]'], ['cooking', '[[A Soup]]']);
 const people = each('with', ['Ana'], ['rita'], ['[[Marta]]'], ['Zé']);
 const gone = each('without', ['ana'], ['Rui, the tall one'], ['Rita'], ['Zé'], ['Nobody']);
 const CHANGES: Change[] = ['full', 'windows', 'bare', 'plain', 'people', 'peopleWindows'].flatMap((n) => [habits, tasks, items, people, gone].flatMap((f) => f(n)));

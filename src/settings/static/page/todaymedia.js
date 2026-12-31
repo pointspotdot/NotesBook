@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @ts-check
-// What was watched, read, played, listened to or made, on Today and on another day's page: what the day's note has, and
+// What was watched, read, played, listened to, made or cooked, on Today and on another day's page: what the day's note has, and
 // a line to add to it (notebookMedia.ts).
 
 import { el } from './core.js';
@@ -56,6 +56,7 @@ function addLine(date, added) {
   const titles = el('datalist', { id: 'media-titles' });
   const kind = el('select', { 'aria-label': w.whichKind, on: { change: () => fits(true) } }, Object.entries(w.did).map(([k, text]) => option(k, text)));
   const plays = Object.entries(w.didPlay).map(([k, text]) => option(k, text));
+  const cooked = option('recipe', w.didCook);
   const isPlay = () => Object.hasOwn(w.didPlay, kind.value);
   const system = el('select', { 'aria-label': w.whichSystem }, option('', w.whichSystem));
   /** The title of a note there is says what it is, and an actual play's its game. */
@@ -64,7 +65,7 @@ function addLine(date, added) {
     if (same.length !== 1) return;
     const [its] = same;
     if (its.kind === 'liveplay') system.value = its.system ?? '';
-    if (its.kind === (isPlay() ? 'liveplay' : kind.value) || !(w.did[its.kind] ?? w.didPlay[its.kind])) return;
+    if (its.kind === (isPlay() ? 'liveplay' : kind.value) || !(w.did[its.kind] ?? w.didPlay[its.kind] ?? (its.kind === 'recipe'))) return;
     kind.value = its.kind;
     fits(true);
   };
@@ -72,11 +73,11 @@ function addLine(date, added) {
   const finished = el('input', { type: 'checkbox', on: { change: () => fits() } });
   const stars = el('select', { 'aria-label': w.rating }, option('', w.noStars), [5, 4, 3, 2, 1].map((n) => option(n, '★'.repeat(n))));
   const ended = el('label', { class: 'tick' }, finished, w.finished);
-  /** An album is heard in a day, an artist is never finished, and a project's end is said in its note: nothing to tick. A film is nearly always seen whole. */
+  /** An album is heard in a day, an artist is never finished, a project's end is said in its note, and a recipe is only cooked: nothing to tick. A film is nearly always seen whole. */
   const fits = (chosen = false) => {
     if (chosen) finished.checked = kind.value === 'film';
     system.hidden = !isPlay();
-    ended.hidden = ['music', 'artist', 'project'].includes(kind.value);
+    ended.hidden = ['music', 'artist', 'project', 'recipe'].includes(kind.value);
     stars.hidden = kind.value !== 'music' && (ended.hidden || !finished.checked);
   };
   const add = el('button', { class: 'button', text: w.add });
@@ -86,7 +87,7 @@ function addLine(date, added) {
     try {
       const { note, made } = await ask('/api/notebook/media', { date, kind: kind.value, title: title.value, finished: finished.checked && !ended.hidden, rating: stars.hidden ? '' : stars.value, ...(isPlay() ? { system: system.value } : {}) });
       says.className = 'soft';
-      says.replaceChildren(!made ? w.mediaThere : isPlay() ? w.playMade : w.mediaMade, ' ', el('a', { href: to.note(note), text: note.split('/').at(-1).replace(/\.md$/i, '') }));
+      says.replaceChildren(!made ? w.mediaThere : isPlay() ? w.playMade : kind.value === 'recipe' ? w.recipeMade : w.mediaMade, ' ', el('a', { href: to.note(note), text: note.split('/').at(-1).replace(/\.md$/i, '') }));
       title.value = stars.value = system.value = '';
       await added();
     } catch (err) {
@@ -102,6 +103,7 @@ function addLine(date, added) {
     known = all.known;
     // Only where there are games to have been played.
     if (all.systems.length && !kind.contains(plays[0])) kind.querySelector('[value="ttrpg"]')?.after(...plays);
+    if (all.cooks && !kind.contains(cooked)) kind.append(cooked);
     if (all.systems.length !== system.options.length - 1) system.replaceChildren(option('', w.whichSystem), ...all.systems.map((s) => option(s, s)));
     const names = [...new Set(known.map((k) => k.name))];
     if (names.length !== titles.children.length) titles.replaceChildren(...names.map((name) => el('option', { value: name })));

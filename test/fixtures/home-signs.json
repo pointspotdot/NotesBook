@@ -43,6 +43,16 @@
   ]
  },
  {
+  "text": "---\ncooking:\n  - \"[[Tomato soup]]\"\n---\n",
+  "signs": [
+   "cooking"
+  ]
+ },
+ {
+  "text": "---\ncooking: true\n---\n",
+  "signs": []
+ },
+ {
   "text": "---\r\nlistening:\r\n  - \"[[Tides]]\"\r\n---\r\n\r\n## Who with\r\n- [[Rui Example]]\r\n",
   "signs": [
    "wrote",

@@ -884,6 +884,15 @@
   },
   {
    "note": "full",
+   "do": "item",
+   "args": [
+    "cooking",
+    "[[A Soup]]"
+   ],
+   "after": "---\ndate: 2026-12-23\nread: false\nwater: 1.5\nsteps: 4210\nworkout: true\nworkout_manual: true\nsleep: 7.5\nsleep_manual: 7.5\npages: 12\npages_manual: 2\nrune:\nsugar: false\nreading:\n  - \"[[A Made-up Book]]\"\nwatching: []\nwith: [Ana, \"Rui, the tall one\"]\ncooking:\n  - \"[[A Soup]]\"\n---\n\n%% vault-sync:start agenda %%\n> [!calendar|day] 📅 Agenda · 4 events · 2 overdue · 1 task\n> **📅 Events**\n> - **all day** · Holiday · \\*really\\* · *Book\\_Club*\n> - ▶ **since 20 Dec** · Trip · *personal*\n> - ~~**08:00–09:00** · Dentist · *personal*~~\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\n>\n> <b class=\"nb-col\">Overdue</b>\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20 Dec %%t1%%\n> - [ ] [ENG-12](https://linear.app/example/issue/ENG-12/fix) Fix \\[the\\] page · now · *Linear ENG* · 21 Dec %%t4%%\n>\n> **✅ Tasks**\n> - [ ] Water the plants · *My · list* %%t3%%\n> - [x] Water the plants · *Home* 🔁 %%t2%%\n%% vault-sync:end agenda %%\n\n## 📝 Notes\nA **good** day with [[Ana]].\n- [ ] one thing\n\n## Who with\n- [[People/Rita|Rita]]\n\n## Later\nNothing.\n"
+  },
+  {
+   "note": "full",
    "do": "with",
    "args": [
     "Ana"
@@ -1274,6 +1283,15 @@
     "[[A Scarf]]"
    ],
    "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\nmaking:\r\n  - \"[[A Scarf]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 2 atrasadas · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n> - [ ] [ENG-12](https://linear.app/example/issue/ENG-12/fix) Fix \\[the\\] page · now · *Linear ENG* · 21/12 %%t4%% @Ana Silva\r\n>\r\n> **✅ Tarefas**\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
+  },
+  {
+   "note": "windows",
+   "do": "item",
+   "args": [
+    "cooking",
+    "[[A Soup]]"
+   ],
+   "after": "---\r\nread: true\r\nwater:\r\nsugar: true\r\nsleep: 8\r\nsleep_manual:\r\nwatching: \"[[One Film]]\"\r\ncooking:\r\n  - \"[[A Soup]]\"\r\n---\r\n%% vault-sync:start agenda %%\r\n> [!calendar|day] 📅 Agenda · 4 eventos · 2 atrasadas · 1 tarefa\r\n> **📅 Eventos**\r\n> - **dia todo** · Holiday · \\*really\\* · *Book\\_Club*\r\n> - ▶ **desde 20/12** · Trip · *personal*\r\n> - ~~**08:00–09:00** · Dentist · *personal*~~\r\n> - **20:00–22:00** · [[Inbox/Dinner|Dinner]] · *personal*\r\n>\r\n> <b class=\"nb-col\">Atrasadas</b>\r\n> - [ ] Renew \\[x\\] · \\*now\\* · *Home* · 20/12 %%t1%%\r\n> - [ ] [ENG-12](https://linear.app/example/issue/ENG-12/fix) Fix \\[the\\] page · now · *Linear ENG* · 21/12 %%t4%% @Ana Silva\r\n>\r\n> **✅ Tarefas**\r\n> - [ ] Water the plants · *My · list* %%t3%%\r\n> - [x] Water the plants · *Home* 🔁 %%t2%%\r\n%% vault-sync:end agenda %%\r\n%% a comment: ## Who with %%\r\nUm dia.\r\n"
   },
   {
    "note": "windows",
@@ -1670,6 +1688,15 @@
   },
   {
    "note": "bare",
+   "do": "item",
+   "args": [
+    "cooking",
+    "[[A Soup]]"
+   ],
+   "after": "---\ntitle: x\ncooking:\n  - \"[[A Soup]]\"\n---\nOnly words."
+  },
+  {
+   "note": "bare",
    "do": "with",
    "args": [
     "Ana"
@@ -2058,6 +2085,15 @@
    "args": [
     "making",
     "[[A Scarf]]"
+   ],
+   "after": null
+  },
+  {
+   "note": "plain",
+   "do": "item",
+   "args": [
+    "cooking",
+    "[[A Soup]]"
    ],
    "after": null
   },
@@ -2456,6 +2492,15 @@
   },
   {
    "note": "people",
+   "do": "item",
+   "args": [
+    "cooking",
+    "[[A Soup]]"
+   ],
+   "after": "---\nwith:\n  - \"[[Ana]]\"\n  - Rita\nread: true\ncooking:\n  - \"[[A Soup]]\"\n---\n## Com quem\n- Zé\n- [[Ana]] and [[Rita]], for lunch\n\n## Later\n- Zé\n"
+  },
+  {
+   "note": "people",
    "do": "with",
    "args": [
     "Ana"
@@ -2846,6 +2891,15 @@
     "[[A Scarf]]"
    ],
    "after": "---\r\nwith: \"[[Ana]]\"\r\nmaking:\r\n  - \"[[A Scarf]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
+  },
+  {
+   "note": "peopleWindows",
+   "do": "item",
+   "args": [
+    "cooking",
+    "[[A Soup]]"
+   ],
+   "after": "---\r\nwith: \"[[Ana]]\"\r\ncooking:\r\n  - \"[[A Soup]]\"\r\n---\r\n## Who with\r\n* [[Ana]]\r\n- Rita\r\n"
   },
   {
    "note": "peopleWindows",

@@ -104,3 +104,17 @@ test("the top of a recipe's note: its picture, where it's from and the way to co
   top.show(`${text}- 2 apples\n`);
   assert.equal(top.dom.querySelector('img'), img);
 });
+
+test("the days it was cooked, the latest first, unless the note lists them itself", async () => {
+  open();
+  const top = recipeTop('Recipes/Pie.md');
+  top.show('Only words.');
+  answers['/api/notebook/cooked'] = Array.from({ length: 8 }, (_, i) => ({ date: `2026-12-${20 - i}`, note: `Daily/2026-12-${20 - i}.md` }));
+  await top.refresh();
+  assert.equal(top.dom.hidden, false);
+  assert.ok(top.dom.textContent.includes(app.w.cookedOn(8)) && top.dom.textContent.includes(app.w.cookedMore(2)));
+  assert.equal(top.dom.all('a').length, 6);
+  assert.equal(top.dom.all('a')[0].getAttribute('href'), `#/note/${encodeURIComponent('Daily/2026-12-20.md')}`);
+  top.show('```dataview\nWHERE contains(cooking, this.file.link)\n```');
+  assert.equal(top.dom.hidden, true);
+});

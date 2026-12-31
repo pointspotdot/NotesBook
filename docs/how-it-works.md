@@ -114,7 +114,7 @@ your own, put these lines above the agenda's:
 ```
 
 With the [notesbook-calendar.css](snippets/notesbook-calendar.css) snippet turned on, the habits are chips, and the properties NotesBook
-keeps for itself (`_level`, `_manual`) are hidden at the top of the note, and the day's lists (`reading`, `watching`, `playing`, `listening`, `making`) always show, to fill in. With `cssclasses: [nb-auto-ticks]` in the Daily template, the true/false properties are hidden too, for habits NotesBook ticks itself (the top of the note shows them); leave it out if you tick a habit by hand there.
+keeps for itself (`_level`, `_manual`) are hidden at the top of the note, and the day's lists (`reading`, `watching`, `playing`, `listening`, `making`, and `cooking` once a day has it) always show, to fill in. With `cssclasses: [nb-auto-ticks]` in the Daily template, the true/false properties are hidden too, for habits NotesBook ticks itself (the top of the note shows them); leave it out if you tick a habit by hand there.
 Only today's agenda is refreshed, so turn on Obsidian's **Automatically update internal links**: when you move or
 rename an event note, Obsidian keeps the links in past days' notes right.
 

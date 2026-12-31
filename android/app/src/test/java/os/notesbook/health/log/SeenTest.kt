@@ -38,4 +38,21 @@ class SeenTest {
         val note = "---\na: b\n---\n\n%% vault-sync:start agenda %%\nfrom the PC\n%% vault-sync:end agenda %%\n\n## Notes\n\nOne.\nStill one.\n\nTwo.\n\n- a\n  - b\n- [x] c\n\n\n\n\nEnd\n\n"
         assertEquals(listOf(Part("Notes", listOf("One.", "Still one.", "", "Two.", "", "• a", "    • b", "☑ c", "", "", "End"))), DayNote.written(note))
     }
+
+    @Test fun `what was cooked has a list of its own, and a habit of that name is no dish`() {
+        assertEquals("cooking", Seen.list("recipe"))
+        assertEquals(false, Seen.ends("recipe") || Seen.rated("recipe", true))
+        val day = "---\nread: true\n---\nWords\n"
+        val cooked = DayNote.withItem(day, DayNote.COOKING, "[[Tomato soup]]")
+        assertEquals("---\nread: true\ncooking:\n  - \"[[Tomato soup]]\"\n---\nWords\n", cooked)
+        assertEquals(listOf("[[Tomato soup]]"), DayNote.items(cooked, DayNote.COOKING))
+        assertEquals(listOf("cooking", "wrote"), Glance.signs(cooked).sorted())
+        for (habit in listOf("true", "false", "2", "1,5", "")) assertEquals(habit, emptyList<String>(), DayNote.items("---\ncooking: $habit\n---\n", DayNote.COOKING))
+    }
+
+    @Test fun `a link with a folder is of the recipe there`() {
+        assertEquals(DayNote.pathKey("Recipes/Soups/Leek.md"), DayNote.pathKey("[[Recipes/Soups/Leek|Leek]]"))
+        assertEquals(DayNote.pathKey("Leek"), DayNote.pathKey("[[leek]]"))
+        assertEquals(false, DayNote.pathKey("[[Other/Leek]]") == DayNote.pathKey("Leek"))
+    }
 }

@@ -98,7 +98,7 @@ export function chosenIn(input: any, language: Language): { chosen?: Chosen; err
   const spirit = list(input?.spirit, 10).filter((id) => SPIRIT.some((s) => s.id === id));
   const habits = list(input?.habits, 30).filter((id) => HABITS.some((h) => h.id === id)).map((id) => usualHabit(id, language));
   // What the day's note has already: its own lists, and the habits' other properties.
-  const taken = new Set(['reading', 'watching', 'playing', 'listening', 'making', 'media', ...habits.flatMap((h) => [h.property, `${h.property}_manual`, h.levelProperty ?? ''])]);
+  const taken = new Set(['reading', 'watching', 'playing', 'listening', 'making', 'cooking', 'media', ...habits.flatMap((h) => [h.property, `${h.property}_manual`, h.levelProperty ?? ''])]);
   for (const name of list(input?.ownHabits, 20).map((n) => n.replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean)) {
     if (habits.some((h) => h.name.toLowerCase() === name.toLowerCase())) continue;
     const h = ownHabit(name, taken);

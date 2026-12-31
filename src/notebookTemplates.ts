@@ -27,7 +27,7 @@ export const OWN_PROJECT = 'project';
 export const OWN_RECIPE = 'recipe';
 /** The text of one of them; null for a template of the vault. */
 export const ownTemplate = (template: string, c: Pick<Config, 'language' | 'vault'>): string | null =>
-  template === OWN_PROJECT ? projectTemplate(texts(c.language), c.vault.dailyFolder) : template === OWN_RECIPE ? recipeTemplate(c.language) : null;
+  template === OWN_PROJECT ? projectTemplate(texts(c.language), c.vault.dailyFolder) : template === OWN_RECIPE ? recipeTemplate(c.language, c.vault.dailyFolder) : null;
 /** The pages whose "New note" makes a plain one. The others make each kind of note from its own template. */
 export const WITH_TEMPLATE: readonly PageKind[] = ['list', 'calendar', 'shelf', 'projects', 'sheets', 'health', 'spirit', 'misc', 'recipes'];
 /** The pages a new divider can have. Tasks, health and people show what the settings say, whatever the folder; the tabletop's begins with a game system's note. */

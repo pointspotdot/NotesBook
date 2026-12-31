@@ -122,7 +122,7 @@ das da agenda:
 
 Com o snippet [notesbook-calendar.css](../snippets/notesbook-calendar.css) ligado, os hábitos são etiquetas, as
 propriedades que o NotesBook guarda para si (`_level`, `_manual`) ficam escondidas no topo da nota, e as listas do dia
-(`reading`, `watching`, `playing`, `listening`, `making`) aparecem sempre, para preencheres. Com
+(`reading`, `watching`, `playing`, `listening`, `making`, e `cooking` quando o dia a tem) aparecem sempre, para preencheres. Com
 `cssclasses: [nb-auto-ticks]` no modelo da nota diária, as propriedades de verdadeiro/falso também ficam escondidas,
 para os hábitos que é o NotesBook a marcar (o topo da nota mostra-os); não o ponhas se marcas lá algum hábito à mão.
 Só a agenda de hoje é atualizada, por isso liga **Automatically update internal links** no Obsidian: quando moves ou
