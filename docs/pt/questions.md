@@ -73,6 +73,11 @@ como estão.
 
 Em **Definições → Aspeto**. Também é lá que escolhes como é a página de cada separador. As tuas notas ficam como estão.
 
+### O caderno pode ser a página inicial do browser?
+
+Pode. Em **Definições → Aspeto**, escolhe **Lembrar o browser**: o caderno abre lá num endereço que nunca muda,
+`http://notesbook.localhost`. Vê [Um endereço próprio no browser](settings.md#um-endereço-próprio-no-browser).
+
 ### O que posso fazer em cada página?
 
 [Como fazer cada coisa](screens.md) lista o que cada uma faz, no PC, no telemóvel e no Obsidian. [Usar o

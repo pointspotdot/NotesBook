@@ -24,6 +24,22 @@ Update. Está separada do teu browser:
 Se faltar o WebView2 (faz parte do Windows 11 e do Microsoft Edge), as definições abrem no browser, num separador. Se
 preferires o browser, escolhe-o em **Definições → Aspeto**, em **Abrir em**: a partir daí, o NotesBook abre lá.
 
+### Um endereço próprio no browser
+
+O endereço que o ícone abre muda sempre que o NotesBook arranca, por isso não dá para o guardar. Para teres um que dê,
+escolhe **Lembrar o browser** em **Definições → Aspeto**. O caderno abre no browser em `http://notesbook.localhost`, e
+podes fazer dele um favorito, a página inicial do browser ou um link numa nota tua no Obsidian. Não se configura nada no Windows.
+
+- **Outro browser:** abre lá o endereço e ele diz como entrar. Para o lembrar, abre lá o caderno pelo ícone, com **Abrir
+  em** em **Browser** e esse browser como o que o Windows usa, e escolhe o botão outra vez.
+- **Com um número no fim:** quando outro programa já usa o sítio habitual, o endereço é
+  `http://notesbook.localhost:31130`. Guarda o que o ecrã mostra.
+- **Quem o pode abrir:** quem usar esse browser na tua conta do Windows, sem o ícone. Num PC partilhado, não o ligues:
+  com o NotesBook parado, outro programa do PC podia ficar com o endereço.
+- **Para o desligar:** **Esquecer os browsers**, no mesmo sítio. Um que não seja usado durante 400 dias é esquecido sozinho.
+
+Só funciona com o NotesBook a correr: logo depois de o PC ligar, pode demorar uns segundos.
+
 ### Só como serviço, com o Obsidian
 
 Se lês e escreves as tuas notas no Obsidian, o NotesBook pode ficar por trás dele. Em **Definições → Aspeto**, em
@@ -147,7 +163,8 @@ Se as mesmas definições tiverem mudado noutro lado desde que a página abriu, 
 outra vez. Sair de um ecrã com alterações por guardar pergunta primeiro.
 
 **Segurança:** a página só é servida em `127.0.0.1`, nunca na rede. O endereço que o ícone dá funciona uma vez,
-durante um minuto, e passa a um cookie de sessão; os pedidos de outros sites ou sem essa sessão são recusados. O
+durante um minuto, e passa a um cookie de sessão; os pedidos de outros sites ou sem essa sessão são recusados. Um
+browser que escolheste lembrar tem um cookie que dura, e o NotesBook só guarda a impressão digital dele (SHA-256). O
 segredo de cliente OAuth nunca é enviado para a página, a não ser dentro de um ficheiro exportado, quando marcas **Incluir
 o segredo de cliente OAuth da Google**.
 

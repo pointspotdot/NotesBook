@@ -273,7 +273,7 @@ They are under **More** → **Settings**. Most are only on the PC, and the last 
 | Screen | What you choose there | On the phone and in Obsidian |
 |---|---|---|
 | **Start** | See what needs you, go on with the first steps, look for updates | The phone shows what needs you too |
-| **Appearance** | Language, theme, whether the notebook opens in its window or in the browser, the sections and the templates | The app gets the language, the sections, their order and their colours. The order and the colours can go to Obsidian too |
+| **Appearance** | Language, theme, whether the notebook opens in its window or in the browser, its address there, the sections and the templates | The app gets the language, the sections, their order and their colours. The order and the colours can go to Obsidian too |
 | **Accounts** → **Google** | Add, disconnect or remove an account. The only one can't be removed | — |
 | **Accounts** → **Google** → **Calendars** | What shows in the agenda, its name, and which events get a note, where and by which rules | The day's note |
 | **Accounts** → **Google** → **Tasks** | Which lists sync, their tag, their note and whether they repeat | The lists on the phone; the notes in `Tasks` |

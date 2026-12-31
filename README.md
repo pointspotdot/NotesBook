@@ -157,7 +157,8 @@ The same guides are in the app, under **Settings → Help**, in English and in
   only what you tick, type or add in it. It never writes to Health Connect and sends nothing over the
   network; your vault's own sync (Syncthing, Git…) brings the files to the PC.
 - **The notebook and its settings** are served on `127.0.0.1` only, never on the network, and need a one-time link from
-  the tray icon. They open in a window of their own, which shares nothing with your browser.
+  the tray icon, or a browser you chose to remember. They open in a window of their own, which shares nothing with your
+  browser, unless you choose the browser.
 - **Update check:** once a day, NotesBook asks GitHub's public API for the latest release, anonymously. You can turn
   it off in **Settings → Notifications**.
 
