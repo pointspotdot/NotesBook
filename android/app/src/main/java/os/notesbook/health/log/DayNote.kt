@@ -12,7 +12,7 @@ import kotlin.math.roundToLong
 // test/fixtures/phone-day.json.
 
 /** Why a change can't be made in this note, for the screen to say. */
-enum class Refusal { LINE_SAYS_MORE, NOT_A_BIRTHDAY, NOT_BY_HAND, MOVING, NOT_A_NUMBER, NO_PROPERTIES, TASK_CHANGED, TASK_REPEATS, NO_MARKERS, TASK_SIGNS, EMPTY, NOTE_CHANGED, HALF_SECTION, OLD_TASK, KEPT_NAME, NOT_A_YEAR, NO_PROJECT, TWO_PROJECTS, NO_SYSTEM, TWO_PLAYS, NO_ENDING, IS_A_NOTE, NOT_LINKED, FIELD_THERE, BAD_DAYS, PHONE_DAYS, BAD_HOUR, HOUR_ALONE, LOGGED, NO_LOG, ISSUE_SIGNS }
+enum class Refusal { LINE_SAYS_MORE, NOT_A_BIRTHDAY, NOT_BY_HAND, MOVING, NOT_A_NUMBER, NO_PROPERTIES, TASK_CHANGED, TASK_REPEATS, NO_MARKERS, TASK_SIGNS, EMPTY, NOTE_CHANGED, HALF_SECTION, OLD_TASK, KEPT_NAME, NOT_A_YEAR, NO_PROJECT, TWO_PROJECTS, NO_SYSTEM, TWO_PLAYS, NO_ENDING, IS_A_NOTE, NOT_LINKED, FIELD_THERE, BAD_DAYS, PHONE_DAYS, BAD_HOUR, HOUR_ALONE, LOGGED, NO_LOG, ISSUE_SIGNS, NO_RECIPE, TWO_RECIPES, HABITS_OWN }
 
 class Refused(val why: Refusal) : Exception(why.name)
 
@@ -40,8 +40,11 @@ data class Part(val title: String, val lines: List<String>, /** The lines with a
 data class Box(val line: Int, val raw: String, val checked: Boolean)
 
 object DayNote {
-    /** The day's media lists, by what was done, and the projects worked on. */
-    val MEDIA = listOf("reading", "watching", "playing", "listening", "making")
+    const val COOKING = "cooking"
+    /** The day's media lists, by what was done, the projects worked on and what was cooked. */
+    val MEDIA = listOf("reading", "watching", "playing", "listening", "making", COOKING)
+    /** A habit called `cooking` has a tick or a number there: it isn't something cooked (src/cooking.ts). */
+    private val HABITS_OWN = Regex("^(?:true|false|\\d+(?:[.,]\\d+)?)$", RegexOption.IGNORE_CASE)
     private val WHO = Regex("^(who with|com quem)$", RegexOption.IGNORE_CASE)
 
     private fun nfc(s: String) = Normalizer.normalize(s, Normalizer.Form.NFC)
@@ -113,6 +116,9 @@ object DayNote {
             .map { unquoted(it!!.groupValues[1]).trim() }.filter { it.isNotEmpty() }
     }
 
+    /** What one of the day's [MEDIA] lists has. */
+    fun items(text: String, list: String): List<String> = list(text, list).filterNot { list == COOKING && HABITS_OWN.matches(it.trim()) }
+
     /** "a, "b, c", [[d]]": split on the commas outside quotes and links. */
     private fun inline(s: String): List<String> {
         val items = mutableListOf(StringBuilder())
@@ -139,6 +145,8 @@ object DayNote {
 
     /** The note an item opens, as its link says it: [[Folder/Ana|Ana]] is Folder/Ana. */
     fun link(item: String): String = target(item)?.replace('\\', '/') ?: item
+    /** A note a link opens or a path says, to compare them: with its folders, when it has them. */
+    fun pathKey(item: String): String = nfc(link(item).trim().replace(Regex("\\.md$", RegexOption.IGNORE_CASE), "")).lowercase()
     fun key(item: String): String = nfc(name(item).trim().replace('\\', '/').substringAfterLast('/')).lowercase()
 
     /** A title as a note's name, as the PC names it (safeName in src/capture.ts): without the signs a file or a link can't have. */

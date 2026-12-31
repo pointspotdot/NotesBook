@@ -39,7 +39,7 @@ import { shelfPage } from '../notebookPlays.ts';
 import { addMisc, lockedLinks, readMisc } from '../notebookMisc.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, explained, fillTarot, moonOn, readSpirit, studyingSet } from '../notebookSpirit.ts';
 import { addPerson, namesIn, personSet, readPeople, readPerson, readWith, whoToWrite, withoutSomeone, withSomeone } from '../notebookPeople.ts';
-import { dayLists } from '../notebookDays.ts';
+import { cookedDays, dayLists } from '../notebookDays.ts';
 import { mediaLists } from '../notebookMediaLists.ts';
 import { addDivider, archiveDivider, archived, finishMove, orderInNames, orderNames, renameDivider, restoreDivider } from '../notebookFolders.ts';
 import type { World } from '../obsidian.ts';
@@ -282,6 +282,8 @@ export class NotebookApi {
           const its = (await this.editorFor(c).open(asked('note'))) ?? '';
           return json(200, [...(await dayLists(c, asked('note'), its)), ...(await mediaLists(c, its, now)), ...(await heatmaps(c, its, now))]);
         }
+        case 'GET /api/notebook/cooked':
+          return json(200, await cookedDays(c, asked('note')));
         case 'GET /api/notebook/misc':
           return json(200, await readMisc(c, asked('folder'), asked('q')));
         case 'POST /api/notebook/add-misc':

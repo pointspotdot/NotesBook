@@ -88,7 +88,7 @@ notebook](notebook.md) explains them: tasks, crafts, tabletop games, health, peo
 
 ### How do I write down a film I saw, or a book I read?
 
-On the Today page, under **Watched, read, played, listened, made**. Choose what it was, write the title and click **Add**.
+On the Today page, under **Watched, read, played, listened, made, cooked**. Choose what it was, write the title and click **Add**.
 
 ### How do I keep a rune or a tarot card each day?
 

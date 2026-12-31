@@ -21,7 +21,7 @@ import os.notesbook.health.log.DayNote
 import os.notesbook.health.log.Seen
 import os.notesbook.health.log.Title
 
-/** What was read, watched, played, listened to or made in a day, as covers or as a list, and one more. */
+/** What was read, watched, played, listened to, made or cooked in a day, as covers or as a list, and one more. */
 internal class DayMedia(notebook: Notebook) : NotebookPage(notebook) {
     /** The images of what the cards name, by name: read after the day itself, which doesn't wait for them. */
     var covers: Map<String, Uri> = emptyMap()
@@ -31,7 +31,7 @@ internal class DayMedia(notebook: Notebook) : NotebookPage(notebook) {
     var albums: Map<String, Title> = emptyMap()
 
     fun show(d: Day) {
-        val media = DayNote.MEDIA.flatMap { list -> DayNote.list(d.note, list).map { list to it } }
+        val media = DayNote.MEDIA.flatMap { list -> DayNote.items(d.note, list).map { list to it } }
         // Shown on a day with none too: it's where they're added.
         if (folding("media", words.media, media.size, shows = media.isNotEmpty())) if (asList("media") && media.isNotEmpty()) {
             for ((list, item) in media) DayNote.key(item).let { key -> page.addView(line(albums[key]?.name ?: DayNote.name(item), listOfNotNull(words.kinds[list], albums[key]?.creator).joinToString(" · "), signOf(kinds[key], list), covers[key], kindFill(list)) { openFromDay(d, item) }, column()) }
@@ -82,7 +82,7 @@ internal class DayMedia(notebook: Notebook) : NotebookPage(notebook) {
             val cover = ImageView(context)
             put(cover, MATCH_PARENT, MATCH_PARENT)
             Pictures.show(context, scope, image, dp(104), cover) { b ->
-                cover.scaleType = if (b.width * 5 > b.height * 4 && list != "making") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                cover.scaleType = if (b.width * 5 > b.height * 4 && list != "making" && list != DayNote.COOKING) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
                 // Until it's read, and if it can't be, the card says the name.
                 title.visibility = View.INVISIBLE
             }
@@ -94,7 +94,8 @@ internal class DayMedia(notebook: Notebook) : NotebookPage(notebook) {
     fun add(d: Day) {
         // An actual play is of a game: only where there are some.
         val plays = d.layout.media?.makesPlays == true && d.layout.dividers.any { it.kind == "systems" && !it.archive }
-        val some = Seen.KINDS.filter { plays || it !in Seen.PLAYS }
+        val cooks = d.layout.dividers.any { it.kind == "recipes" && !it.archive }
+        val some = Seen.KINDS.filter { (plays || it !in Seen.PLAYS) && (cooks || it != "recipe") }
         AlertDialog.Builder(this).setTitle(words.mediaAdd).setItems(some.map(words.seen.did::getValue).toTypedArray()) { _, i -> addSeen(d, some[i]) }
             .setNegativeButton(words.cancel, null).create().asPaper()
     }
@@ -103,7 +104,7 @@ internal class DayMedia(notebook: Notebook) : NotebookPage(notebook) {
         if (prefs.vaultUri == null) return
         val w = words.seen
         var rating = 0
-        val title = field().apply { hint = if (kind == "project") w.whichProject else words.whatMedia }
+        val title = field().apply { hint = if (kind == "project") w.whichProject else if (kind == "recipe") words.recipe.which else words.whatMedia }
         var known = emptyList<Offer>()
         val (offers, again) = offered(title, atOnce = true) { known }
         val stars = picker(w.rating, listOf(w.noStars) + (5 downTo 1).map { "★".repeat(it) }) { rating = if (it == 0) 0 else 6 - it }
@@ -123,7 +124,7 @@ internal class DayMedia(notebook: Notebook) : NotebookPage(notebook) {
             addView(which, column(6))
             if (Seen.ends(kind)) addView(finished, column(8))
             addView(stars, column(6))
-            if (kind != "project") addView(text(if (kind in Seen.PLAYS) w.newPlay else w.newNote, 13f, soft), column(12))
+            if (kind != "project") addView(text(if (kind in Seen.PLAYS) w.newPlay else if (kind == "recipe") words.recipe.newOne else w.newNote, 13f, soft), column(12))
         }
         ask(w.did.getValue(kind), null, title, below) {
             val name = DayNote.noteName(title.text.toString())

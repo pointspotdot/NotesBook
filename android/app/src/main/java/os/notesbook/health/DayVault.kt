@@ -318,7 +318,11 @@ class DayVault(private val context: Context, private val tree: Uri) {
 
     /** The images of the notes with these names, for the day's cards (covers, and the photos of what was made), and what kind of title each is. */
     fun covers(names: Set<String>): Pair<Map<String, Uri>, Map<String, String>> {
-        val words = layout?.media ?: return emptyMap<String, Uri>() to emptyMap()
+        val cooked = layout?.dividers.orEmpty().filter { it.kind == "recipes" }.flatMap { d -> notes(d.folder).filter { DayNote.key(it.name) in names }.map { d.folder to it } }
+        val dishes = cooked.mapNotNull { (_, n) -> once("recipe", n) { Recipes.of(n.path, it) }?.cover?.let { n.path to it } }
+        val kitchens = cooked.associate { (folder, n) -> DayNote.key(n.name) to folder }
+        fun named(all: Map<String, Uri>) = all.mapKeys { DayNote.key(it.key.removeSuffix(".md")) }
+        val words = layout?.media ?: return named(pictures(dishes)) to kitchens
         val notes = layout?.dividers.orEmpty().filter { it.kind in listOf("shelf", "crafts", "projects") }.flatMap { d -> notes(d.folder).filter { DayNote.key(it.name) in names } }
         val kinds = notes.mapNotNull { n -> once("kind ${words.hashCode()}", n) { t -> words.keys["type"]?.let { DayNote.property(t, it) }?.let(words::kind) }?.let { DayNote.key(n.name) to it } }.toMap()
         // A project has the sign of its section.
@@ -326,7 +330,7 @@ class DayVault(private val context: Context, private val tree: Uri) {
         val places = notes.mapNotNull { n -> sections.find { n.path.startsWith("$it/") }?.let { DayNote.key(n.name) to it } }.toMap()
         val said = notes.mapNotNull { n -> once("cover ${words.hashCode()}", n) { t -> words.keys["cover"]?.let { DayNote.property(t, it) }?.trim()?.takeIf(String::isNotEmpty) ?: Shelf.firstImage(t) }?.let { n.path to it } }
         val plays = plays().filter { DayNote.key(it.name) in names }
-        return pictures(said + plays.mapNotNull { t -> t.cover?.let { t.path to it } }).mapKeys { DayNote.key(it.key.removeSuffix(".md")) } to places + plays.associate { DayNote.key(it.name) to it.kind } + kinds
+        return named(pictures(dishes + said + plays.mapNotNull { t -> t.cover?.let { t.path to it } })) to kitchens + places + plays.associate { DayNote.key(it.name) to it.kind } + kinds
     }
 
     /** The albums with these names whose name says the artist too, by it: what each is called, and by whom. */
@@ -340,12 +344,38 @@ class DayVault(private val context: Context, private val tree: Uri) {
     private fun openProjects(): List<Project> = layout?.dividers.orEmpty().filter { it.kind in listOf("crafts", "projects", "area", "systems", "list") && !it.archive && it.folder.isNotEmpty() }
         .flatMap { d -> notes(d.folder).together { n -> once("project", n) { Projects.project(n.path, it) } } }.filter { it.state == "now" || it.state == "paused" }.sortedBy { DayNote.key(it.name) }
 
+    private fun recipeSections() = layout?.dividers.orEmpty().filter { it.kind == "recipes" && !it.archive && it.folder.isNotEmpty() }
+    private fun allRecipes(): List<Listed> = recipeSections().flatMap { notes(it.folder) }
+
+    /** Writes in the day what was cooked: the recipe at [path], or the one called [title], which is begun when there is none. */
+    fun addCooked(date: LocalDate, title: String, path: String? = null): Unit = synchronized(LOCK) {
+        if (layout!!.habits.any { it.property == DayNote.COOKING }) throw Refused(Refusal.HABITS_OWN)
+        // Before making a note for a day that can't take it.
+        DayNote.withItem(day(date) ?: throw NoSuchNote(), DayNote.COOKING, "[[x]]")
+        val its = allRecipes().filter { if (path != null) it.path == path else DayNote.key(it.name) == DayNote.key(title) }
+        if (its.size > 1) throw Refused(Refusal.TWO_RECIPES)
+        val note = its.firstOrNull()?.path ?: recipeSections().firstOrNull().takeIf { path == null }?.let { create(it, it.folder, title) } ?: throw Refused(Refusal.NO_RECIPE)
+        val name = Games.name(note)
+        // By its path when another note has the name too: a link alone would find either.
+        val same = all("").count { !it.second && it.first.endsWith(".md", ignoreCase = true) && DayNote.key(Games.name(it.first)) == DayNote.key(name) }
+        changeDay(date) { DayNote.withItem(it, DayNote.COOKING, if (same > 1) "[[${note.removeSuffix(".md")}|$name]]" else "[[$name]]") }
+    }
+
+    /** The days a recipe was cooked, the latest first. */
+    fun cookedDays(path: String): List<LocalDate> {
+        val l = layout!!
+        val me = setOf(DayNote.pathKey(path), DayNote.pathKey(Games.name(path)))
+        return notes(l.folder).filter { l.dailyOf(it.path) != null }.together { n -> l.dailyOf(n.path)!! to once("cooked", n) { DayNote.items(it, DayNote.COOKING) }.orEmpty() }
+            .filter { (_, items) -> items.any { DayNote.pathKey(DayNote.link(it)) in me } }.map { it.first }.sortedDescending()
+    }
+
     /** What there is of a kind to say it was watched, read or worked on: what's going on first, then what's wanted. */
-    fun known(kind: String): List<String> = if (kind == "project") openProjects().map { it.name }.distinct() else
+    fun known(kind: String): List<String> = if (kind == "project") openProjects().map { it.name }.distinct() else if (kind == "recipe") allRecipes().map { it.name }.distinct().sortedBy(DayNote::key) else
         listOf("now", "want", "none", "done", "dropped").let { order -> titles().filter { it.kind == (if (kind in Seen.PLAYS) "liveplay" else kind) }.sortedWith(compareBy<Title> { order.indexOf(it.shelf) }.thenBy { DayNote.key(it.file) }) }.map { it.file }.distinct()
 
     /** Writes in the day what was watched, read, played, listened to or made. A title's note goes on, is finished, or is made. */
     fun addSeen(date: LocalDate, kind: String, title: String, finished: Boolean, rating: Int, /** An actual play's game, when it has no note yet. */ system: String? = null): Unit = synchronized(LOCK) {
+        if (kind == "recipe") return addCooked(date, title)
         val l = layout!!
         val list = Seen.list(kind) ?: error("No list for $kind.")
         // Before making a note for a day that can't take it.

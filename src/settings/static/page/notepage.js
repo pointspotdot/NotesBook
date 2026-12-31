@@ -172,7 +172,7 @@ export function showNotePage(note, mine, { text, place, days }, readDays, shell)
   const comment = issueComment(note);
   const links = linksPart(note, mine);
   /** Reads again what the parts say, after what they go by changed. */
-  const helps = () => Promise.all([pdf.refresh(), oracle.refresh(), craft.refresh(), person.refresh(), fields?.refresh()]);
+  const helps = () => Promise.all([pdf.refresh(), oracle.refresh(), craft.refresh(), person.refresh(), fields?.refresh(), recipe?.refresh()]);
 
   const contents = contentsOf(body);
   const showEverything = () => {

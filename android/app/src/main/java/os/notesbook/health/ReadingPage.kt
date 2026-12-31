@@ -56,8 +56,9 @@ internal class ReadingPage(
         body.show(v.path, (mine ?: v.parts).mapIndexed { i, p -> if (i == 0 && DayNote.key(p.title) == DayNote.key(name)) p.copy(title = "") else p }, images = v.photos.isEmpty() || v.recipe != null, if (v.moving) null else { box, on ->
             change { it.tick(v.path, box, on) }
         })
-        about.days(v)?.let { days ->
-            heading(words.spirit.daysDrawn + if (days.isEmpty()) "" else " (${days.size})")
+        // A recipe not cooked yet says nothing of it.
+        about.days(v)?.takeIf { v.recipe == null || it.isNotEmpty() }?.let { days ->
+            heading((if (v.recipe != null) words.recipe.daysCooked else words.spirit.daysDrawn) + if (days.isEmpty()) "" else " (${days.size})")
             if (days.isEmpty()) quiet(words.spirit.notDrawn)
             some("drawn ${v.path}", days, 12, v) { all -> page.addView(Flow(this, dp(8)).apply { for (d in all) addView(dayPill(d, shortDay(d), longDay(d))) }, column(10)) }
         }

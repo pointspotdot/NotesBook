@@ -99,7 +99,7 @@ outra coisa, e fica como está. De cima para baixo:
 - **As tuas páginas noutras apps:** um link para cada uma das que tens em **Definições → Avançado → Apps de media**, como o
   StoryGraph ou o Letterboxd. Abre no navegador. A nota Home do vault tem-nas numa linha, por baixo dos cartões.
 - **O mês:** cada dia tem um sinal para o que está na nota: ✏️ escreveste, 📖 leste, 🎬 viste, 🎮 jogaste, 🎵 ouviste, 🧶
-  fizeste alguma coisa ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
+  fizeste alguma coisa, 🍲 cozinhaste ou 👥 estiveste com alguém. A linha por baixo é a parte dos hábitos que fizeste. As setas vão para
   outros meses, e um dia abre a nota dele.
 - **Dias seguidos:** há quanto tempo manténs cada hábito e o melhor até agora, em semanas quando a meta é por semana.
 - **Neste dia:** as primeiras palavras que escreveste nesta data noutros anos.
@@ -161,6 +161,9 @@ vêm primeiro, e depois as que estão por experimentar. Escolhe **Receitas** com
 - **Pelo telemóvel:** partilha uma página do browser dele, ou cola lá o link: vê [App do telemóvel](phone-app.md).
 - **Para cozinhar:** abre a receita e escolhe **Cozinhar**. Mostra os ingredientes e os passos em letras grandes, e o ecrã
   não se apaga. Carrega num passo para o marcar como feito.
+- **Para dizer que a cozinhaste:** no fim de **Cozinhar**, escolhe **Cozinhei isto**, e a receita vai para o dia de hoje. Ou
+  escolhe **Cozinhei** na página Hoje, ou na de outro dia, e escreve o nome: um nome sem receita começa uma nova. O topo
+  da nota de uma receita tem os dias em que a cozinhaste.
 - **Para mais ou menos pessoas:** muda **Para quantas pessoas**, e as quantidades acompanham. Para isso, a nota tem de
   dizer para quantas é (`doses`, ou `serves`). Sem isso, escolhe metade, o dobro e assim por diante. Só muda esta vista,
   nunca a nota. As quantidades escritas dentro dos passos ficam como estão.
@@ -170,6 +173,19 @@ vêm primeiro, e depois as que estão por experimentar. Escolhe **Receitas** com
 No Obsidian, uma receita é a mesma nota, com as propriedades, os ingredientes como caixas para assinalar e os passos. O
 NotesBook encontra as duas partes pelos títulos, **Ingredientes** e **Passos** (ou **Preparação**), e a fotografia pela
 propriedade `capa` (ou `cover`) ou pela primeira imagem da nota.
+
+O que cozinhaste está na nota do dia, na lista `cooking`, como uma ligação, por exemplo `[[Sopa de tomate]]`. Também a podes
+escrever lá. Está à parte dos projetos em `making`: um jantar não conta como um dia num projeto. O NotesBook acrescenta a
+lista a um dia da primeira vez que dizes que cozinhaste alguma coisa. Uma receita nova feita a partir da receita simples do
+NotesBook acaba com os dias dela, que no Obsidian precisam do plugin Dataview. Nas outras, põe isto no fim da nota ou do
+teu modelo, com a pasta das tuas notas diárias:
+
+```dataview
+TABLE WITHOUT ID file.link AS "Dia"
+FROM "Daily"
+WHERE contains(cooking, this.file.link)
+SORT file.day DESC
+```
 
 ## Trabalhos manuais
 
@@ -377,11 +393,11 @@ escreves aqui vai para a nota do dia, e as tarefas marcadas vão para o Google n
   deixa-as como as puseste.
 - **Com quem:** as pessoas com quem estiveste. Um nome sem ficha pode ganhar uma ali, ou ficar só o nome. As pessoas
   dos eventos do dia aparecem ao lado, como sugestão.
-- **Vi, li, joguei, ouvi, fiz:** escolhe o que foi e escreve o título. Um título novo ganha uma nota, e a capa chega na
+- **Vi, li, joguei, ouvi, fiz, cozinhei:** escolhe o que foi e escreve o título. Um título novo ganha uma nota, e a capa chega na
   próxima atualização. Marca **Terminei** para lhe dares estrelas; um filme já o traz marcado, e um álbum
   tem logo as estrelas. Num actual play, diz se o
   viste ou ouviste e que jogo é: a nota dele fica com esse jogo. Os dois botões pequenos mostram os títulos em cartões ou em
-  lista.
+  lista. **Cozinhei** aparece quando tens um separador de [receitas](#receitas).
 - **Inbox:** para o que te vem à cabeça. Escreve agora e arruma depois: a ligação ao lado diz quantas notas esperam, e
   abre a Inbox.
 

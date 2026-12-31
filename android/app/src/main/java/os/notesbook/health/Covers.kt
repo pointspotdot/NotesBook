@@ -24,7 +24,7 @@ internal const val LIST_FEW = 12
 
 /** The PC's (ICONS in notebook.js). */
 internal val KIND_ICONS = mapOf("book" to "📖", "film" to "🎬", "series" to "📺", "game" to "🎮", "ttrpg" to "🎲", "liveplay" to "🎭", "music" to "🎵", "podcast" to "🎙️", "artist" to "🎤")
-internal val ICONS = mapOf("reading" to "📖", "watching" to "🎬", "playing" to "🎮", "listening" to "🎧", "making" to "🧶")
+internal val ICONS = mapOf("reading" to "📖", "watching" to "🎬", "playing" to "🎮", "listening" to "🎧", "making" to "🧶", "cooking" to "🍲")
 
 /** Covers side by side; past a few rows, the rest only when asked for. */
 internal fun Notebook.covers(pictures: Map<String, Uri>, key: String, all: List<Title>, rows: Int = SHELF_ROWS, /** Whose choice of a list or cards it follows. */ folder: String = key, /** Said below each, in place of its stars or whose it is. */ says: ((Title) -> String?)? = null, open: (DayVault.Listed) -> Unit): Unit = context.run {
@@ -47,7 +47,7 @@ internal fun Notebook.covers(pictures: Map<String, Uri>, key: String, all: List<
 internal fun kindList(kind: String) = Shelf.list(kind) ?: "making"
 internal fun Notebook.signOf(t: Title) = signOf(if (t.kind == "project") t.path.substringBefore('/') else t.kind, kindList(t.kind))
 
-/** The sign of a kind of title or, for a project, of the section it's in, by the section's folder. */
+/** The sign of a kind of title or, for a project or a recipe, of the section it's in, by the section's folder. */
 internal fun Notebook.signOf(kind: String?, list: String) = KIND_ICONS[kind] ?: dividers.find { it.folder == kind }?.icon?.takeIf(String::isNotEmpty) ?: ICONS.getValue(list)
 
 /** The colour behind what has no picture yet, by the list it goes in. */

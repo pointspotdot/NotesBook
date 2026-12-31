@@ -7,6 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import type { Config } from '../src/config.ts';
 import { texts } from '../src/i18n.ts';
+import { recipeDaysBlock } from '../src/cooking.ts';
 import { projectDaysBlock } from '../src/making.ts';
 import { dayLists } from '../src/notebookDays.ts';
 import { ALL_DAY_MEDIA } from '../src/dailyMedia.ts';
@@ -30,6 +31,9 @@ test('the lists NotesBook writes get their days, and any other query is left alo
   const dates = async (note: string, text: string) => (await dayLists(c, note, text)).map((l) => l.days.map((d) => d.date));
   assert.deepEqual(await dates('Projects/Shawl.md', block), [['2027-03-08', '2027-03-09']]);
   assert.deepEqual(await dates('Projects/Shawl.md', block.replaceAll('\n', '\r\n').replace('ASC', 'DESC')), [['2027-03-09', '2027-03-08']]);
+  await write('50 Journal/2027-03-05.md', '---\ncooking:\n  - "[[Soup]]"\nmaking: []\n---\n');
+  await write('50 Journal/2027-03-06.md', '---\ncooking: ["[[Recipes/Soup|Soup]]"]\n---\n');
+  assert.deepEqual(await dates('Recipes/Soup.md', recipeDaysBlock('50 Journal', texts('en')).join('\n')), [['2027-03-06', '2027-03-05']]);
   const media = `\`\`\`dataview\nTABLE WITHOUT ID file.link AS "Day", filter(file.outlinks, (l) => startswith(meta(l).path, "60 People/")) AS "Who with"\nFROM "50 Journal"\nWHERE contains(${ALL_DAY_MEDIA}, this.file.link)\nSORT file.day ASC\n\`\`\``;
   const [list] = await dayLists(c, 'Media/Dune.md', `x\n${media}\n`);
   assert.deepEqual([list.withWhom, list.days], ['Who with', [{ date: '2027-03-09', note: '50 Journal/2027-03-09.md', with: [{ note: '60 People/Friends/Ana.md', name: 'Ana' }] }]]);

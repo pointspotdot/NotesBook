@@ -23,7 +23,7 @@ data class AreaWords(
     val newIn: (String) -> String, val roleMakes: List<String>, val whatToDo: String, val taskAdded: (String) -> String,
 )
 
-/** What was watched, read, played, listened to or made, to add to a day. */
+/** What was watched, read, played, listened to, made or cooked, to add to a day. */
 data class SeenWords(val did: Map<String, String>, val finished: String, val rating: String, val noStars: String, val whichProject: String, val whichSystem: String, val newNote: String, val newPlay: String)
 
 /** What the page of everything at a glance says. */
@@ -110,6 +110,7 @@ data class RecipeWords(
     val new: String, val said: String, val how: String, val there: (String) -> String, val sent: String, val keepIn: (String) -> String, val coming: (String) -> String, val empty: String,
     val cook: String, val toNote: String, val takes: String, val ingredients: String, val steps: String, val serves: String, val howMuch: String, val fewer: String, val more: String, val amountsOnly: String,
     val tick: String, val send: (Int) -> String, val whichList: String, val noLists: String, val sentTo: (Int, Int, String) -> String, val nothing: String, val opens: (String) -> String,
+    val cookedThis: String, val cookedToday: String, val daysCooked: String, val which: String, val newOne: String,
 ) {
     companion object {
         val EN = RecipeWords(
@@ -120,6 +121,7 @@ data class RecipeWords(
             "With a Google Tasks list synced, what is missing can go there, for the shopping.",
             { n, there, list -> listOf(if (n > 0) "$n added to $list. The PC sends ${if (n == 1) "it" else "them"} to Google." else "", if (there > 0) "$there ${if (there == 1) "was" else "were"} already there." else "").filter(String::isNotEmpty).joinToString(" ") },
             "This note has no ingredients or steps yet: they go under the headings Ingredients and Steps.", { "Open the recipe at $it" },
+            "I cooked this", "Added to today.", "Days cooked", "Which recipe", "A name without a recipe starts a new one, for you to fill in.",
         )
         val PT = RecipeWords(
             "Nova receita", "Cola um link, ou escreve o nome", "O PC lê o link e cria a nota, quando estiver ligado. Com um nome, a nota começa aqui.", { "Já tens esta: $it." },
@@ -129,6 +131,7 @@ data class RecipeWords(
             "Com uma lista do Google Tasks sincronizada, o que falta pode ir para lá, para as compras.",
             { n, there, list -> listOf(if (n > 0) "$n ${if (n == 1) "acrescentado" else "acrescentados"} a $list. O PC envia-${if (n == 1) "o" else "os"} para o Google." else "", if (there > 0) "$there já lá ${if (there == 1) "estava" else "estavam"}." else "").filter(String::isNotEmpty).joinToString(" ") },
             "Esta nota ainda não tem ingredientes nem passos: vão por baixo dos títulos Ingredientes e Passos.", { "Abrir a receita em $it" },
+            "Cozinhei isto", "Acrescentado a hoje.", "Dias em que foi cozinhada", "Que receita", "Um nome sem receita começa uma nova, para preencheres.",
         )
     }
 }
@@ -284,9 +287,9 @@ data class Words(
 
         val EN = Words(
             Locale.ENGLISH, "Today", "Sections", "Refresh", "Settings", "Open in Obsidian", "Habits", "Agenda", listOf("all day", "dia todo"),
-            "Nothing on the agenda.", "Tasks", "No tasks for today.", "since", "Read, watched, played, listened, made", "With", "Notes", "Write something about the day…",
-            "The PC hasn't written today's agenda yet.", "Add", "Quick note", "Task", "Something I read, watched, played, heard or made", "Someone I was with",
-            mapOf("reading" to "Read", "watching" to "Watched", "playing" to "Played", "listening" to "Listened to", "making" to "Made"),
+            "Nothing on the agenda.", "Tasks", "No tasks for today.", "since", "Read, watched, played, listened, made, cooked", "With", "Notes", "Write something about the day…",
+            "The PC hasn't written today's agenda yet.", "Add", "Quick note", "Task", "Something I read, watched, played, heard, made or cooked", "Someone I was with",
+            mapOf("reading" to "Read", "watching" to "Watched", "playing" to "Played", "listening" to "Listened to", "making" to "Made", "cooking" to "Cooked"),
             "Save", "Cancel", "List", "What is there to do?", "Title", "Name",
             "The PC fills this one in.", "done", "not done", "goal",
             "Choose the folder of your vault, the one Obsidian opens on this phone.", "Choose the vault",
@@ -303,6 +306,7 @@ data class Words(
                 Refusal.ISSUE_SIGNS to "An issue can't have 📅, #linear or #gtask in its words, or begin with a link to Linear.",
                 Refusal.TASK_SIGNS to "A task can't have 📅, 🔁 or #gtask in its text.", Refusal.EMPTY to "Write something first.", Refusal.NO_PROJECT to "There is no project in progress with this name.", Refusal.TWO_PROJECTS to "More than one project has this name.",
                 Refusal.NO_SYSTEM to "Choose the game it plays.", Refusal.TWO_PLAYS to "More than one actual play has this name. Write it in the day's note, on the PC.",
+                Refusal.NO_RECIPE to "This recipe isn't in a section of recipes.", Refusal.TWO_RECIPES to "More than one recipe has this name: say it from the one you cooked, in Cook.", Refusal.HABITS_OWN to "A habit is kept in “cooking” already: give it another property first, on the PC.",
                 Refusal.FIELD_THERE to "This note has it already.", Refusal.NOT_LINKED to "This pattern has signs in its name that a link can't have ([ ] | # ^): give it another name first.",
                 Refusal.NO_ENDING to "This file has no ending in its name (.docx, .mp3…), and a link needs one.", Refusal.IS_A_NOTE to "This file is a note: copy it to one of the folders of your vault.",
                 Refusal.NOTE_CHANGED to "The note has just changed. Look at it again.",
@@ -375,13 +379,13 @@ data class Words(
             ),
             SheetWords("Nothing written yet.", "Look in these notes", { "No notes with “$it”." }, "Encrypted: NotesBook doesn’t read it. A tap opens it in Obsidian."),
             SeenWords(
-                mapOf("film" to "🎬 Watched a film", "series" to "📺 Watched a series", "book" to "📖 Read", "game" to "🎮 Played", "ttrpg" to "🎲 Played a TTRPG", "liveplay" to "🎭 Watched an actual play", "liveplayHeard" to "🎭 Listened to an actual play", "music" to "🎵 Listened to an album", "podcast" to "🎙️ Listened to a podcast", "artist" to "🎤 Listened to an artist", "project" to "🧶 Worked on a project"),
+                mapOf("film" to "🎬 Watched a film", "series" to "📺 Watched a series", "book" to "📖 Read", "game" to "🎮 Played", "ttrpg" to "🎲 Played a TTRPG", "liveplay" to "🎭 Watched an actual play", "liveplayHeard" to "🎭 Listened to an actual play", "music" to "🎵 Listened to an album", "podcast" to "🎙️ Listened to a podcast", "artist" to "🎤 Listened to an artist", "project" to "🧶 Worked on a project", "recipe" to "🍲 Cooked"),
                 "Finished", "Rating", "No stars", "Which project", "Which game", "A title without a note gets one. Its cover comes at the PC's next refresh.", "One without a note gets one, with the others of its game.",
             ),
             HomeWords(
                 "Home", "Nothing on the go: what you're reading, watching or making shows here.", { n, of -> "$n of $of habits" }, { "next event at $it" }, "no more events",
                 { if (it == 0) "no tasks left" else if (it == 1) "1 task left" else "$it tasks left" },
-                "The month", mapOf("wrote" to "Wrote", "reading" to "Read", "watching" to "Watched", "playing" to "Played", "listening" to "Listened", "making" to "Made", "with" to "Was with someone"),
+                "The month", mapOf("wrote" to "Wrote", "reading" to "Read", "watching" to "Watched", "playing" to "Played", "listening" to "Listened", "making" to "Made", "cooking" to "Cooked", "with" to "Was with someone"),
                 "The line is the habits done. Tap a day to open it.", "Days in a row", { if (it == 1) "1 day" else "$it days" }, { if (it == 1) "1 week" else "$it weeks" },
                 { "best $it" }, "none now", "On this day", "Nothing written on this day in other years yet.", "Today's note isn't here yet.", "Open Today",
             ),
@@ -420,9 +424,9 @@ data class Words(
 
         val PT = Words(
             Locale.forLanguageTag("pt-PT"), "Hoje", "Separadores", "Atualizar", "Definições", "Abrir no Obsidian", "Hábitos", "Agenda", listOf("dia todo", "all day"),
-            "Nada na agenda.", "Tarefas", "Sem tarefas para hoje.", "desde", "Li, vi, joguei, ouvi, fiz", "Com", "Notas", "Escreve alguma coisa sobre o dia…",
-            "O PC ainda não escreveu a agenda de hoje.", "Adicionar", "Nota rápida", "Tarefa", "O que li, vi, joguei, ouvi ou fiz", "Com quem estive",
-            mapOf("reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz"),
+            "Nada na agenda.", "Tarefas", "Sem tarefas para hoje.", "desde", "Li, vi, joguei, ouvi, fiz, cozinhei", "Com", "Notas", "Escreve alguma coisa sobre o dia…",
+            "O PC ainda não escreveu a agenda de hoje.", "Adicionar", "Nota rápida", "Tarefa", "O que li, vi, joguei, ouvi, fiz ou cozinhei", "Com quem estive",
+            mapOf("reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz", "cooking" to "Cozinhei"),
             "Guardar", "Cancelar", "Lista", "O que há para fazer?", "Título", "Nome",
             "Este é o PC que preenche.", "feito", "por fazer", "objetivo",
             "Escolhe a pasta do teu vault, a que o Obsidian abre neste telemóvel.", "Escolher o vault",
@@ -439,6 +443,7 @@ data class Words(
                 Refusal.ISSUE_SIGNS to "Uma issue não pode ter 📅, #linear ou #gtask no texto, nem começar por uma ligação ao Linear.",
                 Refusal.TASK_SIGNS to "Uma tarefa não pode ter 📅, 🔁 ou #gtask no texto.", Refusal.EMPTY to "Escreve alguma coisa primeiro.", Refusal.NO_PROJECT to "Não há nenhum projeto em curso com este nome.", Refusal.TWO_PROJECTS to "Há mais do que um projeto com este nome.",
                 Refusal.NO_SYSTEM to "Escolhe que jogo é.", Refusal.TWO_PLAYS to "Há mais do que um actual play com este nome. Escreve-o na nota do dia, no PC.",
+                Refusal.NO_RECIPE to "Esta receita não está numa secção de receitas.", Refusal.TWO_RECIPES to "Há mais do que uma receita com este nome: di-lo na que cozinhaste, em Cozinhar.", Refusal.HABITS_OWN to "Já há um hábito guardado em “cooking”: dá-lhe primeiro outra propriedade, no PC.",
                 Refusal.FIELD_THERE to "Esta nota já o tem.", Refusal.NOT_LINKED to "Esta receita tem no nome sinais que uma ligação não pode ter ([ ] | # ^): muda-lhe o nome primeiro.",
                 Refusal.NO_ENDING to "Este ficheiro não tem terminação no nome (.docx, .mp3…), e uma ligação precisa dela.", Refusal.IS_A_NOTE to "Este ficheiro é uma nota: copia-o para uma das pastas do teu vault.",
                 Refusal.NOTE_CHANGED to "A nota acabou de mudar. Vê outra vez.",
@@ -511,13 +516,13 @@ data class Words(
             ),
             SheetWords("Ainda sem nada escrito.", "Procurar nestas notas", { "Nenhuma nota com “$it”." }, "Encriptada: o NotesBook não a lê. Um toque abre-a no Obsidian."),
             SeenWords(
-                mapOf("film" to "🎬 Vi um filme", "series" to "📺 Vi uma série", "book" to "📖 Li", "game" to "🎮 Joguei", "ttrpg" to "🎲 Joguei RPG de mesa", "liveplay" to "🎭 Vi um actual play", "liveplayHeard" to "🎭 Ouvi um actual play", "music" to "🎵 Ouvi um álbum", "podcast" to "🎙️ Ouvi um podcast", "artist" to "🎤 Ouvi um artista", "project" to "🧶 Trabalhei num projeto"),
+                mapOf("film" to "🎬 Vi um filme", "series" to "📺 Vi uma série", "book" to "📖 Li", "game" to "🎮 Joguei", "ttrpg" to "🎲 Joguei RPG de mesa", "liveplay" to "🎭 Vi um actual play", "liveplayHeard" to "🎭 Ouvi um actual play", "music" to "🎵 Ouvi um álbum", "podcast" to "🎙️ Ouvi um podcast", "artist" to "🎤 Ouvi um artista", "project" to "🧶 Trabalhei num projeto", "recipe" to "🍲 Cozinhei"),
                 "Terminei", "Avaliação", "Sem estrelas", "Que projeto", "Que jogo", "Um título sem nota fica com uma. A capa vem na próxima atualização do PC.", "Um sem nota fica com uma, junto dos outros do mesmo jogo.",
             ),
             HomeWords(
                 "Início", "Nada em curso: o que estás a ler, a ver ou a fazer aparece aqui.", { n, of -> "$n de $of hábitos" }, { "próximo evento às $it" }, "sem mais eventos",
                 { if (it == 0) "sem tarefas por fazer" else if (it == 1) "1 tarefa por fazer" else "$it tarefas por fazer" },
-                "O mês", mapOf("wrote" to "Escrevi", "reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz", "with" to "Estive com alguém"),
+                "O mês", mapOf("wrote" to "Escrevi", "reading" to "Li", "watching" to "Vi", "playing" to "Joguei", "listening" to "Ouvi", "making" to "Fiz", "cooking" to "Cozinhei", "with" to "Estive com alguém"),
                 "A linha são os hábitos feitos. Toca num dia para o abrir.", "Dias seguidos", { if (it == 1) "1 dia" else "$it dias" }, { if (it == 1) "1 semana" else "$it semanas" },
                 { "melhor $it" }, "nenhum agora", "Neste dia", "Ainda não há nada escrito neste dia noutros anos.", "A nota de hoje ainda não está aqui.", "Abrir o Hoje",
             ),

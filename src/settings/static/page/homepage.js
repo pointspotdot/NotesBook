@@ -18,7 +18,7 @@ import { onShelf } from './titleparts.js';
  */
 
 /** @type {Record<Sign, string>} */
-const DAY_SIGNS = { wrote: '✏️', reading: '📖', watching: '🎬', playing: '🎮', listening: '🎵', making: '🧶', with: '👥' };
+const DAY_SIGNS = { wrote: '✏️', reading: '📖', watching: '🎬', playing: '🎮', listening: '🎵', making: '🧶', cooking: '🍲', with: '👥' };
 /** How many covers are shown before it's asked for them all. */
 const GOING_SHOWN = 7;
 /** The month Home was left on. */

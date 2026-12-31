@@ -85,7 +85,7 @@ caderno](notebook.md) explica-as: tarefas, trabalhos manuais, RPG, saúde, pesso
 
 ### Como aponto um filme que vi, ou um livro que li?
 
-Na página Hoje, em **Vi, li, joguei, ouvi, fiz**. Escolhe o que foi, escreve o título e clica em **Guardar**.
+Na página Hoje, em **Vi, li, joguei, ouvi, fiz, cozinhei**. Escolhe o que foi, escreve o título e clica em **Guardar**.
 
 ### Como guardo uma runa ou uma carta de tarot por dia?
 

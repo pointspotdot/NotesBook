@@ -130,6 +130,14 @@ cover: "https://example.com/soup.jpg"
 
 ## Notes
 %% What to change next time, swaps, what it goes well with. %%
+
+## 📅 Days
+\`\`\`dataview
+TABLE WITHOUT ID file.link AS "Day"
+FROM "Daily"
+WHERE contains(cooking, this.file.link)
+SORT file.day DESC
+\`\`\`
 `);
   assert.deepEqual(await addRecipe(c(), { folder: FOLDER, said: 'http://www.example.com/r/soup/' }, now, web), { note: made.note, there: true });
   assert.deepEqual(recipeIn(await read(made.note)).steps.length, 5);

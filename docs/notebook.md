@@ -98,7 +98,7 @@ and stays as it is. From the top:
 - **Your pages on other apps:** a link for each one in **Settings → Advanced → Media apps**, such as StoryGraph or Letterboxd. It opens in
   your browser. The vault's Home note has them on one line, under the cards.
 - **The month:** each day has a sign for what's in its note: ✏️ you wrote, 📖 read, 🎬 watched, 🎮 played, 🎵 listened, 🧶
-  made something or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
+  made something, 🍲 cooked or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
   and a day opens its note.
 - **Days in a row:** for each habit, how long it has been kept up and the best so far, in weeks when its goal is by the
   week.
@@ -157,6 +157,9 @@ come first, then the ones to try. Choose **Recipes** as the page of any section,
 - **From the phone:** share a page from its browser, or paste the link there: see [The phone app](phone-app.md).
 - **To cook:** open the recipe and choose **Cook**. It shows the ingredients and the steps in large letters, and the
   screen stays on. Click a step to mark it as done.
+- **To say you cooked it:** at the end of **Cook**, choose **I cooked this**, and the recipe goes to today. Or choose **Cooked**
+  on the Today page, or on another day's, and write its name: a name without a recipe starts a new one. The top of a
+  recipe's note has the days you cooked it.
 - **For more or fewer people:** change **For how many**, and the amounts follow. This needs the number of people in the
   note (`serves`). Without it, choose half, twice and so on. Only this view changes, never the note. The amounts written
   inside the steps stay as they are.
@@ -166,6 +169,19 @@ come first, then the ones to try. Choose **Recipes** as the page of any section,
 In Obsidian a recipe is the same note, with its properties, its ingredients as boxes to tick and its steps. NotesBook finds
 the two parts by their headings, **Ingredients** and **Steps** (or **Method**), and the photo by the `cover` property or
 the first image of the note.
+
+What you cooked is in the day's note, in the list `cooking`, as a link such as `[[Tomato soup]]`. You can write it there
+too. It is apart from the projects in `making`: a dinner doesn't count as a day on a project. NotesBook adds the list to a
+day the first time you say you cooked something. A new recipe made from NotesBook's simple one ends with its days, which
+need the Dataview plugin in Obsidian. For the others, put this at the end of the note or of your template, with the
+folder of your daily notes:
+
+```dataview
+TABLE WITHOUT ID file.link AS "Day"
+FROM "Daily"
+WHERE contains(cooking, this.file.link)
+SORT file.day DESC
+```
 
 ## Crafts
 
@@ -374,11 +390,11 @@ write here goes to the day's note, and ticked tasks go to Google at the next upd
   left them.
 - **Who with:** the people you were with. A name without a note can get one there, or stay as only a name. The people in
   the day's events are offered beside them.
-- **Watched, read, played, listened, made:** choose what it was and write the title. A new title gets its own note, and its
+- **Watched, read, played, listened, made, cooked:** choose what it was and write the title. A new title gets its own note, and its
   cover comes at the next update. Tick **Finished** to give it stars; a film has it ticked already, and an
   album has its stars at once. For an actual play, say if you
   watched it or listened to it and which game it is: its note goes with that game. The two small buttons show the titles as cards or as
-  a list.
+  a list. **Cooked** is there when you have a [recipes](#recipes) section.
 - **Inbox:** for what comes to mind. Write it now, and file it later: the link beside it says how many notes wait, and
   opens the Inbox.
 

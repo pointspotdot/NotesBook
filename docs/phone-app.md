@@ -28,7 +28,7 @@ refreshes the agenda at its own pace.
   it once the vault has synced and the PC has refreshed. The arrow beside **Agenda** and **Tasks** shows they
   fold: tap the title to close that part, and again to
   open it: closed, it says how many events are still on or to come, or how many tasks are left to do, and the app keeps it that way.
-- **Read, watched, played, listened, made:** what the day has, as cards or, with the two small icons, as a list. Tap one to read its note; going back returns to the day, where you were. A title with a cover
+- **Read, watched, played, listened, made, cooked:** what the day has, as cards or, with the two small icons, as a list. Tap one to read its note; going back returns to the day, where you were. A title with a cover
   shows it, once the PC has sent it to the phone. **Add**, after them, puts in one more, as on the
   PC: choose what you did (watched a film, listened to a podcast, worked on a project…), then tap one of your titles or
   write a new one, and say if you finished it and how many stars it gets. This part folds too, and closed says how many there are.
@@ -62,7 +62,7 @@ Home note stays as it is, and **Open in Obsidian** opens it. From the top:
 - **Your pages on other apps:** a link for each one set on the PC, in **Settings → Advanced → Media apps**. It
   opens in that app, if the phone has it and it takes the address, or in the browser.
 - **The month:** each day has a sign for what's in its note: ✏️ you wrote, 📖 read, 🎬 watched, 🎮 played, 🎵 listened, 🧶
-  made something or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
+  made something, 🍲 cooked or 👥 were with someone. The line below is the share of the habits done. The arrows go to other months,
   and a day opens its note.
 - **Days in a row:** for each habit, how long it has been kept up and the best so far, in weeks when its goal is by the
   week. They need the PC to have refreshed once with this version, to know your rest days.
@@ -163,7 +163,8 @@ the phone's own apps give it only that one.
 **The recipes' section** has a card for each recipe, as on the PC: the favourites first, then the ones to try. At the top
 of a recipe's note, **Cook** opens it to cook from: large letters, the amounts for as many people as you say, and steps
 to tap when they're done. The screen stays on. Tick what you already have, and the button below the ingredients adds the
-rest to the tasks list you choose; the PC sends it to Google. The note itself doesn't change.
+rest to the tasks list you choose; the PC sends it to Google. The note itself doesn't change. **I cooked this**, at the end, adds the recipe to today, and
+its note lists the days you cooked it.
 **＋** makes a new one, from its name or from a link. A link is read by the PC, as the app has no internet access: the
 recipe shows here once the PC is on and the vault has synced, and until then the page says it's on its way. You can also
 share a page from the phone's browser to **NotesBook inbox** and choose **Save to** and the section's name. If the PC

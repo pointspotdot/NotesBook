@@ -51,7 +51,7 @@ and [on the phone](phone-app.md#home-everything-at-a-glance).
 | Delete a task | Point at it → the bin | Tap its words → **Delete** | Write `- [-]` instead of `- [ ]` |
 | Say who a task or an event is with | Point at it → the icon of a person | Tap it, then **With** | `@[[Ana]]`, after its words |
 | Say who you were with | **Who with**: a name and **Enter**; **×** takes it out | **+** → **Someone I was with**; **×** takes it out | A link in the property `with` |
-| Add a film, a book, a game, a project | Choose what you did, and the title | **Add**, or **+** | A link in `watching`, `reading`, `playing`, `listening` or `making` |
+| Add a film, a book, a game, a project, a recipe | Choose what you did, and the title | **Add**, or **+** | A link in `watching`, `reading`, `playing`, `listening`, `making` or `cooking` |
 | Keep something for later | The line **Inbox** | **+** → **Quick note** | A new note in the `Inbox` folder |
 | Change a Linear issue | **Change**, beside it | Open it in its own section | `state` and the others, in its note |
 
@@ -143,6 +143,7 @@ More: [Crafts](notebook.md#crafts).
 | Add one from a web page | **New recipe**, and paste the address | **+**, or share the page to NotesBook | Its note, made by one of the two |
 | Find one | The fields at the top, and **Order** | The same | The properties |
 | Cook | **Cook**: large letters, and the screen stays on | The same | The note itself |
+| Say you cooked it | **I cooked this**, at the end of **Cook** | The same | A link in `cooking`, in the day's note |
 | Cook for more people | **For how many** | The same | — |
 | Add what's missing to the shopping | Tick what you have, then the button below | The same | — |
 

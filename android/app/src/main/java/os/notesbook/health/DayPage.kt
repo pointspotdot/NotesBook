@@ -122,7 +122,7 @@ internal class DayPage(
 
     /** The covers and what the habits link to: the day is shown without waiting for them. */
     fun find(d: Day) {
-        val names = DayNote.MEDIA.flatMap { DayNote.list(d.note, it) }.map(DayNote::key).toSet()
+        val names = DayNote.MEDIA.flatMap { DayNote.items(d.note, it) }.map(DayNote::key).toSet()
         val links = d.layout.habits.flatMap { h -> DayNote.links(d.note, h).map { it to h.property } }.toMap()
         val withParts = d.layout.habits.any { it.parts != null }
         if (names.isEmpty() && links.isEmpty() && !withParts) return

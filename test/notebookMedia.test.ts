@@ -8,6 +8,7 @@ import { addDayMedia } from '../src/dailyMedia.ts';
 import { TEXTS } from '../src/i18n.ts';
 import { shownTitle } from '../src/mediaDetails.ts';
 import { addMedia, dayMedia, type Seen } from '../src/notebookMedia.ts';
+import { cookedDays } from '../src/notebookDays.ts';
 import { shelfPage } from '../src/notebookPlays.ts';
 import { DEFAULT_ROLES } from '../src/vault/roles.ts';
 
@@ -24,7 +25,7 @@ const add = (seen: Seen) => addMedia(c, seen, NOW, async (note, to) => write(not
 
 beforeEach(async () => {
   vault = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'nb-media-')));
-  c = { vaultPath: vault, language: 'en', vault: { ...DEFAULT_ROLES, dailyFolder: 'Daily', dailyFormat: 'YYYY-MM-DD', mediaFolder: 'Media', mediaTemplate: 'Templates/Media.md' } };
+  c = { vaultPath: vault, stateDir: path.join(vault, '.state'), taskLists: [], habits: [], language: 'en', vault: { ...DEFAULT_ROLES, dailyFolder: 'Daily', dailyFormat: 'YYYY-MM-DD', mediaFolder: 'Media', mediaTemplate: 'Templates/Media.md' } };
   await write(DAY, '---\nread: false\nwatching: []\n---\nMy day\n');
   await write('Templates/Media.md', '---\ntype:\nstatus: want\nstart:\nend:\nrating:\nlink:\n---\n# {{title}}\n');
   await write('Media/Books/Dune.md', '---\ntype: book\nstatus: want\nstart:\nend:\n---\nMine\n');
@@ -127,6 +128,41 @@ test('a project worked on goes to the day, and its note stays as it is', async (
   await assert.rejects(add({ kind: 'project', title: 'Old' }), /no project/);
   await write('Other/Scarf.md', scarf);
   await assert.rejects(add({ kind: 'project', title: 'Scarf' }), /More than one/);
+});
+
+test('what was cooked goes to a list of its own: a recipe there is, or a new one', async () => {
+  const soup = '---\nstatus: made\ncover: https://covers.example.com/soup.jpg\n---\n## Steps\n1. Boil.\n';
+  assert.equal((await dayMedia(c, NOW)).cooks, false);
+  await assert.rejects(add({ kind: 'recipe', title: 'Soup' }), /section of recipes/);
+  await write('Recipes/Soup.md', soup);
+  assert.deepEqual(await add({ kind: 'recipe', title: 'soup', finished: true, rating: 5 }), { note: 'Recipes/Soup.md', made: false });
+  await add({ kind: 'recipe', title: 'Soup', note: 'Recipes/Soup.md' });
+  assert.equal(await read('Recipes/Soup.md'), soup, 'its note stays as it is');
+  assert.equal(await read(DAY), '---\nread: false\nwatching: []\ncooking:\n  - "[[Soup]]"\n---\nMy day\n', 'once, and no project');
+  assert.deepEqual(await add({ kind: 'recipe', title: 'Bean stew' }), { note: 'Recipes/Bean stew.md', made: true });
+  const made = await read('Recipes/Bean stew.md');
+  assert.ok(made.includes('# Bean stew') && made.includes('WHERE contains(cooking, this.file.link)'));
+  const { known, cooks, today } = await dayMedia(c, NOW);
+  assert.equal(cooks, true);
+  assert.deepEqual(known.filter((k) => k.kind === 'recipe').map((k) => k.name), ['Bean stew', 'Soup']);
+  assert.deepEqual(today, [{ name: 'Soup', kind: 'recipe', note: 'Recipes/Soup.md', cover: { url: 'https://covers.example.com/soup.jpg' } }, { name: 'Bean stew', kind: 'recipe', note: 'Recipes/Bean stew.md' }]);
+});
+
+test('two recipes with a name are told apart from their own pages, and a habit called cooking is left alone', async () => {
+  await write('Recipes/Soup.md', 'One');
+  await write('Recipes/Winter/Soup.md', 'Two');
+  await assert.rejects(add({ kind: 'recipe', title: 'Soup' }), /More than one recipe/);
+  await assert.rejects(add({ kind: 'recipe', title: 'Soup', note: 'Media/Books/Dune.md' }), /section of recipes/);
+  await add({ kind: 'recipe', title: 'Soup', note: 'Recipes/Winter/Soup.md' });
+  assert.match(await read(DAY), /cooking:\n {2}- "\[\[Recipes\/Winter\/Soup\|Soup\]\]"\n/);
+  assert.deepEqual((await dayMedia(c, NOW)).today.map((t) => t.note), ['Recipes/Winter/Soup.md']);
+  assert.deepEqual([await cookedDays(c, 'Recipes/Winter/Soup.md'), await cookedDays(c, 'Recipes/Soup.md')], [[{ date: '2026-12-23', note: DAY }], []]);
+  const habit = '---\ncooking: true\n---\n';
+  await write(DAY, habit);
+  c.habits = [{ property: 'cooking' }];
+  assert.deepEqual((await dayMedia(c, NOW)).today, []);
+  await assert.rejects(add({ kind: 'recipe', title: 'Soup', note: 'Recipes/Soup.md' }), /habit/);
+  assert.equal(await read(DAY), habit);
 });
 
 test('what cannot be written is said, and nothing is made', async () => {

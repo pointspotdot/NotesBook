@@ -31,13 +31,13 @@ data class Glance(
         const val DAYS = 1096L
 
         /** What a day can have, in the order it's shown. */
-        val SIGNS = mapOf("wrote" to "✏️", "reading" to "📖", "watching" to "🎬", "playing" to "🎮", "listening" to "🎵", "making" to "🧶", "with" to "👥")
+        val SIGNS = mapOf("wrote" to "✏️", "reading" to "📖", "watching" to "🎬", "playing" to "🎮", "listening" to "🎵", "making" to "🧶", "cooking" to "🍲", "with" to "👥")
 
         fun signs(text: String): List<String> = SIGNS.keys.filter {
             when (it) {
                 "wrote" -> CalendarMonth.words(text).isNotEmpty()
                 "with" -> DayNote.with(text).isNotEmpty()
-                else -> DayNote.list(text, it).any(String::isNotBlank)
+                else -> DayNote.items(text, it).any(String::isNotBlank)
             }
         }
 

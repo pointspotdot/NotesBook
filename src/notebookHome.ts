@@ -8,6 +8,7 @@ import path from 'node:path';
 import { appIcons, siteOf } from './appIcons.ts';
 import { type AppShown, appsByType } from './apps.ts';
 import type { Config } from './config.ts';
+import { dayCooking } from './cooking.ts';
 import { DAILY_MEDIA_FIELDS } from './dailyMedia.ts';
 import { addDays, localDate } from './dates.ts';
 import { type HabitRecord, habitRecords, RECORD_DAYS } from './habitRecords.ts';
@@ -25,7 +26,7 @@ import { readListProperty } from './vault/frontmatter.ts';
 import { habitsNotePath } from './vault/layout.ts';
 
 /** What a day can have, in the order it's shown. */
-export const SIGNS = ['wrote', ...DAILY_MEDIA_FIELDS, 'making', 'with'] as const;
+export const SIGNS = ['wrote', ...DAILY_MEDIA_FIELDS, 'making', 'cooking', 'with'] as const;
 export type Sign = (typeof SIGNS)[number];
 
 export interface HomeDay {
@@ -69,6 +70,7 @@ export function daySigns(text: string): Sign[] {
     wrote: dayWords(text) !== '',
     ...(Object.fromEntries(DAILY_MEDIA_FIELDS.map((f) => [f, readListProperty(text, f).some((i) => i.trim())])) as Record<(typeof DAILY_MEDIA_FIELDS)[number], boolean>),
     making: dayMaking(text).length > 0,
+    cooking: dayCooking(text).length > 0,
     with: whoIn(text).length > 0,
   };
   return SIGNS.filter((s) => has[s]);
