@@ -62,7 +62,8 @@ Type: filesandordirs; Name: "{app}\docs"
 Type: filesandordirs; Name: "{app}\webview2"
 
 [Icons]
-Name: "{userprograms}\{#Name}\NotesBook settings"; Filename: "{sys}\wscript.exe"; Parameters: "//B //Nologo //E:JScript ""{app}\scripts\run-hidden.js"" ""{app}\node\node.exe"" ""{app}\scripts\settings.ts"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\logo\notesbook.ico"; AppUserModelID: "NotesBook.Settings"
+; startup.ts, below, writes it again, and the others: without NotesBook.exe where Windows doesn't let it run.
+Name: "{userprograms}\{#Name}\NotesBook settings"; Filename: "{app}\NotesBook.exe"; Parameters: "settings"; WorkingDir: "{app}"; IconFilename: "{app}\assets\logo\notesbook.ico"; AppUserModelID: "NotesBook.Settings"
 Name: "{userprograms}\{#Name}\Uninstall NotesBook"; Filename: "{uninstallexe}"
 
 [Run]

@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildLauncher } from './build-launcher.ts';
 import { fetchWebView2 } from './fetch-webview2.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,6 +106,8 @@ for (const d of await fs.readdir(path.join(repo, 'docs'), { withFileTypes: true 
 await copy(path.join(repo, 'docs', 'pt'), path.join(stage, 'docs', 'pt')); // the same guides in Portuguese
 await copy(path.join(repo, 'docs', 'snippets'), path.join(stage, 'docs', 'snippets')); // the look in Obsidian (src/obsidian.ts)
 for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES', 'README.md']) if (existsSync(path.join(repo, f))) await copy(path.join(repo, f), path.join(stage, f));
+// What the shortcuts open.
+await buildLauncher(path.join(stage, 'NotesBook.exe'), version);
 await copy(node.exe, path.join(stage, 'node', 'node.exe'));
 await copy(node.license, path.join(stage, 'node', 'LICENSE'));
 // The settings window's WebView2 SDK (checked by fetch-webview2.ts): its DLLs, LICENSE.txt and VERSION.
