@@ -18,6 +18,7 @@ import { localDate } from './dates.ts';
 import { lockHolder, processExists, tryLock } from './lock.ts';
 import { scopesFor, type TokenInfo, tokenInfo } from './google/oauth.ts';
 import { type Log, logPath } from './log.ts';
+import { HomeAddress } from './settings/homeAddress.ts';
 import { type PageDeps, REPO, SettingsPage } from './settings/server.ts';
 import { checkVault } from './settings/vaultCheck.ts';
 import { VaultIO } from './vault/io.ts';
@@ -187,7 +188,9 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     await before;
     return free;
   };
+  const home = o.notebook && !o.readOnly ? new HomeAddress(dir) : undefined;
   const page = new SettingsPage({
+    home,
     alone: async (job) => {
       const free = await hold();
       try {
@@ -295,6 +298,9 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     page,
   );
 
+  await home?.start((req, res) => void page.handle(req, res).catch(() => (res.headersSent ? res.destroy() : res.writeHead(500).end())))
+    .catch((e) => o.log.warn(`The notebook's own address is off: ${(e as Error).message}`));
+
   // The vault's copy of the day, beside the refreshes: a large vault may take minutes the first time.
   let backingUp: Promise<void> | undefined;
   const backUp = async () => {
@@ -311,6 +317,7 @@ export async function startService(o: ServiceOptions): Promise<RunningService | 
     stopped = true;
     wake();
     await backingUp;
+    await home?.close().catch(() => {});
     await control.close().catch(() => {});
     // A clean stop: the tray icon sees stoppedAt and closes (after a crash it stays, red).
     await writeStatus({ stoppedAt: new Date().toISOString() });

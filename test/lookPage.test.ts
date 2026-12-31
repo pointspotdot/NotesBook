@@ -58,7 +58,7 @@ const settled = () => new Promise((r) => setTimeout(r, 5));
 const toast = () => { const all = body.all('.toast').map((t) => `${t.className}: ${t.querySelector('.toast-text')!.textContent}`); body.querySelector('[id="toasts"]')!.replaceChildren(); return all; };
 
 /** Draws the page, and gives what's needed to use it. */
-function draw(more: { removed?: object[]; choices?: any } = {}) {
+function draw(more: { removed?: object[]; choices?: any; home?: { address: string | null } } = {}) {
   const box = new FakeElement('div');
   body.append(box);
   const scrolled: number[] = [];
@@ -317,7 +317,7 @@ test('another language starts the page again', async () => {
 });
 
 test('what the page needs is read only when it is the one to show', async () => {
-  const none = { removed: [], choices: null };
+  const none = { removed: [], choices: null, home: null };
   assert.deepEqual(await readLook(false), none);
   const its = await readLook(true);
   assert.deepEqual([its.removed.length, its.choices.bare], [1, ['Garden']]);
@@ -327,4 +327,30 @@ test('what the page needs is read only when it is the one to show', async () => 
   app.book.readOnly = false;
   globalThis.fetch = (async () => new Response('{"error":"No."}', { status: 400 })) as typeof fetch;
   assert.deepEqual(await readLook(true), none);
+});
+
+test("the notebook's own address: a browser is remembered in a tab of its own, and all are forgotten only after asking", async () => {
+  const opened: unknown[] = [];
+  (globalThis as any).window ??= globalThis;
+  (globalThis as any).window.open = (...a: unknown[]) => void opened.push(a);
+  const address = 'http://notesbook.localhost';
+  const ask = globalThis.fetch;
+  globalThis.fetch = (async (url: string, o: any) => (refuses || !url.startsWith('/api/home/') ? ask(url, o) : new Response(JSON.stringify(url.endsWith('remember') ? { link: `${address}/notebook?t=x`, address } : { address: null })))) as typeof fetch;
+  assert.equal(draw().box.querySelector('.its-address'), null, 'nothing where there is none');
+  const its = draw({ home: { address: null } }).box.querySelector('.its-address')!;
+  const button = (text: string) => its.all('button').find((b) => b.textContent === text);
+  assert.equal(button(app.w.homeAt.forget), undefined);
+  refuses = new Error('No.');
+  await button(app.w.homeAt.remember)!.happens('click');
+  assert.deepEqual([opened, toast()], [[], [`toast err: ${app.w.homeAt.failed}`]]);
+  refuses = null;
+  await button(app.w.homeAt.remember)!.happens('click');
+  assert.deepEqual(opened, [[`${address}/notebook?t=x`, '_blank', 'noopener']]);
+  assert.equal(its.querySelector('strong')!.textContent, address);
+  const asked = button(app.w.homeAt.forget)!.happens('click');
+  await settled();
+  assert.ok(button(app.w.homeAt.forget), 'not before the answer');
+  (document.querySelector('#confirm-ok') as any).onclick();
+  await asked;
+  assert.deepEqual([button(app.w.homeAt.forget), its.querySelector('strong')], [undefined, null]);
 });

@@ -76,6 +76,11 @@ It needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) and the release APK. 
 Windows (cached in `build/cache`), checks it against nodejs.org's `SHASUMS256.txt`, copies `src/`, `scripts/` and
 `docs/` without development files, and compiles `installer/notesbook.iss`.
 
+It also compiles `NotesBook.exe` (`installer/NotesBook.cs`), with the C# compiler that comes with Windows. The shortcuts
+open it, and all it does is start the app's Node.js without a console window. It isn't signed: where Windows refuses to
+run it, or when a new version doesn't start, `scripts/startup.ts` writes the shortcuts with `wscript.exe` and
+`run-hidden.js` instead, as they are for a copy run from the repository.
+
 The installer installs per user (no administrator rights) into `%LOCALAPPDATA%\Programs\NotesBook`, adds the Start menu
 entries and the startup shortcut, and starts the service. Uninstalling asks whether to delete the settings, sign-ins and
 state too; the vault is never touched.

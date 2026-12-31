@@ -107,6 +107,30 @@ export function codeStamp(app = appDir): number {
 /** wscript.exe's arguments that open the settings page, or one of its screens, starting NotesBook first if needed (the Start menu's entries). */
 export const settingsArgs = (node: string, ...screen: string[]): string[] => ['//B', '//Nologo', '//E:JScript', runHidden, node, path.join(appDir, 'scripts', 'settings.ts'), ...screen];
 
+/** What a shortcut opens: the service as at login, the settings, or the notebook. */
+export type Opens = 'background' | 'settings' | 'today';
+
+/**
+ * NotesBook.exe (installer/NotesBook.cs), when it's in the app's folder, it would start this Node, and Windows lets it
+ * run (Smart App Control can refuse a program without a signature); null otherwise.
+ */
+export function launcherExe(node: string, app = appDir): string | null {
+  const exe = path.join(app, 'NotesBook.exe');
+  if (!existsSync(exe) || path.resolve(node).toLowerCase() !== path.join(app, 'node', 'node.exe').toLowerCase()) return null;
+  try {
+    execFileSync(exe, ['check'], { stdio: 'ignore', windowsHide: true, timeout: 15_000 });
+    return exe;
+  } catch {
+    return null;
+  }
+}
+
+/** A shortcut's program and arguments: NotesBook.exe when there is one, or else wscript.exe with run-hidden.js. */
+export function shortcutCommand(opens: Opens, node: string, exe: string | null): { file: string; args: string[] } {
+  if (exe) return { file: exe, args: opens === 'today' ? [] : [opens] };
+  return { file: wscript, args: opens === 'background' ? launchArgs(node) : settingsArgs(node, ...(opens === 'today' ? ['today'] : [])) };
+}
+
 export async function runningService(dir: string): Promise<ServiceStatus | null> {
   return callService<ServiceStatus>(dir, 'GET', '/status');
 }

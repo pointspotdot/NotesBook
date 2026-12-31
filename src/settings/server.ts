@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The settings page, served by the control server (127.0.0.1 only).
 //
-// Rules for every request: the Host must be exactly 127.0.0.1:<port> (no DNS-rebinding tricks); a
-// session cookie from a page token is needed; requests that change something must come from the page
-// itself (Origin http://127.0.0.1:<port>). Responses are never cached and the page can't be framed.
+// Rules for every request: the Host must be exactly 127.0.0.1:<port>, or the notebook's own address when it's on
+// (homeAddress.ts), so no DNS-rebinding tricks; a session cookie from a page token is needed, or a remembered
+// browser's at that address; requests that change something must come from the page itself (the same Origin). Responses are never cached and the page can't be framed.
 
 import { LINEAR_KEY, LINEAR_KEYS_PAGE, type LinearApi, LinearAuthError, linearApi, readLinearKey, removeLinearKey, saveLinearKey } from '../linear.ts';
 import { compareVersions, PC_VERSION, type ReleaseInfo } from '../updates.ts';
@@ -28,6 +28,8 @@ import { calendarPreview } from './calendarPreview.ts';
 import { AuthError } from '../google/errors.ts';
 import { accessToken, clientProblems, disconnect, scopesFor, tokenInfo } from '../google/oauth.ts';
 import { PageAccess, SESSION_COOKIE } from './access.ts';
+import { goOn, type HomeAddress, notRemembered } from './homeAddress.ts';
+import { windowLanguage } from '../notebook.ts';
 import { docTitle, renderMarkdown } from './markdown.ts';
 import { makeForGoogle } from '../newVault.ts';
 import { connect, obsidianState, type World } from '../obsidian.ts';
@@ -121,6 +123,8 @@ export interface PageDeps {
   alone?: Alone;
   /** Turns the notebook on. For now only on the example vault (--dev). */
   notebook?: boolean;
+  /** The notebook's own address, for browsers that are remembered (homeAddress.ts). */
+  home?: HomeAddress;
   /** The notebook only reads (scripts/read-only.ts): every request that could change something is refused. */
   readOnly?: boolean;
   /** With `readOnly`: the notes can be written, and only them. */
@@ -246,8 +250,8 @@ export class SettingsPage {
   }
 
   /** The URL the tray opens: a new single-use page token. */
-  pageUrl(page: '/' | '/notebook' = '/'): string {
-    return `http://127.0.0.1:${this.port}${page}?t=${this.access.issueToken()}`;
+  pageUrl(page: '/' | '/notebook' = '/', origin = `http://127.0.0.1:${this.port}`): string {
+    return `${origin}${page}?t=${this.access.issueToken()}`;
   }
 
   /** What the tray and the Start menu open: the notebook when it's on, or else the settings page. */
@@ -257,8 +261,10 @@ export class SettingsPage {
     try {
       raw = JSON.parse(readFileSync(this.deps.configPath, 'utf8'));
     } catch {}
+    // In the browser, at its own address when that is on. NotesBook's window only shows 127.0.0.1.
+    const home = raw.openIn === 'browser' ? this.deps.home?.origin : null;
     return {
-      url: this.pageUrl(notebook ? '/notebook' : '/'), notebook,
+      url: this.pageUrl(notebook ? '/notebook' : '/', home ?? undefined), notebook,
       notesIn: notebook && raw.notesIn === 'obsidian' ? 'obsidian' : 'notesbook', openIn: raw.openIn === 'browser' ? 'browser' : 'window',
       ...(notebook && typeof raw.vaultPath === 'string' ? { vaultUri: vaultUri(raw.vaultPath) } : {}),
     };
@@ -277,7 +283,9 @@ export class SettingsPage {
   }
 
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
-    const origin = `http://127.0.0.1:${this.port}`;
+    const home = this.deps.home;
+    const atHome = Boolean(home?.origin) && req.headers.host === new URL(home!.origin!).host;
+    const origin = atHome ? home!.origin! : `http://127.0.0.1:${this.port}`;
     const headers = {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
@@ -293,19 +301,38 @@ export class SettingsPage {
       res.end('This link has expired or is not valid. Open Settings from the NotesBook tray icon again.');
     };
 
-    if (req.headers.host !== `127.0.0.1:${this.port}`) return denied();
+    if (!atHome && req.headers.host !== `127.0.0.1:${this.port}`) return denied();
     const url = new URL(req.url ?? '/', origin);
 
     // A page token from the tray: becomes a session, and the token leaves the address bar.
     const t = url.searchParams.get('t');
     const isPage = url.pathname === '/' || (url.pathname === '/notebook' && this.deps.notebook);
+    const askHow = async () => {
+      const nonce = randomBytes(16).toString('base64');
+      const language = await (async () => windowLanguage(loadConfig(this.deps.configPath).stateDir))().catch(() => 'en' as const); // also when the settings can't be read
+      res.writeHead(403, { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': `${headers['Content-Security-Policy']}; style-src 'nonce-${nonce}'` });
+      res.end(notRemembered(language, nonce));
+    };
+    if (req.method === 'GET' && isPage && t && atHome) {
+      const cookie = await home!.redeem(t);
+      if (cookie) {
+        res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': cookie });
+        return void res.end(goOn());
+      }
+    }
     if (req.method === 'GET' && isPage && t) {
       const session = this.access.redeem(t);
-      if (!session) return denied();
+      if (!session) return atHome ? askHow() : denied();
       res.writeHead(302, { ...headers, Location: url.pathname, 'Set-Cookie': `${SESSION_COOKIE}=${session}; HttpOnly; SameSite=Strict; Path=/` });
       return void res.end();
     }
-    if (!this.access.check(req.headers.cookie)) return denied();
+    const remembered = atHome ? home!.check(req.headers.cookie) : null;
+    if (!remembered && !this.access.check(req.headers.cookie)) return atHome && isPage ? askHow() : denied();
+    // The address alone is the notebook; the notebook itself still asks for / to get the settings' screens.
+    if (atHome && this.deps.notebook && req.method === 'GET' && url.pathname === '/' && req.headers['sec-fetch-dest'] !== 'empty') {
+      res.writeHead(302, { ...headers, Location: '/notebook' });
+      return void res.end();
+    }
     if (req.method !== 'GET' && req.headers.origin !== origin) return denied();
 
     if (this.deps.notebook && req.method === 'GET' && url.pathname === '/page/notemerge.js') {
@@ -329,7 +356,7 @@ export class SettingsPage {
         // The text editor adds its own styles to the page: allowed for this page only, by a word that changes each time.
         // The covers on a shelf are where their notes say, as in Obsidian: images from the web, and nothing else from it.
         const nonce = randomBytes(16).toString('base64');
-        res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': `${headers['Content-Security-Policy'].replace("img-src 'self' data:", "img-src 'self' data: https:")}; style-src 'self' 'nonce-${nonce}'` });
+        res.writeHead(200, { ...headers, ...(remembered ? { 'Set-Cookie': remembered } : {}), 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': `${headers['Content-Security-Policy'].replace("img-src 'self' data:", "img-src 'self' data: https:")}; style-src 'self' 'nonce-${nonce}'` });
         return void res.end(body.toString('utf8').replace('{{style-nonce}}', nonce));
       }
       res.writeHead(200, { ...headers, 'Content-Type': `${TYPES[path.extname(file)]}; charset=utf-8` });
@@ -438,6 +465,15 @@ export class SettingsPage {
         const r = await editSettings(deps.configPath, (raw) => void Object.assign(raw, notesIn && { notesIn }, openIn && { openIn }));
         return json(r.ok ? 200 : 400, r);
       }
+      case route === 'GET /api/home' && Boolean(deps.home):
+        return json(200, { address: deps.home!.origin });
+      case route === 'POST /api/home/remember' && Boolean(deps.home): {
+        const link = await deps.home!.remember().catch(() => null);
+        return link ? json(200, { link, address: deps.home!.origin }) : json(503, { error: 'no port is free' });
+      }
+      case route === 'POST /api/home/forget' && Boolean(deps.home):
+        await deps.home!.forget();
+        return json(200, { address: null });
       case route === 'GET /api/today':
         if (url.searchParams.has('date') && !isDate(url.searchParams.get('date')!)) return json(400, { error: 'unknown day' });
         return deps.today ? json(200, await deps.today(url.searchParams.get('date') ?? undefined)) : json(404, { error: 'not found' });

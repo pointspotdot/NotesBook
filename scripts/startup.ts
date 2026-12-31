@@ -10,7 +10,8 @@
 //   npm run startup:start      start it now in the background, as at login (through Explorer and the shortcut)
 //   npm run startup:stop       stop the background instance (and its tray icon and settings window)
 //
-// The login shortcut runs:  wscript.exe run-hidden.js <node.exe> src/cli.ts run --background
+// An installed copy's shortcuts open its NotesBook.exe (installer/NotesBook.cs). From the repository, the login
+// shortcut runs:  wscript.exe run-hidden.js <node.exe> src/cli.ts run --background
 // run-hidden.js starts it with no window at all. The Node path is absolute (resolved at install
 // time, past fnm's per-shell link), so it works without node on the Windows PATH.
 
@@ -20,7 +21,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { loadConfig } from '../src/config.ts';
 import { callService } from '../src/control.ts';
-import { appDir, closeSettingsWindow, findNode, launchArgs, readStartupInfo, settingsArgs, runningService as running, shortcutPath, startService, startupFolder, startupInfoPath, wscript } from '../src/launch.ts';
+import { appDir, closeSettingsWindow, findNode, launcherExe, type Opens, readStartupInfo, runningService as running, shortcutCommand, shortcutPath, startService, startupFolder, startupInfoPath } from '../src/launch.ts';
 import { lockHolder, processExists } from '../src/lock.ts';
 import { logPath } from '../src/log.ts';
 import { defaultConfigPath, localDataDir } from '../src/paths.ts';
@@ -123,13 +124,21 @@ async function install(args: string[]): Promise<void> {
   console.log(`Node ${version}: ${node}`);
 
   const shortcut = shortcutPath();
-  writeShortcut(shortcut, wscript, launchArgs(node), 'NotesBook: Obsidian vault and Google sync', appIcon);
   const menu = startMenuShortcutPath();
   await fs.mkdir(path.dirname(menu), { recursive: true });
-  writeShortcut(menu, wscript, settingsArgs(node), 'Open the NotesBook settings (starts NotesBook if it is not running)', appIcon);
   const notebook = notebookOn();
-  if (notebook) writeShortcut(notebookShortcutPath(), wscript, settingsArgs(node, 'today'), 'Open NotesBook (starts it if it is not running)', appIcon);
-  else await fs.rm(notebookShortcutPath(), { force: true });
+  const writeAll = (exe: string | null) => {
+    const write = (lnk: string, opens: Opens, description: string) => {
+      const { file, args } = shortcutCommand(opens, node, exe);
+      writeShortcut(lnk, file, args, description, appIcon);
+    };
+    write(shortcut, 'background', 'NotesBook: Obsidian vault and Google sync');
+    write(menu, 'settings', 'Open the NotesBook settings (starts NotesBook if it is not running)');
+    if (notebook) write(notebookShortcutPath(), 'today', 'Open NotesBook (starts it if it is not running)');
+  };
+  const exe = launcherExe(node);
+  writeAll(exe);
+  if (!notebook) await fs.rm(notebookShortcutPath(), { force: true });
   await fs.mkdir(localDataDir(), { recursive: true });
   const info: StartupInfo = { node, nodeVersion: version, installedAt: new Date().toISOString() };
   await fs.writeFile(infoPath, JSON.stringify(info, null, 1));
@@ -147,8 +156,11 @@ async function install(args: string[]): Promise<void> {
     return;
   }
   const now = args.includes('--start') ? true : args.includes('--no-start') ? false : await ask('\nStart it now in the background? [Y/n] ');
-  if (now) await start();
-  else console.log('Not started. To start it now: npm run startup:start');
+  if (now) {
+    // An update that doesn't start is undone, and the version put back may have no NotesBook.exe: the shortcuts then
+    // go the way that every version has.
+    if (!(await start()) && exe) writeAll(null);
+  } else console.log('Not started. To start it now: npm run startup:start');
 }
 
 async function uninstall(): Promise<void> {
@@ -165,7 +177,8 @@ async function uninstall(): Promise<void> {
   if (s) console.log(`\nIt is still running now (pid ${s.pid}). To stop it: npm run startup:stop`);
 }
 
-async function start(): Promise<void> {
+/** False when it didn't answer. */
+async function start(): Promise<boolean> {
   const dir = stateDir();
   const r = await startService(dir);
   if (r.already) console.log(`Already running (pid ${r.status.pid}).`);
@@ -173,7 +186,9 @@ async function start(): Promise<void> {
   else {
     console.log(`It didn't answer within 20 s. See the log: ${logPath(dir)}`);
     process.exitCode = 1;
+    return false;
   }
+  return true;
 }
 
 async function stop(): Promise<void> {
@@ -227,7 +242,7 @@ async function status(): Promise<void> {
 }
 
 const [command, ...args] = process.argv.slice(2);
-const commands: Record<string, () => Promise<void>> = {
+const commands: Record<string, () => Promise<unknown>> = {
   install: () => install(args),
   uninstall,
   start,

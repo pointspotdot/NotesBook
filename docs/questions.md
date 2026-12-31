@@ -75,6 +75,12 @@ with it stay as they are.
 In **Settings → Appearance**. You can also choose there what the page of each section looks like. Your notes stay as
 they are.
 
+### Can the notebook be my browser's home page?
+
+Yes. In **Settings → Appearance**, choose **Remember the browser**: the notebook opens there at an address that never
+changes, `http://notesbook.localhost`. See [An address of its own in the
+browser](settings.md#an-address-of-its-own-in-the-browser).
+
 ### What can I do on each page?
 
 [How to do each thing](screens.md) lists what each one does, on the PC, on the phone and in Obsidian. [Using the

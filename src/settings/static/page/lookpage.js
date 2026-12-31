@@ -13,6 +13,8 @@ import { orderOf, sectionRow } from './sectionrows.js';
 /** The order chosen here (GET /api/notebook/places): whether there is one, what it would change in the folders' names, and
  * the colours in Obsidian: on, waiting for Obsidian to close, off; null where they can't be.
  * @typedef {{ ordered: boolean, renames: { from: string, to: string }[], colours: string | null }} Places */
+/** The notebook's own address (GET /api/home): null while no browser is remembered.
+ * @typedef {{ address: string | null }} Home */
 /** What the page asks of the notebook: what scrolls, what draws the sections at the side again, what follows where the
  * notes are read, and what draws this page again.
  * @typedef {{ screens: HTMLElement, sides: () => void, readIn: () => void, again: () => Promise<void> }} Around */
@@ -96,8 +98,9 @@ const choose = (label, value, options, pick) => el('label', { class: 'pick' }, l
   options.map(([v, text]) => el('option', { value: v, selected: v === value, text }))));
 
 /** Where the notes are read, and what NotesBook opens in; the page follows the first at once.
- * @param {Around} around */
-function opensPart({ readIn, again }) {
+ * @param {Around} around
+ * @param {Home | null} home */
+function opensPart({ readIn, again }, home) {
   const keep = async (choice) => {
     const r = await api('POST', '/api/opens', choice).catch(() => null);
     if (r?.status !== 200) {
@@ -111,14 +114,52 @@ function opensPart({ readIn, again }) {
   };
   return [el('h2', { text: w.opens.title }),
     choose(w.opens.notesIn, book.notesIn, Object.entries(w.opens.notesIns), (notesIn) => keep({ notesIn })), el('p', { class: 'muted', text: w.opens.notesInText }),
-    choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => keep({ openIn })), el('p', { class: 'muted', text: w.opens.openInText })];
+    choose(w.opens.openIn, book.openIn, Object.entries(w.opens.openIns), (openIn) => keep({ openIn })), el('p', { class: 'muted', text: w.opens.openInText }), home && homeBox(home)];
+}
+
+/** The notebook's own address in the browser: what it is, and the browsers that open it without the icon.
+ * @param {Home} first */
+function homeBox(first) {
+  const box = el('div', { class: 'its-address' });
+  const send = async (what) => {
+    try {
+      return await ask(`/api/home/${what}`, {});
+    } catch {
+      showToast(w.homeAt.failed, 'err');
+      return null;
+    }
+  };
+  const remember = async () => {
+    const r = await send('remember');
+    if (!r) return;
+    // From NotesBook's window it opens in the browser; from a browser, in another tab of the same one.
+    window.open(r.link, '_blank', 'noopener');
+    draw(r);
+  };
+  const forget = async () => {
+    if (!(await confirmDialog(w.homeAt.forget, w.homeAt.forgetText, w.homeAt.forgetDo))) return;
+    const r = await send('forget');
+    if (!r) return;
+    draw(r);
+    showToast(w.homeAt.forgotten, 'ok');
+  };
+  /** @param {Home} home */
+  const draw = ({ address }) => box.replaceChildren(...[
+    el('p', { class: 'muted', text: w.homeAt.text }),
+    address && el('p', { role: 'status' }, `${w.homeAt.address} `, el('strong', { text: address })),
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', class: 'secondary', text: w.homeAt.remember, on: { click: remember } }),
+      address ? el('button', { type: 'button', class: 'plain small', text: w.homeAt.forget, on: { click: forget } }) : null),
+  ].filter((x) => x !== null));
+  draw(first);
+  return box;
 }
 
 /** Draws Appearance in its screen. What only it needs is read when it's the one to show: the settings' search finds its words from any.
  * @param {HTMLElement} box
- * @param {{ removed: any[], choices: any }} its
+ * @param {{ removed: any[], choices: any, home?: Home | null }} its
  * @param {Around} around */
-export function drawLook(box, { removed, choices }, around) {
+export function drawLook(box, { removed, choices, home = null }, around) {
   box.replaceChildren(...[el('h1', { text: w.entries.look }),
     choose(w.language, book.language, [['en', 'English'], ['pt', 'Português']], async (language, select) => {
       try {
@@ -131,7 +172,7 @@ export function drawLook(box, { removed, choices }, around) {
     }),
     el('p', { class: 'muted', text: w.languageText }),
     choose(w.theme, /** @type {any} */ (state.settings)?.theme ?? book.theme ?? 'system', Object.entries(w.themes), chooseTheme),
-    ...(book.readOnly ? [] : opensPart(around)),
+    ...(book.readOnly ? [] : opensPart(around, home)),
     el('h2', { text: w.pages }), el('p', { class: 'muted', text: w.pagesText }),
     ...sectionsPart(removed, choices, around),
     book.readOnly ? null : el('ul', { class: 'places' }, el('li', {}, el('a', { href: '#/templates' }, el('strong', { text: w.places.templates }), el('span', { class: 'muted', text: w.placeTexts.templates })))),
@@ -140,7 +181,7 @@ export function drawLook(box, { removed, choices }, around) {
 
 /** What Appearance needs from the service; nothing when it's another screen that shows, or the notebook is only read. */
 export async function readLook(shown) {
-  if (!shown || book.readOnly) return { removed: [], choices: null };
-  const [removed, choices] = await Promise.all([ask('/api/notebook/archived').catch(() => []), ask('/api/notebook/divider-choices').catch(() => null)]);
-  return { removed, choices };
+  if (!shown || book.readOnly) return { removed: [], choices: null, home: null };
+  const [removed, choices, home] = await Promise.all([ask('/api/notebook/archived').catch(() => []), ask('/api/notebook/divider-choices').catch(() => null), ask('/api/home').catch(() => null)]);
+  return { removed, choices, home };
 }

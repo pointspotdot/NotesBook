@@ -273,7 +273,7 @@ Estão em **Mais** → **Definições**. A maior parte só há no PC, e a últim
 | Ecrã | O que escolhes lá | No telemóvel e no Obsidian |
 |---|---|---|
 | **Início** | Ver o que precisa de ti, continuar os primeiros passos, procurar atualizações | O telemóvel também mostra o que precisa de ti |
-| **Aspeto** | A língua, o tema, se o caderno abre na sua janela ou no browser, os separadores e os modelos | A app fica com a língua, os separadores, a ordem e as cores deles. A ordem e as cores também podem ir para o Obsidian |
+| **Aspeto** | A língua, o tema, se o caderno abre na sua janela ou no browser, o endereço dele lá, os separadores e os modelos | A app fica com a língua, os separadores, a ordem e as cores deles. A ordem e as cores também podem ir para o Obsidian |
 | **Contas** → **Google** | Juntar, desligar ou remover uma conta. A única que houver não se pode remover | — |
 | **Contas** → **Google** → **Calendários** | O que aparece na agenda, com que nome, e que eventos têm nota, onde e com que regras | A nota do dia |
 | **Contas** → **Google** → **Tarefas** | Que listas sincronizam, a etiqueta, a nota e se as tarefas se repetem | As listas no telemóvel; as notas em `Tasks` |

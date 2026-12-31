@@ -202,14 +202,18 @@ public static void SetApp(IntPtr hwnd, string appId, string icon, string name, s
   } finally { Marshal.ReleaseComObject(store); }
 }
 '@
-# Pinned, the window starts again the way the Start menu does (scripts/settings.ts, with the app's own Node.js).
+# Pinned, the window starts again the way the Start menu does: NotesBook.exe, or without it scripts/settings.ts with the
+# app's own Node.js.
 $app = Split-Path $PSScriptRoot -Parent
 $node = Join-Path $app 'node\node.exe'
-$relaunch = if (Test-Path -LiteralPath $node) {
+$exe = Join-Path $app 'NotesBook.exe'
+$relaunch = if (Test-Path -LiteralPath $exe) {
+  if ($notebook) { '"{0}"' -f $exe } else { '"{0}" settings' -f $exe }
+} elseif (Test-Path -LiteralPath $node) {
   '"{0}" //B //Nologo //E:JScript "{1}" "{2}" "{3}"' -f (Join-Path $env:SystemRoot 'System32\wscript.exe'),
     (Join-Path $PSScriptRoot 'run-hidden.js'), $node, (Join-Path $PSScriptRoot 'settings.ts')
 } else { $null }
-if ($relaunch -and $notebook) { $relaunch += ' "today"' }
+if ($relaunch -and $notebook -and -not (Test-Path -LiteralPath $exe)) { $relaunch += ' "today"' }
 try { [NotesBook.Taskbar]::SetApp($form.Handle, 'NotesBook.Settings', "$icon,0", $name, $relaunch) } catch { }
 
 $view = New-Object Microsoft.Web.WebView2.WinForms.WebView2

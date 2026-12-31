@@ -23,6 +23,22 @@ If WebView2 is missing (it's part of Windows 11 and of Microsoft Edge), the sett
 a tab. If you like the browser better, choose it in **Settings → Appearance**, under **Open it in**: from then on,
 NotesBook opens there.
 
+### An address of its own in the browser
+
+The link the icon opens changes each time NotesBook starts, so it can't be kept. For one that can, choose **Remember the
+browser** in **Settings → Appearance**. The notebook opens in your browser at `http://notesbook.localhost`, and you can
+make that a bookmark, the browser's home page, or a link in a note of yours in Obsidian. Nothing is set up in Windows.
+
+- **Another browser:** open the address in it and it says how to get in. To remember it, open the notebook there from the
+  icon, with **Open it in** on **The browser** and that browser as the one Windows uses, and choose the button again.
+- **With a number at the end:** when another program already uses the usual place, the address is
+  `http://notesbook.localhost:31130`. Keep the one the screen shows.
+- **Who can open it:** anyone who uses that browser in your Windows account, without the icon. On a PC you share, don't
+  turn it on: while NotesBook is stopped, another program on the PC could take its address.
+- **To turn it off:** **Forget the browsers**, in the same place. One not used for 400 days is forgotten by itself.
+
+It only works while NotesBook is running: right after the PC starts, it may take a few seconds.
+
 ### Only as a service, with Obsidian
 
 If you read and write your notes in Obsidian, NotesBook can stay behind it. In **Settings → Appearance**, under **Use
@@ -138,7 +154,8 @@ the same settings were changed elsewhere since the page opened, saving is refuse
 with unsaved changes asks first.
 
 **Safety:** the page is served on `127.0.0.1` only, never on the network. The link from the tray works once, for a
-minute, and becomes a session cookie; requests from other websites or without that session are refused. The OAuth
+minute, and becomes a session cookie; requests from other websites or without that session are refused. A browser you
+chose to remember has a cookie that lasts, and NotesBook keeps only its fingerprint (SHA-256). The OAuth
 client secret is never sent to the page, except inside an export file when you tick **Include the Google OAuth client
 secret**.
 
