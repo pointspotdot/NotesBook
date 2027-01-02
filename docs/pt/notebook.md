@@ -384,7 +384,7 @@ O Hoje tem os hábitos, o texto da nota do dia, os eventos e as tarefas do dia, 
 escreves aqui vai para a nota do dia, e as tarefas marcadas vão para o Google na próxima atualização.
 
 - **Hábitos:** clica num para o marcares, ou para escreveres o número. O que tiras ou escreves em cada dia tem um campo só
-  dele. Um hábito com [uma nota própria](vault-roles-and-habits.md#hábitos) tem a parte do dia num cartão: clica no título
+  dele, lado a lado quando há espaço. Um hábito com [uma nota própria](vault-roles-and-habits.md#hábitos) tem a parte do dia num cartão: clica no título
   para a leres toda. **Dia de descanso**, a seguir aos hábitos, é para um dia de doença ou uma viagem: um hábito por fazer nesse dia não
   interrompe a sequência. Clica outra vez para voltares atrás.
 - **O texto do dia:** as tuas notas sobre o dia, guardadas à medida que escreves.
