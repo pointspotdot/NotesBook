@@ -1,6 +1,6 @@
 {
   "name": "notesbook-os",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "license": "GPL-3.0-or-later",
   "private": true,
   "description": "A notebook for your days on Windows, kept as Markdown files that Obsidian can open too, with Google Calendar, Google Tasks and habits.",
