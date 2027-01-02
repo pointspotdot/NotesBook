@@ -9,7 +9,7 @@ import type { Config } from '../src/config.ts';
 import { dividerPages } from '../src/notebook.ts';
 import { dayLines, linkedCards } from '../src/dayNote.ts';
 import { TEXTS } from '../src/i18n.ts';
-import { habitChoices } from '../src/notebookDay.ts';
+import { habitChoices, habitGiven, linkChosen } from '../src/notebookDay.ts';
 import { deckKind, signOf, tarotCard } from '../src/notebookDecks.ts';
 import { addDrawn, addPractice, addStudy, celebrationIn, drawnDays, explained, fillTarot, keptAsSpirit, moonNames, moonOn, phoneSpirit, readSpirit, studyingSet } from '../src/notebookSpirit.ts';
 import { aboutOf, withAbout } from '../src/noteParts.ts';
@@ -260,4 +260,18 @@ test('a tarot gets the cards it does not have, and the ones there stay as they a
   assert.deepEqual(['The World', 'Ten of Cups', 'Page of Cups', 'My card'].map(number), [21, 10, undefined, undefined]);
   await assert.rejects(fillTarot(c, { divider: D, deck: `${D}/Runes` }), /Only a tarot/);
   await assert.rejects(fillTarot(c, { divider: D, deck: `${D}/Study` }), /not in the vault/);
+});
+
+test('the first card ever drawn is linked too, by the folder its habit is named after', async () => {
+  c.habits.push({ name: 'Tarot', property: 'tarot', type: 'text', sources: [{ kind: 'manual' }], combine: 'any' } as any, { name: 'Dice', property: 'dice', type: 'text', sources: [{ kind: 'manual' }] } as any, { name: 'Mood', property: 'mood', type: 'text', sources: [{ kind: 'manual' }] } as any);
+  await write(`${D}/Tarot/Temperance.md`, '---\nsign: ♐\n---\n');
+  await write(`${D}/Dice/Six.md`);
+  await write('Templates/Tarot/Card.md');
+  const choices = await habitChoices(c, NOW);
+  assert.deepEqual(choices.tarot, [{ name: 'Temperance', note: `${D}/Tarot/Temperance.md`, mark: '♐', link: '[[Temperance]]' }]);
+  assert.deepEqual([choices.dice.map((k) => k.name), choices.mood, choices.rune.length], [['Six'], undefined, 3]);
+  const day = 'Daily/2026-12-23.md';
+  await write(day, habitGiven(await read(day), c.habits, 'tarot', linkChosen('temperance', choices.tarot)));
+  assert.match(await read(day), /^tarot: "\[\[Temperance\]\]"$/m);
+  assert.deepEqual((await drawnDays(c, `${D}/Tarot/Temperance.md`, NOW))!.map((d) => d.date), ['2026-12-23']);
 });
