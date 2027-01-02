@@ -114,7 +114,7 @@ test("what each strength is: the habit's own numbers, or from less to more, or n
 });
 
 test('a list of titles is a table, in parts when it has them', () => {
-  const dom: FakeElement = drawn({ query: 'x', table: { columns: ['Title', 'By'], groups: [{ name: 'Books', rows: [[[{ text: 'Kites', note: 'Media/Kites.md' }], [{ text: 'Ana' }, { text: 'a site', url: 'https://example.com' }]]] }, { rows: [[[{ date: '2026-03-02' }], []]] }] } });
+  const dom: FakeElement = drawn({ query: 'x', table: { columns: ['Title', 'By'], groups: [{ name: 'Books', rows: [[[{ text: 'Kites', note: 'Media/Kites.md' }], [{ text: 'Ana' }, { text: 'a site', url: 'https://example.com' }]]] }, { rows: [[[{ date: `${new Date().getFullYear()}-03-02` }], []]] }] } });
   assert.deepEqual(dom.all('th').map((t) => t.textContent), ['Title', 'By', 'Books']);
   assert.deepEqual(dom.all('td').map((t) => t.textContent), ['Kites', 'Ana, a site', '2 Mar', '']);
   assert.deepEqual(dom.all('a').map((a) => [a.getAttribute('href'), a.getAttribute('target')]), [[`#/note/${encodeURIComponent('Media/Kites.md')}`, null], ['https://example.com', '_blank']]);
