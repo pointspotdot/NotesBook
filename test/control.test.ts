@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -83,4 +84,19 @@ test('listens on 127.0.0.1 only, and control.json is only removed by its owner',
   await close().catch(() => {});
   assert.equal((await readControl(dir))?.token, 'other');
   ({ close } = await startControl(dir, { status, refresh() {}, signIn: () => true, quit() {} }));
+});
+
+test('the next start is at the same port, and at another when a program took it', async () => {
+  const start = async () => {
+    ({ close } = await startControl(dir, { status, refresh() {}, signIn: () => true, quit() {} }));
+    return (await readControl(dir))!.port;
+  };
+  const { port } = (await readControl(dir))!;
+  await close();
+  assert.equal(await start(), port);
+  await close();
+  const other = http.createServer().listen(port, '127.0.0.1');
+  await new Promise((done) => other.once('listening', done));
+  assert.notEqual(await start(), port);
+  other.close();
 });

@@ -172,6 +172,7 @@ const en = {
   readsOnly: 'Read only', notWrittenYet: "NotesBook hasn't written this in the day's note yet.", fillIn: 'Fill in', changeIt: 'Change', save: 'Save', cancel: 'Cancel',
   closeTitle: 'Close without saving?', closeText: 'What you wrote last in this note is not saved. If you close now, it is lost.', stay: 'Stay here', closeAnyway: 'Close without saving',
   attention: 'Needs attention', expired: 'This window has expired. Open it again.',
+  expiredBrowser: 'This page has expired. Open the notebook again from the NotesBook icon, next to the clock. So that it doesn’t happen again, choose “Remember the browser” there, in Settings → Appearance.',
 };
 
 const pt = {
@@ -347,6 +348,7 @@ const pt = {
   readsOnly: 'Só de leitura', notWrittenYet: 'O NotesBook ainda não escreveu isto na nota do dia.', fillIn: 'Preencher', changeIt: 'Mudar', save: 'Guardar', cancel: 'Cancelar',
   closeTitle: 'Fechar sem guardar?', closeText: 'O que escreveste por último nesta nota não está guardado. Se fechares agora, perde-se.', stay: 'Ficar aqui', closeAnyway: 'Fechar sem guardar',
   attention: 'Precisa de atenção', expired: 'Esta janela expirou. Abre-a outra vez.',
+  expiredBrowser: 'Esta página expirou. Abre outra vez o caderno no ícone do NotesBook, ao lado do relógio. Para não voltar a acontecer, escolhe lá “Lembrar o browser”, em Definições → Aspeto.',
   // What the service answers, by its English text.
   'This notebook only writes notes for now: the settings were not changed.': 'Este caderno, por agora, só escreve nas notas: as definições não foram mudadas.',
   'This notebook only reads for now: nothing was changed.': 'Este caderno, por agora, só lê: nada foi mudado.',

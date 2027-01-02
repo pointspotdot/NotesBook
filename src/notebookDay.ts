@@ -15,7 +15,7 @@ import { TEXTS } from './i18n.ts';
 import { nameKey, notesNamed } from './listedMedia.ts';
 import { type Cover, pictures } from './notebook.ts';
 import { inside } from './notebookArea.ts';
-import { deckNotes, deckOf, signOf } from './notebookDecks.ts';
+import { type DeckKind, deckKind, deckNotes, deckOf, habitFor, signOf } from './notebookDecks.ts';
 import { NoteError } from './noteEditor.ts';
 import { readListProperty, readProperty, setOrAddProperties } from './vault/frontmatter.ts';
 import { dailyNote, vaultFile } from './vault/roles.ts';
@@ -157,9 +157,22 @@ export interface Choice {
   link: string;
 }
 
+/** The folders in the sections that something is drawn from, runes and tarot first: an oracle can be a game's. */
+async function deckFolders(c: Pick<Config, 'vaultPath' | 'vault' | 'habits'>): Promise<{ folder: string; kind: DeckKind }[]> {
+  const sections = (await inside(c.vaultPath, '')).folders.filter((f) => f !== c.vault.templatesFolder);
+  const folders = (await Promise.all(sections.map((f) => inside(c.vaultPath, f)))).flatMap((s) => s.folders);
+  const decks = folders.flatMap((folder) => {
+    const kind = deckKind(c, folder);
+    return kind ? [{ folder, kind }] : [];
+  });
+  const sure = (d: { kind: DeckKind }) => d.kind === 'runes' || d.kind === 'tarot';
+  return [...decks.filter(sure), ...decks.filter((d) => !sure(d))];
+}
+
 /**
  * What each text habit can be, by its property: when the last days link a note ([[Algiz]]), the notes of that one's
- * folder; for a tarot card, those of the whole tarot. One that never links has none, and stays as typed.
+ * folder; for a tarot card, those of the whole tarot. Before the first one is drawn, those of the folder the habit is
+ * named after. One that never links and has no such folder has none, and stays as typed.
  */
 export async function habitChoices(c: Pick<Config, 'vaultPath' | 'vault' | 'habits' | 'language'>, now: Date): Promise<Record<string, Choice[]>> {
   const out: Record<string, Choice[]> = {};
@@ -167,13 +180,14 @@ export async function habitChoices(c: Pick<Config, 'vaultPath' | 'vault' | 'habi
   if (!habits.length) return out;
   const read = (note: string) => fs.readFile(vaultFile(c.vaultPath, note), 'utf8').catch(() => '');
   const days = await Promise.all(Array.from({ length: CHOICE_DAYS }, (_, i) => read(dailyNote(c.vault, addDays(localDate(now), -i)))));
+  let decks: Awaited<ReturnType<typeof deckFolders>> | undefined;
   for (const h of habits) {
     const targets = days.map((d) => linkTarget(readProperty(d, usersProperty(h)!) ?? '')).filter((t) => t !== null);
     const there = await notesNamed(c.vaultPath, new Set(targets.map(nameKey)));
     const last = targets.map((t) => (there.get(nameKey(t)) ?? []).find((n) => n.includes('/'))).find(Boolean);
-    if (!last) continue;
-    const deck = deckOf(c, last);
-    const { notes } = await (deck ? deckNotes(c.vaultPath, deck.folder) : inside(c.vaultPath, last.split('/').slice(0, -1).join('/')));
+    const deck = last ? deckOf(c, last) : (decks ??= await deckFolders(c)).find((d) => habitFor(c, d.folder, d.kind) === h.property);
+    if (!last && !deck) continue;
+    const { notes } = await (deck ? deckNotes(c.vaultPath, deck.folder) : inside(c.vaultPath, last!.split('/').slice(0, -1).join('/')));
     const named = await notesNamed(c.vaultPath, new Set(notes.map(nameKey)));
     const texts = await Promise.all(notes.map(async (note) => ({ note, text: await read(note) })));
     const covers = deck ? await pictures(c, texts) : {};

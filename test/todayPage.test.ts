@@ -195,6 +195,16 @@ test('a value being typed isn’t drawn over; what is saved is', async () => {
   assert.ok(body.querySelector('.told')!.textContent.includes('Elk'));
 });
 
+test('what is drawn each day is side by side: the cards, and the fields still to fill in', async () => {
+  const card = { ...rune, name: 'Card', property: 'card' };
+  await draw({ habits: [read, { ...rune, typed: 'Elk' }, { ...card, typed: 'The Sun' }] });
+  assert.deepEqual(body.querySelector('.beside')!.children.map((x) => x.getAttribute('aria-label')), ['Rune', 'Card']);
+  await draw({ habits: [read, { ...rune, typed: 'Elk' }, card] });
+  assert.equal(body.querySelector('.beside')!.children.length, 2);
+  await draw({ habits: [read] });
+  assert.equal(body.querySelector('.beside'), null);
+});
+
 test('a task done while a number is being filled in says so, and the number stays', async () => {
   await draw({ habits: [{ name: 'Water', input: 'number', property: 'water', typed: '', streak: 0 }], ...plans({ dueToday: [task('a'), task('b')] }) });
   await click(key('habit water'));

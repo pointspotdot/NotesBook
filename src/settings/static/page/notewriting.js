@@ -3,8 +3,9 @@
 // What the box a note is written in does with the vault (noteeditor.js draws it): it keeps the images and files put in
 // it, opens its links, and writes the time.
 
+import { call } from './connection.js';
 import { el } from './core.js';
-import { ask, keepImage, problem, turn, w } from './notebookapp.js';
+import { ask, expired, keepImage, problem, turn, w } from './notebookapp.js';
 import { closed, obsidian, to, topOf } from './notebooklinks.js';
 
 /** The images shown in a text; what sounds or moves, which Obsidian plays there; and what has a file's ending. */
@@ -14,8 +15,8 @@ const FILE = /\.(?=\w*[a-z])[a-z\d]{2,12}$/i;
 
 /** Sends a file of the computer's as it is. @param {string} address @param {string} type @param {File} file */
 export async function sendFile(address, type, file) {
-  const res = await fetch(address, { method: 'POST', headers: { 'Content-Type': type }, body: file });
-  const got = await res.json().catch(() => ({ error: w.expired }));
+  const res = await call(address, { method: 'POST', headers: { 'Content-Type': type }, body: file });
+  const got = await res.json().catch(() => ({ error: expired() }));
   if (!res.ok) throw new Error(w[got.error] ?? got.error);
   return got;
 }

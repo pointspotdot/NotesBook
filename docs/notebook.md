@@ -380,7 +380,8 @@ and opens in Obsidian.
 Today has the habits, the text of the day's note, the day's events and tasks, and a field for the Inbox. What you tick or
 write here goes to the day's note, and ticked tasks go to Google at the next update.
 
-- **Habits:** click one to tick it, or to write its number. What you draw or write each day has a field of its own.
+- **Habits:** click one to tick it, or to write its number. What you draw or write each day has a field of its own,
+  side by side where there is room.
   A habit with [a note of its own](vault-roles-and-habits.md#habits) has the day's part of it on a card: click its title
   to read it whole. **Rest day**, after the habits, is for a day ill or a trip: a habit not done on it doesn't break its streak. Click it again to take
   it back.

@@ -44,7 +44,7 @@ function restDay(page, d) {
 }
 
 /**
- * The habits as chips; below, the parts their notes have for the day, and those that are a text, each with its field or its card.
+ * The habits as chips; below, the parts their notes have for the day, and those that are a text, each with its field or its card, side by side where there is room.
  * @param {Page} page
  * @param {TodayView} d
  * @param {Choices} choices
@@ -56,7 +56,7 @@ function habitsPart(page, d, choices) {
   return [
     chips.length || rest ? el('ul', { class: 'chips', 'aria-label': w.habits }, chips.map((h) => habit(h, page.change)), rest, chips.length ? habitsLink('li') : null) : null,
     ...d.habits.flatMap((h) => (h.part ? [habitPart(h.name, h.part)] : [])),
-    ...fields.map((h) => habitField(h, page.change, choices)),
+    fields.length ? el('div', { class: 'beside' }, fields.map((h) => habitField(h, page.change, choices))) : null,
   ].filter((x) => x !== null);
 }
 
