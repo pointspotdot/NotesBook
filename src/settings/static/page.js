@@ -8,6 +8,7 @@
 // The code is in page/, one module per screen (core.js: what they share). This module wires up the page and
 // starts it.
 
+import { reconnect } from './page/connection.js';
 import { anyDirty, applyTheme } from './page/core.js';
 import { route } from './page/router.js';
 import { loadScreens, wireScreens } from './page/screens.js';
@@ -17,6 +18,11 @@ window.addEventListener('hashchange', () => route().catch(() => {}));
 window.addEventListener('beforeunload', (e) => {
   if (anyDirty()) e.preventDefault();
 });
+// A link NotesBook's own window brings by itself, when this page was let go.
+window.notesbookReconnect = (link) => {
+  void reconnect(link, async () => !anyDirty());
+  return true;
+};
 try {
   applyTheme(localStorage.getItem('notesbook-os-theme') ?? 'system');
 } catch {

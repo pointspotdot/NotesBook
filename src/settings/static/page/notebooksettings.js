@@ -2,6 +2,7 @@
 // The notebook's Settings divider: the settings page's own screens, taken from page.html the first time, arranged by
 // subject (settingsmap.js) with the entries on the left. Its first page says whether all is well, or what to do.
 
+import { call } from './connection.js';
 import { $, SCREENS, api, el, fmtTime, said, sayHtml, showToast, speak, versionCompare } from './core.js';
 import { around, find } from './settingsfind.js';
 import { openReview } from './structure.js';
@@ -19,7 +20,7 @@ let turn = 0;
 /** The screens' part of the page, made once: it stays there, hidden, while another divider is open. */
 export async function openScreens(paper, language) {
   if (box) return;
-  const res = await fetch('/');
+  const res = await call('/');
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? '');
   const html = new DOMParser().parseFromString(await res.text(), 'text/html');
   // Before the screens' modules: another language only comes with the page read again.

@@ -113,6 +113,10 @@ test('the window asks the notebook before closing or opening something else, by 
     assert.ok(window.includes(`window.${name}(`), name);
     assert.ok(page.includes(`window.${name} = (`), name);
   }
+  // A page that was let go says so, and the window brings it a link.
+  const connection = readFileSync(path.join(root, 'src', 'settings', 'static', 'page', 'connection.js'), 'utf8');
+  assert.ok(window.includes('window.notesbookReconnect(') && page.includes('window.notesbookReconnect = ('));
+  for (const name of ['notesbookWindow', 'notesbookLost']) assert.ok(window.includes(`window.${name}`) && connection.includes(`shared.${name}`), name);
   // The page's word that it may close, which the window sees as an address and never loads.
   assert.ok(window.includes("AbsolutePath -eq '/notebook/close'"));
   assert.ok(page.includes("location.href = '/notebook/close'"));

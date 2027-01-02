@@ -9,6 +9,7 @@ export const PAGE = {
   'Folders and notes': 'Pastas e notas',
   'Habits': 'Hábitos',
   'General': 'Geral',
+  'This page has expired. Open the notebook again from the NotesBook icon, next to the clock. So that it doesn’t happen again, choose “Remember the browser” there, in Settings → Appearance.': 'Esta página expirou. Abre outra vez o caderno no ícone do NotesBook, ao lado do relógio. Para não voltar a acontecer, escolhe lá “Lembrar o browser”, em Definições → Aspeto.',
   'This page has expired. Open Settings from the NotesBook tray icon again.': 'Esta página expirou. Abre outra vez as definições no ícone do NotesBook.',
   'Close': 'Fechar',
   '{0} min ago': 'há {0} min',

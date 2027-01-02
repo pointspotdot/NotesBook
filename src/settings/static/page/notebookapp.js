@@ -3,6 +3,7 @@
 // What every page of the notebook shares: the notebook as it was last read, its words, the page being shown, and the
 // requests to the service. Who imports `book`, `w`, `turn` or `live` always sees them as they are now; they change only here.
 
+import { call, inWindow } from './connection.js';
 import { WORDS } from './notebookwords.js';
 
 /** The notebook as the service gave it: its sections, their colours, whether it only reads… (GET /api/notebook)
@@ -35,9 +36,12 @@ export function nextTurn() {
 /** What to say when something fails: no answer from the service, or its own words. */
 export const problem = (e) => (e instanceof TypeError ? w.failed : e.message);
 
+/** What to say when the session ended: a browser can be remembered, and then it doesn't end. */
+export const expired = () => (inWindow() ? w.expired : w.expiredBrowser);
+
 export async function ask(url, sent) {
-  const res = await fetch(url, sent && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) });
-  const got = await res.json().catch(() => ({ error: w.expired }));
+  const res = await call(url, sent && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) });
+  const got = await res.json().catch(() => ({ error: expired() }));
   if (!res.ok) throw new Error(w[got.error] ?? got.error);
   return got;
 }
@@ -48,8 +52,8 @@ export async function keepImage(note, file) {
   if (file.size > 50_000_000) throw new Error(w.imageTooBig);
   // What is pasted has no name of its own.
   const name = file.name === 'image.png' ? '' : file.name;
-  const res = await fetch(`/api/notebook/add-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
-  const got = await res.json().catch(() => ({ error: w.expired }));
+  const res = await call(`/api/notebook/add-image?note=${encodeURIComponent(note)}&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+  const got = await res.json().catch(() => ({ error: expired() }));
   if (!res.ok) throw new Error(w[got.error] ?? got.error);
   return got.image;
 }

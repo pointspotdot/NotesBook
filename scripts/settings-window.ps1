@@ -14,6 +14,8 @@
 # - It opens where it was left, with the size it had (place.json in DataDir), or in the middle when that screen is gone.
 # - The notebook (/notebook, while it's being tried out) shows in the same window. As one writes in it, its page is asked
 #   before the window closes or goes elsewhere: it saves what's left, or asks (page/notebook.js, "In the window").
+# - When the notebook says its session ended (hours without use, or the service restarted), the window asks the service
+#   for a new link, as the tray does, and hands it to the page (page/connection.js).
 # - Without the WebView2 SDK (webview2\, see scripts/fetch-webview2.ts) or the WebView2 Runtime, or if it can't start,
 #   the link opens in the default browser, as before.
 #
@@ -79,6 +81,9 @@ $sdk = Join-Path (Split-Path $PSScriptRoot -Parent) 'webview2'
 try {
   Add-Type -AssemblyName System.Windows.Forms
   Add-Type -AssemblyName System.Drawing
+  Add-Type -AssemblyName System.Net.Http
+  $http = New-Object System.Net.Http.HttpClient
+  $http.Timeout = [TimeSpan]::FromSeconds(5)
   Add-Type -LiteralPath (Join-Path $sdk 'Microsoft.Web.WebView2.Core.dll')
   Add-Type -LiteralPath (Join-Path $sdk 'Microsoft.Web.WebView2.WinForms.dll')
   [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::SetLoaderDllFolderPath($sdk)
@@ -224,6 +229,8 @@ $view.CreationProperties = $props
 $form.Controls.Add($view)
 
 $isOurs = { param([string]$Link) (Get-Origin $Link) -eq $script:origin }
+# The service's new address, when it came back at another one: the page may go there by itself.
+$script:offered = $null
 
 $view.add_CoreWebView2InitializationCompleted({
   param($sender, $e)
@@ -243,6 +250,7 @@ $view.add_CoreWebView2InitializationCompleted({
   # Locked to the service: another page opens outside, and isn't shown here.
   $core.add_NavigationStarting({
     param($sender, $e)
+    if ($script:offered -and (Get-Origin $e.Uri) -eq $script:offered) { $script:origin = $script:offered; $script:offered = $null }
     if (-not (& $isOurs $e.Uri)) {
       $e.Cancel = $true
       Open-Outside $e.Uri
@@ -269,6 +277,31 @@ function Request-Page([string]$Script, [scriptblock]$Refused) {
   try {
     $script:asked = @{ Task = $view.CoreWebView2.ExecuteScriptAsync($Script); Until = (Get-Date).AddSeconds(3); Refused = $Refused }
   } catch { & $Refused }
+}
+# A new link for a page that was let go. control.json, in the state folder (where DataDir is), says where the service is
+# now; its answer is looked for in the timer. Every 3 seconds at most, and not while something else is being asked.
+$script:link = $null
+$script:linkAfter = Get-Date
+function Request-Link {
+  if ($script:link -or $script:asked -or (Get-Date) -lt $script:linkAfter) { return }
+  $script:linkAfter = (Get-Date).AddSeconds(3)
+  try {
+    $c = [IO.File]::ReadAllText((Join-Path (Split-Path $DataDir -Parent) 'control.json')) | ConvertFrom-Json
+    $ask = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Post, ('http://127.0.0.1:{0}/page-token' -f [int]$c.port))
+    $ask.Headers.Add('X-NotesBook-Token', [string]$c.token)
+    $script:link = $http.SendAsync($ask)
+  } catch { $script:link = $null }
+}
+function Receive-Link {
+  if (-not $script:link -or -not $script:link.IsCompleted -or $script:asked) { return }
+  $task = $script:link
+  $script:link = $null
+  if ($task.Status -ne 'RanToCompletion') { return }
+  try { $new = [string]($task.Result.Content.ReadAsStringAsync().Result | ConvertFrom-Json).url } catch { return }
+  $o = Get-Origin $new
+  if (-not $o) { return }
+  if ($o -ne $script:origin) { $script:offered = $o }
+  Request-Page "Boolean(window.notesbookReconnect && window.notesbookReconnect($(ConvertTo-Json -InputObject $new -Compress)))" { }
 }
 $closeNow = { $script:mayClose = $true; $form.Close() }
 
@@ -297,8 +330,12 @@ $timer.add_Tick({
   if ($script:ticks % 3 -eq 0) { Save-Place }
   if ($script:ticks % 3 -eq 0 -and $view.CoreWebView2 -and (-not $script:theme -or $script:theme.IsCompleted)) {
     try {
-      if ($script:theme -and $script:theme.Status -eq 'RanToCompletion') { Set-Bar $script:theme.Result.Trim('"') }
-      $script:theme = $view.CoreWebView2.ExecuteScriptAsync("document.documentElement.dataset.theme || ''")
+      if ($script:theme -and $script:theme.Status -eq 'RanToCompletion') {
+        $theme, $lost = $script:theme.Result.Trim('"') -split ' '
+        Set-Bar $theme
+        if ($lost) { Request-Link }
+      }
+      $script:theme = $view.CoreWebView2.ExecuteScriptAsync("window.notesbookWindow = true; (document.documentElement.dataset.theme || '') + (window.notesbookLost ? ' lost' : '')")
     } catch { $script:theme = $null }
   }
   if ($closeSignal.WaitOne(0)) {
@@ -318,6 +355,7 @@ $timer.add_Tick({
     }
     if ($script:mayClose) { return }
   }
+  Receive-Link
   if (-not $signal.WaitOne(0)) { return }
   try { $next = [IO.File]::ReadAllText($handoff).Trim() } catch { return }
   Remove-Item -LiteralPath $handoff -ErrorAction SilentlyContinue

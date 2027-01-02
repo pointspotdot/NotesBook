@@ -2,6 +2,7 @@
 // The notebook: the vault's folders as dividers, their notes, and the day. One page per hash route (#/today,
 // #/in/<folder>, #/note/<note>, #/find/<words>, #/settings and the settings' screens: #/accounts, #/help/<guide>…). Everything from the vault goes in as text, never as HTML.
 
+import { reconnect } from './connection.js';
 import { $, SCREENS, anyDirty, api, applyTheme, el, toTop } from './core.js';
 import { closeScreens, leaveScreen, openScreens, showAdvanced, showHome, showScreen, toDo } from './notebooksettings.js';
 import { OWN, withOwn } from './settingsmap.js';
@@ -356,6 +357,16 @@ window.notesbookOpen = (link) => {
     if (next !== shownHash) location.hash = next;
     else if (!live && !inSettings(kindOf(next))) await route(true);
   })();
+  return true;
+};
+
+/** A link the window brings by itself, as this page was let go: it goes on as it is, or at the service's new address. */
+window.notesbookReconnect = (link) => {
+  void reconnect(link, async () => {
+    const box = document.activeElement;
+    const writing = (box instanceof HTMLInputElement || box instanceof HTMLTextAreaElement) && box.value !== box.defaultValue;
+    return !writing && !anyDirty() && (!live || (await live.leave()));
+  });
   return true;
 };
 

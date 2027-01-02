@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NotesBook settings page: shared by every screen: DOM and API helpers, toasts and dialogs, formatting, the theme, the state.
 
+import { call, inWindow } from './connection.js';
 
 export const $ = (sel) => document.querySelector(sel);
 export const SCREENS = ['today', 'welcome', 'overview', 'accounts', 'calendars', 'tasks', 'linear', 'structure', 'habits', 'apps', 'notifications', 'general', 'vault', 'phone', 'log', 'help'];
@@ -92,14 +93,15 @@ export function el(tag, attrs = {}, ...children) {
 }
 
 export async function api(method, url, body) {
-  const res = await fetch(url, {
+  const res = await call(url, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
   });
   if (res.status === 403) {
-    showToast(tr`This page has expired. Open Settings from the NotesBook tray icon again.`, 'err');
+    showToast(inWindow() || location.pathname !== '/notebook' ? tr`This page has expired. Open Settings from the NotesBook tray icon again.`
+      : tr`This page has expired. Open the notebook again from the NotesBook icon, next to the clock. So that it doesn’t happen again, choose “Remember the browser” there, in Settings → Appearance.`, 'err');
     throw new Error('expired');
   }
   return { status: res.status, data: await res.json().catch(() => ({})) };

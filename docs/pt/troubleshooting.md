@@ -147,7 +147,9 @@ programa à frente, e só faz piscar o botão do NotesBook na barra de tarefas: 
 ## As definições dizem que o endereço expirou
 
 O endereço que o ícone dá funciona uma vez e só durante um minuto, e uma sessão acaba ao fim de 8 horas sem uso ou
-quando o serviço reinicia. Botão direito no ícone → **Settings** outra vez.
+quando o serviço reinicia. A janela do NotesBook volta então a ligar-se sozinha, e o que estavas a escrever fica. Se a
+mensagem não desaparecer, botão direito no ícone → **Settings** outra vez. Num browser, escolhe **Lembrar o browser** em
+**Definições → Aspeto** e usa o endereço que te dá: aí o caderno não expira.
 
 ## As definições não mostram os meus calendários
 

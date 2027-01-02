@@ -138,7 +138,9 @@ another program in front, and only makes NotesBook's taskbar button flash: click
 ## The settings page says the link has expired
 
 The link from the tray works once and only for a minute, and a session ends after 8 hours without use or when the
-service restarts. Right-click the tray icon → **Settings** again.
+service restarts. NotesBook's own window then connects again by itself, and what you were writing stays. If
+the message stays, right-click the tray icon → **Settings** again. In a browser, choose **Remember the browser** in
+**Settings → Appearance** and use the address it gives: there the notebook doesn't expire.
 
 ## The settings page doesn't list my calendars
 

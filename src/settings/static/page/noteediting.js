@@ -4,6 +4,7 @@
 // `base` is the last text this page and the file agreed on; what differs from it is still to be saved. The note is
 // shown in parts: some in text boxes, some only kept (the agenda, the lines around the properties).
 
+import { call, inWindow } from './connection.js';
 import { el } from './core.js';
 import { changes, mergedText, mergeNotes } from './notemerge.js';
 
@@ -55,7 +56,7 @@ function show(box, next) {
 }
 
 async function send(url, sent) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) });
+  const res = await call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) });
   const got = await res.json().catch(() => ({ expired: true }));
   if (!res.ok) throw Object.assign(new Error(got.error ?? ''), got);
   return got;
@@ -146,7 +147,7 @@ export class LiveNote {
 
   /** Only reading: shows what was written elsewhere. */
   async look() {
-    const got = await fetch(`/api/notebook/note?note=${encodeURIComponent(this.note)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const got = await call(`/api/notebook/note?note=${encodeURIComponent(this.note)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (this.closed || !got) return;
     if (got.text === null) return this.say(this.words().notThere, true);
     if (got.text !== this.base) {
@@ -178,7 +179,7 @@ export class LiveNote {
       }
       this.say(this.text() === this.base ? w.saved : w.saving);
     } catch (e) {
-      this.say(e instanceof TypeError ? w.offline : e.expired ? w.expired : `${w.notSaved}. ${w[e.message] ?? e.message}`, true);
+      this.say(e instanceof TypeError ? w.offline : e.expired ? `${w.notSaved}. ${inWindow() ? w.expired : w.expiredBrowser}` : `${w.notSaved}. ${w[e.message] ?? e.message}`, true);
     } finally {
       this.running = null;
       if (!this.closed && this.ask.hidden && this.text() !== this.base) this.later();

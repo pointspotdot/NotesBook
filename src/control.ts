@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The local control connection: how the tray icon and `npm run startup:*` talk to the running service.
 //
-// HTTP on 127.0.0.1 only, on a random port. The port and a random token are written to
+// HTTP on 127.0.0.1 only, on a random port, and the same one at the next start when it's free, so that an open window
+// finds the service again (the port is no secret: what lets anyone in is the token, or a session). The port and a random token are written to
 // control.json in the state folder (in the user's own profile); every request must send the token
 // in the `X-NotesBook-Token` header. Requests from web pages (with an Origin header) are refused.
 
@@ -82,6 +83,12 @@ export interface ControlInfo {
 }
 
 export const controlPath = (dir: string) => path.join(dir, 'control.json');
+const portPath = (dir: string) => path.join(dir, 'last-port.txt');
+/** The port of the last start; 0 when there is none to go by. */
+async function lastPort(dir: string): Promise<number> {
+  const port = Number(await fs.readFile(portPath(dir), 'utf8').catch(() => ''));
+  return Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 0;
+}
 const HEADER = 'x-notesbook-token';
 
 /** Starts the control server and writes control.json. Returns a function that stops it and removes the file. */
@@ -165,10 +172,11 @@ export async function startControl(
     if (req.method === 'POST' && url.pathname === '/page-token' && page) return send(200, { ...page.link(), windowKey: settingsWindowKey(dir) });
     send(404, { error: 'not found' });
   });
-  const info: ControlInfo = { pid: process.pid, port: await listenLocally(server), token };
+  const info: ControlInfo = { pid: process.pid, port: await listenLocally(server, await lastPort(dir)), token };
   page?.setPort(info.port);
 
   await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(portPath(dir), String(info.port), 'utf8').catch(() => {}); // without it, only another port next time
   await fs.writeFile(controlPath(dir), JSON.stringify(info), { encoding: 'utf8', mode: 0o600 });
 
   return {
